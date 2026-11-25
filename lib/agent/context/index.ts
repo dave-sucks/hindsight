@@ -10,7 +10,6 @@ import { readsOf, type AgentRecord, type ContextId } from "@/lib/agent/engine/ty
 import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
-import { earningsCalendarFact } from "./earnings-calendar";
 import { earningsThisWeek } from "./earnings-this-week";
 import { filingsThisWeek } from "./filings-this-week";
 import { lastOutput } from "./last-output";
@@ -48,7 +47,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_analysts: theAnalysts,
   earnings_this_week: earningsThisWeek,
   filings_this_week: filingsThisWeek,
-  earnings_calendar: earningsCalendarFact,
   last_output: lastOutput,
   manager_writeup: managerWriteup,
 };

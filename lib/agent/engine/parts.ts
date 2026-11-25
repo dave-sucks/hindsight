@@ -129,19 +129,14 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Serious and material filings on the book in the last 7 days, from EDGAR.",
     source: "lib/agent/run-input.ts (filingsOnBook)",
   },
-  earnings_calendar: {
-    title: "The earnings calendar",
-    about: "Who reported in the last 7 days and who reports in the next 14, outside the analyst's book, as get_earnings_calendar reads it.",
-    source: "lib/agent/discovery/run.ts (earningsCalendar)",
-  },
   last_output: {
     title: "Its last output",
     about: "What the agent wrote on its last run: the Portfolio Manager's write-up; the Market Reviewer's digest and its notes of the last 5 days.",
     source: "lib/agent/portfolio-manager/run.ts, lib/agent/market-reviewer/run.ts",
   },
   manager_writeup: {
-    title: "The Portfolio Manager's write-up today",
-    about: "What the Portfolio Manager wrote that day: where the money is, its ranking, what it did. Left out on a day it didn't run.",
-    source: "lib/agent/portfolio-manager/run.ts (writeupOn)",
+    title: "The Portfolio Manager's write-up",
+    about: "For the account: what the Portfolio Manager wrote that day (where the money is, its ranking, what it did), left out on a day it didn't run. For an analyst: What the account needs from its newest write-up in the analyst's book, of the last 7 days, dated.",
+    source: "lib/agent/portfolio-manager/run.ts (writeupOn, latestWriteup)",
   },
 };

@@ -47,6 +47,12 @@ const newestWriteup = (book: Pick<ManagerBook, "accountId" | "environment">) =>
     })
     .catch(() => null);
 
+/** Its newest write-up in this book, with when it was written: Discovery reads what the account needs from it. Null when it has written none. */
+export async function latestWriteup(book: Pick<ManagerBook, "accountId" | "environment">): Promise<{ text: string; writtenOn: string; at: Date } | null> {
+  const last = await newestWriteup(book);
+  return last?.message ? { text: last.message, writtenOn: day(last.createdAt), at: last.createdAt } : null;
+}
+
 /** Its write-up written on `now`'s New York day, for the evening summary; null on a day it didn't run. */
 export async function writeupOn(book: Pick<ManagerBook, "accountId" | "environment">, now: Date): Promise<string | null> {
   const last = await newestWriteup(book);

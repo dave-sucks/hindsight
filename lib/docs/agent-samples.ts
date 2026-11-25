@@ -30,7 +30,8 @@ import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intr
 import { AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { holdingTriggersText } from "@/lib/agent/knowledge/playbooks";
+import { holdingTriggersText, playbooksBlock } from "@/lib/agent/knowledge/playbooks";
+import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
@@ -155,10 +156,12 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the morning case's analyst and the stand-in book, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === "discovery")?.message }, {
+        pieces: PIECES,
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
+          playbooks: playbooksBlock(setupsForAnalyst(MORNING_CASES.full.analyst.setupIds), null),
           the_book: BOOK,
-          earnings_calendar: "## The earnings calendar\n\nReported, last 7 days:\n- $DDD 2026-11-10: EPS $1.20 vs $1.00 est — beat by 20.0%\n\nReporting, next 14 days:\n- $EEE 2026-11-19: EPS est $0.85 after close",
+          manager_writeup: "## What the account needs (the Portfolio Manager, Tue, Nov 10)\nToo much of one theme: chips and the power for them. Steadier growers with their own demand would help, such as insurers, exchanges or payments.",
         },
       }),
     }),

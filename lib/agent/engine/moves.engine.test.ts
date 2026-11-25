@@ -23,7 +23,6 @@ import { AGENTS } from "./agents";
 import { importsOf, INSTRUCTIONS_DIR, instructionText } from "./instructions";
 import { isFile, ownFile } from "./types";
 import { DIGEST_CHARS } from "./agents/market-reviewer";
-import { SENDS_A_RUN } from "./agents/discovery";
 import { WEB_SEARCH_MAX_USES } from "./agents/writer";
 import { PROPOSALS_A_RUN } from "@/lib/agent/portfolio-manager/limits";
 
@@ -37,7 +36,9 @@ const FIRST_READ = "the Market Reviewer is given what each thesis rests on, and 
 const OUTLOOK = "the research rules tell outlook from conviction (2026-11-19); the other Writer cases changed before and carry it too";
 const NOT_RATED = "the stock's line says its outlook, and these cases' stocks have none yet (2026-11-20)";
 const HOW_A_LOOK_ENDS = "the analysts' runs import how-a-look-ends.md, the chat's line says its tool sets the outlook too, and the Portfolio Manager reads an analyst's rating (2026-11-20)";
+const DISCOVERY_V1 = "Discovery's draft is replaced by its v1: its own text, the analyst's playbooks in full, the market numbers and what the account needs; no raw earnings calendar (docs/plans/DISCOVERY.md, 2026-11-25)";
 const CHANGED: Record<string, string> = {
+  "sample.discovery": DISCOVERY_V1,
   "morning.quiet": BOOK,
   "morning.full": BOOK,
   "morning.snapshot_unread": BOOK,
@@ -83,9 +84,12 @@ describe("instructions are markdown files: a move, not an edit", () => {
     expect(Object.keys(NEW).every((n) => n in sent && !(n in GOLDEN.hashes))).toBe(true);
   });
 
-  it.each(Object.keys(GOLDEN.hashes).filter((n) => !CHANGED[n]))("%s is sent what main sent, character for character", (name) => {
-    expect(hash(withOldToolNames(sent[name]))).toBe((GOLDEN.hashes as Record<string, string>)[name]);
-  });
+  // Every case main was hashed on has since changed, each with its reason below; a case left unchanged is checked character for character.
+  const unchanged = Object.keys(GOLDEN.hashes).filter((n) => !CHANGED[n]);
+  if (unchanged.length)
+    it.each(unchanged)("%s is sent what main sent, character for character", (name) => {
+      expect(hash(withOldToolNames(sent[name]))).toBe((GOLDEN.hashes as Record<string, string>)[name]);
+    });
 
   it.each(Object.entries(CHANGED))("%s changed: %s", (name) => {
     expect(hash(sent[name])).not.toBe((GOLDEN.hashes as Record<string, string>)[name]);
@@ -133,7 +137,7 @@ describe("the instruction files", () => {
 
   it("the numbers written into the text are the ones code enforces", () => {
     expect(instructionText("portfolio-manager.md")).toContain(`At most ${PROPOSALS_A_RUN} proposals a run`);
-    expect(instructionText("discovery.md")).toContain(`Send at most ${SENDS_A_RUN} a run`);
+    // Discovery's text names no number: its limits are the dispatch tool's refusals (SENDS_A_RUN and the analyst's free slots).
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
     expect(instructionText("market-reviewer.md")).toContain(`Each section is about ${Math.round(DIGEST_CHARS / 6).toLocaleString("en-US")} characters`);
     expect(instructionText("market-reviewer.md")).toContain(`About ${DIGEST_CHARS.toLocaleString("en-US")} characters in all`);

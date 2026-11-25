@@ -16,9 +16,20 @@ import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/catalyst-calendar";
 import { CATALYST_WINDOW_DAYS } from "@/lib/agent/knowledge/setups";
+import { getStockProfile } from "@/lib/actions/finnhub.actions";
+import { checkUniverse } from "@/lib/agent/universe";
 
 /** Decisions in the next 70 days — as far out as the pre-catalyst setup's window reaches. */
 const DEFAULT_WINDOW: [number, number] = [0, CATALYST_WINDOW_DAYS[1]];
+/**
+ * For a stock we don't cover, the buy window: 21–70 days before the event.
+ * Inside 21 days the playbook's watch ends and its buy can't fire, so a new
+ * name there can't be bought (roadmap 13.2: the list reached 70 days for a
+ * window that closes at 21, and the analyst holds none).
+ */
+const NEW_NAME_WINDOW: [number, number] = [CATALYST_WINDOW_DAYS[0], CATALYST_WINDOW_DAYS[1]];
+/** Events checked against the analyst's size and sectors, one company profile each. */
+const FENCE_CAP = 25;
 
 function describe(e: CatalystEvent): string {
   if (e.datePrecision === "month" && e.eventDate) {
@@ -41,7 +52,7 @@ function describe(e: CatalystEvent): string {
 export const getCatalystCalendar = defineTool({
   description:
     "Dated FDA decisions, taken from the filings the companies themselves made — the PDUFA date a sponsor announced in its own 8-K, with the sentence it wrote and a link to the document. " +
-    "Defaults to decisions landing in the next 70 days; pass `days` for a different horizon, or `from`/`to` for a specific stretch (\"the catalysts in June\"). " +
+    `For names you don't cover, defaults to decisions ${CATALYST_WINDOW_DAYS[0]}–${CATALYST_WINDOW_DAYS[1]} days out (the buy window), inside the analyst's size and sectors; for your own, the next ${CATALYST_WINDOW_DAYS[1]} days. Pass \`days\` for a different horizon, or \`from\`/\`to\` for a specific stretch ("the catalysts in June"). ` +
     "`scope: \"universe\"` (default) is names you don't already cover — the discovery set; `\"coverage\"` is your watchlist and holdings; `\"all\"` is both. " +
     `WHAT TO DO WITH A ROW: a dated event ${CATALYST_WINDOW_DAYS[0]}–${CATALYST_WINDOW_DAYS[1]} days out is a WATCH with a catalyst date and a review before it, not a buy today — and never enter the day before. ` +
     "Rank a label expansion, sNDA or supplemental approval ABOVE a first approval: a miss on the incremental kind costs 5–8%, while a first-approval binary on a single-asset company gaps straight through any stop. " +
@@ -58,7 +69,7 @@ export const getCatalystCalendar = defineTool({
       .min(1)
       .max(365)
       .optional()
-      .describe("Decisions landing within this many days. Default 70 — the setup's tradeable window."),
+      .describe(`Decisions landing within this many days. Default: ${CATALYST_WINDOW_DAYS[0]}–${CATALYST_WINDOW_DAYS[1]} days out for names you don't cover (the buy window), 0–${CATALYST_WINDOW_DAYS[1]} for your own.`),
     from: z.string().optional().describe("Start of an explicit range, YYYY-MM-DD. Overrides `days`."),
     to: z.string().optional().describe("End of an explicit range, YYYY-MM-DD."),
     announced_within_days: z
@@ -77,6 +88,17 @@ export const getCatalystCalendar = defineTool({
 
   execute: async (args, ctx) => {
     const scope = args.scope ?? "universe";
+    const c = ctx as { analystId?: string; sectors?: string[]; marketCapMin?: number | null; marketCapMax?: number | null; exclusionList?: string[] };
+    // A dated decision is a trade only for an analyst with the pre-catalyst
+    // playbook (AGIO, a label expansion, was sent to the drift analyst on
+    // 2026-11-16 and landed with no playbook). No playbooks chosen = all.
+    if (c.analystId) {
+      const { prisma } = await import("@/lib/prisma");
+      const a = await prisma.agentConfig.findUnique({ where: { id: c.analystId }, select: { name: true, setupIds: true } }).catch(() => null);
+      if (a && a.setupIds.length > 0 && !a.setupIds.includes("PRE_CATALYST")) {
+        throw new Error(`${a.name} has no pre-catalyst playbook, so a dated FDA decision isn't its trade. Find its stocks with run_screen on its own playbooks.`);
+      }
+    }
     const covered = new Set(
       [
         ...((ctx as { watchlist?: string[] }).watchlist ?? []),
@@ -88,7 +110,7 @@ export const getCatalystCalendar = defineTool({
       now: new Date(),
       ...(args.from || args.to ? { from: args.from, to: args.to } : {}),
       ...(args.days && !args.from ? { eventWindowDays: [0, args.days] as [number, number] } : {}),
-      ...(!args.days && !args.from ? { eventWindowDays: DEFAULT_WINDOW } : {}),
+      ...(!args.days && !args.from ? { eventWindowDays: scope === "universe" ? NEW_NAME_WINDOW : DEFAULT_WINDOW } : {}),
       ...(args.announced_within_days ? { announcedWithinDays: args.announced_within_days } : {}),
       // A fence of your own names is a cheaper read than the whole market.
       ...(scope === "coverage" && covered.size ? { tickers: [...covered] } : {}),
@@ -102,10 +124,30 @@ export const getCatalystCalendar = defineTool({
       };
     }
 
-    const events =
+    let events =
       scope === "universe"
         ? res.events.filter((e) => !covered.has(e.ticker.toUpperCase()))
         : res.events;
+
+    // The analyst's size and sectors, on names it doesn't cover: the calendar
+    // carries neither, so one company profile each, as run_screen checks.
+    const outside: string[] = [];
+    const fenced = scope === "universe" && ((c.sectors?.length ?? 0) > 0 || c.marketCapMin != null || c.marketCapMax != null);
+    if (fenced) {
+      const kept: CatalystEvent[] = [];
+      for (const [i, e] of events.entries()) {
+        if (i >= FENCE_CAP) break;
+        const profile = await getStockProfile(e.ticker).catch(() => null);
+        const capM = (profile as unknown as { marketCapitalization?: number } | null)?.marketCapitalization;
+        const check = checkUniverse(
+          { ticker: e.ticker, sector: profile?.finnhubIndustry ?? null, marketCap: capM != null ? capM * 1e6 : null },
+          { sectors: c.sectors, marketCapMin: c.marketCapMin ?? null, marketCapMax: c.marketCapMax ?? null, exclusionList: c.exclusionList },
+        );
+        if (check.inUniverse) kept.push(e);
+        else outside.push(`$${e.ticker} (${check.failedReasons.join("; ")})`);
+      }
+      events = kept;
+    }
 
     const fence =
       scope === "universe"
@@ -127,6 +169,9 @@ export const getCatalystCalendar = defineTool({
     for (const e of events) {
       items.push({ kind: "ticker", ticker: e.ticker, tag: e.kind, text: describe(e) });
     }
+    if (outside.length) {
+      items.push({ kind: "generic", text: `Outside the analyst's size or sectors (${outside.length}): ${outside.join(" · ")}` });
+    }
     if (res.truncated) {
       items.push({
         kind: "generic",
@@ -136,7 +181,7 @@ export const getCatalystCalendar = defineTool({
 
     return {
       summary: headline,
-      data: { items, scope, count: events.length, events, matched: res.matched, read: res.read, truncated: res.truncated },
+      data: { items, scope, count: events.length, events, outside, matched: res.matched, read: res.read, truncated: res.truncated },
       sources: events.slice(0, 8).map((e) => ({
         provider: "SEC EDGAR",
         title: `${e.ticker} — ${e.eventDate}`,
