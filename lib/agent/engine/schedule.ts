@@ -16,7 +16,7 @@ export interface ScheduledAgent {
   agent: AgentId;
   /** When, in New York time, as a cron: minute, hour, day of the month, month, day of the week (0 Sunday). */
   cron: string;
-  /** One run per traded book, or one per enabled analyst. */
+  /** One run per traded book, or one per enabled analyst that has this agent switched on (its Settings). */
   per: "book" | "analyst";
   /** A day the market is closed runs nothing. */
   marketDaysOnly: boolean;
@@ -27,8 +27,9 @@ export interface ScheduledAgent {
 
 export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "portfolio_manager", cron: "30 10 * * 2,4", per: "book", marketDaysOnly: true, on: true },
-  // Off until the owner rewrites its job text and turns it on.
-  { agent: "discovery", cron: "0 9 * * 2,4", per: "analyst", marketDaysOnly: true, on: false, message: "Find this analyst's next stocks." },
+  // After the close, once the day's reaction days have finished (docs/plans/DISCOVERY.md).
+  // It runs only for an analyst whose Discovery switch is on (its Settings), and every switch starts off.
+  { agent: "discovery", cron: "0 17 * * 1-5", per: "analyst", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */
@@ -70,5 +71,5 @@ export function cronInWords(cron: string): string {
 export function whenItRuns(record: Pick<AgentRecord, "id" | "runsWhen">, schedule: readonly ScheduledAgent[] = SCHEDULE): string {
   const line = schedule.find((s) => s.agent === record.id);
   if (!line) return record.runsWhen ?? "";
-  return `${cronInWords(line.cron)}, one run per ${line.per === "book" ? "traded book" : "analyst"}.${line.on ? "" : " Off until you turn it on."}${record.runsWhen ? ` ${record.runsWhen}` : ""}`;
+  return `${cronInWords(line.cron)}, one run per ${line.per === "book" ? "traded book" : "analyst you switch it on for (the analyst's Settings)"}.${line.on ? "" : " Off until you turn it on."}${record.runsWhen ? ` ${record.runsWhen}` : ""}`;
 }

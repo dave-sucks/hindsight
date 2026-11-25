@@ -30,10 +30,15 @@ export const SCHEDULED_RUNS: Partial<Record<AgentId, AgentToRun>> = {
   discovery: DISCOVERY_RUN,
 };
 
-/** Who each run is for: every traded book with an owner, or every enabled analyst in its own book. */
+/**
+ * Who each run is for: every traded book with an owner, or every enabled
+ * analyst, in its own book, that has the agent switched on. Discovery is the
+ * one agent run per analyst; its switch is the analyst's (discoveryEnabled,
+ * off by default), so turning its schedule line on starts nothing by itself.
+ */
 export async function targetsFor(per: ScheduledAgent["per"]): Promise<RunFor[]> {
   if (per === "analyst") {
-    const analysts = await prisma.agentConfig.findMany({ where: { enabled: true }, select: { id: true, userId: true, accountId: true, tradingEnvironment: true }, orderBy: { createdAt: "asc" } });
+    const analysts = await prisma.agentConfig.findMany({ where: { enabled: true, discoveryEnabled: true }, select: { id: true, userId: true, accountId: true, tradingEnvironment: true }, orderBy: { createdAt: "asc" } });
     return analysts.map((a) => ({ userId: a.userId, accountId: a.accountId, environment: a.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", analystId: a.id }));
   }
   const out: RunFor[] = [];

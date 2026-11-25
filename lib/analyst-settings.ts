@@ -159,5 +159,6 @@ export function normalizeAnalystPatch(stored: StoredAnalyst, patch: Record<strin
     out.runDaysOfWeek = Array.from(new Set(days)).sort((a, b) => a - b);
   }
   if (typeof patch.emailAlerts === "boolean") out.emailAlerts = patch.emailAlerts;
+  if (typeof patch.discoveryEnabled === "boolean") out.discoveryEnabled = patch.discoveryEnabled;
   return out;
 }

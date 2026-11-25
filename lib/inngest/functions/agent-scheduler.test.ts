@@ -29,7 +29,7 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
       ),
     }));
     jest.doMock("@/lib/prisma", () => ({
-      prisma: { agentConfig: { findMany: async () => [{ id: "analyst_a", userId: "user_1", accountId: "acct_1", tradingEnvironment: "PAPER" }, { id: "analyst_b", userId: "user_1", accountId: "acct_1", tradingEnvironment: "LIVE" }] } },
+      prisma: { agentConfig: { findMany: async (q: { where: unknown }) => (analystQueries.push(q.where), [{ id: "analyst_a", userId: "user_1", accountId: "acct_1", tradingEnvironment: "PAPER" }, { id: "analyst_b", userId: "user_1", accountId: "acct_1", tradingEnvironment: "LIVE" }]) } },
     }));
     jest.doMock("@/lib/inngest/functions/market-reviewer", () => ({
       tradedBooks: async () => [
@@ -52,7 +52,11 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
   return { runs, triggers, fire, scheduled };
 }
 
-afterEach(() => jest.restoreAllMocks());
+const analystQueries: unknown[] = [];
+afterEach(() => {
+  jest.restoreAllMocks();
+  analystQueries.length = 0;
+});
 
 const PM: ScheduledAgent = { agent: "portfolio_manager", cron: "0 10 * * 2,4", per: "book", marketDaysOnly: true, on: true };
 // A per-analyst agent that runs on a closed market too, stood in by an agent id the schedule doesn't use.
@@ -73,6 +77,12 @@ it("runs each agent due once per traded book with an owner, or per enabled analy
     { agent: "morning_run", target: { accountId: "acct_1", environment: "PAPER", userId: "user_1", analystId: "analyst_a" } },
     { agent: "morning_run", target: { accountId: "acct_1", environment: "LIVE", userId: "user_1", analystId: "analyst_b" } },
   ]);
+});
+
+it("a per-analyst agent runs only for enabled analysts whose switch for it is on (every switch starts off)", async () => {
+  const { fire } = await load([SCOUT]);
+  await fire("TZ=America/New_York 0 10 * * 2,4");
+  expect(analystQueries).toEqual([{ enabled: true, discoveryEnabled: true }]);
 });
 
 it("hands each run its line's kickoff, when the line writes one", async () => {
@@ -122,19 +132,19 @@ describe("the schedule", () => {
     const { PORTFOLIO_MANAGER } = jest.requireActual("@/lib/agent/engine/agents/portfolio-manager") as typeof import("@/lib/agent/engine/agents/portfolio-manager");
     expect(PORTFOLIO_MANAGER.runsWhen).toBe("Also when the account's market trigger fires (Settings → Triggers).");
     expect(whenItRuns(PORTFOLIO_MANAGER)).toBe("Tuesday and Thursday at 10:30 AM ET, one run per traded book. Also when the account's market trigger fires (Settings → Triggers).");
-    expect(whenItRuns({ id: "morning_run" }, [OFF])).toBe("Sunday at 9:30 AM ET, one run per analyst. Off until you turn it on.");
+    expect(whenItRuns({ id: "morning_run" }, [OFF])).toBe("Sunday at 9:30 AM ET, one run per analyst you switch it on for (the analyst's Settings). Off until you turn it on.");
     expect(whenItRuns({ id: "chat", runsWhen: "When you write to it." })).toBe("When you write to it.");
     expect(cronInWords("30 7 * * 1-5")).toBe("Weekdays at 7:30 AM ET");
     expect(cronInWords("0 20 * * *")).toBe("Every day at 8:00 PM ET");
     expect(cronInWords("15 16 * * 1,3,5")).toBe("Monday, Wednesday and Friday at 4:15 PM ET");
   });
 
-  it("has Discovery per analyst, off, its kickoff its message", () => {
+  it("has Discovery per analyst, weekdays after the close, its kickoff its message (each analyst's switch keeps it off)", () => {
     const { SCHEDULE, whenItRuns } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
     expect(SCHEDULE.filter((s) => s.agent === "discovery")).toEqual([
-      { agent: "discovery", cron: "0 9 * * 2,4", per: "analyst", marketDaysOnly: true, on: false, message: "Find this analyst's next stocks." },
+      { agent: "discovery", cron: "0 17 * * 1-5", per: "analyst", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." },
     ]);
-    expect(whenItRuns({ id: "discovery" })).toBe("Tuesday and Thursday at 9:00 AM ET, one run per analyst. Off until you turn it on.");
+    expect(whenItRuns({ id: "discovery" })).toBe("Weekdays at 5:00 PM ET, one run per analyst you switch it on for (the analyst's Settings).");
   });
 
   it("runs every scheduled agent as a run that takes no messages, so its page never starts a second agent on it", () => {

@@ -99,6 +99,10 @@ export type FormValues = {
   // Notifications — owner email opt-out, live across every email path.
   emailAlerts?: boolean;
 
+  // Discovery — the owner's switch: the scheduled Discovery agent searches
+  // for this analyst's next stocks only when on (lib/inngest/functions/agent-scheduler.ts).
+  discoveryEnabled?: boolean;
+
   // Universe
   sectors: string[];
   marketCapMin: number | null;
@@ -462,6 +466,22 @@ function SettingsTab({
                 <SetupsControl
                   value={values.setupIds}
                   onChange={(next) => onChange("setupIds", next)}
+                />
+              </div>
+            </>
+          )}
+
+          {typeof values.discoveryEnabled === "boolean" && (
+            <>
+              <RowLabel
+                label="Discovery"
+                tooltip="Every market day at 5 PM ET, after the close, the Discovery agent looks for stocks this analyst doesn't cover yet that fit its playbooks, and sends up to three to the Writer. Off: it never runs for this analyst."
+              />
+              {/* Wrapped for the same base-ui hidden-input reason as Direction. */}
+              <div className="justify-self-end">
+                <Switch
+                  checked={values.discoveryEnabled}
+                  onCheckedChange={(v) => onChange("discoveryEnabled", v)}
                 />
               </div>
             </>

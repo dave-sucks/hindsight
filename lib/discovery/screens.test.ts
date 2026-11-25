@@ -2,14 +2,11 @@
  * screens.test.ts — the deterministic candidate screens (DAV-255),
  * replayed from real charts and calendar rows:
  *
- *   HPE 2026-09-03 print: EPS +18% — and the stock gapped DOWN 8.2% on
- *     4.0× volume. A beat the market sold; the PEAD screen must reject it.
- *   DOCU 2026-09-04 print: EPS +4.7% — under the 5% bar; rejected.
  *   HPE 2026-09-15 chart: uptrend, +12.5 pts vs SPY over 3M, 2.8% above
  *     the rising 20-day, 1.33× volume — a pullback candidate.
  */
-import { screenPead, screenPullback, screenEpisodicPivot, screenBaseBreakout, runScreen } from "./screens";
-import type { PriceStructure } from "@/lib/market-data/price-structure";
+import { screenPead, screenPullback, screenEpisodicPivot, screenBaseBreakout, runScreen, reactionDay, screenSecondChance, type ScreenInput } from "./screens";
+import { computePriceStructure, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import type { EarningsReport } from "@/lib/agent/triggers/earnings";
 
 const ma = (value: number, slope: "RISING" | "FALLING" | "FLAT", pctFromPrice: number) => ({ value, slope, pctFromPrice });
@@ -41,37 +38,87 @@ const HPE: PriceStructure = {
   suggested: { trendStrength: null, relativeStrength: null },
 } as unknown as PriceStructure;
 
-const HPE_REPORT: EarningsReport = {
-  symbol: "HPE", reportDate: "2026-09-02", hour: "amc", epsActual: 1.11, epsEstimate: 0.94, surprisePct: 18.0,
-  revenueActual: 12.21e9, revenueEstimate: 12.0e9, quarter: 3, year: 2026,
+/**
+ * The earnings screens on real reports and real bars (fixture: Alpaca SIP
+ * daily bars through 2026-11-23 and the Finnhub calendar rows). `upTo` cuts
+ * the bars where a run that evening, after the close, would have stopped:
+ * getDailyBars leaves out a session until it finishes.
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const FIX = require("./__fixtures__/reports-2026-11.json") as {
+  bars: Record<string, DailyBar[]>;
+  reports: Record<string, { date: string; hour: string; epsEstimate: number | null; epsActual: number | null; revenueEstimate: number | null; revenueActual: number | null }>;
 };
-const DOCU_REPORT: EarningsReport = {
-  symbol: "DOCU", reportDate: "2026-09-04", hour: "amc", epsActual: 1.16, epsEstimate: 1.11, surprisePct: 4.7,
-  revenueActual: null, revenueEstimate: null, quarter: 3, year: 2026,
+const report = (t: string): EarningsReport => {
+  const r = FIX.reports[t];
+  return {
+    symbol: t, reportDate: r.date, hour: r.hour, epsActual: r.epsActual, epsEstimate: r.epsEstimate,
+    surprisePct: r.epsActual != null && r.epsEstimate ? ((r.epsActual - r.epsEstimate) / Math.abs(r.epsEstimate)) * 100 : null,
+    revenueActual: r.revenueActual, revenueEstimate: r.revenueEstimate, quarter: null, year: null,
+  };
+};
+const upTo = (t: string, last: string) => FIX.bars[t].filter((b) => b.date <= last);
+const input = (t: string, last: string, rep: EarningsReport = report(t)): ScreenInput => {
+  const bars = upTo(t, last);
+  const spyBars = upTo("SPY", last);
+  return { ticker: t, report: rep, bars, spyBars, structure: computePriceStructure({ bars, price: null, spyBars }) };
 };
 
-describe("screenPead", () => {
-  it("HPE 09-03: a beat the market sold is rejected, with the gap named", () => {
-    const r = screenPead([{ ticker: "HPE", structure: HPE, report: HPE_REPORT, daysSinceReport: 1 }]);
-    expect(r.passed).toEqual([]);
-    expect(r.rejected[0].reason).toBe("a beat the market sold: gapped -8.2% on 2026-09-03 on 4.0× volume");
+describe("screenPead — the reaction read from a finished trading day", () => {
+  it("TGT 2026-11-18 (before the open): opened +0.9%, closed +4.0% on 3.1× volume — passes, read from the close", () => {
+    const r = screenPead([input("TGT", "2026-11-18")]);
+    expect(r.rejected).toEqual([]);
+    expect(r.passed[0].screenRow).toMatch(/^reported 2026-11-18 before the open; EPS \+26\.\d% vs the street; revenue \+0\.9%; reaction 2026-11-18: \+4\.0% \(S&P [+-]\d\.\d%\) on \d\.\d× volume, closed \d+% up its range/);
+    expect(r.passed[0].screenRow).toContain("day 1 of 3");
   });
-  it("DOCU 09-04: a 4.7% surprise is under the bar", () => {
-    const r = screenPead([{ ticker: "DOCU", structure: HPE, report: DOCU_REPORT, daysSinceReport: 1 }]);
-    expect(r.rejected[0].reason).toBe("EPS surprise +4.7% is under the 5% bar");
+  it("TGT during the reaction day: the session hasn't finished, so it is listed, not passed", () => {
+    const r = screenPead([input("TGT", "2026-11-17")]);
+    expect(r.passed).toEqual([]);
+    expect(r.rejected[0].reason).toBe("reported 2026-11-18 before the open: its reaction day hasn't finished, so look again after the close");
+  });
+  it("KEYS on Finnhub's estimate ($3.44) beat by 4.99%: under the bar", () => {
+    expect(screenPead([input("KEYS", "2026-11-20")]).rejected[0].reason).toBe("EPS surprise +5.0% is under the 5% bar");
+  });
+  // The street number the Writer cited was $3.37 (+7.1%): on that, the reaction decides.
+  const KEYS_ON_337 = { ...report("KEYS"), epsEstimate: 3.37, surprisePct: 7.1 };
+  it("KEYS 2026-11-19 (after the close): the reaction day closed −7.1% on 2.3× volume — a beat the market sold", () => {
+    const r = screenPead([input("KEYS", "2026-11-20", KEYS_ON_337)]);
+    expect(r.passed).toEqual([]);
+    expect(r.rejected[0].reason).toMatch(/^a beat the market sold: closed -7\.\d% on 2026-11-20 on 2\.\d× volume$/);
+  });
+  it("IVVD under $1: never a candidate however big the beat", () => {
+    expect(screenPead([input("IVVD", "2026-11-18")]).rejected[0].reason).toMatch(/^price \$0\.\d\d is under \$5$/);
+  });
+  it("an estimate too close to zero is no surprise at all", () => {
+    const rep = { ...report("TGT"), epsEstimate: 0.01, epsActual: 0.14, surprisePct: 1300 };
+    expect(screenPead([input("TGT", "2026-11-18", rep)]).rejected[0].reason).toBe("the EPS estimate was $0.01, too close to zero to measure a surprise against");
+  });
+  it("no revenue estimate reads as 'revenue: no estimate', never NaN", () => {
+    const rep = { ...report("TGT"), revenueEstimate: 0 };
+    expect(screenPead([input("TGT", "2026-11-18", rep)]).passed[0].screenRow).toContain("revenue: no estimate");
   });
   it("past day 3 the drift entry is gone", () => {
-    const up = { ...HPE, gaps: [{ date: "2026-09-03", direction: "UP", pct: 6.1, volumeRatio: 3.2, low: 52, mid: 54, high: 56 }] } as PriceStructure;
-    const r = screenPead([{ ticker: "HPE", structure: up, report: HPE_REPORT, daysSinceReport: 13 }]);
-    expect(r.rejected[0].reason).toBe("reported 13 days ago — the drift entry is days 1–3");
+    expect(screenPead([input("TGT", "2026-11-23")]).rejected[0].reason).toBe("reacted on 2026-11-18, 3 sessions ago — the drift entry is days 1–3");
   });
-  it("a clean beat that gapped up on volume and held, on day 2, passes with the numbers", () => {
-    const up = { ...HPE, price: 55.5, gaps: [{ date: "2026-09-03", direction: "UP", pct: 6.1, volumeRatio: 3.2, low: 52, mid: 54, high: 56 }] } as PriceStructure;
-    const r = screenPead([{ ticker: "HPE", structure: up, report: HPE_REPORT, daysSinceReport: 2 }]);
-    expect(r.passed).toHaveLength(1);
-    expect(r.passed[0].screenRow).toBe(
-      "reported 2026-09-02; EPS +18.0% vs the street; revenue +1.8%; gapped +6.1% on 3.2× volume, held (low $52.00, mid $54.00); price $55.50; ATR $3.75",
-    );
+});
+
+describe("reactionDay", () => {
+  it("a report after the close is answered by the next session; one before the open, the same day", () => {
+    expect(reactionDay(upTo("KEYS", "2026-11-23"), report("KEYS"))?.date).toBe("2026-11-20");
+    expect(reactionDay(upTo("TGT", "2026-11-23"), report("TGT"))?.date).toBe("2026-11-18");
+    expect(reactionDay(upTo("KEYS", "2026-11-19"), report("KEYS"))).toBeNull();
+  });
+});
+
+describe("screenSecondChance", () => {
+  const KEYS_ON_337 = { ...report("KEYS"), epsEstimate: 3.37, surprisePct: 7.1 };
+  it("a report the market sold never becomes a pullback candidate", () => {
+    const r = screenSecondChance([input("KEYS", "2026-11-23", KEYS_ON_337)]);
+    expect(r.passed).toEqual([]);
+    expect(r.rejected[0].reason).toMatch(/^a beat the market sold/);
+  });
+  it("inside its first three days it is the PEAD screen's stock, not a pullback", () => {
+    expect(screenSecondChance([input("TGT", "2026-11-19")]).rejected[0].reason).toBe("still inside the drift entry (day 2): that is the PEAD screen's stock");
   });
 });
 

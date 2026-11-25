@@ -51,6 +51,7 @@ export function AnalystConfigSheet({
     runDaysOfWeek: config.runDaysOfWeek,
     setupIds: config.setupIds,
     emailAlerts: config.emailAlerts,
+    discoveryEnabled: config.discoveryEnabled,
     sectors: config.sectors,
     marketCapMin: config.marketCapMin,
     marketCapMax: config.marketCapMax,

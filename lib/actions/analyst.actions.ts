@@ -54,6 +54,8 @@ export interface AnalystConfig {
   setupIds: string[];
   /** Owner email opt-out for this analyst (new trades, fills, approval requests). */
   emailAlerts: boolean;
+  /** The owner's switch: Discovery runs for this analyst on its schedule only when on. */
+  discoveryEnabled: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -419,6 +421,7 @@ export async function getAnalystDetail(
     runDaysOfWeek: (config.runDaysOfWeek as number[] | undefined) ?? [1, 2, 3, 4, 5],
     setupIds: (config.setupIds as string[] | undefined) ?? [],
     emailAlerts: config.emailAlerts,
+    discoveryEnabled: config.discoveryEnabled,
     createdAt: config.createdAt,
     updatedAt: config.updatedAt,
   };
@@ -672,7 +675,10 @@ type UpdatableField =
   // ── Notifications ────────────────────────────────────────
   // Read at runtime by every email path (daily-run-digest, proposal-pending,
   // place-trade open-email, closeTrade close-email, maybe-await-approval).
-  | "emailAlerts";
+  | "emailAlerts"
+  // ── Discovery ────────────────────────────────────────────
+  // Read by the agent scheduler: Discovery runs for this analyst only when on.
+  | "discoveryEnabled";
 
 /** The stored values a Settings or editor change is checked against. */
 const STORED_FOR_PATCH = { name: true, analystPrompt: true, minPositionSize: true, maxPositionSize: true, maxPositionTotal: true } as const;

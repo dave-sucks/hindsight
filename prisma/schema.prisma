@@ -621,6 +621,10 @@ model AgentConfig {
   // "promotion cap" on 2026-09-08 — see lib/agent/position-sizing.ts.
   maxPositionTotal       Float                @default(0)
   emailAlerts            Boolean              @default(true)
+  // Discovery runs for this analyst on its schedule line only when this is on
+  // (the owner's switch, the analyst's Settings). Off for every analyst until
+  // the owner turns one on: the schedule line alone starts nothing.
+  discoveryEnabled       Boolean              @default(false)
   signalRoutes           AnalystSignalRoute[]
   monitors               Monitor[]
 
