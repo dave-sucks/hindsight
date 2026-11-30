@@ -20,11 +20,11 @@ it("the row prints these keys, in this order", () => {
   ]);
 });
 
-it("a read that asks for the research and the history adds those four fields and nothing else", () => {
+it("a read that asks for the research and the history adds those three fields and nothing else", () => {
   const short = Object.keys(rowForModel(saved()) as Row);
   const full = Object.keys(rowForModel(saved(), { research: true, history: true }) as Row);
   // The seven research sections the Writer stopped writing on 2026-11-03 are on the saved row and never sent.
-  expect([...full].sort()).toEqual([...short, "bull_case", "bear_case", "snapshot", "history"].sort());
+  expect([...full].sort()).toEqual([...short, "bull_case", "bear_case", "history"].sort());
   expect(full.filter((k) => short.includes(k))).toEqual(short);
 });
 

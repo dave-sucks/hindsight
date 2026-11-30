@@ -472,7 +472,7 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     // Second findUnique call — the snapshot fetch in the proposal block.
     // This is the only call that should hit IF entry_rationale is absent.
     // The V2 flat-schema `snapshot` column stores `{ text, citations }`,
-    // not a raw string; getThesisSnapshotText pulls `.text` out.
+    // not a raw string; opinionSummary pulls `.text` out.
     mockThesisFindUnique.mockResolvedValueOnce({
       snapshot: {
         text: opts.snapshot ?? "the current setup is not actionable; keep watching",

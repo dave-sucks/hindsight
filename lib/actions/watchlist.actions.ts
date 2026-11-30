@@ -11,7 +11,7 @@ import { reviewCadenceTrigger } from "@/lib/agent/triggers/defaults";
 import { startWriterRun } from "@/lib/agent/thesis-writer-dispatch";
 import { HELD_OR_WATCHED } from "@/lib/agent/watchlist-symbols";
 import {
-  getThesisSnapshotText,
+  opinionSummary,
 } from "@/lib/agent/thesis-narrative";
 
 // Watchlist collapse — Thesis is the single store. AnalystWatchlistItem is
@@ -137,7 +137,8 @@ export async function getWatchlistItems(
       id: true,
       ticker: true,
       direction: true,
-      snapshot: true,
+      outlookReason: true,
+      coreBelief: true,
       sourceKind: true,
       sourceRationale: true,
       catalystDate: true,
@@ -188,7 +189,7 @@ export async function getWatchlistItems(
       id: t.id,
       thesisId: t.id,
       symbol: t.ticker,
-      reason: getThesisSnapshotText(t),
+      reason: opinionSummary(t),
       notes: null,
       addedBy,
       priority: "NORMAL",
@@ -339,7 +340,8 @@ export async function addWatchlistItem(
       id: true,
       ticker: true,
       direction: true,
-      snapshot: true,
+      outlookReason: true,
+      coreBelief: true,
       sourceKind: true,
       createdAt: true,
       lastReviewedAt: true,
@@ -356,7 +358,7 @@ export async function addWatchlistItem(
       id: existing.id,
       thesisId: existing.id,
       symbol: existing.ticker,
-      reason: getThesisSnapshotText(existing),
+      reason: opinionSummary(existing),
       notes: null,
       addedBy: addedByDisplay,
       priority: "NORMAL",
@@ -398,7 +400,7 @@ export async function addWatchlistItem(
   return {
     id: thesis.id,
     symbol: thesis.ticker,
-    reason: getThesisSnapshotText(thesis),
+    reason: opinionSummary(thesis),
     notes: null,
     addedBy,
     priority: "NORMAL",

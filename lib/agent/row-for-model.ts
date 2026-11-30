@@ -279,7 +279,6 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "buyBlockedByFull", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "heldThroughFloor", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => r.heldThroughFloor },
   { key: "supersededBy", what: "The newer thesis that replaced it", when: "one did", read: (r) => obj(r.resolved)?.supersededBy },
-  { key: "snapshot", what: "The research summary", when: "the read asks for the research", ask: "research", read: (r) => text(obj(r.snapshot)?.text ?? r.snapshot) },
   { key: "chart", what: "This morning's averages, range, RSI, strength against the S&P and volume", when: ALWAYS, read: (r) => chartLine(r) },
   { key: "street", what: "Wall Street's ratings, target range and EPS consensus", when: ALWAYS, read: (r) => streetLine(r) },
   { key: "research", what: "When the research was written and at what price", when: ALWAYS, read: (r) => researchLine(r) },

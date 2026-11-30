@@ -25,7 +25,7 @@ export const WEB_SEARCH_MAX_USES = 4;
  * each): the brief before the stock's data kept the view 9 times of 10, as the
  * old message did; the brief last, 3 times.
  */
-export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_numbers", "the_stock", "playbook_record", "stock_data"];
+export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_numbers", "the_stock", "bull_and_bear", "playbook_record", "stock_data"];
 
 /** The last line of the sender's brief. */
 export const WRITER_GO = "Write the research note now, then call submit_thesis.";

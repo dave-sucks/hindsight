@@ -152,12 +152,12 @@ describe("the short row", () => {
 });
 
 describe("the full row", () => {
-  it("is the row plus the bull and bear cases and the whole research summary when the read asks for the research, and the history when it asks for that", () => {
+  it("is the row plus the bull and bear cases when the read asks for the research (the retired research summary is never sent), and the history when it asks for that", () => {
     const row = rowForModel(held(), { research: true, history: true }) as Row;
     expect(row.bull_case).toEqual(["Clean beat: EPS +25%", "Upgrades"]);
     expect(row.bear_case).toEqual(["FCF margin guided lower"]);
     expect(row.conviction_rationale).toBe("All four signals clean.");
-    expect(String(row.snapshot)).toMatch(/Fourth sentence\.$/);
+    expect("snapshot" in row).toBe(false);
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     expect(row.history).toEqual([{ id: "u1", type: "REVIEWED" }]);
     expect(Object.keys(row).indexOf("bull_case")).toBeLessThan(Object.keys(row).indexOf("chart"));

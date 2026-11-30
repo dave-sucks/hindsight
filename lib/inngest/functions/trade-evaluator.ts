@@ -2,10 +2,6 @@ import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import {
-  getThesisBullCaseBullets,
-  getThesisSnapshotText,
-} from "@/lib/agent/thesis-narrative";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -32,7 +28,7 @@ export const evaluateTrade = inngest.createFunction(
     // belief fields (coreBelief / kpis / the opinion) so
     // the GPT-4o post-mortem can grade against the falsifiable claim,
     // not just the trade rationale. Pre-this-PR the eval saw only the
-    // narrative — couldn't tell when an assumption flipped under it.
+    // narrative, so it couldn't tell when a KPI broke under it.
     const position = await step.run("fetch-position", async () => {
       return prisma.position.findUnique({
         where: { id: positionId },
@@ -42,10 +38,6 @@ export const evaluateTrade = inngest.createFunction(
             include: {
               thesis: {
                 select: {
-                  // PR-9 flat schema: reasoningSummary → snapshot,
-                  // thesisBullets → bullCase.
-                  snapshot: true,
-                  bullCase: true,
                   sourceSignalIds: true,
                   coreBelief: true,
                   kpis: true,
@@ -105,10 +97,11 @@ export const evaluateTrade = inngest.createFunction(
         // is a summary, not a decision. docs/plans/OPENAI_COST_REDUCTION.md #3.
         model: openai("gpt-4o-mini"),
         system:
-          "You are a trading coach evaluating closed paper trades. Be honest and constructive. Focus on what the analyst got right, what they missed, and what they should learn. " +
-          "When the thesis included a belief and KPIs, grade against the BELIEF, not just the trade rationale: did each KPI stay on track through the hold period, or did one break? If the trade closed at a profit but the belief was already broken, name that — \"right outcome, wrong reasons\" is still a learning. " +
+          "You are a trading coach evaluating closed trades. Be honest and constructive: what the analyst got right, what they missed, and what they should learn. " +
+          "When the thesis has a belief and KPIs, grade the trade against them, not only its result: did each KPI stay on track while we held the stock, or did one break? " +
+          "A profit on a belief that had already broken is still a lesson: the right result for the wrong reasons. " +
           "Keep it to 3-4 paragraphs.",
-        prompt: `Evaluate this closed paper trade:
+        prompt: `Evaluate this closed trade:
 
 Ticker: ${position.symbol}
 Direction: ${position.direction}
@@ -117,19 +110,9 @@ Exit: $${position.closePrice}
 P&L: ${pnlPct}%
 Outcome: ${position.outcome}
 Close reason: ${position.closeReason ?? "MANUAL"}
-Hold duration: ${holdDays} days
-${thesis ? (() => {
-  // PR-9: extract narrative from the new flat columns for the evaluator
-  // prompt.
-  const reasoning = getThesisSnapshotText(thesis);
-  const bullets = getThesisBullCaseBullets(thesis);
-  const parts: string[] = [];
-  if (reasoning) parts.push(`\nOriginal thesis (rationale): ${reasoning}`);
-  if (bullets.length) parts.push(`\nThesis bullets:\n${bullets.map((b) => `- ${b}`).join("\n")}`);
-  return parts.join("");
-})() : ""}${beliefBlock}
+Hold duration: ${holdDays} days${beliefBlock}
 
-Write an honest post-trade evaluation. Was the BELIEF correct (each assumption, each invalidation condition)? Was sizing appropriate? What should the analyst learn from this trade?`,
+Write an honest post-trade evaluation. Was the belief right: did each KPI stay on track while we held it, or did one break? Was the size right? What should the analyst learn from this trade?`,
         maxOutputTokens: 500,
       });
 

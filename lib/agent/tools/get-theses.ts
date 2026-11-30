@@ -47,7 +47,7 @@ import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/ag
 import {
   getThesisBearCaseBullets,
   getThesisBullCaseBullets,
-  getThesisSnapshotText,
+  opinionSummary,
 } from "@/lib/agent/thesis-narrative";
 import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
 import type { Horizon } from "@/lib/agent/horizon-policy";
@@ -89,7 +89,7 @@ const schema = z.object({
   include_research: z
     .boolean()
     .optional()
-    .describe("Also return each row's bull case, bear case and research summary. Ask when you are re-reading the case itself."),
+    .describe("Also return each row's bull and bear cases. Ask when you are re-reading the case itself."),
   include_history: z
     .boolean()
     .optional()
@@ -120,7 +120,7 @@ const schema = z.object({
 
 export const getTheses = defineTool({
   description:
-    "Read the stocks held and watched. `stocks` is every stock as one line of a table; its first two lines say what the columns are. A stock in a situation, and any stock asked for by ticker or id, is also a row in `theses`, the same row whatever its situation: its situations by name, its Activity, newest first (`said`), the position and any proposal waiting, the price, every trigger with its id, the company, the belief, the opinion (the analyst's full view at the price then), the KPIs, the reason for its conviction, the playbook's checks, the chart numbers, Wall Street's view (`street`) and when the research was written. The morning run's own list carries `guidance`, what each situation asks, once. The bull and bear cases and the research summary come only with include_research, and the raw activity log with include_history on a read by ticker or id. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for. Filter by ticker/id/status/horizon as needed.",
+    "Read the stocks held and watched. `stocks` is every stock as one line of a table; its first two lines say what the columns are. A stock in a situation, and any stock asked for by ticker or id, is also a row in `theses`, the same row whatever its situation: its situations by name, its Activity, newest first (`said`), the position and any proposal waiting, the price, every trigger with its id, the company, the belief, the opinion (the analyst's full view at the price then), the KPIs, the reason for its conviction, the playbook's checks, the chart numbers, Wall Street's view (`street`) and when the research was written. The morning run's own list carries `guidance`, what each situation asks, once. The bull and bear cases come only with include_research, and the raw activity log with include_history on a read by ticker or id. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for. Filter by ticker/id/status/horizon as needed.",
   schema,
   // The Portfolio Manager asks by ticker, a limited number of stocks a run (portfolio-manager/limits.ts).
   schemaFor: (ctx, base) => (isManagerRun(ctx) ? managerReadSchema : base),
@@ -132,7 +132,7 @@ export const getTheses = defineTool({
   //
   // The raw history comes back only on a read of named stocks: 29% of the
   // morning read on 2026-10-02, and the row's `context` already sums it up.
-  // The bull and bear cases and the research summary come with
+  // The bull and bear cases come with
   // include_research. A run left to ask for more rarely does
   // (now-needs-research, 0/12), so what a look needs is on the row itself.
   forModel: (result, input, ctx) => {
@@ -644,7 +644,7 @@ export const getTheses = defineTool({
         // P1-24: LONG | SHORT | null (null = unresearched seed; a pass stores
         // direction=null and is identified by status=PASSED).
         direction: t.direction as "LONG" | "SHORT" | null,
-        reasoning_summary: getThesisSnapshotText(t),
+        reasoning_summary: opinionSummary(t),
         thesis_bullets: getThesisBullCaseBullets(t),
         risk_flags: getThesisBearCaseBullets(t),
         // The stock's own triggers, each as its sentence, and what we paid on a holding.

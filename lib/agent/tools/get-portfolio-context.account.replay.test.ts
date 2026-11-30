@@ -76,7 +76,7 @@ async function read(ctx: Record<string, unknown>): Promise<Read> {
   const { result } = await replayTool("get-portfolio-context", "getPortfolioContext", {
     seed: seed(),
     ctx: { runMode: "PRINCIPAL_CHAT", runEnvironment: "LIVE", ...ctx },
-    args: { include_thesis: true },
+    args: {},
     quotes,
     mocks: { "@/lib/portfolio/load-snapshot": () => ({ loadPortfolioSnapshot: async () => snapshot }) },
   });

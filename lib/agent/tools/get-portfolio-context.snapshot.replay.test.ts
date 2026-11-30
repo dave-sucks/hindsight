@@ -94,7 +94,7 @@ async function tool(): Promise<Tool> {
   const { result } = await replayTool("get-portfolio-context", "getPortfolioContext", {
     seed: seed(),
     ctx: { runMode: "MORNING_PLAN", runEnvironment: "LIVE", analystId: night.position.analystId },
-    args: { include_thesis: false },
+    args: {},
     mocks: edges,
   });
   return result.data as unknown as Tool;

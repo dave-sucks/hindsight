@@ -122,7 +122,7 @@ describe("get_theses — the read", () => {
   it("a read of a named stock that asks for the research and the history gets both", async () => {
     const { modelRow } = await read({ tickers: ["SYK"], include_history: true, include_research: true });
     expect(Array.isArray(modelRow.history) && (modelRow.history as unknown[]).length).toBeGreaterThan(0);
-    expect(modelRow.snapshot).toBe(snapshot.text);
+    expect(modelRow).not.toHaveProperty("snapshot");
     expect(modelRow.bull_case).toEqual(["Hyperscaler power deals reprice the fleet."]);
     expect(modelRow.bear_case).toEqual(["Capacity auction prices fall back."]);
     expect(String(modelRow.research)).toMatch(/at \$348\.00/);

@@ -13,7 +13,7 @@ describe("the framework's read section follows row-for-model.ts", () => {
     const keys = readKeys();
     expect(fieldsLit(keys.row).size).toBeGreaterThan(fieldsLit(keys.line).size);
     expect(fieldsLit(keys.full).size).toBeGreaterThan(fieldsLit(keys.row).size);
-    expect(keys.full.filter((k) => !keys.row.includes(k))).toEqual(["bull_case", "bear_case", "snapshot", "history"]);
+    expect(keys.full.filter((k) => !keys.row.includes(k))).toEqual(["bull_case", "bear_case", "history"]);
     expect(READ_CASES.map((c) => c.id)).toEqual(["line", "row", "full", "writer"]);
   });
   it("the page's example line and its samples are what the builder makes of the CRWD row, never hand-written", () => {

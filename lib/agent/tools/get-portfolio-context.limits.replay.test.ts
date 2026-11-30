@@ -24,7 +24,7 @@ async function read(analystId?: string) {
   const { result } = await replayTool("get-portfolio-context", "getPortfolioContext", {
     seed: seed(),
     ctx: { runMode: "PRINCIPAL_CHAT", runEnvironment: "LIVE", analystId },
-    args: { include_thesis: false },
+    args: {},
     quotes,
   });
   const { data } = result as unknown as { data: { summaryLines: string[] } };

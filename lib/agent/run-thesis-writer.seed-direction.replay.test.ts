@@ -78,12 +78,12 @@ describe("COGT 09-28: the writer's refresh on a seed", () => {
     const seed = build(args, pull, decision, SEED);
     expect(seed.toolName).toBe("update_thesis");
     expect(seed.toolArgs.direction).toBe("LONG");
-    expect(seed.toolArgs.rationale).not.toContain("orchestrator should re-evaluate direction");
+    expect(seed.toolArgs.rationale).not.toContain("My view is now");
     const withView = build(args, pull, decision, { direction: "LONG", status: "WATCHING" });
     expect(withView.toolArgs.direction).toBeUndefined();
     const changedView = build(args, pull, { ...decision, direction: "SHORT" } as ValidatedThesisDecision, { direction: "LONG", status: "WATCHING" });
     expect(changedView.toolArgs.direction).toBeUndefined();
-    expect(changedView.toolArgs.rationale).toContain("Writer's refreshed view is SHORT vs stored LONG");
+    expect(changedView.toolArgs.rationale).toContain("My view is now short, not long");
   });
 
   it("the save commits the seed: LONG on watch, its playbook's watch triggers priced from the chart, the claim on the row", async () => {
