@@ -61,7 +61,7 @@ export function StatusPill({
 
   if (!agentWatched) {
     return (
-      <Badge variant="secondary" className="gap-1.5 font-normal">
+      <Badge variant="status">
         <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", display.dotClass)} />
         {display.label}
       </Badge>
@@ -72,7 +72,7 @@ export function StatusPill({
     <Tooltip>
       <TooltipTrigger
         render={
-          <Badge variant="secondary" className="gap-1.5 font-normal">
+          <Badge variant="status">
             <span className="agent-watch-dot h-1.5 w-1.5 rounded-full shrink-0 bg-foreground" />
             <span className="shimmer-text">Agent Watch</span>
           </Badge>
@@ -86,13 +86,13 @@ export function StatusPill({
 // ── OutlookPill ──
 // What we expect of the stock from here, beside the status pill: Bullish,
 // Neutral or Bearish, with the opinion's summary on hover; "Not rated" until a look or
-// the Writer has judged it. The badge is used as it is, with no class of ours.
+// the Writer has judged it. The same status badge as the pill beside it.
 const OUTLOOK_DOT: Record<string, string> = { BULLISH: "bg-positive", NEUTRAL: "bg-muted-foreground", BEARISH: "bg-negative" };
 
 export function OutlookPill({ outlook, reason = null }: { outlook: string | null | undefined; reason?: string | null }) {
   const rated = outlook && OUTLOOK_DOT[outlook] ? outlook : null;
   const pill = (
-    <Badge variant="secondary">
+    <Badge variant="status">
       {rated ? <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", OUTLOOK_DOT[rated])} /> : null}
       {rated ? `${rated.charAt(0)}${rated.slice(1).toLowerCase()}` : "Not rated"}
     </Badge>

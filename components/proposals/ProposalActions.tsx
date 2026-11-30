@@ -3,17 +3,18 @@
 /**
  * ProposalActions — the one answer control for a pending trade proposal.
  *
- * Two small outline buttons: Reject (an X) and a split Accept (a check, then
- * a ··· that opens Accept as is / Edit details). The same control everywhere
- * a proposal shows: the trade banner on the sheet and the trade page, and
- * the agent chat's proposal rows. The homepage holdings table and the
- * /trades table have none: their rows open a page that does. (Until
- * 2026-11-04 this was one black "Review" button opening a dropdown.)
+ * Two small outline buttons: Reject (an X) and Accept (a check). The same
+ * control everywhere a proposal shows: the trade banner on the sheet and the
+ * trade page, and the agent chat's proposal rows. The homepage holdings table
+ * and the /trades table have none: their rows open a page that does.
  *
- * Accept fires immediately. Reject opens a dialog so the principal can
- * (optionally) type a reason the agent will read on its next run. Both
- * actions hit the existing routes:
- *   POST /api/proposals/[orderId]/approve
+ * Accept always opens the order first (the owner, 2026-11-30): its shares
+ * and, on a buy, its "Sell if below", read fresh from the proposal, which you
+ * may change. Its Accept sends the order with only what you changed, so an
+ * order accepted as it came is the plain approve. Reject opens a dialog so the
+ * principal can (optionally) type a reason the agent will read on its next
+ * run. Both hit the existing routes:
+ *   POST /api/proposals/[orderId]/approve  body: { quantity?, stopLoss? }
  *   POST /api/proposals/[orderId]/reject   body: { message?: string }
  *
  * On success the page server-refreshes so every other surface showing the
@@ -26,12 +27,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -43,8 +38,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Check, X, Loader2, MoreHorizontal, Pencil } from "lucide-react";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { Check, X, Loader2 } from "lucide-react";
 import { ThesisTriggersSection } from "@/components/agent/sheets/ThesisTriggersSection";
 import {
   Tooltip,
@@ -65,11 +59,9 @@ export interface ProposalActionsProps {
    * the button and let the server rule.
    */
   expiresAt?: string | null;
-  /** The ··· menu's alignment — "end" (default) for right-aligned rows, "start" for left. */
-  align?: "start" | "end";
   /** Optional positioning class on the trigger (margins only — not styling). */
   className?: string;
-  /** Accept (and its ···) as the primary button: the page card's foot (the owner, 2026-11-05). Reject stays outline. */
+  /** Accept as the primary button: the page card's foot (the owner, 2026-11-05). Reject stays outline. */
   accent?: boolean;
 }
 
@@ -92,7 +84,35 @@ async function readApiError(
 const EXPIRED_TOAST =
   "This proposal expired before a decision landed. The analyst reads the expiry and can re-propose.";
 
-export function ProposalActions({ orderId, expiresAt, align = "end", className, accent = false }: ProposalActionsProps) {
+/** The order as the proposal holds it, read when Accept opens. */
+export type ProposedOrder = { intent: string; side: string; symbol: string; quantity: number | null; stopLoss: number | null };
+
+/** A buy or an add takes your size; a sale or a trim goes as proposed. */
+const sharesEditable = (intent: string) => intent === "OPEN" || intent === "ADD";
+
+/**
+ * What Accept sends: only what you changed. An order accepted as it came is an
+ * empty body, the plain approve, so nothing reads it as your edit (a size you
+ * changed, or a sell price that becomes yours).
+ */
+export function acceptBody(order: ProposedOrder, shares: string, stop: string): { quantity?: number; stopLoss?: number } {
+  const body: { quantity?: number; stopLoss?: number } = {};
+  const q = Number(shares);
+  if (sharesEditable(order.intent) && Number.isFinite(q) && q > 0 && q !== order.quantity) body.quantity = q;
+  const s = Number(stop);
+  if (order.intent === "OPEN" && Number.isFinite(s) && s > 0 && s !== order.stopLoss) body.stopLoss = s;
+  return body;
+}
+
+/** The Accept dialog's title: what you are accepting. */
+function acceptTitle(o: ProposedOrder | null): string {
+  if (!o) return "Accept";
+  if (o.intent === "OPEN") return o.side === "SELL" ? "Accept the short" : "Accept the buy";
+  if (o.intent === "ADD") return "Accept the add";
+  return o.intent === "PARTIAL_CLOSE" ? "Accept the trim" : "Accept the sale";
+}
+
+export function ProposalActions({ orderId, expiresAt, className, accent = false }: ProposalActionsProps) {
   const router = useRouter();
   const [pending, setPending] = useState<"approve" | "reject" | null>(null);
   const [resolved, setResolved] = useState<
@@ -107,20 +127,22 @@ export function ProposalActions({ orderId, expiresAt, align = "end", className, 
   const [rejectThesisId, setRejectThesisId] = useState<string | null>(null);
   const [rejectDirection, setRejectDirection] = useState<"LONG" | "SHORT" | null>(null);
   const [trigRefresh, setTrigRefresh] = useState(0);
-  // "Edit details" — fetch the proposal's current values on open, let the
-  // principal change shares (OPEN/ADD) + the sell price (OPEN), then approve with
-  // the edits applied before the Alpaca submit.
-  const [editOpen, setEditOpen] = useState(false);
-  const [editLoading, setEditLoading] = useState(false);
-  const [editIntent, setEditIntent] = useState<string>("OPEN");
+  // Accept — the order read fresh on open (its shares and, on a buy, its sell
+  // price), changed if the principal wants, then approved with the changes
+  // applied before the Alpaca submit.
+  const [acceptOpen, setAcceptOpen] = useState(false);
+  const [acceptLoading, setAcceptLoading] = useState(false);
+  const [order, setOrder] = useState<ProposedOrder | null>(null);
   const [editShares, setEditShares] = useState("");
   const [editStop, setEditStop] = useState("");
-  const [editError, setEditError] = useState<string | null>(null);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
 
-  // One read of the proposal context, shared by Edit & Approve (reads
-  // intent/quantity/sell price) and Reject (reads thesisId/direction).
+  // One read of the proposal context, shared by Accept (reads the order) and
+  // Reject (reads thesisId/direction).
   async function fetchProposalCtx(): Promise<{
     intent?: string;
+    side?: string;
+    symbol?: string;
     quantity?: number | null;
     stopLoss?: number | null;
     thesisId?: string | null;
@@ -131,96 +153,68 @@ export function ProposalActions({ orderId, expiresAt, align = "end", className, 
     return res.json();
   }
 
-  async function openEdit() {
-    setEditOpen(true);
-    setEditError(null);
-    setEditLoading(true);
+  async function openAccept() {
+    setAcceptOpen(true);
+    setAcceptError(null);
+    setOrder(null);
+    setAcceptLoading(true);
     try {
       const ctx = await fetchProposalCtx();
-      setEditIntent(ctx.intent ?? "OPEN");
+      setOrder({
+        intent: ctx.intent ?? "OPEN",
+        side: ctx.side ?? "BUY",
+        symbol: ctx.symbol ?? "",
+        quantity: ctx.quantity ?? null,
+        stopLoss: ctx.stopLoss ?? null,
+      });
       setEditShares(ctx.quantity != null ? String(ctx.quantity) : "");
       setEditStop(ctx.stopLoss != null ? String(ctx.stopLoss) : "");
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : String(err));
+      setAcceptError(err instanceof Error ? err.message : String(err));
     } finally {
-      setEditLoading(false);
+      setAcceptLoading(false);
     }
   }
 
-  async function submitEdit() {
+  async function submitAccept() {
+    if (!order) return;
     setPending("approve");
-    setEditError(null);
-    const body: Record<string, number> = {};
-    const q = Number(editShares);
-    if (
-      (editIntent === "OPEN" || editIntent === "ADD") &&
-      Number.isFinite(q) &&
-      q > 0
-    ) {
-      body.quantity = q;
-    }
-    if (editIntent === "OPEN") {
-      const s = Number(editStop);
-      if (Number.isFinite(s) && s > 0) body.stopLoss = s;
-    }
+    setAcceptError(null);
+    const body = acceptBody(order, editShares, editStop);
     try {
       const res = await fetch(`/api/proposals/${orderId}/approve`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!res.ok && res.status !== 202) {
-        const { message, code } = await readApiError(res);
-        if (code === "EXPIRED") {
-          setEditOpen(false);
-          setResolved("expired");
-          toast.error(EXPIRED_TOAST);
-          router.refresh();
-          return;
-        }
-        setEditError(message);
-        setPending(null);
-        return;
-      }
-      setEditOpen(false);
-      setResolved("approved");
-      router.refresh();
-    } catch (err) {
-      setEditError(err instanceof Error ? err.message : String(err));
-      setPending(null);
-    }
-  }
-
-  async function approve() {
-    setPending("approve");
-    try {
-      const res = await fetch(`/api/proposals/${orderId}/approve`, {
-        method: "POST",
-      });
       // 202 = uncertain Alpaca submit; reconcile resolves it. Still a success for UI.
       if (!res.ok && res.status !== 202) {
         const { message, code } = await readApiError(res);
-        if (code === "EXPIRED") {
-          // DB row is still AWAITING_APPROVAL until the expiry cron sweeps
-          // it, so a refresh alone would re-render the dead button — the
+        if (code === "EXPIRED" || code === "NOT_AWAITING") {
+          // EXPIRED: the row is still AWAITING_APPROVAL until the expiry cron
+          // sweeps it, so a refresh alone would re-render the dead button; the
           // local "expired" overlay is the honest state.
-          setResolved("expired");
-          toast.error(EXPIRED_TOAST);
-        } else if (code === "NOT_AWAITING") {
-          toast.error(`Already resolved: ${message}`);
-          setPending(null);
-        } else {
-          toast.error(`Approve failed: ${message}`);
-          setPending(null);
+          setAcceptOpen(false);
+          if (code === "EXPIRED") {
+            setResolved("expired");
+            toast.error(EXPIRED_TOAST);
+          } else {
+            setPending(null);
+            toast.error(`Already resolved: ${message}`);
+          }
+          router.refresh();
+          return;
         }
-        router.refresh();
+        setAcceptError(message);
+        setPending(null);
         return;
       }
+      setAcceptOpen(false);
       setResolved("approved");
       router.refresh();
     } catch (err) {
       console.error(`[proposal-actions] approve ${orderId} failed:`, err);
-      toast.error("Approve failed — network error. Try again.");
+      setAcceptError("Network error. Try again.");
       setPending(null);
     }
   }
@@ -316,9 +310,8 @@ export function ProposalActions({ orderId, expiresAt, align = "end", className, 
 
   return (
     <>
-      {/* Two small outline controls (the owner's design, 2026-11-04): Reject with its X, then a split
-          Accept — the check accepts as proposed, the ··· opens Accept as is / Edit details. The
-          group joins them with one full-height border, the app's ButtonGroup, never a hand-made seam. */}
+      {/* Two small outline controls (the owner's design, 2026-11-04): Reject with its X, then
+          Accept with its check, which opens the order before it is sent (the owner, 2026-11-30). */}
       <div
         className={cn("flex items-center gap-1.5", className)}
         onClick={(e) => {
@@ -337,47 +330,16 @@ export function ProposalActions({ orderId, expiresAt, align = "end", className, 
           {pending === "reject" ? <Loader2 className="animate-spin" /> : <X />}
           Reject
         </Button>
-        <ButtonGroup>
-          <Button
-            variant={accent ? "default" : "outline"}
-            size="xs"
-            disabled={pending !== null}
-            aria-label="Accept proposal"
-            onClick={() => void approve()}
-          >
-            {pending === "approve" ? <Loader2 className="animate-spin" /> : <Check />}
-            Accept
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant={accent ? "default" : "outline"} size="icon-xs" disabled={pending !== null} aria-label="More ways to accept" />}
-            >
-              <MoreHorizontal />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align={align} sideOffset={4}>
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  void approve();
-                }}
-              >
-                <Check className="size-4" />
-                Accept as is
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  void openEdit();
-                }}
-              >
-                <Pencil className="size-4" />
-                Edit details…
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </ButtonGroup>
+        <Button
+          variant={accent ? "default" : "outline"}
+          size="xs"
+          disabled={pending !== null}
+          aria-label="Accept proposal"
+          onClick={() => void openAccept()}
+        >
+          {pending === "approve" ? <Loader2 className="animate-spin" /> : <Check />}
+          Accept
+        </Button>
       </div>
 
       {/*
@@ -463,24 +425,27 @@ export function ProposalActions({ orderId, expiresAt, align = "end", className, 
         </Dialog>
 
         <Dialog
-          open={editOpen}
-          onOpenChange={pending === "approve" ? undefined : setEditOpen}
+          open={acceptOpen}
+          onOpenChange={pending === "approve" ? undefined : setAcceptOpen}
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Edit &amp; approve</DialogTitle>
-              <DialogDescription>
-                Adjust the order before approving. Your edits apply before it&apos;s
-                submitted — the agent records the change.
-              </DialogDescription>
+              <DialogTitle>{acceptTitle(order)}</DialogTitle>
+              {order ? (
+                <DialogDescription>
+                  {sharesEditable(order.intent)
+                    ? `Change the shares${order.intent === "OPEN" ? " or the sell price" : ""} if you want. The analyst sees what you changed.`
+                    : `${order.side === "BUY" ? "Buy back" : "Sell"} ${order.quantity} share${order.quantity === 1 ? "" : "s"} of ${order.symbol} at the market.`}
+                </DialogDescription>
+              ) : null}
             </DialogHeader>
 
-            {editLoading ? (
+            {acceptLoading ? (
               <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />
                 Loading proposal…
               </div>
-            ) : editIntent === "OPEN" || editIntent === "ADD" ? (
+            ) : order && sharesEditable(order.intent) ? (
               <div className="grid gap-4">
                 <div className="grid gap-1.5">
                   <Label htmlFor="proposal-edit-shares">Shares</Label>
@@ -494,54 +459,44 @@ export function ProposalActions({ orderId, expiresAt, align = "end", className, 
                     autoFocus
                   />
                 </div>
-                {editIntent === "OPEN" ? (
-                  <>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="proposal-edit-stop">Sell if below</Label>
-                      <Input
-                        id="proposal-edit-stop"
-                        type="number"
-                        inputMode="decimal"
-                        value={editStop}
-                        onChange={(e) => setEditStop(e.target.value)}
-                        disabled={pending === "approve"}
-                      />
-                    </div>
-                  </>
+                {order.intent === "OPEN" ? (
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="proposal-edit-stop">Sell if below</Label>
+                    <Input
+                      id="proposal-edit-stop"
+                      type="number"
+                      inputMode="decimal"
+                      value={editStop}
+                      onChange={(e) => setEditStop(e.target.value)}
+                      disabled={pending === "approve"}
+                    />
+                  </div>
                 ) : null}
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                This is a {editIntent.toLowerCase().replace("_", " ")} order — its
-                size isn&apos;t editable here. To change a close, reject it and adjust
-                the position&apos;s stop/target on its thesis instead.
-              </p>
-            )}
+            ) : null}
 
-            {editError ? (
-              <p className="text-xs text-destructive">{editError}</p>
+            {acceptError ? (
+              <p className="text-xs text-destructive">{acceptError}</p>
             ) : null}
 
             <DialogFooter>
               <Button
                 variant="outline"
-                onClick={() => setEditOpen(false)}
+                onClick={() => setAcceptOpen(false)}
                 disabled={pending === "approve"}
               >
                 Cancel
               </Button>
               <Button
-                onClick={() => void submitEdit()}
-                disabled={
-                  pending === "approve" ||
-                  editLoading ||
-                  !(editIntent === "OPEN" || editIntent === "ADD")
-                }
+                onClick={() => void submitAccept()}
+                disabled={pending === "approve" || acceptLoading || !order}
               >
                 {pending === "approve" ? (
                   <Loader2 className="size-3 animate-spin" />
-                ) : null}
-                Save &amp; approve
+                ) : (
+                  <Check />
+                )}
+                Accept
               </Button>
             </DialogFooter>
           </DialogContent>

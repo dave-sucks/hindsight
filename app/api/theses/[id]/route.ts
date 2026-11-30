@@ -22,7 +22,6 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
@@ -293,10 +292,6 @@ export async function GET(
               writing,
               proposedAt: picked.order.createdAt.toISOString(),
               proposedPrice: picked.order.proposedPrice ?? null,
-              triggerSentences:
-                picked.order.intent === "OPEN" && pos.stopLoss != null
-                  ? [sentenceOf({ action: "EXIT", predicate: { watch: "price", is: pos.direction === "SHORT" ? "above" : "below", value: pos.stopLoss } })]
-                  : undefined,
             }
           : null,
       };
