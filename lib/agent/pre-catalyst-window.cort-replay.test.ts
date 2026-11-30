@@ -122,7 +122,7 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
       }),
       stepCountIs: () => () => false,
     }));
-    jest.doMock("@/lib/agent/model", () => ({ modelFor: () => ({}) }));
+    jest.doMock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     await import("@/lib/inngest/functions/tactical-run");

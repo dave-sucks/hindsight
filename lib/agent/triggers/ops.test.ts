@@ -68,7 +68,7 @@ describe("applyTriggerOps — one trigger per bucket", () => {
       },
     ]);
     expect(out.results).toEqual([
-      { op: "edit", id: "buy", ok: true, text: "Buy $183 → $175", saved: "Buy if below $175 — Buy the pullback to $175 instead." },
+      { op: "edit", id: "buy", ok: true, text: "Buy if above $183 → Buy if below $175", saved: "Buy if below $175 — Buy the pullback to $175 instead." },
     ]);
     const buys = out.triggers.filter((t) => t.action === "ENTER");
     expect(buys).toHaveLength(1);
@@ -437,5 +437,29 @@ describe("applyTriggerOps — a watch's Stop watching line only tightens (the ow
     expect(onWatch([{ op: "remove", id: "floor" }], "PRINCIPAL").results[0]).toEqual(expect.objectContaining({ ok: true }));
     expect(onWatch([{ op: "edit", id: "floor", value: 120, rationale: "Wider." }], "PRINCIPAL").results[0]).toEqual(expect.objectContaining({ ok: true }));
     expect(onWatch([{ op: "remove", id: "floor" }], "SYSTEM").results[0]).toEqual(expect.objectContaining({ ok: true }));
+  });
+});
+
+describe("an edit that changes which way a trigger reads says so", () => {
+  it("PANW 2026-11-30: the buy kept its $350.52 at $397 and turned from above to below, and its line says both", () => {
+    // The buy as the Nov 25 edit added it ("Added: Buy if above $350.52"), and the morning run's edit that day.
+    const buy: Trigger = { id: "29828112-37c5-449a-b966-5e40f04266e2", action: "ENTER", predicate: { watch: "price", is: "above", value: 350.52 }, rationale: "Back above the gap.", source: "AGENT" };
+    const out = applyTriggerOps({
+      stored: [buy],
+      ops: [{ op: "edit", id: buy.id, value: 350.52, rationale: "I only want PANW on a fresh reset back to the post-earnings gap floor." }],
+      direction: "LONG",
+      status: "WATCHING",
+      actor: "AGENT",
+      currentPrice: 397,
+      mintId,
+    });
+    expect(describeTrigger(out.triggers[0])).toMatch(/^Buy if below \$350\.52/);
+    expect(out.results[0]).toMatchObject({ ok: true, text: "Buy if above $350.52 → Buy if below $350.52" });
+  });
+
+  it("a number moved on the same side keeps its short line", () => {
+    const buy: Trigger = { id: "b", action: "ENTER", predicate: { watch: "price", is: "below", value: 350.52 }, rationale: "Back at the gap.", source: "AGENT" };
+    const out = applyTriggerOps({ stored: [buy], ops: [{ op: "edit", id: "b", value: 345, rationale: "A little lower." }], direction: "LONG", status: "WATCHING", actor: "AGENT", currentPrice: 397, mintId });
+    expect(out.results[0]).toMatchObject({ ok: true, text: "Buy $350.52 → $345" });
   });
 });

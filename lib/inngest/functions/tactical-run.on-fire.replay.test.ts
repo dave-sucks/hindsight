@@ -80,7 +80,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
       }),
       stepCountIs: () => () => false,
     }));
-    jest.doMock("@/lib/agent/model", () => ({ modelFor: () => ({}) }));
+    jest.doMock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     jest.doMock("@/lib/actions/closeTrade.actions", () => ({
       closeOpenPosition: jest.fn(async (...a: unknown[]) => {

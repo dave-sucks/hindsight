@@ -71,7 +71,7 @@ describe("DOCU 09-28: the trigger run's call, and the buy moved to the close", (
     const buys = (r.db.store.thesis[0].triggers as Array<Trig & { action: string }>).filter((t) => t.action === "ENTER");
     expect(buys.map((t) => t.id)).toEqual([BUY]);
     expect(buys[0].predicate.settings).toEqual({ close: true });
-    expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: expect.stringContaining("fires on the close") })]);
+    expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: "Buy if below $67 → Buy if above $67 · only on the close" })]);
   });
 
   it("edit_triggers close: false on an on-close buy: the setting comes off and the reply line says it fires intraday", async () => {

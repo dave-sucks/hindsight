@@ -41,7 +41,8 @@
         "tickers"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -64,7 +65,8 @@
         "ticker"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -97,7 +99,8 @@
         "query"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -183,7 +186,8 @@
         }
        },
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -208,7 +212,8 @@
         "note"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -249,7 +254,8 @@
         "thesis_id"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -268,7 +274,8 @@
         "ticker"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -297,7 +304,8 @@
         "ticker"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      },
      {
       "type": "function",
@@ -330,7 +338,8 @@
         "brief"
        ],
        "additionalProperties": false
-      }
+      },
+      "strict": false
      }
     ],
     "tool_choice": "auto"
@@ -384,7 +393,8 @@
          "tickers"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -407,7 +417,8 @@
          "ticker"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -440,7 +451,8 @@
          "query"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -526,7 +538,8 @@
          }
         },
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -551,7 +564,8 @@
          "note"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -592,7 +606,8 @@
          "thesis_id"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -611,7 +626,8 @@
          "ticker"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -640,7 +656,8 @@
          "ticker"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       },
       {
        "type": "function",
@@ -673,7 +690,8 @@
          "brief"
         ],
         "additionalProperties": false
-       }
+       },
+       "strict": false
       }
      ],
      "tool_choice": "auto"

@@ -27,7 +27,7 @@ async function load() {
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (c: typeof config, _t: unknown, fn: typeof handler) => ((config = c), (handler = fn), {}), send: jest.fn() } }));
     jest.doMock("ai", () => ({ generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
-    jest.doMock("@/lib/agent/model", () => ({ modelFor: () => ({}) }));
+    jest.doMock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
     await import("@/lib/inngest/functions/tactical-run");
     returned = await handler!({

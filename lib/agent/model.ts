@@ -30,6 +30,20 @@ export interface ModelUse {
   agent?: AgentId;
 }
 
+/**
+ * The tools as the model's API should get them. OpenAI's Responses API holds a tool to its schema
+ * strictly unless the tool says otherwise, and strictly every optional field is required, so the
+ * model makes one up: every trigger run's filing search sent a made-up filing number in `read`
+ * and read nothing instead of searching (Nov 2026). There each function tool says `strict: false`.
+ * Chat Completions and Anthropic already leave an optional field out and get the tools as they are.
+ */
+export function toolsForModel<T extends Record<string, unknown>>(modelId: string, api: ModelUse["api"], tools: T): T {
+  if (modelId.startsWith("claude") || api === "chat") return tools;
+  return Object.fromEntries(
+    Object.entries(tools).map(([name, t]) => [name, (t as { type?: string }).type === "provider" ? t : { ...(t as object), strict: false }]),
+  ) as T;
+}
+
 /** The model for `modelId`, the same one each call site built before, keeping its call's first request on the run. */
 export function modelFor(modelId: string, use: ModelUse): LanguageModel {
   let kept = false;

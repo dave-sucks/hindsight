@@ -446,7 +446,11 @@ export function computeNeedsAction(
   // been CEG's work — each run answered the review "hold, business intact"
   // and the $220 floor stayed. A fired sale, trim, add or buy still comes
   // first: that is money moving now.
-  const floorRisk = ladder
+  // A line the owner set is the owner's risk to take: the flag is for a floor an analyst left
+  // too wide. CEG's $230 and GEV's $730, set by the owner Nov 27, were each morning's work for
+  // the analyst until it tightened them (Nov 30).
+  const floorSetByOwner = thesis.triggers.find((t) => t.id === ladder?.floor?.triggerId)?.source === "PRINCIPAL";
+  const floorRisk = ladder && !floorSetByOwner
     ? floorTooFar({
         direction: thesis.direction ?? null,
         avgCost: thesis.avgCost ?? null,

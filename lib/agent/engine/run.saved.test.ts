@@ -24,7 +24,7 @@ jest.mock("@/lib/prisma", () => ({
     },
   },
 }));
-jest.mock("@/lib/agent/model", () => ({ modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
+jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
 jest.mock("@/lib/agent/run-thread", () => ({
   saveRunThread: async (runId: string, t: { opening: unknown[]; messages: unknown }) => void threads.push({ runId, ...t }),
 }));

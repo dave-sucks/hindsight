@@ -60,7 +60,7 @@ async function morning(steps: Array<ReturnType<typeof closeOut>>, closes = false
         }),
         stepCountIs: () => () => false,
       }));
-      jest.doMock("@/lib/agent/model", () => ({ modelFor: () => ({}) }));
+      jest.doMock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       jest.doMock("@/lib/agent/run-input", () => ({ buildRunInput: async () => ({}) }));
       jest.doMock("@/lib/agent/system-prompt", () => ({ morningRunRequest: async () => ({ instructions: "STAND-IN", message: "STAND-IN", parts: [], agent: "morning_run" }) }));

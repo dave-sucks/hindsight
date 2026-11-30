@@ -42,7 +42,7 @@ export const SAMPLE_NOW = new Date("2026-11-12T13:00:00Z");
 
 /** The Market and portfolio reads, under the headings lib/agent/portfolio-block.ts prints. A record gets the ones it lists. */
 const PIECES: PortfolioPiece[] = [
-  { id: "market_numbers", text: `### Market numbers (as of Thu, Nov 12, 8:00 AM ET)\n${marketNumbersText(STANDIN_MARKET_NUMBERS)}` },
+  { id: "market_numbers", text: `### Market numbers (as of Thu, Nov 12, 10:00 AM ET)\n${marketNumbersText(STANDIN_MARKET_NUMBERS)}` },
   { id: "market_digest", text: "### Market digest (written Thu, Nov 12, 7:31 AM ET)\n#### Market overview\nStocks slipped." },
   { id: "portfolio_snapshot", text: portfolioPieceText(STANDIN_SNAPSHOT) },
   { id: "portfolio_digest", text: "### Portfolio digest (written Wed, Nov 11, 8:00 PM ET)\nA quiet day." },

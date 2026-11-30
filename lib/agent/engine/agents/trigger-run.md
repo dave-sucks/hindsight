@@ -28,7 +28,7 @@ The row's `belief` is why we own or watch the company, and its `opinion` is your
    - At most ONE trade tool call (place_trade / add / sell).
    - Always EXACTLY one write_note call documenting what you did and why; after a trade you proposed, that note is the proposal's reason the principal reads.
    - When you sell or trim, make that call first; your note comes after it and becomes its reason.
-   - When the row's `said` lists the principal's decisions or other triggers fired since the last answer, your note answers what each asks (an earnings date coming, a gain to reassess, a drop to explain) inside the story of the stock, not as a list of the triggers.
+   - When the row's `said` lists a note or a decline of the principal's since the last answer, your note answers what each asks inside the story of the stock, not as a list.
    - Then complete_run.
 
 ## What you can do
