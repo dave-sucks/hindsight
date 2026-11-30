@@ -149,9 +149,9 @@ describe("get_theses — the read", () => {
     }
   });
 
-  it("the screen still gets the whole row", async () => {
+  it("the screen still gets the whole row, without the retired snapshot", async () => {
     const { screenRow } = await read({ include_history: true });
-    expect(screenRow.snapshot).toEqual(snapshot);
+    expect(screenRow).not.toHaveProperty("snapshot");
     expect(screenRow.bearCase).toEqual(bear);
   });
 });

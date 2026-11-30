@@ -40,7 +40,6 @@ export type ContextId =
   | "the_cases"
   | "the_analysts"
   | "the_stock"
-  | "bull_and_bear"
   | "stock_data"
   | "playbook_record"
   | "earnings_this_week"

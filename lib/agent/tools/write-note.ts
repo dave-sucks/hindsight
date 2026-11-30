@@ -51,7 +51,7 @@ const schema = z.object({
   outlook: F.outlook.optional(),
   // What the save keeps out is said here; when a call has changed is the analyst's judgment (how-a-look-ends.md).
   opinion: F.opinion
-    .describe(`${F.opinion.description} Send it when this look changed your call: a new outlook, or a verdict other than UNCHANGED. With UNCHANGED and the outlook as it was, the save keeps the stored opinion.`)
+    .describe(`${F.opinion.description} The save takes it only with a new outlook or a verdict other than UNCHANGED; otherwise it keeps the stored opinion.`)
     .optional(),
   answers_update_id: F.answers_update_id.optional(),
   trigger_id: z.string().optional().describe("The fired trigger this note answers, by id, when more than one fired."),

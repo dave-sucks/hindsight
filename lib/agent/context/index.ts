@@ -25,7 +25,6 @@ import { theBook } from "./the-book";
 import { stockTable } from "./stock-table";
 import { theCases } from "./the-cases";
 import { theStock } from "./the-stock";
-import { bullAndBear } from "./bull-and-bear";
 
 export type { ContextRun } from "./fact";
 export type { Subject, SubjectKind } from "./bundles";
@@ -41,7 +40,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   holding_triggers: holdingTriggers,
   situations,
   the_stock: theStock,
-  bull_and_bear: bullAndBear,
   stock_data: stockData,
   playbook_record: playbookRecord,
   the_book: theBook,

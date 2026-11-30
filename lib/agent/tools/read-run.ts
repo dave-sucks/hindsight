@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
+import { firstParagraph } from "@/lib/thesis/clean-text";
 
 export const readRun = defineTool({
   description:
@@ -33,7 +34,10 @@ export const readRun = defineTool({
             ticker: true,
             direction: true,
             status: true,
-            snapshot: true,
+            coreBelief: true,
+            outlook: true,
+            outlookReason: true,
+            kpis: true,
             createdAt: true,
           },
         },
@@ -101,7 +105,8 @@ export const readRun = defineTool({
           status: run.status,
           startedAt: run.startedAt,
           completedAt: run.completedAt,
-          theses: run.theses,
+          // Each thesis by its parts, the opinion as its summary, so a check can see one that is missing.
+          theses: run.theses.map(({ coreBelief, outlookReason, ...t }) => ({ ...t, belief: coreBelief, opinion_summary: firstParagraph(outlookReason) })),
           decisions: run.decisions,
           toolStats,
         },

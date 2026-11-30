@@ -75,7 +75,7 @@ async function writerFailureReason(childRunId: string): Promise<string> {
 
 export const waitForThesisRefresh = defineTool({
   description:
-    "Wait for, or check on, a stock you sent to the Writer. Pass the childRunId dispatch_thesis_research returned. With timeout_seconds: 0 it answers at once: COMPLETE, RUNNING, or FAILED with the Writer's own reason. With a longer timeout it checks every 2s until COMPLETE or FAILED, or the timeout. When the stock has a thesis it returns what the Writer left: the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
+    "Wait for, or check on, a stock you sent to the Writer. Pass the childRunId dispatch_thesis_research returned. With timeout_seconds: 0 it answers at once: COMPLETE, RUNNING, or FAILED with the Writer's own reason. With a longer timeout it checks every 2s until COMPLETE or FAILED, or the timeout. After a refresh it returns what the Writer left: the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
   schema: z.object({
     child_run_id: z
       .string()

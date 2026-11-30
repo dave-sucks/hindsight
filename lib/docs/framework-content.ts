@@ -88,7 +88,7 @@ export interface FrameworkData {
 /** What a stock's line of the stock table carries (lib/agent/stock-table.ts), by the sheet field it comes from. */
 export const LINE_KEYS = ["stock", "analyst", "price", "proposal_waiting"] as const;
 /** What the Writer's prompt carries of the existing thesis (lib/agent/run-thesis-writer.ts). */
-export const WRITER_KEYS = ["stock", "belief", "triggers", "company"] as const;
+export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "conviction_rationale", "triggers"] as const;
 
 /** The page's CRWD row as its line of the stock table, under the column names (pinned to the builder by lib/docs/read-cases.test.ts). */
 export const EXAMPLE_LINE =
@@ -132,7 +132,6 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "bull_case", label: "Bull case", value: "Five points: the beat and raise, Falcon Flex adoption, module attach, the margin step-up, the buyback.", keys: ["bull_case"] },
   { id: "bear_case", label: "Bear case", value: "Four points: valuation at 90× earnings, the July outage's legal tail, a slowing net new ARR cohort, insider selling.", keys: ["bear_case"] },
   { id: "conviction_rationale", label: "Conviction, with its reason", value: "MEDIUM: the business is compounding, but estimates have not moved in a month.", keys: ["conviction_rationale"] },
-  { id: "snapshot", label: "Snapshot", value: "A clean beat and raise; four targets raised after the call. The first paragraph on a short row, the whole text on a full one.", keys: ["snapshot"] },
   { id: "research", label: "Research date", value: "Written 2026-10-05 at $39.55, 2 days ago", keys: ["research"] },
   { id: "catalyst", label: "Catalyst date", value: "2026-12-02, the next report", keys: ["catalyst"] },
   { id: "history", label: "History", value: "Every Activity line ever written on the stock, with its id", keys: ["history"] },
@@ -186,7 +185,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "An agent asks for the long research",
     body: "get_theses with a ticker and include_research: a look that re-reads the case itself.",
     points: [
-      "The row, plus the bull case, the bear case and the research summary.",
+      "The row, plus the bull case and the bear case.",
       "With include_history, every Activity line ever written on the stock, each with its id.",
       "It is the longest read, so it comes only when asked for.",
     ],
@@ -197,8 +196,8 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "The Writer rewrites the thesis",
     body: "A rewrite was ordered: from your chat, because the write-up went stale, or the one-time rewrite of the old theses.",
     points: [
-      "The Writer gets the old claim, every trigger by id and the company line, in its own prompt. Nothing else from the sheet.",
-      "Not the old cases, assumptions or conviction reason: those are what it is writing. It pulls the quote, the financials, the news and the Street fresh.",
+      "The Writer gets the stock's row, the one every run reads: the company, the belief, the opinion, the KPIs, the conviction's reason and every trigger by id.",
+      "Not the old bull and bear cases: it writes them from this research. It pulls the quote, the financials, the filings, the news and the Street fresh.",
     ],
   },
 ];

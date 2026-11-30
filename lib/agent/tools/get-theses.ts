@@ -302,11 +302,6 @@ export const getTheses = defineTool({
         status: true,
         horizon: true,
         coreBelief: true,
-        // PR-9 flat schema: legacy plain-string narrative columns replaced
-        // by JSONB sections (snapshot / bullCase / bearCase). The agent-
-        // facing shape below extracts plain strings via helpers so prompts
-        // and tactical-agent context keep working.
-        snapshot: true,
         company: true,
         bullCase: true,
         bearCase: true,

@@ -234,7 +234,7 @@ export const listProposals = defineTool({
               // The stock's own triggers, each as its sentence.
               triggers: (parseTriggersResilient(thesis.triggers).triggers as Trigger[]).map((t) => sentenceOf(t)),
               // The opinion's summary: its first paragraph, the analyst's view at the price then.
-              opinion: opinionSummary(thesis),
+              opinion_summary: opinionSummary(thesis),
             }
           : null,
       };

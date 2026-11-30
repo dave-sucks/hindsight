@@ -83,7 +83,6 @@ import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
 import { stockRowText } from "@/lib/agent/system-prompts/intraday-tactical";
-import { bullAndBearText } from "@/lib/agent/context/bull-and-bear";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
@@ -257,9 +256,6 @@ interface WriterExistingThesis {
   setupId?: string | null;
   /** The stored triggers, with ids — a refresh edits them one at a time. */
   triggers: Trigger[];
-  /** The saved bull and bear cases, which a refresh reads (lib/agent/context/bull-and-bear.ts); a case cut before Dec 2026 has none. */
-  bullCase?: unknown;
-  bearCase?: unknown;
 }
 
 /** The thesis a refresh starts from (also read by scripts/hero-case-from-run.ts). */
@@ -277,8 +273,6 @@ export async function loadExistingThesis(
       company: true,
       setupId: true,
       triggers: true,
-      bullCase: true,
-      bearCase: true,
     },
   });
   if (!row) return null;
@@ -291,8 +285,6 @@ export async function loadExistingThesis(
     company: row.company ?? null,
     setupId: row.setupId ?? null,
     triggers: parseTriggersResilient(row.triggers).triggers as Trigger[],
-    bullCase: row.bullCase,
-    bearCase: row.bearCase,
   };
 }
 
@@ -446,7 +438,6 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       // Each of the analyst's playbooks, which it picks the stock's from (lib/agent/context/playbooks.ts).
       playbooks: playbooksBlock(opts.setups ?? [], opts.playbooks ?? null) || null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
-      bull_and_bear: refreshing ? bullAndBearText(opts.existingThesis as { bullCase?: unknown; bearCase?: unknown }) : null,
       playbook_record: setupRecordText(opts.setupRecord),
       stock_data: first ? stockDataText(first.dataBlock) : null,
     },
@@ -1026,7 +1017,7 @@ export function buildWriterSaveCall(
   }
   // Role split (docs/THESIS_ARCHITECTURE.md §0): on a stock with a view the
   // writer refreshes research and NEVER changes direction or status; a
-  // changed view is said in its note, for the owner and the next run.
+  // changed view goes on the note as an app line, in brackets like the other notes above.
   // A stock with no view yet (a seed) gets its view from this refresh, the
   // way a mint would (step 12, part 1: the claim is the writer's): direction
   // commits it through update_thesis's seed path, and PASS lands PASSED.
@@ -1036,7 +1027,7 @@ export function buildWriterSaveCall(
   const viewWord = (v: string) => (v === "PASS" ? "a pass" : v.toLowerCase());
   const directionFlag =
     !seed && existing?.direction && d.direction !== existing.direction
-      ? ` My view is now ${viewWord(d.direction)}, not ${viewWord(existing.direction)}; the next run on the stock decides what to do about it.`
+      ? `\n\n[The Writer's view is now ${viewWord(d.direction)}, not ${viewWord(existing.direction)}. The stored direction stays; the next run on the stock decides what to do about it.]`
       : "";
   const pass = d.direction === "PASS";
   const refreshLook = pass ? null : lookAgainTrigger(d.look_again);
