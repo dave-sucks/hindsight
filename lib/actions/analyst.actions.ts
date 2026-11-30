@@ -15,7 +15,7 @@ import { requireEditor } from "@/lib/auth/editor";
 import { getHeldOrWatchedSymbols } from "@/lib/agent/watchlist-symbols";
 import { NEW_ANALYST_DEFAULTS, normalizeAnalystPatch, watchlistAdds, watchlistReasons } from "@/lib/analyst-settings";
 import {
-  getThesisSnapshotText,
+  opinionSummary,
 } from "@/lib/agent/thesis-narrative";
 
 // ── Shared types ──────────────────────────────────────────────────────────────
@@ -347,7 +347,8 @@ export async function getAnalystDetail(
             thesis: {
               select: {
                 id: true,
-                snapshot: true,
+                outlookReason: true,
+                coreBelief: true,
               },
             },
           },
@@ -448,7 +449,7 @@ export async function getAnalystDetail(
       thesis: th
         ? {
             id: th.id,
-            reasoningSummary: getThesisSnapshotText(th),
+            reasoningSummary: opinionSummary(th),
           }
         : { id: "", reasoningSummary: "" },
       pendingProposal: proposal
@@ -930,7 +931,8 @@ export async function getAnalystTheses(analystId: string) {
       ticker: true,
       direction: true,
       status: true,
-      snapshot: true,
+      outlookReason: true,
+      coreBelief: true,
       holdDuration: true,
       createdAt: true,
       triggers: true,
@@ -954,7 +956,7 @@ export async function getAnalystTheses(analystId: string) {
       thesis_id: t.id,
       ticker: t.ticker,
       direction: dir,
-      reasoning_summary: getThesisSnapshotText(t),
+      reasoning_summary: opinionSummary(t),
       hold_duration: t.holdDuration ?? undefined,
       status,
       created_at: t.createdAt.toISOString(),

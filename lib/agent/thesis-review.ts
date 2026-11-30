@@ -23,6 +23,10 @@
  * belief usually means for conviction, the outlook and a holding is said in
  * the analysts' instructions (how-a-look-ends.md), not enforced.
  *
+ * One part of a note is left out rather than refused (opinionLeftOut): an
+ * opinion sent with UNCHANGED and the outlook as it was. The look's call
+ * didn't change, so the opinion stands; the note and its verdict still save.
+ *
  * Pure: write_note reads the row and calls it before the save.
  */
 import { CONVICTIONS, VERDICTS, type Verdict } from "@/lib/agent/tools/thesis-fields";
@@ -78,4 +82,24 @@ export function reviewProblem(r: Review): string | null {
     if (to < from && verdict !== "WEAKER" && verdict !== "BROKEN") return `Conviction falls only on a WEAKER or BROKEN verdict, and this one is ${verdict}. Leave conviction as it is, or send the verdict the evidence supports.`;
   }
   return null;
+}
+
+/** What the save says when it keeps the stored opinion. */
+export const OPINION_KEPT =
+  "The opinion was left as it was: a look rewrites it only with a new outlook or a verdict other than UNCHANGED.";
+
+/**
+ * Whether a look's opinion stays out of the save, as the sentence that says
+ * so; null when it goes in. A look rewrites the opinion when its call changed
+ * (a new outlook, or a verdict other than UNCHANGED). From Nov 25 to Nov 30,
+ * 13 of 17 rewrites came on UNCHANGED looks with the outlook as it was. Each
+ * cut the opinion by a third or more (MP 4,560 → 1,423 characters), and PRAX
+ * was rewritten three times in three days. A stock with no opinion yet takes
+ * its first one from any look.
+ */
+export function opinionLeftOut(r: { verdict: string | undefined; outlookFrom: string | null; outlookTo: string | undefined; sent: string | undefined; stored: string | null }): string | null {
+  if (!r.sent?.trim() || !r.stored?.trim()) return null;
+  if (verdictOf(r.verdict) !== "UNCHANGED") return null;
+  if (r.outlookTo !== undefined && r.outlookTo !== r.outlookFrom) return null;
+  return OPINION_KEPT;
 }

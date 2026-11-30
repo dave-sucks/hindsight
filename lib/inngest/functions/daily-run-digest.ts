@@ -30,7 +30,7 @@ import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
-import { getThesisSnapshotText } from "@/lib/agent/thesis-narrative";
+import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import {
   dailyRunDigestHtml,
   type DigestAnalyst,
@@ -172,8 +172,8 @@ export const dailyRunDigest = inngest.createFunction(
           },
           select: {
             ticker: true,
-            // PR-9: reasoningSummary (String) replaced by snapshot (JSONB).
-            snapshot: true,
+            outlookReason: true,
+            coreBelief: true,
             researchRun: { select: { agentConfigId: true } },
           },
         });
@@ -182,7 +182,7 @@ export const dailyRunDigest = inngest.createFunction(
           .map((t) => ({
             analystId: t.researchRun.agentConfigId as string,
             symbol: t.ticker,
-            reason: getThesisSnapshotText(t),
+            reason: opinionSummary(t),
           }));
 
         return { decisions, watchAdds };

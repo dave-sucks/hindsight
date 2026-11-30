@@ -17,7 +17,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { getLatestPrices } from "@/lib/alpaca";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { getThesisSnapshotText } from "@/lib/agent/thesis-narrative";
+import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
@@ -121,7 +121,8 @@ export const listProposals = defineTool({
               status: true,
               horizon: true,
               triggers: true,
-              snapshot: true,
+              outlookReason: true,
+              coreBelief: true,
               updatedAt: true,
               researchRun: { select: { agentConfigId: true } },
             },
@@ -232,7 +233,8 @@ export const listProposals = defineTool({
               horizon: thesis.horizon,
               // The stock's own triggers, each as its sentence.
               triggers: (parseTriggersResilient(thesis.triggers).triggers as Trigger[]).map((t) => sentenceOf(t)),
-              snapshot: getThesisSnapshotText(thesis),
+              // The opinion's summary: its first paragraph, the analyst's view at the price then.
+              opinion_summary: opinionSummary(thesis),
             }
           : null,
       };

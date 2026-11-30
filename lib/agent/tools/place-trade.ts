@@ -41,7 +41,7 @@ import { loadAutoStop } from "@/lib/trading/auto-stop";
 import { loadAccountRisk, industryOf } from "@/lib/agent/load-account-risk";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
-import { getThesisSnapshotText } from "@/lib/agent/thesis-narrative";
+import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { cashShortfall } from "@/lib/trading/manual-order-rules";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 
@@ -991,7 +991,7 @@ export const placeTrade = defineTool({
             if (recipients.length === 0) return;
             const thesis = await prisma.thesis.findUnique({
               where: { id: args.thesis_id },
-              select: { snapshot: true },
+              select: { outlookReason: true, coreBelief: true },
             });
             const verb = args.direction === "LONG" ? "📈 Bought" : "📉 Shorted";
             const livePrefix = positionEnvironment === "LIVE" ? "[LIVE] " : "";
@@ -1004,7 +1004,7 @@ export const placeTrade = defineTool({
               currentPrice: fillPrice,
               stopLoss: stop,
               analystName: config.name,
-              thesisSummary: thesis ? (getThesisSnapshotText(thesis) || null) : null,
+              thesisSummary: thesis ? (opinionSummary(thesis) || null) : null,
               environment: positionEnvironment,
               positionId: position.id,
               openedAt: position.openedAt ?? new Date(),

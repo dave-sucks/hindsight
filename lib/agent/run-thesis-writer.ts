@@ -1017,16 +1017,17 @@ export function buildWriterSaveCall(
   }
   // Role split (docs/THESIS_ARCHITECTURE.md §0): on a stock with a view the
   // writer refreshes research and NEVER changes direction or status; a
-  // changed view is flagged in the rationale for the orchestrator to act on.
+  // changed view goes on the note as an app line, in brackets like the other notes above.
   // A stock with no view yet (a seed) gets its view from this refresh, the
   // way a mint would (step 12, part 1: the claim is the writer's): direction
   // commits it through update_thesis's seed path, and PASS lands PASSED.
   // COGT 2026-09-28: a refresh with no direction put a LONG-shaped belief,
   // levels and a score on a row that stayed "no view".
   const seed = existing != null && existing.direction == null;
+  const viewWord = (v: string) => (v === "PASS" ? "a pass" : v.toLowerCase());
   const directionFlag =
     !seed && existing?.direction && d.direction !== existing.direction
-      ? ` ⚠ Writer's refreshed view is ${d.direction} vs stored ${existing.direction} — orchestrator should re-evaluate direction.`
+      ? `\n\n[The Writer's view is now ${viewWord(d.direction)}, not ${viewWord(existing.direction)}. The stored direction stays; the next run on the stock decides what to do about it.]`
       : "";
   const pass = d.direction === "PASS";
   const refreshLook = pass ? null : lookAgainTrigger(d.look_again);

@@ -17,7 +17,7 @@ import { getLatestPrices, getAccount, type AlpacaCredentials } from "@/lib/alpac
 import {
   getThesisBearCaseBullets,
   getThesisBullCaseBullets,
-  getThesisSnapshotText,
+  opinionSummary,
 } from "@/lib/agent/thesis-narrative";
 import {
   classifyResearchAge,
@@ -215,7 +215,8 @@ export async function buildRunInput(
       select: {
         ticker: true,
         direction: true,
-        snapshot: true,
+        outlookReason: true,
+        coreBelief: true,
         catalystDate: true,
         createdAt: true,
         lastReviewedAt: true,
@@ -224,7 +225,7 @@ export async function buildRunInput(
     watchlistItems = watchingTheses.map((t) => {
       return {
         symbol: t.ticker,
-        reason: getThesisSnapshotText(t),
+        reason: opinionSummary(t),
         priority: "NORMAL",
         // A seed is direction=null: no view.
         thesisDirection: t.direction,
@@ -339,7 +340,7 @@ export async function buildRunInput(
   // semantics now include WATCHING.
   let activeTheses: Array<{
     id: string; ticker: string; direction: string | null;
-    snapshot: unknown; bullCase: unknown; bearCase: unknown;
+    outlookReason: string | null; bullCase: unknown; bearCase: unknown;
     createdAt: Date; researchRunId: string; status: string;
     horizon: string | null; coreBelief: string | null;
     lastReviewedAt: Date | null; triggers: unknown;
@@ -365,7 +366,7 @@ export async function buildRunInput(
         distinct: ["ticker"],
         select: {
           id: true, ticker: true, direction: true,
-          snapshot: true, bullCase: true, bearCase: true,
+          outlookReason: true, bullCase: true, bearCase: true,
           createdAt: true, researchRunId: true, status: true,
           // Durable-state fields drive the prompt's per-thesis exit-policy
           // hint + structural-belief preview. coreBelief is the durable
@@ -400,7 +401,7 @@ export async function buildRunInput(
     );
     if (thesis) {
       pos.activeThesisId = thesis.id;
-      pos.activeThesisSummary = getThesisSnapshotText(thesis).slice(0, 200);
+      pos.activeThesisSummary = opinionSummary(thesis).slice(0, 200);
     }
   }
 
@@ -553,7 +554,7 @@ export async function buildRunInput(
     },
     watchlist,
     activeTheses: activeTheses.map((t) => {
-      const snapshotText = getThesisSnapshotText(t);
+      const snapshotText = opinionSummary(t);
       return {
         id: t.id,
         ticker: t.ticker,

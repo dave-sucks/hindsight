@@ -72,7 +72,6 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 |---|---|
 | `bull_case` | The bull case |
 | `bear_case` | The bear case |
-| `snapshot` | The research summary |
 | `history` | The raw Activity log |
 
 ## Promoted to live

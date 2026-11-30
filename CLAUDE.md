@@ -231,7 +231,7 @@ or an analyst wrote it (`writtenNote`, `lib/agent/triggers/note.ts`).
 | **The Agent Rebuild: steps 6–11, the current plan and its numbers** | **`docs/plans/AGENT_ARCHITECTURE.md` §11** |
 | Read the agent standard (how we build agents, down to the sentence) | `docs/PRINCIPLES.md` |
 | Read / update the product north star | `docs/VISION.md` |
-| Read the live thesis-system reference | `docs/THESIS_ARCHITECTURE.md` |
+| Read the thesis-system reference (statuses, lifecycle) | `docs/THESIS_ARCHITECTURE.md`; the parts of a thesis and who writes and reads each are in `docs/guide/concepts/theses.md` |
 | Understand triggers (predicates, which fires on which path, fire modes) | `docs/TRIGGERS.md` |
 | **The trigger CONCEPTUAL model (condition·action·mode·timing; what is/isn't a trigger)** | **`docs/plans/TRIGGER_MODEL.md`** |
 | **Trigger authority + visibility contract (who sets which level, when; what wakes an agent)** | **`docs/plans/TRIGGER_LIFECYCLE.md`** |
@@ -861,7 +861,7 @@ Linear (open work) or `docs/TECH_DEBT.md` (orthogonal fragility).
 When you spot something new, file it there — not here.)
 
 ## Active multi-PR plans
-- **`docs/THESIS_ARCHITECTURE.md`** — **The live reference for the thesis system.** Read this before touching anything thesis-related. Documents the end-to-end lifecycle (state machine + 9 canonical scenarios), legal `(direction, status)` pairs, producers + gates, consumers, and the 5-bucket run-summary derivation.
+- **`docs/THESIS_ARCHITECTURE.md`** — **The live reference for the thesis system.** Read this before touching anything thesis-related; for the parts of a thesis (company, belief, opinion, KPIs, bull and bear) and who writes and reads each, `docs/guide/concepts/theses.md` is current. Documents the end-to-end lifecycle (state machine + 9 canonical scenarios), legal `(direction, status)` pairs, producers + gates, consumers, and the 5-bucket run-summary derivation.
 
 ### Recently closed
 - **Watchlist collapse (2026-05-13)** — `AnalystWatchlistItem` deleted, `manage_watchlist` deleted, `Thesis` is now the single watchlist store. `direction=null` for seeds awaiting first research; terminal-without-trade is `PASSED` (researched-decline) or `RETIRED` (dropped watch). See `docs/THESIS_ARCHITECTURE.md` for the post-collapse model.

@@ -19,7 +19,7 @@ import { getAccountId } from "@/lib/auth/account";
 import type { MockTrade, TradeStatus } from "@/lib/mock-data/trades";
 import { pickProposalOrder } from "@/lib/trade-status";
 import { etTradingDayDate } from "@/lib/market-hours";
-import { getThesisSnapshotText } from "@/lib/agent/thesis-narrative";
+import { opinionSummary } from "@/lib/agent/thesis-narrative";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -459,7 +459,8 @@ export async function getDashboardData(
         researchRunId: true,
         direction: true,
         status: true,
-        snapshot: true,
+        outlookReason: true,
+        coreBelief: true,
         createdAt: true,
         triggers: true,
         researchRun: {
@@ -1056,7 +1057,7 @@ export async function getDashboardData(
       ticker: p.ticker,
       direction: p.direction,
       status: p.status,
-      reasoningSummary: getThesisSnapshotText(p),
+      reasoningSummary: opinionSummary(p),
       createdAt: p.createdAt.toISOString(),
       decision: dec?.decision ?? null,
       position: positionData,

@@ -29,13 +29,13 @@ Every job is its own tool, and an agent is given only the ones it may use, each 
 
 | Who | Its thesis tools |
 |---|---|
-| The Writer | Its save, run in code (`update_thesis`, on no agent's list), then `edit_triggers` |
-| Chat | `write_note`, `edit_triggers`, `set_conviction`, `set_catalyst_date`, `stop_watching`, `watch_again` |
-| Morning run | The same six; its note carries the review's verdict |
-| Trigger run | `write_note` (with the verdict), `edit_triggers` and `stop_watching` on its own stock: no conviction, no watch again |
-| Portfolio Manager | `write_note` and `edit_triggers`: no status, no conviction |
+| The Writer, the Holding refresh | `submit_thesis`, which code saves as `record_thesis` or `update_thesis` (on no agent's list), then `edit_triggers` |
+| Chat | `write_note`, `edit_triggers`, `set_conviction` (the conviction, the outlook and the opinion, at your word), `set_catalyst_date`, `stop_watching`, `watch_again`, `watch_stock`, `pass_on_stock` |
+| Morning run | `write_note` (with the verdict, and any new conviction, outlook or opinion), `edit_triggers`, `set_catalyst_date`, `stop_watching`, `watch_again` |
+| Trigger run | `write_note` (the same), `edit_triggers` and `stop_watching`, on its own stock |
+| Portfolio Manager | `write_note` with no verdict: no trigger, no status, no conviction |
 
-The claim, the view and the write-up are the Writer's alone. A review's note carries its verdict (stronger, unchanged, weaker or broken), its one line, and the earlier line it answers; a wrong verdict word or line id comes back by name and the rest of the save lands. A test pins each caller's tools and fields, so a new field has to be placed on purpose.
+The company, the belief, the KPIs and the bull and bear cases are the Writer's and the Holding refresh's alone. A look's note carries its verdict (stronger, unchanged, weaker or broken), its one line, and the earlier line it answers; a wrong verdict word or line id comes back by name and the rest of the save lands. The note may also change the conviction, the outlook and the opinion. The opinion goes in only when the look's call changed: a new outlook, or a verdict other than unchanged. An opinion sent with an unchanged verdict and the same outlook is left out, the note saves, and the reply says so. A test pins each caller's tools and fields, so a new field has to be placed on purpose.
 
 ## Triggers, one at a time
 
@@ -64,6 +64,9 @@ Status changes follow one table. An agent can drop a stock it watches (`stop_wat
 
 #### Doors
 `schemaFor` in `lib/agent/define-tool.ts` builds each caller's schema. Each caller's tools and fields are pinned in `lib/agent/tools/thesis-doors.test.ts`.
+
+#### A look's note
+`reviewProblem` in `lib/agent/thesis-review.ts` refuses a note that doesn't end its review; `opinionLeftOut`, beside it, keeps the stored opinion on an unchanged look with the outlook as it was. `write_note` (`lib/agent/tools/write-note.ts`) runs both before the save. Replayed on CEG's Nov 30 note in `lib/agent/tools/write-note.opinion.replay.test.ts`.
 
 #### Trigger ops
 `applyTriggerOps` in `lib/agent/triggers/ops.ts`, shared with the thesis sheet and the buy's fill. Then one check of the result, `checkLadder`.

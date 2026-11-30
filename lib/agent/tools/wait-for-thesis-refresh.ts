@@ -37,11 +37,7 @@ import type { Horizon } from "@/lib/agent/horizon-policy";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
-import {
-  getThesisBearCaseBullets,
-  getThesisBullCaseBullets,
-  getThesisSnapshotText,
-} from "@/lib/agent/thesis-narrative";
+import { stripCitationTags } from "@/lib/thesis/clean-text";
 import {
   writerHandoff,
   writerHandoffLine,
@@ -79,7 +75,7 @@ async function writerFailureReason(childRunId: string): Promise<string> {
 
 export const waitForThesisRefresh = defineTool({
   description:
-    "Wait for — or just check on — a thesis-writer you dispatched, mint or refresh. Pass the childRunId returned by dispatch_thesis_research. With timeout_seconds: 0 it answers at once: COMPLETE, RUNNING, or FAILED with the writer's own reason. With a longer timeout it polls every 2s until COMPLETE or FAILED (or the timeout). Returns the thesis excerpt (snapshot + bull/bear bullets + researchAge) when there is one. Required after dispatch_thesis_research(mode: 'refresh') when the next action depends on fresh research being on the row; use it before reporting any batch of dispatches as done — a dispatch is not a result.",
+    "Wait for, or check on, a stock you sent to the Writer. Pass the childRunId dispatch_thesis_research returned. With timeout_seconds: 0 it answers at once: COMPLETE, RUNNING, or FAILED with the Writer's own reason. With a longer timeout it checks every 2s until COMPLETE or FAILED, or the timeout. After a refresh it returns what the Writer left: the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
   schema: z.object({
     child_run_id: z
       .string()
@@ -196,9 +192,11 @@ export const waitForThesisRefresh = defineTool({
     let thesisExcerpt: {
       thesisId: string;
       ticker: string;
-      snapshot: string | null;
-      bullCase: string[];
-      bearCase: string[];
+      // The view the Writer left, under the row's names: what a run decides on next.
+      outlook: string | null;
+      conviction: string | null;
+      opinion: string | null;
+      kpis: string[];
       researchAge: ReturnType<typeof classifyResearchAge>;
       /**
        * The triggers the refresh left, and the levels it moved (DAV-301). Without
@@ -214,9 +212,10 @@ export const waitForThesisRefresh = defineTool({
           select: {
             id: true,
             ticker: true,
-            snapshot: true,
-            bullCase: true,
-            bearCase: true,
+            outlook: true,
+            conviction: true,
+            outlookReason: true,
+            kpis: true,
             triggers: true,
             researchUpdatedAt: true,
             horizon: true,
@@ -236,9 +235,10 @@ export const waitForThesisRefresh = defineTool({
         thesisExcerpt = {
           thesisId: thesis.id,
           ticker: thesis.ticker,
-          snapshot: getThesisSnapshotText(thesis) || null,
-          bullCase: getThesisBullCaseBullets(thesis),
-          bearCase: getThesisBearCaseBullets(thesis),
+          outlook: thesis.outlook,
+          conviction: thesis.conviction,
+          opinion: thesis.outlookReason ? stripCitationTags(thesis.outlookReason) : null,
+          kpis: (thesis.kpis ?? []).map(stripCitationTags),
           researchAge: classifyResearchAge(
             thesis.researchUpdatedAt,
             thesis.horizon as Horizon | null,

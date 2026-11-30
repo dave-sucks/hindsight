@@ -1,4 +1,4 @@
-import { reviewProblem, type Review } from "./thesis-review";
+import { OPINION_KEPT, opinionLeftOut, reviewProblem, type Review } from "./thesis-review";
 
 const base: Review = {
   verdict: "UNCHANGED",
@@ -66,5 +66,31 @@ describe("how a review of a thesis ends", () => {
   it("outlook is a soft value: a broken verdict may leave it as it is, and no sale is asked for", () => {
     ok({ verdict: "BROKEN", verdictLine: "The drug was rejected." });
     ok({ verdict: "BROKEN", verdictLine: "The drug was rejected.", convictionTo: "LOW", outlookTo: "BEARISH" });
+  });
+});
+
+describe("a look's opinion goes in only when the look's call changed", () => {
+  const look: Parameters<typeof opinionLeftOut>[0] = { verdict: "UNCHANGED", outlookFrom: "BULLISH", outlookTo: undefined, sent: "Bullish at $240. Still a buy.", stored: "Bullish at $235. A buy." };
+  const kept = (r: Partial<Parameters<typeof opinionLeftOut>[0]>) => expect(opinionLeftOut({ ...look, ...r })).toBe(OPINION_KEPT);
+  const saved = (r: Partial<Parameters<typeof opinionLeftOut>[0]>) => expect(opinionLeftOut({ ...look, ...r })).toBeNull();
+
+  // CEG, Nov 30: an UNCHANGED morning look rewrote a 3,188-character opinion into 1,714.
+  it("keeps the stored opinion on UNCHANGED with the outlook as it was", () => {
+    kept({});
+    kept({ verdict: "unchanged" });
+    kept({ outlookTo: "BULLISH" });
+  });
+
+  it("takes it with a new outlook, or any verdict but UNCHANGED", () => {
+    saved({ outlookTo: "NEUTRAL" });
+    saved({ verdict: "STRONGER" });
+    saved({ verdict: "WEAKER" });
+    saved({ verdict: "BROKEN" });
+  });
+
+  it("takes the first opinion a stock gets, and says nothing when none was sent", () => {
+    saved({ stored: null });
+    saved({ stored: "  " });
+    saved({ sent: undefined });
   });
 });

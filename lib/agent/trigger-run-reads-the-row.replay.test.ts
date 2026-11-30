@@ -38,7 +38,7 @@ const shortRow = (row: Record<string, unknown>, saved: Record<string, unknown>, 
   expect(row).not.toHaveProperty("setup");
   // Not vacuous: the same read, as a full row, carries the research.
   const full = rowForModel(saved, { research: true, history: true }) as Record<string, unknown>;
-  expect(full).toHaveProperty("snapshot");
+  expect(full).toHaveProperty("bull_case");
 };
 const DELETED = ["THESIS (id:", "THE SETUP THIS PLAN WAS WRITTEN ON", "DEEP-RESEARCH EXCERPT", "CURRENT TRIGGER LADDER", "POSITION:\n"];
 /** The stock's Activity is the row's `said` and nothing else; these two stocks had only fires and edits, which no agent's list carries, so the row has none. */

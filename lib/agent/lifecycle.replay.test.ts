@@ -6,7 +6,7 @@
  * goes through, each one through the code path production takes, on one
  * database carried from step to step:
  *
- *   1. the mint lands WATCHING with its buy, its Stop watching trigger (on
+ *   1. the mint lands WATCHING with its buy, its Stop watching triggers (on
  *      the close), its review and its playbook's watch clock (marked WATCH);
  *      what the agent reads back is the triggers' sentences, never a price
  *      key;
@@ -136,7 +136,7 @@ async function writerSave() {
 describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
   afterAll(() => jest.useRealTimers());
 
-  it("1. the Writer's real mint lands WATCHING; after the save it trades the playbook's pullback buy and its Stop watching line for its own, on the close, and adds its review; the agent reads sentences back", async () => {
+  it("1. the Writer's real mint lands WATCHING; after the save it trades the playbook's pullback buy for its own on the close and adds its own Stop watching line and its review, and the playbook's Stop watching line stays while a buy does; the agent reads sentences back", async () => {
     const { build, schema } = await writerSave();
     const { decision, own } = htflDecision();
     const call = build({ childRunId: fx.run.id, analystId: REPLAY_ANALYST_ID, ticker: T, mode: "mint", reason: "discovery" } as never, { currentPrice: fx.run.price, priceStructure: null } as never, decision, null, (id) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES]);
@@ -160,14 +160,18 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
       fx.run.price,
     );
     expect(edited.refused).toBe(false);
+    // A Stop watching line comes off only with the stock's buy (#1115): the new buy keeps the playbook's line on, and the rest of the call lands.
+    const ops = (edited.result.data as { trigger_ops?: Array<{ id: string; ok: boolean }> }).trigger_ops ?? [];
+    expect(ops.find((o) => o.id === under50.id)).toMatchObject({ ok: false });
     expect(triggerSentences(thesisOf())).toEqual([
       "Review every 7 days",
+      "Stop watching if below the 50-day average · only on the close and above 1.5× normal volume",
       "Buy if above $51.94 · only on the close",
       "Stop watching if below $46.50 · only on the close",
       "Review if above $60.56",
     ]);
-    // The playbook's watch clock carries its mark; the triggers the Writer wrote by hand don't.
-    expect(triggersOf().map((t) => t.playbook ?? null)).toEqual(["WATCH", null, null, null]);
+    // The playbook's triggers carry its mark; the triggers the Writer wrote by hand don't.
+    expect(triggersOf().map((t) => t.playbook ?? null)).toEqual(["WATCH", "WATCH", null, null, null]);
     expect(JSON.stringify(r.result)).not.toMatch(OLD_KEYS);
     expect(thesisOf()).not.toHaveProperty("entryPrice");
   });

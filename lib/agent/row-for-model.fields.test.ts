@@ -31,9 +31,10 @@ describe("the row", () => {
 
   it("carries the long research and the raw history only when the read asks for them", () => {
     const row = rowForModel(mu());
-    for (const k of ["bull_case", "bear_case", "snapshot", "history"]) expect([k, k in row]).toEqual([k, false]);
+    for (const k of ["bull_case", "bear_case", "history"]) expect([k, k in row]).toEqual([k, false]);
     const asked = rowForModel(mu(), { research: true, history: true });
-    expect(asked).toMatchObject({ bull_case: ["Contracted pricing."], bear_case: ["Cycle rolls over."], snapshot: "A long summary.", history: [{ id: "u1" }] });
+    expect(asked).toMatchObject({ bull_case: ["Contracted pricing."], bear_case: ["Cycle rolls over."], history: [{ id: "u1" }] });
+    expect("snapshot" in asked).toBe(false);
     expect("history" in rowForModel(mu(), { research: true })).toBe(false);
   });
 
@@ -53,6 +54,6 @@ describe("the row", () => {
     const keys = ROW_FIELDS.map((f) => f.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const f of ROW_FIELDS) expect([f.key, f.what.length > 0 && f.when.length > 0]).toEqual([f.key, true]);
-    expect(ROW_FIELDS.filter((f) => f.ask).map((f) => f.key)).toEqual(["bull_case", "bear_case", "snapshot", "history"]);
+    expect(ROW_FIELDS.filter((f) => f.ask).map((f) => f.key)).toEqual(["bull_case", "bear_case", "history"]);
   });
 });

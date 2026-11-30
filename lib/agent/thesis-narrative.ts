@@ -1,14 +1,9 @@
 /**
- * Read-side helpers for the V2 flat-schema narrative columns
- * (PR-9 — see docs/plans/THESIS_CLEANUP.md §1).
- *
- * Three sections (`snapshot`, `bullCase`, `bearCase`) replace the legacy
- * `reasoningSummary` / `thesisBullets` / `riskFlags` plain-shape fields.
- * Their stored JSONB shape is `{ text, citations }` for prose sections and
- * `{ bullets: [{ text, citation }] }` for bulleted sections. These helpers
- * extract a plain-string view so legacy consumers (run summaries, trade
- * evaluator post-mortems, briefings, render fallbacks) keep working
- * without having to crack the JSON shape themselves.
+ * Read-side helpers for a thesis's written parts: the bull and bear cases
+ * (stored as `{ bullets: [{ text, citation }] }`) as plain lines, and the
+ * opinion's summary where a place shows one paragraph of the view (the
+ * emails, the proposals list, the watchlist, the cards). The old research
+ * summary (`snapshot`) is retired and read by nothing here.
  *
  * Every helper tolerates `null`, `undefined`, the wrong-shape JSONB
  * (legacy / fabricated data), and arrays of bullets where individual
@@ -16,17 +11,12 @@
  * unparseable input — no throws.
  */
 
+import { firstParagraph } from "@/lib/thesis/clean-text";
+
 type Unknown = unknown;
 
 function isObject(v: Unknown): v is Record<string, unknown> {
   return v != null && typeof v === "object" && !Array.isArray(v);
-}
-
-/** Extract the plain text from a `{ text, citations }` section. */
-export function getSectionText(section: Unknown): string {
-  if (!isObject(section)) return "";
-  const text = section["text"];
-  return typeof text === "string" ? text : "";
 }
 
 /** Extract the bullet text array from a `{ bullets: [{ text, citation }] }` section. */
@@ -44,12 +34,13 @@ export function getSectionBullets(section: Unknown): string[] {
 }
 
 /**
- * The stock's standing description: the snapshot paragraph where a thesis
- * still has one, else the belief. The Writer stopped writing snapshots on
- * 2026-11-03; the belief is the sentence every agent reads.
+ * The stock's view in one paragraph: the opinion's summary (its first
+ * paragraph), else the belief. It replaced the old research summary
+ * (`snapshot`, retired with the thesis fields of 2026-11-24), which no
+ * agent or page reads any more.
  */
-export function getThesisSnapshotText(t: { snapshot?: Unknown; coreBelief?: string | null }): string {
-  return getSectionText(t.snapshot) || (typeof t.coreBelief === "string" ? t.coreBelief : "");
+export function opinionSummary(t: { outlookReason: string | null; coreBelief: string | null }): string {
+  return firstParagraph(t.outlookReason) ?? t.coreBelief ?? "";
 }
 
 /**

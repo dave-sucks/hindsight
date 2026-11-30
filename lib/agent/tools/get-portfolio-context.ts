@@ -1,6 +1,6 @@
 /**
  * get_portfolio_context — the account as it stands: every open position with
- * its price, its day, its gain and its stop, the account's value, cash, day
+ * its price, its day, its gain and its thesis id, the account's value, cash, day
  * and lifetime, the open risk against the limit and the market line. One
  * shape for every caller: with an analyst in the run it covers that analyst's
  * positions; with none (the chat when no analyst is selected) it covers the
@@ -12,12 +12,10 @@
  * disagree. The account's value used to be the broker's equity, which marks
  * holdings at after-hours trades: at 10 PM on Nov 11 it had CEG at $271.81
  * while the block had its $274.73 close. Read here, because the snapshot
- * doesn't carry them: the stop and target, days held, the distance from the
+ * doesn't carry them: days held, the distance from the
  * peak (at the snapshot's price), buying power, the open risk (on the
  * snapshot's value and prices) and each analyst's room.
  *
- * The stop and target are the thesis's: the position row's copy can lag a
- * moved floor (MU on 2026-10-05: 969 on the position, 1048 on the plan).
  * A read of the account adds each analyst's slots and limits, so a question
  * about the whole book (what to sell to free cash) needs no second read.
  */
@@ -31,7 +29,6 @@ import { getAccount } from "@/lib/alpaca";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { analystRoomLines } from "@/lib/agent/analyst-scope";
-import { getThesisSnapshotText } from "@/lib/agent/thesis-narrative";
 import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
 import { snapshotWhen, type HoldingLine, type PortfolioSnapshot } from "@/lib/portfolio/snapshot";
 
@@ -66,7 +63,8 @@ interface PositionDetail {
   priceAsOf: string | null;
   /** Plain words when `currentPrice` is missing or old; absent when it is current. */
   priceWarning?: string;
-  thesis: { id: string; reasoning: string; status: string } | null;
+  /** The holding's thesis, for a note or a trade on it. Its view and triggers are on get_theses. */
+  thesisId: string | null;
 }
 
 interface CapitalSummary {
@@ -123,20 +121,15 @@ function fromSnapshot(pos: { quantity: number; avgCost: number; direction: strin
 
 export const getPortfolioContext = defineTool({
   description:
-    "Open positions with price, day's move, gain, days held, distance from peak, stop and target; " +
+    "Open positions with price, day's move, gain, days held, distance from the high since the buy and thesis id; " +
     "the account's value, cash, day and lifetime (the portfolio snapshot's numbers), buying power, open risk and the market line. " +
     "Covers the run's analyst, or with none selected the whole account, naming each position's analyst.",
-  schema: z.object({
-    include_thesis: z
-      .boolean()
-      .default(true)
-      .describe("Whether to include the original thesis reasoning for each position"),
-  }),
+  schema: z.object({}),
   ui: "tool-ui" as const,
 
-  progressLabel: () => "Checking live portfolio P&L and exit levels",
+  progressLabel: () => "Checking the positions and P&L",
 
-  execute: async (args, ctx) => {
+  execute: async (_args, ctx) => {
     const analystId = ctx.analystId ?? null;
     const runEnvironment = ctx.runEnvironment ?? "PAPER";
     const creds =
@@ -161,17 +154,17 @@ export const getPortfolioContext = defineTool({
     ]);
     const holdingOf = new Map((snapshot?.holdings ?? []).map((h) => [h.ticker, h]));
 
-    // Each position's thesis, for its reasoning on request. Its triggers are on get_theses.
-    const theses = new Map<string, { id: string; snapshot: unknown; status: string }>();
+    // Each position's thesis id. Its view and triggers are on get_theses; the portfolio block every run gets carries each holding's opinion summary.
+    const theses = new Map<string, string>();
     for (const pos of openPositions) {
       try {
         const thesis = await prisma.thesis.findFirst({
           where: { ticker: pos.symbol, status: "HOLDING", researchRun: { agentConfigId: pos.analystId } },
           orderBy: { createdAt: "desc" },
-          select: { id: true, snapshot: true, status: true },
+          select: { id: true },
         });
-        if (thesis) theses.set(pos.id, thesis);
-      } catch { /* the reasoning is left off */ }
+        if (thesis) theses.set(pos.id, thesis.id);
+      } catch { /* the id is left off */ }
     }
 
     const now = new Date();
@@ -188,7 +181,6 @@ export const getPortfolioContext = defineTool({
       const distanceFromPeak = n.price != null && pos.peakPrice ? ((sign * (n.price - pos.peakPrice)) / pos.peakPrice) * 100 : null;
       const daysHeld = Math.max(0, Math.floor((now.getTime() - new Date(pos.openedAt).getTime()) / 86_400_000));
 
-      const thesis = theses.get(pos.id) ?? null;
       return {
         positionId: pos.id,
         symbol: pos.symbol,
@@ -211,14 +203,7 @@ export const getPortfolioContext = defineTool({
         distanceFromPeak: round2(distanceFromPeak),
         priceAsOf: reading?.asOf ?? null,
         ...(priceWarning ? { priceWarning } : {}),
-        thesis:
-          args.include_thesis && thesis
-            ? {
-                id: thesis.id,
-                reasoning: getThesisSnapshotText(thesis as never),
-                status: thesis.status,
-              }
-            : null,
+        thesisId: theses.get(pos.id) ?? null,
       };
     });
 

@@ -469,10 +469,8 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     mockThesisFindUnique.mockResolvedValueOnce({ direction: "LONG", status: "WATCHING", triggers: planTriggers(opts.plan ?? { entry: 30.59, target: 40, stop: 29.06 }) });
     // Second — the sizing lookup (conviction / horizon / setup, DAV-251).
     mockThesisFindUnique.mockResolvedValueOnce({ conviction: "MEDIUM", horizon: "TARGET", setupId: null });
-    // Second findUnique call — the snapshot fetch in the proposal block.
-    // This is the only call that should hit IF entry_rationale is absent.
-    // The V2 flat-schema `snapshot` column stores `{ text, citations }`,
-    // not a raw string; getThesisSnapshotText pulls `.text` out.
+    // Third: the read the proposal block once made for the thesis snapshot. The proposal no longer
+    // reads it (its reason is the run's note), so this value is never used.
     mockThesisFindUnique.mockResolvedValueOnce({
       snapshot: {
         text: opts.snapshot ?? "the current setup is not actionable; keep watching",

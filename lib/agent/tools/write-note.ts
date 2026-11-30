@@ -18,7 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { writeNote, NOTE_CHARS } from "@/lib/agent/notes";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
-import { reviewProblem } from "@/lib/agent/thesis-review";
+import { opinionLeftOut, reviewProblem } from "@/lib/agent/thesis-review";
 import { isManagerRun } from "@/lib/agent/portfolio-manager/limits";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { SHARED_NOTE_CHARS, type NoteAudience } from "@/lib/agent/shared-notes";
@@ -49,7 +49,10 @@ const schema = z.object({
   conviction: F.conviction.optional(),
   conviction_rationale: F.conviction_rationale.optional(),
   outlook: F.outlook.optional(),
-  opinion: F.opinion.optional(),
+  // What the save keeps out is said here; when a call has changed is the analyst's judgment (how-a-look-ends.md).
+  opinion: F.opinion
+    .describe(`${F.opinion.description} The save takes it only with a new outlook or a verdict other than UNCHANGED; otherwise it keeps the stored opinion.`)
+    .optional(),
   answers_update_id: F.answers_update_id.optional(),
   trigger_id: z.string().optional().describe("The fired trigger this note answers, by id, when more than one fired."),
   // The chat's: the principal's note to several stocks, one analyst or the account.
@@ -102,8 +105,10 @@ export const writeNoteTool = defineTool({
   execute: async (args, ctx) => {
     if (!isChat(ctx)) {
       if (!args.thesis_id) return { summary: "Name the stock's thesis_id. Nothing written.", data: { ok: false, error: "no_thesis" }, sources: [] };
+      let opinion = args.opinion;
+      let kept: string | null = null;
       if (isLook(ctx)) {
-        const row = await prisma.thesis.findFirst({ where: { id: args.thesis_id, userId: ctx.userId }, select: { ticker: true, direction: true, conviction: true, outlook: true } });
+        const row = await prisma.thesis.findFirst({ where: { id: args.thesis_id, userId: ctx.userId }, select: { ticker: true, direction: true, conviction: true, outlook: true, outlookReason: true } });
         if (row) {
           const problem = reviewProblem({
             verdict: args.verdict,
@@ -117,6 +122,8 @@ export const writeNoteTool = defineTool({
             hasView: row.direction === "LONG" || row.direction === "SHORT",
           });
           if (problem) return { summary: `Nothing written on $${row.ticker}. ${problem}`, data: { ok: false, error: "review_not_ended", fix: problem }, sources: [] };
+          kept = opinionLeftOut({ verdict: args.verdict, outlookFrom: row.outlook, outlookTo: args.outlook, sent: args.opinion, stored: row.outlookReason });
+          if (kept) opinion = undefined;
         }
       }
       const saved = await saveThesis(
@@ -128,13 +135,13 @@ export const writeNoteTool = defineTool({
           conviction: args.conviction,
           conviction_rationale: args.conviction_rationale,
           outlook: args.outlook,
-          opinion: args.opinion,
+          opinion,
           answers_update_id: args.answers_update_id,
           trigger_id: args.trigger_id,
         },
         ctx,
       );
-      return { ...saved, ui: "thesis-card" as const };
+      return { ...saved, ...(kept ? { summary: `${saved.summary} ${kept}` } : {}), ui: "thesis-card" as const };
     }
     const tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
 
