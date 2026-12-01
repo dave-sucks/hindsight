@@ -60,7 +60,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-24: +3,695, the same, and the trigger run anchors its decision on the KPIs and the opinion.
   // 2026-11-24: +615, the same.
   // 2026-11-30: −244, the same, and the trigger run no longer repeats how a look ends (when to rewrite the opinion).
-  tactical: 18_813,
+  // 2026-11-30: −92, the line on the row's `said` names what it carries (the principal's notes and declines), not other triggers' fires.
+  tactical: 18_721,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

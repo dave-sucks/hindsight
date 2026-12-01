@@ -27,7 +27,7 @@ import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { modelFor } from "@/lib/agent/model";
+import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { fireMessage, recordFor } from "@/lib/agent/system-prompts/intraday-tactical";
@@ -721,7 +721,7 @@ export const tacticalRun = inngest.createFunction(
           model: modelFor(MODES["tactical"].model, { runId: run.id, call: "Main", source: "tactical-run", parts: request.parts, agent: request.agent }),
           system: systemPrompt,
           prompt: userPrompt,
-          tools,
+          tools: toolsForModel(MODES["tactical"].model, undefined, tools),
           providerOptions: { openai: openaiOptions },
           // The same refused call three times ends the loop (repeat-refusal.ts).
           stopWhen: [stepCountIs(MODES["tactical"].maxSteps), repeatRefusalGuard.stopWhen],

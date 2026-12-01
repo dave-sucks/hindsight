@@ -122,7 +122,7 @@ When a trade closes, the evaluator runs:
 07:30 ET — Signal router (emits app/signal.routed) ┘
                        │
                        ▼
-08:00 ET — Daily Run (per analyst)
+10:00 ET — Daily Run (per analyst)
                        │
    while market open ─►├─ Trigger Evaluator (hourly + on app/signal.routed)
                        │       │

@@ -23,7 +23,7 @@ import { generateText, jsonSchema, NoObjectGeneratedError, Output, stepCountIs, 
 import { openai } from "@ai-sdk/openai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { prisma } from "@/lib/prisma";
-import { modelFor } from "@/lib/agent/model";
+import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { cachedMessages, cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
 import { repeatRefusalGuard } from "@/lib/agent/repeat-refusal";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage, type TokenUsage } from "@/lib/agent/token-usage";
@@ -105,7 +105,7 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
   const provider = providerOf(record.model);
   const provided = Object.fromEntries((record.providerTools ?? []).map((id) => [id, PROVIDER_TOOLS[id](provider, record)]));
   // The provider's tools first: on Anthropic the cache mark goes on the last tool.
-  const tools = cachedTools(provider, { ...provided, ...(args.wrapTools ? args.wrapTools(picked) : picked) }) as ToolSet;
+  const tools = cachedTools(provider, toolsForModel(record.model, record.api, { ...provided, ...(args.wrapTools ? args.wrapTools(picked) : picked) })) as ToolSet;
   const reply = record.reply ? Output.object({ schema: jsonSchema(record.reply.schema(args.input)), name: record.reply.name }) : undefined;
   const usage = emptyTokenUsage();
   const requests: number[] = [];

@@ -42,7 +42,7 @@ async function fire(fireMode: string) {
       }),
       stepCountIs: () => () => false,
     }));
-    jest.doMock("@/lib/agent/model", () => ({ modelFor: () => ({}) }));
+    jest.doMock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     jest.doMock("@/lib/agent/tools", () => ({
       createResearchTools: (ctx: Record<string, unknown>) => {

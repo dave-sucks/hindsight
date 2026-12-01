@@ -22,7 +22,9 @@
  * - the action tools, one job each (2026-11-18): every sentence that named
  *   an old tool names the new one (./__fixtures__/tool-renames.ts);
  * - the thesis fields (2026-11-24): every paragraph that named the old fields
- *   or the research note reads as rewritten (./__fixtures__/thesis-fields-text.ts).
+ *   or the research note reads as rewritten (./__fixtures__/thesis-fields-text.ts);
+ * - the trigger run's line on `said` (2026-11-30) names what the row carries
+ *   (./__fixtures__/said-line-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { before, partsOf } from "./__fixtures__/before";
@@ -42,6 +44,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { dateLine } from "./engine";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
+import { withSaidLine } from "./__fixtures__/said-line-text";
 
 const NOW = new Date("2026-11-17T15:55:00Z");
 /** The analyst's text with its fence after its slots, where it narrows: the one change to the analyst. */
@@ -131,7 +134,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const now = partsOf(built);
     const a = args(name);
     expect(now["instructions:the_analyst"]).toBe(withFence(old["instructions:analyst_brief"], a.analyst as UniverseAnalyst));
-    expect(now["instructions:own"]).toBe(withThesisFields(withNewToolNames(old["instructions:instructions"])));
+    expect(now["instructions:own"]).toBe(withSaidLine(withThesisFields(withNewToolNames(old["instructions:instructions"]))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     // The stock's playbook is sent with the instructions; the situations still end them.

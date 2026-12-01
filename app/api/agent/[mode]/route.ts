@@ -12,7 +12,7 @@
 import { createUIMessageStreamResponse, streamText, stepCountIs, hasToolCall, type ModelMessage, type ToolSet } from "ai";
 import { cachedMessages, cachedSystem, cachedTools, historyForModel } from "@/lib/agent/prompt-cache";
 import { hideOldLookups, withFirstMessage, withNewestParts } from "@/lib/agent/old-lookups";
-import { modelFor } from "@/lib/agent/model";
+import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { waitUntil } from "@vercel/functions";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
@@ -805,7 +805,7 @@ export async function POST(
       messages: modelMessages,
       prepareStep: ({ messages: stepMessages }) => ({ messages: cachedMessages(effectiveProvider, stepMessages) }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      tools: cachedTools(effectiveProvider, tools) as any,
+      tools: cachedTools(effectiveProvider, toolsForModel(effectiveModel, undefined, tools)) as any,
       // Stop the run when:
       //   • we hit the per-mode step ceiling, OR
       //   • the agent calls ask_question (the user must answer before

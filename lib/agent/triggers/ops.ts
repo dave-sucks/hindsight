@@ -198,6 +198,11 @@ export function addedTriggerRationale(action: TriggerAction, predicate: When): s
 }
 
 /** How a condition's number reads and moves in a sentence: a price, a %, or days (the measure's own unit). */
+/** What a condition watches and which way, without its numbers or timing: "price below", not "$350.52 on the close". */
+function readsAs(w: When): string {
+  return JSON.stringify(conditionsOf(w).map((c) => [c.watch, c.is ?? null, c.variable ?? null]));
+}
+
 function fieldOf(c: Condition): "level" | "pct" | "days" {
   const v = measureOf(c).value;
   return v.prefix === "$" ? "level" : v.suffix === "days" ? "days" : "pct";
@@ -421,7 +426,11 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const next = stored.map((t) => (t.id === op.id ? (changed ? freshFire(edited) : edited) : t));
 
     const parts: string[] = [];
-    if (wanted && current && wanted.value !== current.value) {
+    // A condition that now reads another way (another side, measure or line) is said in full, before and after:
+    // PANW's buy went from above to below at the same $350.52 on Nov 30, and its line said "wording updated".
+    const reread = readsAs(tw) !== readsAs(predicate);
+    if (reread) parts.push(`${sentenceOf(target)} → ${sentenceOf(edited)}`);
+    if (!reread && wanted && current && wanted.value !== current.value) {
       let line = `${name} ${fmtValue(wanted.field, current.value)} → ${fmtValue(wanted.field, wanted.value)}`;
       if (held && target.action === "EXIT" && levelSlotOf(target, direction) === "FLOOR") {
         const long = direction !== "SHORT";
@@ -432,8 +441,8 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       parts.push(line);
     }
     const onClose = (p: When) => waitsForClose(p);
-    if (onClose(predicate) !== onClose(tw)) parts.push(`${name}: ${onClose(predicate) ? "fires on the close" : "fires intraday"}`);
-    if (op.action && op.action !== target.action)
+    if (!reread && onClose(predicate) !== onClose(tw)) parts.push(`${name}: ${onClose(predicate) ? "fires on the close" : "fires intraday"}`);
+    if (!reread && op.action && op.action !== target.action)
       parts.push(`${name}: ${target.action.toLowerCase()} → ${op.action.toLowerCase()}`);
     if (fireMode && fireMode !== fireModeOf(target)) parts.push(`${name}: ${fireModeWords({ action, fireMode })}`);
     if (op.trimPct !== undefined && op.trimPct !== trimPctOf(target)) parts.push(`${name}: size ${trimPctOf(target)}% → ${op.trimPct}%`);

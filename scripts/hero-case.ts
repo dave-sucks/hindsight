@@ -59,6 +59,7 @@ import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbooksBlock, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { bookReadText } from "@/lib/agent/context/the-book";
 import { cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
+import { toolsForModel } from "@/lib/agent/model";
 import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
@@ -231,7 +232,7 @@ function tailorTools(c: HeroCase): ToolSet {
  * once more if a directional watch is left with nothing that can fire.
  */
 async function tailorTurns(o: {
-  c: HeroCase; model: Parameters<typeof generateText>[0]["model"]; system: string; provider: "anthropic" | "openai"; providerOptions: Parameters<typeof generateText>[0]["providerOptions"];
+  c: HeroCase; model: Parameters<typeof generateText>[0]["model"]; modelId: string; system: string; provider: "anthropic" | "openai"; providerOptions: Parameters<typeof generateText>[0]["providerOptions"];
   decision: Record<string, unknown>; note: string; saved: ReturnType<typeof savedByWriter>; wc: WriterReplayCase;
 }): Promise<{ calls: Call[]; text: string; invalid: Array<{ tool: string; error: string }>; usage: { in: number; cached: number; out: number } }> {
   const tools = tailorTools(o.c);
@@ -248,7 +249,7 @@ async function tailorTurns(o: {
   let text = "";
   for (let round = 0; round < 2; round++) {
     for (let step = 0; step < 4; step++) {
-      const r = await generateText({ model: o.model, system: cachedSystem(o.provider, o.system), messages, tools: cachedTools(o.provider, tools), stopWhen: stepCountIs(1), providerOptions: o.providerOptions });
+      const r = await generateText({ model: o.model, system: cachedSystem(o.provider, o.system), messages, tools: cachedTools(o.provider, toolsForModel(o.modelId, undefined, tools)), stopWhen: stepCountIs(1), providerOptions: o.providerOptions });
       usage.in += r.usage.inputTokens ?? 0;
       usage.cached += r.usage.inputTokenDetails?.cacheReadTokens ?? r.usage.cachedInputTokens ?? 0;
       usage.out += r.usage.outputTokens ?? 0;
@@ -547,7 +548,8 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     mkdirSync(`${dirname(writtenPath)}/inputs`, { recursive: true });
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.txt`, shown);
     // The tool definitions too, as the SDK sends them, so a request check covers them.
-    const defs = await Promise.all(Object.entries(tools).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema })));
+    const sent = toolsForModel(mode.model, c.mode === "research-run" ? "chat" : undefined, tools);
+    const defs = await Promise.all(Object.entries(sent).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema, ...((t as { strict?: boolean }).strict != null ? { strict: (t as { strict?: boolean }).strict } : {}) })));
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(defs, null, 1));
   }
   if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
@@ -612,7 +614,8 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     const handedBack: Array<{ errors: string[] }> = [];
     for (let turn = 1; turn <= maxTurns; turn++) {
       turns = turn;
-      const result = await generateText({ model, system: cachedSystem(mode.provider, system), messages, tools: cachedTools(mode.provider, tools), stopWhen: stepCountIs(1), providerOptions });
+      // The tools as production sends them on this API (toolsForModel): on Responses, optional fields stay optional.
+      const result = await generateText({ model, system: cachedSystem(mode.provider, system), messages, tools: cachedTools(mode.provider, toolsForModel(mode.model, c.mode === "research-run" ? "chat" : undefined, tools)), stopWhen: stepCountIs(1), providerOptions });
       tokensIn += result.usage.inputTokens ?? 0;
       tokensCached += result.usage.inputTokenDetails?.cacheReadTokens ?? result.usage.cachedInputTokens ?? 0;
       tokensOut += result.usage.outputTokens ?? 0;
@@ -707,7 +710,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       const decision = (submitCall.input ?? {}) as Record<string, unknown>;
       const saved = savedByWriter(decision, wc);
       const t = ["WATCHING", "HOLDING", "PROMOTED"].includes(saved.status)
-        ? await tailorTurns({ c, model, system, provider: mode.provider, providerOptions, decision, note: text, saved, wc })
+        ? await tailorTurns({ c, model, modelId: mode.model, system, provider: mode.provider, providerOptions, decision, note: text, saved, wc })
         : { calls: [], text: "", invalid: [], usage: { in: 0, cached: 0, out: 0 } };
       tokensIn += t.usage.in;
       tokensCached += t.usage.cached;
