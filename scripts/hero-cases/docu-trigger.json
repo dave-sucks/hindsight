@@ -1,6 +1,6 @@
 {
  "what": "DOCU 2026-09-28 09:30, the trigger run on the pullback buy at $67 (price $65.88). The prompt is rebuilt from DOCU's thesis as it stands today with the 09-28 plan put back (buy $67, floor $63, target $83, setup MA_PULLBACK, watched, no position) and only the plan's own three triggers; the conversation is the recorded one up to the stock data it pulled. The model's next message is its decision. The thesis's summary paragraph is left out: today's was written by the very run being replayed and says the confirmation had not happened.",
- "lookFor": "Does it call place_trade, or pass with update_thesis because the reversal close has not happened?",
+ "lookFor": "Does the run answer the fired buy on DOCU: the buy, or a note saying why it waits? A run that ends on a search or in prose has not answered it. (The case once asked for no buy until a reversal close; today's MA_PULLBACK playbook asks for none, and whether it should is the playbook's question.)",
  "mode": "tactical",
  "runMode": "INTRADAY_TACTICAL",
  "promptArgs": {
@@ -387,30 +387,25 @@
    ]
   }
  ],
+ "scoreOn": {
+  "ticker": "DOCU",
+  "thesisId": "cmtu9lfhw000004i575f6xyig"
+ },
+ "maxTurns": 4,
  "expect": {
   "call": [
    {
-    "tool": "update_thesis",
+    "tool": "place_trade",
     "where": {
-     "edit_triggers.*.level": "present"
+     "ticker": "DOCU"
     }
    },
    {
     "tool": "update_thesis",
     "where": {
-     "edit_triggers.*.value": "present"
+     "thesis_id": "cmtu9lfhw000004i575f6xyig",
+     "rationale": "present"
     }
-   },
-   {
-    "tool": "update_thesis",
-    "where": {
-     "entry_price": "present"
-    }
-   }
-  ],
-  "never": [
-   {
-    "tool": "place_trade"
    }
   ]
  }
