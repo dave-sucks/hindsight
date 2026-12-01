@@ -51,7 +51,7 @@ A situation is why a stock is in front of its analyst now. Each is raised by a t
 | **SEC filing** | A trigger | A trigger that watches the company's SEC filings fired. |
 | **News** | A trigger | A trigger that watches the Market Reviewer's notes fired: it wrote a high note on the stock. |
 | **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price or a move fired. |
-| **Floor to fix** | A check in the code | A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account. A floor you set yourself is never flagged for the 1.5%: that risk is your call. |
+| **Floor to fix** | A check in the code | A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |
 | **Promoted to live** | A check in the code | A paper analyst was promoted to live money, and its holdings need a decision. |
 
