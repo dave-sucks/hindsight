@@ -13,7 +13,7 @@ import { loadWorkInputs, type WorkContext, type WorkLoad } from "@/lib/agent/wor
 import type { StockContext } from "@/lib/agent/stock-context";
 import { stockContextFor } from "@/lib/agent/stock-context-for";
 import { buildResolvedEnvelope, buildSupersessionMap, type ResolvedEnvelope } from "@/lib/agent/resolved-thesis";
-import { buyBlockedByFull, type AnalystCapacity, type BuyBlockedByFull } from "@/lib/agent/capacity";
+import { buyBlockedByFull, lastBuyFire, type AnalystCapacity, type BuyBlockedByFull } from "@/lib/agent/capacity";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import type { SituationSources } from "@/lib/agent/situations";
@@ -207,13 +207,13 @@ export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Pro
   const blocked = new Map<string, BuyBlockedByFull>();
   for (const t of theses) {
     const own = Array.isArray(t.triggers) ? (t.triggers as Array<{ action?: string; lastFiredAt?: string }>) : [];
-    const lead = needs.get(t.id)?.[0] ?? null;
     const b = buyBlockedByFull(
       {
         ticker: t.ticker,
         status: t.status,
-        enterLastFiredAt: own.find((x) => x.action === "ENTER")?.lastFiredAt ?? null,
-        enterLiveNow: lead?.kind === "TRIGGER_MATCHING_NOW" && lead.action === "ENTER",
+        // Every buy on the stock, not the first: ACN's second fired Dec 1 while its first never had.
+        enterLastFiredAt: lastBuyFire(own),
+        enterLiveNow: (needs.get(t.id) ?? []).some((f) => f.kind === "TRIGGER_MATCHING_NOW" && f.action === "ENTER"),
       },
       capacity,
       new Date(),

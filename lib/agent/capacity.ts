@@ -60,11 +60,16 @@ export const FIRED_BUY_WANTS_IN_DAYS = 7;
  * analyst is full. That is a portfolio decision — is this better than what
  * we hold? — and it belongs on the row, not buried in a rationale.
  */
+/** The newest fire of any of a stock's own buy triggers, ISO. A watch can carry more than one buy (a playbook writes two). */
+export function lastBuyFire(triggers: ReadonlyArray<{ action?: string; lastFiredAt?: string | null }>): string | null {
+  return triggers.reduce<string | null>((newest, t) => (t.action === "ENTER" && t.lastFiredAt && (!newest || t.lastFiredAt > newest) ? t.lastFiredAt : newest), null);
+}
+
 export function buyBlockedByFull(
   row: {
     ticker: string;
     status: string | null;
-    /** The stock's own buy trigger's last fire, ISO. */
+    /** The newest fire of any of the stock's own buy triggers, ISO (`lastBuyFire`). */
     enterLastFiredAt?: string | null;
     /** True when the buy condition is true on the live price right now. */
     enterLiveNow?: boolean;
