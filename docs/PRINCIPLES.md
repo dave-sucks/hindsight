@@ -112,7 +112,7 @@ Each kind of text is written by a different person on the desk. Write it in that
 6. **Give the reason for anything that needs judgment.** A reason lets the model handle the case the sentence didn't name. A bare rule gets applied too widely or too narrowly.
 7. **No shouting:** no capitals, "IMPORTANT", "NEVER", "ALWAYS" or "you MUST". Current models follow plain text, and they over-apply emphasis.
 8. **Examples become templates.** Use one only when you want its shape copied, and use an invented company so its numbers can't leak into real work.
-9. **No conditions the model has to check against data.** "If the stock is held, …" belongs to code: a skill attached, a field shown, a tool refusal.
+9. **No conditions the model has to check against data.** "If the stock is held, …" belongs to code: the skill attached for a holding, or a field shown only on a holding.
 10. **Delete before adding.** A new sentence must say what an expert trader would do and why, and name the runs that showed the gap. If a fact the agent lacked would close the gap, add the fact instead.
 11. **Read the whole request the agent gets, not the diff.** A sentence that reads well alone can contradict one 3,000 characters earlier.
 
