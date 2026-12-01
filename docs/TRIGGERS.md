@@ -534,7 +534,7 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   trigger marked `playbook: "WATCH"` (an edited one keeps its mark), writes
   "Sell if below $X" at the order's approved sell price (`Position.stopLoss`:
   the analyst's `sell_if_below` on `place_trade`, with its `sell_reason` as
-  the trigger's note; a price you set in Edit & Approve or on the Trade
+  the trigger's note; a price you set when you accepted the buy or on the Trade
   ticket is yours), the playbook's triggers that come with the buy (each
   number from the chart then and the buy, `withTheBuyTriggers`; a trim's
   size as the playbook lists it), and the

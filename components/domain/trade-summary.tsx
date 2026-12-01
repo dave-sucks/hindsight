@@ -172,7 +172,7 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
       </Tooltip>
     );
   } else if (pp) {
-    reviewSlot = <ProposalActions orderId={pp.orderId} expiresAt={pp.expiresAt} align={banner ? "start" : "end"} />;
+    reviewSlot = <ProposalActions orderId={pp.orderId} expiresAt={pp.expiresAt} />;
   }
 
   if (pp && pp.intent === "OPEN") {
@@ -234,18 +234,6 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
 export function tradeLine(props: Omit<TradeSummaryProps, "look">) {
   const { sentence, gain, settled } = describeTrade({ ...props, look: "card" });
   return { sentence, gain, settled };
-}
-
-/** A buy proposal's "Sell if below" and the triggers that come with it, each as its sentence: they go on the stock at the fill. */
-function ProposalTriggers({ sentences }: { sentences: readonly string[] }) {
-  return (
-    <ul className="pt-1 text-sm text-muted-foreground tabular-nums">
-      {/* Two triggers can read the same: keyed by place, not by sentence. */}
-      {sentences.map((s, i) => (
-        <li key={`${i}:${s}`}>{s}</li>
-      ))}
-    </ul>
-  );
 }
 
 /** The waiting proposal's dot: white, breathing fast (`proposal-dot`, globals.css). */
@@ -388,7 +376,6 @@ function TradeBanner(props: TradeSummaryProps) {
           </HoverCardContent>
         </HoverCard>
       )}
-      {pp?.triggerSentences?.length ? <ProposalTriggers sentences={pp.triggerSentences} /> : null}
       {/* The reason, muted: two lines until the card is clicked, then all of it with the days held as its last line (or the "Writing" line while the note is on its way). */}
       {pp && !pp.executing && (pp.rationale?.trim() || pp.writing) ? (
         <div className="pt-2">
@@ -490,7 +477,6 @@ function TradeCard(props: TradeSummaryProps) {
             ))}
           </p>
         ) : null}
-        {pp?.triggerSentences?.length ? <ProposalTriggers sentences={pp.triggerSentences} /> : null}
       </div>
       {/* A rule the card's full width, splitting the numbers from the words. */}
       <div className="-mx-3">
@@ -505,7 +491,7 @@ function TradeCard(props: TradeSummaryProps) {
       <div className="flex justify-end">
         {pp && !pp.executing ? (
           <span className="flex items-center" onClick={(e) => e.stopPropagation()}>
-            <ProposalActions orderId={pp.orderId} expiresAt={pp.expiresAt} align="end" accent />
+            <ProposalActions orderId={pp.orderId} expiresAt={pp.expiresAt} accent />
           </span>
         ) : pp?.executing ? (
           <span className="flex items-center" onClick={(e) => e.stopPropagation()}>{reviewSlot}</span>
