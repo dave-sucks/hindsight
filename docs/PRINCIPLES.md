@@ -2,6 +2,8 @@
 
 > The standard for every agent in Hindsight, from the architecture down to the words in a sentence. Read it before you change an agent, a playbook, a rule, a context item, a skill or a tool.
 >
+> Hindsight is an agent trader. It trades well because of its training (instructions, playbooks, skills) and its context (the facts in front of it), not because of rules in code. When an agent gets something wrong, §6 is the order to work in.
+>
 > It is a living document. When we learn something that should hold for every future change, it goes here, in the same PR. It holds rules, not history: the history is in git and the PRs.
 
 ---
@@ -54,7 +56,7 @@ Every agent is built from five parts, each with exactly one home in the code. Th
 |---|---|---|
 | Instructions | `lib/agent/engine/agents/<agent>.md` | The agent's job, the same on every run. Shared text comes in only by import: `@rules.md` (house rules, how you write) and `@research-rules.md` (the Writer, the Holding refresh). No code writes instruction text. |
 | Context | `lib/agent/context/`, ticked on `lib/agent/engine/agents/<agent>.ts` | Facts loaded up front, one loader per fact, chosen by what the run is about (a stock, an analyst, the account, the chat). Any agent can reuse any fact. Data, never rules. |
-| Tools | `lib/agent/tools/`, listed on the record | One job each, with only the fields the action needs. Code fills what it knows (`fromRun`, `schemaFor`). A rule is a refusal in the tool's code that says what to do instead. |
+| Tools | `lib/agent/tools/`, listed on the record | One job each, with only the fields the action needs. Code fills what it knows (`fromRun`, `schemaFor`). A tool refuses only what is impossible or what an owner's setting forbids, and says what to do instead. On a judgment call it states the consequence in its reply, in numbers, and the agent decides. |
 | Message | Whoever starts the run | You, another agent's brief, a trigger fire, a fill, or the schedule. |
 | When it runs | `SCHEDULE` in `lib/agent/engine/schedule.ts`, or an event | Plus one automatic date line on every run. |
 
@@ -66,14 +68,17 @@ The run page's Context panel and the Agents page (`/how-it-works/agents`) show a
 |---|---|---|
 | An agent to know more | Write a loader for the fact (or reuse one) and tick it on the agent's record | Paste the fact into its `.md`, or build it in a run-only code path |
 | An agent to do something new | A tool with one job and few fields; code fills the rest | A new mode or field on an existing tool |
-| An agent to stop doing something | A refusal in the tool that says what to do instead | A "never do X" sentence |
+| An agent to decide better | Training: the instructions, the playbook or the skill, with the reason an expert trader would give; or the fact it was missing. Scored across cases (§7) | A refusal, a code condition or a "never do X" sentence aimed at one incident |
+| Something that must never happen | A setting the owner owns, the same for every action and every trigger | An "only when" in code |
 | Different handling in one situation | Its skill file (`lib/agent/engine/skills/`), attached from the stock's facts; what an analyst may do stays in the agent's own instructions | An if-else that changes the prompt, or code that writes words into a skill |
 | A new agent | A record, an `.md`, its context ticks and tools, and a `SCHEDULE` line or an event | Its own cron, route or prompt builder |
 | A trigger on a stock | `edit_triggers`: a playbook trigger by reference, or the agent's own with a reason and a chart key for any price | Code that stamps triggers, or trigger fields on other tools |
 
 ### Never
 - Choose instruction text in code by a stock's state, the day or a setting. Situations are the one case: a short skill file attached from the stock's facts, the part for a stock we hold or for one we watch. Add nothing to them without the owner.
-- Patch a failure with a prompt sentence. Find the layer first (§6), then measure.
+- Patch one failure at the spot it happened, with a sentence, a refusal or a condition. Find what the agent was missing (§6), fix that, then measure.
+- Take a decision away from an agent in code, or overrule one it made.
+- Make one action, trigger, moment or stock state behave differently from its general rule (an "only when"). If the outcome is wanted, it comes from a setting the owner already has, applied to everything.
 - Put fields, variables or calculations in an agent's text. A number an agent needs is a fact, or a key code fills.
 - Build agent-specific plumbing: a special loader path, a prompt builder, a flag only one run reads. Everything goes through the one engine (`buildAgentRequest`, `runAgent`).
 - Copy a shared rule into one agent. Change the shared file, or that agent's own `.md`.
@@ -108,22 +113,31 @@ Each kind of text is written by a different person on the desk. Write it in that
 7. **No shouting:** no capitals, "IMPORTANT", "NEVER", "ALWAYS" or "you MUST". Current models follow plain text, and they over-apply emphasis.
 8. **Examples become templates.** Use one only when you want its shape copied, and use an invented company so its numbers can't leak into real work.
 9. **No conditions the model has to check against data.** "If the stock is held, …" belongs to code: a skill attached, a field shown, a tool refusal.
-10. **Delete before adding.** A new sentence must name the failure it fixes and the run that showed it. If a refusal or a field could fix it, use that instead.
+10. **Delete before adding.** A new sentence must say what an expert trader would do and why, and name the runs that showed the gap. If a fact the agent lacked would close the gap, add the fact instead.
 11. **Read the whole request the agent gets, not the diff.** A sentence that reads well alone can contradict one 3,000 characters earlier.
 
 ---
 
-## 6. Where a rule goes when something breaks
+## 6. When an agent gets something wrong
 
-Find the layer before writing anything.
+Work in this order, before writing anything.
+
+1. **What would an expert trader in that style have done, and why?** Name who works this way (§8, Reading).
+2. **Did the agent have what that trader has?** The facts (context), and the way of thinking (the instructions, the playbook, the skill).
+3. **Fix the one that was missing, and score it across cases** (§7), not only the one that failed. Scoring is the normal cost of this work, never a reason to move the fix into code.
+4. **A reasonable call the owner disagrees with is not a bug.** It is in the stock's Activity, for the owner and the look-back.
+5. **Something that must never happen is a setting the owner owns**, applied to every action and every trigger the same way.
 
 | What happened | Where the fix goes |
 |---|---|
-| The agent did something it must never do | A refusal in the tool, with the next legal move |
 | The agent didn't know something | A fact, or a better field in one |
-| The agent needed judgment | The instructions or a skill, as a reason rather than a procedure |
+| The agent knew, and judged it differently from an expert | The instructions, the playbook or the skill, as the expert's reason rather than a procedure |
+| The agent tried something impossible (no shares, no cash, an id that doesn't exist) | A refusal in the tool, with the next legal move |
+| The agent tried something an owner's setting forbids | A refusal that names the setting, with the next legal move |
 
-Most past failures were fixed with instruction text when the right fix was a refusal or a fact. The long prompts were the cost.
+What a refusal is not for: a judgment call. Where a floor goes, how far a buy is from the price, whether now is the time: the tool's reply states the consequence in numbers, and the agent decides.
+
+Two ways this went wrong before. First, incident sentences piled up in the prompts. Then incident rules piled up in code: the "only when" rules listed on the Hindsight Roadmap, milestone R. Both patch one case and leave the next one unhandled. The fix for both is training and context, measured across cases.
 
 **A refusal is an input, given once.** The refused call goes back as the tool's result, with what to do instead, and nothing carries it to a later run. Carried forward, refusals were redone twice in 30 days and sent runs to write on stocks already closed (2026-11-24). Every refusal is recorded (`lib/agent/gate-rejections.ts`), and the homepage Activity shows refused trades and recent open refusals.
 
@@ -143,7 +157,7 @@ A new field fails the test suite until it has a row.
 - **The cases.** Real runs replayed from their recordings (`scripts/hero-case.ts`), each cut faithful to its moment, with nothing dated after the run.
 - **When to score.** Once per set of agent work (the changes that will merge together), never per PR or per fix. First build every case's request with `--inputs-only`, which is free.
 - **What to score.** Only the cases whose request changed, 2 runs each, reusing the baseline's saved results. A case that drops gets 4 runs, and only if the runner can show the outcome. Today a chat case is scored on its first step only.
-- **The cost.** Say the run count and a rough cost before scoring. More than about 40 GPT runs needs the owner's OK.
+- **The cost.** Say the run count and a rough cost before scoring. More than about 40 GPT runs needs the owner's OK. Scoring is how training is tested; a fix is never moved into code to avoid it.
 - **The machine.** One heavy job at a time on the build machine.
 - **Merging.** Nothing merges without the owner's click.
 

@@ -3,28 +3,61 @@
 # CLAUDE.md — Hindsight Trading Platform
 
 ## What This App Is
-AI-powered paper trading simulator. An autonomous AI agent
-researches stocks, generates trade theses, places paper trades
-via Alpaca, tracks performance, and learns from results.
-Built for one user now, marketed later.
+An agent trader. Analyst agents research stocks, write and keep a thesis on
+each, and decide when to buy, add, trim and sell, through Alpaca, paper and
+live. Built for one owner now, marketed later.
+
+## How every decision is made (read first, before any change)
+Hindsight trades well because of its **training** (each agent's instructions,
+the playbooks, the skills: how an expert trader researches and decides) and its
+**context** (the facts in front of it). Not because of rules in code. It is
+built the way a good agent framework is built, and Claude Code is the model:
+
+| A good agent framework | Hindsight |
+|---|---|
+| A few general tools, each clearly described | buy, sell, trim, add, edit a trigger, write a note, the research tools |
+| Instructions that teach how to work | each agent's `.md`, the playbooks, the skills |
+| Context | prices, the position, the thesis, its Activity, the playbook, the book |
+| Permissions the user sets, the same for every tool | the owner's settings: the approval switch, each trigger's On fire, an analyst's sizing and universe |
+| Evals over many runs | the scored cases (`docs/PRINCIPLES.md` §7) |
+
+**When an agent gets something wrong, in this order:**
+1. What would an expert trader in that style have done, and why?
+2. Did the agent have what that trader has: the facts (context) and the way of thinking (instructions, playbook, skill)?
+3. Fix the one that was missing, and score it across cases, not only the one that failed. Scoring is the normal cost of this work, never a reason to fix it in code instead.
+4. A reasonable call the owner disagrees with is not a bug: it is in the stock's Activity, for the owner and the look-back.
+5. Something that must never happen is a setting the owner owns, applied to every action and every trigger the same way.
+
+**Code never takes a decision away from an agent or overrules one, and never
+makes one action, trigger, moment or stock behave differently from its general
+rule (an "only when").** The hard stops are the owner's settings and what is
+impossible (no shares to sell, no cash, an id that doesn't exist). On a
+judgment call (where a floor goes, whether now is the time) a tool states the
+consequence in its reply, in numbers, and the agent decides. The "only when"
+rules already in the code are listed on the Hindsight Roadmap, milestone R, for
+the owner to keep or delete.
+
+**Every PR's first line says which layer it changes:** training, context, a
+tool, or an owner's setting. A PR that adds an "only when" or a code condition
+on what an agent may decide is not built without the owner's yes.
 
 ## Agents: how they're built (read before touching any agent)
 An agent is five things, each with one home. If a change doesn't fit one of them, the design is wrong.
 - **Instructions:** one file, `lib/agent/engine/agents/<agent>.md`, the same on every run. Shared text comes in only by import (`@rules.md`, `@research-rules.md`). No code writes instruction text.
 - **Context:** facts from the catalog in `lib/agent/context/` (one loader per fact), ticked on the agent's record (`lib/agent/engine/agents/<agent>.ts`). Data, never rules. Bulky or optional data is a tool.
-- **Tools:** one job each, with only the fields the action needs; code fills what it knows. A rule a tool enforces is a refusal in its code that says what to do instead.
+- **Tools:** one job each, with only the fields the action needs; code fills what it knows. A tool refuses only what is impossible or what an owner's setting forbids, and says what to do instead.
 - **Message:** written by whoever starts the run (you, another agent's brief, a trigger fire, a fill, the schedule).
 - **When it runs:** `SCHEDULE` (`lib/agent/engine/schedule.ts`) or an event.
 
 **Never:**
+- patch one failure at the spot it happened, with a sentence, a refusal or a condition: find what the agent was missing (above), fix that, and score it;
 - choose instruction text in code by a stock's state, the day or a setting (situations are the one case: a short skill file attached from the stock's facts, the part for a holding or for a watch; add nothing to them without the owner);
-- patch a failure with a prompt sentence: find the layer (tool refusal, fact, or the job itself), then measure;
 - put fields, variables or calculations in an agent's text;
 - build agent-specific plumbing (a special loader path, a prompt builder, a flag one run reads);
 - copy a shared rule into one agent;
 - merge a change to what an agent is sent before it is scored: once per set of agent work, `--inputs-only` first, rescore only the cases whose request changed, 2 runs each (`docs/PRINCIPLES.md` §7).
 
-More context for an agent = a loader for the fact, ticked on its record. A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on the Hindsight Roadmap, milestone E.
+More context for an agent = a loader for the fact, ticked on its record. A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on the Hindsight Roadmap.
 
 ## The Trigger Game Plan (shipped 2026-07-12 — read before touching anything trigger/position-related)
 Every thesis carries a **trigger ladder** (condition → action: ENTER/ADD/TRIM/
