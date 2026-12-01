@@ -127,7 +127,7 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
       tools,
       ...(reply ? { output: reply } : {}),
       ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),
-      providerOptions: { openai: { strictJsonSchema: true, ...(args.runId ? { promptCacheKey: args.runId } : {}) } },
+      ...(args.runId ? { providerOptions: { openai: { promptCacheKey: args.runId } } } : {}),
       stopWhen: [stepCountIs(record.maxSteps), repeatRefusalGuard.stopWhen, saved],
       // Each step's messages with the last one marked, so the next step reads the conversation so far from the cache (Anthropic; the chat does the same).
       prepareStep: ({ messages }) => ({ messages: cachedMessages(provider, messages) }),

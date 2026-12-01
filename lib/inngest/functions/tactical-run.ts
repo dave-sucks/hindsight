@@ -714,7 +714,7 @@ export const tacticalRun = inngest.createFunction(
       // does. The tool definitions are byte-identical from step to step
       // since 2026-10-02 (triggers/schema.ts, triggerInputSchema), so the
       // growing conversation is read from the cache rather than re-billed.
-      const openaiOptions = { strictJsonSchema: true, promptCacheKey: run.id };
+      const openaiOptions = { promptCacheKey: run.id };
       try {
         const { steps, response } = await generateText({
           model: modelFor(MODES["tactical"].model, { runId: run.id, call: "Main", source: "tactical-run", parts: request.parts, agent: request.agent }),
