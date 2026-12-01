@@ -8,6 +8,8 @@
  *
  * Uses SEC EDGAR Form 4 directly (free, no key required). The User-Agent
  * and the day-cached company list come from lib/market-data/sec-filings.
+ * Only open-market purchases (P) and sales (S) count, the same line
+ * lib/market-data/insider-cluster.ts draws on Finnhub's rows.
  */
 
 import { z } from "zod";
@@ -43,95 +45,68 @@ interface Form4Summary {
 }
 
 /**
- * Lightweight Form 4 parser — pulls the OWNERSHIP REPORTING transaction
- * rows from the primary doc (typically a .txt or .xml). We do a best-effort
- * structured-text parse; if the doc is XML, we extract the obvious fields.
- *
- * This is intentionally tolerant — SEC filing formats vary; we want partial
- * data with confidence rather than failing the whole call.
+ * The raw Form 4 XML. The submissions index names each filing's primary
+ * document under the folder SEC renders it from (`xslF345X06/…xml`); the
+ * filing's own XML is the same name at the accession's root. The old route,
+ * `{accession}-index.json`, answers with an HTML page now, so every filing
+ * read as empty and the tool reported no transactions at all (93 of 96
+ * Writer requests, Nov 17 to Dec 1).
  */
-async function parseForm4(accession: string, cik: string): Promise<Form4Summary[]> {
-  try {
-    const accClean = accession.replace(/-/g, "");
-    const indexUrl = `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${accClean}/${accession}-index.json`;
-    const idxRes = await fetch(indexUrl, {
-      headers: { "User-Agent": SEC_USER_AGENT, Accept: "application/json" },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!idxRes.ok) return [];
-    const idx = (await idxRes.json()) as { directory?: { item?: { name: string }[] } };
-    const items = idx.directory?.item ?? [];
-    const xmlFile = items.find((i) => i.name.toLowerCase().endsWith(".xml"));
-    if (!xmlFile) return [];
+export function form4XmlUrl(cik: string, accession: string, primaryDocument: string): string {
+  const doc = primaryDocument.split("/").pop() ?? primaryDocument;
+  return `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${accession.replace(/-/g, "")}/${doc}`;
+}
 
-    const xmlUrl = `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${accClean}/${xmlFile.name}`;
-    const xmlRes = await fetch(xmlUrl, {
+/**
+ * The open-market purchases (code P) and sales (code S) in one Form 4.
+ * Every other code is left out: an award or grant (A), an option exercise
+ * (M), a conversion (C), shares withheld for tax (F) and a gift (G) are not
+ * an insider buying or selling with their own money. Pure.
+ */
+export function form4Transactions(xml: string): Form4Summary[] {
+  const nameMatch = xml.match(/<rptOwnerName>([^<]+)<\/rptOwnerName>/);
+  const insider = nameMatch?.[1]?.trim() ?? "Unknown insider";
+  const titleMatch = xml.match(/<officerTitle>([^<]+)<\/officerTitle>/);
+  let role = titleMatch?.[1]?.trim() ?? "Insider";
+  if (/<isDirector>(1|true)<\/isDirector>/.test(xml) && !titleMatch) role = "Director";
+  if (/<isTenPercentOwner>(1|true)<\/isTenPercentOwner>/.test(xml) && !titleMatch) role = "10% Owner";
+
+  const txns: Form4Summary[] = [];
+  for (const block of xml.match(/<nonDerivativeTransaction>[\s\S]*?<\/nonDerivativeTransaction>/g) ?? []) {
+    const code = block.match(/<transactionCode>([^<]+)<\/transactionCode>/)?.[1]?.trim() ?? "";
+    const side = code === "P" ? "BUY" : code === "S" ? "SELL" : null;
+    if (!side) continue;
+    const date = block.match(/<transactionDate>\s*<value>([^<]+)<\/value>/)?.[1]?.trim();
+    const shares = parseFloat(block.match(/<transactionShares>\s*<value>([\d.]+)<\/value>/)?.[1] ?? "");
+    const price = parseFloat(block.match(/<transactionPricePerShare>\s*<value>([\d.]+)<\/value>/)?.[1] ?? "");
+    if (date && Number.isFinite(shares) && shares > 0 && Number.isFinite(price)) {
+      txns.push({ date: date.slice(0, 10), insider, role, side, shares, avgPrice: price, value: shares * price });
+    }
+  }
+  return txns;
+}
+
+/** One filing's purchases and sales; null when it couldn't be read. */
+async function readForm4(cik: string, accession: string, primaryDocument: string): Promise<Form4Summary[] | null> {
+  try {
+    const res = await fetch(form4XmlUrl(cik, accession, primaryDocument), {
       headers: { "User-Agent": SEC_USER_AGENT, Accept: "application/xml" },
       signal: AbortSignal.timeout(8_000),
     });
-    if (!xmlRes.ok) return [];
-    const xml = await xmlRes.text();
-
-    // Insider name + title.
-    const nameMatch = xml.match(/<rptOwnerName>([^<]+)<\/rptOwnerName>/);
-    const insider = nameMatch?.[1]?.trim() ?? "Unknown insider";
-    const titleMatch = xml.match(/<officerTitle>([^<]+)<\/officerTitle>/);
-    let role = titleMatch?.[1]?.trim() ?? "Insider";
-    if (/<isDirector>1<\/isDirector>/.test(xml) && !titleMatch) role = "Director";
-    if (/<isTenPercentOwner>1<\/isTenPercentOwner>/.test(xml) && !titleMatch) role = "10% Owner";
-
-    // Non-derivative transactions only (skip option grants/exercises for now;
-    // they don't move the "insider buying/selling" needle).
-    const txnBlocks = xml.match(/<nonDerivativeTransaction>[\s\S]*?<\/nonDerivativeTransaction>/g) ?? [];
-    const txns: Form4Summary[] = [];
-
-    for (const block of txnBlocks) {
-      const dateMatch = block.match(/<transactionDate>\s*<value>([^<]+)<\/value>/);
-      const sharesMatch = block.match(/<transactionShares>\s*<value>([\d.]+)<\/value>/);
-      const priceMatch = block.match(/<transactionPricePerShare>\s*<value>([\d.]+)<\/value>/);
-      const codeMatch = block.match(/<transactionCode>([^<]+)<\/transactionCode>/);
-      const adMatch = block.match(/<transactionAcquiredDisposedCode>\s*<value>([AD])<\/value>/);
-
-      const date = dateMatch?.[1];
-      const shares = sharesMatch ? parseFloat(sharesMatch[1]) : NaN;
-      const price = priceMatch ? parseFloat(priceMatch[1]) : NaN;
-      const code = codeMatch?.[1]?.trim() ?? "";
-
-      // Limit to open-market and discretionary plan transactions (P, S),
-      // skip gifts (G), grants (A in option context), splits/conversions.
-      // A/D in the AcquiredDisposed flag is the most reliable buy/sell signal
-      // for non-derivative txns; use it as the source of truth, with the
-      // P/S code as a fallback when AD isn't present.
-      let side: "BUY" | "SELL" | null = null;
-      if (adMatch?.[1] === "A") side = "BUY";
-      else if (adMatch?.[1] === "D") side = "SELL";
-      else if (code === "P") side = "BUY";
-      else if (code === "S") side = "SELL";
-
-      if (date && side && Number.isFinite(shares) && shares > 0 && Number.isFinite(price)) {
-        txns.push({
-          date,
-          insider,
-          role,
-          side,
-          shares,
-          avgPrice: price,
-          value: shares * price,
-        });
-      }
-    }
-    return txns;
+    if (!res.ok) return null;
+    const xml = await res.text();
+    return xml.includes("<ownershipDocument") ? form4Transactions(xml) : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
 export const getInsiderActivity = defineTool({
   description:
-    "Get insider transaction activity (SEC Form 4) for a stock over the last 90 days (default). " +
-    "Returns named insiders, their roles, individual transactions (buy/sell/shares/price/value), " +
-    "and a net-direction rollup. Backs the thesis 'Insider Activity' section. Free from SEC " +
-    "EDGAR — no FMP/Finnhub key required, no plan-tier gates.",
+    "Get insider buying and selling (SEC Form 4) for a stock over the last 90 days (default): " +
+    "open-market purchases and sales only, never grants, option exercises or shares withheld for tax. " +
+    "Returns named insiders, their roles, each purchase or sale (shares/price/value) " +
+    "and a net-direction rollup. Backs the thesis 'Insider Activity' section.",
   schema: z.object({
     ticker: z.string().describe("Stock ticker symbol, e.g. AAPL"),
     window_days: z
@@ -202,20 +177,25 @@ export const getInsiderActivity = defineTool({
       const forms = recent.form ?? [];
       const dates = recent.filingDate ?? [];
       const accs = recent.accessionNumber ?? [];
+      const docs = recent.primaryDocument ?? [];
       const cutoff = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
 
       // Form 4 filings within the window. Cap at 20 to keep parse cost bounded.
-      const form4s: { date: string; accession: string }[] = [];
+      const form4s: { date: string; accession: string; doc: string }[] = [];
       const MAX_FORM4_PARSE = 20;
       for (let i = 0; i < forms.length && form4s.length < MAX_FORM4_PARSE; i++) {
         if (forms[i] !== "4" && forms[i] !== "4/A") continue;
         if (dates[i] < cutoff) break; // filings are in desc order; once we're past the window, stop.
-        if (!accs[i]) continue;
-        form4s.push({ date: dates[i], accession: accs[i] });
+        if (!accs[i] || !docs[i]) continue;
+        form4s.push({ date: dates[i], accession: accs[i], doc: docs[i] });
       }
 
-      const txnArrays = await Promise.all(form4s.map((f) => parseForm4(f.accession, cik)));
-      const recentTxns = txnArrays.flat();
+      const txnArrays = await Promise.all(form4s.map((f) => readForm4(cik, f.accession, f.doc)));
+      // Filings that couldn't be read are not "no transactions": with none read, the read failed.
+      if (form4s.length > 0 && txnArrays.every((t) => t == null)) {
+        throw new Error(`none of its ${form4s.length} Form 4 filings could be read`);
+      }
+      const recentTxns = txnArrays.flatMap((t) => t ?? []);
 
       // Rollups.
       const totalTxns = recentTxns.length;
@@ -259,8 +239,8 @@ export const getInsiderActivity = defineTool({
       > = [];
       const valueStr =
         Math.abs(netValue) >= 1e6
-          ? `$${(netValue / 1e6).toFixed(1)}M`
-          : `$${Math.round(netValue / 1e3)}K`;
+          ? `$${(Math.abs(netValue) / 1e6).toFixed(1)}M`
+          : `$${Math.round(Math.abs(netValue) / 1e3)}K`;
       items.push({
         kind: "ticker",
         ticker: T,
