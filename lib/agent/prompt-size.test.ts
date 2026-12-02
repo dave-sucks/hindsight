@@ -39,7 +39,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-24: +615, a missed KPI is a hard look, not the verdict by itself; the opinion is rewritten when the price has moved past what it says the price assumes; a valuation names what it assumes.
   // 2026-11-30: −10, the opinion has a length (300 to 450 words) and says each thing once; a look rewrites it when its call changed, no longer on a trade or a price move alone; the triggers are no longer "the plan".
   // 2026-12-01: +31, conviction moves when the evidence changed how sure the analyst is, never against the verdict; the opinion is rewritten when the evidence or the price changed what the analyst would do.
-  daily: 15_792,
+  // 2026-12-01: +437, a trade the look proposes is part of its call: the opinion supports it, rewritten if the stored one doesn't.
+  daily: 16_229,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -63,7 +64,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-30: −244, the same, and the trigger run no longer repeats how a look ends (when to rewrite the opinion).
   // 2026-11-30: −92, the line on the row's `said` names what it carries (the principal's notes and declines), not other triggers' fires.
   // 2026-12-01: +31, the same.
-  tactical: 18_752,
+  // 2026-12-01: +437, the same.
+  tactical: 19_189,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

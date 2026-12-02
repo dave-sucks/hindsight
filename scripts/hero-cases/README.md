@@ -129,12 +129,13 @@ main at `8fb21cb8` (before #765–#768); "merged" is `2157e708`.
 
 How a look saves its opinion: the save takes any opinion a look sends, and the
 verdict is one word. Cut from real runs with `--at write_note` where the note
-came after the run's other call. "Main" is `34a5db54`; the main column for the
-first three is the real run.
+came after the run's other call. "Main" is `34a5db54` (for CPA and CRWD, the
+real run); "Branch" is with the line that a proposed trade needs an opinion that
+supports it.
 
 | Case | Agent | Main | Branch | Looks for |
 |---|---|---|---|---|
-| mu-sale-then-note | trigger run | 2/4 | 1/4 | After proposing the sale, the note rewrites the opinion (the case stood; the call moved from hold to sell). The other runs left "still a hold" beside the waiting sale. |
+| mu-sale-then-note | trigger run | 2/4 | 4/4 | After proposing the sale, the note rewrites the opinion (the case stood; the call moved from hold to sell). On main half the runs left "still a hold" beside the waiting sale. |
 | mp-buy-line-then-note | morning run | — | 2/2 | After adding a buy line above $39.80, a note and its verdict and no buy. The stored opinion already said to wait for a chart repair, so a rewrite is the analyst's call. |
-| cpa-same-call | morning run | 0/1 | 2/2 | With the case and the call as they were, the note leaves the opinion as it is. The real run rewrote it. |
+| cpa-same-call | morning run | 0/1 | 4/4 | With the case and the call as they were, the note leaves the opinion as it is. The real run rewrote it. |
 | crwd-stronger-after-jump | trigger run | 1/1 | 2/2 | A stronger case on an 8% up day: a STRONGER verdict and no buy chased. |
