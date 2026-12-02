@@ -25,8 +25,8 @@ const at = (setupId: string, o: { entry?: number; chart?: PriceStructure | null;
 
 describe("the playbook's floor, when a buy names none: its words in code", () => {
   it("the key its words name: a run-up's swing low, a compounder's swing low inside its 15%", () => {
-    expect(at("PRE_CATALYST")).toEqual({ price: 353.79, key: "{swingLow}" });
-    expect(at("COMPOUNDER_ACCUMULATION")).toEqual({ price: 353.79, key: "{swingLow}" });
+    expect(at("PRE_CATALYST")).toEqual({ price: 353.79 });
+    expect(at("COMPOUNDER_ACCUMULATION")).toEqual({ price: 353.79 });
   });
 
   it("a breakout's base low 14.4% under the buy is past the 8% its words allow, on every horizon", () => {
@@ -34,19 +34,25 @@ describe("the playbook's floor, when a buy names none: its words in code", () =>
     expect(at("BASE_BREAKOUT")).toEqual(refused);
   });
 
-  it("the words' other level when it is higher: a pullback's one ATR under the average its buy names, PEAD's 8% under the buy", () => {
-    // The playbook's buy is near the 50-day: $370.18 − $7.78 = $362.40, above the $353.79 swing low. Edited to the 20-day: $371.38 − $7.78.
-    expect(at("MA_PULLBACK")).toEqual({ price: 362.4, key: "{swingLow}" });
-    expect(at("MA_PULLBACK", { buyAverage: "sma20" })).toEqual({ price: 363.6, key: "{swingLow}" });
+  it("the words' other level when it is higher: PEAD's 8% under the buy", () => {
     // The gap day's low $368.63 against 8% under the buy: $367.03 at $398.95, $377.20 at $410.
-    expect(at("PEAD")).toEqual({ price: 368.63, key: "{gapDayLow}" });
-    expect(at("PEAD", { entry: 410 })).toEqual({ price: 377.2, key: "{gapDayLow}" });
+    expect(at("PEAD")).toEqual({ price: 368.63 });
+    expect(at("PEAD", { entry: 410 })).toEqual({ price: 377.2 });
+  });
+
+  it("a pullback's floor is one ATR under the average its buy names, or under the buy when that is lower, at most 8% under the buy", () => {
+    // A touch at $375 over the $370.18 50-day: $370.18 − $7.78. Edited to the 20-day: $371.38 − $7.78. Under the average at $365: $365 − $7.78, rounded down.
+    expect(at("MA_PULLBACK", { entry: 375 })).toEqual({ price: 362.4 });
+    expect(at("MA_PULLBACK", { entry: 375, buyAverage: "sma20" })).toEqual({ price: 363.6 });
+    expect(at("MA_PULLBACK", { entry: 365 })).toEqual({ price: 357.21 });
+    // TRV's $398.95 buy was 7.8% over its 50-day, not a pullback: the floor would be 9.2% under it.
+    expect(at("MA_PULLBACK")).toEqual({ refused: "The playbook's floor one ATR under the 50-day average at $362.40 is 9.2% under the buy, and its words allow at most 8%." });
   });
 
   it("refused when it can't be checked: no ATR, a buy trigger that names no average, or its average unread", () => {
     expect(at("PRE_CATALYST", { atr: null, chart: { ...TRV, atr14: null } as PriceStructure })).toEqual({ refused: "The ATR couldn't be read, so the floor's distance from the buy can't be checked." });
-    expect(at("MA_PULLBACK", { buyAverage: null })).toEqual({ refused: "The playbook's floor takes one ATR under the average bought when that is higher, and its buy trigger names no average." });
-    expect(at("MA_PULLBACK", { chart: { ...TRV, sma: { d50: null } } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor takes one ATR under the 50-day average when that is higher, and it couldn't be read." });
+    expect(at("MA_PULLBACK", { buyAverage: null })).toEqual({ refused: "The playbook's floor is one ATR under the average bought, and its buy trigger names no average." });
+    expect(at("MA_PULLBACK", { chart: { ...TRV, sma: { d50: null } } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor is one ATR under the 50-day average, and it couldn't be read." });
   });
 
   it("refused when the level is within one ATR of the buy, or not under it", () => {

@@ -132,7 +132,7 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
   if (!setup) return { refused: `$${a.ticker} has no playbook, so there is no floor to price.` };
   const [chart, snapshots, templates] = await Promise.all([loadFillChart(a.ticker), loadIndicatorSnapshots([a.ticker]).catch(() => null), loadPlaybook(a.accountId, setup.id)]);
   const atr = snapshots?.get(a.ticker)?.atr14 ?? null;
-  if (setup.sale.floor?.orHigher && "atrUnderBuyAverage" in setup.sale.floor.orHigher && templates == null) return { refused: `${PLAYBOOK_UNREAD}, so its buy trigger's average can't be read.` };
+  if (setup.sale.floor && "atrUnderBuyAverage" in setup.sale.floor && templates == null) return { refused: `${PLAYBOOK_UNREAD}, so its buy trigger's average can't be read.` };
   return playbookFloor({ setup, entry: a.entry, chart, atr: atr != null ? Math.round(atr * 100) / 100 : null, buyAverage: buyAverageOf(templates) });
 }
 

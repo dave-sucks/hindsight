@@ -249,34 +249,42 @@ export function buyAverageOf(templates: Template[] | null): string | null | unde
 /**
  * The floor a buy gets when it names none: its playbook's floor words in code
  * (`sale.floor`, ./setups.ts) on today's chart. The key's number, or the
- * words' other level when it is higher; never past the % the words allow, and
+ * words' other level when it is higher, or one ATR under the average bought
+ * (under the buy when that is lower); never past the % the words allow, and
  * held to the playbook's sale rules. Otherwise why not, so the run names the
  * floor itself. Code never writes a floor that breaks the words. Pure.
  */
-export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null }): { price: number; key: Placeholder } | { refused: string; noLegalFloor?: true } {
+export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null }): { price: number } | { refused: string; noLegalFloor?: true } {
   const none = noLegalFloor({ setup: p.setup, entry: p.entry, atr: p.atr ?? p.chart?.atr14?.dollars ?? null });
   if (none) return { refused: `${none.charAt(0).toUpperCase()}${none.slice(1)}.`, noLegalFloor: true };
   const f = p.setup.sale.floor;
   if (!f) return { refused: "The playbook's floor names no chart key." };
-  const at: FillPrices = { chart: p.chart, buy: p.entry, sale: null };
-  const level = fillValue(f.key, at);
-  if (level == null) return { refused: `The playbook's floor is ${f.key} (${PLACEHOLDER_NAMES[f.key] ?? f.key}), and ${noNumberWhy(f.key, at)}.` };
   // Every floor's words keep it at least an ATR under the buy: with no ATR that can't be checked.
   const atr = p.atr ?? p.chart?.atr14?.dollars ?? null;
-  if (atr == null) return { refused: "The ATR couldn't be read, so the floor's distance from the buy can't be checked." };
-  let other: number | null = null;
-  if (f.orHigher && "pctUnder" in f.orHigher) other = p.entry * (1 - f.orHigher.pctUnder / 100);
-  else if (f.orHigher) {
+  const at: FillPrices = { chart: p.chart, buy: p.entry, sale: null };
+  let level: number;
+  let name: string;
+  if ("key" in f) {
+    const keyed = fillValue(f.key, at);
+    if (keyed == null) return { refused: `The playbook's floor is ${f.key} (${PLACEHOLDER_NAMES[f.key] ?? f.key}), and ${noNumberWhy(f.key, at)}.` };
+    if (atr == null) return { refused: "The ATR couldn't be read, so the floor's distance from the buy can't be checked." };
+    level = Math.max(keyed, f.orHigher ? p.entry * (1 - f.orHigher.pctUnder / 100) : keyed);
+    name = f.key;
+  } else {
     // The average bought is the one the playbook's own buy trigger names (buyAverageOf), read off the chart.
-    if (!p.buyAverage) return { refused: "The playbook's floor takes one ATR under the average bought when that is higher, and its buy trigger names no average." };
+    if (!p.buyAverage) return { refused: "The playbook's floor is one ATR under the average bought, and its buy trigger names no average." };
     const avg = AVERAGES[p.buyAverage] ? p.chart?.sma[AVERAGES[p.buyAverage]]?.value ?? null : null;
-    if (avg == null) return { refused: `The playbook's floor takes one ATR under the ${p.buyAverage.slice(3)}-day average when that is higher, and it couldn't be read.` };
-    other = avg - atr;
+    if (avg == null) return { refused: `The playbook's floor is one ATR under the ${p.buyAverage.slice(3)}-day average, and it couldn't be read.` };
+    if (atr == null) return { refused: "The ATR couldn't be read, so the floor's distance from the buy can't be checked." };
+    level = Math.round((Math.min(avg, p.entry) - atr) * 100) / 100;
+    // A cent lower when rounding left it inside one ATR of the buy.
+    if (p.entry - level < atr) level = Math.round(level * 100 - 1) / 100;
+    name = `one ATR under the ${p.buyAverage.slice(3)}-day average`;
   }
-  const price = Math.round(Math.max(level, other ?? level) * 100) / 100;
-  if (price >= p.entry) return { refused: `The playbook's floor ${f.key} is $${price.toFixed(2)}, not under the $${p.entry.toFixed(2)} buy.` };
+  const price = Math.round(level * 100) / 100;
+  if (price >= p.entry) return { refused: `The playbook's floor ${name} is $${price.toFixed(2)}, not under the $${p.entry.toFixed(2)} buy.` };
   const pct = ((p.entry - price) / p.entry) * 100;
-  if (f.maxPct != null && pct > f.maxPct) return { refused: `The playbook's floor ${f.key} at $${price.toFixed(2)} is ${pct.toFixed(1)}% under the buy, and its words allow at most ${f.maxPct}%.` };
+  if (f.maxPct != null && pct > f.maxPct) return { refused: `The playbook's floor ${name} at $${price.toFixed(2)} is ${pct.toFixed(1)}% under the buy, and its words allow at most ${f.maxPct}%.` };
   const bad = saleRuleProblem({ setup: p.setup, entry: p.entry, stop: price, atr });
-  return bad ? { refused: `The playbook's floor ${f.key} at $${price.toFixed(2)} fails its rule: ${bad}.` } : { price, key: f.key };
+  return bad ? { refused: `The playbook's floor ${name} at $${price.toFixed(2)} fails its rule: ${bad}.` } : { price };
 }

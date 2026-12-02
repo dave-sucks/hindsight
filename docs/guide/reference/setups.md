@@ -174,30 +174,30 @@ A clean beat-and-raise the market under-reacts to drifts for weeks. This is the 
 
 ## Pullback to a rising moving average
 
-`MA_PULLBACK` · playbook D5 · a buy pattern · horizons: target, compounder, catalyst
+`MA_PULLBACK` · playbook D5 · a buy pattern · horizons: trade, target
 
-Buying a confirmed uptrend at a discount with a natural stop — the moving average is where institutions re-buy. MSFT touched its 50-day repeatedly on the way from $418 to $497.
+A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.
 
 **Before it applies:**
 
 - Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
-- Beating SPY over the last 3 months
+- The first or second pullback to the average since the stock broke out
 - The pullback comes on below-average volume (healthy), not above (distribution)
 
 **A buy is confirmed by:**
 
-- The reversal: back above the prior day's high after touching the average — the tactical run checks this on the fire
+- The 50-day still rising
 - The pullback came on below-average volume
 
 **Triggers on a watch:**
 
-- Buy if within 2% of the 50-day average. The average the stock's pullbacks held (or the 20-day), only while it is rising.
+- Buy if within 2% of the 50-day average and above the 200-day average and above 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
 - Review every 7 days. Re-checks that the average is still rising.
 - Stop watching if below the 50-day average · only on the close and above 1.5× normal volume. A close below the 50-day on volume ends the pullback.
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The pullback's swing low, or 1 ATR under the average bought if that is higher; at least 1 ATR under the buy.
+- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy.
 - Trim 50% if above {priorHigh}. The prior high the pullback came from.
 
 **Triggers at the fill:**

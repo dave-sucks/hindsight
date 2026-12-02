@@ -1,0 +1,77 @@
+# Pullback to a rising average
+
+**A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held.** It is a trade of weeks to a few months, with the floor just under that average. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
+
+## The rules
+
+Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
+
+`MA_PULLBACK` · playbook D5 · a buy pattern · horizons: trade, target
+
+A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.
+
+**Before it applies:**
+
+- Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- The first or second pullback to the average since the stock broke out
+- The pullback comes on below-average volume (healthy), not above (distribution)
+
+**A buy is confirmed by:**
+
+- The 50-day still rising
+- The pullback came on below-average volume
+
+**Triggers on a watch:**
+
+- Buy if within 2% of the 50-day average and above the 200-day average and above 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
+- Review every 7 days. Re-checks that the average is still rising.
+- Stop watching if below the 50-day average · only on the close and above 1.5× normal volume. A close below the 50-day on volume ends the pullback.
+
+**Triggers with the buy:**
+
+- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy.
+- Trim 50% if above {priorHigh}. The prior high the pullback came from.
+
+**Triggers at the fill:**
+
+- Review every 7 days. The watch's clock, kept on the holding.
+- Sell if below the 50-day average · only on the close and above 1.5× normal volume. A close below the 50-day on volume: the pullback is over.
+- Review 14 days after the buy. 10 sessions to reclaim the prior high.
+
+**When it's failing:**
+
+- Closes below the 50-day on heavy volume
+- The pullback comes on rising volume
+
+## Why
+
+**Who belongs.** A leader that passes the Trend Template (Minervini: price above a rising 150- and 200-day, the 50-day above both, near its high and well off its low, ahead of the S&P), on its first or second pullback to the average since it broke out, on below-average volume. O'Neil finds the first and second pullbacks to the 50-day line the ones worth buying; later ones fail more often. Volume drying up on the way down says sellers are few; heavy volume says institutions are leaving. The Writer reads the Trend Template's score and its failing checks in the stock's chart block, and picks the playbook.
+
+**The eight stocks on the playbook on Nov 27, 2026,** by its own test:
+
+| Stock | Analyst · horizon | Trend Template | Fits |
+|---|---|---|---|
+| AXGN | Catalyst Event PM · target | 8/8 | Yes (its buy reads the 20-day) |
+| CPA | Mergers and Index; Quality Leaders · target | 8/8 | Yes |
+| EXEL | Catalyst Event PM · catalyst | 8/8 | The chart does; a dated event is the before-an-event playbook's question |
+| LUXE | PEAD Specialist · target | 7/8 (150-day under the 200-day) | Yes, loose: its daily range is 6.3% of the price |
+| MA, NDAQ | Secular Compounder · compounder | 8/8 | The chart does; a compounder belongs on compounder accumulation |
+| ESTC | Catalyst Event PM · catalyst | 6/8 (under its 50-day, behind the S&P over 3 months) | No; it carries no buy |
+| NVDA | taken off the playbook Nov 25 | 1/8 | No |
+
+**A trade, not a compounder.** A pullback trader sells a leader on a heavy-volume close under its 50-day (O'Neil's sell signal) and takes half at the prior high. A compounder holder sits through both. Compounder accumulation carries the same pullback buy with a compounder's sale rules, so a business held for years is written there, and this playbook's horizons are trade and target.
+
+**Buying the turn, not the touch.** Pullback traders buy the day the stock turns up off the average, not while it is still falling into it. A trigger works like an order: it fires once and is used up until a close finds it false. A buy on the touch alone fires mid-drop, and an analyst who passes then has lost the turn. So the buy is three conditions at once: within 2% of the 50-day, above the 200-day (Weinstein buys only in a stage 2 uptrend, above a rising 30-week average), and up 1% on the day. The run answering the buy checks the two things the trigger can't read: the 50-day still rising, and below-average volume on the pullback.
+
+**Selling.** The floor is one ATR under the average bought, or under the buy when that is lower. That gives the stock's normal daily range room under the line the trade leans on, and it is known the moment the buy fires, before the pullback's own low has formed. It is at most 8% under the buy (O'Neil's 7–8%); a stock too loose for that is a pass (Minervini). Half comes off at the prior high, the first test; a buy that hasn't reclaimed it in 10 sessions is failing, so a look comes then.
+
+## Decisions
+
+- **Dec 2, 2026 (expert review 1.4).** The horizons are trade and target. The buy waits for the turn (up 1% on the day) and the long uptrend (above the 200-day). "Confirm a buy by" names only what a run can check at the fire. The floor is one ATR under the average, at most 8% under the buy, on every stock on the playbook. A replay of the real trigger check showed the old buy firing CPA at 2:30 PM on Nov 20 at $137.44, down 2.3% on the day, as it did in production, and LUXE at 10:30 AM at $9.88, down 6.4%. The new buy was silent on Nov 20 and Nov 23 and fired on NDAQ's turn on Oct 9 at 10:50 AM, $93.34.
+
+## Open questions
+
+- **Does breaking the setup end the watch?** Yes, on volume. The setup is the rising average, so a close under the 50-day on 1.5× volume ends the watch: that is distribution, O'Neil's sell signal. A close under it on light volume does not: leaders undercut the line and reclaim it. A stock that keeps sliding is bought by nothing, since the buy needs it within 2% of the 50-day and above the 200-day, and the 7-day look decides whether it still belongs. On the compounder, by contrast, the business ends the watch, never the price.
+- **A rising 50-day.** No measure reads an average's slope, so "the 50-day still rising" is a check the run makes. When unit 1.2 gives an average a rising setting, it moves into the buy.
+- **A turn that gaps out of the band.** CPA and LUXE turned on Nov 23 with gaps that opened 6% and 14% over their 50-day averages, and the buy didn't fire. That is the price of waiting for the turn; a breakout or a reclaim is another playbook's buy.
+- **MA and NDAQ** are compounders on this playbook. Each moves at its next rewrite, when the owner sends it to the Writer.

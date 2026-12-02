@@ -249,15 +249,18 @@ like. "Trigger vocabulary" notes what Hindsight can express today.
 - **Screen.** Trend Template true; price within 2–3% of the 20- or 50-day;
   relative strength vs SPY positive over 3 months; pullback on
   below-average volume (healthy) not above (distribution).
-- **Entry trigger.** The reversal: a close above the prior day's high, or a
-  reclaim of the average touched. Vocabulary: `NEAR_SMA{50, within 2%}` as
-  the arming condition, then `PRICE_ABOVE(prior-day high) basis=close`.
-  This is the entry that buys a stock that "never dips 10%" — MSFT dipped
-  to its 50-day repeatedly on the way from $418 to $497.
-- **Stop.** Under the pullback low (the swing low), checked ≥ 1 ATR from
-  entry. A close below the 50-day on volume ends the setup.
+- **Entry trigger.** The day it turns up off the average: within 2% of the
+  rising 50-day, above the 200-day, and up 1% from yesterday's close, all
+  three at once (expert review 1.4). A buy on the touch alone fires while the
+  stock is still falling, and a trigger used up mid-drop misses the turn.
+  This is the entry that buys a stock that "never dips 10%". Only the first or
+  second pullback to the average since the breakout.
+- **Stop.** 1 ATR under the average bought, or under the buy if that is
+  lower; at most 8% under the buy. A close below the 50-day on volume ends
+  the setup.
 - **Target.** The prior high first (partial), then the measured move.
-- **Fits.** TARGET and COMPOUNDER; the Compounder's own rule 5 names this.
+- **Fits.** TRADE and TARGET. A compounder's pullback is bought on
+  compounder accumulation (D11), with a compounder's sale rules.
 
 ### D6. Mean-reversion bounce in an uptrend (Connors RSI-2)
 
