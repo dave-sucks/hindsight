@@ -103,7 +103,7 @@ export type ToolUIItem =
       estimatedCost?: number;
       /** ISO 8601 — when the proposal auto-expires if no decision lands; null on a trigger's sale card (open while its trigger holds) */
       expiresAt: string | null;
-      /** Agent's reasoning for this specific proposal (often the thesis snapshot) */
+      /** Agent's reasoning for this specific proposal: the run's note on the stock */
       rationale?: string | null;
     };
 

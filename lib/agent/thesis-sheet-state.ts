@@ -1,7 +1,7 @@
 /**
  * Prisma `select` block for the durable thesis fields that server pages
  * (stocks/[symbol], trades/[id]) read to build their ThesisRowData — status,
- * triggers, snapshot, bull/bear case, horizon, etc. Spread it into a
+ * triggers, bull/bear case, horizon, etc. Spread it into a
  * `prisma.thesis.find*({ select: { ...thesisSheetStateSelect, ... } })`.
  *
  * (The old `buildThesisSheetState` builder + its `sheetState` forward-to-sheet
@@ -28,7 +28,6 @@ export const thesisSheetStateSelect = {
   kpis: true,
   fullResearch: true,
   // V2 flat-schema narrative columns (PR-9)
-  snapshot: true,
   recentCatalysts: true,
   fundamentals: true,
   latestEarnings: true,

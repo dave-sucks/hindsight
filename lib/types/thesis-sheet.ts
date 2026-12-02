@@ -209,15 +209,15 @@ export interface ThesisDossier {
   outlookReason?: string | null;
   conviction: "HIGH" | "MEDIUM" | "LOW" | null;
   convictionRationale: string | null;
-  // ── V2 9-section narrative dossier (PR-9 flat schema) ────────────────
-  // The 9 first-class JSONB columns that replaced the `researchSections`
-  // blob. Three retypes of legacy fields (snapshot ↔ reasoningSummary,
-  // bullCase ↔ thesisBullets, bearCase ↔ riskFlags) + 6 new sections.
+  // ── V2 narrative dossier (PR-9 flat schema) ──────────────────────────
+  // The first-class JSONB columns that replaced the `researchSections`
+  // blob. Two retypes of legacy fields (bullCase ↔ thesisBullets,
+  // bearCase ↔ riskFlags) + 6 new sections. The old summary (`snapshot`)
+  // left 2026-12-02; the opinion (`outlookReason`) replaced it.
   // Each section is either text-with-citations or bullets-with-citations
   // (see ResearchTextSection / ResearchBulletSection). All nullable —
-  // legacy rows have the 3 retyped sections populated with empty
+  // legacy rows have the 2 retyped sections populated with empty
   // citations; the 6 new sections are null until V2 refresh.
-  snapshot: ResearchTextSection | null;
   recentCatalysts: ResearchTextSection | null;
   fundamentals: ResearchTextSection | null;
   latestEarnings: ResearchBulletSection | null;
@@ -330,7 +330,6 @@ export interface ResearchBulletSection {
   bullets: ResearchBullet[];
 }
 export interface ThesisResearchSections {
-  snapshot?: ResearchTextSection;
   recentCatalysts?: ResearchTextSection;
   fundamentals?: ResearchTextSection;
   latestEarnings?: ResearchBulletSection;

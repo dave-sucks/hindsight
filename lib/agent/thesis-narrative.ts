@@ -3,7 +3,7 @@
  * (stored as `{ bullets: [{ text, citation }] }`) as plain lines, and the
  * opinion's summary where a place shows one paragraph of the view (the
  * emails, the proposals list, the watchlist, the cards). The old research
- * summary (`snapshot`) is retired and read by nothing here.
+ * summary (`snapshot`) left the schema 2026-12-02.
  *
  * Every helper tolerates `null`, `undefined`, the wrong-shape JSONB
  * (legacy / fabricated data), and arrays of bullets where individual
@@ -36,8 +36,8 @@ export function getSectionBullets(section: Unknown): string[] {
 /**
  * The stock's view in one paragraph: the opinion's summary (its first
  * paragraph), else the belief. It replaced the old research summary
- * (`snapshot`, retired with the thesis fields of 2026-11-24), which no
- * agent or page reads any more.
+ * (`snapshot`, retired with the thesis fields of 2026-11-24; its column left
+ * the schema 2026-12-02).
  */
 export function opinionSummary(t: { outlookReason: string | null; coreBelief: string | null }): string {
   return firstParagraph(t.outlookReason) ?? t.coreBelief ?? "";

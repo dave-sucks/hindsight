@@ -223,7 +223,7 @@ export function compactDiffValue(v: unknown, maxLen = 160): unknown {
   }
   if (typeof v === "object") {
     const o = v as Record<string, unknown>;
-    // { text, citations } narrative shape (snapshot).
+    // { text, citations } narrative shape (the text sections).
     if (typeof o.text === "string") return compactDiffValue(o.text, maxLen);
     // { bullets: [{ text }...] } shape (bullCase / bearCase / sections).
     if (Array.isArray(o.bullets)) {

@@ -52,7 +52,6 @@ beforeEach(() => {
   mockThesisFindUnique.mockReset().mockResolvedValue({
     id: THESIS,
     ticker: "CYTK",
-    snapshot: { text: "CYTK trades at $68.78 (−1.63% today)…", citations: [] },
     bullCase: { bullets: [], citations: [] },
     bearCase: { bullets: [], citations: [] },
     // The levels the writer priced, as the stock's triggers.

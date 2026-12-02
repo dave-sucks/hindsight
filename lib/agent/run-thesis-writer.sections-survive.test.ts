@@ -90,7 +90,7 @@ const storedRow = {
   retiredReason: null,
   researchData: null,
   researchRun: { agentConfigId: PEAD },
-  snapshot: null, bullCase: null, bearCase: null, recentCatalysts: null, fundamentals: null,
+  bullCase: null, bearCase: null, recentCatalysts: null, fundamentals: null,
   latestEarnings: null, catalystsAndEvents: null, analystConsensus: null, insiderTechnical: null,
   coreBelief: "Post-earnings drift continues.",
   kpis: ["a", "b", "c", "d"],

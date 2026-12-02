@@ -321,7 +321,7 @@ describe("the 7:30 Market Reviewer", () => {
     const watch = (id: string, ticker: string) =>
       thesisRow({
         id, ticker, status: "WATCHING", direction: null, horizon: "COMPOUNDER", setupId: null,
-        coreBelief: null, kpis: [], snapshot: null, bullCase: null, bearCase: null, scoring: null, conviction: null, convictionRationale: null,
+        coreBelief: null, kpis: [], bullCase: null, bearCase: null, scoring: null, conviction: null, convictionRationale: null,
         entryPrice: null, targetPrice: null, stopLoss: null, researchUpdatedAt: null, createdAt: new Date("2026-10-01T00:00:00Z"), lastReviewedAt: null,
         triggers: [{ id: `wake_${ticker}`, action: "REVIEW", source: "AGENT", predicate: { watch: "price", is: "below", value: 1 }, rationale: "r"}],
       });

@@ -65,7 +65,6 @@ function makeExistingRow(overrides: Record<string, unknown> = {}) {
     direction: "LONG",
     entryPrice: 100,
     researchRun: { agentConfigId: "analyst_1" },
-    snapshot: { text: "old" },
     bullCase: { bullets: [] },
     bearCase: { bullets: [] },
     recentCatalysts: null,

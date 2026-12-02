@@ -163,7 +163,6 @@ function abtRow(overrides: Record<string, unknown> = {}) {
     horizon: "COMPOUNDER",
     setupId: null,
     researchRun: { agentConfigId: "analyst_1" },
-    snapshot: null,
     bullCase: null,
     bearCase: null,
     recentCatalysts: null,

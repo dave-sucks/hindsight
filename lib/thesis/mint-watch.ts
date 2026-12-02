@@ -36,7 +36,6 @@ export async function mintWatch(a: MintWatchArgs) {
       direction: null,
       status: "WATCHING",
       holdDuration: "SWING",
-      snapshot: { text: a.reason || "Added manually — awaiting first research", citations: [] },
       modelUsed: "manual",
       sourceKind: a.sourceKind,
       sourceRationale: a.reason || "Manual watchlist add",
