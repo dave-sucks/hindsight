@@ -202,7 +202,8 @@ async function liveReads(c: HeroCase, inSession: boolean): Promise<Record<string
   }
   for (const name of execute) if (!READS.has(name)) throw new Error(`${name} is not a read; a case can run only ${[...READS].join(", ")}`);
   // A Writer case cut before cases kept their run reads as its analyst's account.
-  const analystName = c.mode === "thesis-writer" ? (c.promptArgs as { analyst?: { name?: string } }).analyst?.name : undefined;
+  // An older Writer case names its analyst as \`analystName\`.
+  const analystName = c.mode === "thesis-writer" ? ((c.promptArgs as { analyst?: { name?: string } }).analyst?.name ?? (c.promptArgs as { analystName?: string }).analystName) : undefined;
   if (!c.source?.runId && !analystName) throw new Error("a case that runs reads needs source.runId");
   const run = c.source?.runId
     ? await prisma.researchRun.findUniqueOrThrow({ where: { id: c.source.runId }, select: { userId: true, accountId: true } })
