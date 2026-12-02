@@ -403,14 +403,8 @@ export const morningResearch = inngest.createFunction(
             system: systemPrompt,
             prompt: userPrompt,
             tools,
-            // strictJsonSchema forces OpenAI to reject tool calls whose arguments
-            // don't match the Zod-derived JSON Schema. Without this, the model
-            // can invent parameters (observed: passing bucket="DISCOVERY" on
-            // read_signals even after bucket was removed from the schema) that
-            // Zod silently strips, leaving the transcript misleading.
             providerOptions: {
               openai: {
-                strictJsonSchema: true,
                 // Prompt-cache routing (2026-08-14). First measured morning
                 // showed a 6-9% cache hit rate on an agent loop that should
                 // re-hit its entire growing prefix every step — near-total

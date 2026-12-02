@@ -589,7 +589,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       ? mode.thinkingBudget != null
         ? { anthropic: { thinking: { type: "enabled", budgetTokens: mode.thinkingBudget } } }
         : undefined
-      : { openai: { strictJsonSchema: true, promptCacheKey: `hero-${name}` } };
+      : { openai: { promptCacheKey: `hero-${name}` } };
   // A refused call gets the refusal back and one more turn, as it does in production.
   const live = await liveReads(c, inSession);
   // --live-search: the real web_search, built as the case's run builds it.
