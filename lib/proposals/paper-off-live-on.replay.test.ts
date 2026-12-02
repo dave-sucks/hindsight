@@ -30,7 +30,7 @@ const run = (tool: [string, string], book: Book, args: Record<string, unknown>, 
   });
 
 const TRADES: Array<[string, (book: Book) => Promise<Replay>]> = [
-  ["a buy", (b) => run(["place-trade", "placeTrade"], b, { ticker: "AAA", direction: "LONG", entry_price: 110, sell_if_below: 99, sell_reason: "Under the base.", thesis_id: "t_aaa" }, false)],
+  ["a buy", (b) => run(["place-trade", "placeTrade"], b, { ticker: "AAA", direction: "LONG", entry_price: 110, sell_if_below: 102, sell_reason: "Under the base.", thesis_id: "t_aaa" }, false)],
   ["a full sale", (b) => run(["sell", "sell"], b, { ticker: "AAA", note: "Selling it." }, true)],
   ["a trim", (b) => run(["sell", "sell"], b, { ticker: "AAA", percent: 30, note: "Taking some off." }, true)],
   ["an add", (b) => run(["add", "add"], b, { ticker: "AAA", note: "Adding to the winner." }, true)],
