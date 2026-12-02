@@ -20,6 +20,7 @@
  * Pure. The loaders are in activity-feed.server.ts (the routes) and
  * lib/agent/work-inputs.ts (the agents' read).
  */
+import { wasProposed } from "@/lib/proposals/staged";
 
 /** How many of a stock's newest written-up lines the Overview shows as Agent insights. */
 export const NOTED_ITEMS = 5;
@@ -95,6 +96,8 @@ export interface ProposalOrder {
   positionId: string | null;
   /** The triggers a proposal answers; absent on older loaders' rows. */
   triggerIds?: string[];
+  /** When it was staged as a proposal (since 2026-12-01; older proposals carry an expiry or their triggers). */
+  proposedAt?: Date | null;
   filledAt?: Date | null;
   /** The position's cost: a sale's fill carries it, so its gain can be read. */
   position?: { avgCost: number } | null;
@@ -128,7 +131,7 @@ export function proposalSteps(o: ProposalOrder): FeedItem[] {
     answersAt: null,
     noteId: null,
   };
-  if (o.expiresAt == null && !o.triggerIds?.length) {
+  if (!wasProposed(o)) {
     // Never a proposal: its fill is its one step.
     return o.status === "FILLED" ? [{ ...base, ...fill, id: `order:${o.id}:filled`, timestamp: o.filledAt ?? o.updatedAt, type: "ORDER_FILLED", summary: `Filled ${intent} on ${o.symbol}${qty}`, rationale: null }] : [];
   }

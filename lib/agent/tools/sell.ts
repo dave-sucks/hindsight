@@ -230,7 +230,7 @@ export const sell = defineTool({
             message: [
               outcome.alreadyWaiting
                 ? stillWaits("CLOSE", outcome.alreadyWaiting.quantity, ticker)
-                : `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval (${expiresAt ? "expires in 24h" : "open until answered, or until the stock closes back past the line"}).`,
+                : `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
               ctx.runMode === "PRINCIPAL_CHAT" ? "" : "Your note on this stock, through write_note, is what the owner reads on the proposal.",
               enforced.auditNote,
             ].filter(Boolean).join(" "),

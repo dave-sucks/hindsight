@@ -225,7 +225,7 @@ export async function maybeAwaitApproval(
   // open while the trigger holds and comes down on a close back past it
   // (2026-11-13, trigger-proposals.ts); only the principal lowers the line.
 
-  // A trigger's buy or add stays open while the trigger holds; any other lapses in 24 hours.
+  // A proposal has no deadline; a trigger's stays open while the trigger holds (staged.ts).
   const proposal = staged(args.triggerIds, new Date());
   const expiresAt = proposal.expiresAt;
 
@@ -373,7 +373,7 @@ export function awaitingApprovalEnvelope(opts: {
     rationale: opts.awaiting.rationale,
     message: kept
       ? stillWaits(opts.intent, kept.quantity, opts.ticker)
-      : `Proposed ${human} ${opts.shares} ${opts.ticker} at ~$${opts.estimatedPrice.toFixed(2)}. Awaiting your approval (${opts.awaiting.expiresAt ? "expires in 24h" : "open until answered, or until the stock closes back past the line"}).`,
+      : `Proposed ${human} ${opts.shares} ${opts.ticker} at ~$${opts.estimatedPrice.toFixed(2)}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
     items: [
       {
         kind: "proposal" as const,

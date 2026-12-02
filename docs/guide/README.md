@@ -59,7 +59,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Analysts](concepts/analysts.md):** a trading style with its own universe, sizing and sell rules. Every thesis belongs to one.
 - **[Situations](concepts/situations.md):** why a stock is in front of its analyst today, each with one short skill that says what to find out.
 - **[How a look works](concepts/looks.md):** one analyst answers one stock: what the news did to the case, what the stock is worth at today's price and whether to act, saved as one note.
-- **[Approvals](concepts/approvals.md):** analysts propose, you approve, and a proposal expires after a day, except one a trigger made, which waits while its trigger holds.
+- **[Approvals](concepts/approvals.md):** analysts propose, you approve, and a proposal waits until you answer it or its analyst withdraws or replaces it; one a trigger made also comes down on a close back past its line.
 - **[Price targets](concepts/price-targets.md):** the house sets none, and there is no plan. A stock has its triggers (its playbook's triggers and any written by hand); Wall Street's targets are a card, and a price a trigger can watch.
 
 ## Deep dives

@@ -321,11 +321,15 @@ describe("a trigger's buy and add come down on the close too", () => {
     expect(db.store.position[0]).toMatchObject({ status: "PENDING_APPROVAL" });
   });
 
-  it("a proposal no trigger made is left to its 24 hours", async () => {
+  // A proposal no trigger made has no deadline since 2026-12-01; one staged before keeps the 24 hours it was given.
+  it.each([
+    ["staged before 2026-12-01, with its 24 hours", { expiresAt: new Date("2026-10-20T13:35:29Z") }],
+    ["staged since, with no deadline", { proposedAt: new Date("2026-10-19T13:35:29Z") }],
+  ])("a proposal no trigger made is not taken down by the close pass: %s", async (_name, when) => {
     const db = prismaDouble({
       thesis: [thesisRow({ id: "t-chat", userId: ACCOUNT, accountId: ACCOUNT, ticker: "ABBV", status: "WATCHING", direction: "LONG", triggers: [], researchRun: { agentConfigId: SECULAR, agentConfig: { enabled: true, name: "x", setupIds: [] } } })],
       position: [positionRow({ id: "p-chat", userId: ACCOUNT, accountId: ACCOUNT, analystId: SECULAR, symbol: "ABBV", status: "PENDING_APPROVAL", quantity: 34, avgCost: 286.43, environment: "LIVE" })],
-      order: [order({ id: "o-chat", positionId: "p-chat", thesisId: "t-chat", symbol: "ABBV", intent: "OPEN", quantity: 34, expiresAt: new Date("2026-10-20T13:35:29Z"), createdAt: new Date("2026-10-19T13:35:29Z") })],
+      order: [order({ id: "o-chat", positionId: "p-chat", thesisId: "t-chat", symbol: "ABBV", intent: "OPEN", quantity: 34, createdAt: new Date("2026-10-19T13:35:29Z"), ...when })],
     });
     await closePass(db, "ABBV", { "2026-10-16": DAY(283.61, 286.64, 282.955, 285.42), "2026-10-19": DAY(284.23, 287.93, 282.59, 282.68) }, "2026-10-19T20:20:05Z");
     expect(db.store.order[0]).toMatchObject({ status: "AWAITING_APPROVAL" });

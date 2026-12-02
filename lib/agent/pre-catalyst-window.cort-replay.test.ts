@@ -209,9 +209,9 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
     expect(order.rationale).toBe(fx.placeTrade.entry_rationale);
     expect(order.rationale as string).toContain("I am buying $CORT here because the pre-FDA setup is still intact");
     expect(fx.proposal.rationale.startsWith(order.rationale as string)).toBe(true);
-    // Not a trigger's buy here (no fired trigger in the context): it keeps its 24 hours.
-    expect(order).toMatchObject({ triggerIds: [], proposedPrice: 113.71 });
-    expect(order.expiresAt).toBeInstanceOf(Date);
+    // Not a trigger's buy here (no fired trigger in the context): it has no deadline either, and is marked a proposal (2026-12-01).
+    expect(order).toMatchObject({ triggerIds: [], proposedPrice: 113.71, expiresAt: null });
+    expect(order.proposedAt).toBeInstanceOf(Date);
   });
 
   it("the trigger run's buy answers the trigger that woke it: no 24 hours, open while the buy holds (lib/proposals/trigger-proposals.ts)", async () => {

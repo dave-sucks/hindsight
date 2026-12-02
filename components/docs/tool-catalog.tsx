@@ -201,7 +201,7 @@ function ToolDialogBody({ tool }: { tool: CatalogTool }) {
 
       {tool.approval || tool.notes?.length ? (
         <div className="flex flex-col gap-1.5 border-t pt-4 text-sm text-muted-foreground">
-          {tool.approval ? <p>Needs your approval: it becomes a proposal in your queue, and expires after 24 hours if you don&apos;t answer.</p> : null}
+          {tool.approval ? <p>Needs your approval: it becomes a proposal in your queue, and waits until you answer it or its analyst withdraws or replaces it.</p> : null}
           {tool.notes?.map((n) => (
             <p key={n}>{n}</p>
           ))}

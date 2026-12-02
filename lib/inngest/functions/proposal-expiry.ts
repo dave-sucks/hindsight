@@ -1,6 +1,10 @@
 /**
  * Proposal expiry — terminal-state cleanup for Trade-as-Proposal.
  *
+ * Since 2026-12-01 no proposal is staged with a deadline (staged.ts): this
+ * sweeps the rows staged before then, and a manual order whose send never
+ * finished (PROPOSAL_TTL_MS).
+ *
  * Every 30 min, around the clock, find every
  * Order(AWAITING_APPROVAL, expiresAt < now) and:
  *   - flip Order.status → EXPIRED

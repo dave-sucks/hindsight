@@ -20,7 +20,7 @@ The agent doesn't pick the size. It's set by risk: the money at risk, divided by
 
 Next the order meets the [approval](../concepts/approvals.md) setting for its account: one switch for buys and one for sales, set separately for live and paper. Live is on by default, paper off. With the switch off, the order goes straight to the broker.
 
-If it's on, the order becomes `AWAITING_APPROVAL` with a 24-hour expiry, the new position is held as pending, and you get a phone push at once and an email. The reason on it is the analyst's note. For an Auto trade the analyst writes that note a minute or two after the trade is made: until it lands the card says the analyst is writing it up and reads it again every few seconds, and the email waits for it (up to six minutes). On the stock's sheet the proposal shows the note, three lines with a click for the rest. A live trade whose account can't be read is refused. A sale is staged the same way, already waiting. Only a close you make by hand skips the gate.
+If it's on, the order becomes `AWAITING_APPROVAL` with no deadline (`proposedAt` marks it a proposal), the new position is held as pending, and you get a phone push at once and an email. The reason on it is the analyst's note. For an Auto trade the analyst writes that note a minute or two after the trade is made: until it lands the card says the analyst is writing it up and reads it again every few seconds, and the email waits for it (up to six minutes). On the stock's sheet the proposal shows the note, three lines with a click for the rest. A live trade whose account can't be read is refused. A sale is staged the same way, already waiting. Only a close you make by hand skips the gate.
 
 ## Approving
 
@@ -36,7 +36,7 @@ Only one click can win. The order goes to the broker with the same key. A defini
 
 `reconcile-orders` runs every five minutes, 4 AM to 8 PM ET on weekdays. It finds each pending order by broker ID, or by the key if the ID was never saved. A fill sets the real price and share count. A key the broker has never seen is marked rejected.
 
-`proposal-expiry` runs every thirty minutes around the clock, weekends included, and lapses anything past its 24 hours (a proposal a trigger made has none: the trigger check's 4:20 PM pass withdraws it on a close back past its line, or once its trigger is off the stock); a Friday-afternoon proposal lapses on Saturday and the record says so within the half hour. A lapse isn't a decline. A declined sale carries your note and the next run must answer it; a lapsed one is "not now".
+A proposal has no deadline (since Dec 1, 2026): it waits until you answer it, its analyst withdraws it or proposes the trade it wants instead, which replaces it, or it can no longer be done. A trigger's proposal also comes down at the trigger check's 4:20 PM pass on a close back past its line, or once its trigger is off the stock. `proposal-expiry` still runs every thirty minutes for proposals staged before then with a 24-hour deadline, and for a manual order whose send never finished. A lapse isn't a decline. A declined sale carries your note and the next run must answer it; a lapsed one is "not now".
 
 ## What it does to the thesis
 

@@ -100,7 +100,7 @@ export function declinedSaleWhere(now: Date = new Date(), windowDays = DECLINED_
     status: { in: [...DECLINED_SALE_STATUSES, ...LAPSED_SALE_STATUSES] },
     // A card actually staged in front of the principal: a deadline, or (a
     // trigger's proposal, which has none) the triggers it answers.
-    OR: [{ expiresAt: { not: null } }, { triggerIds: { isEmpty: false } }],
+    OR: [{ proposedAt: { not: null } }, { expiresAt: { not: null } }, { triggerIds: { isEmpty: false } }],
     // Protective only. A declined TARGET exit is "let it run".
     closeReason: "STOP",
     createdAt: { gte: new Date(now.getTime() - windowDays * 86_400_000) },
