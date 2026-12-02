@@ -224,8 +224,8 @@ export function FireCanvas({ onOpen }: { onOpen?: (slug: DocSlug) => void }) {
   );
 }
 
-/** A node: a button that opens its page when there is one, a plain box when the picture sits in a doc. */
-function Card({
+/** A node: a button that opens its page when there is one, a plain box when the picture sits in a doc. The look canvas draws its nodes with it too. */
+export function Card({
   ref,
   onOpen,
   className,

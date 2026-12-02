@@ -17,11 +17,12 @@ When the code, a prompt or a doc uses one of these words, it means this.
 
 - **Thesis:** one analyst's view of one stock, and its triggers. Every stock on the book has one. See [Theses](concepts/theses.md).
 - **Belief:** one sentence we can be wrong about, with an outcome, a timeframe and the reason.
-- **Opinion:** the analyst's full view of the stock at today's price, with the outlook. Rewritten whenever a look learns something.
+- **Opinion:** the analyst's full view of the stock at today's price, with the outlook. Rewritten when a look changes the call. See [How a look works](concepts/looks.md).
 - **KPIs:** two to four readings, each a number the company reports or a named event, that would prove the belief right or wrong, written before the buy.
 - **Playbook:** the kind of trade, one of twelve (post-earnings drift, a pullback to a rising average, a run-up into a dated event…). Each has what must be true first and how a buy is confirmed, and its triggers: its watch triggers, written when the Writer names it, and its holding triggers, put on after the buy (Settings → Playbook). The code calls it a setup (`setupId`).
 - **Conviction:** how strongly the analyst holds the belief. It scales the size of the buy.
 - **Horizon:** how long the thesis means to hold: **catalyst** (until a dated event resolves), **trade** (days to weeks, tight stop), **target** (weeks to months, to a set price) or **compounder** (months to years). It sets how fast the research goes stale.
+- **Look:** one analyst answering one stock in a morning run or a trigger run: what the news did to the case, what the stock is worth now, whether to act. It ends with one note. See [How a look works](concepts/looks.md).
 - **Verdict:** how a review leaves the thesis: stronger, unchanged, weaker or broken, the last word of its note.
 - **Plan:** not a thing. A stock has its triggers and nothing else; "the buy" and "the floor" are names for kinds of trigger.
 - **Seed:** a stock put on the watchlist with no view yet, by you or the analyst builder. It has no case to review, so when its review clock or one of its triggers comes due, code sends it to the Writer.
