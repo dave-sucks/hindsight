@@ -55,7 +55,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `analyst` | The analyst that covers it | the read covers more than one analyst |
 | `situations` | Each situation it is in: its code, then its tag (the decision on the table, then why) | it is in one |
 | `position` | The shares, what we paid, the gain, when it was bought and the high since | it is held |
-| `proposal_waiting` | A trade on it that waits for the owner | one waits |
+| `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason | one waits |
 | `floor_risk` | How far the floor lags the gain, or how much of the account it would lose | it is held and its floor is out of line with its gain |
 | `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
 | `setup` | Its playbook's name and failure signs, in one line | its playbook has no checks to list |

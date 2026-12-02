@@ -8,7 +8,7 @@ It acts on what changed and leaves the quiet stocks alone. Every trade it wants 
 Model: gpt-5.4
 Starts: Run days · 10:00 AM ET
 Steps: Up to 65
-Tools: 19
+Tools: 20
 Saves: a note on each stock, trigger edits, conviction, catalyst date, watch status, proposals, a run summary
 ```
 
@@ -68,7 +68,7 @@ It works the list one stock at a time and takes exactly one action on each. One 
 - **Stop watching, or watch again:** `stop_watching` drops a watched stock; `watch_again` puts a sold one back on watch.
 - **Get fresh research:** `dispatch_thesis_research` sends the stock to [the Writer](writer.md).
 - **Answer you:** your notes come first, quoted, with what it decided on each.
-- **Leave your queue alone:** a sale waiting for your approval is yours to answer, so the run doesn't propose it again or argue it; its row says the proposal is waiting, and `sell` refuses a second sale. Everything else on that stock still counts (a note, a review that's due, a report, a floor to fix, an add), and the run answers it with a note or an edit, never a second sale. A waiting buy isn't proposed twice.
+- **Answer a trade that waits for you:** a stock has at most one trade waiting for your approval. Its row says what it is, when and at what price it was proposed, the move since, the trigger that made it (or when it expires) and its reason. The run leaves it, withdraws it with `withdraw_trade` when it no longer wants it, or proposes the trade it wants now, which replaces it; the card that comes down says what replaced it. The same kind of trade again (a sale while a sale waits) leaves the card as it is.
 - **Look back once:** a stock sold in the last two weeks is either watched again with a re-entry level or let go.
 - **Change nothing:** one sentence on what it checked and what would change its mind.
 

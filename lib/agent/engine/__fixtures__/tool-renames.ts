@@ -117,14 +117,20 @@ export const PASSED_BUY_TEXT: ReadonlyArray<readonly [string, string]> = [
   ["After a move that blew through a trigger's price, re-set it", "On a stock we hold, after a move that blew through a sale's or a gain trigger's price, re-set it"],
 ];
 
+/** One trade per stock waits for the owner (2026-12-01): a run may leave it, withdraw it, or replace it, said once in each run's "What you can do". */
+export const ONE_CARD_TEXT: ReadonlyArray<readonly [string, string]> = [
+  ["watch it again (`watch_again`) and set what brings it back, or let it go.\n", "watch it again (`watch_again`) and set what brings it back, or let it go.\n- When a trade on the stock already waits for the owner: leave it, withdraw it (`withdraw_trade`), or propose the trade you want now, which replaces it. The same trade again leaves it as it is.\n"],
+  ["stop watching it (`stop_watching`), or leave it.\n\n## Hard constraints", "stop watching it (`stop_watching`), or leave it.\n- When a trade on the stock already waits for the owner: leave it, withdraw it (`withdraw_trade`), or propose the trade you want now, which replaces it. The same trade again leaves it as it is.\n\n## Hard constraints"],
+];
+
 /** An old instruction or situation text with the tool renames applied, then T1's text (./t1-text.ts); a trigger run's promoted stock is answered by its note. */
 export function withNewToolNames(text: string, runMode?: string): string {
-  const out = [...TOOL_RENAMES, ...SITUATION_RENAMES, ...T1_TEXT, ...CHAT_PASS_TEXT, ...LOOK_AGAIN_TEXT, ...WHAT_YOU_CAN_DO, ...PASSED_BUY_TEXT].reduce((t, [was, is]) => t.split(was).join(is), text);
+  const out = [...TOOL_RENAMES, ...SITUATION_RENAMES, ...T1_TEXT, ...CHAT_PASS_TEXT, ...LOOK_AGAIN_TEXT, ...WHAT_YOU_CAN_DO, ...PASSED_BUY_TEXT, ...ONE_CARD_TEXT].reduce((t, [was, is]) => t.split(was).join(is), text);
   return runMode === "INTRADAY_TACTICAL" ? out.split("Answered: place_trade, or that watch_again.").join("Answered: place_trade, or that write_note.") : out;
 }
 
 /** The other way: today's text with T1's text and the renames undone, to hash against what main sent before them. */
 export function withOldToolNames(text: string): string {
   const back = text.split("Answered: place_trade, or that write_note.").join("Answered: place_trade, or that update_thesis.");
-  return [...TOOL_RENAMES, ...SITUATION_RENAMES, ...T1_TEXT, ...CHAT_PASS_TEXT, ...LOOK_AGAIN_TEXT, ...WHAT_YOU_CAN_DO, ...PASSED_BUY_TEXT].reduceRight((t, [was, is]) => t.split(is).join(was), back);
+  return [...TOOL_RENAMES, ...SITUATION_RENAMES, ...T1_TEXT, ...CHAT_PASS_TEXT, ...LOOK_AGAIN_TEXT, ...WHAT_YOU_CAN_DO, ...PASSED_BUY_TEXT, ...ONE_CARD_TEXT].reduceRight((t, [was, is]) => t.split(is).join(was), back);
 }

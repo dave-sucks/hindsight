@@ -1,0 +1,101 @@
+/**
+ * One trade per stock waits for the owner (the owner's rule, 2026-12-01).
+ *
+ * Every path that stages a proposal calls `makeRoomFor` inside the
+ * transaction that creates it, whoever is proposing: a run's sale, trim, add
+ * or buy, an Auto trigger's trade, the Portfolio Manager's. A waiting
+ * proposal of the same kind (a sale while a sale waits) stays, and the
+ * caller makes no second one. A waiting proposal of another kind is
+ * withdrawn, and its reason names what replaced it ("replaced by a trim of
+ * 10 shares"), so the stock's Activity shows the old card coming down next
+ * to the new one.
+ *
+ * Before it, each kind had its own answer: a second sale was refused, a
+ * second buy was refused, a trim or an add could wait beside a sale, and an
+ * accepted sale swept the rest away afterwards.
+ */
+import type { prisma } from "@/lib/prisma";
+import { notExpired } from "@/lib/proposals/position-lock";
+
+type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
+
+/** The kind of trade an order is: a buy, an add, a trim or a sale. */
+export type TradeKind = "OPEN" | "ADD" | "PARTIAL_CLOSE" | "CLOSE";
+
+const NOUN: Readonly<Record<TradeKind, string>> = { OPEN: "buy", ADD: "add", PARTIAL_CLOSE: "trim", CLOSE: "sale" };
+
+/** The trade in words: "a sale of 31 shares", "an add of 1 share". */
+export function tradeWords(intent: string | null | undefined, quantity: number): string {
+  const noun = NOUN[(intent ?? "OPEN") as TradeKind] ?? "trade";
+  const shares = `${quantity} share${quantity === 1 ? "" : "s"}`;
+  return `${noun === "add" ? "an" : "a"} ${noun} of ${shares}`;
+}
+
+/** An order that waits for the owner on the stock. */
+export interface WaitingOrder {
+  id: string;
+  intent: string | null;
+  quantity: number;
+  positionId: string;
+  createdAt: Date;
+  expiresAt: Date | null;
+  rationale: string | null;
+  idempotencyKey: string | null;
+}
+
+/**
+ * Make room for a new proposal on a stock: the one of the same kind that
+ * already waits (the caller keeps it and makes none), and the others
+ * withdrawn as replaced by the new trade. Call it inside the transaction
+ * that creates the new order, after the position row is locked where there
+ * is one. `exceptOrderId` is the new order when it was created first.
+ */
+export async function makeRoomFor(
+  tx: TransactionClient,
+  args: {
+    thesisId: string | null;
+    positionId: string | null;
+    intent: TradeKind;
+    /** What replaces the others, in words (`tradeWords`). */
+    replacement: string;
+    exceptOrderId?: string;
+    now?: Date;
+  },
+): Promise<{ same: WaitingOrder | null; replaced: WaitingOrder[] }> {
+  const now = args.now ?? new Date();
+  const onStock = [
+    ...(args.thesisId ? [{ thesisId: args.thesisId }] : []),
+    ...(args.positionId ? [{ positionId: args.positionId }] : []),
+  ];
+  if (onStock.length === 0) return { same: null, replaced: [] };
+  const waiting: WaitingOrder[] = await tx.order.findMany({
+    where: {
+      status: "AWAITING_APPROVAL",
+      OR: onStock,
+      AND: [notExpired(now)],
+      ...(args.exceptOrderId ? { id: { not: args.exceptOrderId } } : {}),
+    },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, expiresAt: true, rationale: true, idempotencyKey: true },
+  });
+  const same = waiting.find((o) => (o.intent ?? "OPEN") === args.intent) ?? null;
+  const replaced = waiting.filter((o) => o !== same);
+  for (const o of replaced) {
+    const { count } = await tx.order.updateMany({
+      where: { id: o.id, status: "AWAITING_APPROVAL" },
+      data: { status: "WITHDRAWN", withdrawnReason: `replaced by ${args.replacement}` },
+    });
+    // A proposed buy staged a position that was never held; it goes with its card.
+    if (count > 0 && (o.intent ?? "OPEN") === "OPEN") {
+      await tx.position.updateMany({ where: { id: o.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: now, closeReason: "MANUAL" } });
+    }
+  }
+  return { same, replaced };
+}
+
+/** What a trade tool tells the agent when the same kind of trade already waits. */
+export function stillWaits(intent: string | null | undefined, quantity: number, ticker: string): string {
+  return `${capital(tradeWords(intent, quantity))} of $${ticker} already waits for the owner. It stays as it is: no second card is made.`;
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

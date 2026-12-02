@@ -157,6 +157,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "place_trade",
       "sell",
       "add",
+      // Take back the trade that waits for the owner (one card per stock, 2026-12-01).
+      "withdraw_trade",
       // Refresh stale research before acting. Phase 2 of THESIS_LIFECYCLE_FIX:
       // when the daily agent is about to trade a thesis whose research is
       // missing or > STALE_DAYS, it dispatches a refresh, waits for the
@@ -261,6 +263,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "place_trade",
       "sell",
       "add",
+      "withdraw_trade",
       "stop_watching",
       // Refresh stale research before acting. Phase 2 of
       // THESIS_LIFECYCLE_FIX: a tactical run firing on a thesis with

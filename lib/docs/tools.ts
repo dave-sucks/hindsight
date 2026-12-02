@@ -366,10 +366,20 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     kind: "trade",
     sources: ["alpaca", "hindsight"],
     approval: true,
-    summary: "Proposes selling all or part of a holding. Its label comes from the trigger that fired: a stop, a target, or the analyst's own call.",
+    summary: "Proposes selling all or part of a holding. Its label comes from the trigger that fired: a stop, a target, or the analyst's own call. It replaces any other trade on the stock that waits for you; the same kind already waiting stays.",
     resources: [
       { source: "alpaca", title: "Sell all shares", description: "Closes the full position once you approve.", endpoint: "closeOpenPosition(symbol)", example: "Closed 50 AAPL @ $192.40 · +$710 (+7.9%)" },
       { source: "hindsight", title: "Record outcome", description: "Marks the position closed with the gain and the reason.", endpoint: "tradeDecision.create({ SELL })", example: "EXIT: TARGET · WIN · +$710" },
+    ],
+  },
+
+  withdraw_trade: {
+    name: "Withdraw a waiting trade",
+    kind: "thesis",
+    sources: ["hindsight"],
+    summary: "Takes back the trade on a stock that waits for you, when the analyst no longer wants it. The card comes down and the stock's Activity says its analyst withdrew it; the run's note on the stock says why.",
+    resources: [
+      { source: "hindsight", title: "Withdraw the card", description: "The waiting order comes down; a proposed buy's staged position goes with it.", endpoint: "order.updateMany({ WITHDRAWN })", example: "Withdrew a buy of 14 shares, waiting since Nov 25" },
     ],
   },
 

@@ -56,7 +56,7 @@ export const CRWD_ROW: Row = {
   situations: ["ADD_OR_WINNER", "REVIEW_DUE"],
   needsAction: { kind: "TRIGGER_FIRED", action: "REVIEW", repeatLine: "This has fired 3 days running." },
   position: { quantity: 14, avgCost: 404.1, openedAt: "2026-10-15T14:31:00.000Z", peakPrice: 420.5 },
-  proposals: [{ side: "SELL", intent: "CLOSE", quantity: 14, createdAt: "2026-10-16T13:31:00.000Z", expiresAt: "2026-10-17T13:31:00.000Z" }],
+  proposals: [{ side: "SELL", intent: "CLOSE", quantity: 14, createdAt: "2026-10-16T13:31:00.000Z", expiresAt: "2026-10-17T13:31:00.000Z", proposedPrice: 416.8, triggerIds: [], rationale: "Up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day." }],
   price: { current: 418.2, dayChangePct: 6.8, asOf: "2026-10-16T15:40:00.000Z" },
   chart: { asOf: "2026-10-15", sma20: 402, sma50: 388, sma200: 351, rsi14: 64, low20: 371, high20: 421, high52w: 421, atr14: 9.8, rsVsSpy1M: 4, rsVsSpy3M: 9, volumeAvg20: 4_200_000, move5dPct: 3.1, move20dPct: 7.9 },
   street: { ticker: "CRWD", asOf: "2026-10-16", targetLow: 380, targetAvg: 451, targetHigh: 520, analysts: 30, buy: 23, hold: 7, sell: 0, epsNextQuarter: 1.04, epsNextQuarterUp: 6, epsNextQuarterDown: 1 },

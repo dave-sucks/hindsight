@@ -116,6 +116,15 @@ describe("the short row", () => {
     expect(row.repeat).toBe("This sale has fired 3 days running.");
   });
 
+  // One card per stock (lib/proposals/one-card.ts): every run on the stock reads its waiting trade whole.
+  it("a trade a trigger made says the price then, the move since, the trigger behind it and its reason; one a trigger made that is gone says so", () => {
+    const card = { id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume [WEB:x]." };
+    const fromTrigger = rowForModel({ ...held(), proposals: [card] }) as Row;
+    expect(fromTrigger.proposal_waiting).toBe('sell 300 sh, placed 10-07 10:40 ET at $40.75, -0.6% since, made by "Sell if below $40.80", and open while that holds. Its reason: The shelf broke on volume.');
+    const gone = rowForModel({ ...held(), proposals: [{ ...card, triggerIds: ["t_removed"], rationale: null }] }) as Row;
+    expect(gone.proposal_waiting).toBe("sell 300 sh, placed 10-07 10:40 ET at $40.75, -0.6% since, made by a trigger no longer on the stock");
+  });
+
   it("an inherited rule carries its id only once it has fired; the stock's own rules always do", () => {
     const lines = row.triggers as string[];
     const unfired = lines.find((l) => l.startsWith("Sell if 12% below the high"))!;
