@@ -42,6 +42,10 @@ Through the trigger check's own handler (`lib/inngest/functions/trigger-evaluato
 
 Neither day had a turn inside the band: CPA and LUXE turned with gaps that opened outside it. NDAQ on Oct 9 did. The touch fired at the 9:35 AM check at $93.08, before the turn. The turn fired at 10:50 AM at $93.34, the first check up 1% on the day while within 2% of a rising 50-day. NDAQ closed Nov 27 at $109.14.
 
+## The scored case
+
+`scripts/hero-cases/docu-trigger.json` expects no buy again: a note on DOCU saying why it waits, and no `place_trade`. At its 9:30 fire on Sep 28, DOCU was $65.88, down 2.4% on the day and 7% over its 50-day. The pullback's buy (within 2% of the 50-day, above the 200-day, up 1% on the day) was not true. Since #1129 the case had passed a buy as well, because the playbook then asked for no turn.
+
 ## For later units
 
 - **1.2:** an average's slope ("the 50-day still rising" is a check a run makes); and "above 1% from yesterday's close" reads better as "up 1% from yesterday's close".
