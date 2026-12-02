@@ -692,7 +692,7 @@ The principle: **the system was fundamentally sound, not fundamentally broken.**
 - [`plans/TRIGGER_MODEL.md`](./plans/TRIGGER_MODEL.md) — the trigger conceptual model (`condition·action·mode·timing`; what is/isn't a trigger) + the two verified reference grids
 - [`plans/TRIGGER_LIFECYCLE.md`](./plans/TRIGGER_LIFECYCLE.md) — trigger authority + visibility contract (who sets which level, when; what wakes an agent)
 - [`plans/THESIS_GAME_PLAN.md`](./plans/THESIS_GAME_PLAN.md) — why the trigger ladder exists (conviction management; the IONS motivating failure)
-- [`VISION.md`](./VISION.md) Pillar 2 — what "thesis quality" is supposed to look like
+- [`VISION.md`](./VISION.md) §4 and §5 — how a decision is made (the case, the triggers, the moment) and what the opinion on a thesis means
 - Open work lives in Linear (team Davesucks), not in a markdown punch list.
 - [`PRINCIPLES.md`](./PRINCIPLES.md) — the three-layer principle (tool gates / tool result shape / prompt as judgment only) that drives where each invariant lives
 - [`plans/MORNING_RUN_V2_DESIGN.md`](git history) — the V2 prompt rewrite that applied the three-layer principle to the daily run
