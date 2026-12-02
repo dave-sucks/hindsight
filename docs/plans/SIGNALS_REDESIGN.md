@@ -106,6 +106,12 @@ that `Monitor` enabled-rows are exactly {EMAIL senders + 6 builtIn}.
 Remember the Inngest rename-ghost gotcha (memory: renaming a function id
 leaves a dashboard ghost until manual re-sync) when touching function ids.
 
+**For whoever rebuilds a routing layer (moved from CLAUDE.md, 2026-12-02):**
+firm-wide aggregate signals (movers, the earnings calendar) carried empty
+`sectors` / `industries` by design, so routing them through the news-signal
+fence silently dropped every one (the bug #163–#166 chased). A firm-wide fact
+must not be matched on dimensions it structurally can't carry.
+
 ---
 
 ## 1. Inventory — every producer and consumer, live/dead, cost
