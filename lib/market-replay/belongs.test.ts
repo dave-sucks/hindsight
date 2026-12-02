@@ -1,0 +1,46 @@
+import { WHO_BELONGS, belongs, belongsLines } from "./belongs";
+import { getSetup, SETUPS } from "@/lib/agent/knowledge/setups";
+import type { PriceStructure } from "@/lib/market-data/price-structure";
+import type { Quality } from "@/lib/market-data/business-quality";
+import { liquidOn } from "./universe";
+
+describe("the who-belongs checks", () => {
+  it("each check decides the playbook line it names: a change to the line's words fails here until its check is read again", () => {
+    for (const [id, checks] of Object.entries(WHO_BELONGS)) {
+      const setup = SETUPS.find((s) => s.id === id)!;
+      for (const c of checks!) expect(setup.preconditions[c.need]).toMatch(new RegExp(`^${c.says}`));
+    }
+  });
+
+  it("the pullback needs the whole Trend Template, and leaves the pullback's count and volume to judgment", () => {
+    const setup = getSetup("MA_PULLBACK")!;
+    const chart = (passed: number) => ({ trendTemplate: { passed, of: 8, pass: passed === 8, failing: [] } }) as unknown as PriceStructure;
+    expect(belongs(setup, { chart: chart(8) })).toBe(true);
+    expect(belongs(setup, { chart: chart(7) })).toBe(false);
+    expect(belongsLines(setup).notChecked).toHaveLength(2);
+  });
+
+  it("the compounder needs five filed years: 20% average return, none under 15%, cash 80% of income, margin within 5 points", () => {
+    const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
+    const chart = {} as PriceStructure;
+    const years = Array.from({ length: 5 }, (_, i) => ({ year: String(2021 + i), returnOnCapital: 25, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 }));
+    const q = (o: Partial<Quality>): Quality => ({ years, averageReturn: 25, lowestReturn: 18, cashPct: 100, marginUnderHigh: 1, ...o });
+    expect(belongs(setup, { chart, quality: q({}) })).toBe(true);
+    expect(belongs(setup, { chart, quality: q({ marginUnderHigh: null }) })).toBe(true);
+    expect(belongs(setup, { chart, quality: q({ lowestReturn: 14 }) })).toBe(false);
+    expect(belongs(setup, { chart, quality: q({ cashPct: 79 }) })).toBe(false);
+    expect(belongs(setup, { chart, quality: q({ marginUnderHigh: 5.1 }) })).toBe(false);
+    expect(belongs(setup, { chart, quality: q({ years: years.slice(1) }) })).toBe(false);
+    expect(belongs(setup, { chart, quality: null })).toBe(false);
+  });
+});
+
+describe("the universe", () => {
+  const bars = Array.from({ length: 60 }, (_, i) => ({ date: `d${i}`, open: 10, high: 10, low: 10, close: 10, volume: 2_000_000 }));
+  it("reads the 50 sessions before the day: $20M a day and a $1B cap at that day's price", () => {
+    expect(liquidOn(bars, 55, { marketCap: 2e9, price: 10 })).toBe(true);
+    expect(liquidOn(bars, 55, { marketCap: 2e9, price: 25 })).toBe(false);
+    expect(liquidOn(bars.map((b) => ({ ...b, volume: 1_999_999 })), 55, { marketCap: 2e9, price: 10 })).toBe(false);
+    expect(liquidOn(bars, 49, { marketCap: 2e9, price: 10 })).toBe(false);
+  });
+});
