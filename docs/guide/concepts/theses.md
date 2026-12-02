@@ -150,7 +150,7 @@ How a save lands or is refused, field by field: [Saving a thesis](../deep-dives/
 #### Stored as
 `Thesis`: `status` WATCHING · HOLDING · PASSED · RETIRED (with `retiredReason` DROPPED · SOLD · INVALIDATED · REPLACED) · PROMOTED; `direction` LONG · SHORT, or none on a seed. Sold is RETIRED with SOLD.
 
-A review's verdict is on its Activity line: `ThesisUpdate.verdict` (STRONGER · UNCHANGED · WEAKER · BROKEN) and `answersUpdateId`, written by `write_note` (`verdictLine` is no longer written). `activityRead` in `lib/agent/stock-context.ts` builds the one list every agent reads (`READ`), and `ownerSets` there reads off the same lines when you last changed a trigger and what it was.
+A review's verdict is on its Activity line: `ThesisUpdate.verdict` (STRONGER · UNCHANGED · WEAKER · BROKEN) and `answersUpdateId`, written by `write_note`. `activityRead` in `lib/agent/stock-context.ts` builds the one list every agent reads (`READ`), and `ownerSets` there reads off the same lines when you last changed a trigger and what it was.
 
 #### The parts
 `company`, `coreBelief`, the opinion (stored in `outlookReason`), `outlook`, `kpis`, `bullCase`, `bearCase`, `conviction`, `setupId`, `triggers`
