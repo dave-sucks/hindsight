@@ -366,7 +366,7 @@ model Thesis {
   //
   // snapshot, the old research summary (was reasoningSummary), left the
   // schema 2026-12-02: the opinion replaced it, and nothing writes or reads
-  // it. Its column is dropped in the next PR.
+  // it. Its column is dropped by 20261202000000_drop_thesis_snapshot.
   recentCatalysts    Json?
   fundamentals       Json?
   latestEarnings     Json?
