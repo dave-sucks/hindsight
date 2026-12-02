@@ -69,7 +69,7 @@ export interface StoredLine {
   signalIds?: string[];
   runId?: string | null;
   tradeId?: string | null;
-  /** The run that wrote it: its kind, and when it started (a note from a run started after a card was made is the one that withdrew it). */
+  /** The run that wrote it: its kind, and when it started. */
   run?: { mode: string | null; startedAt?: Date | null } | null;
   runMode?: string | null;
   verdict?: string | null;
@@ -213,12 +213,13 @@ export function activityFeed(args: { updates: StoredLine[]; orders: ProposalOrde
         if ((u.type === "PROPOSAL_REJECTED" || u.type === "PROPOSAL_EXPIRED") && item.priceAtTime != null && !priceFor.has(key)) priceFor.set(key, item.priceAtTime);
         continue;
       }
-    } else if ((u.type === "UPDATED" || u.type === "REVIEWED") && item.tradeId && covered.has(item.tradeId)) {
-      const order = covered.get(item.tradeId)!;
+    } else if ((u.type === "UPDATED" || u.type === "REVIEWED") && item.tradeId) {
+      const order = covered.get(item.tradeId);
+      // A note from a run that started after the card was made is the one that withdrew it.
       const started = u.run?.startedAt;
-      const notes = order.status === "WITHDRAWN" && started != null && started.getTime() > order.createdAt.getTime() ? withdrawalNote : noteFor;
-      if (!notes.has(item.tradeId)) {
-        notes.set(item.tradeId, item);
+      const notes = order?.status === "WITHDRAWN" && started && started > order.createdAt ? withdrawalNote : noteFor;
+      if (order && !notes.has(order.id)) {
+        notes.set(order.id, item);
         continue;
       }
     }

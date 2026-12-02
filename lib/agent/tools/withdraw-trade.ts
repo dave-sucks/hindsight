@@ -14,8 +14,6 @@ import { prisma } from "@/lib/prisma";
 import { notExpired } from "@/lib/proposals/position-lock";
 import { tradeWords, WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
 
-export { WITHDRAWN_BY_ANALYST };
-
 const schema = z.object({ ticker: z.string().describe("The stock whose waiting trade to withdraw.") });
 
 const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
