@@ -306,8 +306,7 @@ model Thesis {
   // The KPIs: two to four plain lines, each a number the company reports or a
   // named event, with the reading that says we are on track, the reading that
   // says we are wrong, and when it is read. Replaced keyAssumptions and
-  // invalidationConds (2026-11-24); those columns stay in the database until
-  // a later PR drops them.
+  // invalidationConds (2026-11-24; their columns dropped 2026-12-01).
   kpis              String[] @default([])
 
   // Structured triggers — see lib/agent/triggers/types.ts for the full
@@ -376,9 +375,8 @@ model Thesis {
   analystConsensus   Json?
   insiderTechnical   Json?
 
-  // The Writer's old 0-10 score. Nothing writes or reads it since 2026-11-03
-  // (#924); the column waits for a later PR to drop it.
-  scoring Json?
+  // scoring, the Writer's old 0-10 score (unused since #924), left the schema
+  // 2026-12-01; a later PR drops its column.
 
   // What we expect of the stock from here: BULLISH, NEUTRAL or BEARISH. The
   // Writer sets it with the thesis and the stock's analyst may change it at
@@ -400,8 +398,7 @@ model Thesis {
   // Why this conviction: the evidence for the belief. Sent whenever conviction is.
   convictionRationale String?
 
-  // variantView: folded into the opinion (2026-11-24). The column stays in
-  // the database until a later PR drops it.
+  // variantView: folded into the opinion (2026-11-24); its column dropped 2026-12-01.
 
   // ── PROMOTED state context (set only at PAPER→LIVE promotion) ───────
   // Frozen at the moment the user promotes the analyst. Drives the
@@ -481,9 +478,10 @@ model ThesisUpdate {
   tradeId   String?
 
   // A review's verdict on the thesis: STRONGER | UNCHANGED | WEAKER | BROKEN
-  // (String like `type`), and its one sentence on what moved it.
+  // (String like `type`), the last word of its note. verdictLine, its old one
+  // sentence (unwritten since #1130), left the schema 2026-12-01; a later PR
+  // drops its column.
   verdict         String?
-  verdictLine     String?
   // The earlier line this note answers (the pre-report note, after the report).
   answersUpdateId String?
   // The rule the line answered or fired on, as it stood then: its action
@@ -579,8 +577,8 @@ model AgentConfig {
   // Risk per trade, % of account equity (DAV-251). A buy with no explicit
   // size is shares = equity × riskPct × conviction multiplier ÷ the stop
   // distance, clamped inside the three dollar limits above.
-  // lib/agent/position-sizing.ts sizeByRisk. The orphan maxRiskPct column
-  // this replaces is dropped in the follow-up migration (two-PR rule).
+  // lib/agent/position-sizing.ts sizeByRisk. It replaced the orphan
+  // maxRiskPct, whose column was dropped 2026-12-01.
   riskPct                Float                @default(1)
   holdDurations          String[]             @default(["SWING"])
   directionBias          String               @default("LONG")
