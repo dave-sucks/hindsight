@@ -63,21 +63,25 @@ describe("the setup catalog", () => {
         expect([s.id, Object.values(KEY_WORDS).some((w) => w.test(words))]).toEqual([s.id, false]);
         return [];
       }
+      // A floor with no key is one ATR under the average the playbook's buy names (or under the buy when lower).
+      if (!("key" in f)) {
+        expect([s.id, /^1 ATR under the average bought, or under the buy if that is lower/.test(words), buyAverageOf(s.triggers)]).toEqual([s.id, true, "sma50"]);
+        const most = words.match(/at most (\d+)%/);
+        expect([s.id, f.maxPct ?? null]).toEqual([s.id, most ? Number(most[1]) : null]);
+        return [`${s.id} 1 ATR under the average${f.maxPct != null ? ` at most ${f.maxPct}%` : ""}`];
+      }
       expect([s.id, KEY_WORDS[f.key]?.test(words)]).toEqual([s.id, true]);
       const max = words.match(/(?:never more than|at most) (\d+)%/);
       expect([s.id, f.maxPct ?? null]).toEqual([s.id, max ? Number(max[1]) : null]);
       const pctOr = words.match(/or (\d+)% under the buy, whichever is higher/);
-      const atrOr = /or 1 ATR under the average bought if that is higher/.test(words);
-      expect([s.id, f.orHigher ?? null]).toEqual([s.id, pctOr ? { pctUnder: Number(pctOr[1]) } : atrOr ? { atrUnderBuyAverage: true } : null]);
-      // "The average bought" is the one the playbook's own buy trigger names: it names one.
-      if (atrOr) expect([s.id, buyAverageOf(s.triggers)]).toEqual([s.id, "sma50"]);
+      expect([s.id, f.orHigher ?? null]).toEqual([s.id, pctOr ? { pctUnder: Number(pctOr[1]) } : null]);
       return [`${s.id} ${f.key}${f.maxPct != null ? ` at most ${f.maxPct}%` : ""}${f.orHigher ? ` or ${JSON.stringify(f.orHigher)}` : ""}`];
     });
     expect(said).toEqual([
       "BASE_BREAKOUT {baseLow} at most 8%",
       "EPISODIC_PIVOT {gapDayLow}",
       'PEAD {gapDayLow} or {"pctUnder":8}',
-      'MA_PULLBACK {swingLow} or {"atrUnderBuyAverage":true}',
+      "MA_PULLBACK 1 ATR under the average at most 8%",
       "PRE_CATALYST {swingLow}",
       "COMPOUNDER_ACCUMULATION {swingLow} at most 15%",
     ]);
@@ -161,8 +165,18 @@ describe("read_knowledge_library — topic 'setup'", () => {
 });
 
 describe("the pullback and the drift (HPE 2026-09-15)", () => {
-  it("the reversal is the tactical run's confirmation", () => {
-    expect(getSetup("MA_PULLBACK")!.entry.confirmation.some((c) => c.includes("back above the prior day's high"))).toBe(true);
+  // CPA 2026-11-20: a buy that fired mid-drop was passed and stayed used up through the turn. The turn is in the trigger.
+  it("the pullback's buy is the day it turns up off a rising average, and its confirmation names only what the fire can check", () => {
+    const buy = getSetup("MA_PULLBACK")!.triggers.find((t) => t.action === "ENTER")!;
+    expect(buy.predicate).toEqual({
+      match: "all",
+      conditions: [
+        { watch: "move", is: "near", value: 2, variable: "sma50" },
+        { watch: "price", is: "above", variable: "sma200" },
+        { watch: "move", is: "above", value: 1, variable: "prev_close" },
+      ],
+    });
+    expect(getSetup("MA_PULLBACK")!.entry.confirmation).toEqual(["The 50-day still rising", "The pullback came on below-average volume"]);
   });
 
   it("PEAD carries its window as data, and only PEAD does", () => {

@@ -88,14 +88,13 @@ export type Placeholder = `{${string}}`;
 
 /**
  * A playbook's floor words in code (playbookFloor): the key they name, the most % under the buy they
- * allow, and the other level they take when it is higher (a % under the buy, or one ATR under the
- * average the playbook's own buy trigger names).
+ * allow, and the other level they take when it is higher (a % under the buy); or, with no key, one ATR
+ * under the average the playbook's own buy trigger names.
  */
-export interface SaleFloor {
-  key: Placeholder;
-  maxPct?: number;
-  orHigher?: { pctUnder: number } | { atrUnderBuyAverage: true };
-}
+export type SaleFloor =
+  | { key: Placeholder; maxPct?: number; orHigher?: { pctUnder: number } }
+  /** One ATR under the average the playbook's buy trigger names, or under the buy when that is lower. */
+  | { atrUnderBuyAverage: true; maxPct?: number };
 
 /**
  * An entry condition with holes: the condition shape (lib/agent/triggers/condition),
@@ -431,26 +430,23 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     code: "D5",
     name: "Pullback to a rising moving average",
     role: "ENTRY",
-    horizons: ["TARGET", "COMPOUNDER", "CATALYST"],
+    horizons: ["TRADE", "TARGET"],
     preconditions: [
       trendTemplate,
-      "Beating SPY over the last 3 months",
+      "The first or second pullback to the average since the stock broke out",
       "The pullback comes on below-average volume (healthy), not above (distribution)",
     ],
     entry: {
-      confirmation: [
-        "The reversal: back above the prior day's high after touching the average — the tactical run checks this on the fire",
-        "The pullback came on below-average volume",
-      ],
+      confirmation: ["The 50-day still rising", "The pullback came on below-average volume"],
       chaseLimitPct: CHASE_LIMIT_PCT,
     },
-    sale: { maxPct: null, minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}", orHigher: { atrUnderBuyAverage: true } } },
+    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { atrUnderBuyAverage: true, maxPct: TRADE_STOP_MAX_PCT } },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: ["Closes below the 50-day on heavy volume", "The pullback comes on rising volume"],
-    line: "A trend held for weeks to months: buy the pullback to a rising average, sell under the pullback's low or on a heavy close below the 50-day, and trim half at the prior high.",
+    line: "A trade of weeks to months: buy the day the stock turns up off a rising average, sell 1 ATR under that average or on a heavy close below the 50-day, and trim half at the prior high.",
     summary:
-      "Buying a confirmed uptrend at a discount with a natural stop — the moving average is where institutions re-buy. MSFT touched its 50-day repeatedly on the way from $418 to $497.",
+      "A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.",
   },
   {
     id: "RSI2_BOUNCE",

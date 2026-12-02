@@ -108,6 +108,35 @@ const OLD_REASONS: Readonly<Record<string, string>> = {
   "A close below the 50-day on volume: the pullback is over.": "The pullback is over.",
 };
 
+/** The pullback's words before its review (unit 1.4, 2026-12-02): who belongs, what confirms a buy, and the summary. */
+export const PULLBACK_REVIEW: ReadonlyArray<readonly [string, string]> = [
+  [
+    "Beating SPY over the last 3 months; The pullback comes on below-average volume (healthy), not above (distribution)",
+    "The first or second pullback to the average since the stock broke out; The pullback comes on below-average volume (healthy), not above (distribution)",
+  ],
+  [
+    "The reversal: back above the prior day's high after touching the average — the tactical run checks this on the fire; The pullback came on below-average volume",
+    "The 50-day still rising; The pullback came on below-average volume",
+  ],
+  [
+    "Buying a confirmed uptrend at a discount with a natural stop — the moving average is where institutions re-buy. MSFT touched its 50-day repeatedly on the way from $418 to $497.",
+    "A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.",
+  ],
+];
+/** The analyst's text with the pullback's summary as it reads since its review: the analyst's playbook line prints it. */
+export const withPullbackReview = (text: string) => PULLBACK_REVIEW.reduce((t, [was, is]) => t.split(was).join(is), text);
+const PULLBACK_BUY_BEFORE ="The average the stock's pullbacks held (or the 20-day), only while it is rising.";
+const PULLBACK_FLOOR_BEFORE = "The pullback's swing low, or 1 ATR under the average bought if that is higher; at least 1 ATR under the buy.";
+
+/** The pullback's buy and floor before its review: the buy was the touch alone, and the floor took the swing low when higher. */
+function beforePullbackReview(t: Template): Template {
+  if (t.rationale.startsWith("The day the stock turns up off the average its pullbacks held")) {
+    return { ...t, predicate: { watch: "move", is: "near", value: 2, variable: "sma50" }, rationale: PULLBACK_BUY_BEFORE };
+  }
+  if (t.rationale === "1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy.") return { ...t, rationale: PULLBACK_FLOOR_BEFORE };
+  return t;
+}
+
 /** A template as it stood until 2026-11-23: a buy above a chart key waited for the close, and the pullback's volume rule read during the day. */
 function beforeIntradayBuys(t: Template): Template {
   type C = { watch: string; is?: string; value?: unknown; variable?: string; settings?: Record<string, unknown> };
@@ -147,7 +176,7 @@ function playbookLists(): Array<[string, string]> {
   for (const s of SETUPS) {
     for (const on of WRITTEN_ON) {
       for (const sep of ["\n  ", "\n"]) {
-        const was = oldPlaybookTriggerText(s.triggers.map(beforeIntradayBuys), on).join(sep);
+        const was = oldPlaybookTriggerText(s.triggers.map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
         const is = playbookTriggerText(s.triggers, on).join(sep);
         if (was === is) continue;
         if (pairs.has(was) && pairs.get(was) !== is) throw new Error(`t1-text: one old list reads two ways now: ${was.slice(0, 120)}`);
@@ -158,4 +187,4 @@ function playbookLists(): Array<[string, string]> {
   return [...pairs];
 }
 
-export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...playbookLists()];
+export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...PULLBACK_REVIEW, ...playbookLists()];

@@ -84,19 +84,19 @@ The buy is half the normal risk, and a 50% gap may cost at most 0.5% of the acco
 
 | On a watch | How the level is picked |
 |---|---|
-| Buy if within 2% of the 50-day average (or the 20-day) | The average the stock's pullbacks held, only while it is rising |
+| Buy if within 2% of the 50-day average (or the 20-day), above the 200-day average and above 1% from yesterday's close | The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day |
 | Review every 7 days | Re-checks that the average is still rising |
 | Stop watching if below the 50-day average on the close and above 1.5× normal volume | A close below the 50-day on volume ends the setup |
 
 | On a holding | How the level is picked | From |
 |---|---|---|
-| Sell if below $S | S: the pullback's swing low, or 1 ATR under the average bought if that is higher; at least 1 ATR under the buy | Proposal |
+| Sell if below $S | S: 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy | Proposal |
 | Sell if below the 50-day average on the close and above 1.5× normal volume | A close below the 50-day on volume: the setup is over | Template |
 | Trim 50% if above $H | H: the prior high the pullback came from (decided 1) | Proposal |
 | Review 10 sessions after the buy | Ten sessions to reclaim the prior high | Template |
 | Review every 7 days | | Kept |
 
-*Can't be written:* the reversal (back above the prior day's high), which the run answering the buy checks, and below-average volume on the pullback.
+*Can't be written:* the 50-day still rising and below-average volume on the pullback, which the run answering the buy checks. The turn is in the buy: up 1% on the day, so a buy never fires while the stock is still falling (CPA, 2026-11-20).
 
 ### Post-earnings drift (`PEAD`): PEAD Specialist
 

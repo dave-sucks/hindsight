@@ -118,7 +118,7 @@ describe("what goes on: the playbook's watch triggers, priced from today's chart
   it("MA: its agent's three come off and its playbook's three go on, the buy among them (an agent's buy no longer holds its kind)", () => {
     expect(MA.triggers.every(clearable)).toBe(true);
     expect(said(stamped(stampFor(MA, MA_CHART, playbooks).add))).toEqual([
-      "Buy if within 2% of the 50-day average",
+      "Buy if within 2% of the 50-day average and above the 200-day average and above 1% from yesterday's close",
       "Review every 7 days",
       "Stop watching if below the 50-day average · only on the close and above 1.5× normal volume",
     ]);

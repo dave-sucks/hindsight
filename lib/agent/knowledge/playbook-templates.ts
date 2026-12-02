@@ -34,6 +34,8 @@ export interface Template {
 const breakout: TemplatePredicate = { match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", value: 1.5 }, { watch: "price", is: "below", value: "{pivotChase}" }] };
 const near50: TemplateCondition = { watch: "move", is: "near", value: 2, variable: "sma50" };
 const aboveThe200: TemplateCondition = { watch: "price", is: "above", variable: "sma200" };
+// The turn: up 1% on the day, so a buy waits for the day the stock comes back up, not a falling one.
+const upOnTheDay: TemplateCondition = { watch: "move", is: "above", value: 1, variable: "prev_close" };
 // Volume so far is paced during the day, so a sale or a Stop watching that reads it waits for the close.
 const under50OnVolume: TemplatePredicate = { match: "all", conditions: [{ watch: "price", is: "below", variable: "sma50", settings: { close: true } }, { watch: "volume", value: 1.5 }] };
 const above = (value: `{${string}}`): TemplatePredicate => ({ watch: "price", is: "above", value });
@@ -74,10 +76,10 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "REVIEW", predicate: { watch: "move", is: "above", value: "{riskPct}", variable: "entry" }, rationale: "One risk: (the buy price − the sell price) ÷ the buy price. Once it is up one risk, the run raises the sell price to the buy price.", writtenOn: "PROPOSAL" },
   ],
   MA_PULLBACK: [
-    { action: "ENTER", predicate: near50, rationale: "The average the stock's pullbacks held (or the 20-day), only while it is rising.", writtenOn: "WATCH" },
+    { action: "ENTER", predicate: { match: "all", conditions: [near50, aboveThe200, upOnTheDay] }, rationale: "The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.", writtenOn: "WATCH" },
     ...clock(7, "Re-checks that the average is still rising."),
     { action: "STOP_WATCHING", predicate: under50OnVolume, rationale: "A close below the 50-day on volume ends the pullback.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The pullback's swing low, or 1 ATR under the average bought if that is higher; at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
+    { action: "EXIT", predicate: sell, rationale: "1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy.", writtenOn: "PROPOSAL" },
     { action: "EXIT", predicate: under50OnVolume, rationale: "A close below the 50-day on volume: the pullback is over.", writtenOn: "FILL" },
     trimAtHigh("The prior high the pullback came from."),
     { action: "REVIEW", predicate: afterBuy(14), rationale: "10 sessions to reclaim the prior high.", writtenOn: "FILL" },

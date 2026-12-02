@@ -25,6 +25,8 @@
  *   or the research note reads as rewritten (./__fixtures__/thesis-fields-text.ts);
  * - the trigger run's line on `said` (2026-11-30) names what the row carries
  *   (./__fixtures__/said-line-text.ts).
+ * - the pullback playbook's review (2026-12-02): its summary, Needs, confirm
+ *   line, buy and floor read as reviewed (./__fixtures__/t1-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { before, partsOf } from "./__fixtures__/before";
@@ -45,6 +47,7 @@ import { dateLine } from "./engine";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { withSaidLine } from "./__fixtures__/said-line-text";
+import { withPullbackReview } from "./__fixtures__/t1-text";
 
 const NOW = new Date("2026-11-17T15:55:00Z");
 /** The analyst's text with its fence after its slots, where it narrows: the one change to the analyst. */
@@ -89,7 +92,7 @@ describe("the morning run", () => {
     const old = before(`morning.${name}`);
     const now = partsOf(build(name));
     const c = MORNING_CASES[name] as { analyst: UniverseAnalyst; runInput: { triggersMatchingNow?: Array<{ action: string; ticker: string }> } };
-    expect(now["instructions:the_analyst"]).toBe(withFence(old["instructions:analyst_brief"], c.analyst));
+    expect(now["instructions:the_analyst"]).toBe(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst));
     // The regime's rules are its own text now; the cash is in the snapshot, the watched stocks at their buy price in the kickoff.
     const regime = old["instructions:regime"]
       .replace(/^(## Regime and cash\n)(?:Your cash is in the portfolio snapshot below\.|Cash is \$[\d,]+\.)/, "$1Your cash is in the portfolio snapshot.")
@@ -133,7 +136,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const built = triggerRunRequest(args(name), { more }, NOW);
     const now = partsOf(built);
     const a = args(name);
-    expect(now["instructions:the_analyst"]).toBe(withFence(old["instructions:analyst_brief"], a.analyst as UniverseAnalyst));
+    expect(now["instructions:the_analyst"]).toBe(withFence(withPullbackReview(old["instructions:analyst_brief"]), a.analyst as UniverseAnalyst));
     expect(now["instructions:own"]).toBe(withSaidLine(withThesisFields(withNewToolNames(old["instructions:instructions"]))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
@@ -188,7 +191,7 @@ describe("the Writer and the Holding refresh", () => {
     const old = before(`writer.${name}`);
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
     const now = partsOf(writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
-    expect(now["instructions:the_analyst"]).toBe(withFence(old["instructions:analyst_brief"], c.analyst));
+    expect(now["instructions:the_analyst"]).toBe(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst));
     expect(now["instructions:house_rules"]).toBe(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`);
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withNewToolNames(old["instructions:playbooks"]));
@@ -219,7 +222,7 @@ describe("the chat", () => {
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     // Pinned: the analyst's text opens with the analyst it is pinned to and its id, the old scope block's first line and its id.
-    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withFence(old["instructions:analyst_brief"], c.scopedAnalyst)}`);
+    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withFence(withPullbackReview(old["instructions:analyst_brief"]), c.scopedAnalyst)}`);
     else expect(now["instructions:the_analyst"]).toBeUndefined();
     // Each analyst's room rides on your newest message, under the heading it had.
     const newest = partsOf({ ...chatRequest({ scopedAnalyst: null }), parts: [] }, chatNewest(NOW, null, "PAPER", { analysts: analystsText(c.roomLines ?? []) }));
