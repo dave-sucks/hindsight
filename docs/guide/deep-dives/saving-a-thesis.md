@@ -35,7 +35,7 @@ Every job is its own tool, and an agent is given only the ones it may use, each 
 | Trigger run | `write_note` (the same), `edit_triggers` and `stop_watching`, on its own stock |
 | Portfolio Manager | `write_note` with no verdict: no trigger, no status, no conviction |
 
-The company, the belief, the KPIs and the bull and bear cases are the Writer's and the Holding refresh's alone. A look's note ends with its verdict (stronger, unchanged, weaker or broken) and names the earlier line it answers; a wrong verdict word or line id comes back by name and the rest of the save lands. The note may also change the conviction, the outlook and the opinion. The save takes any opinion a look sends: a look sends one when its call changed, which is the analyst's judgment. A test pins each caller's tools and fields, so a new field has to be placed on purpose.
+The company, the belief, the KPIs and the bull and bear cases are the Writer's and the Holding refresh's alone. A look's note ends with its verdict (stronger, unchanged, weaker or broken) and names the earlier line it answers; a wrong verdict word or line id comes back by name and the rest of the save lands. The note may also change the conviction, the outlook and the opinion. The save takes any opinion a look sends: a look sends one when its call changed, which is the analyst's judgment ([How a look works](../concepts/looks.md)). A test pins each caller's tools and fields, so a new field has to be placed on purpose.
 
 ## Triggers, one at a time
 

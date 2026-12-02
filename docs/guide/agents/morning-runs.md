@@ -58,12 +58,12 @@ It also reads the analyst's brief: your strategy, word for word, its rules on di
 
 ## What it decides
 
-It works the list one stock at a time and takes exactly one action on each. One `write_note` answers all of a stock's situations at once. Before any trade it calls `get_stock_data` for the news and a fresh quote, and before any note on a stock it searches the web once for that stock's latest news. The note leads with what happened to the stock and why, then what it means for your position ([what you read](../concepts/theses.md#what-you-read)).
+It works the list one stock at a time and gives each one [look](../concepts/looks.md), with exactly one action. One `write_note` answers all of a stock's situations at once. Before any trade it calls `get_stock_data` for the news and a fresh quote, and before any note on a stock it searches the web once for that stock's latest news. The note leads with what happened to the stock and why, then what it means for your position ([what you read](../concepts/theses.md#what-you-read)).
 
 - **Sell or trim:** `sell`, all or part of the holding, as a proposal; the run's note on the stock is its reason. A sale you declined or let lapse, with the price still past the line, is proposed again with today's reasons, or the note says why the analyst holds.
 - **Buy or add:** `place_trade` or `add`. The size is worked out by risk, inside the analyst's band; the run never picks it.
 - **Redraw the triggers:** `edit_triggers`, one trigger at a time, by id, and the playbook they come from. It can raise a floor; it can never lower one on a stock we hold.
-- **End its look with a verdict:** every `write_note` carries one (stronger, unchanged, weaker or broken), and a change to conviction or outlook rides in that same note; see [how a review ends](../concepts/theses.md#how-a-review-ends).
+- **End its look with a verdict:** every `write_note` carries one (stronger, unchanged, weaker or broken), and a change to conviction, outlook or the opinion rides in that same note; see [How a look works](../concepts/looks.md).
 - **Change the catalyst date:** `set_catalyst_date`.
 - **Stop watching, or watch again:** `stop_watching` drops a watched stock; `watch_again` puts a sold one back on watch.
 - **Get fresh research:** `dispatch_thesis_research` sends the stock to [the Writer](writer.md).

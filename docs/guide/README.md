@@ -14,7 +14,7 @@ This folder is the guide, and this page is where to start. The /docs pages in th
 The folders match the sidebar:
 
 - `agents/`: one doc per agent: Discovery, the Writer, the morning and trigger runs, After the buy, chat, the Market Reviewer, the Portfolio Digest, the Portfolio Manager and the analyst builder.
-- `concepts/`: how an agent is built, theses, triggers, analysts, situations, approvals and price targets.
+- `concepts/`: how an agent is built, theses, triggers, analysts, situations, how a look works, approvals and price targets.
 - `deep-dives/`: one mechanism or workflow end to end, like [saving a thesis](deep-dives/saving-a-thesis.md).
 - `reference/`: exact lists built from the code, like the [Situations library](reference/situations-library.md).
 - `architecture.md` and `glossary.md` sit here, next to this page.
@@ -25,7 +25,7 @@ The folders match the sidebar:
 2. **[The Writer](agents/writer.md)** researches it and writes its [thesis](concepts/theses.md): the company, the belief, the opinion at today's price, the KPIs that would prove it wrong, and its [triggers](concepts/triggers.md): its playbook's watch triggers, a buy and the line that ends the watch. The stock goes on the watchlist as Watching.
 3. **The trigger check** watches its triggers every five minutes. When the buy fires, a **[trigger run](agents/trigger-runs.md)** looks at that one stock and proposes the buy.
 4. **You approve** the **[proposal](concepts/approvals.md)** (on paper, approval is off by default and the buy goes straight through). The buy goes to the broker, the thesis turns to Holding, its floor guards it, and one run puts on its holding triggers ([After the buy](agents/after-the-buy.md)).
-5. **[Morning runs](agents/morning-runs.md)** read the analyst's whole book every run day and answer each stock in a **[situation](concepts/situations.md)**: a review that came due, a floor to raise, earnings, your notes.
+5. **[Morning runs](agents/morning-runs.md)** read the analyst's whole book every run day and give each stock in a **[situation](concepts/situations.md)** a **[look](concepts/looks.md)**: a review that came due, a floor to raise, earnings, your notes. A look asks what the news did to the case, what the stock is worth now and whether to act, and ends in one note.
 6. **A sale fires**, or a run decides to sell: another proposal. Declined or left to expire, it asks the analyst again each day the price stays past the line: the analyst proposes the sale again or says why it holds. Only you can lower the floor.
 7. **The sale goes through** and the thesis is retired as sold, or goes back to Watching after a profit-take. A retired stock gets one look back within two weeks: watch it again, or let it go.
 
@@ -58,6 +58,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Triggers](concepts/triggers.md):** one sentence each, like "Sell if below $384". A stock has its triggers and nothing else: no plan, no price target of our own.
 - **[Analysts](concepts/analysts.md):** a trading style with its own universe, sizing and sell rules. Every thesis belongs to one.
 - **[Situations](concepts/situations.md):** why a stock is in front of its analyst today, each with one short skill that says what to find out.
+- **[How a look works](concepts/looks.md):** one analyst answers one stock: what the news did to the case, what the stock is worth at today's price and whether to act, saved as one note.
 - **[Approvals](concepts/approvals.md):** analysts propose, you approve, and a proposal expires after a day, except one a trigger made, which waits while its trigger holds.
 - **[Price targets](concepts/price-targets.md):** the house sets none, and there is no plan. A stock has its triggers (its playbook's triggers and any written by hand); Wall Street's targets are a card, and a price a trigger can watch.
 
