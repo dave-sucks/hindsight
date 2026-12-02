@@ -294,17 +294,11 @@ export interface NeedsActionInput {
   /** Caller-supplied `now` keeps the function pure and testable. */
   now: Date;
   /**
-   * P1-25 Change 4 — true when this analyst has a pending buy proposal on the
-   * thesis's ticker (Position.status='PENDING_APPROVAL'). Suppresses ENTER
-   * needsAction: the entry is already proposed, so re-flagging it would make
-   * the agent re-attempt place_trade (rejected by the dedup guard) and nag
-   * complete_run. Non-ENTER triggers and REVIEW_DUE still surface.
-   */
-  hasPendingEntryProposal?: boolean;
-  /**
-   * A sale or trim of this holding waits for the principal's approval. That
-   * sale is theirs to answer: no sale fire, sale match or declined sale is
-   * raised while it waits. Every other flag on the stock still is.
+   * A sale or trim of this holding waits for the principal's approval: that
+   * card is the sale asked again, so an earlier declined sale is not raised
+   * beside it. A fire or a match is raised the same, card or not (one card
+   * per stock, 2026-12-01): the run sees the card on the row and leaves it,
+   * withdraws it or replaces it.
    */
   hasPendingSaleProposal?: boolean;
   /**
@@ -370,20 +364,11 @@ export function reviewDue(
 export function computeNeedsAction(
   input: NeedsActionInput,
 ): NeedsAction[] {
-  const { thesis, latestQuote, now, hasPendingEntryProposal, hasPendingSaleProposal } = input;
+  const { thesis, latestQuote, now, hasPendingSaleProposal } = input;
   // A watch with no view has no case to review, so it is nobody's work: when
   // its clock or a trigger comes due, code sends it to the Writer
   // (sendNoViewWatch, lib/agent/thesis-writer-dispatch.ts).
   if (thesis.status === "WATCHING" && thesis.direction === null) return [];
-  // A card waiting for the principal already makes its move, and that move is
-  // theirs to answer: a buy's ENTER (P1-25 Change 4), a sale's EXIT or TRIM. The
-  // fire that proposed it, or the price still past its line, asks nothing more
-  // while it waits. Only that: every other flag on the stock still lists it. A
-  // waiting sale used to take the whole stock off the list (NVDA, CEG 10-15:
-  // worked anyway), and then NVDA and MU 11-16 never got the pinned note a
-  // reviewer wrote on them.
-  const waiting = (action: string) =>
-    (hasPendingEntryProposal && action === "ENTER") || (hasPendingSaleProposal && (action === "EXIT" || action === "TRIM"));
 
   // 0) PROMOTED_AWAITING_RESOLUTION — highest precedence. Any PROMOTED
   //    thesis ALWAYS needs resolution this run regardless of trigger
@@ -488,7 +473,7 @@ export function computeNeedsAction(
           summary: t ? sentenceOf(t) : "(predicate removed)",
         };
       })
-      .filter((x) => !waiting(x.action));
+
     // The fire that moves money leads; among equals, the newest.
     const lead = fired.find((x) => x.action !== "REVIEW") ?? fired[0];
     if (lead) {
@@ -559,7 +544,6 @@ export function computeNeedsAction(
     });
     if (result.fires) {
       const action = (trigger.action as NeedsActionVerb) ?? "REVIEW";
-      if (waiting(action)) continue;
       matches.push({
         kind: "TRIGGER_MATCHING_NOW",
         triggerId: trigger.id,

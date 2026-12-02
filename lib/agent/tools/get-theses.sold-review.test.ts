@@ -40,9 +40,6 @@ jest.mock("@/lib/alpaca", () => ({
 jest.mock("@/lib/market-data/live-quote", () => ({
   getLiveQuotes: jest.fn().mockResolvedValue({}),
 }));
-jest.mock("@/lib/proposals/pending-entry", () => ({
-  getPendingEntryTickers: jest.fn().mockResolvedValue(new Set()),
-}));
 
 import { getTheses } from "./get-theses";
 import type { ToolContext } from "@/lib/agent/tool-context";

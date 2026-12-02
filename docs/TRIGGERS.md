@@ -403,9 +403,10 @@ stock wobbling around the line all day fires it once. A buy, a review, a sale, a
 trim, an add: the same rule. "Buy if above $35" written with the stock at $40
 fires on the next check, because it is true; a buy at or near today's price is
 how you buy now. A buy or add never fires on a stale quote; a filing fires once
-per filing and a heads-up once per report, whatever the fired state. Two buys on
-one stock true on the same pass fold into one trigger run, as a sale and a trim
-do (`lib/agent/triggers/co-fire.ts`). The daily run's `TRIGGER_MATCHING_NOW`
+per filing and a heads-up once per report, whatever the fired state. Every fire on one
+stock in one pass that asks its analyst folds into one trigger run, led by the
+fire that moves the most money; an Auto fire makes its own trade first, and Auto
+fires asking the same thing fold into one trade (`lib/agent/triggers/co-fire.ts`). The daily run's `TRIGGER_MATCHING_NOW`
 asks the check's question ("true now, and ready") of a buy, an add or a review.
 A sale or trim is listed when it has fired and no close has found it false since
 (the close pass read it with every input; the morning read has no position or
@@ -413,9 +414,9 @@ chart numbers, so it can't re-read a trail or an average), or, never fired, when
 it reads true now. So a sale that fired stays on the morning list
 (PROTECTIVE_SALE) every day, declined or not, until a new sale price is set or a
 close goes back past it. A declined sale holds nothing back: a trigger that fires
-after it gets its run. A buy or add fire is held back unstamped while a buy or
-add waits on the stock (proposed or sent), as a sale's is; the run's
-`buy-already-queued` skip is a backstop. On the close, a trigger is read (to make
+after it gets its run. A trade waiting for the owner holds nothing back either
+(one card per stock, 2026-12-01): the fire is stamped and goes its own way, and
+the run sees the card on the row and leaves it, withdraws it or replaces it. On the close, a trigger is read (to make
 it ready, or to withdraw its card) only with every input it reads in hand,
 yesterday's close included for the day's move.
 

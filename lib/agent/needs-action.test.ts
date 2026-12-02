@@ -135,7 +135,8 @@ describe("computeNeedsAction — PROMOTED_AWAITING_RESOLUTION (top precedence)",
 });
 
 describe("computeNeedsAction — pending entry proposal suppresses ENTER (P1-25 Change 4)", () => {
-  it("suppresses a fired ENTER trigger when a buy proposal is pending", () => {
+  // One card per stock (2026-12-01): a card waiting for the owner silences nothing. The run sees it on the row.
+  it("raises a fired buy the same while a buy waits for the owner", () => {
     const result = leadOf({
       thesis: { ...baseThesis, status: "WATCHING", triggers: [ENTER_LONG] },
       activity: [{
@@ -145,23 +146,11 @@ describe("computeNeedsAction — pending entry proposal suppresses ENTER (P1-25 
       }],
       latestQuote: { price: 120, changePct: 0 },
       now,
-      hasPendingEntryProposal: true,
     });
-    expect(result).toBeNull();
+    expect(result).toMatchObject({ kind: "TRIGGER_FIRED", action: "ENTER" });
   });
 
-  it("suppresses a matching-now ENTER predicate when a buy proposal is pending", () => {
-    const result = leadOf({
-      thesis: { ...baseThesis, status: "WATCHING", triggers: [ENTER_LONG] },
-      activity: [],
-      latestQuote: { price: 120, changePct: 0 }, // above 100 → ENTER matches
-      now,
-      hasPendingEntryProposal: true,
-    });
-    expect(result).toBeNull();
-  });
-
-  it("still surfaces a fired EXIT trigger when a buy proposal is pending (only ENTER suppressed)", () => {
+  it("raises a fired sale the same while a sale waits for the owner", () => {
     const result = leadOf({
       thesis: { ...baseThesis, status: "WATCHING", triggers: [EXIT_LONG] },
       activity: [{
@@ -171,9 +160,9 @@ describe("computeNeedsAction — pending entry proposal suppresses ENTER (P1-25 
       }],
       latestQuote: { price: 80, changePct: 0 },
       now,
-      hasPendingEntryProposal: true,
+      hasPendingSaleProposal: true,
     });
-    expect(result?.kind).toBe("TRIGGER_FIRED");
+    expect(result).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
   });
 
   it("surfaces the ENTER normally when no proposal is pending", () => {
@@ -194,7 +183,9 @@ describe("computeNeedsAction — pending entry proposal suppresses ENTER (P1-25 
   });
 });
 
-describe("computeNeedsAction — a sale waiting for the principal silences only that sale", () => {
+// One card per stock (2026-12-01): a sale waiting for the owner silences nothing. The run sees the card
+// on the row and leaves it, withdraws it or replaces it. Before, the card took the sale off the list.
+describe("computeNeedsAction — a sale waiting for the principal silences nothing", () => {
   const TRIM_LONG: Trigger = { id: "trig-trim", predicate: { watch: "price", is: "above", value: 150 }, action: "TRIM", rationale: "Trim into strength"};
   const ADD_LONG: Trigger = { id: "trig-add", predicate: { watch: "price", is: "above", value: 150 }, action: "ADD", rationale: "Press the winner"};
   const REVIEW_PRICE: Trigger = { id: "trig-review-price", predicate: { watch: "price", is: "below", value: 95 }, action: "REVIEW", rationale: "Look if it slips"};
@@ -203,30 +194,28 @@ describe("computeNeedsAction — a sale waiting for the principal silences only 
   /** The kinds on the list, lead first, and the sale's action wherever a fire carries it. */
   const kinds = (r: ReturnType<typeof computeNeedsAction>) => r.map((f) => f.kind);
 
-  it("a fired sale is not raised again while its card waits, and is the lead without the card", () => {
+  it("a fired sale is raised the same while its card waits", () => {
     const input = { thesis: held([EXIT_LONG]), activity: [fired("trig-exit")], latestQuote: { price: 80, changePct: 0 }, now };
-    expect(computeNeedsAction({ ...input, hasPendingSaleProposal: true })).toEqual([]);
-    expect(leadOf(input)?.kind).toBe("TRIGGER_FIRED");
+    expect(leadOf({ ...input, hasPendingSaleProposal: true })).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
+    expect(leadOf(input)).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
   });
 
-  it("a sale true now, and a fired trim, are the card's too", () => {
+  it("a sale true now, and a fired trim, are raised the same while a card waits", () => {
     const now80 = { latestQuote: { price: 80, changePct: 0 }, now };
-    expect(computeNeedsAction({ thesis: held([EXIT_LONG]), activity: [], ...now80, hasPendingSaleProposal: true })).toEqual([]);
-    expect(leadOf({ thesis: held([EXIT_LONG]), activity: [], ...now80 })?.kind).toBe("TRIGGER_MATCHING_NOW");
+    expect(leadOf({ thesis: held([EXIT_LONG]), activity: [], ...now80, hasPendingSaleProposal: true })?.kind).toBe("TRIGGER_MATCHING_NOW");
 
     const high = { latestQuote: { price: 160, changePct: 0 }, now };
-    expect(computeNeedsAction({ thesis: held([TRIM_LONG]), activity: [fired("trig-trim")], ...high, hasPendingSaleProposal: true })).toEqual([]);
-    expect(leadOf({ thesis: held([TRIM_LONG]), activity: [fired("trig-trim")], ...high })?.kind).toBe("TRIGGER_FIRED");
+    expect(leadOf({ thesis: held([TRIM_LONG]), activity: [fired("trig-trim")], ...high, hasPendingSaleProposal: true })).toMatchObject({ kind: "TRIGGER_FIRED", action: "TRIM" });
   });
 
-  it("a sale the principal declined before is not raised beside a new card", () => {
+  it("a sale the principal declined before is not raised beside a new card, which is that sale asked again; the price past the line still is", () => {
     const declinedSale = { declineCount: 1, lapseCount: 0, lastDeclinedAt: "2026-05-09T15:00:00Z", rejectMessage: "not yet", floorPrice: 90, recentLow: 82 };
     const input = { thesis: held([EXIT_LONG]), activity: [], latestQuote: { price: 80, changePct: 0 }, now, declinedSale };
     expect(leadOf(input)?.kind).toBe("SALE_DECLINED");
-    expect(computeNeedsAction({ ...input, hasPendingSaleProposal: true })).toEqual([]);
+    expect(kinds(computeNeedsAction({ ...input, hasPendingSaleProposal: true }))).toEqual(["TRIGGER_MATCHING_NOW"]);
   });
 
-  it("a review that fired beside the sale, and the review clock, still list the stock", () => {
+  it("a review that fired beside the sale lists the stock the same, card or not", () => {
     const input = {
       thesis: { ...held([EXIT_LONG, REVIEW_PRICE, CADENCE_7D]), lastReviewedAt: lookedAt(10) },
       activity: [fired("trig-exit"), fired("trig-review-price")],
@@ -237,15 +226,11 @@ describe("computeNeedsAction — a sale waiting for the principal silences only 
     const without = computeNeedsAction(input);
     expect(without[0]).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT", alsoFired: [{ triggerId: "trig-review-price", action: "REVIEW" }] });
 
-    // With it: the review leads, carries no sale beside it, and the clock is still due.
-    const waiting = computeNeedsAction({ ...input, hasPendingSaleProposal: true });
-    expect(waiting[0]).toMatchObject({ kind: "TRIGGER_FIRED", triggerId: "trig-review-price", action: "REVIEW" });
-    expect(waiting[0]).not.toHaveProperty("alsoFired");
-    // The review is still under its line and out of its wait, so it is also true now.
-    expect(kinds(waiting)).toEqual(["TRIGGER_FIRED", "TRIGGER_MATCHING_NOW", "REVIEW_DUE"]);
+    // With it: the same list.
+    expect(computeNeedsAction({ ...input, hasPendingSaleProposal: true })).toEqual(without);
   });
 
-  it("an add that fired, and a review that came due, are not the sale's: still listed", () => {
+  it("an add that fired, and a review that came due, are listed while a sale waits", () => {
     const addFired = computeNeedsAction({ thesis: held([ADD_LONG]), activity: [fired("trig-add")], latestQuote: { price: 160, changePct: 0 }, now, hasPendingSaleProposal: true });
     expect(addFired[0]).toMatchObject({ kind: "TRIGGER_FIRED", action: "ADD" });
 

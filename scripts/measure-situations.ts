@@ -66,7 +66,6 @@ function cut(n: NeedsActionInput, idOf: (id: string | null | undefined) => strin
       : undefined,
     price: n.latestQuote?.price ?? null,
     now: iso(n.now),
-    pending: n.hasPendingEntryProposal ?? false,
     declinedSale: n.declinedSale ? { ...n.declinedSale, rejectMessage: n.declinedSale.rejectMessage ? "(not kept)" : null } : null,
     equity: n.equity ?? null,
   };

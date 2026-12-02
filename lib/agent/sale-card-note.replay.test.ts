@@ -105,44 +105,38 @@ async function morningRead(rows: Record<string, Row[]>, c: Case) {
   };
 }
 
+// One card per stock (2026-12-01): a sale card waiting for the owner silences nothing. The stock is
+// listed for the sale while its price is past the line, card or not, and the row says the sale waits:
+// the run leaves the card, withdraws it or replaces it. Before, the card made the stock a quiet line,
+// and NVDA's and MU's analysts were never asked about their sales while the cards waited.
 describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a high note is on the stock", (ticker, c) => {
-  it("is one quiet line that says the sale card waits: the note puts it on no list, and the card is the owner's", async () => {
-    const { row, quiet, waiting } = await morningRead(seed(c), c);
+  it("is listed for the sale, and its line says the sale card waits", async () => {
+    const { row, waiting } = await morningRead(seed(c), c);
 
-    expect(row).toBeNull();
-    expect(quiet).not.toBeNull();
-    // The sell tool refuses a second sale while it waits (below).
+    expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
+    expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
     expect(waiting).toBe("sell 10");
   });
 
-  it("the sale itself is not asked again: no situation and no lead", async () => {
-    const { quiet } = await morningRead(seed(c), c);
-
-    expect(quiet?.situations ?? []).toEqual([]);
-    expect(quiet?.needsAction ?? null).toBeNull();
-  });
-
-  it("with no card waiting, the same rows put the sale first: the card is what silences it", async () => {
+  it("with no card waiting, the same rows put the sale first the same way", async () => {
     const { row } = await morningRead(seed(c, { card: false }), c);
 
     expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
   });
 
-  it("a sale that fired and no run has answered is the card's too: still not asked again", async () => {
+  it("a sale that fired and no run has answered leads, card or not", async () => {
     // The fire is open: no run has written on the stock since it.
     const open = c.activity.filter((u) => u.type === "TRIGGER_FIRED");
-    const { row, quiet } = await morningRead(seed(c, { activity: open }), c);
+    const { row } = await morningRead(seed(c, { activity: open }), c);
 
-    expect(row).toBeNull();
-    expect(quiet?.needsAction ?? null).toBeNull();
+    expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
   });
 
-  it("a sale the principal declined before is the card's too: not asked again while a new card waits", async () => {
+  it("a sale the principal declined before is not raised beside a new card, which is that sale asked again", async () => {
     const declined = { id: `declined_${ticker}`, status: "REJECTED", rejectionMessage: "not yet", quantity: 10, createdAt: "2026-11-10T15:00:00.000Z", updatedAt: "2026-11-10T16:00:00.000Z", expiresAt: null, triggerIds: [String((c.thesis.triggers as Row[]).find((t) => t.action === "EXIT")?.id)] };
     const waiting = await morningRead(seed(c, { earlier: [declined] }), c);
-    expect(waiting.row).toBeNull();
-    expect(waiting.quiet?.needsAction ?? null).toBeNull();
+    expect(waiting.row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
 
     // The same history with no card waiting is the declined sale's, asked again.
     const none = await morningRead(seed(c, { card: false, earlier: [declined] }), c);
@@ -151,13 +145,12 @@ describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a hig
   });
 });
 
-describe("a stock with only the sale card is still a quiet line", () => {
-  it.each(CASES)("%s, a run has written since the note: nothing but the card, so nothing listed", async (_ticker, c) => {
+describe("a stock whose price is still past its floor stays listed while its card waits", () => {
+  it.each(CASES)("%s, a run has written since the note: still listed for the sale", async (_ticker, c) => {
     const answered = [...c.activity, { id: "act_answer", type: "REVIEWED", triggerId: null, timestamp: "2026-11-16T12:45:00.000Z", runId: "run_answered", priceAtTime: null, summary: "Reviewed", fieldChanges: {} }];
-    const { row, quiet } = await morningRead(seed(c, { activity: answered }), c);
+    const { row } = await morningRead(seed(c, { activity: answered }), c);
 
-    expect(row).toBeNull();
-    expect(quiet).not.toBeNull();
+    expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
   });
 });
 
@@ -174,13 +167,20 @@ describe("complete_run owes the stocks the read lists, a sale card waiting or no
     return { message: String((result.data as { error?: string } | undefined)?.error ?? ""), status: db.store.researchRun[0].status };
   }
 
-  it.each(CASES)("%s: the read listed nothing, so the run owes nothing on it and closes", async (_ticker, c) => {
+  it.each(CASES)("%s: the read lists the stock for its sale, so a run that wrote nothing on it is asked to", async (ticker, c) => {
     const { message, status } = await closeOut(c, c.activity);
+
+    expect(message).toContain(ticker);
+    expect(status).toBe("RUNNING");
+  });
+
+  it.each(CASES)("%s: a note from the run answers it, and the run closes", async (_ticker, c) => {
+    const note = { id: "act_run_note", type: "REVIEWED", triggerId: null, timestamp: "2026-11-16T13:01:00.000Z", runId: RUN.id, priceAtTime: c.price, summary: "Reviewed", rationale: "The sale waiting for the owner still stands.", fieldChanges: {} };
+    const { message, status } = await closeOut(c, [...c.activity, note]);
 
     expect(message).toBe("");
     expect(status).toBe("COMPLETE");
   });
-
 });
 
 // One card per stock (lib/proposals/one-card.ts, 2026-12-01). Before it, the sell tool refused a

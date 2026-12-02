@@ -133,24 +133,26 @@ describe("ACN, the first check after the deploy", () => {
   });
 });
 
-describe("ACN, a buy waiting: another buy's fire is held back unstamped, not swallowed", () => {
+// One card per stock (2026-12-01): a buy waiting for the owner holds no fire back. The fire goes to
+// the run, which sees the waiting buy on the row: a second buy leaves the card as it is.
+describe("ACN, a buy waiting: another buy's fire goes its own way", () => {
   const proposal = (status: string) => ({ id: "acn_buy", userId: "u", environment: "LIVE", positionId: "acn_pos", symbol: "ACN", side: "BUY", quantity: 10, intent: "OPEN", status, thesisId: fx.thesis.id, triggerIds: [ABOVE_50_BUY.id], expiresAt: null, createdAt: TUESDAY_0935, updatedAt: TUESDAY_0935 });
 
-  it("the 50-day buy fired and its proposal waits; at $220 the near-the-50-day buy is true, and nothing is sent or stamped", async () => {
+  it("the 50-day buy fired and its proposal waits; at $220 the near-the-50-day buy is true, and it fires and is stamped", async () => {
     const db = book();
     await check(db, TUESDAY_0935, CLOSE_1116);
     db.store.order = [proposal("AWAITING_APPROVAL")];
-    expect(await check(db, new Date("2026-11-18T16:05:00Z"), 220)).toEqual([]);
+    expect(await check(db, new Date("2026-11-18T16:05:00Z"), 220)).toEqual([expect.objectContaining({ triggerId: NEAR_50_BUY.id, action: "ENTER" })]);
     const near = (db.store.thesis[0].triggers as Array<{ id: string; lastFiredAt?: string }>).find((t) => t.id === NEAR_50_BUY.id)!;
-    expect(near.lastFiredAt).toBeUndefined();
+    expect(near.lastFiredAt).toBeDefined();
   });
 
-  it("once the waiting buy is declined, the next pass fires it", async () => {
+  it("having fired, it does not fire again on the next pass, the buy waiting or declined", async () => {
     const db = book();
     await check(db, TUESDAY_0935, CLOSE_1116);
     db.store.order = [proposal("AWAITING_APPROVAL")];
     await check(db, new Date("2026-11-18T16:05:00Z"), 220);
     (db.store.order[0] as Record<string, unknown>).status = "REJECTED";
-    expect(await check(db, new Date("2026-11-18T16:10:00Z"), 220)).toEqual([expect.objectContaining({ triggerId: NEAR_50_BUY.id, action: "ENTER" })]);
+    expect(await check(db, new Date("2026-11-18T16:10:00Z"), 220)).toEqual([]);
   });
 });

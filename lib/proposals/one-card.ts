@@ -41,6 +41,8 @@ export interface WaitingOrder {
   expiresAt: Date | null;
   rationale: string | null;
   idempotencyKey: string | null;
+  /** The triggers whose fire made it; empty when nothing fired. */
+  triggerIds: string[];
 }
 
 /**
@@ -58,6 +60,8 @@ export async function makeRoomFor(
     intent: TradeKind;
     /** What replaces the others, in words (`tradeWords`). */
     replacement: string;
+    /** The triggers the new trade answers: a card of the same kind that stays takes them on, and waits while any of them holds. */
+    triggerIds?: readonly string[];
     exceptOrderId?: string;
     now?: Date;
   },
@@ -76,10 +80,17 @@ export async function makeRoomFor(
       ...(args.exceptOrderId ? { id: { not: args.exceptOrderId } } : {}),
     },
     orderBy: { createdAt: "asc" },
-    select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, expiresAt: true, rationale: true, idempotencyKey: true },
+    select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, expiresAt: true, rationale: true, idempotencyKey: true, triggerIds: true },
   });
-  const same = waiting.find((o) => (o.intent ?? "OPEN") === args.intent) ?? null;
-  const replaced = waiting.filter((o) => o !== same);
+  const found = waiting.find((o) => (o.intent ?? "OPEN") === args.intent) ?? null;
+  // The card that stays answers the new trade's triggers too (PLTR 2026-10-28: the trail fired beside the floor's card),
+  // so it stays open while any of them holds (trigger-proposals.ts), with no clock.
+  const adds = (args.triggerIds ?? []).filter((id) => !(found?.triggerIds ?? []).includes(id));
+  if (found && adds.length) {
+    await tx.order.update({ where: { id: found.id }, data: { triggerIds: [...(found.triggerIds ?? []), ...adds], expiresAt: null } });
+  }
+  const same: WaitingOrder | null = found ? { ...found, ...(adds.length ? { triggerIds: [...(found.triggerIds ?? []), ...adds], expiresAt: null } : {}) } : null;
+  const replaced = waiting.filter((o) => o !== found);
   for (const o of replaced) {
     const { count } = await tx.order.updateMany({
       where: { id: o.id, status: "AWAITING_APPROVAL" },

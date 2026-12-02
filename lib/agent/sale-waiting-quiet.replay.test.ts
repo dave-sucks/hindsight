@@ -74,11 +74,11 @@ describe("NVDA at the 10-15 morning run, its sale waiting", () => {
     expect(c.read.needsAction.kind).toBe("RESEARCH_STALE");
   });
 
-  it("is a quiet line: stale research is no situation now, and the sale is the card's; the line says the sale waits", async () => {
-    const { row, line } = await morningRead(c, "NVDA");
-    expect(row).toBeNull();
-    expect(line).toMatch(/^sell \d+$/);
-    expect(SALE_WAITS.NVDA.startsWith(`${line} sh`)).toBe(true);
+  // One card per stock (2026-12-01): the waiting sale no longer takes the sale off the list.
+  it("is listed for the sale, with stale research no situation; the row says the sale waits", async () => {
+    const { row, waits } = await morningRead(c, "NVDA");
+    expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
+    expect(waits).toBe(SALE_WAITS.NVDA);
   });
 });
 
@@ -91,10 +91,10 @@ describe("CEG at the 10-15 morning run, its sale waiting and its 200-day review 
     expect(c.read.situations).toEqual(["REVIEW_DUE"]);
   });
 
-  it("is listed for the review, as the run's read was, and not for the sale; the row says the sale waits", async () => {
+  it("is listed for the review, as the run's read was, and now for the sale too; the row says the sale waits", async () => {
     const { row, line, waits } = await morningRead(c, "CEG");
     expect(line).toBeNull();
-    expect(row?.situations).toEqual(c.read.situations);
+    expect(row?.situations).toEqual([...c.read.situations, "PROTECTIVE_SALE"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "REVIEW", triggerId: c.read.needsAction.triggerId });
     expect(waits).toBe(SALE_WAITS.CEG);
   });

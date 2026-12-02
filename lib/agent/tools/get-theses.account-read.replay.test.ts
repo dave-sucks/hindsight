@@ -80,10 +80,11 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
     expect(byId(screen, "t_nvda_comp").position).toMatchObject({ quantity: 5, avgCost: 150 });
   });
 
-  it("sees its own analyst's pending buy: MU's live buy is not flagged again", async () => {
+  // One card per stock (2026-12-01): a buy waiting for the owner holds nothing back, so MU's live buy is raised the same.
+  it("raises MU's live buy with its analyst's buy waiting", async () => {
     const { screen } = await read({ detail: "book" });
     const lead = byId(screen, "t_mu_pead").needsAction as { kind?: string; action?: string } | null;
-    expect(lead?.action).not.toBe("ENTER");
+    expect(lead?.action).toBe("ENTER");
   });
 
   it("is superseded only by its own analyst's newer row", async () => {
