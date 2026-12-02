@@ -206,13 +206,16 @@ The rules, screens, skills, tools and instructions are reviewed one part at a ti
 
 A later layer quotes an earlier one; it never re-edits it. A unit that finds an earlier layer wrong writes that in the ledger for the lead.
 
-**Usage decides depth.** Before the first unit, count what production actually used over the last 30 days:
-- calls per tool;
-- how often each context item is sent, and how big it is;
-- how often each situation and each playbook occurs;
-- how often each rule fires.
+**Every part gets the same review.** No part is reviewed in bulk, or lightly because it is rare. The usage counts (`docs/plans/EXPERT_REVIEW_USAGE.md`: calls per tool, sends per context item, how often each situation and playbook occurs, fires per rule) are evidence a review reads, never how deep it goes. A part nothing used gets one more question: why not?
+- It is written so the agent can't tell when it applies.
+- No analyst trades it, though one should, or a new one should.
+- It has no edge.
+- Or the book was paused.
 
-Anything rare or unused is reviewed in bulk, in one unit. Anything used daily, or anything that reaches a trade, gets its own unit. A count decides how deep a review goes, never whether a thing stays: "nothing used it" says how and when we write it may be wrong, or only that the book was paused. A deletion needs a trader's reason, from what traders in that style do and keep.
+**Every review ends with a verdict on the part as a whole:**
+- **Keep,** with its fixes;
+- **Delete,** with a trader's reason, from what traders in that style do and keep;
+- **It matters more than its own fix can reach.** What it needs is somewhere else (an agent's instructions, another playbook, an analyst that doesn't exist yet), and that goes in the findings (below).
 
 **For every item in a unit** (a field, a rule, a sentence), answer three questions:
 1. What exactly would an expert in this style look at or do here? Name who works this way.
@@ -225,7 +228,15 @@ Anything rare or unused is reviewed in bulk, in one unit. Anything used daily, o
 3. The account's rules that reach these stocks (the trail, the report looks): does any of them fight the playbook?
 4. What each agent is sent about it: the Writer's block, a row's checks, the holding triggers.
 
-The analysts' strategy texts get one pass of their own first (unit 1.0), so each playbook unit finds only its own contradictions left.
+Each playbook also asks what it would have found on the whole market, not only on our book: run its test and its buy over the last three months where the data allows, and name the best stocks it would have caught and what we did with them.
+
+**What an analyst unit reviews together.** Each analyst is a unit of its own, reviewed the same way:
+1. Its strategy text against §4: the seven parts, about 1,500 characters, nothing a playbook, setting or rule owns.
+2. The playbooks it uses, and any it doesn't that fit its edge.
+3. Its settings (universe, sizing, positions, hold periods) and its Triggers-tab rules.
+4. What it found and traded, and what fit its edge on the whole market that it never saw.
+
+Analyst units and playbook units read each other. A contradiction between them is decided in whichever unit comes first and quoted by the other.
 
 **What a unit produces.** First a proposal page: a before → after for every item it would change, in the words, the numbers and the shape of the data an agent sees, field by field and sentence by sentence. Each change carries:
 - the trader's reason, naming who works this way;
@@ -235,7 +246,14 @@ The case rests on how traders in that style work, never on our book. The book is
 
 Nothing is built until the owner says yes to the page. Then the unit builds the changes he kept as one PR, scored with its layer (§7). The owner may take a unit out of the order below.
 
-**What a unit never does:** add a concept, a layer, an agent or a mode; restructure; or drift into a plan. If the structure looks wrong, the unit says so in one line in the ledger and finishes its own work.
+**Two outputs: its fixes and its findings.** A unit builds only the changes inside its part. What the review shows beyond its part, it writes down and never builds:
+- an architecture change;
+- a playbook to create, merge or delete;
+- an analyst to create, or one to change (its text, playbooks, universe or sizing);
+- a new agent, job or strategy, even one as large as "buy the day's top three movers on 3× volume before 10 and sell them by 3";
+- a change to an instruction or a rule outside its part.
+
+Each goes on its page under "Beyond this unit", and into `docs/plans/EXPERT_REVIEW_FINDINGS.md` in its PR: one entry with what it found, the evidence, and what it would take. Nothing is left out for being out of scope or too big. The lead brings each to the owner, who decides: build it, put it on the Roadmap, or no.
 
 **Reading.**
 - **Trading:**

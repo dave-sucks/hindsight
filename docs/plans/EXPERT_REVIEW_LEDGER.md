@@ -6,9 +6,10 @@ The running record of the review in `docs/PRINCIPLES.md` §8. One lead session (
 - Every session reads it whole before starting. "Changed shared things" says what earlier units changed that a later unit may quote.
 - Only the lead edits it. When a unit finishes, the lead updates the unit's row (status, PR), adds anything later units must know to "Changed shared things", and marks the next unit **Next**.
 - A unit that finds something wrong outside its own scope reports it to the lead, who writes one line under "Structure questions" or "Found, not yet assigned". Nobody fixes it outside its unit.
-- Status values: **Next**, Building, In review (PR open), Done, Bulk (reviewed inside a bulk unit), Deleted.
+- Status values: **Next**, Building, In review (PR open), Done, Deleted.
 - **Since Nov 20 each unit has two steps** (§8): a proposal page of before → after changes, resting on how traders in that style work, then, after the owner's yes, one PR with the changes he kept. Our book is small and was paused mid-rebuild, so its counts never make the case for a change. The owner picks the order: the compounder playbook first, then a situation's skill, then the trigger run's instructions.
-- Depth comes from unit 0's counts (`docs/plans/EXPERT_REVIEW_USAGE.md`): **own** (a unit of its own), **bulk** (reviewed with others in one unit), **delete?** (unused: the unit asks whether a trader in that style needs it; a deletion needs a trader's reason, never the count alone).
+- **Every part gets the same review and its own verdict** (PRINCIPLES §8; the owner, Dec 2). The Depth column is unit 0's usage counts (`docs/plans/EXPERT_REVIEW_USAGE.md`): evidence, never how deep a review goes. A part nothing used is asked why. One session may take two small parts, as long as each gets the full review and a verdict of its own.
+- **What the reviews show beyond their own part** is in `docs/plans/EXPERT_REVIEW_FINDINGS.md`.
 
 ---
 
@@ -24,16 +25,28 @@ The running record of the review in `docs/PRINCIPLES.md` §8. One lead session (
 
 | Unit | What | Depth | Status | PR |
 |---|---|---|---|---|
-| 1.0 | The analysts' strategy texts, against PRINCIPLES §4 ("The analyst and its playbooks"), and the builder's seven parts (`lib/agent/modes.ts`) that write them. Five live analysts: Secular Compounder 5,188 characters, Catalyst Event PM 3,041, PEAD Specialist 2,057, Mergers and Index Events 918, Quality Leaders 768. Take out what repeats a playbook and any number a setting owns; put each contradiction on the page with both lines quoted. Known: the compounder's "scale in over 3–6 months" and "I add on weakness" against one add on strength; Catalyst Event PM's "exit 30 days past the catalyst date" against the pre-catalyst playbook's sale 7 days before the event. Moved from 5.1b (Dec 2), so each playbook unit after it finds only its own contradictions. | own: sent first on every run for its analyst | | |
+| 1.0a | Analyst: Secular Compounder. Its text is 5,188 characters; "scale in over 3–6 months" and "I add on weakness" contradict the compounder playbook's one add, on strength. The four sell-line edits from 1.5 wait for the owner's yes. Playbooks: compounder, base breakout, pullback | own: sent first on every run for it | | |
+| 1.0b | Analyst: Catalyst Event PM. 3,041 characters; "exit 30 days past the catalyst date" contradicts the pre-catalyst playbook's sale 7 days before the event. Playbooks: pre-catalyst, base breakout, pullback | own | | |
+| 1.0c | Analyst: PEAD Specialist. 2,057 characters, with its own entry ("1–3 days after the print") and exit ("a reversal candle with volume"). Playbooks: drift after earnings, episodic pivot, pullback | own | | |
+| 1.0d | Analyst: Mergers and Index Events. 918 characters. Playbooks: pre-catalyst, base breakout, pullback | own | | |
+| 1.0e | Analyst: Quality Leaders. 768 characters. Playbooks: sector rotation, near the 52-week high, pullback | own | | |
+| 1.0f | Analyst: Momentum Breakout (paused, no playbooks, 1,400 characters): keep, rebuild or delete | own | | |
+| 1.0g | Analyst: EV Catalyst Event Trader (paused, no playbooks, 1,103 characters): keep, rebuild or delete | own | | |
+| 1.0h | The builder's seven parts (`lib/agent/modes.ts`), which write every new analyst's text | own | | |
 | 1.1 | The rules for everything: the account's and each analyst's standing rules. Earnings (set), a big day on volume (not set; first count how often 5%, 7% and 10% moves on 2× volume happened on the book in 12 weeks, leaving out report days, then choose per analyst), and news that wakes a look. Also the stocks with no playbook (9 of 17 positions in 12 weeks; the owner, Nov 19): their rules are these rules, and should a stock be bought with no playbook at all? Also the trail's fire mode, since 80 of 91 sale proposals expired. | own: the account's 6% trail fired 98 times on 10 holdings; the filing and report rules 27 times | In review | [#1073](https://github.com/dave-sucks/hindsight/pull/1073) |
 | 1.2 | The measures a rule can use (`lib/agent/triggers/condition/measures/`): are the measures traders actually use there (volume against normal, gap, distance from the 52-week high, relative strength, an average's slope), named the way traders say them? | own: no stored trigger uses `rsi`, `strength`, `gap` or `insiders` (keep-or-delete questions, not deletions on usage alone). From 1.1: a trail measured in the stock's own average true range, and volume read against the same time of day (today it is volume so far over 20 whole days, so a 2× test reads low until late in the session). | Paused (Nov 20: the owner took 1.5 first) | |
 | 1.3 | Playbook: Base breakout | own, short: 3 picks, 1 trade in 12 weeks | | |
 | 1.4 | Playbook: Pullback to a rising average (MA_PULLBACK) | own: the Writer's first choice (34 in 30 days) | Proposal page out (Dec 1): who belongs, the buy, "Confirm a buy by", the floor; the owner deciding | |
 | 1.5 | Playbook: Compounder accumulation. Also: is a 200-day break the right end of a compounder watch, and the account's 6% trail against the compounder analyst's "down 15% from its high, a question, not a sale" (both below) | own: 4 of 7 holdings | In review, the lead's fixes checked. Before scoring (§7): the owner's call on the who-belongs test (five years of return on capital, cash flow and gross margin), the widest sale on every stock on the playbook, the strategy-text sentence on selling when a line fires, and a rebase | [#1091](https://github.com/dave-sucks/hindsight/pull/1091) |
 | 1.6 | Playbook: Drift after earnings (PEAD) | own: 8 picks, 1 trade | | |
-| 1.7 | Playbook: Episodic pivot | bulk, inside 1.9: 1 pick, no trade | | |
+| 1.7 | Playbook: Episodic pivot | own: 1 pick, no trade | | |
 | 1.8 | Playbook: Before an event (PRE_CATALYST) | own: 24 picks, 4 trades closed in 12 weeks | | |
-| 1.9 | The other playbooks in `playbook-templates.ts`: momentum flag, insider cluster, estimate revision, sector rotation, near the 52-week high (`RS_52W_HIGH`), oversold bounce (`RSI2_BOUNCE`), plus episodic pivot in bulk | delete? (bulk): no Writer pick, no stock, no position in 12 weeks. Keep, merge or delete each one by what a trader in that style does, never by the count. A deletion also takes its name off the archetypes, and sector rotation and `RS_52W_HIGH` are on Quality Leaders' list, so taking them off is the owner's change. | | |
+| 1.9a | Playbook: Momentum-leader flag | own: no pick, no stock, no position in 12 weeks; on no live analyst | | |
+| 1.9b | Playbook: Insider cluster buying | own: the same; on no live analyst | | |
+| 1.9c | Playbook: Estimate-revision momentum | own: the same; on no live analyst | | |
+| 1.9d | Playbook: Sector and theme rotation | own: the same; on Quality Leaders | | |
+| 1.9e | Playbook: Near the 52-week high (`RS_52W_HIGH`) | own: the same; on Quality Leaders | | |
+| 1.9f | Playbook: Oversold bounce in an uptrend (`RSI2_BOUNCE`) | own: the same; on no live analyst | | |
 | 1.10 | The book and the market: position count, size in one stock and one sector, cash, and what the market is doing (sizing in `lib/agent/position-sizing.ts`, the Portfolio Manager) | own: every buy | | |
 
 For each playbook unit, review all of it: what the watch waits for, the buy, the add, the trim, the floor, the sale rules, the review clock, the stop-watching line, and its sizing, against how traders in that style do it, with counts on the book.
@@ -46,7 +59,7 @@ For each playbook unit, review all of it: what the watch waits for, the buy, the
 | 2.2 | The holding row: what we paid, the gain, the share of the account, days held, distance to the floor | own: the same reads; every sale decision starts from it | | |
 | 2.3 | The market block: the market numbers, the morning digest, and what the market is doing | own: `market_numbers` 346 sends, the two digests 217 | | |
 | 2.4 | One stock in full (`get_stock_data` and the stock's data block) | own: `the_stock` 229 sends at 12.5k, `get_stock_data` 382 calls | | |
-| 2.5 | The rest of the context catalog (`lib/agent/context/`, 19 items): merge to about 10 (roadmap E.13) | bulk: 11 items, each small or rare | | |
+| 2.5 | The rest of the context catalog (`lib/agent/context/`, 19 items): merge to about 10 (roadmap E.13) | own, each item: 11 items, each small or rare | | |
 
 ## Layer 3: reactions
 
@@ -56,7 +69,7 @@ For each playbook unit, review all of it: what the watch waits for, the buy, the
 | 3.2 | A trigger written in advance fired: a sale or trim, a buy, an add (today `PROTECTIVE_SALE`, `BUY_ARRIVES`, `ADD_OR_WINNER`) | own: 109 trigger runs in 30 days (86 sales, 14 buys, 9 adds) | | |
 | 3.3 | Something happened: a report, a filing, news or an unusual day | own: the filing and report rules fired 27 times; news and a big day have no rule yet (1.1) | | |
 | 3.4 | Time to look again (today `REVIEW_DUE`) | own: 109 rows, 16 runs | | |
-| 3.5 | What code finds with no trigger: a floor to fix, just sold, promoted to live | bulk: 1, 2 and 0 rows. Promoted stays, since two analysts are still on paper. | | |
+| 3.5 | What code finds with no trigger: a floor to fix, just sold, promoted to live | own, each: 1, 2 and 0 rows. Promoted stays, since two analysts are still on paper. | | |
 
 Layer 3 follows the owner's Nov 19 design (roadmap E.8): three kinds of situation, one short skill each, with a holding part and a watch part. "A note to answer" is deleted in that design, so it has no unit. The nine skills shipped Nov 19 (#1074, `lib/agent/engine/skills/`), so the units review those files.
 
@@ -66,8 +79,8 @@ Layer 3 follows the owner's Nov 19 design (roadmap E.8): three kinds of situatio
 |---|---|---|---|---|
 | 4.1 | The trade tools: `place_trade`, `add`, `sell` | own: 49 sales, 12 buys, 3 adds | | |
 | 4.2 | `edit_triggers` | own: about 200 trigger edits | | |
-| 4.3 | The note and status tools: `write_note`, `set_conviction`, `set_catalyst_date`, `stop_watching`, `watch_again`, `pass_on_stock`, `watch_stock` | own for `write_note` (about 215 calls); the other six in bulk inside it | | |
-| 4.4 | The read tools (roadmap E.10): bulk or delete by usage | bulk, delete? for the unused: the five registered tools on no list, `read_database`, `manage_position` (file and test), and `list_runs`, `read_run`, `read_accuracy_reports`, `read_trade_results` off the chat's list | | |
+| 4.3 | The note and status tools: `write_note`, `set_conviction`, `set_catalyst_date`, `stop_watching`, `watch_again`, `pass_on_stock`, `watch_stock` | own for `write_note` (about 215 calls); the other six each their own | | |
+| 4.4 | The read tools (roadmap E.10): each kept or deleted on its own review | own, each; asked why for the unused: the five registered tools on no list, `read_database`, `manage_position` (file and test), and `list_runs`, `read_run`, `read_accuracy_reports`, `read_trade_results` off the chat's list | | |
 | 4.5 | The bookkeeping tools: `complete_run`, `record_run_summary`, `submit_thesis`, `dispatch_thesis_research`, `wait_for_thesis_refresh` (added by the owner, Nov 19) | own: `complete_run` 232 calls, 21 refusals; `submit_thesis` 122 | | |
 
 ## Layer 5: jobs
@@ -75,14 +88,14 @@ Layer 3 follows the owner's Nov 19 design (roadmap E.8): three kinds of situatio
 | Unit | What | Depth | Status | PR |
 |---|---|---|---|---|
 | 5.1 | `rules.md` and `research-rules.md` (shared) | own: `rules.md` rides on seven agents | | |
-| 5.1b | Each analyst's strategy text | Moved to 1.0 (Dec 2) | | |
+| 5.1b | Each analyst's strategy text | Moved to 1.0a–1.0h (Dec 2) | | |
 | 5.2 | The chat | own: 57 owner messages; the largest instructions (33.9k characters) | | |
 | 5.3 | The morning run | own: 50 runs, 573k input tokens a run | | |
 | 5.4 | The trigger run | own: 125 runs, the most of any agent | | |
 | 5.5 | The Writer and the Holding refresh | own: 64 runs | | |
 | 5.6 | After the buy, and the post-trade write-up | own: 1 and 39 runs; every fill | | |
 | 5.7 | The Portfolio Manager | own, short: 3 runs | | |
-| 5.8 | The Market Reviewer and the evening digest | bulk: 7 and 10 runs, short texts, no tools | | |
+| 5.8 | The Market Reviewer and the evening digest | own, each: 7 and 10 runs, short texts, no tools | | |
 | 5.9 | Discovery | own, short: off, 2 runs | | |
 
 ---
@@ -100,18 +113,7 @@ What a finished unit changed that later units quote. Newest first.
 
 ## Structure questions
 
-Things a unit thought were wrong in the structure, for the lead and the owner. One line each, with the unit that found it.
-
-- **1.4 and 1.5: a playbook's widest sale applies only on some holding periods.** `sale.maxPct` binds only on the horizons `maxPctOn` names (TRADE when unset), so a compounder marked another horizon has no 15% cap and a pullback on a compounder horizon has no 8% cap. The widest sale is the playbook's, so it applies to every stock on it; fixed in #1091 and built again in 1.4's PR.
-- **1.4: a playbook's horizons reach no agent.** The Writer picks the playbook by its words (`writer.md` lines 19–20 send "buy the pullback" here); the horizons it lists are read by code alone.
-- **Every playbook unit: does breaking the setup end the watch?** Asked on each page, as its own question, never inferred.
-- **Unit 0: stocks with no playbook.** 9 of the 17 positions opened in 12 weeks had none, and 23 live stocks have none; they get their sell rules only from the analyst and the account. The owner (Nov 19): reviewed inside 1.1.
-- **Unit 0: the analyst's strategy text has no unit.** `the_analyst` (`analystPrompt`) is sent on about 280 runs at about 4,000 characters, as often as `rules.md`. The owner (Nov 19): a new unit, 5.1b. Moved to 1.0 (Dec 2): 1.5 shipped a compounder playbook that two lines of the compounder analyst's text contradict, because no unit read the two together. PRINCIPLES §4 now says which text owns what, and §8 what a playbook unit reads together.
-- **Lead, Dec 2: does a playbook need its base rates?** A trader knows a setup's typical hold, how often it works, and its usual win against its usual loss. None is on a playbook. The nightly replay can measure them; whether a playbook shows them is a question for after it runs.
-- **Unit 0: the bookkeeping tools have no unit.** `complete_run` (232 calls, 21 refusals), `submit_thesis` (122), `record_run_summary` (65), `dispatch_thesis_research` (25), `wait_for_thesis_refresh` (17). The owner (Nov 19): a new unit, 4.5.
-- **Unit 1.1: a buy with no playbook.** Should `place_trade` refuse it, the chat included, with "send it to the Writer to name one, then buy"? The owner's question (it changes what his chat can do). If yes, unit 4.1 builds the refusal.
-- **Unit 1.1: two inherited rules disagree on a compounder.** The account sells at 6% off the high, and the Secular Compounder's rule says "Down 15% from its high. A question, not a sale". The analysts held CEG and GEV on that rule on Nov 17. §2 calls this a bug in the rules; unit 1.5 owns it.
-- **Unit 0: sale proposals mostly expired** (until Dec 1: since #1136 a proposal has no deadline and waits for the owner or its analyst). 80 of 91 in 30 days (135 of 181 in 12 weeks). That is the approval switch and the owner's attention, not an agent's text. It went to 1.1, which kept approvals on (the owner's choice) and made the trail's Auto-sell its call.
+Moved to `docs/plans/EXPERT_REVIEW_FINDINGS.md` (Dec 2), with everything else the reviews show beyond their own part.
 
 ## Found, not yet assigned
 

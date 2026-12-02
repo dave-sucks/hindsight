@@ -76,7 +76,7 @@ Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: trigge
 |---|---|
 | **Learn what Hindsight is and how its parts fit (start here)** | **`docs/guide/README.md`**, one doc per agent and concept |
 | **Build or change an agent (its instructions, context, tools, schedule)** | **"Agents: how they're built" above, then `docs/PRINCIPLES.md`** |
-| **Review a playbook, rule, context item, skill, tool or agent in the details (the expert review)** | **`docs/PRINCIPLES.md` §8, `docs/plans/EXPERT_REVIEW_LEDGER.md`; start the lead once with `/expert-review`, and it runs each unit (`/expert-review-unit`) in its own session** |
+| **Review a playbook, rule, context item, skill, tool or agent in the details (the expert review)** | **`docs/PRINCIPLES.md` §8, `docs/plans/EXPERT_REVIEW_LEDGER.md` (the units), `docs/plans/EXPERT_REVIEW_FINDINGS.md` (what the reviews show beyond their own part); start the lead once with `/expert-review`, and it runs each unit (`/expert-review-unit`) in its own session** |
 | Change what the /docs pages say | `docs/guide/` (`agents/`, `concepts/`, `deep-dives/`, `reference/`); the pages draw those files (pictures are `<!-- asset: name -->` lines). The reference docs (Situations library, Trigger measures, Setups) are generated: `UPDATE_GUIDE=1 npx jest lib/docs/guide` |
 | **Change what an agent is told when a stock is in a situation (a flag)** | **Its skill file in `lib/agent/engine/skills/` (named in `SITUATIONS`, `lib/agent/situations.ts`); never a prompt** |
 | The Agent Rebuild (steps 6–11) and its numbers; the product north star | `docs/plans/AGENT_ARCHITECTURE.md` §11; `docs/VISION.md` |
