@@ -68,6 +68,12 @@ export interface PendingProposal {
   quantity: number;
   createdAt: Date;
   expiresAt: Date | null;
+  /** Why it was proposed: the analyst's note that became its reason, or the owner's chat's words. */
+  rationale: string | null;
+  /** The live price when it was proposed; null before 2026-11-14. */
+  proposedPrice: number | null;
+  /** The triggers whose fire made it: it stays while one of them holds. Empty when nothing fired. */
+  triggerIds: string[];
 }
 
 export interface WorkLoad {
@@ -230,11 +236,14 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
-        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true },
+        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, rationale: true, proposedPrice: true, triggerIds: true },
       });
       for (const o of awaiting) {
         if (!o.thesisId) continue;
-        const p: PendingProposal = { id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null };
+        const p: PendingProposal = {
+          id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null,
+          rationale: o.rationale?.trim() || null, proposedPrice: o.proposedPrice ?? null, triggerIds: o.triggerIds ?? [],
+        };
         load.proposals.set(o.thesisId, [...(load.proposals.get(o.thesisId) ?? []), p]);
       }
     } catch (err) {

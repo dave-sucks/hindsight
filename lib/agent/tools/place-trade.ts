@@ -44,6 +44,7 @@ import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { cashShortfall } from "@/lib/trading/manual-order-rules";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
+import { stillWaits } from "@/lib/proposals/one-card";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
@@ -275,11 +276,29 @@ export const placeTrade = defineTool({
         select: { id: true, symbol: true, status: true },
       });
 
+      // One card per stock (lib/proposals/one-card.ts): a buy already waiting stays as it is.
+      if (existingPosition?.status === "PENDING_APPROVAL") {
+        const waiting = await prisma.order.findFirst({
+          where: { positionId: existingPosition.id, status: "AWAITING_APPROVAL" },
+          select: { id: true, quantity: true },
+        });
+        const msg = stillWaits("OPEN", waiting?.quantity ?? 0, ticker);
+        return {
+          summary: `$${ticker}: a buy already waits for the owner`,
+          data: {
+            success: true,
+            ticker,
+            status: "PROPOSED" as const,
+            direction: args.direction,
+            orderId: waiting?.id ?? null,
+            message: msg,
+            tickers: [{ ticker, tag: "Waiting", summary: msg, actionIcon: "hold" }],
+          },
+          sources: [],
+        };
+      }
       if (existingPosition) {
-        const blockedMsg =
-          existingPosition.status === "PENDING_APPROVAL"
-            ? `A buy proposal on ${ticker} is already awaiting user approval. Cannot propose a duplicate.`
-            : `Already holding an open position in ${ticker}. Cannot open duplicate positions for this analyst.`;
+        const blockedMsg = `Already holding an open position in ${ticker}. Cannot open duplicate positions for this analyst.`;
         return {
           summary: `Trade blocked: $${ticker} — duplicate position`,
           data: {

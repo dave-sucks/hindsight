@@ -38,7 +38,7 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 // The one-job tools since 2026-11-18 decide too, beside the old ones a case recorded before.
 const DECIDING = new Set([
   "update_thesis", "place_trade", "close_position", "manage_position", "dispatch_thesis_research",
-  "write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "sell", "add", "stop_watching", "watch_again", "pass_on_stock",
+  "write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "sell", "add", "stop_watching", "watch_again", "pass_on_stock", "withdraw_trade",
 ]);
 
 type Part = { type: string; toolName?: string; input?: Record<string, unknown>; text?: string };

@@ -509,7 +509,10 @@ async function checkDeclaredActions(
     // are not one: `position_closed` has not been written since 2026-08-01
     // (105 close orders in that window, zero events), which is why the old
     // prose gate refused runs that really had sold (SRRK 2026-09-14).
-    // AWAITING_APPROVAL counts — a LIVE sale is a proposal Dave approves.
+    // AWAITING_APPROVAL counts — a LIVE sale is a proposal Dave approves —
+    // and a trade still waiting for him counts whenever it was proposed: a
+    // run that leaves the waiting card (one card per stock,
+    // lib/proposals/one-card.ts) has its action carried out.
     const run = await prisma.researchRun.findUnique({
       where: { id: runId },
       select: { startedAt: true },
@@ -517,8 +520,8 @@ async function checkDeclaredActions(
     const orders = await prisma.order.findMany({
       where: {
         intent: { in: ["CLOSE", "PARTIAL_CLOSE", "ADD"] },
-        status: { notIn: ["REJECTED", "CANCELLED", "EXPIRED"] },
-        ...(run?.startedAt ? { createdAt: { gte: run.startedAt } } : {}),
+        status: { notIn: ["REJECTED", "CANCELLED", "EXPIRED", "WITHDRAWN"] },
+        ...(run?.startedAt ? { OR: [{ createdAt: { gte: run.startedAt } }, { status: "AWAITING_APPROVAL" }] } : {}),
         position: { analystId },
       },
       select: { symbol: true, intent: true },

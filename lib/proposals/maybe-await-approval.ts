@@ -20,6 +20,8 @@ import { sendProposalPendingEmail } from "@/lib/emails/proposal-pending";
 import { sendProposalPendingPush } from "@/lib/notify/proposal-push";
 import { emitProposalPending } from "@/lib/proposals/proposal-events";
 import { staged } from "@/lib/proposals/staged";
+import { makeRoomFor, stillWaits, tradeWords } from "@/lib/proposals/one-card";
+import { lockPositionRow } from "@/lib/proposals/position-lock";
 
 export type ProposalIntent = "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
 
@@ -55,6 +57,8 @@ export interface AwaitingApprovalResult {
   /** Null on a trigger's proposal: open while its trigger holds (lib/proposals/trigger-proposals.ts). */
   expiresAt: Date | null;
   rationale: string | null;
+  /** The same kind of trade already waited, so it stays and this one was not made (one-card.ts): its shares. */
+  alreadyWaiting?: { quantity: number };
 }
 
 /**
@@ -228,8 +232,27 @@ export async function maybeAwaitApproval(
   // Flip the just-created rows to the awaiting-approval state. For an ADD the
   // Position is an existing OPEN holding — leave its status alone; only
   // OPEN-intent proposals flip Position to PENDING_APPROVAL because the
-  // position isn't a real holding yet.
-  await prisma.$transaction(async (tx) => {
+  // position isn't a real holding yet. One card per stock (one-card.ts): the
+  // same kind of trade already waiting stays, and this one is cancelled
+  // unsent; a waiting trade of another kind is replaced by this one.
+  const kept = await prisma.$transaction(async (tx) => {
+    if (args.intent === "ADD") await lockPositionRow(tx, args.positionId);
+    const created = await tx.order.findUnique({ where: { id: args.orderId }, select: { thesisId: true, quantity: true } });
+    const room = await makeRoomFor(tx, {
+      thesisId: created?.thesisId ?? null,
+      // A buy's position is new: the stock's other cards are found by its thesis.
+      positionId: args.intent === "ADD" ? args.positionId : null,
+      intent: args.intent,
+      replacement: tradeWords(args.intent, created?.quantity ?? 0),
+      exceptOrderId: args.orderId,
+    });
+    if (room.same) {
+      await tx.order.update({ where: { id: args.orderId }, data: { status: "CANCELLED", rejectionMessage: `Not proposed: ${tradeWords(room.same.intent, room.same.quantity)} already waits for the owner.` } });
+      if (args.intent === "OPEN") {
+        await tx.position.updateMany({ where: { id: args.positionId, status: { in: ["PENDING", "PENDING_APPROVAL"] } }, data: { status: "CANCELLED", closedAt: new Date(), closeReason: "MANUAL" } });
+      }
+      return room.same;
+    }
     if (args.intent === "OPEN") {
       await tx.position.update({
         where: { id: args.positionId },
@@ -245,7 +268,19 @@ export async function maybeAwaitApproval(
         proposedPrice: args.proposedPrice ?? null,
       },
     });
+    return null;
   });
+
+  if (kept) {
+    return {
+      state: "awaiting_approval" as const,
+      orderId: kept.id,
+      positionId: kept.positionId,
+      expiresAt: kept.expiresAt,
+      rationale: kept.rationale,
+      alreadyWaiting: { quantity: kept.quantity },
+    };
+  }
 
   notifyProposalPending(args.orderId);
 
@@ -317,6 +352,9 @@ export function awaitingApprovalEnvelope(opts: {
       : opts.intent === "CLOSE"
         ? "CLOSE"
         : "MODIFY";
+  // The same kind of trade already waited: the card is that one, at its own size.
+  const kept = opts.awaiting.alreadyWaiting;
+  if (kept) opts = { ...opts, shares: kept.quantity, estimatedCost: undefined };
   const cost = opts.estimatedCost ?? opts.shares * opts.estimatedPrice;
   const human =
     opts.intent === "OPEN"
@@ -332,7 +370,9 @@ export function awaitingApprovalEnvelope(opts: {
     positionId: opts.awaiting.positionId,
     expiresAt: opts.awaiting.expiresAt?.toISOString() ?? null,
     rationale: opts.awaiting.rationale,
-    message: `Proposed ${human} ${opts.shares} ${opts.ticker} at ~$${opts.estimatedPrice.toFixed(2)}. Awaiting your approval (${opts.awaiting.expiresAt ? "expires in 24h" : "open until answered, or until the stock closes back past the line"}).`,
+    message: kept
+      ? stillWaits(opts.intent, kept.quantity, opts.ticker)
+      : `Proposed ${human} ${opts.shares} ${opts.ticker} at ~$${opts.estimatedPrice.toFixed(2)}. Awaiting your approval (${opts.awaiting.expiresAt ? "expires in 24h" : "open until answered, or until the stock closes back past the line"}).`,
     items: [
       {
         kind: "proposal" as const,

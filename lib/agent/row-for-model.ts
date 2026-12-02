@@ -166,15 +166,33 @@ function positionLine(row: Row, price: number | null): string | null {
   return parts.join("; ");
 }
 
+/**
+ * The trade on the stock that waits for the owner: what it is, when it was
+ * proposed and at what price, the move since, the trigger that made it (it
+ * stays while that trigger holds) or its expiry, and its reason. Any run on
+ * the stock can leave it, withdraw it or replace it (lib/proposals/one-card.ts).
+ */
 function proposalLine(row: Row): string | null {
-  const props = list<{ side?: string; intent?: string | null; quantity?: number; createdAt?: unknown; expiresAt?: unknown }>(row.proposals);
+  const props = list<{ side?: string; intent?: string | null; quantity?: number; createdAt?: unknown; expiresAt?: unknown; rationale?: unknown; proposedPrice?: unknown; triggerIds?: unknown }>(row.proposals);
   if (props.length === 0) return null;
+  const now = num(obj(row.price)?.current);
+  const says = new Map([...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].map((t) => [t.id, t.says] as const));
   return props
     .map((p) => {
       const verb = p.side === "SELL" ? (p.intent === "PARTIAL_CLOSE" ? "trim" : "sell") : p.intent === "ADD" ? "add" : "buy";
       const placed = date(p.createdAt);
+      const then = num(p.proposedPrice);
+      const parts = [`${verb} ${num(p.quantity) ?? "?"} sh`];
+      if (placed) parts.push(`placed ${etStamp(placed)}${then != null ? ` at ${money(then)}` : ""}`);
+      if (then != null && now != null && then > 0) parts.push(`${pct(((now - then) / then) * 100)} since`);
+      const ids = list<string>(p.triggerIds).filter((x) => typeof x === "string");
+      const fired = ids.map((id) => says.get(id)).filter((x): x is string => typeof x === "string" && x.length > 0);
+      if (fired.length) parts.push(`made by "${fired.join('" and "')}", and open while that holds`);
+      else if (ids.length) parts.push("made by a trigger no longer on the stock");
       const expires = date(p.expiresAt);
-      return `${verb} ${num(p.quantity) ?? "?"} sh${placed ? `, placed ${etStamp(placed)}` : ""}${expires ? `, expires ${etStamp(expires)}` : ""}`;
+      if (expires) parts.push(`expires ${etStamp(expires)}`);
+      const why = str(p.rationale);
+      return parts.join(", ") + (why ? `. Its reason: ${stripSourceTags(why)}` : "");
     })
     .join("; ");
 }
@@ -264,7 +282,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "situations", what: "Each situation it is in: its code, then its tag (the decision on the table, then why)", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => { const said = str(obj(r.situationText)?.[c]) ?? SITUATIONS[c]?.name; return said ? `${c}: ${said}` : c; }) },
   { key: "said", what: "Its Activity: the last 3 reviews, 3 news notes, 3 of the owner's notes and the owner's last decline, from the last 45 days", when: ALWAYS, read: (r) => str(r.context) },
   { key: "position", what: "The shares, what we paid, the gain, when it was bought and the high since", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
-  { key: "proposal_waiting", what: "A trade on it that waits for the owner", when: "one waits", read: (r) => proposalLine(r) },
+  { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason", when: "one waits", read: (r) => proposalLine(r) },
   { key: "price", what: "The price, the day's move and when it printed", when: ALWAYS, read: (r) => priceLine(r) },
   { key: "floor_risk", what: "How far the floor lags the gain, or how much of the account it would lose", when: "it is held and its floor is out of line with its gain", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
   { key: "triggers", what: "Every trigger as its sentence, the stock's own with their ids, then the ones it inherits", when: ALWAYS, read: (r) => triggerLines(r) },

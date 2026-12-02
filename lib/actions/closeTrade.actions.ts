@@ -23,6 +23,7 @@ import {
   lockPositionSales,
 } from "@/lib/proposals/position-lock";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
+import { makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { isInsideMorningBatch } from "@/lib/email-suppression";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 
@@ -68,7 +69,7 @@ export interface ProposalCreatedSummary {
  */
 export type CloseOpenPositionOutcome =
   | (ClosedPositionResult & { kind: "closed" })
-  | { kind: "proposed"; proposal: ProposalCreatedSummary };
+  | { kind: "proposed"; proposal: ProposalCreatedSummary; /** A sale already waited, so it stays and none was made (one-card.ts): its shares. */ alreadyWaiting?: { quantity: number } };
 
 /** Who triggered the close — determines audit trail source label.
  *
@@ -229,15 +230,20 @@ export async function closeOpenPosition(
   // 1. DB tx — one full close at a time per position. The position row is
   //    locked, so the "is a sale already under way" check and the create are
   //    one step (SMMT 2026-09-15: two fires 180 ms apart each staged a
-  //    450-share close past a plain read). A proposal already waiting blocks a
-  //    second proposal; a close already sent blocks everything. A close sent
-  //    now sells what is held and not already in a sent trim; a proposal is
-  //    sized again when it is approved (DAV-282). Position stays OPEN — we
-  //    don't mark it CLOSED until Alpaca fills.
+  //    450-share close past a plain read). A close already sent blocks
+  //    everything. A proposal is one card per stock (one-card.ts): a sale
+  //    already waiting stays and this makes none; a trim, add or buy waiting
+  //    is replaced by this sale. A close sent now sells what is held and not
+  //    already in a sent trim; a proposal is sized again when it is approved
+  //    (DAV-282). Position stays OPEN — we don't mark it CLOSED until Alpaca
+  //    fills.
   const created = await prisma.$transaction(async (tx) => {
     const sales = await lockPositionSales(tx, positionId);
-    const underWay = sales.sentClose ?? (needsApproval ? sales.waitingClose : null);
-    if (underWay) return { kind: "under_way" as const, existing: underWay };
+    if (sales.sentClose) return { kind: "under_way" as const, existing: sales.sentClose };
+    if (needsApproval && sales.held > 0) {
+      const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId, intent: "CLOSE", replacement: tradeWords("CLOSE", sales.held), now: placedAt });
+      if (room.same) return { kind: "under_way" as const, existing: { ...room.same, status: "AWAITING_APPROVAL" } };
+    }
     const quantity = needsApproval ? sales.held : sales.sellable;
     if (quantity <= 0) {
       if (sales.sentTrim) return { kind: "under_way" as const, existing: sales.sentTrim };
@@ -302,6 +308,7 @@ export async function closeOpenPosition(
           rationale: existing.rationale,
           idempotencyKey: existing.idempotencyKey ?? "",
         },
+        alreadyWaiting: { quantity: existing.quantity },
       };
     }
     return {

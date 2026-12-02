@@ -13,7 +13,7 @@ import { MODES } from "@/lib/agent/modes";
 import type { AgentRecord } from "../types";
 
 /** The trigger run's tools it doesn't get: the trade is made, and it writes up this one stock. */
-const NOT_ITS_TOOLS: ReadonlySet<string> = new Set(["place_trade", "sell", "add", "dispatch_thesis_research", "wait_for_thesis_refresh"]);
+const NOT_ITS_TOOLS: ReadonlySet<string> = new Set(["place_trade", "sell", "add", "withdraw_trade", "dispatch_thesis_research", "wait_for_thesis_refresh"]);
 
 /** The ask that ends the post-trade write-up's message. */
 export const WRITEUP_ASK = "Find out what is going on with the company and the stock, then write your note with write_note. You can't trade on this run. You are running unattended — no human will respond. Every turn must call a tool; text-only turns terminate the run as FAILED.";

@@ -16,11 +16,11 @@ import {
   type DeclaredCloseReason,
 } from "@/lib/agent/triggers/enforce-close-reason";
 import { prisma } from "@/lib/prisma";
+import { stillWaits } from "@/lib/proposals/one-card";
 import { getAccount } from "@/lib/alpaca";
 import { getStockQuote } from "@/lib/actions/finnhub.actions";
 import { recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
 import { answers } from "@/lib/proposals/staged";
-import { notExpired } from "@/lib/proposals/position-lock";
 import { changePosition } from "@/lib/agent/tools/manage-position";
 
 const schema = z.object({
@@ -59,25 +59,7 @@ export const sell = defineTool({
     const ticker = args.ticker.toUpperCase().trim();
     // Left out on a run a trim woke, the part is that trim's size (as manage_position's was).
     const part = args.percent ?? (ctx.firedTrim?.ticker === ticker ? ctx.firedTrim.pct : 100);
-    // A sale that already waits for the owner is theirs to answer: a second one, whole or part, is refused.
-    const openPositions = await prisma.position.findMany({
-      where: { userId: ctx.userId, symbol: ticker, status: "OPEN", environment: ctx.runEnvironment ?? "PAPER", ...(ctx.analystId ? { analystId: ctx.analystId } : {}) },
-      select: { id: true },
-    });
-    const waits = openPositions.length
-      ? await prisma.order.findFirst({
-          where: { positionId: { in: openPositions.map((p) => p.id) }, status: "AWAITING_APPROVAL", intent: { in: ["CLOSE", "PARTIAL_CLOSE"] }, ...notExpired(new Date()) },
-          select: { quantity: true, intent: true },
-        })
-      : null;
-    if (waits) {
-      const msg = `A ${waits.intent === "PARTIAL_CLOSE" ? "trim" : "sale"} of ${waits.quantity} $${ticker} share${waits.quantity === 1 ? "" : "s"} already waits for the owner. That card is theirs to answer: approve, edit or decline it. Say what you found in your note, or raise the sale's price with edit_triggers.`;
-      return {
-        summary: `$${ticker}: a sale already waits for the owner`,
-        data: { success: false, ticker, status: "FAILED" as const, message: msg, tickers: [{ ticker, tag: "Waiting", summary: msg, actionIcon: "failed" }] },
-        sources: [],
-      };
-    }
+    // One card per stock (lib/proposals/one-card.ts): a sale already waiting stays, and a trim, add or buy waiting is replaced by this one.
     if (part < 100) return changePosition({ symbol: ticker, action: "partial_close", close_pct: part, reason: args.note }, ctx);
     // The label: the protective trigger's that woke this run, else the model's belief call (DAV-192).
     const declared: DeclaredCloseReason = ctx.protectiveExitReason ?? (args.belief_survived === false ? "THESIS_INVALIDATED" : "MANUAL");
@@ -246,7 +228,9 @@ export const sell = defineTool({
             rationale: outcome.proposal.rationale,
             ...label,
             message: [
-              `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval (${expiresAt ? "expires in 24h" : "open until answered, or until the stock closes back past the line"}).`,
+              outcome.alreadyWaiting
+                ? stillWaits("CLOSE", outcome.alreadyWaiting.quantity, ticker)
+                : `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval (${expiresAt ? "expires in 24h" : "open until answered, or until the stock closes back past the line"}).`,
               ctx.runMode === "PRINCIPAL_CHAT" ? "" : "Your note on this stock, through write_note, is what the owner reads on the proposal.",
               enforced.auditNote,
             ].filter(Boolean).join(" "),

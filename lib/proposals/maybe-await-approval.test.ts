@@ -11,10 +11,14 @@ const mockOrderFindUnique = jest.fn();
 const mockOrderFindMany = jest.fn();
 const mockOrderUpdate = jest.fn().mockResolvedValue({});
 const mockPositionUpdate = jest.fn().mockResolvedValue({});
+const mockOrderUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+const mockPositionUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+const mockQueryRaw = jest.fn().mockResolvedValue([]);
 const mockTransaction = jest.fn(async (cb: (tx: unknown) => unknown) =>
   cb({
-    position: { update: mockPositionUpdate },
-    order: { update: mockOrderUpdate },
+    $queryRaw: mockQueryRaw,
+    position: { update: mockPositionUpdate, updateMany: mockPositionUpdateMany },
+    order: { update: mockOrderUpdate, updateMany: mockOrderUpdateMany, findUnique: mockOrderFindUnique, findMany: mockOrderFindMany },
   }),
 );
 
@@ -282,5 +286,46 @@ describe("each book answers to its own switches and never the other's", () => {
     mockAccountFindUnique.mockResolvedValue({ requireApprovalBuysLive: true, requireApprovalSellsLive: false, requireApprovalBuysPaper: false, requireApprovalSellsPaper: true });
     expect(await needs("LIVE")).toEqual([true, true, false, false]);
     expect(await needs("PAPER")).toEqual([false, false, true, true]);
+  });
+});
+
+// One card per stock (lib/proposals/one-card.ts, 2026-12-01).
+describe("one trade per stock waits for the owner", () => {
+  const waitingOrder = (id: string, intent: string, quantity: number) => ({
+    id, intent, quantity, positionId: "pos-1", createdAt: new Date("2026-11-30T15:00:00Z"), expiresAt: null, rationale: "earlier", idempotencyKey: `idem-${id}`,
+  });
+
+  beforeEach(() => {
+    mockOrderFindUnique.mockResolvedValue({ thesisId: "th-1", quantity: 5 });
+  });
+
+  it("an add while a sale waits replaces the sale, named by the add, and the add waits", async () => {
+    mockOrderFindMany.mockResolvedValue([waitingOrder("sale-1", "CLOSE", 31)]);
+
+    const r = awaiting(await maybeAwaitApproval({ ...baseArgs(), intent: "ADD", rationale: "add" }));
+
+    expect(r.orderId).toBe("order-new");
+    expect(r.alreadyWaiting).toBeUndefined();
+    expect(mockOrderUpdateMany).toHaveBeenCalledWith({ where: { id: "sale-1", status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: "replaced by an add of 5 shares" } });
+    expect(mockOrderUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "order-new" }, data: expect.objectContaining({ status: "AWAITING_APPROVAL" }) }));
+    told("order-new");
+  });
+
+  it("an add while an add waits keeps the waiting one: the new order is cancelled unsent and nobody is told", async () => {
+    mockOrderFindMany.mockResolvedValue([waitingOrder("add-1", "ADD", 8)]);
+
+    const r = awaiting(await maybeAwaitApproval({ ...baseArgs(), intent: "ADD", rationale: "add again" }));
+
+    expect(r).toMatchObject({ orderId: "add-1", alreadyWaiting: { quantity: 8 } });
+    expect(mockOrderUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "order-new" }, data: expect.objectContaining({ status: "CANCELLED" }) }));
+    expect(mockOrderUpdateMany).not.toHaveBeenCalled();
+    expect(mockInngestSend).not.toHaveBeenCalled();
+  });
+
+  it("the stock's cards are found by its thesis, and the new order is never its own twin", async () => {
+    await maybeAwaitApproval({ ...baseArgs(), intent: "OPEN", rationale: "buy" });
+
+    const where = mockOrderFindMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({ status: "AWAITING_APPROVAL", OR: [{ thesisId: "th-1" }], id: { not: "order-new" } });
   });
 });

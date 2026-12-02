@@ -23,7 +23,7 @@
 import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
 import fx from "@/lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json";
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { rowForModel } from "@/lib/agent/row-for-model";
 
 const FIXTURE = "lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json";
@@ -183,22 +183,33 @@ describe("complete_run owes the stocks the read lists, a sale card waiting or no
 
 });
 
-describe("a sale that already waits is a refusal: the sell tool says the card is the owner's to answer", () => {
+// One card per stock (lib/proposals/one-card.ts, 2026-12-01). Before it, the sell tool refused a
+// second sale while the card waited (NVDA's run hit it on Nov 23), and a run that changed its mind
+// had no way to change the card.
+describe("one card per stock: a second sale leaves the card, a trim replaces it", () => {
+  const approvalsOn = accountRow({ requireApprovalBuysLive: true, requireApprovalSellsLive: true, requireApprovalBuysPaper: true, requireApprovalSellsPaper: true });
   const sellNow = (c: Case, args: Row, card = true) =>
-    at(fx.at, () => replayTool("sell", "sell", { seed: seed(c, { card }), args: { ticker: c.thesis.ticker, ...args }, ctx: ctxOf(c), quotes: { [c.thesis.ticker]: c.price } }));
+    at(fx.at, () => replayTool("sell", "sell", { seed: { ...seed(c, { card }), account: [approvalsOn] }, args: { ticker: c.thesis.ticker, ...args }, ctx: ctxOf(c), quotes: { [c.thesis.ticker]: c.price } }));
 
-  it.each(CASES)("%s: a second sale, whole or part, is refused while the card waits, and no order is written or sent", async (ticker, c) => {
-    for (const args of [{ belief_survived: true }, { percent: 50 }]) {
-      const { result, sends, db } = await sellNow(c, args);
-      const data = result.data as { success?: boolean; status?: string; message?: string };
-      expect([data.success, data.status]).toEqual([false, "FAILED"]);
-      expect(data.message).toBe("A sale of 10 $" + ticker + " shares already waits for the owner. That card is theirs to answer: approve, edit or decline it. Say what you found in your note, or raise the sale's price with edit_triggers.");
-      expect(sends).toEqual([]);
-      expect(db.store.order).toHaveLength(1);
-    }
+  it.each(CASES)("%s: a second whole sale leaves the waiting card as it is, and no second card is made", async (ticker, c) => {
+    const { result, db } = await sellNow(c, { belief_survived: true });
+    const data = result.data as { success?: boolean; status?: string; message?: string; orderId?: string };
+
+    expect([data.success, data.status, data.orderId]).toEqual([true, "PROPOSED", c.order.id]);
+    expect(data.message).toContain("A sale of 10 shares of $" + ticker + " already waits for the owner. It stays as it is: no second card is made.");
+    expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[c.order.id, "AWAITING_APPROVAL"]]);
   });
 
-  it.each(CASES)("%s: with no card waiting, the sale is not refused for one", async (_ticker, c) => {
+  it.each(CASES)("%s: a trim replaces the waiting sale: the sale comes down, named by the trim, and the trim waits", async (_ticker, c) => {
+    const { db } = await sellNow(c, { percent: 50 });
+
+    const card = db.store.order.find((o: Row) => o.id === c.order.id);
+    expect(card).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "replaced by a trim of 5 shares" });
+    const waiting = db.store.order.filter((o: Row) => o.status === "AWAITING_APPROVAL");
+    expect(waiting.map((o: Row) => [o.intent, o.quantity])).toEqual([["PARTIAL_CLOSE", 5]]);
+  });
+
+  it.each(CASES)("%s: with no card waiting, the sale is proposed", async (_ticker, c) => {
     const { result } = await sellNow(c, { belief_survived: true }, false);
     expect(JSON.stringify(result)).not.toContain("already waits for the owner");
   });

@@ -22,6 +22,7 @@ export const db = {
 export function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === "OR") return (cond as Row[]).some((w) => matches(row, w));
+    if (key === "AND") return (cond as Row[]).every((w) => matches(row, w));
     const value = row[key];
     if (cond === null) return value == null;
     if (cond && typeof cond === "object" && !(cond instanceof Date)) {

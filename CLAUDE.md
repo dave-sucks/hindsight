@@ -208,7 +208,10 @@ name on the row; the chat reads a skill with `read_knowledge_library` (topic
 `situation`). **Not situations:** a watch with no view (it has no case to
 review, so `sendNoViewWatch`, `lib/agent/thesis-writer-dispatch.ts`, sends it
 to the Writer when its clock or a trigger comes due, and no run is asked to);
-a second sale while one waits for the owner (`sell` refuses it); a buy into a
+a trade that waits for the owner (a fact on the stock's row that every run
+reads: one card per stock, `lib/proposals/one-card.ts`; a run leaves it,
+withdraws it with `withdraw_trade`, or proposes the trade it wants now, which
+replaces it); a buy into a
 full analyst (`place_trade` refuses it and says to name the holding it would
 replace). `loadWorkInputs` (`lib/agent/work-inputs.ts`) is the one feed for
 the flag math and `loadStockFacts` (`lib/agent/stock-facts.ts`) the one set of

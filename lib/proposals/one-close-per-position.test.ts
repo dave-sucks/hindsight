@@ -349,17 +349,41 @@ describe("DAV-282 — a sale sells only what is still held", () => {
     expect(mockPlaceMarketOrder.mock.calls[0][0]).toMatchObject({ qty: 350 });
   });
 
-  it("with approval on, a trim while a close waits for the owner is refused: the card is theirs, and it is still there to approve", async () => {
+  // One card per stock (lib/proposals/one-card.ts, 2026-12-01): a different trade replaces the waiting one.
+  it("with approval on, a trim while a close waits for the owner replaces it: the close comes down, named by the trim", async () => {
     db.orders.push(closeOrder(FLOOR_ORDER, "AWAITING_APPROVAL", FLOOR_RATIONALE));
 
     const result = await trim({ pct: 30 });
 
-    expect(result.data).toMatchObject({ success: false, status: "FAILED" });
-    expect(String(result.data.message)).toContain("already waits for the owner. That card is theirs to answer");
+    expect(result.data).toMatchObject({ success: true, status: "PROPOSED" });
     expect(mockClosePositionPartial).not.toHaveBeenCalled();
-    expect(db.orders.filter((o) => o.intent === "PARTIAL_CLOSE")).toHaveLength(0);
-    await expect(approveProposal(FLOOR_ORDER, ACCOUNT_ID)).resolves.toMatchObject({ ok: true, intent: "CLOSE" });
-    expect(mockPlaceMarketOrder).toHaveBeenCalledTimes(1);
+    const floor = db.orders.find((o) => o.id === FLOOR_ORDER)!;
+    expect(floor).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "replaced by a trim of 135 shares" });
+    const waiting = db.orders.filter((o) => o.status === "AWAITING_APPROVAL");
+    expect(waiting).toHaveLength(1);
+    expect(waiting[0]).toMatchObject({ intent: "PARTIAL_CLOSE", quantity: 135 });
+  });
+
+  it("with approval on, a trim while a trim waits leaves the waiting one as it is and makes no second card", async () => {
+    db.orders.push(closeOrder("trim-waiting", "AWAITING_APPROVAL", "trim", "PARTIAL_CLOSE", 100));
+
+    const result = await trim({ pct: 30 });
+
+    expect(result.data).toMatchObject({ success: true, orderId: "trim-waiting" });
+    expect(String(result.data.message)).toBe("A trim of 100 shares of $SMMT already waits for the owner. It stays as it is: no second card is made.");
+    expect(db.orders.filter((o) => o.status === "AWAITING_APPROVAL").map((o) => o.id)).toEqual(["trim-waiting"]);
+  });
+
+  it("with approval on, a whole sale while a trim waits replaces the trim", async () => {
+    db.orders.push(closeOrder("trim-waiting", "AWAITING_APPROVAL", "trim", "PARTIAL_CLOSE", 100));
+
+    const outcome = await closeOpenPosition(POSITION_ID, "STOP", undefined, "price_monitor", FLOOR_RATIONALE);
+
+    expect(outcome.kind).toBe("proposed");
+    expect(db.orders.find((o) => o.id === "trim-waiting")).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "replaced by a sale of 450 shares" });
+    const waiting = db.orders.filter((o) => o.status === "AWAITING_APPROVAL");
+    expect(waiting).toHaveLength(1);
+    expect(waiting[0]).toMatchObject({ intent: "CLOSE", quantity: 450 });
   });
 
   it("if Alpaca refuses an approved close, its twin is still there to approve", async () => {

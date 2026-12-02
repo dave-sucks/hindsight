@@ -34,6 +34,7 @@ import {
   recordProposalRunEvent,
 } from "@/lib/proposals/maybe-await-approval";
 import { lockPositionSales } from "@/lib/proposals/position-lock";
+import { makeRoomFor, stillWaits, tradeWords } from "@/lib/proposals/one-card";
 import { answers, staged as stagedSale } from "@/lib/proposals/staged";
 import { DEFAULT_TRIM_PCT } from "@/lib/agent/triggers/fire-mode";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
@@ -81,6 +82,8 @@ interface ManagePositionData {
   // See docs/plans/TRADE_AS_PROPOSAL.md §6.1.
   items?: ToolUIItem[];
   // optional per-action fields
+  /** The trade that already waits for the owner, when this one folded into it (one-card.ts). */
+  orderId?: string;
   direction?: string;
   entryPrice?: number;
   closePrice?: number;
@@ -203,6 +206,11 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           if (wanted >= sales.held) return { kind: "whole" as const };
           const quantity = Math.min(wanted, sales.sellable);
           if (quantity <= 0) return nothingLeft;
+          // One card per stock: a trim already waiting stays; a sale, add or buy waiting is replaced by this trim.
+          if (needsApproval) {
+            const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId: position.id, intent: "PARTIAL_CLOSE", replacement: tradeWords("PARTIAL_CLOSE", quantity), now: placedAt });
+            if (room.same) return { kind: "same" as const, order: room.same };
+          }
           const created = await tx.order.create({
             data: {
               positionId: position.id,
@@ -231,6 +239,21 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
               success: false, ticker, action: args.action, status: "FAILED" as const,
               message: "That percent would sell the whole holding. To sell it all, call sell with percent 100 and say belief_survived.",
               tickers: [{ ticker, tag: "Failed", summary: "Sell with percent 100 to sell it all", actionIcon: "failed" }],
+            },
+            sources: [],
+          };
+        }
+        if (staged.kind === "same") {
+          const msg = stillWaits("PARTIAL_CLOSE", staged.order.quantity, ticker);
+          // The waiting trim carries out a run's REDUCE (complete_run's action check).
+          await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: staged.order.id, title: `A trim of ${ticker} already waits` });
+          return {
+            summary: `$${ticker}: a trim already waits for the owner`,
+            data: {
+              success: true, ticker, action: args.action, status: "PROPOSED" as const,
+              orderId: staged.order.id,
+              message: msg,
+              tickers: [{ ticker, tag: "Waiting", summary: msg, actionIcon: "hold" }],
             },
             sources: [],
           };

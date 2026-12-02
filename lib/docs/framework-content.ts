@@ -117,7 +117,7 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "stock", label: "Stock", value: "CRWD · held · LONG · PEAD · conviction MEDIUM", keys: ["stock", "id", "analyst"] },
   { id: "price", label: "Live price", value: "$418.20, +6.8% today, 2.1% from the buy", keys: ["price"] },
   { id: "position", label: "Position", value: "Bought 14 shares at $404.10 on Oct 15, now $418.20 (+3.5%)", keys: ["position"] },
-  { id: "proposal_waiting", label: "Proposal waiting", value: "sell 14 sh, placed 10-16 09:31 ET, expires 10-17", keys: ["proposal_waiting"] },
+  { id: "proposal_waiting", label: "A trade waiting for you", value: "sell 14 sh, placed 10-16 09:31 ET at $416.80, +0.3% since, expires 10-17 09:31 ET. Its reason: up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day.", keys: ["proposal_waiting"] },
   { id: "chart", label: "Chart numbers", value: "20d $402 · 50d $388 · 200d $351 · RSI 64 · vs the S&P +9% over 3M", keys: ["chart"] },
   { id: "situations", label: "Situations", value: "ADD_OR_WINNER: Possible add · up 10% on the day · REVIEW_DUE: Review · every 30 days · fired again, 3rd day", keys: ["situations", "repeat"] },
   { id: "triggers", label: "The plan: every trigger, as a sentence", value: "Sell if below $384 on the close · Review if above 10% from our entry · Review if above the Street's average target · Review if within 5 days before earnings · Review every 30 days", keys: ["triggers"] },
@@ -175,7 +175,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     body: "A trigger fired or a clock came due: the floor broke, the price reached the buy, a report is close, a review is due. Or an agent asked for the stock by its ticker.",
     points: [
       "The same row every time, whatever the situation and whoever reads: an analyst's run, a trigger run, the Portfolio Manager, your chat.",
-      "A field is there always, or when the stock has it: the position on a holding, a proposal when one waits, the paper record on a promoted stock.",
+      "A field is there always, or when the stock has it: the position on a holding, the paper record on a promoted stock, and a trade waiting for you, with when and at what price it was proposed, what made it and its reason. A waiting trade is a fact about the stock, not a situation: it comes with the stock whatever brought it up, and the run leaves it, withdraws it or proposes the trade it wants now, which replaces it.",
       "The situation changes one thing: which instructions are attached, once per read.",
     ],
   },
