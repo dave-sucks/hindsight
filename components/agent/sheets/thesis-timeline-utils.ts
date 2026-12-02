@@ -410,6 +410,8 @@ export function updatedSecondary(u: TimelineUpdate): string | null {
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
+// `snapshot` (the old summary) is on audit rows written before it left the
+// schema (2026-12-02).
 const RESEARCH_KEYS = [
   "snapshot",
   "bullCase",

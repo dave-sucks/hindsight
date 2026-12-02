@@ -116,7 +116,6 @@ function storedRow(fx: Fx) {
     retiredReason: null,
     researchData: null,
     researchRun: { agentConfigId: PEAD },
-    snapshot: null,
     bullCase: null,
     bearCase: null,
     recentCatalysts: null,

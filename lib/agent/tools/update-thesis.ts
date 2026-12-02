@@ -160,7 +160,6 @@ type UpdatePatch = Partial<{
   // thesisBullets, riskFlags) replaced by JSONB section columns. Per the
   // single-shot cutover, the writer no longer surfaces the old fields.
   company: string;
-  snapshot: object;
   bullCase: object;
   bearCase: object;
   researchUpdatedAt: Date;
@@ -443,7 +442,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       // direction is read by the shape gate below.
       direction: true,
       researchRun: { select: { agentConfigId: true } },
-      snapshot: true,
       bullCase: true,
       bearCase: true,
       company: true,
@@ -1264,17 +1262,16 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   // UPDATED bucket.
   //
   // A7 from docs/plans/SYSTEM_AUDIT_2026_05_19.md.
-  // PR-9 flat schema: the patch writes `snapshot` / `bullCase` / `bearCase`
-  // (the legacy reasoning_summary / thesis_bullets / risk_flags args are
-  // wrapped into those keys above), so the narrative set must name the keys
-  // that actually land in the patch. `researchUpdatedAt` rides along — it is
-  // auto-stamped whenever any narrative section arrives, and must not make a
-  // narrative-only patch look structural. The stale legacy names here were
+  // PR-9 flat schema: the patch writes `bullCase` / `bearCase` (the legacy
+  // thesis_bullets / risk_flags args are wrapped into those keys above), so
+  // the narrative set must name the keys that actually land in the patch.
+  // `researchUpdatedAt` rides along — it is auto-stamped whenever any
+  // narrative section arrives, and must not make a narrative-only patch look
+  // structural. The stale legacy names here were
   // half of the empty-diff audit hole (GAPS P2, prerequisite for P1-33):
   // narrative refreshes stopped collapsing to REVIEWED and instead landed as
   // UPDATED rows whose diff dropped every key.
   const NARRATIVE_KEYS = new Set([
-    "snapshot",
     "bullCase",
     "bearCase",
     "researchUpdatedAt",
@@ -1372,7 +1369,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   const diffFields = [
     // Narrative (flat schema)
     "company",
-    "snapshot",
     "bullCase",
     "bearCase",
     "researchData",
@@ -1395,7 +1391,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   // the ops the caller sent are the change, stored verbatim below, and the
   // Activity feed renders those lines ("Entry $183 → $190").
   const BULKY_DIFF_KEYS = [
-    "snapshot",
     "bullCase",
     "bearCase",
     "researchData",
@@ -1453,13 +1448,11 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       errMsg.includes("Unknown argument") ||
       (errMsg.includes("researchData") && errMsg.includes("does not exist")) ||
       (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
-      (errMsg.includes("snapshot") && errMsg.includes("does not exist")) ||
       (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
       (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
     const hasV2Field =
       "researchData" in patch ||
       "researchUpdatedAt" in patch ||
-      "snapshot" in patch ||
       "bullCase" in patch ||
       "bearCase" in patch;
     if (isUnknownArgError && hasV2Field) {
@@ -1469,14 +1462,12 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       const {
         researchData: _rdata,
         researchUpdatedAt: _rupdated,
-        snapshot: _snap,
         bullCase: _bcase,
         bearCase: _xcase,
         ...fallbackPatch
       } = patch;
       void _rdata;
       void _rupdated;
-      void _snap;
       void _bcase;
       void _xcase;
       await prisma.thesis.update({
@@ -1504,7 +1495,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   }
   if (
     fieldChanges.coreBelief ||
-    fieldChanges.snapshot ||
     fieldChanges.bullCase ||
     fieldChanges.bearCase ||
     fieldChanges.kpis

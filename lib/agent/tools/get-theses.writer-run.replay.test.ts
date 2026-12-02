@@ -30,7 +30,7 @@ const SEED_ID = "cmum2tf9m000d04jfv0szuiap";
 const seed = (createdAgo: number) =>
   thesisRow({
     id: SEED_ID, ticker: "MA", status: "WATCHING", direction: null, horizon: "COMPOUNDER", setupId: null,
-    coreBelief: null, keyAssumptions: [], invalidationConds: [], snapshot: null, bullCase: null, bearCase: null, scoring: null, conviction: null, convictionRationale: null,
+    coreBelief: null, keyAssumptions: [], invalidationConds: [], bullCase: null, bearCase: null, scoring: null, conviction: null, convictionRationale: null,
     entryPrice: null, targetPrice: null, stopLoss: null, researchUpdatedAt: null, createdAt: ago(createdAgo), lastReviewedAt: null,
     triggers: [
       { id: "wake", action: "REVIEW", source: "AGENT", predicate: { watch: "strength", value: 0, settings: { window: "6M" } }, rationale: "r"},

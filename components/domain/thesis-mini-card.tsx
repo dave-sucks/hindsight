@@ -28,6 +28,7 @@ import { ThesisSheet, type ThesisCardData } from "@/components/agent/sheets/Thes
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
 import { useThesisCardData } from "@/lib/hooks/use-thesis-card-data";
 import { formatCurrency } from "@/lib/format";
+import { firstParagraph } from "@/lib/thesis/clean-text";
 
 export function ThesisMiniCard({ thesis }: { thesis: ThesisCardData }) {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -48,7 +49,7 @@ export function ThesisMiniCard({ thesis }: { thesis: ThesisCardData }) {
 
   const belief =
     state?.coreBelief?.trim() ||
-    state?.snapshot?.text?.trim() ||
+    firstParagraph(state?.outlookReason) ||
     (status === "PASSED" ? thesis.pass_reason : null) ||
     thesis.reasoning_summary ||
     null;

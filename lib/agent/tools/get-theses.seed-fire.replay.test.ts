@@ -18,7 +18,7 @@ const WAKE = "e3c45d50-56de-4a17-9bf1-91e9c69c56ee";
 const ma = (over: Record<string, unknown> = {}) =>
   thesisRow({
     id: MA_ID, ticker: "MA", status: "WATCHING", direction: null, horizon: "COMPOUNDER", setupId: null,
-    coreBelief: null, keyAssumptions: [], invalidationConds: [], snapshot: null, bullCase: null, bearCase: null, scoring: null, conviction: null, convictionRationale: null,
+    coreBelief: null, keyAssumptions: [], invalidationConds: [], bullCase: null, bearCase: null, scoring: null, conviction: null, convictionRationale: null,
     entryPrice: null, targetPrice: null, stopLoss: null, researchUpdatedAt: null, lastReviewedAt: null, createdAt: new Date("2026-09-29T02:47:48.106Z"),
     triggers: [
       { id: WAKE, action: "REVIEW", source: "AGENT", predicate: { value: 0, watch: "strength", settings: { window: "6M" } }, rationale: "Mastercard's 6M RS vs SPY has recovered to flat or positive.", lastFiredAt: "2026-10-09T13:30:10.549Z"},

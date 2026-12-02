@@ -31,14 +31,14 @@ describe("diffThesisFields", () => {
   });
 
   it("captures flat-schema narrative keys (the PR-9 regression case)", () => {
-    // Pre-fix, `snapshot` wasn't in the diff list at all — a rewritten
-    // snapshot produced fieldChanges {}.
+    // Pre-fix, the flat narrative keys weren't in the diff list at all — a
+    // rewritten section produced fieldChanges {}.
     const out = diffThesisFields(
-      { snapshot: { text: "old view", citations: [] } },
-      { snapshot: { text: "new view", citations: [] } },
-      ["snapshot"],
+      { fundamentals: { text: "old view", citations: [] } },
+      { fundamentals: { text: "new view", citations: [] } },
+      ["fundamentals"],
     );
-    expect(out.snapshot).toEqual({
+    expect(out.fundamentals).toEqual({
       from: { text: "old view", citations: [] },
       to: { text: "new view", citations: [] },
     });
@@ -75,8 +75,8 @@ describe("compactDiffValue", () => {
 
   it("reduces { text } narrative shapes to their text", () => {
     expect(
-      compactDiffValue({ text: "the snapshot prose", citations: [1, 2] }),
-    ).toBe("the snapshot prose");
+      compactDiffValue({ text: "the section prose", citations: [1, 2] }),
+    ).toBe("the section prose");
   });
 
   it("reduces bullet sections to a count + first-line preview", () => {
@@ -119,7 +119,7 @@ describe("compactFieldChanges", () => {
 
   it("does not invent entries for bulky keys that didn't change", () => {
     const fc: ThesisFieldChanges = { stopLoss: { from: 54, to: 62 } };
-    const out = compactFieldChanges(fc, ["fundamentals", "snapshot"]);
+    const out = compactFieldChanges(fc, ["fundamentals", "bullCase"]);
     expect(out).toEqual(fc);
   });
 });

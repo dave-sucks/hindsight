@@ -597,12 +597,6 @@ export async function createAnalystFromBuilder(
               direction: null,
               status: "WATCHING",
               holdDuration: "SWING",
-              // PR-9 flat schema: legacy plain-string narrative columns
-              // (reasoningSummary, thesisBullets, riskFlags) replaced by
-              snapshot: {
-                text: w.reason || "Builder-seeded — awaiting first research",
-                citations: [],
-              },
               modelUsed: "builder",
               // Seed clock — see the W1 note in watchlist.actions.ts:
               // WATCHING doesn't inherit cadence, so a triggerless seed
@@ -855,11 +849,6 @@ export async function updateAnalystFromBuilder(
               direction: null,
               status: "WATCHING",
               holdDuration: "SWING",
-              // PR-9 flat schema seed (see builder-seed block above).
-              snapshot: {
-                text: w.reason || "Editor-seeded — awaiting first research",
-                citations: [],
-              },
               modelUsed: "editor",
               // Seed clock — same W1 rule as the builder seed above.
               triggers: [
@@ -875,7 +864,7 @@ export async function updateAnalystFromBuilder(
             data: {
               thesisId: thesis.id,
               type: "CREATED",
-              // A title, never a paragraph: the reason is the seed's snapshot.
+              // A title, never a paragraph: the reason is the seed's sourceRationale.
               summary: `Editor added ${w.symbol} to watchlist (awaiting first research)`,
               fieldChanges: { status: { from: null, to: "WATCHING" } },
               runId: editorRun.id,

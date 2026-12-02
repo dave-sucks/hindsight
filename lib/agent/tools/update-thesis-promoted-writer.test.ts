@@ -62,7 +62,6 @@ const promotedThesisRow = {
   direction: "LONG",
   entryPrice: 100,
   researchRun: { agentConfigId: "analyst_1" },
-  snapshot: { text: "old" },
   bullCase: { bullets: [] },
   bearCase: { bullets: [] },
   recentCatalysts: null,

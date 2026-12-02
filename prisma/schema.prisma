@@ -350,9 +350,8 @@ model Thesis {
   researchData      Json?
   researchUpdatedAt DateTime?
 
-  // ── 9-section narrative dossier (PR-9 — flat schema) ────────────────
-  // Three sections are rename+retypes of legacy String/String[] fields:
-  //   snapshot  was reasoningSummary (String → { text, citations[] })
+  // ── Narrative dossier (PR-9 — flat schema) ──────────────────────────
+  // Two sections are rename+retypes of legacy String[] fields:
   //   bullCase  was thesisBullets    (String[] → { bullets: [{ text, citation }] })
   //   bearCase  was riskFlags        (String[] → { bullets: [{ text, citation }] })
   // The other six are new — they have no pre-V2 counterpart.
@@ -362,10 +361,12 @@ model Thesis {
   //   bullet section: { bullets: Array<{ text: string, citation?: Citation }> }
   //   Citation:       { url?, title?, domain?, kind?: "STRUCTURED" | "WEB" }
   //
-  // All nullable — legacy rows have the 3 retyped sections populated (empty
-  // citations) and the 6 new sections null until V2 refresh. PASS theses
-  // typically only populate snapshot + bearCase.
-  snapshot           Json?
+  // All nullable — legacy rows have the 2 retyped sections populated (empty
+  // citations) and the 6 new sections null until V2 refresh.
+  //
+  // snapshot, the old research summary (was reasoningSummary), left the
+  // schema 2026-12-02: the opinion replaced it, and nothing writes or reads
+  // it. Its column is dropped by 20261202000000_drop_thesis_snapshot.
   recentCatalysts    Json?
   fundamentals       Json?
   latestEarnings     Json?

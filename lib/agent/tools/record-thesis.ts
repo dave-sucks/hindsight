@@ -37,9 +37,10 @@ const recordFields = z.object({
   // Legacy plain-string args. Kept on the Zod schema so the daily-run +
   // discovery agents that haven't been migrated to the V2 narrative shape
   // can still write theses. Execute() wraps them in the new flat-column
-  // shape ({text, citations:[]} / {bullets:[{text}]}) before persistence.
-  // V2 thesis-writer agent should pass `snapshot`/`bull_case`/`bear_case`
-  // directly with citations.
+  // shape ({bullets:[{text}]}) before persistence.
+  // V2 thesis-writer agent should pass `bull_case`/`bear_case` directly
+  // with citations. reasoning_summary is the note (the Activity line and the
+  // run event's message); no Thesis column stores it.
   reasoning_summary: z
     .string()
     .optional()
@@ -601,14 +602,10 @@ export const recordThesis = defineTool({
       const priceNow = freshPrice ?? quoteForEntrySide ?? null;
 
       // ── Narrative reconciliation (PR-9 flat schema) ───────────────────
-      // The agent may pass either the legacy plain-string args
-      // (reasoning_summary / thesis_bullets / risk_flags) or the new V2
-      // section args (snapshot / bull_case / bear_case). V2 wins when both
-      // are supplied. Legacy wraps in the new shape with empty citations.
-      const snapshotPayload: object | undefined =
-        (typeof args.reasoning_summary === "string" && args.reasoning_summary.length > 0
-          ? { text: args.reasoning_summary, citations: [] }
-          : undefined);
+      // The caller may pass either the legacy list args (thesis_bullets /
+      // risk_flags) or the V2 section args (bull_case / bear_case). V2 wins
+      // when both are supplied. Legacy wraps in the new shape with empty
+      // citations.
       const bullCasePayload: object | undefined =
         args.bull_case ??
         (args.thesis_bullets && args.thesis_bullets.length > 0
@@ -621,9 +618,10 @@ export const recordThesis = defineTool({
           : undefined);
 
       // Narrative text for downstream consumers (ThesisUpdate.rationale,
-      // RunEvent.message, TradeDecision.reasoning). Prefer the V2 snapshot
-      // section; fall back to legacy reasoning_summary; empty string when
-      // neither is supplied (a PASS may carry only its KPIs).
+      // RunEvent.message, TradeDecision.reasoning): the note in
+      // reasoning_summary, the empty string when none is supplied (a PASS
+      // may carry only its KPIs). It is stored on no Thesis column: the old
+      // summary (`snapshot`) left the schema 2026-12-02.
       const narrativeText: string =
         args.reasoning_summary ?? "";
 
@@ -688,7 +686,7 @@ export const recordThesis = defineTool({
         triggers: mergedTriggers as object[],
         catalystDate: args.catalyst_date ? new Date(args.catalyst_date) : null,
         // ── Deep-research artifacts (V2 flat schema, PR-9) ────────────────
-        // researchData is the raw markdown data block; the 9 columns below
+        // researchData is the raw markdown data block; the columns below
         // hold the parsed narrative sections. Use `undefined` for missing
         // sections (Prisma omits the field; Json? defaults to NULL).
         researchData:
@@ -696,7 +694,6 @@ export const recordThesis = defineTool({
             ? args.research_data
             : undefined,
         company: args.company ?? undefined,
-        snapshot: snapshotPayload,
         bullCase: bullCasePayload,
         bearCase: bearCasePayload,
         researchUpdatedAt: v2SectionSupplied ? new Date() : undefined,
@@ -1000,7 +997,6 @@ export const recordThesis = defineTool({
           (errMsg.includes("researchData") && errMsg.includes("does not exist")) ||
           (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
           // PR-9 flat schema cutover
-          (errMsg.includes("snapshot") && errMsg.includes("does not exist")) ||
           (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
           (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
 
@@ -1026,7 +1022,6 @@ export const recordThesis = defineTool({
             // V2-era research column if Prisma client predates them.
             researchData: _rdata,
             researchUpdatedAt: _rupdated,
-            snapshot: _snap,
             bullCase: _bcase,
             bearCase: _xcase,
             ...fallbackData
@@ -1041,7 +1036,6 @@ export const recordThesis = defineTool({
           void _cdate;
           void _rdata;
           void _rupdated;
-          void _snap;
           void _bcase;
           void _xcase;
           thesis = await prisma.thesis.create({
@@ -1180,9 +1174,8 @@ export const recordThesis = defineTool({
                 direction: args.direction,
                 // PR-9: confidence_score / signal_types / sources_used /
                 // reasoning_summary / thesis_bullets / risk_flags fields
-                // removed. The event payload mirrors the new flat schema:
-                // snapshot (narrative) and the section blocks.
-                snapshot: snapshotPayload,
+                // removed. The event payload mirrors the flat schema: the
+                // section blocks (the note is the event's message).
                 bull_case: bullCasePayload,
                 bear_case: bearCasePayload,
                 // PR-4: hold_duration arg was dropped from the schema —

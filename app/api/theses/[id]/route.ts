@@ -92,8 +92,7 @@ export async function GET(
       coreBelief: true,
       kpis: true,
       fullResearch: true,
-      // 9 narrative sections (PR-9 flat schema).
-      snapshot: true,
+      // The narrative sections (PR-9 flat schema).
       recentCatalysts: true,
       fundamentals: true,
       latestEarnings: true,
@@ -392,7 +391,6 @@ export async function GET(
     company: thesis.company,
     coreBelief: thesis.coreBelief,
     kpis: thesis.kpis ?? [],
-    snapshot: thesis.snapshot,
     recentCatalysts: thesis.recentCatalysts,
     fundamentals: thesis.fundamentals,
     latestEarnings: thesis.latestEarnings,

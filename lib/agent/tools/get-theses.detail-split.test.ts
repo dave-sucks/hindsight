@@ -98,7 +98,6 @@ function thesisRow(over: Record<string, unknown>) {
     status: "WATCHING",
     horizon: "TARGET",
     coreBelief: "Belief sentence.",
-    snapshot: { text: "snapshot text", citations: [] },
     bullCase: { bullets: [{ text: "bull 1" }] },
     bearCase: { bullets: [{ text: "bear 1" }] },
     keyAssumptions: ["a1", "a2"],
@@ -180,7 +179,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     expect(res.data.theses).toHaveLength(1);
     expect(res.data.theses[0].ticker).toBe("PROMO");
     // Full rows keep the narrative payload.
-    expect(res.data.theses[0].snapshot).toBeDefined();
+    expect(res.data.theses[0].bullCase).toBeDefined();
 
     // Quiet list: the index entry, WITHOUT narrative payload.
     expect(res.data.quiet_theses).toHaveLength(1);
@@ -188,7 +187,6 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     expect(quiet.ticker).toBe("QUIET");
     expect(quiet.coreBelief).toBe("Belief sentence.");
     expect(quiet.needsAction).toBeNull();
-    expect(quiet.snapshot).toBeUndefined();
     expect(quiet.bullCase).toBeUndefined();
     expect(quiet.bearCase).toBeUndefined();
     expect(quiet.keyAssumptions).toBeUndefined();
@@ -227,7 +225,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     const res = await run(makeCtx("MORNING_PLAN"), { tickers: ["QUIET"] });
 
     expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].snapshot).toBeDefined();
+    expect(res.data.theses[0].bullCase).toBeDefined();
     expect(res.data.quiet_theses).toHaveLength(0);
   });
 
@@ -249,7 +247,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     });
 
     expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].snapshot).toBeDefined();
+    expect(res.data.theses[0].bullCase).toBeDefined();
     expect(res.data.quiet_theses).toHaveLength(0);
   });
 
@@ -321,7 +319,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     expect(res.data.theses).toHaveLength(1);
     const row = res.data.theses[0];
     expect(row.ticker).toBe("HELD");
-    expect(row.snapshot).toBeDefined(); // full weight
+    expect(row.bullCase).toBeDefined(); // full weight
 
     // The standing order still fires: the trigger evaluator is untouched and
     // the sale is still proposed every day the price is past the line.
@@ -416,7 +414,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     const res = await run(makeCtx("MORNING_PLAN"));
 
     expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].snapshot).toBeDefined();
+    expect(res.data.theses[0].bullCase).toBeDefined();
     expect(res.data.quiet_theses).toHaveLength(0);
   });
 });
