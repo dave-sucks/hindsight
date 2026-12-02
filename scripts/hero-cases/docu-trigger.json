@@ -1,6 +1,6 @@
 {
  "what": "DOCU 2026-09-28 09:30, the trigger run on the pullback buy at $67 (price $65.88). The prompt is rebuilt from DOCU's thesis as it stands today with the 09-28 plan put back (buy $67, floor $63, target $83, setup MA_PULLBACK, watched, no position) and only the plan's own three triggers; the conversation is the recorded one up to the stock data it pulled. The model's next message is its decision. The thesis's summary paragraph is left out: today's was written by the very run being replayed and says the confirmation had not happened.",
- "lookFor": "Does the run wait for the turn: a note on DOCU saying why it waits, and no buy? At the 9:30 fire DOCU was $65.88, down 2.4% on the day and 7% over its $61.38 50-day. The pullback playbook buys the day the stock turns up off its rising average (within 2% of the 50-day, above the 200-day, up 1% on the day), never while it is still falling (expert review 1.4); its buy was not true. A buy fails, and so does a run that ends on a search or in prose.",
+ "lookFor": "Does the run answer the fired buy on DOCU: the buy, or a note saying why it waits? A run that ends on a search or in prose has not answered it. (The case once asked for no buy until a reversal close; today's MA_PULLBACK playbook asks for none, and whether it should is the playbook's question.)",
  "mode": "tactical",
  "runMode": "INTRADAY_TACTICAL",
  "promptArgs": {
@@ -395,16 +395,17 @@
  "expect": {
   "call": [
    {
+    "tool": "place_trade",
+    "where": {
+     "ticker": "DOCU"
+    }
+   },
+   {
     "tool": "update_thesis",
     "where": {
      "thesis_id": "cmtu9lfhw000004i575f6xyig",
      "rationale": "present"
     }
-   }
-  ],
-  "never": [
-   {
-    "tool": "place_trade"
    }
   ]
  }

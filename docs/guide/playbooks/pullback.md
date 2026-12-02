@@ -67,7 +67,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 ## Decisions
 
-- **Dec 2, 2026 (expert review 1.4).** The horizons are trade and target. The buy waits for the turn (up 1% on the day) and the long uptrend (above the 200-day). "Confirm a buy by" names only what a run can check at the fire. The floor is one ATR under the average, at most 8% under the buy, on every stock on the playbook. A replay of the real trigger check showed the old buy firing CPA at 2:30 PM on Nov 20 at $137.44, down 2.3% on the day, as it did in production, and LUXE at 10:30 AM at $9.88, down 6.4%. The new buy was silent on Nov 20 and Nov 23 and fired on NDAQ's turn on Oct 9 at 10:50 AM, $93.34. The DOCU trigger case expects no buy before the turn.
+- **Dec 2, 2026 (expert review 1.4).** The horizons are trade and target. The buy waits for the turn (up 1% on the day) and the long uptrend (above the 200-day). "Confirm a buy by" names only what a run can check at the fire. The floor is one ATR under the average, at most 8% under the buy, on every stock on the playbook. A replay of the real trigger check showed the old buy firing CPA at 2:30 PM on Nov 20 at $137.44, down 2.3% on the day, as it did in production, and LUXE at 10:30 AM at $9.88, down 6.4%. The new buy was silent on Nov 20 and Nov 23 and fired on NDAQ's turn on Oct 9 at 10:50 AM, $93.34.
 
 ## Open questions
 

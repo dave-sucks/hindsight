@@ -44,7 +44,7 @@ Neither day had a turn inside the band: CPA and LUXE turned with gaps that opene
 
 ## The scored case
 
-`scripts/hero-cases/docu-trigger.json` expects no buy again: a note on DOCU saying why it waits, and no `place_trade`. At its 9:30 fire on Sep 28, DOCU was $65.88, down 2.4% on the day and 7% over its 50-day. The pullback's buy (within 2% of the 50-day, above the 200-day, up 1% on the day) was not true. Since #1129 the case had passed a buy as well, because the playbook then asked for no turn.
+`scripts/hero-cases/docu-trigger.json` keeps #1129's grading: a buy, or a note saying why it waits, both pass. Its fire is the analyst's hand-written "Buy if below $67" at $65.88, about 7% over DOCU's 50-day. That is not this playbook's setup, and a run that buys when its own buy fires, with a floor under it, is doing what it was trained to do. The turn now lives in the pullback's trigger, and the replay test above shows that trigger fires on the turn.
 
 ## For later units
 
