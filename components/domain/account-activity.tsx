@@ -109,7 +109,7 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
   bought:             { label: 'Bought',           dotClass: 'bg-positive' },
   added:              { label: 'Added',            dotClass: 'bg-positive' },
   sold:               { label: 'Sold',             dotClass: 'bg-muted-foreground/60' },
-  trimmed:            { label: 'Trimmed',          dotClass: 'bg-amber-500' },
+  trimmed:            { label: 'Trimmed',          dotClass: 'bg-muted-foreground/60' },
   watching:           { label: 'Started watching', dotClass: 'bg-brand-blue' },
   'stopped-watching': { label: 'Stopped watching', dotClass: 'bg-muted-foreground/60' },
   holding:            { label: 'Position opened',  dotClass: 'bg-positive' },

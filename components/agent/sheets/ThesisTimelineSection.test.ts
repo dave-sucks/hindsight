@@ -367,13 +367,17 @@ describe("one kind per row, then one table each", () => {
         }),
       ),
     ).toBe("sell");
-    expect(dotFor(row({ type: "PROPOSAL_REJECTED" }))).toBe("declined");
-    expect(dotFor(row({ type: "PROPOSAL_EXPIRED" }))).toBe("declined");
-    // Only a proposal still waiting pulses; an ended one's Proposed row is a plain mark.
+    // An ending with nothing traded is a hollow ring, never amber: NVDA's 28 lapsed sales read as 28 waiting ones (Dec 2).
+    expect(dotFor(row({ type: "PROPOSAL_REJECTED" }))).toBe("no-trade");
+    expect(dotFor(row({ type: "PROPOSAL_EXPIRED" }))).toBe("no-trade");
+    expect(dotFor(row({ type: "PROPOSAL_WITHDRAWN" }))).toBe("no-trade");
+    expect(dotFor(row({ type: "PROPOSAL_APPROVED", fieldChanges: { proposal: { to: { intent: "CLOSE", side: "SELL", status: "CANCELLED" } } } }))).toBe("no-trade");
+    // Only a proposal still waiting glows; an ended one's Proposed row is the answered mark.
     const proposed = (status: string) =>
       dotFor(row({ type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { to: { intent: "OPEN", status } } } }));
-    expect(proposed("AWAITING_APPROVAL")).toBe("open-ask");
-    expect(proposed("EXPIRED")).toBe("default");
+    expect(proposed("AWAITING_APPROVAL")).toBe("waiting");
+    expect(proposed("EXPIRED")).toBe("answered");
+    expect(proposed("FILLED")).toBe("answered");
     expect(dotFor(row({ type: "TRIGGER_FIRED" }))).toBe("default");
     expect(dotFor(row({ type: "REVIEWED" }))).toBe("default");
   });
@@ -422,23 +426,31 @@ describe("buildTimeline — each line itself, identical neighbours folded", () =
 });
 
 describe("proposalSpanSegments", () => {
-  it("tints the rail between a Proposed anchor and its outcome", () => {
+  const ev = (r: ReturnType<typeof row>): TimelineItem => ({ kind: "event", row: r });
+  const proposedRow = (oid: string, status: string) =>
+    row({ id: `order:${oid}:proposed`, type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { to: { orderId: oid, intent: "CLOSE", status } } } });
+
+  it("dashes the rail between a Proposed line and the line it ended on", () => {
     const bought = row({ id: "order:o1:approved", type: "PROPOSAL_APPROVED" });
     const between = row({ id: "x", type: "REVIEWED" });
-    const proposed = row({ id: "order:o1:proposed", type: "PROPOSAL_PROPOSED" });
-    const items: TimelineItem[] = [
-      { kind: "event", row: bought },
-      { kind: "event", row: between },
-      { kind: "event", row: proposed },
-    ];
-    expect(proposalSpanSegments(items)).toEqual(new Set([0, 1]));
+    const items = [ev(bought), ev(between), ev(proposedRow("o1", "FILLED"))];
+    expect(proposalSpanSegments(items)).toEqual(new Map([[0, "ended"], [1, "ended"]]));
   });
 
-  it("no span for a still-awaiting proposal (nothing to connect yet)", () => {
-    const proposed = row({ id: "order:o2:proposed", type: "PROPOSAL_PROPOSED" });
-    expect(
-      proposalSpanSegments([{ kind: "event", row: proposed }]),
-    ).toEqual(new Set());
+  it("a proposal still waiting runs from its Proposed line up to the newest line", () => {
+    const items = [ev(row({ id: "r2", type: "REVIEWED" })), ev(row({ id: "r1", type: "REVIEWED" })), ev(proposedRow("o2", "AWAITING_APPROVAL"))];
+    expect(proposalSpanSegments(items)).toEqual(new Map([[0, "waiting"], [1, "waiting"]]));
+  });
+
+  it("a waiting one alone has nothing above it to run to", () => {
+    expect(proposalSpanSegments([ev(proposedRow("o3", "AWAITING_APPROVAL"))])).toEqual(new Map());
+  });
+
+  it("where an ended stretch sits under a waiting one, the waiting one wins", () => {
+    // NVDA, Nov 13: the waiting sale sits on top of the lapsed one before it.
+    const expired = row({ id: "order:o4:expired", type: "PROPOSAL_EXPIRED" });
+    const items = [ev(row({ id: "r", type: "REVIEWED" })), ev(proposedRow("o5", "AWAITING_APPROVAL")), ev(expired), ev(proposedRow("o4", "EXPIRED"))];
+    expect(proposalSpanSegments(items)).toEqual(new Map([[0, "waiting"], [2, "ended"]]));
   });
 });
 
@@ -563,7 +575,7 @@ describe("toRow — one shape for every item", () => {
     ]);
   });
 
-  it("the principal's rejection note is quoted; [USER] markers are stripped", () => {
+  it("your words on a decline say they are yours, in the paragraph's style; [USER] markers are stripped", () => {
     const declined = toRow({
       kind: "event",
       row: row({
@@ -573,14 +585,12 @@ describe("toRow — one shape for every item", () => {
         },
       }),
     });
-    expect(declined.quoted).toBe(true);
-    expect(declined.description).toBe("Holding this one.");
+    expect(declined.description).toBe("Submitted by you: “Holding this one.”");
 
     const edit = toRow({
       kind: "event",
       row: row({ type: "UPDATED", rationale: "[USER] Set the floor at $64." }),
     });
-    expect(edit.quoted).toBe(false);
     expect(edit.description).toBe("Set the floor at $64.");
   });
 
@@ -722,7 +732,6 @@ function baseRow() {
     chips: [],
     price: null,
     description: null as string | null,
-    quoted: false,
     showDescription: false,
     when: "",
     runId: null,
