@@ -41,6 +41,7 @@ import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 const FEED_WINDOW = 60;
 import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
 import { writeupComing } from "@/lib/proposals/auto-writeup";
+import { cardReview } from "@/lib/proposals/card-review";
 import { writtenUpPrice } from "@/lib/thesis/written-up";
 
 /** The stock's playbook as the Thesis tab shows it: its name without the bracketed aliases, and its one sentence. */
@@ -262,6 +263,7 @@ export async function GET(
       );
       const picked = pickProposalOrder(pos.orders ?? []);
       const writing = picked ? await writeupComing(picked.order.id) : false;
+      const review = picked && !picked.executing ? await cardReview(picked.order, thesis.id) : null;
       const cost = Number(pos.avgCost) * Number(pos.quantity);
       position = {
         id: pos.id,
@@ -290,7 +292,8 @@ export async function GET(
               executing: picked.executing,
               writing,
               proposedAt: picked.order.createdAt.toISOString(),
-              proposedPrice: picked.order.proposedPrice ?? null,
+              proposedPrice: review ? review.proposedPrice : (picked.order.proposedPrice ?? null),
+              update: review?.update ?? null,
             }
           : null,
       };

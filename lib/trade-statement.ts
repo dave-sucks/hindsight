@@ -20,6 +20,7 @@
  */
 
 import { EXECUTING_LABEL } from "@/lib/trade-status";
+import { formatCurrency } from "@/lib/format";
 
 /** Share quantity: integer as-is, otherwise 2 decimals (no 5.953027164). */
 export function fmtQty(n: number): string {
@@ -132,6 +133,15 @@ export function buildTradeSentence(i: TradeStatementInput): string | null {
  * (2026-11-14) reads "Proposed Nov 13, 3:36 PM".
  */
 export function proposedLine(at: string, price: number | null | undefined): string {
+  return stampLine("Proposed", at, price);
+}
+
+/** The analyst's newest look at a waiting proposal's stock: "Updated at $150.53 on Dec 2, 10:04 AM". */
+export function updatedLine(at: string, price: number | null | undefined): string {
+  return stampLine("Updated", at, price);
+}
+
+function stampLine(verb: string, at: string, price: number | null | undefined): string {
   const when = new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
-  return price != null && price > 0 ? `Proposed at $${price.toFixed(2)} on ${when}` : `Proposed ${when}`;
+  return price != null && price > 0 ? `${verb} at ${formatCurrency(price)} on ${when}` : `${verb} ${when}`;
 }

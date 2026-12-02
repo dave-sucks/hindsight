@@ -4,7 +4,7 @@
  * "Executing" (EXECUTING_LABEL), but this sentence kept saying "Proposed"
  * through it, so an approved order still read as waiting on a decision.
  */
-import { buildTradeSentence } from "./trade-statement";
+import { buildTradeSentence, proposedLine, updatedLine } from "./trade-statement";
 
 describe("buildTradeSentence — the proposed → executing swap", () => {
   it("leads a buy with Executing once it is sent", () => {
@@ -50,5 +50,13 @@ describe("buildTradeSentence — the proposed → executing swap", () => {
     expect(
       buildTradeSentence({ kind: "closed", qty: 3.54, entry: 282.35, closePrice: 416.63 }),
     ).toBe("Sold at $416.63, bought 3.54 shares at $282.35");
+  });
+});
+
+describe("a waiting card's corner lines (Eastern time)", () => {
+  it("names the price when it was kept, and the time either way", () => {
+    expect(proposedLine("2026-11-17T14:30:00Z", 40.42)).toBe("Proposed at $40.42 on Nov 17, 9:30 AM");
+    expect(proposedLine("2026-11-13T14:50:00Z", null)).toBe("Proposed Nov 13, 9:50 AM");
+    expect(updatedLine("2026-12-02T15:04:00Z", 1150.525)).toBe("Updated at $1,150.53 on Dec 2, 10:04 AM");
   });
 });

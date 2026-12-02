@@ -56,7 +56,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { tradeLegs, type TradeLegs } from "@/lib/stocks/trade-legs";
 import type { FillFacts } from "@/lib/stocks/stock-history";
-import { fmtQty, proposedLine } from "@/lib/trade-statement";
+import { fmtQty, proposedLine, updatedLine } from "@/lib/trade-statement";
 import { EXECUTING_LABEL, EXECUTING_TOOLTIP, getTradeStatusDisplay } from "@/lib/trade-status";
 import { formatCurrency } from "@/lib/format";
 import type { ThesisPendingProposal, ThesisStatePosition } from "@/lib/types/thesis-sheet";
@@ -210,8 +210,10 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     gain = unrealized;
   }
 
-  // "Proposed at $230.10 on Nov 13, 3:36 PM": very small and muted, beside or under the answer buttons.
-  const proposed = pp && !pp.executing && pp.proposedAt ? proposedLine(pp.proposedAt, pp.proposedPrice) : null;
+  // The words: the analyst's newest review since it was proposed, else the reason it was proposed with.
+  const reason = pp?.update?.note ?? pp?.rationale ?? null;
+  // Very small and muted, beside or under the answer buttons.
+  const proposed = pp && !pp.executing && (pp.proposedAt || pp.update) ? <ProposalStamp pp={pp} /> : null;
   return {
     pp,
     sentence,
@@ -223,6 +225,7 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     dotClass,
     reviewSlot,
     proposal: Boolean(pp && !pp.executing),
+    reason,
     proposed,
     legs,
     /** The gain is final (a closed trade's), not moving with the price: the looks dim it. */
@@ -234,6 +237,34 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
 export function tradeLine(props: Omit<TradeSummaryProps, "look">) {
   const { sentence, gain, settled } = describeTrade({ ...props, look: "card" });
   return { sentence, gain, settled };
+}
+
+/**
+ * A waiting proposal's corner: "Proposed at $230.10 on Nov 13, 3:36 PM", or,
+ * once the analyst has looked again, "Updated Dec 2 at $150.53" and the move
+ * since it was proposed, with both lines on hover (the owner, 2026-12-02).
+ */
+function ProposalStamp({ pp }: { pp: ThesisPendingProposal }) {
+  const proposed = pp.proposedAt ? proposedLine(pp.proposedAt, pp.proposedPrice) : null;
+  const u = pp.update;
+  if (!u) return proposed;
+  const from = pp.proposedPrice;
+  const move = u.price != null && from ? u.price - from : null;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="cursor-default" />}>
+        Updated {fmtTradeDate(u.at)}
+        {u.price != null ? ` at ${usd(u.price)}` : null}
+        {move != null && from ? <> <PriceChange dollarChange={move} percentChange={(move / from) * 100} percentOnly size="inherit" /></> : null}
+      </TooltipTrigger>
+      <TooltipContent className="text-xs">
+        <div>
+          {proposed ? <p>{proposed}</p> : null}
+          <p>{updatedLine(u.at, u.price)}</p>
+        </div>
+      </TooltipContent>
+    </Tooltip>
+  );
 }
 
 /** The waiting proposal's dot: white, breathing fast (`proposal-dot`, globals.css). */
@@ -346,7 +377,7 @@ function NoteClamp({ text }: { text: string }) {
 // above them, and a click anywhere else opens or closes the rest of it.
 function TradeBanner(props: TradeSummaryProps) {
   const { ticker, position } = props;
-  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, proposed, legs, settled } = describeTrade(props);
+  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled } = describeTrade(props);
   const [expanded, setExpanded] = useState(false);
   const proposedBuy = pp?.intent === "OPEN";
   const body = (
@@ -377,9 +408,9 @@ function TradeBanner(props: TradeSummaryProps) {
         </HoverCard>
       )}
       {/* The reason, muted: two lines until the card is clicked, then all of it with the days held as its last line (or the "Writing" line while the note is on its way). */}
-      {pp && !pp.executing && (pp.rationale?.trim() || pp.writing) ? (
+      {pp && !pp.executing && (reason?.trim() || pp.writing) ? (
         <div className="pt-2">
-          <ProposalNote orderId={pp.orderId} reason={pp.rationale} writing={pp.writing ?? false} expanded={expanded} muted tail={proposedBuy ? undefined : <HeldFor position={position} />} />
+          <ProposalNote orderId={pp.orderId} reason={reason} writing={pp.writing ?? false} expanded={expanded} muted tail={proposedBuy ? undefined : <HeldFor position={position} />} />
         </div>
       ) : null}
       {/* A proposal's answer, or "Executing" once answered, as a third row at the left. */}
@@ -440,7 +471,7 @@ function BuySell({ ticker, analystId, tradeId, canSell }: { ticker: string; anal
 // elsewhere opens the Transactions tab.
 function TradeCard(props: TradeSummaryProps) {
   const { position, onOpen, trades, note, ticker, analystId } = props;
-  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, proposed, legs, settled } = describeTrade(props);
+  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled } = describeTrade(props);
   const click = onOpen;
   const closed = position.closed === true;
   const proposedBuy = pp?.intent === "OPEN";
@@ -483,7 +514,7 @@ function TradeCard(props: TradeSummaryProps) {
         <Separator />
       </div>
       {pp && !pp.executing ? (
-        <ProposalNote orderId={pp.orderId} reason={pp.rationale} writing={pp.writing ?? false} clamp={5} />
+        <ProposalNote orderId={pp.orderId} reason={reason} writing={pp.writing ?? false} clamp={5} />
       ) : note ? (
         <NoteClamp text={note} />
       ) : null}

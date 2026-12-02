@@ -113,6 +113,15 @@ export interface ThesisPendingProposal {
   /** ISO — when it was proposed, and the price the run read then (null before 2026-11-14). */
   proposedAt?: string;
   proposedPrice?: number | null;
+  /** The analyst's newest review since it was proposed (`cardReview`, lib/proposals/card-review.ts): the card shows its note in place of the reason. */
+  update?: ProposalUpdate | null;
+}
+
+/** A review of a waiting proposal's stock: when, at what price, and its note. */
+export interface ProposalUpdate {
+  at: string;
+  price: number | null;
+  note: string;
 }
 
 /**
