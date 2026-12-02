@@ -224,7 +224,7 @@ export async function closeOpenPosition(
       })));
   // The caller's words or none: a sale with no reason given has none.
   const rationale = auditReason ?? null;
-  // A trigger's sale stays open while the trigger holds; any other lapses in 24 hours.
+  // A proposal has no deadline; a trigger's stays open while the trigger holds (staged.ts).
   const proposal = staged(opts?.triggerIds, placedAt);
 
   // 1. DB tx — one full close at a time per position. The position row is

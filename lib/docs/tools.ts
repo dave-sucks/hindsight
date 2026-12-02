@@ -226,7 +226,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Waiting for you",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Trade proposals awaiting your approval, with the reason and the 24-hour clock. Read only: approving is yours.",
+    summary: "Trade proposals awaiting your approval, with the reason and how long each has waited. Read only: approving is yours.",
   },
   list_analysts: {
     name: "Analysts",

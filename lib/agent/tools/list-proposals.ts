@@ -33,7 +33,7 @@ const INTENT_TAG: Record<string, string> = {
 
 export const listProposals = defineTool({
   description:
-    "List trade proposals waiting on the principal's approval (and, with status, the resolved ones). A proposal is an agent-initiated trade parked at Order.status='AWAITING_APPROVAL' — nothing was sent to the broker. Each row carries the intent (OPEN buy / ADD / CLOSE sell / PARTIAL_CLOSE trim), the agent's rationale, the linked thesis, live unrealized P&L on the underlying position, and the 24h expiry clock. THIS is the tool for 'what's pending', 'what's awaiting approval', 'my open proposals', 'what sells are staged', 'what's the agent asking me to do'. You can only READ proposals — approving or rejecting is the principal's call in the UI.",
+    "List trade proposals waiting on the principal's approval (and, with status, the resolved ones). A proposal is an agent-initiated trade parked at Order.status='AWAITING_APPROVAL' — nothing was sent to the broker. Each row carries the intent (OPEN buy / ADD / CLOSE sell / PARTIAL_CLOSE trim), the agent's rationale, the linked thesis, live unrealized P&L on the underlying position, and how long it has waited (a proposal has no deadline). THIS is the tool for 'what's pending', 'what's awaiting approval', 'my open proposals', 'what sells are staged', 'what's the agent asking me to do'. You can only READ proposals — approving or rejecting is the principal's call in the UI.",
   schema: z.object({
     status: z
       .enum([
@@ -257,6 +257,9 @@ export const listProposals = defineTool({
         parts.push(
           p.expired ? "EXPIRED" : `expires in ${p.hoursUntilExpiry.toFixed(1)}h`,
         );
+      } else if (p.status === "AWAITING_APPROVAL") {
+        // No deadline since 2026-12-01: how long it has waited.
+        parts.push(`waiting ${Math.max(0, (Date.now() - new Date(p.proposedAt).getTime()) / 3_600_000).toFixed(1)}h`);
       } else if (p.status !== "AWAITING_APPROVAL") {
         parts.push(p.status);
       }

@@ -81,7 +81,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 
 ## Trades
 
-- **Proposal:** a buy, sale, add or trim waiting for your approval, with its reason (on paper, only when approval is turned on). It expires after 24 hours, except one a trigger made, which waits while its trigger holds. See [Approvals](concepts/approvals.md).
+- **Proposal:** a buy, sale, add or trim waiting for your approval, with its reason (on paper, only when approval is turned on). It has no deadline: it waits until you answer it, its analyst withdraws or replaces it, or, for one a trigger made, a close finds that trigger false. See [Approvals](concepts/approvals.md).
 - **Decline:** your no on a proposal. Recorded and read by every run after it.
 - **Lapse:** a proposal left to expire. It means "not now, ask me again", never a decline.
 - **Withdrawn:** a proposal a trigger made that came down on its own, because the stock closed back past the trigger's line or the trigger came off the stock.

@@ -15,8 +15,8 @@
  *
  * Before it, each proposal lapsed after 24 hours and the standing order asked
  * again: 94 of 126 proposals from 2026-10-14 to 11-13 were those re-asks on
- * six holdings (NVDA 23, none filled). A proposal nothing fired (a morning
- * run's own call, a chat) keeps the 24 hours.
+ * six holdings (NVDA 23, none filled). Since 2026-12-01 a proposal nothing
+ * fired has no deadline either: it waits for the owner or its analyst.
  */
 import { prisma } from "@/lib/prisma";
 import { evaluateTrigger, type EvaluationContext } from "@/lib/agent/triggers/evaluate";

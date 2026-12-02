@@ -201,7 +201,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-19: +147, the same measure (+168), and write_note's pinned_until says a pinned note is read above the Activity lines, not that it lists the stock (−21).
   // 2026-11-24: +127, the same, and record_thesis's KPIs and opinion.
   // 2026-11-30: −216, get_portfolio_context sends no thesis text (include_thesis is gone) and wait_for_thesis_refresh returns the new fields; write_note's opinion says what the save takes.
-  principal: 46_474,
+  // 2026-12-01: +31, list_proposals says how long a proposal has waited, not its 24-hour clock (a proposal has no deadline).
+  principal: 46_505,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

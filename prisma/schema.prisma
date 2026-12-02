@@ -1033,6 +1033,10 @@ model Order {
   // the 16:20 ET close pass withdraws it when none does (status WITHDRAWN,
   // `withdrawnReason` in words). See lib/proposals/trigger-proposals.ts.
   triggerIds       String[]  @default([])
+  // When it was staged as a proposal for the owner. A proposal has no
+  // deadline since 2026-12-01 (lib/proposals/staged.ts), so this, not an
+  // expiry, marks one; older proposals carry an expiry or their triggers.
+  proposedAt       DateTime? @db.Timestamptz(6)
   withdrawnReason  String?
   // The live price the run read when it proposed this trade; null on a
   // proposal made before 2026-11-14, and on an order that was never one.
