@@ -24,8 +24,9 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { loadAccountActivity } from "./account-activity.server";
-import { accountActivityKind } from "./account-activity";
+import { loadAccountActivity, loadActivityPage } from "./account-activity.server";
+import { accountActivityKind, accountActivityLine, oneRowPerProposal, type AccountActivityLine, type ActivityFilter } from "./account-activity";
+import { activityFeed, type ProposalOrder } from "./activity-feed";
 
 const at = (iso: string) => new Date(iso);
 const order = (o: Record<string, unknown>) => ({
@@ -68,13 +69,44 @@ const RUN_ORDERS = [
 const RUN_NOTES = [{ runId: "cmwjd1sqv000607jqi87o8puo", timestamp: at("2026-11-16T14:30:44.627Z"), rationale: "GE Vernova is down again to about $780, and I’m holding.", thesis: { ticker: "GEV" } }];
 const OPEN_REFUSALS = [{ id: "cmwei7r59000502t04fhmno63", tool: "thesis_writer", ticker: "HTFL", summary: "Thesis research on $HTFL produced no thesis (refresh)", detail: "update_thesis refused: terminal_status", createdAt: at("2026-11-13T04:56:06.189Z") }];
 
-type Where = { where: Record<string, { notIn?: unknown } | unknown> };
+// The fake reads as the database does: the rows inside every time range the query names, in the status
+// asked for, newest first by the query's own order, so many.
+type Range = { lte?: Date; gte?: Date; gt?: Date };
+type Args = { where: Record<string, unknown>; orderBy?: Record<string, "desc">; take?: number; distinct?: string[] };
+function read<T extends object>(rows: T[], a: Args): T[] {
+  const status = (a.where.status ?? {}) as { in?: string[]; notIn?: string[] };
+  const of = (row: T, k: string) => (row as Record<string, unknown>)[k];
+  const inRange = (row: T) =>
+    Object.entries(a.where).every(([k, v]) => {
+      const t = of(row, k);
+      if (!(t instanceof Date)) return true;
+      const r = v as Range;
+      return (!r.lte || t <= r.lte) && (!r.gte || t >= r.gte) && (!r.gt || t > r.gt);
+    });
+  const kept = rows.filter((row) => {
+    const st = of(row, "status") as string;
+    return inRange(row) && (!status.in || status.in.includes(st)) && (!status.notIn || !status.notIn.includes(st));
+  });
+  const key = a.orderBy ? Object.keys(a.orderBy)[0] : null;
+  const sorted = key ? [...kept].sort((x, y) => (of(y, key) as Date).getTime() - (of(x, key) as Date).getTime()) : kept;
+  return a.take != null ? sorted.slice(0, a.take) : sorted;
+}
+const ids = (a: Args, k: string) => ((a.where[k] ?? {}) as { in?: string[] }).in ?? [];
+/** Lines a test adds to the stocks' lists. */
+let moreLines: typeof LINES = [];
+
 beforeEach(() => {
-  orderFind.mockImplementation(async (a: Where) => ("thesisId" in a.where ? ORDERS : RUN_ORDERS));
-  lineFind.mockImplementation(async (a: Where) => ("runId" in a.where ? RUN_NOTES : LINES));
-  refusalFind.mockImplementation(async (a: Where) => ((a.where.tool as { notIn?: unknown }).notIn ? OPEN_REFUSALS : []));
-  runFind.mockResolvedValue(RUNS);
+  moreLines = [];
+  // HTFL's refusal is still open: the read is as of the morning after GEV's run.
+  jest.spyOn(Date, "now").mockReturnValue(at("2026-11-17T00:00:00Z").getTime());
+  orderFind.mockImplementation(async (a: Args) =>
+    a.distinct ? [...new Set(ORDERS.map((o) => (o as { thesisId?: unknown }).thesisId))].map((thesisId) => ({ thesisId })) : "thesisId" in a.where ? read(ORDERS, a) : read(RUN_ORDERS, a),
+  );
+  lineFind.mockImplementation(async (a: Args) => ("runId" in a.where ? RUN_NOTES.filter((n) => ids(a, "runId").includes(n.runId)) : read([...LINES, ...moreLines], a)));
+  refusalFind.mockImplementation(async (a: Args) => ((a.where.tool as { notIn?: unknown }).notIn ? read(OPEN_REFUSALS, a) : []));
+  runFind.mockImplementation(async (a: Args) => ("id" in a.where ? RUNS.filter((r) => ids(a, "id").includes(r.id)) : read(RUNS, a)));
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe("the homepage Activity, from the live account's rows", () => {
   it("lists each proposal once at its latest step, every change of watch status and every attempt, newest first", async () => {
@@ -96,7 +128,7 @@ describe("the homepage Activity, from the live account's rows", () => {
       "IOT bought",
       "CEG sold", // your own click: its fill is its one line
     ]);
-    expect(feed.find((l) => l.ticker === "MU")).toMatchObject({ waiting: true, text: "Proposed sell 11 shares — awaiting your review" });
+    expect(feed.find((l) => l.ticker === "MU")).toMatchObject({ waiting: true, label: "Sell proposed", text: "11 shares — awaiting your review" });
   });
 
   it("gives a sale its price and its gain on the cost it sold from", async () => {
@@ -116,7 +148,7 @@ describe("the homepage Activity, from the live account's rows", () => {
   it("says why a watch ended in the words on the line, and links a status change to its stock", async () => {
     const feed = await loadAccountActivity({ accountId: "acct", environment: "LIVE" });
     expect(feed.find((l) => l.ticker === "SMCI")).toMatchObject({ kind: "stopped-watching", text: "Watching Super Micro at $31.63. The CFO appointment filing is not the catalyst I needed.", positionId: null });
-    expect(feed.find((l) => l.kind === "expired")).toMatchObject({ ticker: "NVDA", text: "Expired sell 33 shares — no decision", waiting: false });
+    expect(feed.find((l) => l.kind === "expired")).toMatchObject({ ticker: "NVDA", label: "Sell expired", text: "33 shares — no decision", waiting: false });
   });
 
   it("names an attempt as attemptOutcomes does, with its reason as written, and opens its run", async () => {
@@ -143,5 +175,105 @@ describe("the one filter reads stored fields, never words", () => {
     expect(accountActivityKind({ type: "TRIGGER_FIRED", fieldChanges: {} })).toBeNull();
     expect(accountActivityKind({ type: "REVIEWED", fieldChanges: {} })).toBeNull();
     expect(accountActivityKind({ type: "UPDATED", fieldChanges: { stopLoss: { from: 40, to: 42 } } })).toBeNull();
+  });
+});
+
+describe("the Runs page's Activity tab pages back through all of it", () => {
+  const BOOK = { accountId: "acct", environment: "LIVE" as const };
+  const walk = async (filter: ActivityFilter, take: number) => {
+    const lines: AccountActivityLine[] = [];
+    let before: Date | null = null;
+    for (let pages = 1; pages <= 60; pages += 1) {
+      const page = await loadActivityPage(BOOK, { before, filter, take });
+      lines.push(...page.items);
+      if (!page.next) return { lines, pages };
+      before = new Date(page.next);
+    }
+    throw new Error("never reached the start of the book");
+  };
+
+  it.each<ActivityFilter>(["all", "trades", "proposals", "watch", "attempts"])("%s: pages of one, two or three rows read every line once, newest first", async (filter) => {
+    const whole = (await loadActivityPage(BOOK, { filter, take: 1000 })).items;
+    expect(whole.length).toBeGreaterThan(0);
+    for (const take of [1, 2, 3]) expect((await walk(filter, take)).lines.map((l) => l.id)).toEqual(whole.map((l) => l.id));
+  });
+
+  it("a page holds a few weeks, not the whole book", async () => {
+    const { pages } = await walk("all", 2);
+    expect(pages).toBeGreaterThan(3);
+  });
+
+  it("each filter is its own cut of the same list", async () => {
+    const all = (await loadActivityPage(BOOK, { take: 1000 })).items;
+    const of = async (filter: ActivityFilter) => (await loadActivityPage(BOOK, { filter, take: 1000 })).items.map((l) => `${l.ticker} ${l.kind}`);
+    expect(await of("trades")).toEqual(["MSFT sold", "CORT sold", "IOT bought", "CEG sold"]);
+    expect(await of("proposals")).toEqual(["NVDA expired", "MU proposed"]);
+    expect(await of("attempts")).toEqual(["GEV held", "HTFL blocked"]);
+    expect((await of("watch")).length + 8).toBe(all.length);
+    // The homepage is the first rows of the same list.
+    expect((await loadAccountActivity(BOOK)).map((l) => l.id)).toEqual(all.map((l) => l.id));
+  });
+
+  it("lines written at one instant are never split across pages", async () => {
+    // Three watches a migration wrote in one transaction, as 05-13 23:12:37.352 has ten.
+    const instant = at("2026-11-01T12:00:00.000Z");
+    moreLines = ["AAA", "BBB", "CCC"].map((ticker) => ({
+      ...LINES[1], id: `tie-${ticker}`, thesisId: `thesis-${ticker}`, thesis: { ticker }, timestamp: instant, summary: `Updated ${ticker}: WATCHING → RETIRED`,
+    }));
+    const whole = (await loadActivityPage(BOOK, { filter: "watch", take: 1000 })).items;
+    expect(whole.filter((l) => l.id.startsWith("tie-"))).toHaveLength(3);
+    for (const take of [1, 2]) expect((await walk("watch", take)).lines.map((l) => l.id)).toEqual(whole.map((l) => l.id));
+  });
+
+  it("each source reads only at or before the cursor", async () => {
+    const before = at("2026-11-12T00:00:00Z");
+    const page = await loadActivityPage(BOOK, { before, take: 2 });
+    expect(page.items.every((l) => l.timestamp <= before.toISOString())).toBe(true);
+    const lastCall = <T>(m: jest.Mock, pick: (a: Args) => boolean) => m.mock.calls.map((c) => c[0] as Args).filter(pick).at(-1) as T & Args;
+    // An order written before the cursor and answered after it is read whole; the rest by their last write.
+    expect(lastCall(orderFind, (a) => "thesisId" in a.where && !!a.take).where.updatedAt).toEqual({ lte: before });
+    expect(lastCall(orderFind, (a) => "thesisId" in a.where && !a.take && !a.distinct).where).toMatchObject({ createdAt: { lte: before }, updatedAt: { gt: before } });
+    expect(lastCall(lineFind, (a) => !("runId" in a.where)).where.timestamp).toEqual({ lte: before });
+    expect(lastCall(runFind, (a) => !("id" in a.where)).where.startedAt).toEqual({ lte: before });
+  });
+});
+
+describe("a proposal's line names its trade and how it ended, from its order", () => {
+  // Live orders as stored, their reasons cut to the opening.
+  const order = (o: Partial<ProposalOrder> & Pick<ProposalOrder, "id" | "status" | "intent" | "side" | "quantity" | "symbol">): ProposalOrder => ({
+    rationale: null, rejectionMessage: null, withdrawnReason: null, alpacaConfirmedAt: null, filledPrice: null, filledAt: null, expiresAt: null, triggerIds: ["t"],
+    createdAt: at("2026-11-24T20:20:12.982Z"), updatedAt: at("2026-11-25T22:00:40.589Z"), positionId: "pos", ...o,
+  });
+  const PANW = order({ id: "cmwwgybtc000r08lbeys3zqvi", status: "WITHDRAWN", intent: "OPEN", side: "BUY", quantity: 14, symbol: "PANW", rationale: "Palo Alto got back above the post-earnings gap floor today,", withdrawnReason: "closed back above $350.52 at $403.96", createdAt: at("2026-11-25T23:40:37.944Z"), updatedAt: at("2026-12-01T02:20:14.240Z") });
+  const PLTR = order({ id: "cmx3end9s001p08jqokwczksn", status: "WITHDRAWN", intent: "CLOSE", side: "SELL", quantity: 38, symbol: "PLTR", withdrawnReason: "closed back above $172.23 at $180.55" });
+  const CEG = order({ id: "cmw9ftpss000207l2pci1wohy", status: "EXPIRED", intent: "ADD", side: "BUY", quantity: 13, symbol: "CEG", triggerIds: [], expiresAt: at("2026-11-10T15:50:21.157Z") });
+  const KEYS = order({ id: "cmwuucqn3000408kwcd9w1sl4", status: "REJECTED", intent: "CLOSE", side: "SELL", quantity: 28, symbol: "KEYS", rejectionMessage: "(your comment)", alpacaConfirmedAt: at("2026-11-25T22:00:40.576Z") });
+  const MU = order({ id: "cmx4sntvm000h08l390ycoa70", status: "AWAITING_APPROVAL", intent: "CLOSE", side: "SELL", quantity: 31, symbol: "MU", rationale: "Micron is down about 29% from the late-October high" });
+  const line = (o: ProposalOrder) => accountActivityLine(oneRowPerProposal(activityFeed({ updates: [], orders: [o] }))[0], o.symbol)!;
+  const named = (o: ProposalOrder) => [line(o).label, line(o).text];
+
+  it("Buy withdrawn, Sell withdrawn, Add expired, Sell declined, Sell proposed: the reason stays in words", () => {
+    expect([PANW, PLTR, CEG, KEYS, MU].map(named)).toEqual([
+      ["Buy withdrawn", "14 shares — closed back above $350.52 at $403.96"],
+      ["Sell withdrawn", "38 shares — closed back above $172.23 at $180.55"],
+      ["Add expired", "13 shares — no decision"],
+      ["Sell declined", "28 shares"],
+      ["Sell proposed", "31 shares — awaiting your review"],
+    ]);
+    // The hover keeps the paragraph: the proposal's reason, or your words on a decline.
+    expect([line(PANW).detail, line(KEYS).detail]).toEqual(["Palo Alto got back above the post-earnings gap floor today,", "(your comment)"]);
+  });
+
+  it("a withdrawal shows why in its own words, whoever wrote them, and invents none", () => {
+    // The close pass's words, a new trade that replaced the waiting one, and the analyst's own withdrawal.
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "replaced by a trim of 5 shares" })).toEqual(["Sell withdrawn", "31 shares — replaced by a trim of 5 shares"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "its analyst withdrew it" })).toEqual(["Sell withdrawn", "31 shares — its analyst withdrew it"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: null })).toEqual(["Sell withdrawn", "31 shares"]);
+  });
+
+  it("an approved order waiting for the open is Sell approved; once it fills it is the fill; a trim is a trim", () => {
+    expect(line({ ...MU, status: "PENDING", alpacaConfirmedAt: at("2026-12-02T01:00:00Z") })).toMatchObject({ kind: "approved", label: "Sell approved", text: "31 shares" });
+    expect(line({ ...MU, status: "FILLED", filledPrice: 404.5, alpacaConfirmedAt: at("2026-12-02T14:30:01Z") })).toMatchObject({ kind: "sold", label: null, text: "Sold 31 shares at $404.50" });
+    expect(named({ ...MU, intent: "PARTIAL_CLOSE", quantity: 10 })).toEqual(["Trim proposed", "10 shares — awaiting your review"]);
   });
 });

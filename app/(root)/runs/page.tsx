@@ -10,6 +10,7 @@ import { RunShowcaseTrigger, RunShowcaseButton } from "@/components/domain/run-s
 import { SkeletonCardStack } from "@/components/domain/skeleton-card";
 import { RunsFilterBar } from "@/components/runs/RunsFilterBar";
 import { RunCard } from "@/components/runs/RunCard";
+import { RunsTabs } from "@/components/runs/RunsTabs";
 import { fetchRunCardRuns } from "@/lib/actions/run-cards";
 import { RUNS_MODE_OPTIONS } from "@/lib/runs/modes";
 
@@ -18,7 +19,7 @@ const VALID_MODES = new Set(RUNS_MODE_OPTIONS.map((o) => o.value));
 export default async function RunsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ analyst?: string; mode?: string }>;
+  searchParams: Promise<{ analyst?: string; mode?: string; tab?: string }>;
 }) {
   const supabase = await createClient();
   const {
@@ -57,11 +58,6 @@ export default async function RunsPage({
             <h1 className="text-2xl font-semibold">Runs</h1>
             <RunShowcaseButton />
           </div>
-          <RunsFilterBar
-            analysts={analysts}
-            selectedAnalystId={analystFilter}
-            selectedMode={modeFilter}
-          />
           {runs.length === 0 && !hasActiveFilter && (
             <TooltipProvider>
               <Tooltip>
@@ -87,24 +83,38 @@ export default async function RunsPage({
         </p>
       </div>
 
-      {runs.length === 0 ? (
-        hasActiveFilter ? (
-          <div className="rounded-xl border bg-card p-8 text-center">
-            <p className="text-sm text-muted-foreground">No runs match the current filters.</p>
+      <RunsTabs
+        initialTab={sp.tab === "activity" ? "activity" : "runs"}
+        runsFilters={
+          <RunsFilterBar
+            analysts={analysts}
+            selectedAnalystId={analystFilter}
+            selectedMode={modeFilter}
+          />
+        }
+        runs={
+          <div className="space-y-3">
+            {runs.length === 0 ? (
+              hasActiveFilter ? (
+                <div className="rounded-xl border bg-card p-8 text-center">
+                  <p className="text-sm text-muted-foreground">No runs match the current filters.</p>
+                </div>
+              ) : (
+                <div className="pt-8">
+                  <RunShowcaseTrigger />
+                  <SkeletonCardStack
+                    count={3}
+                    title="No runs yet"
+                    subtitle="You'll see runs from your analysts here once they run."
+                  />
+                </div>
+              )
+            ) : (
+              runs.map((run) => <RunCard key={run.id} run={run} />)
+            )}
           </div>
-        ) : (
-          <div className="pt-8">
-            <RunShowcaseTrigger />
-            <SkeletonCardStack
-              count={3}
-              title="No runs yet"
-              subtitle="You'll see runs from your analysts here once they run."
-            />
-          </div>
-        )
-      ) : (
-        runs.map((run) => <RunCard key={run.id} run={run} />)
-      )}
+        }
+      />
     </div>
   );
 }

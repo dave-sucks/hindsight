@@ -89,7 +89,7 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
     ).toEqual({ primary: "Bought", secondary: "5 shares" });
   });
 
-  it("Declined / Expired / Awaiting carry side + share count", () => {
+  it("a proposal names its trade and how it ended, then its shares", () => {
     expect(
       titleSegments(
         row({
@@ -97,12 +97,24 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "Declined", secondary: "sell 75 shares" });
+    ).toEqual({ primary: "Sell declined", secondary: "75 shares" });
     expect(
       titleSegments(
         row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("OPEN", 74) }),
       ),
-    ).toEqual({ primary: "Expired", secondary: "buy 74 shares — no decision" });
+    ).toEqual({ primary: "Buy expired", secondary: "74 shares — no decision" });
+    expect(
+      titleSegments(row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("ADD", 13) })).primary,
+    ).toBe("Add expired");
+    expect(
+      titleSegments(row({ type: "PROPOSAL_WITHDRAWN", summary: "Withdrawn", fieldChanges: proposalFc("PARTIAL_CLOSE", 9) })),
+    ).toEqual({ primary: "Trim withdrawn", secondary: "9 shares" });
+    // Approved and sent, waiting for the open: not sold yet.
+    expect(
+      titleSegments(
+        row({ type: "PROPOSAL_APPROVED", fieldChanges: { proposal: { to: { intent: "CLOSE", quantity: 31, status: "PENDING" } } } }),
+      ),
+    ).toEqual({ primary: "Sell approved", secondary: "31 shares" });
     expect(
       titleSegments(
         row({
@@ -115,8 +127,8 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
         }),
       ),
     ).toEqual({
-      primary: "Proposed",
-      secondary: "buy 10 shares — awaiting your review",
+      primary: "Buy proposed",
+      secondary: "10 shares — awaiting your review",
     });
     // Decided proposal's anchor row: no "awaiting" clause.
     expect(
@@ -126,7 +138,7 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "Proposed", secondary: "sell 75 shares" });
+    ).toEqual({ primary: "Sell proposed", secondary: "75 shares" });
   });
 });
 

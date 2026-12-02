@@ -22,7 +22,7 @@
  * Pure: needs-action.ts imports it.
  */
 import { isNotelessEdit } from "@/lib/agent/no-note";
-import { proposalUserMessage, titleSegments, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
+import { proposalSideQty, proposalUserMessage, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
 import type { FeedItem } from "@/lib/thesis/activity-feed";
 
 /** One Activity line, as the callers load it. Any order. */
@@ -167,12 +167,11 @@ type SharedNote = { author?: string; impact?: string | null; effect?: string | n
 function readOf(i: FeedItem): Read | null {
   const note = oneLine((i.rationale ?? "").replace(/^\[USER\]\s*/, ""));
   if (i.type === "TRIGGER_FIRED") return null;
-  // The owner's decline, named as the Activity tab names it ("Declined sell 300 shares"), with the words they wrote on it.
+  // The owner's decline, named "Declined sell 300 shares", with the words they wrote on it.
   if (i.type === "PROPOSAL_REJECTED") {
     const tu = asTimelineUpdate(i);
     const words = proposalUserMessage(tu) ?? (i.id.startsWith("order:") ? note : null);
-    const t = titleSegments(tu);
-    return words ? { kind: "decline", what: [t.primary, t.secondary].filter(Boolean).join(" "), who: "you", verdict: null, note: oneLine(words) } : null;
+    return words ? { kind: "decline", what: ["Declined", proposalSideQty(tu)].filter(Boolean).join(" "), who: "you", verdict: null, note: oneLine(words) } : null;
   }
   if (i.type.startsWith("PROPOSAL_") && !i.runId) return null;
   if (!note) return null;

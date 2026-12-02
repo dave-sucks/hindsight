@@ -143,8 +143,8 @@ export function proposalSteps(o: ProposalOrder): FeedItem[] {
   } else if (o.status === "EXPIRED") {
     steps.push({ ...base, id: `order:${o.id}:expired`, timestamp: o.expiresAt ?? o.updatedAt, type: "PROPOSAL_EXPIRED", summary: `${intent} proposal on ${o.symbol} expired without decision`, rationale: null });
   } else if (o.status === "WITHDRAWN") {
-    // A trigger's sale card the close pass took down: the stock closed back past the line.
-    steps.push({ ...base, id: `order:${o.id}:withdrawn`, timestamp: o.updatedAt, type: "PROPOSAL_WITHDRAWN", summary: `Withdrawn: ${o.withdrawnReason ?? "the stock closed back past the line"}`, rationale: null });
+    // Taken down before you answered, with why in words, whoever took it down (the close pass, a stop-watching fire).
+    steps.push({ ...base, id: `order:${o.id}:withdrawn`, timestamp: o.updatedAt, type: "PROPOSAL_WITHDRAWN", summary: o.withdrawnReason ? `Withdrawn: ${o.withdrawnReason}` : "Withdrawn", rationale: null });
   } else if (o.status !== "AWAITING_APPROVAL") {
     // PENDING / FILLED / CANCELLED after approval: the approve moment, with the real fill price when known.
     steps.push({ ...base, ...fill, id: `order:${o.id}:approved`, timestamp: o.alpacaConfirmedAt ?? o.updatedAt, type: "PROPOSAL_APPROVED", summary: `Approved ${intent} on ${o.symbol}${qty}`, rationale: null });
