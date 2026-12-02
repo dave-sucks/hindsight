@@ -7,9 +7,22 @@ The running record of the review in `docs/PRINCIPLES.md` §8. One lead session (
 - Only the lead edits it. When a unit finishes, the lead updates the unit's row (status, PR), adds anything later units must know to "Changed shared things", and marks the next unit **Next**.
 - A unit that finds something wrong outside its own scope reports it to the lead, who writes one line under "Structure questions" or "Found, not yet assigned". Nobody fixes it outside its unit.
 - Status values: **Next**, Building, In review (PR open), Done, Deleted.
-- **Since Nov 20 each unit has two steps** (§8): a proposal page of before → after changes, resting on how traders in that style work, then, after the owner's yes, one PR with the changes he kept. Our book is small and was paused mid-rebuild, so its counts never make the case for a change. The owner picks the order: the compounder playbook first, then a situation's skill, then the trigger run's instructions.
+- **Since Nov 20 each unit has two steps** (§8): a proposal page of before → after changes, resting on how traders in that style work, then, after the owner's yes, one PR with the changes he kept. Our book is small and was paused mid-rebuild, so its counts never make the case for a change. The owner picks the order; the current one is "The run order" below.
 - **Every part gets the same review and its own verdict** (PRINCIPLES §8; the owner, Dec 2). The Depth column is unit 0's usage counts (`docs/plans/EXPERT_REVIEW_USAGE.md`): evidence, never how deep a review goes. A part nothing used is asked why. One session may take two small parts, as long as each gets the full review and a verdict of its own.
 - **What the reviews show beyond their own part** is in `docs/plans/EXPERT_REVIEW_FINDINGS.md`.
+
+## The run order (Dec 2)
+
+Units run in this order, not by their numbers. An analyst is reviewed beside the playbooks it uses, so each step is read together on one page or in back-to-back units.
+
+1. **1.0i, the MU test: who owns emerging tech leaders.** Needs the market replay's MU and NVDA output. **Next.**
+2. **1.0a, the Secular Compounder.** Its page is out (Dec 2); it is built after 1.0i decides where MU, NVDA, CEG, GEV and PLTR live.
+3. **The event desk:** 1.0b Catalyst Event PM, 1.0d Mergers and Index Events, 1.8 the pre-catalyst playbook.
+4. **The earnings desk:** 1.0c PEAD Specialist, 1.6 the drift after earnings, 1.7 the episodic pivot.
+5. **The leaders desk:** 1.0e Quality Leaders, 1.9d sector rotation, 1.9e near the 52-week high (with whatever 1.0i decides).
+6. **The shared playbooks:** 1.3 base breakout (1.4 pullback is done).
+7. **The rest of layer 1:** 1.9a, 1.9b, 1.9c and 1.9f, the playbooks no analyst uses; 1.0f and 1.0g, the paused analysts; 1.0h, the builder; 1.10, the book and the market; 1.2, the measures.
+8. **Layers 2–5,** in their order.
 
 ---
 
@@ -33,6 +46,7 @@ The running record of the review in `docs/PRINCIPLES.md` §8. One lead session (
 | 1.0f | Analyst: Momentum Breakout (paused, no playbooks, 1,400 characters): keep, rebuild or delete | own | | |
 | 1.0g | Analyst: EV Catalyst Event Trader (paused, no playbooks, 1,103 characters): keep, rebuild or delete | own | | |
 | 1.0h | The builder's seven parts (`lib/agent/modes.ts`), which write every new analyst's text | own | | |
+| 1.0i | **The MU test: who owns emerging tech leaders.** The owner (Dec 2): buying emerging industry leaders in tech has to be part of what the firm does, and MU is why he built the app. Would any analyst and playbook have bought MU and NVDA, and sold them well, at three moments: early (2023, the memory cycle turning on AI demand), mid-run (April–July 2026) and today's dip after the AI selloff? One analyst with several playbooks, or several? Which existing playbooks cover each moment (base breakout, near the 52-week high, pullback, estimate revisions, sector rotation), and which is missing (a leader's reset after a sector washout)? Why did we see MU in about 65 theses and NVDA in about 85 from March to July 2026, retiring each, and hold MU only from Oct 15 on the compounder playbook (which it fails) and NVDA from Aug 30 under PEAD Specialist with no playbook? Read with Quality Leaders (1.0e) and Momentum Breakout (1.0f), the candidate seats. Evidence: the market replay's MU and NVDA timelines, judged against every peer the same rules would have bought. | own: the book's largest holdings | **Next** | |
 | 1.1 | The rules for everything: the account's and each analyst's standing rules. Earnings (set), a big day on volume (not set; first count how often 5%, 7% and 10% moves on 2× volume happened on the book in 12 weeks, leaving out report days, then choose per analyst), and news that wakes a look. Also the stocks with no playbook (9 of 17 positions in 12 weeks; the owner, Nov 19): their rules are these rules, and should a stock be bought with no playbook at all? Also the trail's fire mode, since 80 of 91 sale proposals expired. | own: the account's 6% trail fired 98 times on 10 holdings; the filing and report rules 27 times | In review | [#1073](https://github.com/dave-sucks/hindsight/pull/1073) |
 | 1.2 | The measures a rule can use (`lib/agent/triggers/condition/measures/`): are the measures traders actually use there (volume against normal, gap, distance from the 52-week high, relative strength, an average's slope), named the way traders say them? | own: no stored trigger uses `rsi`, `strength`, `gap` or `insiders` (keep-or-delete questions, not deletions on usage alone). From 1.1: a trail measured in the stock's own average true range, and volume read against the same time of day (today it is volume so far over 20 whole days, so a 2× test reads low until late in the session). | Paused (Nov 20: the owner took 1.5 first) | |
 | 1.3 | Playbook: Base breakout | own, short: 3 picks, 1 trade in 12 weeks | | |
