@@ -426,15 +426,21 @@ const RESEARCH_KEYS = [
 ] as const;
 
 // ── Rail dot ─────────────────────────────────────────────────────────────────
-// Money semantics at a glance: green in, red out, amber for a proposal that
-// did NOT trade (declined / expired), hollow amber for the Proposed anchor.
-// Everything else gray. One row per kind — see `eventKind`.
+// One mark, one meaning, on every line (the owner's design, 2026-12-02):
+//   waiting   a proposal still waiting for you: amber, glowing. Nothing else is amber.
+//   answered  a proposal that has ended, on its Proposed line: solid, the foreground.
+//   buy/sell  a trade that happened: green in, orange out, whether it was proposed or not.
+//   no-trade  a proposal that ended with nothing traded (declined, expired,
+//             withdrawn, approved and then cancelled): a hollow ring.
+// Everything else gray. Until 2026-12-02 every declined and expired ending
+// was amber too, so a stock with 28 lapsed sales read as 28 waiting ones.
 
 export type DotKind =
   | "buy"
   | "sell"
-  | "declined"
-  | "open-ask"
+  | "waiting"
+  | "answered"
+  | "no-trade"
   | "quiet"
   | "default";
 
@@ -444,10 +450,10 @@ const DOTS: Record<EventKind, DotKind> = {
   sold: "sell",
   "sold-fill": "sell",
   closed: "sell",
-  declined: "declined",
-  expired: "declined",
-  withdrawn: "default",
-  proposed: "open-ask",
+  declined: "no-trade",
+  expired: "no-trade",
+  withdrawn: "no-trade",
+  proposed: "waiting",
   approved: "default",
   fired: "default",
   reviewed: "default",
@@ -466,8 +472,10 @@ const DOTS: Record<EventKind, DotKind> = {
 
 export function dotFor(u: TimelineUpdate): DotKind {
   const kind = eventKind(u);
-  // Only a proposal still waiting on the owner pulses; once it is answered or lapses, its Proposed row is a plain mark.
-  if (kind === "proposed" && !isAwaiting(u)) return "default";
+  // Only a proposal still waiting on the owner glows; once it is answered or ends, its Proposed line is the answered mark.
+  if (kind === "proposed" && !isAwaiting(u)) return "answered";
+  // Approved, then cancelled before it filled: nothing traded.
+  if (kind === "approved" && proposalStatus(u) === "CANCELLED") return "no-trade";
   return DOTS[kind];
 }
 
@@ -566,29 +574,34 @@ export function itemTimestamp(item: TimelineItem): string {
   return itemTimestamp(item.items[0]);
 }
 
+/** A proposal's stretch of the rail: still waiting for you, or ended. */
+export type SpanKind = "waiting" | "ended";
+
 /**
- * Rail segments to tint amber: every segment between a Proposed anchor and
- * its outcome row (same orderId), stringing the approval lifecycle into one
- * visually-connected episode. Returns indices i where the line UNDER
- * display item i is part of a span.
+ * The rail a proposal covers, drawn dashed: from its Proposed line to the
+ * line it ended on (same orderId), and for one still waiting, from its
+ * Proposed line up to the newest line, since everything above it happened
+ * while it waited. Keyed by display index i: the line UNDER item i. Where
+ * two overlap, a waiting one wins.
  */
-export function proposalSpanSegments(items: TimelineItem[]): Set<number> {
+export function proposalSpanSegments(items: TimelineItem[]): Map<number, SpanKind> {
   const byOrder = new Map<string, number[]>();
+  const waitingAt: number[] = [];
   items.forEach((item, idx) => {
     if (item.kind !== "event") return;
     const oid = proposalOrderId(item.row);
     if (!oid) return;
+    if (eventKind(item.row) === "proposed" && isAwaiting(item.row)) waitingAt.push(idx);
     const arr = byOrder.get(oid);
     if (arr) arr.push(idx);
     else byOrder.set(oid, [idx]);
   });
-  const segments = new Set<number>();
+  const segments = new Map<number, SpanKind>();
   for (const idxs of byOrder.values()) {
     if (idxs.length < 2) continue;
-    const lo = Math.min(...idxs);
-    const hi = Math.max(...idxs);
-    for (let i = lo; i < hi; i++) segments.add(i);
+    for (let i = Math.min(...idxs); i < Math.max(...idxs); i++) segments.set(i, "ended");
   }
+  for (const at of waitingAt) for (let i = 0; i < at; i++) segments.set(i, "waiting");
   return segments;
 }
 
@@ -755,8 +768,6 @@ export interface TimelineRow {
   /** The move from the previous priced row (the one before it in time), set by `withPriceChanges`. */
   priceChange?: { dollars: number; pct: number } | null;
   description: string | null;
-  /** Description is the principal's own words → quote styling. */
-  quoted: boolean;
   /** Per-type constant: is the description visible before any click? */
   showDescription: boolean;
   /**
@@ -789,21 +800,21 @@ export function isYourEdit(u: { rationale?: string | null; fieldChanges?: unknow
   return source?.to === "USER" || (u.rationale?.startsWith("[USER]") ?? false);
 }
 
-/** The prose for a row + whether it's the principal's own words. */
-function describe(u: TimelineUpdate): { text: string | null; quoted: boolean } {
+/** The prose for a row. Your words on a decline are said to be yours, in the paragraph's own style. */
+function describe(u: TimelineUpdate): string | null {
   const note = proposalUserMessage(u);
-  if (note) return { text: note, quoted: true };
+  if (note) return `Submitted by you: “${note}”`;
   const r = u.rationale?.trim();
-  if (!r) return { text: null, quoted: false };
+  if (!r) return null;
   // Principal UI edits carry a [USER] marker the title already reflects.
-  return { text: r.replace(/^\[USER\]\s*/, ""), quoted: false };
+  return r.replace(/^\[USER\]\s*/, "");
 }
 
 /** Map any timeline item to the single render shape. */
 export function toRow(item: TimelineItem): TimelineRow {
   if (item.kind === "event") {
     const u = item.row;
-    const { text, quoted } = describe(u);
+    const text = describe(u);
     const title = titleSegments(u);
     // An agent note's title ends with its fields in words ("· high impact · weaker", what a run reads); here they are the signal.
     const signal = noteSignalOf(u);
@@ -817,7 +828,6 @@ export function toRow(item: TimelineItem): TimelineRow {
       // A Bought/Sold title already reads "… at $832.84" — don't repeat it.
       price: u.type === "PROPOSAL_APPROVED" || u.type === "ORDER_FILLED" ? null : u.priceAtTime,
       description: text,
-      quoted,
       // A review's own row follows the same rule as an episode's: if it
       // changed nothing, its paragraph is the agent restating the thesis and
       // stays collapsed. A transaction row is never collapsed this way — its
@@ -849,7 +859,6 @@ export function toRow(item: TimelineItem): TimelineRow {
     chips: [],
     price: null,
     description: null,
-    quoted: false,
     showDescription: false,
     when: relativeTimestamp(itemTimestamp(item)),
     runId: null,

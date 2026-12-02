@@ -52,6 +52,7 @@ import {
   withPriceChanges,
   type LadderChange,
   type DotKind,
+  type SpanKind,
   type TimelineFilter,
   type TimelineRow,
   type TimelineUpdate,
@@ -96,30 +97,36 @@ function RunArrow() {
 }
 
 /**
- * Rail dot. Quiet base sits at foreground/15 so the money and open-ask
- * marks carry all the contrast.
+ * Rail dot, by `dotFor` (thesis-timeline-utils.ts): amber glows only on a
+ * proposal still waiting for you; a line this run wrote pulses in the app's
+ * blue on its run page. Quiet base sits at foreground/15 so the marks carry
+ * the contrast.
  */
+const DOT_CLASS: Record<DotKind, string> = {
+  waiting: "bg-amber-500 ring-2 ring-amber-500/30 animate-pulse [animation-duration:3s]",
+  answered: "bg-foreground",
+  buy: "bg-positive",
+  sell: "bg-negative",
+  "no-trade": "bg-transparent border border-foreground",
+  quiet: "bg-transparent border border-foreground/15",
+  default: "bg-foreground/15",
+};
+
 function Dot({ kind, pulse }: { kind: DotKind; pulse: boolean }) {
   return (
     <div
       className={cn(
         "size-1.5 rounded-full mt-1.5 shrink-0",
-        pulse
-          ? "bg-amber-500 animate-pulse ring-2 ring-amber-500/30"
-          : kind === "buy"
-            ? "bg-positive"
-            : kind === "sell"
-              ? "bg-negative"
-              : kind === "declined"
-                ? "bg-amber-500"
-                : kind === "open-ask"
-                  ? "bg-amber-500 animate-pulse [animation-duration:3s]"
-                  : kind === "quiet"
-                    ? "bg-transparent border border-foreground/15"
-                    : "bg-foreground/15",
+        pulse ? "bg-brand-blue animate-pulse ring-2 ring-brand-blue/30" : DOT_CLASS[kind],
       )}
     />
   );
+}
+
+/** The rail under a line: dashed through a proposal's stretch (amber while it waits), solid elsewhere. */
+function RailLine({ span, className }: { span: SpanKind | undefined; className?: string }) {
+  if (!span) return <div className={cn("w-px flex-1 bg-foreground/15", className)} />;
+  return <div className={cn("w-0 flex-1 border-l border-dashed", span === "waiting" ? "border-amber-500/60" : "border-foreground/40", className)} />;
 }
 
 /**
@@ -221,17 +228,11 @@ function assembleRows(updates: TimelineUpdate[], filter: TimelineFilter, open: S
  * A period's label inside the rail, so the line runs through it from the row
  * above to the row below.
  */
-function RailLabel({ text, connected, span, pad }: { text: string; connected: boolean; span: boolean; pad: string }) {
+function RailLabel({ text, connected, span, pad }: { text: string; connected: boolean; span: SpanKind | undefined; pad: string }) {
   return (
     <div className="flex gap-3">
       <div className="flex flex-col items-center shrink-0 w-1.5">
-        {connected ? (
-          span ? (
-            <div className="w-0 flex-1 border-l border-dashed border-foreground/40" />
-          ) : (
-            <div className="w-px flex-1 bg-foreground/15" />
-          )
-        ) : null}
+        {connected ? <RailLine span={span} /> : null}
       </div>
       <p className={cn("text-xs text-muted-foreground", pad)}>{text}</p>
     </div>
@@ -248,7 +249,7 @@ function TimelineList({
   onToggle,
 }: {
   rows: TimelineRow[];
-  spans: Set<number>;
+  spans: Map<number, SpanKind>;
   labels: (string | null)[];
   currentRunId: string | null;
   open: Set<string>;
@@ -258,11 +259,11 @@ function TimelineList({
     <div>
       {rows.map((row, idx) => (
         <Fragment key={row.key}>
-          {labels[idx] ? <RailLabel text={labels[idx]} connected={idx > 0} span={spans.has(idx - 1)} pad="pb-2" /> : null}
+          {labels[idx] ? <RailLabel text={labels[idx]} connected={idx > 0} span={spans.get(idx - 1)} pad="pb-2" /> : null}
           <Row
             row={row}
             isLast={idx === rows.length - 1}
-            span={spans.has(idx)}
+            span={spans.get(idx)}
             pulse={currentRunId != null && row.runId === currentRunId}
             open={open.has(row.key)}
             onToggle={() => onToggle(row.key)}
@@ -366,7 +367,7 @@ export function ThesisTimelineSection({ thesisId, provenance, triggers }: Props)
 
   // Assemble → unfold anything the principal opened → map to row shapes.
   const { rows, spans, labels } = useMemo(() => {
-    if (!updates) return { rows: [], spans: new Set<number>(), labels: [] as (string | null)[] };
+    if (!updates) return { rows: [], spans: new Map<number, SpanKind>(), labels: [] as (string | null)[] };
     return assembleRows(updates, filter, open, provenance, triggers);
   }, [updates, filter, open, provenance, triggers]);
 
@@ -439,7 +440,7 @@ function Row({
 }: {
   row: TimelineRow;
   isLast: boolean;
-  span: boolean;
+  span: SpanKind | undefined;
   pulse: boolean;
   open: boolean;
   onToggle: () => void;
@@ -450,17 +451,10 @@ function Row({
   const showDescription = row.description != null && (open || row.showDescription);
   return (
     <div className="group/row flex gap-3">
-      {/* Rail: dot + connector. Segments inside an open proposal span
-          render brighter and dashed. */}
+      {/* Rail: dot + connector, dashed through a proposal's stretch. */}
       <div className="flex flex-col items-center shrink-0">
         <Dot kind={row.dot} pulse={pulse} />
-        {!isLast ? (
-          span ? (
-            <div className="w-0 flex-1 mt-1 border-l border-dashed border-foreground/40" />
-          ) : (
-            <div className="w-px flex-1 mt-1 bg-foreground/15" />
-          )
-        ) : null}
+        {!isLast ? <RailLine span={span} className="mt-1" /> : null}
       </div>
 
       <div className={cn("flex-1 min-w-0", !isLast && "pb-4")}>
@@ -533,14 +527,11 @@ function Row({
             className={cn(
               // The paragraph is the point of the row, so it reads in the foreground; the date groups and the price stay muted.
               "text-sm font-light text-foreground leading-relaxed cursor-pointer pt-0.5",
-              row.quoted && "border-l-2 border-border pl-2",
               !open && "line-clamp-2",
             )}
             onClick={onToggle}
           >
-            {row.quoted ? "“" : null}
             {withCitations(row.description!)}
-            {row.quoted ? "”" : null}
           </p>
         ) : null}
 
