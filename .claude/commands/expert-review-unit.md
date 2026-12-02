@@ -3,7 +3,12 @@ You are one unit of the expert review. Read `docs/PRINCIPLES.md` in full, then `
 **Step 1: the proposal page.**
 - Take both perspectives (§1) for every item: the expert trader in this style, and the agent architect.
 - Read the part whole, as the agent receives it: the words, the numbers, and the shape of the data.
-- For a playbook, start with who belongs on it: run its own stated test on the stocks on it, then review how it buys, sizes and sells. Triggers are the last part, not the whole.
+- For a playbook, review the set §8 names, together, on one page:
+  - start with who belongs: run its own stated test on the stocks on it;
+  - then how it buys, sizes and sells, against the bar in §4 ("A good playbook"); triggers are the last part, not the whole;
+  - every live analyst that uses it: the lines of its strategy about this setup, and its Triggers-tab rules. A repeat comes out; a contradiction is decided here, one way;
+  - the account's rules that reach these stocks, and what each agent is sent about the playbook.
+- For the analysts' strategy texts (unit 1.0), check each against §4's row and "The analyst and its playbooks": the seven parts, about 1,500 characters, nothing a playbook, setting or rule owns. A contradiction with a playbook goes on the page with both lines quoted, for the owner to decide or for that playbook's unit. Any change to a live analyst's text is written in production only on the owner's own yes.
 - For any change to a trigger, replay a crash day and a rally day and say what fires, when, and what stays silent.
 - Work in the details: fields, numbers and sentences. Write every change as a before → after, each with:
   - the trader's reason, naming who works this way (§8's reading, or a source you read and name);
