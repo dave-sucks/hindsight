@@ -47,7 +47,7 @@ On a stock we hold, no agent can lower or widen a protective level, remove it, o
 
 ## When a save is refused
 
-Every refusal is recorded. The agent reads it once, as the tool's answer with what to do instead; no later run is reminded of it. The homepage Activity shows refused trades for 30 days, and other refusals still open for 14 days, until the same tool lands on the same stock. A refusal of a single field isn't shown, since the rest of that call landed. A passed stock, or one no longer watched, takes no notes or edits, and its refusal says nothing more is owed. A sold stock still takes its one review: its refusal names the note that lets it go and `watch_again`.
+Every refusal is recorded. The agent reads it once, as the tool's answer with what to do instead; no later run is reminded of it. The homepage Activity shows refused trades for 30 days and the Runs page's Activity tab all of them, and both show other refusals still open for 14 days, until the same tool lands on the same stock. A refusal of a single field isn't shown, since the rest of that call landed. A passed stock, or one no longer watched, takes no notes or edits, and its refusal says nothing more is owed. A sold stock still takes its one review: its refusal names the note that lets it go and `watch_again`.
 
 An agent that sends the same refused call a third time is stopped, and the run closes as failed with the reason named; nothing more is said to it before then. Morning runs, [trigger](../agents/trigger-runs.md) runs and the other scheduled agents have this guard; the chat does not.
 

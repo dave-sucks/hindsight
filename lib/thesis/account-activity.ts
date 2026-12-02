@@ -10,9 +10,14 @@ import { titleSegments } from "@/components/agent/sheets/thesis-timeline-utils";
 import { asTimelineUpdate } from "@/lib/agent/stock-context";
 import type { FeedItem } from "@/lib/thesis/activity-feed";
 import type { AttemptLine } from "@/lib/portfolio/attempt-outcomes";
+import { inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
+
+export { ACTIVITY_FILTERS, inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
 
 /** How many lines the homepage gets; the first 40 show until "Show more". */
 export const ACCOUNT_ITEMS = 150;
+/** How many of each source's newest rows a page of the Runs page's Activity tab reads (account-activity.server.ts). */
+export const ACTIVITY_PAGE = 50;
 
 export type AccountActivityKind =
   // A trade: a proposal's steps, and every fill.
@@ -39,9 +44,41 @@ export interface AccountActivityLine {
   positionId: string | null;
   /** The run an attempt was made in; the row opens it. */
   runId: string | null;
-  /** An attempt names itself: "Held, not sold", "Buy blocked", "Thesis research blocked". */
+  /** An attempt or a proposal names itself: "Held, not sold", "Buy blocked", "Sell proposed", "Buy withdrawn". */
   label: string | null;
 }
+
+/** A page of Activity, newest first; `next` is the cursor for the page before it, null at the start of the book. */
+export interface ActivityPage {
+  items: AccountActivityLine[];
+  next: string | null;
+}
+
+/** What one source read at or before the cursor, and the time it read everything back to (null: all of it). */
+export interface ActivitySource {
+  lines: AccountActivityLine[];
+  floor: Date | null;
+}
+
+/**
+ * A page: every line the filter shows at or before `before` and newer than
+ * the most recent floor, newest first. Below that floor a source may have
+ * lines it did not read, so the next page starts there, that instant
+ * included: no line is skipped or shown twice.
+ */
+export function activityPage(sources: ActivitySource[], before: Date | null, filter: ActivityFilter): ActivityPage {
+  const floors = sources.flatMap((s) => (s.floor ? [s.floor.getTime()] : []));
+  const floor = floors.length > 0 ? new Date(Math.max(...floors)).toISOString() : null;
+  const upTo = before?.toISOString() ?? null;
+  const items = sources
+    .flatMap((s) => s.lines)
+    .filter((l) => inActivityFilter(l.kind, filter) && (upTo == null || l.timestamp <= upTo) && (floor == null || l.timestamp > floor))
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp) || b.id.localeCompare(a.id));
+  return { items, next: floor };
+}
+
+/** A proposal's line, answered or not: its title is its label ("Sell withdrawn"), the rest its text. */
+const PROPOSAL_KINDS: ReadonlySet<AccountActivityKind> = new Set(["proposed", "approved", "declined", "expired", "withdrawn"]);
 
 const ATTEMPT: Record<AttemptLine["kind"], AccountActivityKind> = { PASSED: "held", BLOCKED: "blocked", FAILED: "failed" };
 
@@ -118,17 +155,18 @@ export function accountActivityLine(item: FeedItem, ticker: string): AccountActi
   const comment = typeof fc.proposal?.to?.userMessage === "string" ? fc.proposal.to.userMessage.trim() : "";
   const written = comment || item.rationale?.trim() || null;
   const trade = item.type.startsWith("PROPOSAL_") || item.type === "ORDER_FILLED";
+  const proposal = PROPOSAL_KINDS.has(kind);
   return {
     id: item.id,
     kind,
     ticker,
     timestamp: item.timestamp.toISOString(),
-    text: trade ? title : written ?? title,
+    text: proposal ? t.secondary ?? t.primary : trade ? title : written ?? title,
     detail: written,
     gain: kind === "sold" || kind === "trimmed" ? saleGain(item) : null,
     waiting: kind === "proposed" && fc.proposal?.to?.status === "AWAITING_APPROVAL",
     positionId: trade ? item.tradeId : null,
     runId: null,
-    label: null,
+    label: proposal ? t.primary : null,
   };
 }

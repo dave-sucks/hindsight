@@ -67,12 +67,28 @@ function proposalMeta(u: TimelineUpdate): {
   return { side, quantity };
 }
 
+/** The order's status on a proposal row (the Order's, on a row built from it). */
+function proposalStatus(u: TimelineUpdate): unknown {
+  return (u.fieldChanges as { proposal?: { to?: { status?: unknown } } } | null)?.proposal?.to?.status;
+}
+
 /** Is this Proposed row still sitting in the approval queue? */
 function isAwaiting(u: TimelineUpdate): boolean {
-  const fc = u.fieldChanges as
-    | { proposal?: { to?: { status?: unknown } } }
-    | null;
-  return fc?.proposal?.to?.status === "AWAITING_APPROVAL";
+  return proposalStatus(u) === "AWAITING_APPROVAL";
+}
+
+/** An approved order not filled: sent and waiting (for the open), or cancelled after. */
+const NOT_FILLED: ReadonlySet<string> = new Set(["PENDING", "CANCELLED"]);
+
+/** The trade a proposal is, by its order's intent. */
+const TRADE_OF_INTENT: Record<string, string> = { OPEN: "Buy", ADD: "Add", CLOSE: "Sell", PARTIAL_CLOSE: "Trim" };
+
+/** "Sell withdrawn", "Add proposed": a proposal's title names its trade, then how it ended. */
+function proposalTitle(outcome: string): (u: TimelineUpdate) => string {
+  return (u) => {
+    const intent = (u.fieldChanges as { proposal?: { to?: { intent?: unknown } } } | null)?.proposal?.to?.intent;
+    return `${TRADE_OF_INTENT[String(intent)] ?? "Trade"} ${outcome}`;
+  };
 }
 
 /** The order this row belongs to, when it's an Order-derived proposal row. */
@@ -202,10 +218,13 @@ export function eventKind(u: TimelineUpdate): EventKind {
       return "status";
     case "CLOSED":
       return "closed";
-    // An order never proposed (approvals off, or your own click) reads as its fill.
+    // An order never proposed (approvals off, or your own click) reads as its fill. An approval whose
+    // order hasn't filled (sent and waiting for the open, or cancelled) is an approval; a saved copy
+    // from before the Order was the truth (status APPROVED, or none) reads as its fill, as it always has.
     case "ORDER_FILLED":
     case "PROPOSAL_APPROVED": {
       const { side } = proposalMeta(u);
+      if (side && NOT_FILLED.has(String(proposalStatus(u)))) return "approved";
       return side === "buy" ? "bought" : side === "sell" ? "sold-fill" : "approved";
     }
     case "PROPOSAL_REJECTED":
@@ -226,7 +245,7 @@ export function eventKind(u: TimelineUpdate): EventKind {
  * `secondary` is a function only because some kinds carry a value from the
  * row (a price, a share count); none of them branch on anything else.
  */
-const TITLES: Record<EventKind, { primary: string; secondary: (u: TimelineUpdate) => string | null }> = {
+const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => string); secondary: (u: TimelineUpdate) => string | null }> = {
   fired:              { primary: "Trigger:",         secondary: (u) => triggerPhrase(u.summary) },
   reviewed:           { primary: "Reviewed",         secondary: () => "no changes" },
   note:               { primary: "Note added",       secondary: (u) => stripTicker(u.summary) || null },
@@ -245,12 +264,13 @@ const TITLES: Record<EventKind, { primary: string; secondary: (u: TimelineUpdate
   closed:             { primary: "Position closed",  secondary: closedSecondary },
   bought:             { primary: "Bought",           secondary: tradeSentence },
   "sold-fill":        { primary: "Sold",             secondary: tradeSentence },
-  approved:           { primary: "Approved",         secondary: tradeSentence },
-  declined:           { primary: "Declined",         secondary: proposalSideQty },
-  expired:            { primary: "Expired",          secondary: (u) => proposalSideQty(u) ? `${proposalSideQty(u)} — no decision` : "no decision" },
-  // A trigger's sale card the close pass took down; its summary is "Withdrawn: closed at $238.10, back above $236".
-  withdrawn:          { primary: "Withdrawn",        secondary: (u) => [proposalSideQty(u), (u.summary ?? "").replace(/^Withdrawn:\s*/, "")].filter(Boolean).join(" — ") || null },
-  proposed:           { primary: "Proposed",         secondary: proposedSecondary },
+  // A proposal names its trade and how it ended ("Sell proposed", "Buy expired"); the rest is the shares and why.
+  approved:           { primary: proposalTitle("approved"),  secondary: tradeSentence },
+  declined:           { primary: proposalTitle("declined"),  secondary: proposalShares },
+  expired:            { primary: proposalTitle("expired"),   secondary: (u) => dashed(proposalShares(u), "no decision") },
+  // Taken down with its reason, whoever wrote it: its summary is "Withdrawn: closed back above $236 at $238.10".
+  withdrawn:          { primary: proposalTitle("withdrawn"), secondary: (u) => dashed(proposalShares(u), (u.summary ?? "").replace(/^Withdrawn:?\s*/, "")) },
+  proposed:           { primary: proposalTitle("proposed"),  secondary: proposedSecondary },
   unknown:            { primary: "",                 secondary: () => null },
 };
 
@@ -265,7 +285,7 @@ export function titleSegments(u: TimelineUpdate): TitleSegments {
   const cut = kind === "shared-note" ? (u.summary ?? "").indexOf(" to ") : -1;
   if (cut > 0) return withVerdict(u, { primary: u.summary!.slice(0, cut), secondary: u.summary!.slice(cut + 1) });
   const t = TITLES[kind];
-  return withVerdict(u, { primary: t.primary, secondary: t.secondary(u) });
+  return withVerdict(u, { primary: typeof t.primary === "string" ? t.primary : t.primary(u), secondary: t.secondary(u) });
 }
 
 /** A trigger as a review's title reads it: the one the review answered, found by the row's `triggerId`. */
@@ -329,17 +349,25 @@ function withVerdict(u: TimelineUpdate, t: TitleSegments): TitleSegments {
   return { ...t, secondary: t.secondary ? `${t.secondary} ${word}` : word };
 }
 
-/** "buy 28 shares" — the side and size of a proposal. */
-function proposalSideQty(u: TimelineUpdate): string | null {
+/** "buy 28 shares" — the side and size of a proposal, as the agents' read names a decline (lib/agent/stock-context.ts). */
+export function proposalSideQty(u: TimelineUpdate): string | null {
   const { side, quantity } = proposalMeta(u);
   const qty = fmtQty(quantity);
   return side && qty ? `${side} ${qty}` : (qty ?? null);
 }
 
+/** "28 shares": a proposal's size; its title already names the trade. */
+function proposalShares(u: TimelineUpdate): string | null {
+  return fmtQty(proposalMeta(u).quantity);
+}
+
+/** "28 shares — no decision"; either part alone when the other is missing. */
+function dashed(...parts: Array<string | null>): string | null {
+  return parts.filter(Boolean).join(" — ") || null;
+}
+
 function proposedSecondary(u: TimelineUpdate): string | null {
-  const what = proposalSideQty(u);
-  if (!isAwaiting(u)) return what;
-  return `${what ?? ""}${what ? " — " : ""}awaiting your review`;
+  return dashed(proposalShares(u), isAwaiting(u) ? "awaiting your review" : null);
 }
 
 function statusSecondary(u: TimelineUpdate): string | null {

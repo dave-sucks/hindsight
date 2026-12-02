@@ -25,18 +25,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from '@/components/ui/hover-card';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -51,7 +39,6 @@ import CoverageTable from '@/components/dashboard/CoverageTable';
 import PinnedPanel from '@/components/dashboard/PinnedPanel';
 import type { CoverageData } from '@/lib/actions/coverage.actions';
 import { StockLogo } from '@/components/StockLogo';
-import { Badge } from '@/components/ui/badge';
 import { getThesisStatusDisplay, type ThesisStatus } from '@/lib/thesis-status';
 import { OnboardingChecklist } from '@/components/domain/onboarding-checklist';
 import type { DigestNote, LatestDigest } from '@/lib/actions/digest.actions';
@@ -82,10 +69,12 @@ import {
   type MockTrade,
 } from '@/lib/mock-data/trades';
 import type { DashboardData } from '@/lib/actions/portfolio.actions';
-import type { AccountActivityKind, AccountActivityLine } from '@/lib/thesis/account-activity';
+import type { AccountActivityLine } from '@/lib/thesis/account-activity';
+import { inActivityFilter, type ActivityFilter } from '@/lib/thesis/activity-filter';
+import { ActivityDays, ActivityEmpty, ActivityFilterSelect } from '@/components/domain/account-activity';
 import { useTradeRealtime, type RealtimeTrade } from '@/hooks/useTradeRealtime';
 import { toast } from 'sonner';
-import { cn, PNL_HEX } from '@/lib/utils';
+import { PNL_HEX } from '@/lib/utils';
 import { formatCurrency, formatDateLabel } from '@/lib/format';
 import { realizedSince } from '@/lib/portfolio/range-realized';
 import { windowReachesInception } from '@/lib/portfolio/inception';
@@ -270,124 +259,8 @@ const THESIS_STATUS_ORDER: ThesisStatus[] = [
   'PROMOTED',
 ];
 const THESIS_PAGE_SIZE = 10;
-type ActivityTabFilter = 'all' | 'trades' | 'proposals' | 'watch' | 'attempts';
-
-// A dropdown filter starts on a real "All …" item, and `items` gives the
-// closed trigger the label (otherwise it shows the raw value, "all").
-const ACTIVITY_FILTERS: { value: ActivityTabFilter; label: string }[] = [
-  { value: 'all', label: 'All activity' },
-  { value: 'trades', label: 'Trades' },
-  { value: 'proposals', label: 'Proposals' },
-  { value: 'watch', label: 'Watch status' },
-  { value: 'attempts', label: 'Held & blocked' },
-];
 // The server sends the newest 150 lines (ACCOUNT_ITEMS); the first 40 show until "Show more".
 const ACTIVITY_FIRST_ROWS = 40;
-
-function dayLabel(iso: string): string {
-  const d = new Date(iso);
-  const today = new Date().toDateString();
-  const yesterday = new Date(Date.now() - 86_400_000).toDateString();
-  if (d.toDateString() === today) return 'Today';
-  if (d.toDateString() === yesterday) return 'Yesterday';
-  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-}
-
-function groupActivityByDay(items: AccountActivityLine[]) {
-  const groups: { label: string; items: AccountActivityLine[] }[] = [];
-  for (const item of items) {
-    const lbl = dayLabel(item.timestamp);
-    const last = groups[groups.length - 1];
-    if (last && last.label === lbl) { last.items.push(item); }
-    else { groups.push({ label: lbl, items: [item] }); }
-  }
-  return groups;
-}
-
-// One row per kind: its badge, and the filter it falls under. The server names
-// each line by its stored fields (lib/thesis/account-activity.ts).
-const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: string; filter: ActivityTabFilter }> = {
-  proposed:           { label: 'Proposal',         dotClass: 'bg-muted-foreground/40', filter: 'proposals' },
-  declined:           { label: 'Declined',         dotClass: 'bg-muted-foreground/40', filter: 'proposals' },
-  expired:            { label: 'Expired',          dotClass: 'bg-muted-foreground/40', filter: 'proposals' },
-  withdrawn:          { label: 'Withdrawn',        dotClass: 'bg-muted-foreground/40', filter: 'proposals' },
-  approved:           { label: 'Approved',         dotClass: 'bg-muted-foreground/60', filter: 'trades' },
-  bought:             { label: 'Bought',           dotClass: 'bg-positive',            filter: 'trades' },
-  added:              { label: 'Added',            dotClass: 'bg-positive',            filter: 'trades' },
-  sold:               { label: 'Sold',             dotClass: 'bg-muted-foreground/60', filter: 'trades' },
-  trimmed:            { label: 'Trimmed',          dotClass: 'bg-amber-500',           filter: 'trades' },
-  watching:           { label: 'Started watching', dotClass: 'bg-brand-blue',          filter: 'watch' },
-  'stopped-watching': { label: 'Stopped watching', dotClass: 'bg-muted-foreground/60', filter: 'watch' },
-  holding:            { label: 'Position opened',  dotClass: 'bg-positive',            filter: 'watch' },
-  closed:             { label: 'Position closed',  dotClass: 'bg-muted-foreground/60', filter: 'watch' },
-  passed:             { label: 'Passed',           dotClass: 'bg-muted-foreground/40', filter: 'watch' },
-  // An attempt names itself ("Held, not sold", "Buy blocked"); these labels are the fallback.
-  held:               { label: 'Passed',           dotClass: 'bg-muted-foreground/40', filter: 'attempts' },
-  blocked:            { label: 'Blocked',          dotClass: 'bg-negative',            filter: 'attempts' },
-  failed:             { label: 'Failed',           dotClass: 'bg-negative',            filter: 'attempts' },
-};
-
-
-
-function ActivityRow({ item }: { item: AccountActivityLine }) {
-  const kind = { ...ACTIVITY_KIND[item.kind], label: item.label ?? ACTIVITY_KIND[item.kind].label };
-  // Only a proposal still waiting for you is amber; it's decided on the trade page the row opens.
-  const status = item.waiting ? { ...kind, dotClass: 'bg-amber-500' } : kind;
-  const gain = item.gain;
-
-  // prefetch={false}: Next fetches every link as it scrolls into view, so the
-  // feed asked the server for each row's page before anything was clicked
-  // (2026-09-29). Those pages have no loading file, so the early fetch saved
-  // nothing on the click.
-  return (
-    <HoverCard>
-      <HoverCardTrigger
-        render={
-          <Link
-            prefetch={false}
-            href={item.positionId ? `/trades/${item.positionId}` : item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`}
-            // Fixed columns so every row lines up: ticker, status, sentence,
-            // gain. On a phone the status column sizes to its badge.
-            className="grid grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors"
-          />
-        }
-      >
-        <span className="flex items-center gap-1.5 min-w-0">
-          <StockLogo ticker={item.ticker} size="sm" />
-          <span className="text-sm font-semibold font-brand truncate">{item.ticker}</span>
-        </span>
-        <span className="min-w-0 overflow-hidden">
-          <Badge variant="secondary" className="gap-1.5 font-normal shrink-0">
-            <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', status.dotClass)} />
-            {status.label}
-          </Badge>
-        </span>
-        <span className="min-w-0 text-xs text-muted-foreground tabular-nums truncate">
-          {item.text}
-        </span>
-        <span className="justify-self-end">
-          {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="sm" />}
-        </span>
-      </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" className="w-72">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <StockLogo ticker={item.ticker} size="md" />
-            <span className="text-base font-semibold font-brand">{item.ticker}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="gap-1.5 font-normal">
-              <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', status.dotClass)} />
-              {status.label}
-            </Badge>
-            {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="sm" />}
-          </div>
-          <p className="text-sm text-muted-foreground line-clamp-6">{item.detail ?? item.text}</p>
-        </div>
-      </HoverCardContent>
-    </HoverCard>
-  );
-}
 
 function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
   activity: AccountActivityLine[];
@@ -396,10 +269,10 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
   /** Rendered below lg only, between the holdings table and Activity. */
   mobileDigest?: ReactNode;
 }) {
-  const [activityFilter, setActivityFilter] = useState<ActivityTabFilter>('all');
+  const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [showAllActivity, setShowAllActivity] = useState(false);
 
-  const filteredActivity = activity.filter((a) => activityFilter === 'all' || ACTIVITY_KIND[a.kind].filter === activityFilter);
+  const filteredActivity = activity.filter((a) => inActivityFilter(a.kind, activityFilter));
   const shownActivity = showAllActivity
     ? filteredActivity
     : filteredActivity.slice(0, ACTIVITY_FIRST_ROWS);
@@ -433,44 +306,13 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
       <div>
         <div className="flex items-center justify-between pb-3">
           <p className="text-sm font-medium">Activity</p>
-          <Select
-            items={ACTIVITY_FILTERS}
-            value={activityFilter}
-            onValueChange={(v) => setActivityFilter(v as ActivityTabFilter)}
-          >
-            <SelectTrigger size="sm" aria-label="Filter activity">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ACTIVITY_FILTERS.map((f) => (
-                <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} />
         </div>
-        {activity.length === 0 ? (
-          <Card className="shadow-none">
-            <CardContent className="py-8 flex flex-col items-center gap-1">
-              <p className="text-sm text-muted-foreground">No activity yet</p>
-              <p className="text-xs text-muted-foreground/60">Trades and position changes appear here as analysts run.</p>
-            </CardContent>
-          </Card>
-        ) : filteredActivity.length === 0 ? (
-          <Card className="shadow-none">
-            <CardContent className="py-8 flex justify-center">
-              <p className="text-sm text-muted-foreground">No activity matches this filter.</p>
-            </CardContent>
-          </Card>
+        {activity.length === 0 || filteredActivity.length === 0 ? (
+          <ActivityEmpty filtered={activity.length > 0} />
         ) : (
           <div className="space-y-4">
-            {groupActivityByDay(shownActivity).map((group) => (
-              <div key={group.label}>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60 px-1 pb-1.5">{group.label}</p>
-                <Card className="p-1 gap-1">
-                  {group.items.map((item) => <ActivityRow key={item.id} item={item} />)}
-                </Card>
-              </div>
-            ))}
+            <ActivityDays items={shownActivity} />
             {shownActivity.length < filteredActivity.length && (
               <div className="flex justify-center">
                 <Button variant="ghost" size="sm" onClick={() => setShowAllActivity(true)}>

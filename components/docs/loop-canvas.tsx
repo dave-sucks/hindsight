@@ -75,7 +75,7 @@ const TRIGGER: PillSpec = { action: "EXIT", when: { watch: "price", is: "below",
 /** Its Activity, newest first, titled the way the sheet titles each line. */
 const ACTIVITY: ReadonlyArray<{ title: string; rest: string; text: string; waiting?: boolean }> = [
   { title: "Market Reviewer's note", rest: "to CRWD · medium impact · neutral", text: "A peer's weak guide hit security stocks. Nothing in it touches CrowdStrike's renewals." },
-  { title: "Proposed", rest: "buy 6 shares — awaiting your review", text: "The drift held through a weak tape for a third day. Adding at half the first buy's risk.", waiting: true },
+  { title: "Add proposed", rest: "6 shares — awaiting your review", text: "The drift held through a weak tape for a third day. Adding at half the first buy's risk.", waiting: true },
   { title: "Scheduled review", rest: "· unchanged", text: "Nothing new since the beat, and the drift is intact. The plan stands; we hold." },
 ];
 
