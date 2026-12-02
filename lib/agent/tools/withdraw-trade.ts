@@ -12,10 +12,9 @@ import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { notExpired } from "@/lib/proposals/position-lock";
-import { tradeWords } from "@/lib/proposals/one-card";
+import { tradeWords, WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
 
-/** The words the stock's Activity shows after "Withdrawn …". */
-export const WITHDRAWN_BY_ANALYST = "its analyst withdrew it";
+export { WITHDRAWN_BY_ANALYST };
 
 const schema = z.object({ ticker: z.string().describe("The stock whose waiting trade to withdraw.") });
 

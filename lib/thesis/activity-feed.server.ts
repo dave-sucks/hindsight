@@ -38,7 +38,7 @@ export async function loadActivityFeed(thesis: FeedThesis, limit: number): Promi
     take: limit,
     select: {
       id: true, timestamp: true, type: true, summary: true, rationale: true, fieldChanges: true, priceAtTime: true,
-      positionAtTime: true, triggerId: true, signalIds: true, runId: true, tradeId: true, run: { select: { mode: true } },
+      positionAtTime: true, triggerId: true, signalIds: true, runId: true, tradeId: true, run: { select: { mode: true, startedAt: true } },
       verdict: true, answersUpdateId: true, answers: { select: { timestamp: true } },
       triggerAction: true, triggerCondition: true,
     },

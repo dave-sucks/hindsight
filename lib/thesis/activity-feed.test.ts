@@ -245,3 +245,34 @@ describe("a trigger's proposal the close pass took down (lib/proposals/trigger-p
     expect(activityRead({ ticker: "PLTR", feed: [withdrawn, proposed] })).toBeNull();
   });
 });
+
+describe("a card its analyst withdrew: the review that took it down is the Withdrawn line", () => {
+  // NVDA (Secular Compounder): a sale proposed Nov 13 and still waiting on Dec 2; a later run withdraws it and says why.
+  const card: ProposalOrder = { id: "card-nvda", status: "WITHDRAWN", intent: "CLOSE", side: "SELL", quantity: 33, symbol: "NVDA", rationale: "Nvidia is down again today around $162, and I proposed selling your shares.", rejectionMessage: null, expiresAt: null, triggerIds: [], proposedAt: at("2026-11-13T14:50:00Z"), withdrawnReason: "its analyst withdrew it", alpacaConfirmedAt: null, filledPrice: null, createdAt: at("2026-11-13T14:50:00Z"), updatedAt: at("2026-12-04T15:06:10Z"), positionId: "pos-nvda" };
+  const opening: StoredLine = { id: "note-open", type: "REVIEWED", timestamp: at("2026-11-13T14:50:20Z"), priceAtTime: 162.26, verdict: "BROKEN", summary: "Reviewed NVDA thesis", rationale: "Nvidia is down again today around $162, and I proposed selling your shares.", tradeId: "card-nvda", runId: "run-open", run: { mode: "INTRADAY_TACTICAL", startedAt: at("2026-11-13T14:48:00Z") } };
+  const why: StoredLine = { id: "note-why", type: "REVIEWED", timestamp: at("2026-12-04T15:05:40Z"), priceAtTime: 171.4, verdict: "STRONGER", summary: "Reviewed NVDA thesis", rationale: "The reinstated CEO and the beat change the case; I no longer want the 33 shares sold.", runId: "run-why", run: { mode: "MORNING_PLAN", startedAt: at("2026-12-04T15:00:00Z") } };
+
+  it("the stamped note rides on the Withdrawn step at its own time; the opening note stays on Proposed", () => {
+    const feed = activityFeed({ updates: [{ ...why, tradeId: "card-nvda" }, opening], orders: [card] });
+    expect(feed.map((i) => i.id)).toEqual(["order:card-nvda:withdrawn", "order:card-nvda:proposed"]);
+    const [withdrawn, proposed] = feed;
+    expect(withdrawn).toMatchObject({ timestamp: why.timestamp, rationale: why.rationale, runId: "run-why", verdict: "STRONGER", priceAtTime: 171.4, noteId: "note-why" });
+    expect(proposed).toMatchObject({ rationale: opening.rationale, runId: "run-open", noteId: "note-open" });
+    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toMatchObject({ primary: "Sell withdrawn", secondary: "33 shares — its analyst withdrew it · stronger" });
+  });
+
+  it("the agent's read is the same before and after the stamp: the same review, time, price and id", () => {
+    const before = activityRead({ ticker: "NVDA", feed: activityFeed({ updates: [why, opening], orders: [card] }) });
+    const after = activityRead({ ticker: "NVDA", feed: activityFeed({ updates: [{ ...why, tradeId: "card-nvda" }, opening], orders: [card] }) });
+    expect(after).toBe(before);
+    expect(after).toContain("Review by its analyst, Dec 4, 10:05 AM at $171.40: stronger. The reinstated CEO");
+  });
+
+  it("a note from the run that proposed the card stays on Proposed, even once the card is withdrawn; a line with no run start reads as before", () => {
+    const feed = activityFeed({ updates: [opening], orders: [card] });
+    expect(feed.find((i) => i.type === "PROPOSAL_PROPOSED")?.noteId).toBe("note-open");
+    expect(feed.find((i) => i.type === "PROPOSAL_WITHDRAWN")?.rationale).toBeNull();
+    const noStart = activityFeed({ updates: [{ ...why, tradeId: "card-nvda", run: { mode: "MORNING_PLAN" } }], orders: [card] });
+    expect(noStart.find((i) => i.type === "PROPOSAL_PROPOSED")?.noteId).toBe("note-why");
+  });
+});

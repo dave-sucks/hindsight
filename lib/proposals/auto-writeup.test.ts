@@ -91,6 +91,48 @@ describe("the run's notes land on its proposals", () => {
   });
 });
 
+describe("a card a later run withdrew carries that run's note", () => {
+  // NVDA's sale, proposed Nov 13 and still waiting on Dec 2: a later run withdraws it (withdraw_trade) and says why.
+  const PROPOSED = new Date("2026-11-13T14:50:00Z");
+  const since = new Date("2026-12-04T15:00:00Z");
+  const WHY = "Nvidia's reinstated CEO and the beat change the case; I no longer want the 33 shares sold.";
+  const note = (extra: Record<string, unknown> = {}) => ({ id: "u_why", thesisId: "th_nvda", type: "REVIEWED", runId: "run_nvda", rationale: WHY, tradeId: null, timestamp: new Date(since.getTime() + 90_000), ...extra });
+  function card(order: Record<string, unknown>, updates: Record<string, unknown>[]) {
+    return prismaDouble({
+      position: [positionRow({ id: "pos_nvda", symbol: "NVDA", analystId: SECULAR })],
+      order: [{ id: "ord_nvda", positionId: "pos_nvda", symbol: "NVDA", thesisId: "th_nvda", status: "WITHDRAWN", withdrawnReason: "its analyst withdrew it", rationale: "The reason it was proposed with.", createdAt: PROPOSED, updatedAt: new Date(since.getTime() + 120_000), position: { id: "pos_nvda", analystId: SECULAR, symbol: "NVDA" }, ...order }],
+      thesisUpdate: updates,
+    });
+  }
+  const put = (db: ReturnType<typeof prismaDouble>) => withDb(db, (m) => m.putNotesOnRunProposals({ runId: "run_nvda", analystId: SECULAR, since }));
+  const stampOf = (db: ReturnType<typeof prismaDouble>) => (db.store.thesisUpdate as Array<{ id: string; tradeId?: string | null }>).find((u) => u.id === "u_why")?.tradeId ?? null;
+
+  it("the run's note is stamped with the order it withdrew; the order keeps the reason it was proposed with, and no email waits on it", async () => {
+    const db = card({}, [note()]);
+    expect(await put(db)).toEqual([]);
+    expect(stampOf(db)).toBe("ord_nvda");
+    expect((db.store.order as Array<{ id: string; rationale: string }>).find((o) => o.id === "ord_nvda")?.rationale).toBe("The reason it was proposed with.");
+  });
+  it("a card another trade replaced is not withdrawn by this note: the new proposal carries it", async () => {
+    const db = card({ withdrawnReason: "replaced by a trim of 5 shares" }, [note()]);
+    await put(db);
+    expect(stampOf(db)).toBeNull();
+  });
+  it("a note already on a proposal stays there, and another analyst's card is left alone", async () => {
+    const onProposal = card({}, [note({ tradeId: "ord_new" })]);
+    await put(onProposal);
+    expect(stampOf(onProposal)).toBe("ord_new");
+    const other = card({ position: { id: "pos_nvda", analystId: "someone_else", symbol: "NVDA" } }, [note()]);
+    await put(other);
+    expect(stampOf(other)).toBeNull();
+  });
+  it("a card withdrawn before the run started is not this run's", async () => {
+    const db = card({ updatedAt: new Date(since.getTime() - 60_000) }, [note()]);
+    await put(db);
+    expect(stampOf(db)).toBeNull();
+  });
+});
+
 describe("the approval email", () => {
   async function steps(writing: boolean) {
     const order: string[] = [];

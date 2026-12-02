@@ -69,7 +69,8 @@ export interface StoredLine {
   signalIds?: string[];
   runId?: string | null;
   tradeId?: string | null;
-  run?: { mode: string | null } | null;
+  /** The run that wrote it: its kind, and when it started (a note from a run started after a card was made is the one that withdrew it). */
+  run?: { mode: string | null; startedAt?: Date | null } | null;
   runMode?: string | null;
   verdict?: string | null;
   answersUpdateId?: string | null;
@@ -189,14 +190,18 @@ export function toFeedItem(u: StoredLine): FeedItem {
  * proposal it made (the note row stamped with the order as its `tradeId`,
  * lib/proposals/auto-writeup.ts) is one line with the proposal: the
  * "Proposed" step (a fill, for an order never proposed) carries the note,
- * the run and the trigger it answered.
+ * the run and the trigger it answered. A note stamped with a card a later run
+ * withdrew (its run started after the card was made) is one line with the
+ * "Withdrawn" step instead, at the note's own time, so the line an agent reads
+ * is the same review it was before the stamp.
  * A dropped Declined or Expired copy gives its step the price it recorded.
  * `limit` cuts the merged list; a caller that wants the newest N loads at
  * least N of each.
  */
 export function activityFeed(args: { updates: StoredLine[]; orders: ProposalOrder[]; limit?: number }): FeedItem[] {
-  const covered = new Set(args.orders.map((o) => o.id));
+  const covered = new Map(args.orders.map((o) => [o.id, o]));
   const noteFor = new Map<string, FeedItem>();
+  const withdrawalNote = new Map<string, FeedItem>();
   const priceFor = new Map<string, number>();
   const kept: FeedItem[] = [];
   for (const u of args.updates) {
@@ -208,18 +213,24 @@ export function activityFeed(args: { updates: StoredLine[]; orders: ProposalOrde
         if ((u.type === "PROPOSAL_REJECTED" || u.type === "PROPOSAL_EXPIRED") && item.priceAtTime != null && !priceFor.has(key)) priceFor.set(key, item.priceAtTime);
         continue;
       }
-    } else if ((u.type === "UPDATED" || u.type === "REVIEWED") && item.tradeId && covered.has(item.tradeId) && !noteFor.has(item.tradeId)) {
-      noteFor.set(item.tradeId, item);
-      continue;
+    } else if ((u.type === "UPDATED" || u.type === "REVIEWED") && item.tradeId && covered.has(item.tradeId)) {
+      const order = covered.get(item.tradeId)!;
+      const started = u.run?.startedAt;
+      const notes = order.status === "WITHDRAWN" && started != null && started.getTime() > order.createdAt.getTime() ? withdrawalNote : noteFor;
+      if (!notes.has(item.tradeId)) {
+        notes.set(item.tradeId, item);
+        continue;
+      }
     }
     kept.push(item);
   }
   const steps = args.orders.flatMap(proposalSteps).map((s) => {
     const oid = proposalOrderId(s.fieldChanges) ?? "";
-    const note = s.type === "PROPOSAL_PROPOSED" || s.type === "ORDER_FILLED" ? noteFor.get(oid) : undefined;
+    const withdrawal = s.type === "PROPOSAL_WITHDRAWN" ? withdrawalNote.get(oid) : undefined;
+    const note = withdrawal ?? (s.type === "PROPOSAL_PROPOSED" || s.type === "ORDER_FILLED" ? noteFor.get(oid) : undefined);
     if (note) {
       const { rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime, verdict, answersUpdateId, answersAt } = note;
-      return { ...s, rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime: s.priceAtTime ?? priceAtTime, verdict, answersUpdateId, answersAt, noteId: note.id };
+      return { ...s, ...(withdrawal ? { timestamp: note.timestamp } : {}), rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime: s.priceAtTime ?? priceAtTime, verdict, answersUpdateId, answersAt, noteId: note.id };
     }
     const price = priceFor.get(`${oid}:${s.type}`);
     return price != null ? { ...s, priceAtTime: price } : s;
