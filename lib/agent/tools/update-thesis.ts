@@ -144,12 +144,11 @@ const updateSchema = z.object({
 
   // ── The review's verdict, and the line it answers: on the audit row only ──
   verdict: F.verdict.optional(),
-  verdict_line: F.verdict_line.optional(),
   answers_update_id: F.answers_update_id.optional(),
 });
 
 /** The review's fields: the morning run's, the trigger run's and the chat's, never the writer's. */
-const THE_REVIEW = { verdict: true, verdict_line: true, answers_update_id: true } as const;
+const THE_REVIEW = { verdict: true, answers_update_id: true } as const;
 
 type UpdatePatch = Partial<{
   setupId: string | null;
@@ -517,7 +516,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   }
   const review = {
     verdict: args.verdict !== undefined ? verdict : undefined,
-    verdictLine: args.verdict_line?.trim() || undefined,
     answersUpdateId: args.answers_update_id !== undefined ? answers : undefined,
   };
 

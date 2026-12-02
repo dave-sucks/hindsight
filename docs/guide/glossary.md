@@ -22,7 +22,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Playbook:** the kind of trade, one of twelve (post-earnings drift, a pullback to a rising average, a run-up into a dated event…). Each has what must be true first and how a buy is confirmed, and its triggers: its watch triggers, written when the Writer names it, and its holding triggers, put on after the buy (Settings → Playbook). The code calls it a setup (`setupId`).
 - **Conviction:** how strongly the analyst holds the belief. It scales the size of the buy.
 - **Horizon:** how long the thesis means to hold: **catalyst** (until a dated event resolves), **trade** (days to weeks, tight stop), **target** (weeks to months, to a set price) or **compounder** (months to years). It sets how fast the research goes stale.
-- **Verdict:** how a review leaves the thesis: stronger, unchanged, weaker or broken, with one line on what moved it.
+- **Verdict:** how a review leaves the thesis: stronger, unchanged, weaker or broken, the last word of its note.
 - **Plan:** not a thing. A stock has its triggers and nothing else; "the buy" and "the floor" are names for kinds of trigger.
 - **Seed:** a stock put on the watchlist with no view yet, by you or the analyst builder. It has no case to review, so when its review clock or one of its triggers comes due, code sends it to the Writer.
 - **Wake:** a review trigger on a watch with no buy, like a price or a date, that brings the stock back for a fresh look.

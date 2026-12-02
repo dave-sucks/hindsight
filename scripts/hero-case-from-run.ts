@@ -2,10 +2,11 @@
  * hero-case-from-run.ts — cut one decision out of a real run into a case
  * file for scripts/hero-case.ts (docs/plans/AGENT_ARCHITECTURE.md, step 2).
  *
- *   npx tsx --env-file=.env.local scripts/hero-case-from-run.ts <runId> <TICKER> <case-name>
+ *   npx tsx --env-file=.env.local scripts/hero-case-from-run.ts <runId> <TICKER> <case-name> [--at <tool>]
  *
  * The recorded conversation is kept up to the model's first decision on the
- * stock: the first assistant turn that updates, trades or dispatches on it.
+ * stock: the first assistant turn that updates, trades or dispatches on it,
+ * or with `--at`, the first such turn that calls that tool (a note after a sale).
  * That turn is what the replay asks the model for again. The system prompt
  * is NOT stored: hero-case.ts rebuilds it with today's code from the
  * `promptArgs` written here, so a text change shows up in the replay.
@@ -34,20 +35,26 @@ import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load
 import { loadExistingThesis, loadWriterAnalyst } from "@/lib/agent/run-thesis-writer";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 
-const DECIDING = new Set(["update_thesis", "place_trade", "close_position", "manage_position", "dispatch_thesis_research"]);
+// The one-job tools since 2026-11-18 decide too, beside the old ones a case recorded before.
+const DECIDING = new Set([
+  "update_thesis", "place_trade", "close_position", "manage_position", "dispatch_thesis_research",
+  "write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "sell", "add", "stop_watching", "watch_again", "pass_on_stock",
+]);
 
 type Part = { type: string; toolName?: string; input?: Record<string, unknown>; text?: string };
 type Msg = { role: string; content: Part[] | string };
 
-function mentions(part: Part, ticker: string, thesisId: string | null): boolean {
+function mentions(part: Part, ticker: string, thesisId: string | null, ownStock: boolean): boolean {
   const a = part.input ?? {};
+  // A trigger run's calls are on its own stock: code fills the thesis and ticker.
+  if (ownStock && a.thesis_id == null && a.ticker == null && a.symbol == null) return true;
   const t = String(a.ticker ?? a.symbol ?? "").toUpperCase();
   return t === ticker || (thesisId != null && a.thesis_id === thesisId);
 }
 
 async function main() {
-  const [runId, tickerArg, name] = process.argv.slice(2);
-  if (!runId || !tickerArg || !name) throw new Error("usage: hero-case-from-run.ts <runId> <TICKER|-> <case-name>");
+  const [runId, tickerArg, name, flag, atTool] = process.argv.slice(2);
+  if (!runId || !tickerArg || !name || (flag && (flag !== "--at" || !atTool))) throw new Error("usage: hero-case-from-run.ts <runId> <TICKER|-> <case-name> [--at <tool>]");
   const ticker = tickerArg.toUpperCase();
   const run = await prisma.researchRun.findUniqueOrThrow({ where: { id: runId }, select: { mode: true, parameters: true, agentConfigId: true, userId: true, startedAt: true, environment: true } });
   const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
@@ -76,9 +83,10 @@ async function main() {
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
     if (m.role !== "assistant" || !Array.isArray(m.content)) continue;
-    if (m.content.some((p) => p.type === "tool-call" && DECIDING.has(p.toolName ?? "") && mentions(p, ticker, thesisId))) { cut = i; break; }
+    const ownStock = run.mode === "INTRADAY_TACTICAL";
+    if (m.content.some((p) => p.type === "tool-call" && DECIDING.has(p.toolName ?? "") && (!atTool || p.toolName === atTool) && mentions(p, ticker, thesisId, ownStock))) { cut = i; break; }
   }
-  if (cut === messages.length) throw new Error(`no deciding call on ${ticker} in this run`);
+  if (cut === messages.length) throw new Error(`no deciding call${atTool ? ` to ${atTool}` : ""} on ${ticker} in this run`);
   const kept = messages.slice(0, cut) as ModelMessage[];
   const decided = (messages[cut].content as Part[]).filter((p) => p.type === "tool-call").map((p) => `${p.toolName} ${JSON.stringify(p.input).slice(0, 160)}`);
 
@@ -140,11 +148,14 @@ async function main() {
     mode, runMode, promptArgs, toolCtx, messages: kept,
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, JSON.stringify(out, null, 1));
+  writeFileSync(file, caseJson(out));
   console.log(`${file}: ${kept.length} messages kept of ${messages.length}, ${JSON.stringify(kept).length.toLocaleString("en-US")} characters`);
   console.log(`the run then did: ${decided.join(" | ")}`);
   for (const n of notes) console.log(`note: ${n}`);
 }
+
+/** A case file's text; a BigInt column (a market-cap bound) is written as a number. */
+const caseJson = (o: unknown) => JSON.stringify(o, (_k, v) => (typeof v === "bigint" ? Number(v) : v), 1);
 
 /** The analyst as the brief reads it (lib/agent/analyst-brief.ts), money columns as numbers. */
 function briefOf(analyst: Record<string, unknown>): Record<string, unknown> {
@@ -181,7 +192,7 @@ async function writerRun(runId: string, run: { startedAt: Date; parameters: unkn
     messages: [{ role: "user", content: text }],
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, JSON.stringify(out, null, 1));
+  writeFileSync(file, caseJson(out));
   console.log(`${file}: the run's first message, ${text.length.toLocaleString("en-US")} characters`);
 }
 
@@ -203,7 +214,7 @@ function unscopedChat(runId: string, run: { startedAt: Date; environment: string
     }),
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, JSON.stringify(out, null, 1));
+  writeFileSync(file, caseJson(out));
   console.log(`${file}: ${cut} messages kept of ${messages.length}; the chat then did: ${answered.join(" | ")}`);
   console.log("note: the owner's words are copied as they are — paraphrase them before the file is committed.");
 }
