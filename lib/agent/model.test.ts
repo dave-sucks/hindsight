@@ -293,7 +293,7 @@ describe("the Writer", () => {
     };
     const reply = { id: "msg_1", type: "message", role: "assistant", model: "claude-sonnet-4-6", stop_reason: "tool_use", content: [{ type: "text", text: "## Company\nDyne makes a drug." }, { type: "tool_use", id: "toolu_1", name: "submit_thesis", input: DYN.last.input }], usage: { input_tokens: 1, output_tokens: 1 } };
     const net = network(() => json(reply));
-    const mods = ["@/lib/prisma", "@/lib/actions/finnhub.actions", "@/lib/agent/watchlist-symbols", "@/lib/actions/api-keys.actions", "@/lib/agent/knowledge/load-setup-overrides", "@/lib/performance/load-setup-scorecard", "@/lib/market-data/load-market-numbers"];
+    const mods = ["@/lib/prisma", "@/lib/actions/finnhub.actions", "@/lib/agent/watchlist-symbols", "@/lib/actions/api-keys.actions", "@/lib/agent/knowledge/load-setup-overrides", "@/lib/performance/load-setup-scorecard", "@/lib/market-data/load-market-numbers", "@/lib/market-data/finnhub-financials"];
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     await jest.isolateModulesAsync(async () => {
       jest.doMock("@/lib/prisma", () => ({ prisma }));
@@ -302,6 +302,7 @@ describe("the Writer", () => {
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       jest.doMock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: async () => ({}) }));
       jest.doMock("@/lib/performance/load-setup-scorecard", () => ({ loadScorecardLines: async () => [] }));
+      jest.doMock("@/lib/market-data/finnhub-financials", () => ({ getReportedFinancials: async () => ({ periods: [] }) }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
       const { writerResearchPhase } = await import("@/lib/agent/run-thesis-writer");
       const pull = { rawDataBlock: "STRUCTURED DATA: $DYN", pullErrors: [], currentPrice: 16.51, chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null }, companyName: "Dyne Therapeutics", exchange: "NASDAQ", pulledAt: "2026-09-25T04:06:00.000Z", catalystOnFile: null };
@@ -322,7 +323,7 @@ describe("the Writer", () => {
     expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "The playbooks"]);
     // Its first message: the date line, the sender's brief, then the reads.
     expect(names.indexOf("The message")).toBe(names.indexOf("The date and account") + 1);
-    expect(names.slice(-2)).toEqual(["The stock's data", "Tool menu"]);
+    expect(names.slice(-3)).toEqual(["The stock's data", "The business's returns", "Tool menu"]);
     expect(categories.find((c) => c.name === "The stock's data")!.sections.map((s) => s.text).join("")).toContain("STRUCTURED DATA: $DYN");
     expect(categories[categories.length - 1].sections.map((s) => s.label)).toEqual(["web_search", "submit_thesis", "get_sec_filings"]);
   });

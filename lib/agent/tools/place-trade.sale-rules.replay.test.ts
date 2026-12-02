@@ -2,7 +2,8 @@
  * The setup's rules for the holding's sale are read on the sale the buy names
  * (place_trade's sell_if_below), never on a watch's Stop watching line, which
  * never sells (2026-11-16): at least the setup's minimum ATR from the buy, and
- * on a TRADE at most its widest %, with the account's overrides.
+ * at most its widest %, on every stock on the playbook whatever its horizon
+ * (expert review 1.5), with the account's overrides.
  *
  * DOCU, minted 2026-09-09 15:37 UTC by the PEAD Specialist: a buy at $62.50;
  * the chart that day (Alpaca bars through 09-08) had ATR(14) $2.94. Until
@@ -61,33 +62,35 @@ describe("DOCU 2026-09-09: PEAD's sale rules, read on the sale", () => {
     expect((r.db.store.position as Array<Record<string, unknown>>)[0]).toMatchObject({ stopLoss: 58.6 });
   });
 
-  it("on a TRADE a 10% sale is past PEAD's 8% cap; the account's 12% override lets it through", async () => {
-    const wide = await buy(56.25, { horizon: "TRADE" });
-    expect(wide.refusal?.message).toContain("the sale $56.25 is 10.0% from the buy; a TRADE on Post-earnings drift caps it at 8%");
-    const widened = await buy(56.25, { horizon: "TRADE", overrides: { PEAD: { stopMaxPct: 12 } } });
+  it("a 10% sale is past PEAD's 8% cap on every horizon; the account's 12% override lets it through", async () => {
+    for (const horizon of ["TRADE", "TARGET"]) {
+      const wide = await buy(56.25, { horizon });
+      expect([horizon, wide.refusal?.message]).toEqual([horizon, expect.stringContaining("the sale $56.25 is 10.0% from the buy; Post-earnings drift caps it at 8%")]);
+    }
+    const widened = await buy(56.25, { horizon: "TARGET", overrides: { PEAD: { stopMaxPct: 12 } } });
     expect(widened.refused).toBe(false);
   });
 });
 
 describe("saleRuleProblem", () => {
   const pead = getSetup("PEAD")!;
-  it("is silent when the ATR is unknown and off a TRADE", () => {
-    expect(saleRuleProblem({ setup: pead, horizon: "TARGET", entry: 62.5, stop: 61, atr: null })).toBeNull();
-    expect(saleRuleProblem({ setup: pead, horizon: "TARGET", entry: 62.5, stop: 50, atr: 2.94 })).toBeNull();
+  it("is silent on the ATR when it is unknown, and holds every horizon to the widest %", () => {
+    expect(saleRuleProblem({ setup: pead, entry: 62.5, stop: 61, atr: null })).toBeNull();
+    expect(saleRuleProblem({ setup: pead, entry: 62.5, stop: 50, atr: 2.94 })).toContain("Post-earnings drift caps it at 8%");
+    expect(saleRuleProblem({ setup: getSetup("MA_PULLBACK")!, entry: 62.5, stop: 50, atr: 2.94 })).toBeNull();
   });
   it("reads the account's minimum ATR override (production's Compounder runs at 2)", () => {
     const compounder = getSetup("COMPOUNDER_ACCUMULATION", { COMPOUNDER_ACCUMULATION: { minAtr: 2 } })!;
-    expect(saleRuleProblem({ setup: compounder, horizon: "COMPOUNDER", entry: 100, stop: 95, atr: 3 })).toContain("needs it at least 2 ATR away");
+    expect(saleRuleProblem({ setup: compounder, entry: 100, stop: 95, atr: 3 })).toContain("needs it at least 2 ATR away");
   });
-  // Expert review 1.5: the compounder's floor sits at most 15% under the buy, on a floor the run names too.
-  // Past it the 15% give-back off the high always sells first. Other playbooks' caps stay trade-only.
-  it("holds a named compounder floor to 15% under the buy; a breakout on the compounder horizon keeps no cap", () => {
+  // Expert review 1.5: a playbook's widest sale binds on every stock on it, a floor the run names included.
+  it("holds a named compounder floor to 15% under the buy, and a breakout's to 8%", () => {
     const compounder = getSetup("COMPOUNDER_ACCUMULATION", { COMPOUNDER_ACCUMULATION: { minAtr: 2 } })!;
-    expect(saleRuleProblem({ setup: compounder, horizon: "COMPOUNDER", entry: 100, stop: 88, atr: 3 })).toBeNull();
-    expect(saleRuleProblem({ setup: compounder, horizon: "COMPOUNDER", entry: 100, stop: 80, atr: 3 })).toBe(
+    expect(saleRuleProblem({ setup: compounder, entry: 100, stop: 88, atr: 3 })).toBeNull();
+    expect(saleRuleProblem({ setup: compounder, entry: 100, stop: 80, atr: 3 })).toBe(
       "the sale $80.00 is 20.0% from the buy; Compounder accumulation caps it at 15%. If structure needs a wider sale, the position is smaller, not the sale wider: tighten it",
     );
-    expect(saleRuleProblem({ setup: getSetup("BASE_BREAKOUT")!, horizon: "COMPOUNDER", entry: 100, stop: 80, atr: 3 })).toBeNull();
+    expect(saleRuleProblem({ setup: getSetup("BASE_BREAKOUT")!, entry: 100, stop: 88, atr: 3 })).toContain("caps it at 8%");
   });
 });
 
@@ -95,7 +98,7 @@ describe("saleRuleProblem", () => {
 // CEG's 11.2%. Under a 15% cap the first two have no sale that keeps both rules, so the run is told once.
 describe("a stock whose minimum distance is past the playbook's widest %", () => {
   const compounder = getSetup("COMPOUNDER_ACCUMULATION", { COMPOUNDER_ACCUMULATION: { minAtr: 2 } })!;
-  const none = (entry: number, atr: number, horizon = "COMPOUNDER") => noLegalFloor({ setup: compounder, horizon, entry, atr });
+  const none = (entry: number, atr: number) => noLegalFloor({ setup: compounder, entry, atr });
 
   it("MU and GEV have no legal floor; CEG has one", () => {
     expect(none(594.51, 61.84)).toBe(
@@ -105,14 +108,14 @@ describe("a stock whose minimum distance is past the playbook's widest %", () =>
     expect(none(237.41, 13.32)).toBeNull();
   });
 
-  it("says nothing with no ATR, or on a horizon the cap doesn't read", () => {
+  it("says nothing with no ATR, or on a playbook with no widest sale", () => {
     expect(none(594.51, 0)).toBeNull();
-    expect(noLegalFloor({ setup: compounder, horizon: "COMPOUNDER", entry: 594.51, atr: null })).toBeNull();
-    expect(none(594.51, 61.84, "TARGET")).toBeNull();
+    expect(noLegalFloor({ setup: compounder, entry: 594.51, atr: null })).toBeNull();
+    expect(noLegalFloor({ setup: getSetup("MA_PULLBACK")!, entry: 594.51, atr: 61.84 })).toBeNull();
   });
 
   it("a floor code would price is refused the same way, before it tells the run to name one", () => {
-    const floor = playbookFloor({ setup: compounder, horizon: "COMPOUNDER", entry: 594.51, chart: null, atr: 61.84 });
+    const floor = playbookFloor({ setup: compounder, entry: 594.51, chart: null, atr: 61.84 });
     expect(floor).toMatchObject({ noLegalFloor: true });
     expect("refused" in floor && floor.refused).toMatch(/^The stock moves too much for Compounder accumulation's 15% floor right now/);
   });

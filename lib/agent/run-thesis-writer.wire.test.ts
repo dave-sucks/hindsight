@@ -65,6 +65,12 @@ jest.mock("@/lib/agent/knowledge/load-playbook", () => ({
   loadPlaybooks: async () => (setupId: string) => jest.requireActual("@/lib/agent/knowledge/playbooks").playbookTemplates(null, setupId),
 }));
 jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadScorecardLines: async () => ["PEAD: 4 trades, 2 won."] }));
+// The business's returns: two filed fiscal years, so the block is the same on every run.
+jest.mock("@/lib/market-data/finnhub-financials", () => ({
+  getReportedFinancials: async () => ({
+    periods: [2024, 2025].map((y) => ({ period: `${y}-12-31`, filed: `${y + 1}-02-20`, quarter: null, revenue: 1000, grossProfit: 300, operatingIncome: 200, netIncome: 150, freeCashFlow: 140, totalAssets: 1200, currentLiabilities: 200 })),
+  }),
+}));
 jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
 
 import { writerResearchPhase } from "./run-thesis-writer";

@@ -15,7 +15,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Bot, CheckCircle2, Eye, FileText, Flag, Layers, MessageCircle, Newspaper, PenLine, Search, Sun, Target, UserRound, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, CheckCircle2, Eye, FileText, Flag, Layers, MessageCircle, Newspaper, PenLine, Search, Sun, Target, TrendingUp, UserRound, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatMock, type ChatStep } from "./chat-mock";
 import { Mono } from "./primitives";
@@ -95,6 +95,7 @@ const REFS: Record<DocSlug, { title: string; icon: LucideIcon }> = {
   "situations-library": { title: "the situations library", icon: Flag },
   "trigger-measures": { title: "the trigger measures", icon: Zap },
   setups: { title: "the setups", icon: BookOpen },
+  compounder: { title: "the compounder playbook", icon: TrendingUp },
   "saving-a-thesis": { title: "saving a thesis", icon: PenLine },
   "sizing-and-limits": { title: "sizing and limits", icon: Layers },
   "proposal-to-fill": { title: "from proposal to fill", icon: CheckCircle2 },

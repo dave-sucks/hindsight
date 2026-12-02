@@ -364,7 +364,9 @@ A great business held for years, bought in two equal halves while it is in a lon
 
 **Before it applies:**
 
-- Quality: ROIC > 20% for years, high stable gross margin for its industry, FCF margin ≥ 15%, high reinvestment at high returns, aligned management
+- Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%
+- Free cash flow at least 80% of net income over those five years
+- The latest gross margin within 5 points of its five-year high, where the company reports one
 - A business that will be structurally more valuable in 3–5 years
 
 Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.

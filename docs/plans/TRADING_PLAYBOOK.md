@@ -330,12 +330,12 @@ like. "Trigger vocabulary" notes what Hindsight can express today.
 - **What.** A business that will be structurally more valuable in 3–5
   years, bought at conviction size and held through volatility. The
   Secular Compounder's mandate.
-- **Quality screen.** Return on invested capital > 20% (and above its cost
-  of capital for years); gross margin high and stable for its industry;
-  free-cash-flow margin ≥ 15%; high reinvestment rate at high incremental
-  returns; low capital intensity; management aligned ([Compounding Quality](https://www.compoundingquality.net/p/my-quality-investment-philosophy),
-  [investinassets](https://www.investinassets.net/p/identifying-quality-compounders)).
-  Judge against the company's own industry norms.
+- **Quality screen** (expert review 1.5). Over the last five filed fiscal
+  years: return on capital (operating income ÷ (total assets − current
+  liabilities)) averaging at least 20% with no year under 15% (Buffett's 1987
+  bar), free cash flow at least 80% of net income (Fundsmith's cash
+  conversion), and the latest gross margin within 5 points of its five-year
+  high. The page: `docs/guide/playbooks/compounder.md`.
 - **Entry trigger — confirmation, not hope.** First tranche on whichever
   comes first: a base breakout (D1), a reclaim of the 50-day, or a pullback
   that holds the 50-day (D5). A stock at new highs on a working thesis is

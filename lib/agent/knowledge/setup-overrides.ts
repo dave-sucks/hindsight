@@ -15,7 +15,7 @@ import type { Setup, SetupId } from "./setups";
 
 export const setupOverrideSchema = z
   .object({
-    /** Widest the stop may be from entry, %, on a TRADE. Null = no cap. */
+    /** Widest the stop may be from the buy, %, on every stock on the playbook. Null = no cap. */
     stopMaxPct: z.number().positive().max(50).nullable().optional(),
     /** A stop closer than this many ATR is inside the noise. */
     minAtr: z.number().min(0).max(5).optional(),

@@ -24,7 +24,7 @@ import { PLAYBOOK_TEMPLATES, type Template } from "./playbook-templates";
 
 // ── The numbers (DAV-245 ruling 1: playbook defaults accepted) ───────────
 
-/** A TRADE-horizon stop is never wider than this from entry (O'Neil 7–8%). */
+/** A breakout's, flag's or PEAD buy's sale is never wider than this from the buy (O'Neil 7–8%), on every horizon. */
 export const TRADE_STOP_MAX_PCT = 8;
 /** A stop closer than this many ATR(14) to entry is inside the noise. */
 export const MIN_STOP_ATR = 1;
@@ -135,10 +135,10 @@ export interface Setup {
     windowDays?: [number, number];
   };
   /**
-   * The sell price's numbers, read on the sell price a buy names (saleRuleProblem): the widest from the buy price, % (null = no cap), on the horizons `maxPctOn` names (a TRADE when unset), and the closest, in ATR(14).
+   * The sell price's numbers, read on the sell price a buy names (saleRuleProblem): the widest from the buy price, % (null = no cap), on every stock on the playbook whatever its horizon, and the closest, in ATR(14).
    * `floor`: the floor's own words in code, which price the floor when a buy names none (playbookFloor); none when the words name no key.
    */
-  sale: { maxPct: number | null; maxPctOn?: Horizon[]; minAtr: number; floor?: SaleFloor };
+  sale: { maxPct: number | null; minAtr: number; floor?: SaleFloor };
   /** How an add is sized: half a new buy by risk (unset), or for the second half the dollars of the filled first buy (secondHalfSize). */
   addSize?: "SAME_AS_FIRST";
   /** Multiplies the risk-per-trade (1.0 normal; binary events 0.5). */
@@ -578,7 +578,9 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     role: "ENTRY",
     horizons: ["COMPOUNDER"],
     preconditions: [
-      "Quality: ROIC > 20% for years, high stable gross margin for its industry, FCF margin ≥ 15%, high reinvestment at high returns, aligned management",
+      "Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%",
+      "Free cash flow at least 80% of net income over those five years",
+      "The latest gross margin within 5 points of its five-year high, where the company reports one",
       "A business that will be structurally more valuable in 3–5 years",
     ],
     entry: {
@@ -586,7 +588,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       confirmation: ["The thesis intact", "The 50-day average rising", "A stock at new highs on a working thesis is working, not extended"],
       chaseLimitPct: null,
     },
-    sale: { maxPct: COMPOUNDER_STOP_MAX_PCT, maxPctOn: ["COMPOUNDER"], minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}", maxPct: COMPOUNDER_STOP_MAX_PCT } },
+    sale: { maxPct: COMPOUNDER_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}", maxPct: COMPOUNDER_STOP_MAX_PCT } },
     addSize: "SAME_AS_FIRST",
     riskMultiplier: 1,
     sizing: "Two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the same dollars once the stock is up 7% from the buy.",

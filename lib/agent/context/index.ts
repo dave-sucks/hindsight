@@ -19,6 +19,7 @@ import { playbookRecord } from "./playbook-record";
 import { holdingTriggers, playbooks, thePlaybook } from "./playbooks";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
+import { quality } from "./quality";
 import { theAnalyst } from "./the-analyst";
 import { theAnalysts } from "./the-analysts";
 import { theBook } from "./the-book";
@@ -41,6 +42,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   situations,
   the_stock: theStock,
   stock_data: stockData,
+  quality,
   playbook_record: playbookRecord,
   the_book: theBook,
   stock_table: stockTable,

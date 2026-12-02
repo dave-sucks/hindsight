@@ -27,6 +27,8 @@ export interface ReportedPeriod {
   /** 1–4 for a 10-Q; null for a fiscal-year 10-K. */
   quarter: number | null;
   form: string;
+  /** The day the filing reached the SEC, YYYY-MM-DD, when Finnhub carries it. */
+  filed: string | null;
   revenue: number | null;
   costOfRevenue: number | null;
   grossProfit: number | null;
@@ -39,6 +41,7 @@ export interface ReportedPeriod {
   freeCashFlow: number | null;
   cash: number | null;
   totalAssets: number | null;
+  currentLiabilities: number | null;
   equity: number | null;
 }
 
@@ -82,6 +85,7 @@ const CONCEPTS = {
   capex: ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsForCapitalImprovements"],
   cash: ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
   totalAssets: ["Assets"],
+  currentLiabilities: ["LiabilitiesCurrent"],
   equity: ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
 } as const;
 
@@ -136,6 +140,7 @@ export function normalizeReport(r: FinnhubReport): ReportedPeriod | null {
     year: r.year,
     quarter: form.startsWith("10-K") ? null : (r.quarter ?? null),
     form,
+    filed: (r.filedDate ?? "").slice(0, 10) || null,
     revenue,
     costOfRevenue,
     grossProfit,
@@ -148,6 +153,7 @@ export function normalizeReport(r: FinnhubReport): ReportedPeriod | null {
     freeCashFlow: operatingCashFlow != null && capex != null ? operatingCashFlow - capex : null,
     cash: pickConcept(bs, CONCEPTS.cash),
     totalAssets: pickConcept(bs, CONCEPTS.totalAssets),
+    currentLiabilities: pickConcept(bs, CONCEPTS.currentLiabilities),
     equity: pickConcept(bs, CONCEPTS.equity),
   };
 }

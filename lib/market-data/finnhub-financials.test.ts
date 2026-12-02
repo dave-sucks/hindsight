@@ -69,7 +69,7 @@ describe("deCumulate", () => {
   const base: Omit<ReportedPeriod, "period" | "periodStart" | "quarter" | "revenue" | "netIncome"> = {
     year: 2025, form: "10-Q", costOfRevenue: null, grossProfit: null, operatingIncome: null,
     dilutedEps: null, depreciation: null, operatingCashFlow: null, capex: null, freeCashFlow: null,
-    cash: 100, totalAssets: null, equity: null,
+    filed: null, cash: 100, totalAssets: null, currentLiabilities: null, equity: null,
   };
   it("turns year-to-date 10-Q flows into single quarters and leaves balance-sheet fields alone (ETN FY2025 shape)", () => {
     const rows: ReportedPeriod[] = [

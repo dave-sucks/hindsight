@@ -127,13 +127,13 @@ const withSale = <T extends z.ZodObject>(schema: T) =>
 /** A buy's default floor: its thesis's playbook key on today's chart (playbookFloor). A short's cover has no key. */
 async function priceTheFloor(a: { thesisId: string; ticker: string; entry: number; direction: string; accountId: string }): Promise<{ price: number } | { refused: string; noLegalFloor?: true }> {
   if (a.direction !== "LONG") return { refused: "A short's cover price has no playbook key." };
-  const thesis = await prisma.thesis.findUnique({ where: { id: a.thesisId }, select: { setupId: true, horizon: true } });
+  const thesis = await prisma.thesis.findUnique({ where: { id: a.thesisId }, select: { setupId: true } });
   const setup = thesis?.setupId ? getSetup(thesis.setupId, await loadSetupOverrides(a.accountId)) : undefined;
   if (!setup) return { refused: `$${a.ticker} has no playbook, so there is no floor to price.` };
   const [chart, snapshots, templates] = await Promise.all([loadFillChart(a.ticker), loadIndicatorSnapshots([a.ticker]).catch(() => null), loadPlaybook(a.accountId, setup.id)]);
   const atr = snapshots?.get(a.ticker)?.atr14 ?? null;
   if (setup.sale.floor?.orHigher && "atrUnderBuyAverage" in setup.sale.floor.orHigher && templates == null) return { refused: `${PLAYBOOK_UNREAD}, so its buy trigger's average can't be read.` };
-  return playbookFloor({ setup, horizon: thesis?.horizon ?? null, entry: a.entry, chart, atr: atr != null ? Math.round(atr * 100) / 100 : null, buyAverage: buyAverageOf(templates) });
+  return playbookFloor({ setup, entry: a.entry, chart, atr: atr != null ? Math.round(atr * 100) / 100 : null, buyAverage: buyAverageOf(templates) });
 }
 
 export const placeTrade = defineTool({
@@ -475,9 +475,9 @@ export const placeTrade = defineTool({
       const setup = stop != null && sizingThesis?.setupId ? getSetup(sizingThesis.setupId, await loadSetupOverrides(ctx.accountId)) : undefined;
       if (setup && stop != null) {
         const atr = (await loadIndicatorSnapshots([ticker]).catch(() => null))?.get(ticker)?.atr14 ?? null;
-        const none = noLegalFloor({ setup, horizon: sizingThesis?.horizon ?? null, entry: args.entry_price, atr: atr != null ? Math.round(atr * 100) / 100 : null });
+        const none = noLegalFloor({ setup, entry: args.entry_price, atr: atr != null ? Math.round(atr * 100) / 100 : null });
         if (none) return blocked(ticker, args.direction, "no legal floor", `Trade blocked: ${none}.`);
-        const bad = saleRuleProblem({ setup, horizon: sizingThesis?.horizon ?? null, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null });
+        const bad = saleRuleProblem({ setup, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null });
         if (bad) return blocked(ticker, args.direction, "the sale breaks its playbook's rule", `Trade blocked: ${bad}. Then call place_trade again.`);
       }
       // Sized off the sale this call names; stop when buying on: off the wider of it and the setting's line.

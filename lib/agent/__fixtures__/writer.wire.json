@@ -21,7 +21,7 @@
        "content": [
         {
          "type": "text",
-         "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\n## Your record by playbook (closed trades since 2026-05-27)\n- PEAD: 4 trades, 2 won.\n\n## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\nSTRUCTURED DATA: $AAON\nPrice $78.71.",
+         "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\n## Your record by playbook (closed trades since 2026-05-27)\n- PEAD: 4 trades, 2 won.\n\n## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\nSTRUCTURED DATA: $AAON\nPrice $78.71.\n\n## $AAON's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.",
          "cache_control": {
           "type": "ephemeral"
          }
@@ -298,7 +298,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\n## Your record by playbook (closed trades since 2026-05-27)\n- PEAD: 4 trades, 2 won.\n\n## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\nSTRUCTURED DATA: $AAON\nPrice $78.71.",
+          "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\n## Your record by playbook (closed trades since 2026-05-27)\n- PEAD: 4 trades, 2 won.\n\n## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\nSTRUCTURED DATA: $AAON\nPrice $78.71.\n\n## $AAON's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.",
           "cache_control": {
            "type": "ephemeral"
           }
@@ -630,6 +630,15 @@
       "where": "message",
       "sep": "\n\n",
       "chars": 106
+     },
+     {
+      "id": "quality",
+      "title": "The business's returns",
+      "kind": "context",
+      "source": "lib/market-data/business-quality.ts",
+      "where": "message",
+      "sep": "\n\n",
+      "chars": 546
      }
     ]
    }

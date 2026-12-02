@@ -14,6 +14,8 @@ const CAUTIOUS_SPY = { id: "spy", ticker: "SPY", asOf: "2026-11-20", volumeFeed:
 
 async function addAt(price: number, position: { quantity: number; avgCost: number; stopLoss: number }, orders: unknown[], over: { maxPositionSize?: number; indicators?: unknown[] } = {}) {
   const maxPositionSize = over.maxPositionSize ?? 10000;
+  // The day of the snapshot, so it is read as current.
+  jest.useFakeTimers({ now: new Date("2026-11-23T16:00:00Z"), doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
   const r = await replayTool("add", "add", {
     seed: {
       thesis: [thesisRow({ id: "thesis_CEG", ticker: "CEG", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", setupId: "COMPOUNDER_ACCUMULATION", conviction: "HIGH", analystId: REPLAY_ANALYST_ID })],
@@ -26,7 +28,7 @@ async function addAt(price: number, position: { quantity: number; avgCost: numbe
     ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", minPositionSize: 4000, maxPositionSize, maxPositionTotal: 20000, maxOpenPositions: 10 },
     args: { ticker: "CEG" },
     quotes: { CEG: price },
-  });
+  }).finally(() => jest.useRealTimers());
   expect(r.refused).toBe(false);
   const placed = (r.db.store.order as Array<{ id: string; quantity: number }>).filter((o) => !["o_open", "o_add1", "o_add2"].includes(o.id));
   expect(placed).toHaveLength(1);

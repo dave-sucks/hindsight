@@ -253,8 +253,8 @@ export function buyAverageOf(templates: Template[] | null): string | null | unde
  * held to the playbook's sale rules. Otherwise why not, so the run names the
  * floor itself. Code never writes a floor that breaks the words. Pure.
  */
-export function playbookFloor(p: { setup: Setup; horizon: string | null; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null }): { price: number; key: Placeholder } | { refused: string; noLegalFloor?: true } {
-  const none = noLegalFloor({ setup: p.setup, horizon: p.horizon, entry: p.entry, atr: p.atr ?? p.chart?.atr14?.dollars ?? null });
+export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null }): { price: number; key: Placeholder } | { refused: string; noLegalFloor?: true } {
+  const none = noLegalFloor({ setup: p.setup, entry: p.entry, atr: p.atr ?? p.chart?.atr14?.dollars ?? null });
   if (none) return { refused: `${none.charAt(0).toUpperCase()}${none.slice(1)}.`, noLegalFloor: true };
   const f = p.setup.sale.floor;
   if (!f) return { refused: "The playbook's floor names no chart key." };
@@ -277,6 +277,6 @@ export function playbookFloor(p: { setup: Setup; horizon: string | null; entry: 
   if (price >= p.entry) return { refused: `The playbook's floor ${f.key} is $${price.toFixed(2)}, not under the $${p.entry.toFixed(2)} buy.` };
   const pct = ((p.entry - price) / p.entry) * 100;
   if (f.maxPct != null && pct > f.maxPct) return { refused: `The playbook's floor ${f.key} at $${price.toFixed(2)} is ${pct.toFixed(1)}% under the buy, and its words allow at most ${f.maxPct}%.` };
-  const bad = saleRuleProblem({ setup: p.setup, horizon: p.horizon, entry: p.entry, stop: price, atr });
+  const bad = saleRuleProblem({ setup: p.setup, entry: p.entry, stop: price, atr });
   return bad ? { refused: `The playbook's floor ${f.key} at $${price.toFixed(2)} fails its rule: ${bad}.` } : { price, key: f.key };
 }

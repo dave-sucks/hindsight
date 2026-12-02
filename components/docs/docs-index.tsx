@@ -29,7 +29,7 @@ function startsOf(guide: Readonly<Record<string, string>>, slug: string): string
 export function DocsIndex({ guide }: { guide: Readonly<Record<string, string>> }) {
   const agents = DOCS.filter((d) => d.group === "Agents");
   const concepts = DOCS.filter((d) => d.group === "Concepts");
-  const groups = (["Deep dives", "Reference"] as const).map((g) => ({ title: g, docs: DOCS.filter((d) => d.group === g) }));
+  const groups = (["Playbooks", "Deep dives", "Reference"] as const).map((g) => ({ title: g, docs: DOCS.filter((d) => d.group === g) }));
 
   return (
     <div className="flex flex-col gap-12">
