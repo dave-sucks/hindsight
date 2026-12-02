@@ -77,7 +77,8 @@ describe("saleRuleProblem", () => {
   it("is silent on the ATR when it is unknown, and holds every horizon to the widest %", () => {
     expect(saleRuleProblem({ setup: pead, entry: 62.5, stop: 61, atr: null })).toBeNull();
     expect(saleRuleProblem({ setup: pead, entry: 62.5, stop: 50, atr: 2.94 })).toContain("Post-earnings drift caps it at 8%");
-    expect(saleRuleProblem({ setup: getSetup("MA_PULLBACK")!, entry: 62.5, stop: 50, atr: 2.94 })).toBeNull();
+    expect(saleRuleProblem({ setup: getSetup("MA_PULLBACK")!, entry: 62.5, stop: 50, atr: 2.94 })).toContain("Pullback to a rising moving average caps it at 8%");
+    expect(saleRuleProblem({ setup: getSetup("PRE_CATALYST")!, entry: 62.5, stop: 50, atr: 2.94 })).toBeNull();
   });
   it("reads the account's minimum ATR override (production's Compounder runs at 2)", () => {
     const compounder = getSetup("COMPOUNDER_ACCUMULATION", { COMPOUNDER_ACCUMULATION: { minAtr: 2 } })!;
@@ -111,7 +112,7 @@ describe("a stock whose minimum distance is past the playbook's widest %", () =>
   it("says nothing with no ATR, or on a playbook with no widest sale", () => {
     expect(none(594.51, 0)).toBeNull();
     expect(noLegalFloor({ setup: compounder, entry: 594.51, atr: null })).toBeNull();
-    expect(noLegalFloor({ setup: getSetup("MA_PULLBACK")!, entry: 594.51, atr: 61.84 })).toBeNull();
+    expect(noLegalFloor({ setup: getSetup("PRE_CATALYST")!, entry: 594.51, atr: 61.84 })).toBeNull();
   });
 
   it("a floor code would price is refused the same way, before it tells the run to name one", () => {
