@@ -10,10 +10,14 @@
  * stock's feed shows the proposal and its note as one line
  * (lib/thesis/activity-feed.ts). An Auto trade's order carries one plain line
  * naming the trigger until then (`autoTradeLine`, lib/agent/triggers/do-it.ts).
+ * A card a later run withdrew (withdraw_trade) gets that run's note the same
+ * way, so its Withdrawn line carries the review that took it down; the order's
+ * own reason stays the one it was proposed with.
  */
 
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
+import { WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
 
 /** Sent when a proposal's note is on its order (or its run ended without one). */
 export const NOTE_WRITTEN = "app/proposal.note.written";
@@ -47,7 +51,31 @@ export async function putNotesOnRunProposals(args: { runId: string; analystId: s
     await prisma.thesisUpdate.update({ where: { id: note.id }, data: { tradeId: o.id } });
     noted.push(o.id);
   }
+  if (!args.orderIds) await putNotesOnRunWithdrawals(args);
   return noted;
+}
+
+/**
+ * The run's note on a card it withdrew: an order made before the run started
+ * and withdrawn by its analyst since. The note row is stamped with the order;
+ * the order's reason is untouched. A note already on a proposal of the run
+ * stays there.
+ */
+async function putNotesOnRunWithdrawals(args: { runId: string; analystId: string | null; since: Date }): Promise<void> {
+  const orders = await prisma.order.findMany({
+    where: { status: "WITHDRAWN", withdrawnReason: WITHDRAWN_BY_ANALYST, createdAt: { lt: args.since }, updatedAt: { gte: args.since }, thesisId: { not: null } },
+    select: { id: true, thesisId: true, position: { select: { analystId: true } } },
+  });
+  for (const o of orders) {
+    if (args.analystId && o.position?.analystId && o.position.analystId !== args.analystId) continue;
+    const note = await prisma.thesisUpdate.findFirst({
+      where: { runId: args.runId, thesisId: o.thesisId!, type: { in: ["UPDATED", "REVIEWED"] }, timestamp: { gte: args.since }, rationale: { not: null }, tradeId: null },
+      orderBy: { timestamp: "desc" },
+      select: { id: true, rationale: true },
+    });
+    if (!note?.rationale?.trim()) continue;
+    await prisma.thesisUpdate.update({ where: { id: note.id }, data: { tradeId: o.id } });
+  }
 }
 
 /** Tells the approval email the note is on the order. Never throws. */

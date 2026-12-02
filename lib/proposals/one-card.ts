@@ -19,6 +19,9 @@ import { notExpired } from "@/lib/proposals/position-lock";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
+/** The words a card's Activity shows after "Withdrawn" when its analyst withdrew it (withdraw_trade). */
+export const WITHDRAWN_BY_ANALYST = "its analyst withdrew it";
+
 /** The kind of trade an order is: a buy, an add, a trim or a sale. */
 export type TradeKind = "OPEN" | "ADD" | "PARTIAL_CLOSE" | "CLOSE";
 

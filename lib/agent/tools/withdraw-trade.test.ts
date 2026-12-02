@@ -17,7 +17,8 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { withdrawTrade, WITHDRAWN_BY_ANALYST } from "./withdraw-trade";
+import { withdrawTrade } from "./withdraw-trade";
+import { WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 const base = { runId: "run-1", userId: "u-1", accountId: "a-1", analystId: "an-1", runEnvironment: "LIVE", groupId: (g: string) => g };
