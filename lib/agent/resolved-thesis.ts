@@ -160,9 +160,9 @@ export function buildResolvedEnvelope(args: {
   const printedAt =
     typeof args.priceAsOf === "number" ? args.priceAsOf * 1000 : args.priceAsOf ? new Date(args.priceAsOf).getTime() : NaN;
 
-  // Find the ENTER trigger (one per thesis by writer discipline). Used
+  // Every buy trigger: a watch can carry more than one (a playbook writes two). Used
   // for triggerState + actionability.
-  const enterTrigger = thesis.parsedTriggers.find((t) => t.action === "ENTER");
+  const enterTriggers = thesis.parsedTriggers.filter((t) => t.action === "ENTER");
   const exitTriggers = thesis.parsedTriggers.filter(
     (t) => t.action === "EXIT" || t.action === "TRIM",
   );
@@ -184,12 +184,10 @@ export function buildResolvedEnvelope(args: {
     now,
   };
 
-  if (enterTrigger) {
-    const fired = currentPrice != null
-      ? evaluateTrigger(enterTrigger.predicate, evalCtx)
-      : false;
+  if (enterTriggers.length > 0) {
+    const fired = currentPrice != null ? enterTriggers.find((t) => evaluateTrigger(t.predicate, evalCtx)) : undefined;
     triggerState = fired ? "ENTER_FIRED" : "ENTER_WAITING";
-    triggerDetail = describePredicate(enterTrigger.predicate, currentPrice);
+    triggerDetail = describePredicate((fired ?? enterTriggers[0]).predicate, currentPrice);
   } else if (
     exitTriggers.length > 0 &&
     (thesis.status === "HOLDING")
