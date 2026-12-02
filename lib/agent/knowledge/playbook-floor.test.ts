@@ -20,19 +20,18 @@ const TRV = {
   range: { high20: 399.71, low20: 353.79 },
   gaps: [{ date: "2026-10-16", direction: "DOWN", pct: -3.62, volumeRatio: 2.56, low: 368.63, mid: 379.77, high: 390.91 }],
 } as unknown as PriceStructure;
-const at = (setupId: string, o: { horizon?: string | null; entry?: number; chart?: PriceStructure | null; atr?: number | null; buyAverage?: string | null } = {}) =>
-  playbookFloor({ setup: getSetup(setupId)!, horizon: o.horizon ?? null, entry: o.entry ?? 398.95, chart: o.chart === undefined ? TRV : o.chart, atr: o.atr === undefined ? 7.78 : o.atr, buyAverage: o.buyAverage === undefined ? "sma50" : o.buyAverage });
+const at = (setupId: string, o: { entry?: number; chart?: PriceStructure | null; atr?: number | null; buyAverage?: string | null } = {}) =>
+  playbookFloor({ setup: getSetup(setupId)!, entry: o.entry ?? 398.95, chart: o.chart === undefined ? TRV : o.chart, atr: o.atr === undefined ? 7.78 : o.atr, buyAverage: o.buyAverage === undefined ? "sma50" : o.buyAverage });
 
 describe("the playbook's floor, when a buy names none: its words in code", () => {
-  it("the key its words name: a run-up's swing low, a compounder's swing low inside its 25%", () => {
+  it("the key its words name: a run-up's swing low, a compounder's swing low inside its 15%", () => {
     expect(at("PRE_CATALYST")).toEqual({ price: 353.79, key: "{swingLow}" });
-    expect(at("COMPOUNDER_ACCUMULATION", { horizon: "COMPOUNDER" })).toEqual({ price: 353.79, key: "{swingLow}" });
+    expect(at("COMPOUNDER_ACCUMULATION")).toEqual({ price: 353.79, key: "{swingLow}" });
   });
 
   it("a breakout's base low 14.4% under the buy is past the 8% its words allow, on every horizon", () => {
     const refused = { refused: "The playbook's floor {baseLow} at $341.52 is 14.4% under the buy, and its words allow at most 8%." };
-    expect(at("BASE_BREAKOUT", { horizon: "COMPOUNDER" })).toEqual(refused);
-    expect(at("BASE_BREAKOUT", { horizon: "TRADE" })).toEqual(refused);
+    expect(at("BASE_BREAKOUT")).toEqual(refused);
   });
 
   it("the words' other level when it is higher: a pullback's one ATR under the average its buy names, PEAD's 8% under the buy", () => {
@@ -56,7 +55,7 @@ describe("the playbook's floor, when a buy names none: its words in code", () =>
   });
 
   it("refused when its words name no key, or the chart has no number for it", () => {
-    expect(at("MOMENTUM_FLAG", { horizon: "TRADE" })).toEqual({ refused: "The playbook's floor names no chart key." });
+    expect(at("MOMENTUM_FLAG")).toEqual({ refused: "The playbook's floor names no chart key." });
     expect(at("EPISODIC_PIVOT", { chart: { ...TRV, gaps: [] } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor is {gapDayLow} (the gap day's low), and the chart has no gap of 3% or more in the last 10 sessions." });
     expect(at("BASE_BREAKOUT", { chart: null })).toEqual({ refused: "The playbook's floor is {baseLow} (the base's low), and the chart couldn't be read." });
   });

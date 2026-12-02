@@ -1,0 +1,88 @@
+# Compounder accumulation
+
+**A great business held for years: high returns on its capital, steady margins, plenty of cash.** The aim is 10–15% a year for several years, so it is bought, held and sold differently from a trade. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
+
+## The rules
+
+Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
+
+`COMPOUNDER_ACCUMULATION` · playbook D11 · a buy pattern · horizons: compounder
+
+A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
+
+**Before it applies:**
+
+- Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%
+- Free cash flow at least 80% of net income over those five years
+- The latest gross margin within 5 points of its five-year high, where the company reports one
+- A business that will be structurally more valuable in 3–5 years
+
+Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
+
+**A buy is confirmed by:**
+
+- The thesis intact
+- The 50-day average rising
+- A stock at new highs on a working thesis is working, not extended
+
+**Triggers on a watch:**
+
+- Buy if above {pivot} and above 1.5× normal volume and above the 200-day average. Above the base's high on heavy volume, in a long uptrend.
+- Buy if within 2% of the 50-day average and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
+- Buy if above the 50-day average and above the 200-day average. Back above the 50-day average, in a long uptrend.
+- Review every 30 days. A monthly look at the business between reports.
+
+**Triggers with the buy:**
+
+- Sell if below {sellPrice}. Under the last swing low, the last low the stock held: at most 15% under the buy and at least the playbook's ATR distance under it.
+
+**Triggers at the fill:**
+
+- Review every 30 days. The watch's clock, kept on the holding.
+- Review 60 days after the buy. The business checkpoint.
+- Add if above 7% from our entry. The second half.
+
+**When it's failing:**
+
+- The named invalidation happens
+- Guidance cut
+- Margin break
+
+## Why
+
+**Who belongs.** Two quality investors set the bar. Buffett's [1987 letter](https://www.berkshirehathaway.com/letters/1987.html) counted the few large companies that averaged over 20% on their capital for ten years with no year under 15%. Terry Smith's [Fundsmith](https://www.fundsmith.eu/factsheet/) reports return on capital employed and how much of its profit a business turns into free cash. The playbook asks the same three things of the last five filed fiscal years: return on capital (operating income ÷ (total assets − current liabilities)) averaging at least 20% with no year under 15%, free cash flow at least 80% of net income, and a gross margin within 5 points of its five-year high. Free cash flow margin was dropped as a test because it fails Costco (about 2.5%), which passes all three. The Writer reads the numbers as a fact, worked out from the filed statements by code (`quality`, `lib/market-data/business-quality.ts`), and picks the playbook. No tool refuses on them.
+
+**The ten stocks on the playbook on Nov 23, 2026,** from their filed statements:
+
+| Stock | Return, 5-yr average | Worst year | Free cash ÷ net income | Margin under its high | Test |
+|---|---|---|---|---|---|
+| ACN | 26.9% | 22.7% | 132% | 0.7 | Meets |
+| V | 31.1% | 23.5% | 110% | none filed | Meets |
+| WST | 21.5% | 16.2% | 68% | 5.6 | Misses: cash, margin |
+| ETN | 12.8% | 10.2% | 86% | 0.6 | Misses: returns |
+| BWXT | 15.1% | 11.2% | 63% | 3.0 | Misses: returns, cash |
+| CRWD | −3.9% | −6.5% | net losses | 0.6 | Misses: returns, cash |
+| CEG | 5.2%, 4 years | 1.3% | negative | none filed | Misses: returns, cash |
+| GEV | 4.4%, 2 years | 2.4% | 84% | 0.0 | Misses: returns, history |
+| MU | 6.9% | −9.7% | 7% | 5.4 | Misses: all three |
+| PLTR | 1.2% | −15.9% | 317% | 0.0 | Misses: returns |
+
+A stock on the playbook that misses moves to the playbook that fits at its next rewrite. Nothing is moved in bulk, and for a stock we hold this is only which playbook fits, never whether to sell.
+
+**Buying.** Every buy waits for the stock above its 200-day average: Weinstein buys a base's breakout only above a rising 30-week average, and Minervini's trend template asks the same. Then the first of a breakout on heavy volume (O'Neil wants volume well over normal on the day), a pullback to a rising 50-day, or a move back above the 50-day. The buy comes in two equal halves, as a quality investor builds a planned position; a trader pyramids smaller.
+
+**Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, and at most 15% under the buy. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a look and never the end of a watch: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
+
+## Decisions
+
+- **Nov 20, 2026.** The watch has no price end: a business leaves the list when it breaks, at a look. Every buy also needs the stock above its 200-day average, read during the day. The floor is at most 15% under the buy, on a floor the run names too; when a stock's minimum distance is already past that, the buy is refused once. The second half is the filled first buy's dollars, halved in a cautious market or into a binary event, never over the largest trade.
+- **Nov 23, 2026.** The Secular Compounder's sale is "Sell if below 15% from the high since we bought and above 1% from our entry", sent to the analyst. It shares the account trail's slot, so it replaces the 6% trail on this analyst's stocks. A replay of the real trigger check on Nov 20 and Nov 23 showed the old line dropping five or six watches at each close and the new playbook dropping none; the 200-day condition blocked no buy on either day.
+- **Dec 2, 2026.** The three-number test above goes in the playbook's "Needs", and the Writer reads its numbers. A playbook's widest sale binds on every stock on that playbook, whatever its horizon.
+
+## Open questions
+
+- **A rising 50-day.** No measure reads an average's slope, so the pullback's "rising" is checked by the run answering the buy. Expert review unit 1.2.
+- **The floor following the lows.** A floor moves up only when an analyst raises it at a look. A live "last swing low" line would move it with no run. Unit 1.2.
+- **A floor to fix.** It flags a holding whose protection sits more than 6 points under its gain, so a compounder up 8% or more is flagged every morning. The gap should come from the playbook. Unit 3.5.
+- **Stop when buying.** The account's 6% applies to the Secular Compounder, so a new compounder buy still gets a sale 6% under it until the setting is off on that analyst. The owner's setting.
+- **WST** misses only on cash and margin, while its capital spending ran high. Look again after its fiscal 2026 report in February.

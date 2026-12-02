@@ -114,6 +114,28 @@ function setupSection(s: Setup): string[] {
   return out;
 }
 
+/**
+ * A playbook page's rules (docs/guide/playbooks/<page>.md): the section between "## The rules" and the next
+ * heading is this text, built from the code like the Setups reference. The rest of the page is written by hand.
+ */
+export function playbookRulesMarkdown(id: string): string {
+  const s = SETUPS.find((x) => x.id === id);
+  if (!s) throw new Error(`No playbook ${id}`);
+  const [, , ...rest] = setupSection(s);
+  return ["Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.", "", ...rest].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+}
+
+/** Each playbook page and the playbook it draws its rules from. */
+export const PLAYBOOK_PAGES: Readonly<Record<string, string>> = { compounder: "COMPOUNDER_ACCUMULATION" };
+
+/** A playbook page with its rules section rebuilt from the code. */
+export function withPlaybookRules(page: string, id: string): string {
+  const start = page.indexOf("## The rules\n");
+  const end = page.indexOf("\n## ", start + 1);
+  if (start < 0 || end < 0) throw new Error("A playbook page needs a ## The rules section followed by another section.");
+  return `${page.slice(0, start)}## The rules\n\n${playbookRulesMarkdown(id)}${page.slice(end)}`;
+}
+
 export function setupsMarkdown(): string {
   const out: string[] = [
     "# Playbooks",

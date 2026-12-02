@@ -57,7 +57,7 @@ const NUMBER_FIELDS: NumberField[] = [
     key: "stopMaxPct",
     label: "Widest stop",
     suffix: "%",
-    help: "A TRADE stop can't sit further than this from entry. Blank = no cap.",
+    help: "The widest a stop may sit under the buy, on every stock on this playbook. Blank = no cap.",
     nullable: true,
     step: 0.5,
   },

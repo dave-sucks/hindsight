@@ -41,6 +41,7 @@ export type ContextId =
   | "the_analysts"
   | "the_stock"
   | "stock_data"
+  | "quality"
   | "playbook_record"
   | "earnings_this_week"
   | "filings_this_week"

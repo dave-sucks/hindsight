@@ -58,6 +58,9 @@ const airSeed = (over: Record<string, unknown> = {}) => ({
       requireApprovalSellsPaper: true,
       requireApprovalBuysLive: true,
       requireApprovalSellsLive: true,
+      // The $135 sale is 10% under the $150 buy. Since expert review 1.5 PEAD's 8% binds on every horizon, so the
+      // account widens it (the owner's Settings → Playbook number) and these cases still test the halving.
+      setupOverrides: { PEAD: { stopMaxPct: 12 } },
     }),
   ],
 });

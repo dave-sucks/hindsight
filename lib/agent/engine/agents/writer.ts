@@ -44,7 +44,8 @@ export const WRITER: AgentRecord = {
   maxSteps: MODES["thesis-writer"].maxSteps,
   // The analyst's playbooks follow its document, as the trigger run's playbook does (moved there when the rules became its import; scored in PR 2).
   instructions: ["the_analyst", "writer.md", "playbooks"],
-  context: WRITER_CONTEXT,
+  // The business's returns come after its data: the numbers a playbook's "Needs" is read against.
+  context: [...WRITER_CONTEXT, "quality"],
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts).
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
   tools: ["submit_thesis", "get_sec_filings"],

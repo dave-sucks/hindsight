@@ -12,6 +12,11 @@
  * Here the same call, through the same entry point, becomes a proposal
  * sized by the rules — and the principal's own number, from the chat, is
  * honored with a line when it sits outside the band.
+ *
+ * Since expert review 1.5 a playbook's widest sale binds on every horizon, so
+ * on its Base breakout playbook the $164.55 sale (14.7% under the buy) is
+ * refused. The sizing cases run on a stock with no playbook, which has no
+ * widest sale, so they still test the size.
  */
 import { replayTool, thesisRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers } from "@/lib/replay";
 
@@ -40,7 +45,7 @@ const seed = () => ({
       status: "WATCHING",
       direction: "LONG",
       horizon: "COMPOUNDER",
-      setupId: "BASE_BREAKOUT",
+      setupId: "NONE",
       conviction: "HIGH",
       entryPrice: 192.75,
       targetPrice: 249.26,

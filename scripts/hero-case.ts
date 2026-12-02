@@ -54,6 +54,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
+import { qualityText } from "@/lib/agent/context/quality";
 import { validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbooksBlock, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
@@ -201,7 +202,8 @@ async function liveReads(c: HeroCase, inSession: boolean): Promise<Record<string
   }
   for (const name of execute) if (!READS.has(name)) throw new Error(`${name} is not a read; a case can run only ${[...READS].join(", ")}`);
   // A Writer case cut before cases kept their run reads as its analyst's account.
-  const analystName = c.mode === "thesis-writer" ? (c.promptArgs as { analyst?: { name?: string } }).analyst?.name : undefined;
+  // An older Writer case names its analyst as \`analystName\`.
+  const analystName = c.mode === "thesis-writer" ? ((c.promptArgs as { analyst?: { name?: string } }).analyst?.name ?? (c.promptArgs as { analystName?: string }).analystName) : undefined;
   if (!c.source?.runId && !analystName) throw new Error("a case that runs reads needs source.runId");
   const run = c.source?.runId
     ? await prisma.researchRun.findUniqueOrThrow({ where: { id: c.source.runId }, select: { userId: true, accountId: true } })
@@ -321,10 +323,10 @@ async function caseNow(c: HeroCase): Promise<Date> {
  * the reads, then the message); a trigger fire's message from the recorded
  * kickoff's facts, a Writer's data block as the run sent it.
  */
-function requestFor(c: HeroCase, now: Date): { system: string; first?: string } {
+function requestFor(c: HeroCase, now: Date, quality: string | null = null): { system: string; first?: string } {
   if (c.mode === "thesis-writer") {
-    // The stock's data as the run sent it; the rest of the first message is today's.
-    const r = writerRequest(writerArgs(c), { dataBlock: dataBlockOf(c.messages[0]) }, now);
+    // The stock's data as the run sent it; its returns from the statements filed by the case's day; the rest of the first message is today's.
+    const r = writerRequest(writerArgs(c), { dataBlock: dataBlockOf(c.messages[0]), quality }, now);
     return { system: r.instructions, first: r.message };
   }
   if (c.mode === "research-run") {
@@ -527,7 +529,9 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   // The run after a buy runs on the trigger run's model and steps (lib/agent/engine/agents/after-buy.ts).
   const mode = MODES[c.mode === "after-buy" ? "tactical" : c.mode];
-  const { system, first } = requestFor(c, await caseNow(c));
+  const now = await caseNow(c);
+  const quality = c.mode === "thesis-writer" ? await qualityText(String(c.promptArgs.ticker), now) : null;
+  const { system, first } = requestFor(c, now, quality);
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];
   // A chat's analyst book rides on its newest message.

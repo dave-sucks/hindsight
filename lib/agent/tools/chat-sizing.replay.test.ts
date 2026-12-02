@@ -41,7 +41,8 @@ describe("a scoped chat's new buy, sized by the rules", () => {
   // before conviction, under $2,000, below the smallest trade.
   const seed = () => ({
     ...seedBase(),
-    thesis: [thesisRow({ id: "t_buy", ticker: "AAA", status: "WATCHING", direction: "LONG", conviction: "MEDIUM", entryPrice: 100, targetPrice: 200, stopLoss: 50, analystId: REPLAY_ANALYST_ID, triggers: planTriggers({ entry: 100, target: 200, stop: 50 }) })],
+    // No playbook, so its 50% sale meets no widest sale: the case is about the size.
+    thesis: [thesisRow({ id: "t_buy", ticker: "AAA", status: "WATCHING", direction: "LONG", setupId: "NONE", conviction: "MEDIUM", entryPrice: 100, targetPrice: 200, stopLoss: 50, analystId: REPLAY_ANALYST_ID, triggers: planTriggers({ entry: 100, target: 200, stop: 50 }) })],
   });
   const buy = { ticker: "AAA", direction: "LONG", entry_price: 100, sell_if_below: 50, sell_reason: "Under the base.", thesis_id: "t_buy" };
 

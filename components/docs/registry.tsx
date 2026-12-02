@@ -18,6 +18,7 @@ import {
   Search,
   Sun,
   Target,
+  TrendingUp,
   UserRound,
   Zap,
   type LucideIcon,
@@ -47,6 +48,7 @@ export type DocSlug =
   | "situations-library"
   | "trigger-measures"
   | "setups"
+  | "compounder"
   | "saving-a-thesis"
   | "sizing-and-limits"
   | "proposal-to-fill"
@@ -55,7 +57,7 @@ export type DocSlug =
 export interface DocMeta {
   slug: DocSlug;
   title: string;
-  group: "Overview" | "Agents" | "Concepts" | "Deep dives" | "Reference";
+  group: "Overview" | "Agents" | "Concepts" | "Playbooks" | "Deep dives" | "Reference";
   blurb: string;
   icon: LucideIcon;
 }
@@ -79,6 +81,7 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "approvals", title: "Approvals", group: "Concepts", icon: CheckCircle2, blurb: "Analysts propose. You approve. Proposals expire after a day." },
   { slug: "agents", title: "How an agent is built", group: "Concepts", icon: Bot, blurb: "The five parts of every agent, how to change one, and how a change is checked." },
   { slug: "price-targets", title: "Price targets", group: "Concepts", icon: Target, blurb: "The house sets none, and there is no plan. A stock has its triggers; the Street's targets are a card and a price a trigger can watch." },
+  { slug: "compounder", title: "Compounder accumulation", group: "Playbooks", icon: TrendingUp, blurb: "Great businesses held for years: who belongs, how it buys in two halves, how it sells, and why." },
   { slug: "architecture", title: "Architecture", group: "Overview", icon: Layers, blurb: "How the pieces fit: data, the record, the clocks, the read, the agents and the gate." },
   { slug: "glossary", title: "Glossary", group: "Overview", icon: BookOpen, blurb: "Every term the app, the docs and the agents use, a sentence each." },
   { slug: "saving-a-thesis", title: "Saving a thesis", group: "Deep dives", icon: PenLine, blurb: "How every agent edit lands or is refused: a save is a patch, one trigger at a time, floors only go up." },
@@ -105,6 +108,7 @@ export const GROUPS: ReadonlyArray<{ label: string; group: DocMeta["group"] }> =
   { label: "Start here", group: "Overview" },
   { label: "Agents", group: "Agents" },
   { label: "Concepts", group: "Concepts" },
+  { label: "Playbooks", group: "Playbooks" },
   { label: "Deep dives", group: "Deep dives" },
   { label: "Reference", group: "Reference" },
 ];

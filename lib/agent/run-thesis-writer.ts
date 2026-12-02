@@ -414,7 +414,7 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
  * market numbers, the stock on a refresh, the record by playbook, the data,
  * then the sender's brief).
  */
-export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null }, now: Date = new Date()): BuiltRequest {
+export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
   const t = writerTexts(opts, first);
   return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context });
 }
@@ -429,7 +429,7 @@ function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string
  * the loaders write them (lib/agent/context/): the analyst and its
  * playbooks (sent with its instructions), and its first message's reads.
  */
-function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null }) {
+function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }) {
   const T = opts.ticker.toUpperCase();
   const refreshing = opts.mode === "refresh" && opts.existingThesis != null;
   return {
@@ -440,6 +440,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       playbook_record: setupRecordText(opts.setupRecord),
       stock_data: first ? stockDataText(first.dataBlock) : null,
+      quality: first?.quality ?? null,
     },
   };
 }

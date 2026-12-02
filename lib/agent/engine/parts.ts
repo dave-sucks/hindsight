@@ -114,6 +114,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Price and chart levels, financials, earnings history, the Street's view, insiders, peers, filings, headlines, and our history with the stock.",
     source: "lib/agent/thesis-research/format-data-block.ts",
   },
+  quality: {
+    title: "The business's returns",
+    about: "The last five filed fiscal years: return on capital, gross margin and free cash flow against net income, a column a year, then the years together.",
+    source: "lib/market-data/business-quality.ts",
+  },
   playbook_record: {
     title: "Record by playbook",
     about: "This analyst's closed trades, a line per playbook: trades, win rate, R, days held, give-back.",
