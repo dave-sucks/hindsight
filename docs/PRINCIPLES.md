@@ -34,7 +34,7 @@ A disciplined trader approaches every stock through the same few layers, and eac
 
 | What the trader has | What it means on a real desk | Home in Hindsight | Today |
 |---|---|---|---|
-| A strategy for each kind of stock | Stocks like this are always approached the same way: buy the breakout from a base on volume; buy the pullback to a rising average; buy after an earnings gap that holds; run up into an event and get out before it. Each strategy comes with its own sell rules. | Playbooks (`lib/agent/knowledge/playbook-templates.ts`, Settings → Playbook). The Writer names a stock's playbook, and code writes its triggers from the chart. | Built. The rules themselves are not yet reviewed (§8). |
+| A strategy for each kind of stock | Stocks like this are always approached the same way: buy the breakout from a base on volume; buy the pullback to a rising average; buy after an earnings gap that holds; run up into an event and get out before it. Each strategy comes with its own sell rules. | Playbooks (`lib/agent/knowledge/playbook-templates.ts`, Settings → Playbook). The Writer names a stock's playbook, and code writes its triggers from the chart. The analyst's strategy says which playbooks it uses and why, never how to trade them (§4). | Built. Being reviewed (§8): the compounder done, the pullback in review. |
 | A plan for one stock | After studying one company: these are my levels, this is what would make me buy, add, trim or leave, and this is when I look again. | The stock's own triggers (`edit_triggers`), each with its reason. | Built |
 | Rules for everything, by the numbers | Any stock that moves 7% in a day on heavy volume gets a look. Every stock gets a look the day after it reports. These apply whatever the playbook. | Account rules (Settings → Triggers) and analyst rules (the analyst's Triggers tab), inherited by every stock. | Partly. The earnings rule is set; a big-day rule is not. |
 | News that matters whatever the price does | A CEO resigns, a drug is rejected, a deal is announced. The chart can be flat while the decision changes. | The Market Reviewer's notes, each marked by impact. | Partly. "High" is over-used, and it wakes only the next morning run. |
@@ -94,11 +94,41 @@ Each kind of text is written by a different person on the desk. Write it in that
 |---|---|---|---|---|
 | Instructions (`<agent>.md`) | The head of the desk giving a new hire their job | Who they are, what they're for, what a good result looks like, how to weigh what needs judgment, and why | Steps, numbers, field names, situations, tool mechanics, anything code checks | As short as the job allows |
 | A context item (a fact) | The trading screen | Data: the columns a trader would pin, named and formatted for scanning. One stock per line, the same units everywhere, sorted the way a trader sorts. | Advice, rules, "you should" | Only the fields a decision uses. Bulky or optional data is a tool. |
+| The analyst's strategy (`analystPrompt`, sent first on every run for that analyst) | The portfolio manager describing their seat to the desk | Its edge; what counts, and the evidence it trusts; what it skips; which of its playbooks it reaches for, and when; how it leans inside its size band; what it never does | How to buy, add, trim or sell, or when to look again (its playbooks own that); any number a setting, playbook or rule owns; the house rules | About 1,500 characters. Over 2,000 means it carries something that has another home |
+| A playbook (`setups.ts`, `playbook-templates.ts`, Settings → Playbook) | The desk's card for one setup, shared by every analyst who trades it | A one-sentence summary; who belongs, in 3–5 checkable facts; what confirms a buy; what failure looks like; its triggers, each with one sentence of reason; its numbers (the widest and closest floor, the sizing shape), in code | One analyst's taste; one stock's facts; a line no trigger, fact or named moment uses | About 1,500 characters as the Writer reads it |
 | A skill (a situation) | The desk's card for one moment | When this happens: what to find out, in order, what can follow, and what done looks like | General rules and what an analyst may do (those are instructions), data (that is context), tool names, and anything for code to fill in | Under about 1,500 characters, attached only when the moment applies, to the run that answers it |
 | A tool's description and fields | The label on an order ticket | When to use it, what each field means in the app's words, what it refuses and what to do instead | Strategy, persuasion, cases | One or two sentences per field |
 | A refusal message | The risk manager | The rule in one sentence, and the next legal move | Blame, or a bare "no" | One or two sentences |
 | A trigger's reason | The trader writing on their own plan | What this level protects or waits for, in plain words | The level restated, or the rule's name | One sentence |
 | A note, a trade's reason, a summary line | The analyst talking to the owner | Everything in `rules.md`, "How you write" | Shorthand, bookkeeping | One paragraph |
+
+
+### The analyst and its playbooks
+
+A desk has portfolio managers and a book of setups. The manager decides what to own and why; the setup card says how to trade it. Here the analyst's strategy is the manager and the playbook is the card. Claude Code works the same way: `CLAUDE.md` is always loaded, and a skill is loaded when its task comes up.
+
+- **One home for each kind of sentence.** How to trade a setup is the playbook's: the buy, the add, the trim, the floor, the sale, when to look again. Who the analyst is and what it wants is the analyst's. A number is a setting's, a playbook's or a rule's.
+- **An analyst narrows a playbook. It never restates or contradicts one.**
+  - "Only a beat of 5% or more, with guidance raised" narrows the drift playbook's who-belongs. It goes in the analyst's "What counts".
+  - "I add on weakness", on an analyst whose playbook adds only on strength, is a contradiction: the agent gets two rules for one stock.
+  - An analyst that trades a setup differently needs a different playbook, or an analyst rule on its Triggers tab, the same for every stock it holds. Never prose.
+- **The engine puts them together when it sends them. Nobody merges them by hand.** Every run for an analyst opens with its strategy, then the agent's job, then the part of a playbook that run needs:
+  - the Writer gets all of the analyst's playbooks, to choose one;
+  - the trigger run gets the stock's playbook;
+  - the morning run gets each row's checks;
+  - After the buy gets the holding triggers.
+
+  A playbook is shared (the pullback is on all five analysts), so one fix reaches every analyst, and no run carries a playbook it doesn't use. That is why they are not one long text per analyst.
+- **Every line in a playbook is used.** Each is a trigger, a fact a check reads, or a judgment an agent makes at a named moment (the Writer's pick, a fire). A line nothing uses, such as "a risk-on market" with no trigger or fact behind it, becomes one of those or goes.
+- **The builder writes the strategy in seven parts** (`lib/agent/modes.ts`): the edge, what counts, what it skips, when it buys, when it's done, how it sizes in words, and what it never does. "When it buys" names the playbooks it reaches for and why. "When it's done" is the belief breaking, never a price.
+
+**A good playbook,** the bar every playbook unit checks:
+- who belongs: 3–5 facts a check can run, not adjectives;
+- while we watch: one or two buys, one stop-watching line, one review clock;
+- the floor decided with the buy, so every exit is known at the buy;
+- on the holding: at most one trim, one add and one give-back sale, and one time check ("no progress in N days");
+- 5 to 8 triggers in all, each with one sentence of reason;
+- every number in code, none in the words.
 
 ---
 
@@ -188,6 +218,14 @@ Anything rare or unused is reviewed in bulk, in one unit. Anything used daily, o
 1. What exactly would an expert in this style look at or do here? Name who works this way.
 2. Do our words, fields and numbers say exactly that?
 3. Is it in its one right home (§3, §4), written the way §5 says?
+
+**What a playbook unit reviews together.** A playbook is never reviewed alone, because three other texts also tell an agent how to trade its stocks. One unit reads the whole set and decides it on one page:
+1. The playbook against the bar in §4: who belongs, its triggers, its numbers. Start with who belongs: run its own test on the stocks on it.
+2. Every live analyst that uses it: the lines of its strategy about this setup, and its rules on the Triggers tab. A line that repeats the playbook comes out. A contradiction is decided on this page, one way.
+3. The account's rules that reach these stocks (the trail, the report looks): does any of them fight the playbook?
+4. What each agent is sent about it: the Writer's block, a row's checks, the holding triggers.
+
+The analysts' strategy texts get one pass of their own first (unit 1.0), so each playbook unit finds only its own contradictions left.
 
 **What a unit produces.** First a proposal page: a before → after for every item it would change, in the words, the numbers and the shape of the data an agent sees, field by field and sentence by sentence. Each change carries:
 - the trader's reason, naming who works this way;

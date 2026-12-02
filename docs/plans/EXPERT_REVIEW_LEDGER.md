@@ -24,11 +24,12 @@ The running record of the review in `docs/PRINCIPLES.md` §8. One lead session (
 
 | Unit | What | Depth | Status | PR |
 |---|---|---|---|---|
+| 1.0 | The analysts' strategy texts, against PRINCIPLES §4 ("The analyst and its playbooks"), and the builder's seven parts (`lib/agent/modes.ts`) that write them. Five live analysts: Secular Compounder 5,188 characters, Catalyst Event PM 3,041, PEAD Specialist 2,057, Mergers and Index Events 918, Quality Leaders 768. Take out what repeats a playbook and any number a setting owns; put each contradiction on the page with both lines quoted. Known: the compounder's "scale in over 3–6 months" and "I add on weakness" against one add on strength; Catalyst Event PM's "exit 30 days past the catalyst date" against the pre-catalyst playbook's sale 7 days before the event. Moved from 5.1b (Dec 2), so each playbook unit after it finds only its own contradictions. | own: sent first on every run for its analyst | | |
 | 1.1 | The rules for everything: the account's and each analyst's standing rules. Earnings (set), a big day on volume (not set; first count how often 5%, 7% and 10% moves on 2× volume happened on the book in 12 weeks, leaving out report days, then choose per analyst), and news that wakes a look. Also the stocks with no playbook (9 of 17 positions in 12 weeks; the owner, Nov 19): their rules are these rules, and should a stock be bought with no playbook at all? Also the trail's fire mode, since 80 of 91 sale proposals expired. | own: the account's 6% trail fired 98 times on 10 holdings; the filing and report rules 27 times | In review | [#1073](https://github.com/dave-sucks/hindsight/pull/1073) |
 | 1.2 | The measures a rule can use (`lib/agent/triggers/condition/measures/`): are the measures traders actually use there (volume against normal, gap, distance from the 52-week high, relative strength, an average's slope), named the way traders say them? | own: no stored trigger uses `rsi`, `strength`, `gap` or `insiders` (keep-or-delete questions, not deletions on usage alone). From 1.1: a trail measured in the stock's own average true range, and volume read against the same time of day (today it is volume so far over 20 whole days, so a 2× test reads low until late in the session). | Paused (Nov 20: the owner took 1.5 first) | |
 | 1.3 | Playbook: Base breakout | own, short: 3 picks, 1 trade in 12 weeks | | |
-| 1.4 | Playbook: Pullback to a rising average (MA_PULLBACK) | own: the Writer's first choice (34 in 30 days) | | |
-| 1.5 | Playbook: Compounder accumulation. Also: is a 200-day break the right end of a compounder watch, and the account's 6% trail against the compounder analyst's "down 15% from its high, a question, not a sale" (both below) | own: 4 of 7 holdings | In review, the lead's fixes checked; not to merge before it is scored with its set (§7) | [#1091](https://github.com/dave-sucks/hindsight/pull/1091) |
+| 1.4 | Playbook: Pullback to a rising average (MA_PULLBACK) | own: the Writer's first choice (34 in 30 days) | Proposal page out (Dec 1): who belongs, the buy, "Confirm a buy by", the floor; the owner deciding | |
+| 1.5 | Playbook: Compounder accumulation. Also: is a 200-day break the right end of a compounder watch, and the account's 6% trail against the compounder analyst's "down 15% from its high, a question, not a sale" (both below) | own: 4 of 7 holdings | In review, the lead's fixes checked. Before scoring (§7): the owner's call on the who-belongs test (five years of return on capital, cash flow and gross margin), the widest sale on every stock on the playbook, the strategy-text sentence on selling when a line fires, and a rebase | [#1091](https://github.com/dave-sucks/hindsight/pull/1091) |
 | 1.6 | Playbook: Drift after earnings (PEAD) | own: 8 picks, 1 trade | | |
 | 1.7 | Playbook: Episodic pivot | bulk, inside 1.9: 1 pick, no trade | | |
 | 1.8 | Playbook: Before an event (PRE_CATALYST) | own: 24 picks, 4 trades closed in 12 weeks | | |
@@ -74,7 +75,7 @@ Layer 3 follows the owner's Nov 19 design (roadmap E.8): three kinds of situatio
 | Unit | What | Depth | Status | PR |
 |---|---|---|---|---|
 | 5.1 | `rules.md` and `research-rules.md` (shared) | own: `rules.md` rides on seven agents | | |
-| 5.1b | Each analyst's strategy text (`analystPrompt`, the `the_analyst` context item; added by the owner, Nov 19) | own: about 280 sends at about 4,000 characters, as often as `rules.md` | | |
+| 5.1b | Each analyst's strategy text | Moved to 1.0 (Dec 2) | | |
 | 5.2 | The chat | own: 57 owner messages; the largest instructions (33.9k characters) | | |
 | 5.3 | The morning run | own: 50 runs, 573k input tokens a run | | |
 | 5.4 | The trigger run | own: 125 runs, the most of any agent | | |
@@ -101,12 +102,16 @@ What a finished unit changed that later units quote. Newest first.
 
 Things a unit thought were wrong in the structure, for the lead and the owner. One line each, with the unit that found it.
 
+- **1.4 and 1.5: a playbook's widest sale applies only on some holding periods.** `sale.maxPct` binds only on the horizons `maxPctOn` names (TRADE when unset), so a compounder marked another horizon has no 15% cap and a pullback on a compounder horizon has no 8% cap. The widest sale is the playbook's, so it applies to every stock on it; fixed in #1091 and built again in 1.4's PR.
+- **1.4: a playbook's horizons reach no agent.** The Writer picks the playbook by its words (`writer.md` lines 19–20 send "buy the pullback" here); the horizons it lists are read by code alone.
+- **Every playbook unit: does breaking the setup end the watch?** Asked on each page, as its own question, never inferred.
 - **Unit 0: stocks with no playbook.** 9 of the 17 positions opened in 12 weeks had none, and 23 live stocks have none; they get their sell rules only from the analyst and the account. The owner (Nov 19): reviewed inside 1.1.
-- **Unit 0: the analyst's strategy text has no unit.** `the_analyst` (`analystPrompt`) is sent on about 280 runs at about 4,000 characters, as often as `rules.md`. The owner (Nov 19): a new unit, 5.1b.
+- **Unit 0: the analyst's strategy text has no unit.** `the_analyst` (`analystPrompt`) is sent on about 280 runs at about 4,000 characters, as often as `rules.md`. The owner (Nov 19): a new unit, 5.1b. Moved to 1.0 (Dec 2): 1.5 shipped a compounder playbook that two lines of the compounder analyst's text contradict, because no unit read the two together. PRINCIPLES §4 now says which text owns what, and §8 what a playbook unit reads together.
+- **Lead, Dec 2: does a playbook need its base rates?** A trader knows a setup's typical hold, how often it works, and its usual win against its usual loss. None is on a playbook. The nightly replay can measure them; whether a playbook shows them is a question for after it runs.
 - **Unit 0: the bookkeeping tools have no unit.** `complete_run` (232 calls, 21 refusals), `submit_thesis` (122), `record_run_summary` (65), `dispatch_thesis_research` (25), `wait_for_thesis_refresh` (17). The owner (Nov 19): a new unit, 4.5.
 - **Unit 1.1: a buy with no playbook.** Should `place_trade` refuse it, the chat included, with "send it to the Writer to name one, then buy"? The owner's question (it changes what his chat can do). If yes, unit 4.1 builds the refusal.
 - **Unit 1.1: two inherited rules disagree on a compounder.** The account sells at 6% off the high, and the Secular Compounder's rule says "Down 15% from its high. A question, not a sale". The analysts held CEG and GEV on that rule on Nov 17. §2 calls this a bug in the rules; unit 1.5 owns it.
-- **Unit 0: sale proposals mostly expire.** 80 of 91 in 30 days (135 of 181 in 12 weeks). That is the approval switch and the owner's attention, not an agent's text. It went to 1.1, which kept approvals on (the owner's choice) and made the trail's Auto-sell its call.
+- **Unit 0: sale proposals mostly expired** (until Dec 1: since #1136 a proposal has no deadline and waits for the owner or its analyst). 80 of 91 in 30 days (135 of 181 in 12 weeks). That is the approval switch and the owner's attention, not an agent's text. It went to 1.1, which kept approvals on (the owner's choice) and made the trail's Auto-sell its call.
 
 ## Found, not yet assigned
 
