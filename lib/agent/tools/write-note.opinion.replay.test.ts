@@ -1,53 +1,44 @@
 /**
- * A look rewrites the opinion only when its call changed. CEG's morning look
- * on Nov 30 was UNCHANGED with the outlook as it was, and its note replaced a
- * 3,188-character opinion with 1,714. The call here is that run's, verbatim:
- * the note and its verdict save, and the stored opinion stays.
+ * A look's opinion is saved whenever the look sends one. MU's trigger run on
+ * Dec 1 proposed selling all 31 shares and ended with an UNCHANGED verdict:
+ * the case stood, the call moved from hold to sell. The save used to keep the
+ * stored opinion on any UNCHANGED look, so MU's still said to keep holding
+ * while the sale waited. The call here is that run's, verbatim.
  */
 import { replayTool, thesisRow, positionRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
-import { OPINION_KEPT } from "@/lib/agent/thesis-review";
-import ceg from "@/lib/agent/__fixtures__/ceg-unchanged-look-2026-11-30.json";
+import mu from "@/lib/agent/__fixtures__/mu-sale-look-2026-12-01.json";
 
-const morning = { runMode: "MORNING_PLAN", analystId: REPLAY_ANALYST_ID };
+const triggerRun = { runMode: "INTRADAY_TACTICAL", analystId: REPLAY_ANALYST_ID, runStock: { ticker: "MU", thesisId: mu.thesisId, triggerId: mu.triggerId } };
 const seed = () => ({
   thesis: [
     thesisRow({
-      id: ceg.call.thesis_id,
-      ticker: "CEG",
+      id: mu.thesisId,
+      ticker: "MU",
       status: "HOLDING",
       direction: "LONG",
-      setupId: "COMPOUNDER_ACCUMULATION",
-      conviction: ceg.stored.conviction,
-      outlook: ceg.stored.outlook,
-      outlookReason: ceg.stored.opinion,
+      conviction: mu.stored.conviction,
+      outlook: mu.stored.outlook,
+      outlookReason: mu.stored.opinion,
     }),
   ],
-  position: [positionRow({ symbol: "CEG", analystId: REPLAY_ANALYST_ID, quantity: 51, avgCost: 282, status: "OPEN" })],
+  position: [positionRow({ symbol: "MU", analystId: REPLAY_ANALYST_ID, quantity: 31, avgCost: 689.05, status: "OPEN" })],
 });
 const note = (db: { store: Record<string, Row[]> }) => ((db.store.thesisUpdate ?? []) as Row[]).find((u) => u.rationale);
 
-describe("write_note: a look's opinion goes in only when its call changed", () => {
-  it("CEG, Nov 30: UNCHANGED with the outlook as it was saves the note and keeps the stored opinion", async () => {
-    const r = await replayTool("write-note", "writeNoteTool", { seed: seed(), ctx: morning, args: ceg.call, quotes: { CEG: ceg.price } });
+describe("write_note: a look's opinion is saved when the look sends one", () => {
+  it("MU, Dec 1: an UNCHANGED look that moved the call from hold to sell saves its opinion", async () => {
+    const r = await replayTool("write-note", "writeNoteTool", { seed: seed(), ctx: triggerRun, args: mu.call, quotes: { MU: mu.price } });
     expect(r.refused).toBe(false);
-    expect(note(r.db)).toMatchObject({ rationale: ceg.call.note, verdict: "UNCHANGED" });
-    expect(r.db.store.thesis[0].outlookReason).toBe(ceg.stored.opinion);
-    expect(String(r.result.summary)).toContain(OPINION_KEPT);
+    expect(note(r.db)).toMatchObject({ rationale: mu.call.note, verdict: "UNCHANGED" });
+    expect(r.db.store.thesis[0].outlookReason).toBe(mu.call.opinion);
+    expect(r.db.store.thesis[0].outlook).toBe("NEUTRAL");
+    expect(r.db.store.thesis[0].conviction).toBe("LOW");
   });
 
-  it("the same note with a new outlook rewrites it", async () => {
-    const r = await replayTool("write-note", "writeNoteTool", { seed: seed(), ctx: morning, args: { ...ceg.call, outlook: "NEUTRAL" }, quotes: { CEG: ceg.price } });
-    expect(r.db.store.thesis[0].outlookReason).toBe(ceg.call.opinion);
-    expect(String(r.result.summary)).not.toContain(OPINION_KEPT);
-  });
-
-  it("the same note with a STRONGER verdict rewrites it", async () => {
-    const r = await replayTool("write-note", "writeNoteTool", {
-      seed: seed(),
-      ctx: morning,
-      args: { ...ceg.call, verdict: "STRONGER", verdict_line: "The gas-asset sale for the Calpine deal closed." },
-      quotes: { CEG: ceg.price },
-    });
-    expect(r.db.store.thesis[0].outlookReason).toBe(ceg.call.opinion);
+  it("a look that sends no opinion leaves the stored one", async () => {
+    const { opinion: _sent, ...noOpinion } = mu.call;
+    const r = await replayTool("write-note", "writeNoteTool", { seed: seed(), ctx: triggerRun, args: noOpinion, quotes: { MU: mu.price } });
+    expect(note(r.db)).toMatchObject({ verdict: "UNCHANGED" });
+    expect(r.db.store.thesis[0].outlookReason).toBe(mu.stored.opinion);
   });
 });

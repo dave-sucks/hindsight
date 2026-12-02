@@ -50,14 +50,14 @@ const EXPECTED: Record<string, Record<string, string[]>> = {
     watch_again: ["thesis_id"],
   },
   "morning run": {
-    write_note: ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "thesis_id", "trigger_id", "verdict", "verdict_line"],
+    write_note: ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "thesis_id", "trigger_id", "verdict"],
     edit_triggers: ["add", "edit", "remove", "setup_id", "thesis_id"],
     set_catalyst_date: ["catalyst_date", "thesis_id"],
     stop_watching: ["reason", "thesis_id"],
     watch_again: ["thesis_id"],
   },
   "trigger run": {
-    write_note: ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "verdict", "verdict_line"],
+    write_note: ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "verdict"],
     edit_triggers: ["add", "edit", "remove"],
     // Its own stock: code fills the thesis.
     stop_watching: ["reason"],

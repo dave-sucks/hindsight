@@ -192,9 +192,8 @@ describe("a declined or expired proposal shows the price then", () => {
 describe("a review's verdict and the line it answers: one title on the page, the same line for the agent", () => {
   // GEV 10-29 09:45's review, given a verdict and the 10-28 09:41 review it answers.
   const ANSWERED = "cmvs5xab6000x07lhxdh577tr";
-  const LINE = "Q3 orders beat, but the 6% trail from the high broke at $882.71.";
   const withVerdict = UPDATES.map((u) =>
-    u.id === "cmvtljbyt000u07jtwe1op938" ? { ...u, verdict: "WEAKER", verdictLine: LINE, answersUpdateId: ANSWERED, answers: { timestamp: at("2026-10-28T13:41:06.546Z") } } : u,
+    u.id === "cmvtljbyt000u07jtwe1op938" ? { ...u, verdict: "WEAKER", answersUpdateId: ANSWERED, answers: { timestamp: at("2026-10-28T13:41:06.546Z") } } : u,
   );
   const verdictFeed = activityFeed({ updates: withVerdict, orders: ORDERS });
 
@@ -217,7 +216,7 @@ describe("a review's verdict and the line it answers: one title on the page, the
   it("a note stamped with the proposal it wrote up gives the Proposed step its verdict", () => {
     const stamped = withVerdict.map((u) => (u.id === "cmvtljbyt000u07jtwe1op938" ? { ...u, tradeId: "cmvtlj7h8000o07jtr5hif67i" } : u));
     const proposed = activityFeed({ updates: stamped, orders: ORDERS }).find((i) => i.id === "order:cmvtlj7h8000o07jtr5hif67i:proposed")!;
-    expect(proposed).toMatchObject({ verdict: "WEAKER", verdictLine: LINE, answersUpdateId: ANSWERED, noteId: "cmvtljbyt000u07jtwe1op938" });
+    expect(proposed).toMatchObject({ verdict: "WEAKER", answersUpdateId: ANSWERED, noteId: "cmvtljbyt000u07jtwe1op938" });
   });
 });
 
