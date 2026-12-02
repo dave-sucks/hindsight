@@ -67,7 +67,7 @@ function seed(answered: boolean, noteless = false, more: Fx["theses"] = []): Rec
   // A line's run mode only titles it in the feed, so the fixture does not keep it.
   const line = (u: Row & { runId?: string; mode?: string }): Row => ({
     triggerId: null, runId: null, summary: null, rationale: null, fieldChanges: {}, priceAtTime: null, positionAtTime: null,
-    signalIds: [], tradeId: null, verdict: null, verdictLine: null, answersUpdateId: null, answers: null, triggerAction: null, triggerCondition: null,
+    signalIds: [], tradeId: null, verdict: null, answersUpdateId: null, answers: null, triggerAction: null, triggerCondition: null,
     ...dated(u, ["timestamp"]),
     run: u.mode ? { mode: u.mode } : null,
   });

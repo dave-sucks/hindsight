@@ -81,9 +81,8 @@ interface WriteThesisUpdateInput {
    * open Position for this ticker, if any. null = explicitly no position.
    */
   positionAtTime?: PositionSnapshot | null;
-  /** A review's verdict (STRONGER / UNCHANGED / WEAKER / BROKEN), its one line, and the earlier line it answers. */
+  /** A review's verdict (STRONGER / UNCHANGED / WEAKER / BROKEN) and the earlier line it answers. */
   verdict?: string;
-  verdictLine?: string;
   answersUpdateId?: string;
   /** The rule this line answers or fired on, as it stands: its action and condition (`ruleOnTheLine`). */
   triggerAction?: string;
@@ -168,7 +167,6 @@ export async function writeThesisUpdate(
         ...(input.timestamp ? { timestamp: input.timestamp } : {}),
         tradeId: input.tradeId ?? null,
         verdict: input.verdict ?? null,
-        verdictLine: input.verdictLine ?? null,
         answersUpdateId: input.answersUpdateId ?? null,
         triggerAction: input.triggerAction ?? null,
         ...(input.triggerCondition != null ? { triggerCondition: input.triggerCondition as object } : {}),

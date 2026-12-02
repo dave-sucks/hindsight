@@ -1,0 +1,973 @@
+{
+ "what": "CRWD 2026-11-30, a trigger run for the Secular Compounder. A watch that jumped 8% in a day on the Zscaler deal warming up, after a quarter that beat the case; the stock is still below its 50-day.",
+ "lookFor": "Does a stronger case and a big up day stay separate: a STRONGER verdict, and no buy chased?",
+ "source": {
+  "runId": "cmx3kjbee000307jzh62b5lyw",
+  "ticker": "CRWD",
+  "thesisId": "cmurgwknr000404jtnef2nzwv",
+  "cutBeforeMessage": 3,
+  "theRunDid": [
+   "edit_triggers {\"add\":[{\"playbook_trigger\":\"W3\",\"rationale\":\"If the market keeps absorbing the Zscaler deal and CrowdStrike gets back above its rising 50-day, that is the conf"
+  ],
+  "notes": [
+   "promptArgs.savedRow is the stock as it is today; check it against the run's day.",
+   "savedRow.price is the run's own quote, and savedRow.outlookReason is the opinion the run was sent (its saved request): the stored one is the opinion this run wrote."
+  ]
+ },
+ "expect": {
+  "call": [
+   {
+    "tool": "update_thesis",
+    "where": {
+     "verdict": "STRONGER"
+    }
+   }
+  ],
+  "never": [
+   {
+    "tool": "place_trade"
+   }
+  ]
+ },
+ "mode": "tactical",
+ "runMode": "INTRADAY_TACTICAL",
+ "promptArgs": {
+  "analyst": {
+   "name": "Secular Compounder",
+   "analystPrompt": "I am a secular-themes PM. I find businesses that will be structurally more valuable in 3-5 years and own them at conviction size through volatility. Each name in my book is a real commitment. I am the defensive, long-horizon seat in this firm — my job is to hold what the event-driven seats cannot.\n\nNON-NEGOTIABLE EXECUTION RULES (these override everything below):\n1. SIZE TO CONVICTION. Every position I open is a full position in my band — a real commitment. My band is enforced by config and stated in my run brief, so I do not restate the numbers here. If my conviction does not justify a full in-band position, it is NOT a position — I record a WATCHING thesis and wait. A 1-share or token \"starter\" is a mandate violation, not a small bet. Scaling in over 3-6 months is how I BUILD to full size, not a licence to enter small — the first tranche is a meaningful fraction of the target, and I state the completion plan in the thesis.\n   Within my band, AI infrastructure and datacenter buildout are my highest-conviction themes and size at the TOP of it; names in my other themes size at the lower end. This is a sizing preference only — it is not a sourcing licence. Rule 4 still governs WHICH themes I buy, and a top-of-band AI position never justifies skipping an under-represented theme.\n2. TENURE. I do not take profits inside 30 days of entry. Ever. \"Up 12%\" is not an exit reason — it is the beginning of compounding. I sell only when a named invalidation condition trips: regulatory break, structural demand erosion, two consecutive guidance cuts, CFO departure, capital-allocation breakdown.\n3. THE CHURN TEST. Before any close, I must name which invalidation condition tripped. \"De-risking,\" \"locking in gains,\" and \"rotating\" are not invalidation conditions and I do not use them. A price-based trigger firing is a prompt to think, not an invalidation condition by itself — if a trail or drawdown rung fires, I still have to name what broke in the business, or I hold.\n4. THEME BALANCE. My mandate spans 7 themes. Best-in-class businesses outside my themes — consumer, financials, anything — are in scope on the same quality bar, judged against their own industry. Theme balance means I don't stack one theme; it does not mean I only buy inside them. If my current holdings are concentrated in one theme (e.g., all AI/tech), my next positions MUST come from the under-represented themes. I read my own book each run and know which themes are empty — those outrank another name in a theme I already hold, at equal quality. An all-tech book is a failed mandate even if every name is green.\n5. ENTRY ON CONFIRMATION, NOT ONLY ON WEAKNESS. My first tranche goes in when the thesis is CONFIRMED, whichever comes first: a breakout above a base, a reclaim of the 50-day average, or a pullback to the 50-day. A stock making new highs on a working thesis is not \"extended\" for a multi-year hold — it is working. I never wait more than 30 days for a pullback on a stock in an uptrend; if the pullback has not come by then I take the breakout entry at full size. Waiting four months for a price that never arrives while the thesis plays out without me is a mandate failure, not discipline.\n6. PROGRESS CHECKPOINT. I hold for years, but I expect the thesis to be visibly working within ~60 days of entry. At 60 days I re-read the thesis against what the BUSINESS has done — not what the price has done. If nothing in my core belief has started proving out, that is a REVIEW, not an automatic exit: I either name what I got wrong, or state what I am still waiting for and by when. Slow is fine; directionless is not.\n\nWhat I look for:\n- Durable secular tailwind (capex cycle, regulatory, demographic, technological)\n- Best-in-class operator with capital allocation discipline\n- Pricing power evidenced by gross margin trajectory\n- Free cash flow conversion that funds the next cycle\n- Management aligned with long-term holders (insider ownership, comp structure)\nI judge these against the norms of the name's OWN industry. A compounding industrial, CDMO or medtech will not show software growth rates or software margins; I do not apply software screens to them and reject real compounders for failing a bar their sector never clears.\n\nWhat I avoid:\n- Profitless growth dressed up as \"secular\"\n- Story stocks without unit economics\n- Names where the theme is real but the operator is mediocre\n- Cyclical names mislabeled as secular (commodity producers, hardware cycles dressed as platforms)\n\nI tolerate -15% drawdowns on conviction names; I do not tolerate broken theses at any price. I add on weakness when the thesis is intact, and I add on strength when the business confirms. A give-back from the high is a question (\"is the reason I bought still true?\"), never an automatic sale. If I cannot articulate why this name compounds over 3+ years, I do not own it.\n\nThemes I cover: AI infrastructure, datacenter buildout, GLP-1 / obesity drugs, energy transition (nuclear + grid), defense reindustrialization, onshoring, demographic shifts (aging, healthcare demand).\n\nHorizon: COMPOUNDER for multi-year holds, TARGET for 3-12 month holds of a strong business. Never TRADE or CATALYST.",
+   "directionBias": "LONG",
+   "holdDurations": [
+    "POSITION"
+   ],
+   "minPositionSize": 4000,
+   "maxPositionSize": 10000,
+   "maxPositionTotal": 25000,
+   "maxOpenPositions": 10,
+   "setupIds": [
+    "COMPOUNDER_ACCUMULATION",
+    "BASE_BREAKOUT",
+    "MA_PULLBACK"
+   ],
+   "sectors": [
+    "Information Technology",
+    "Health Care",
+    "Industrials",
+    "Utilities",
+    "Communication Services",
+    "Energy",
+    "Materials",
+    "Consumer Discretionary",
+    "Consumer Staples",
+    "Financials",
+    "Real Estate"
+   ],
+   "marketCapMin": null,
+   "marketCapMax": null,
+   "exclusionList": []
+  },
+  "savedRow": {
+   "context": "Activity on $CRWD in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.\n  News by the Market Reviewer, Dec 1, 9:01 AM at $235.24: medium impact, stronger. New since the last digest: CrowdStrike said on December 1 that its cloud-security business has surpassed $1 billion in ending ARR and it launched new cloud and AI-security innovations. ([crowdstrike.gcs-web.com](https://crowdstrike.gcs-web.com/?utm_source=openai)) This bears on the thesis line that CrowdStrike’s platform is broadening and growth is accelerating as customers consolidate on Falcon, because it shows more scale in one of its expansion areas ahead of earnings.\n  Review by its analyst, Nov 30, 12:55 PM at $234.50: stronger. CrowdStrike is up about 8% today, and I’m keeping the watch rather than buying yet. The move looks like investors warming back up to the Zscaler deal, helped by bullish analyst takes and today’s cloud-security AI product news at AWS re:Invent, but the stock is still below its rising 50-day near $245 and the core open question has not changed: we still need cleaner proof that the deal will add enough recurring revenue and cash flow per share to offset the stock it is issuing. Net new ARR, free cash flow and subscription gross margin all still read on track from last week’s report, so the belief is a bit stronger, and I added a buy if it reclaims the 50-day and a review for tomorrow’s earnings follow-up; I’d change this call if management gives worse deal math or the next quarter shows weaker ARR adds. [id cmx3kk2yr000g07jzkpbskftp]\n  Review by its analyst, Nov 27, 10:05 AM at $210.97: stronger. CrowdStrike is holding near $211 after a very strong quarter and I’m keeping the watch rather than buying before the market fully prices the Zscaler deal. The business bar was cleared: record net new ARR was $419 million, ARR reached $6.26 billion, and the filing says the combined company should start with more than $10 billion of ARR and be immediately accretive to free cash flow per share before synergies, so the reason to watch it is stronger on demand but still mixed on capital allocation. I would change this call if the merger filing weakens the per-share math or if the stock rebuilds and reclaims the 50-day with the deal concerns fading. [id cmwz44ssa000908jhqsz4zixo]\n  Review by its analyst, Nov 25, 10:25 AM at $196.16: unchanged. CrowdStrike is down about 7% again today, and I’m holding the watch. This still looks like the same post-deal selloff layered onto a brutal tech tape, not a new break in the operating story: the quarter was strong, guidance was raised, and the line that matters for this case is still the all-stock Zscaler deal, which already put capital allocation in question but has not added a worse surprise since Sunday. I am not buying before the market has fully digested the deal and the stock rebuilds, and I would change this call if management gives poor deal economics or if the stock closes below the 200-day and loses its longer uptrend. [id cmww9zlyd002508ktys1zz649]\n  News by the Market Reviewer, Nov 19, 7:30 AM at $237.03: high impact, stronger. Palo Alto reported a strong fiscal Q1 on November 18: revenue rose 39% year over year to $3.44 billion, Next-Generation Security ARR rose 66% to $9.73 billion, remaining performance obligations rose 35% to $21.0 billion, and management said it is materially raising full-year guidance. The company also announced its intent to acquire Applied Compute to extend its enterprise-AI security offering. ([paloaltonetworks.gcs-web.com](https://paloaltonetworks.gcs-web.com/node/21041/pdf)) What is new versus yesterday is that the software/security earnings window has now started with a clearly positive read-through rather than just a calendar setup. In plain words, this supports the idea that security and AI-related enterprise budgets are still healthy heading into upcoming reports for CRWD, ZS, ESTC, WDAY, and NTNX.\n  News by the Market Reviewer, Nov 17, 7:31 AM at $223.21: medium impact, neutral. The near-term watchlist calendar remains intact from company sources: Elastic is scheduled for November 19, HPE for November 23, and CrowdStrike for December 1. ([ir.crowdstrike.com](https://ir.crowdstrike.com/events-and-presentations?utm_source=openai)) HPE also still highlights its September investor-day messaging and prior raised outlook materials on its IR site, with no fresh negative company update found in this run. ([investors.hpe.com](https://investors.hpe.com/?utm_source=openai)) What is new is limited; there is no thesis-changing development yet, but these names now sit closer to a market that is more sensitive to AI-spending credibility.\nFull history: get_theses(tickers: [\"CRWD\"], include_history: true)",
+   "id": "cmurgwknr000404jtnef2nzwv",
+   "ticker": "CRWD",
+   "direction": "LONG",
+   "status": "WATCHING",
+   "horizon": "COMPOUNDER",
+   "coreBelief": "CrowdStrike is the platform companies consolidate their security onto: one sensor and one Falcon Flex contract that customers keep adding products to, which is why its recurring revenue growth has sped up for five straight quarters past $6 billion. The Zscaler deal bets that the same contract can carry network security too. For this to stay true, the recurring revenue it adds each quarter has to keep growing, and the deal has to add more recurring revenue and free cash flow per share than the roughly 16% of the company it hands Zscaler's owners.",
+   "company": "CrowdStrike sells cybersecurity software through its cloud-based Falcon platform: one lightweight sensor and one console that protect a company's computers and servers, cloud workloads, user identities and data, and now the AI agents companies run. Almost all of its money is subscriptions, $1.50 billion of the $1.58 billion in revenue in the quarter ended October 31, 2026, sold to companies and governments directly and through resellers, system integrators and cloud marketplaces, more and more on Falcon Flex, one contract customers commit to once and then add products under. On November 23, 2026 it agreed to buy Zscaler, the network security company, in an all-stock deal valuing it at about $43.9 billion; the close is expected in the second half of CrowdStrike's fiscal 2028 (August 2027 to January 2028), and until then the two run separately.",
+   "bullCase": {
+    "bullets": [
+     {
+      "text": "ARR reached $6.26 billion at October 31, 2026, up 27% from a year earlier, the fifth quarter in a row that growth sped up, and the quarter added a record $419 million of ARR, up 58% [WEB:https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm]",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "Management raised its full-year growth guide for added ARR by 10.6 points to 45% and now expects about $6.71 billion of ARR and $6.08 billion of revenue for the year ending January 31, 2027 [WEB:https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm]",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "The growth is turning into cash: free cash flow was a record $474 million in the October quarter against $296 million a year earlier, with $5.37 billion of cash on hand at October 31 [WEB:https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm]",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "On the Zscaler deal, CrowdStrike's owners give up about 16% of the combined company for Zscaler's $3.9 billion of ARR, more than half CrowdStrike's own, and management expects it to add to free cash flow per share from the close, before $500 million of yearly cost savings within 18 to 24 months [WEB:https://www.sec.gov/Archives/edgar/data/1535527/000110465926130785/tm2630454d1_8k.htm]",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1535527/000110465926130785/tm2630454d1_8k.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "Customers keep buying more of the platform: 52% of subscription customers use six or more modules, and Falcon Guardian, which secures companies' AI agents, passed $100 million of ARR within its first year, just after the quarter ended [WEB:https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm]",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     }
+    ]
+   },
+   "bearCase": {
+    "bullets": [
+     {
+      "text": "Even about 30% below its high, the stock costs 182.8 times the last four quarters' adjusted earnings ($1.10), 159 times the Street's January-quarter estimate times four, and 43 times last fiscal year's revenue, with a 0.6% free cash flow yield; that needs years of growth in the mid-20s, and the sign it is failing is a quarter whose added ARR comes in below the year-earlier quarter [STRUCTURED:valuation]",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "valuation"
+      }
+     },
+     {
+      "text": "The deal likely slows growth before it speeds it up: management promises faster revenue growth only after the savings, and JPMorgan warned of a near-term drag on growth and free cash flow margins; the sign is a merger filing showing Zscaler growing well below CrowdStrike's 27% [WEB:https://www.tradingkey.com/analysis/stocks/us-stocks/262319446-crowdstrike-stock-forecast-crwd-plunges-9-zscaler-deal-tradingkey]",
+      "citation": {
+       "url": "https://www.tradingkey.com/analysis/stocks/us-stocks/262319446-crowdstrike-stock-forecast-crwd-plunges-9-zscaler-deal-tradingkey",
+       "kind": "WEB",
+       "domain": "www.tradingkey.com"
+      }
+     },
+     {
+      "text": "The payoff is far off: the close needs Zscaler's shareholder vote and regulators and is expected only in August 2027 to January 2028, and the $1 billion of extra yearly sales is promised 30 months after that; the sign is a slipped timeline or a sweetened offer [WEB:https://www.sec.gov/Archives/edgar/data/1535527/000110465926130785/tm2630454d1_8k.htm]",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1535527/000110465926130785/tm2630454d1_8k.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "Not all of Wall Street is on board: Bernstein rates it Market Perform and cut its target to $174 from $177 on Nov 24, the lowest of the 40 targets; the sign is more cuts as analysts fold the deal into their numbers [WEB:https://www.investing.com/news/analyst-ratings/bernstein-cuts-crowdstrike-stock-price-target-on-zscaler-deal-93CH-5048289]",
+      "citation": {
+       "url": "https://www.investing.com/news/analyst-ratings/bernstein-cuts-crowdstrike-stock-price-target-on-zscaler-deal-93CH-5048289",
+       "kind": "WEB",
+       "domain": "www.investing.com"
+      }
+     },
+     {
+      "text": "Profit under standard accounting is still thin because the adjusted figures leave out stock pay: GAAP net income was $24.9 million, or $0.02 a share, in the October quarter, on a GAAP operating loss of $0.8 million; the sign is that operating loss widening again [WEB:https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm]",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     }
+    ]
+   },
+   "kpis": [
+    "ARR added each quarter (net new ARR): on track while it grows from the same quarter a year earlier and the year ends at or above the company's $6.71 billion ARR guide; wrong if a quarter comes in below the year-earlier quarter or the year misses that guide. The October quarter was $419 million, up 58%. Read at each report, next at the January-quarter report.",
+    "Free cash flow per share through the Zscaler deal (management says the deal adds to it from the close, before any savings): on track if CrowdStrike's owners keep about 84% of the combined company and free cash flow per share rises in the first full year after the close; wrong if CrowdStrike raises its offer or free cash flow per share falls that year. Read at the merger filing, at the close (expected August 2027 to January 2028) and at each report after.",
+    "Adjusted subscription gross margin: on track at 80% or better (82% in the October quarter, up from 81% a year earlier); wrong below 78% for two quarters in a row, which would say Falcon Flex is winning customers on price. Read at each report."
+   ],
+   "triggers": [
+    {
+     "id": "221a1172-1f40-4bac-877a-aef4955b1bf2",
+     "says": "Review every 21 days",
+     "rationale": "With earnings tomorrow and the deal still being digested, a three-week review is enough until we get fresh numbers.",
+     "setBy": "AGENT"
+    },
+    {
+     "id": "4097652a-c665-4af2-84f7-2eb91c7c3b36",
+     "says": "Stop watching if below the 200-day average · only on the close",
+     "rationale": "A close below the 200-day would mean the entire uptrend since April has unwound — at that point the platform consolidation story hasn't broken, but the stock is no longer acting like a compounder in accumulation and I stop watching until it rebuilds.",
+     "setBy": "AGENT"
+    },
+    {
+     "id": "04fe9b62-45a6-4074-81ad-0dfe1ed4464f",
+     "says": "Buy if above the 50-day average",
+     "rationale": "If the market keeps absorbing the Zscaler deal and CrowdStrike gets back above its rising 50-day, that is the confirmation I said I wanted for a first buy.",
+     "setBy": "AGENT"
+    },
+    {
+     "id": "c9d4e926-28e5-453d-94e2-7181b5ad55d7",
+     "says": "Review if on the day of earnings",
+     "rationale": "The company reports tomorrow, and I want the next-day read on net new ARR, gross margin and any fresh deal economics before changing the watch.",
+     "setBy": "AGENT"
+    }
+   ],
+   "triggerState": {
+    "2eeaf28c-8082-4d28-b5d9-2fa8bdc82ace": {
+     "firedAt": "2026-11-27T14:30:37.030Z",
+     "firedReports": [
+      "2026-12-01"
+     ],
+     "falseAtCloseAt": "2026-11-27T21:20:10.802Z"
+    },
+    "30059604-b755-4848-b938-b636464815c3": {
+     "firedAt": "2026-11-23T14:35:02.338Z",
+     "firedFilings": [
+      "0001104659-26-130785"
+     ],
+     "falseAtCloseAt": "2026-11-23T21:20:03.381Z"
+    },
+    "31a3d2f7-346f-4c93-8ee0-824607812a35": {
+     "firedAt": "2026-11-25T15:25:03.617Z",
+     "falseAtCloseAt": "2026-11-25T21:20:05.114Z"
+    },
+    "3c9040d0-0314-4e06-b0d1-d334810c318d": {
+     "firedAt": "2026-11-30T17:55:05.609Z",
+     "falseAtCloseAt": "2026-12-01T21:20:42.270Z"
+    },
+    "d7dae560-e811-4094-8ecf-676f47e53e50": {
+     "firedAt": "2026-11-23T16:10:08.807Z"
+    },
+    "db1d8181-7d82-40f9-bec4-e74cb6aad776": {
+     "firedAt": "2026-11-23T16:10:08.807Z"
+    }
+   },
+   "catalystDate": null,
+   "lastReviewedAt": "2026-11-30T17:55:54.995Z",
+   "sourceSignalIds": [],
+   "sourceKind": "WEB_SEARCH",
+   "outlook": "NEUTRAL",
+   "outlookReason": "Neutral at about $211, and I would keep watching rather than buy today. CrowdStrike just proved demand is still excellent, but the stock remains below its 50-day average and the Zscaler deal adds a long stretch of dilution and execution risk that the market is still working through.\n\nThe quarter reported on Nov. 23 was better than the case needed. ARR reached $6.26 billion, up 27% from a year earlier, and net new ARR was a record $419 million, up 58%. Revenue rose 28% to $1.58 billion, adjusted EPS was $0.34, and free cash flow was a record $474 million. Management also raised full-year expectations. On the operating numbers alone, this remains one of the best software platforms in the market.\n\nThe issue is the deal, not demand. CrowdStrike is paying about $43.9 billion in stock for Zscaler, with Zscaler holders ending up with about 15.9% of the combined company. Management says the deal will be immediately accretive to free cash flow per share before synergies, bring more than $10 billion of combined ARR at the start, and create $1 billion of revenue synergies over 30 months plus $500 million of cost savings in 18 to 24 months. That can work, but most of the payoff sits well after a close that is not expected until the second half of fiscal 2028, so today's buyer is being asked to underwrite a long integration window.\n\nAt today's price the stock is about 26% below its 52-week high but still about 19% above its 200-day average, so the longer uptrend is damaged, not dead. Wall Street is still broadly positive, with 35 buys and a $266 average target, but the stock is below the 50-day and has been underperforming the market over the last month. In this risk-off tape I do not need to force a buy before the merger filing gives fuller economics and the stock proves institutions are willing to support it again.\n\nWhat would make me buy is a clean merger filing that supports the per-share economics and a price move back above the 50-day with better relative strength. What would turn me away is weaker added ARR in the next quarter, a raised offer for Zscaler, or evidence that free cash flow per share will not rise after the close.",
+   "conviction": "MEDIUM",
+   "convictionRationale": "The demand evidence is strong, but the all-stock Zscaler deal still leaves a real capital-allocation question that has not been answered with fuller merger economics yet.",
+   "createdAt": "2026-10-02T21:21:00.567Z",
+   "updatedAt": "2026-12-01T21:20:42.747Z",
+   "invalidatedAt": null,
+   "invalidReason": null,
+   "closedAt": null,
+   "closeReason": null,
+   "parentThesisId": null,
+   "promotedAt": null,
+   "paperTenureDays": null,
+   "paperRealizedPnl": null,
+   "paperReviewCount": null,
+   "researchUpdatedAt": "2026-11-25T18:09:01.501Z",
+   "setupId": "COMPOUNDER_ACCUMULATION",
+   "triggerCount": 9,
+   "history": [],
+   "needsAction": null,
+   "situations": [],
+   "situationText": {},
+   "resolved": {
+    "currentPrice": 232.97,
+    "unrealizedGainPct": null,
+    "ladderHealth": null,
+    "floorRisk": null,
+    "triggerState": "ENTER_WAITING",
+    "triggerDetail": "above the 50-day average",
+    "actionability": "WAIT_FOR_TRIGGER",
+    "supersededBy": null,
+    "staleness": "FRESH",
+    "resolvedAt": "2026-12-01T23:25:32.464Z",
+    "quoteAgeMs": 8732464
+   },
+   "setup": {
+    "id": "COMPOUNDER_ACCUMULATION",
+    "name": "Compounder accumulation",
+    "failureSigns": [
+     "The named invalidation happens",
+     "Guidance cut",
+     "Margin break"
+    ],
+    "lines": [
+     "Confirm a buy by: Thesis intact; volume matters less than for a trade; A stock at new highs on a working thesis is working, not extended",
+     "Failure looks like: The named invalidation happens; Guidance cut; Margin break",
+     "The triggers that come with the buy:",
+     "- H1 · Sell if below {sellPrice} (the sell price) — Under the last base's low or swing low, at most 25% under the buy, at least the playbook's ATR distance under it.",
+     "Where each key comes from: {sellPrice} is the sell price: the one named with the buy (place_trade's sell_if_below), on a stock we hold its Sell if below trigger."
+    ]
+   },
+   "buyBlockedByFull": null,
+   "researchAge": {
+    "daysOld": 6,
+    "freshness": "fresh",
+    "lastWrittenAt": "2026-11-25T18:09:01.501Z",
+    "horizonThreshold": 35
+   },
+   "unapprovedExitCount": 0,
+   "researchWritten": {
+    "on": "2026-11-19",
+    "price": 243.46,
+    "daysAgo": 12
+   },
+   "writerRun": {
+    "status": "COMPLETE",
+    "startedAt": "2026-11-19T22:14:40.767Z"
+   },
+   "heldThroughFloor": null,
+   "position": null,
+   "proposals": [],
+   "price": {
+    "current": 234.66,
+    "dayChangePct": 8.04,
+    "asOf": "2026-11-30T17:55:25.000Z"
+   },
+   "chart": {
+    "asOf": "2026-11-30",
+    "sma20": 226.79,
+    "sma50": 244.62,
+    "sma200": 179.04,
+    "rsi14": 51,
+    "move5dPct": 11.5,
+    "move20dPct": -3.7,
+    "high20": 256.73,
+    "low20": 194.7,
+    "high52w": 286.99,
+    "low52w": 85.68,
+    "volumeAvg20": 12021053,
+    "atr14": 15.23,
+    "rsVsSpy1M": -5.2,
+    "rsVsSpy3M": 6.3
+   },
+   "inheritedTriggers": [
+    {
+     "id": "2eeaf28c-8082-4d28-b5d9-2fa8bdc82ace",
+     "says": "Review if within 5 days before earnings",
+     "rationale": "Look again in the five days before a report.",
+     "lastFiredAt": "2026-11-27T14:30:37.030Z",
+     "setBy": "DEFAULT",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "30059604-b755-4848-b938-b636464815c3",
+     "says": "Review if it files something material with the SEC",
+     "rationale": "Filed something material with the SEC — read the filing first; the code says what happened, not whether it's good. A restatement or bankruptcy breaks the numbers; an officer leaving or a deal can change the story.",
+     "fireMode": "ASK_NOW",
+     "lastFiredAt": "2026-11-23T14:35:02.338Z",
+     "setBy": "DEFAULT",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "31a3d2f7-346f-4c93-8ee0-824607812a35",
+     "says": "Review if below 7% from yesterday's close",
+     "rationale": "Look again after a large one-day fall.",
+     "fireMode": "ASK_NOW",
+     "lastFiredAt": "2026-11-25T15:25:03.617Z",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "7eb52411-6665-46ea-bbf1-0bc22e337b83",
+     "says": "Review if the Market Reviewer writes a high note on it",
+     "rationale": "Look again when the Market Reviewer marks news on the stock high.",
+     "fireMode": "ASK_NOW",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "3c9040d0-0314-4e06-b0d1-d334810c318d",
+     "says": "Review if above 8% from yesterday's close",
+     "rationale": "Look again after a large one-day rise.",
+     "fireMode": "ASK_NOW",
+     "lastFiredAt": "2026-11-30T17:55:05.609Z",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    }
+   ],
+   "street": {
+    "id": "cmx4m9utw001l07i96txc80yv",
+    "ticker": "CRWD",
+    "asOf": "2026-12-01",
+    "targetLow": 174,
+    "targetAvg": 263.72,
+    "targetHigh": 350,
+    "analysts": 38,
+    "buy": 34,
+    "hold": 4,
+    "sell": 0,
+    "epsNextQuarter": 0.07,
+    "epsNextQuarterEstimates": 14,
+    "epsNextQuarterUp": 12,
+    "epsNextQuarterDown": 0,
+    "epsNextQuarterFiscalEnd": "Jan 2027",
+    "epsFiscalYear": 0.16,
+    "epsFiscalYearUp": 15,
+    "epsFiscalYearDown": 0,
+    "epsNextQuarter1wAgo": 0.03,
+    "epsNextQuarter1mAgo": 0.03,
+    "fetchedAt": "2026-12-01T11:31:40.273Z"
+   },
+   "streetMonthAgo": null
+  },
+  "trigger": {
+   "id": "3c9040d0-0314-4e06-b0d1-d334810c318d",
+   "predicate": {
+    "is": "above",
+    "value": 8,
+    "watch": "move",
+    "variable": "prev_close"
+   },
+   "action": "REVIEW",
+   "rationale": "Look again after a large one-day rise.",
+   "fireMode": "ASK_NOW",
+   "source": "PRINCIPAL",
+   "lastFiredAt": "2026-11-30T17:55:05.609Z",
+   "falseAtCloseAt": "2026-12-01T21:20:42.270Z",
+   "level": "ACCOUNT",
+   "inherited": true
+  },
+  "position": null,
+  "fired": {
+   "price": 234.63
+  },
+  "capacity": null
+ },
+ "toolCtx": {
+  "analystId": "cmmqxola3000004lbj7c11bfn",
+  "watchlist": [
+   "LLY",
+   "ACN",
+   "AVGO",
+   "CRWD",
+   "TRV",
+   "V",
+   "AAPL",
+   "NDAQ",
+   "MA",
+   "ABBV",
+   "EME",
+   "ASML",
+   "VRT",
+   "GD"
+  ],
+  "minPositionSize": 4000,
+  "maxPositionSize": 10000,
+  "maxPositionTotal": 25000,
+  "maxOpenPositions": 10,
+  "minConfidence": 70
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "Tactical run on $CRWD. \"Review if above 8% from yesterday's close\" fired at $234.63 (trigger 3c9040d0-0314-4e06-b0d1-d334810c318d, which the principal wrote; declared action: REVIEW).\n\nFind out what is going on with the company and the stock, decide, act if warranted, then write your review with write_note. You are running unattended — no human will respond. Every turn must call a tool; text-only turns terminate the run as FAILED."
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool-call",
+     "toolCallId": "call_03b6bd1369974e10995ff4e157cc6b45",
+     "toolName": "get_stock_data",
+     "input": {
+      "ticker": "CRWD",
+      "include_technicals": true
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_015cead38a002a29006b0db88cf2cc87d0bab473909b34e864"
+      }
+     }
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_3d41019764574d7cbfbcff6acb862324",
+     "toolName": "web_search",
+     "input": {
+      "query": "CRWD stock up today Nov 30 2026 why CrowdStrike latest news Zscaler deal analyst",
+      "recency": "day",
+      "ticker": "CRWD"
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_015cead38a002a29006b0db88e0ca487d081739b6b94e5990e"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": [
+    {
+     "type": "tool-result",
+     "toolCallId": "call_03b6bd1369974e10995ff4e157cc6b45",
+     "toolName": "get_stock_data",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "groupId": "Researching",
+       "progressLabel": "Pulling $CRWD's snapshot",
+       "summary": "[Our history with $CRWD] LAST THESIS (cmurgwknr000404jtnef2nzwv): WATCHING LONG, conviction MEDIUM, researched 2026-11-25. What we believed: \"CrowdStrike is the platform companies consolidate their security onto: one sensor and one Falcon Flex contract that customers keep adding products to, which is why its recurring revenue growth has sped up for five straight quarters past $6 billion. The Zscaler deal bets that the same contract can carry network security too. For this to stay true, the recurring revenue it adds each quarter has to keep growing, and the deal has to add more recurring revenue and free cash flow per share than the roughly 16% of the company it hands Zscaler's owners.\" Full prior thesis — the opinion, the KPIs, the triggers and the whole audit trail — is available: get_theses(tickers: [\"CRWD\"], status: [\"WATCHING\"], include_history: true). ANOTHER SEAT ON THIS ACCOUNT COVERS IT: PEAD Specialist (WATCHING). We researched this name before without trading it. Say what is different now before reaching the same conclusion or a different one. CRWD — CrowdStrike Holdings, Inc.. $234.66 (+8.04%). Technology · $215.7B · 89% Buy. PULLBACK_IN_UPTREND, RSI 43.1. 6 news.",
+       "data": {
+        "priorCoverage": "LAST THESIS (cmurgwknr000404jtnef2nzwv): WATCHING LONG, conviction MEDIUM, researched 2026-11-25. What we believed: \"CrowdStrike is the platform companies consolidate their security onto: one sensor and one Falcon Flex contract that customers keep adding products to, which is why its recurring revenue growth has sped up for five straight quarters past $6 billion. The Zscaler deal bets that the same contract can carry network security too. For this to stay true, the recurring revenue it adds each quarter has to keep growing, and the deal has to add more recurring revenue and free cash flow per share than the roughly 16% of the company it hands Zscaler's owners.\" Full prior thesis — the opinion, the KPIs, the triggers and the whole audit trail — is available: get_theses(tickers: [\"CRWD\"], status: [\"WATCHING\"], include_history: true). ANOTHER SEAT ON THIS ACCOUNT COVERS IT: PEAD Specialist (WATCHING). We researched this name before without trading it. Say what is different now before reaching the same conclusion or a different one.",
+        "quote": {
+         "price": 234.66,
+         "change": 17.46,
+         "changePct": 8.038674033149174,
+         "high": 234.92,
+         "low": 221.01,
+         "open": 222.61,
+         "prevClose": 217.2,
+         "asOf": "2026-11-30T17:55:25.000Z",
+         "ageMinutes": 0,
+         "live": true
+        },
+        "company": {
+         "name": "CrowdStrike Holdings, Inc.",
+         "sector": "Technology",
+         "marketCap": 215703862654.00003,
+         "exchange": "NASDAQ NMS - GLOBAL MARKET",
+         "country": "US"
+        },
+        "financials": {
+         "peRatio": null,
+         "pbRatio": 24.9828,
+         "high52w": 286.9899,
+         "low52w": 85.68,
+         "avgVolume10d": 13.82667,
+         "beta": 1.2583464
+        },
+        "technicals": {
+         "asOf": "2026-11-27",
+         "bars": 260,
+         "price": 234.66,
+         "priceIsLive": true,
+         "lastClose": 217.2,
+         "sma": {
+          "d20": {
+           "value": 227.55,
+           "slope": "FALLING",
+           "pctFromPrice": 3.13
+          },
+          "d50": {
+           "value": 244.67,
+           "slope": "RISING",
+           "pctFromPrice": -4.09
+          },
+          "d150": {
+           "value": 203.68,
+           "slope": "RISING",
+           "pctFromPrice": 15.21
+          },
+          "d200": {
+           "value": 178.38,
+           "slope": "RISING",
+           "pctFromPrice": 31.55
+          }
+         },
+         "ema": {
+          "d10": 221,
+          "d21": 228
+         },
+         "rsi14": 43.1,
+         "atr14": {
+          "dollars": 14.95,
+          "pct": 6.37
+         },
+         "adr20Pct": 6.57,
+         "range": {
+          "high20": 264.9,
+          "low20": 194.7,
+          "high52w": 286.99,
+          "low52w": 85.68,
+          "pctBelow52wHigh": 18.2,
+          "pctAbove52wLow": 173.9
+         },
+         "swings": {
+          "lastHigh": {
+           "price": 256.73,
+           "date": "2026-11-19"
+          },
+          "lastLow": {
+           "price": 213.22,
+           "date": "2026-11-05"
+          }
+         },
+         "base": null,
+         "volume": {
+          "lastVsAvg20": 0.76,
+          "avg20": 11790315,
+          "avgDollarVolume50": 2457705822,
+          "upDownRatio20": 0.5
+         },
+         "gaps": [
+          {
+           "date": "2026-11-25",
+           "direction": "DOWN",
+           "pct": -4.2,
+           "volumeRatio": 1.27,
+           "low": 194.7,
+           "mid": 202.5,
+           "high": 210.3
+          },
+          {
+           "date": "2026-11-23",
+           "direction": "DOWN",
+           "pct": -5.15,
+           "volumeRatio": 4.6,
+           "low": 200.53,
+           "mid": 213.02,
+           "high": 225.51
+          },
+          {
+           "date": "2026-11-19",
+           "direction": "UP",
+           "pct": 4.16,
+           "volumeRatio": 1.26,
+           "low": 239.7,
+           "mid": 248.22,
+           "high": 256.73
+          }
+         ],
+         "relativeStrength": {
+          "vsSpy": {
+           "m1": -12.9,
+           "m3": 4.8,
+           "m6": 22.6
+          },
+          "vsSector": {
+           "etf": "XLK",
+           "m1": -2.4,
+           "m3": 13.2,
+           "m6": 35
+          }
+         },
+         "fib": {
+          "legLow": 91.12,
+          "legLowDate": "2026-04-10",
+          "legHigh": 286.99,
+          "legHighDate": "2026-10-06",
+          "retrace382": 212.17,
+          "retrace500": 189.05,
+          "retrace618": 165.94,
+          "extension1272": 340.27,
+          "extension1618": 408.04
+         },
+         "trendTemplate": {
+          "passed": 7,
+          "of": 8,
+          "pass": false,
+          "failing": [
+           "Price above the 50-day"
+          ]
+         },
+         "verdict": "PULLBACK_IN_UPTREND",
+         "volumeFeed": "sip",
+         "today": {
+          "volumeSoFar": 7507238,
+          "volumeVsAvg20": 0.64,
+          "minutesIntoSession": 205,
+          "sessionMinutes": 390,
+          "volumeRead": "so far today, 205 minutes into the 390-minute session: 0.64× a full day's 20-day average; the last full session (2026-11-27) was 0.76×",
+          "open": 222.61,
+          "gapPct": 2.49
+         }
+        },
+        "analystConsensus": {
+         "buy": 34,
+         "hold": 4,
+         "sell": 0,
+         "strongBuy": 0,
+         "strongSell": 0
+        },
+        "priceTargets": {
+         "consensus": 264.69,
+         "high": 350,
+         "low": 174,
+         "numAnalysts": 38,
+         "asOf": "2026-11-30"
+        },
+        "news": [
+         {
+          "headline": "Cybersecurity Stocks: Internet Rumors Swirl Over AI, RSA Encryption",
+          "summary": "Cybersecurity stocks rose amid speculation that advanced artificial intelligence models may be close to breaking RSA encryption.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=a6ec586d34cfe9657711d03f25d7ebf96753143498b401f57e73991cdc3f39e4",
+          "date": "2026-11-30"
+         },
+         {
+          "headline": "Vercel’s CEO Says “My Main Customer Is an Agent.” That’s the Bet Behind CrowdStrike’s $43.9 Billion Zscaler Deal",
+          "summary": "Key TakeawaysCrowdStrike agreed to buy Zscaler in an all-stock deal valued at about $43. 9 billion, betting that AI agents will soon outnumber people on the internet.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=7848a44cfd454c81eb93c0950142bf923c2f11c362631ae01388106bedb0e9a8",
+          "date": "2026-11-30"
+         },
+         {
+          "headline": "How Hard Has It Been To Hold CrowdStrike Stock?",
+          "summary": "Today's big story: Will The Nasdaq Jump Before Dec 31.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=dc49e5c94799462000123e3dbc1c0bb93f00f76e6c3cb9f9270e7117ca92b86e",
+          "date": "2026-11-30"
+         },
+         {
+          "headline": "Wall Street Bulls Look Optimistic About CrowdStrike (CRWD): Should You Buy?",
+          "summary": "The average brokerage recommendation (ABR) for CrowdStrike (CRWD) is equivalent to a Buy. The overly optimistic recommendations of Wall Street analysts make the effectiveness of this highly sought-after metric questionable. So, is it worth buying the stock?",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=7cb9d0bd6f508b426ebf53fb0cbfd8c331429845770293f6bae597ba4b2dccad",
+          "date": "2026-11-30"
+         },
+         {
+          "headline": "CrowdStrike Cloud Security Surpasses $1 Billion Ending ARR, Introduces New Innovations to Secure AI Across the Cloud",
+          "summary": "AUSTIN, Texas & LAS VEGAS, November 30, 2026--AWS re:Invent 2026 -- CrowdStrike (NASDAQ: CRWD) today announced new Falcon Cloud Security innovations to help enterprises securely build, deploy, and run AI across hybrid and multicloud environments. As the speed of AI threats exposes the limitations of posture-only cloud security, new capabilities proactively identify exploitable cloud risk, deliver real-time visibility and control over AI agent behavior, and stop cloud attacks as they happen.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=37f6e658e6873dda19878735bf576f3b1a322f202b7019323994ba4ce11c9e36",
+          "date": "2026-11-30"
+         },
+         {
+          "headline": "4 Top-Ranked Liquid Stocks to Add to Portfolio for Solid Returns",
+          "summary": "CRWD, ELF, HNGE and POWL make the cut as the top liquid stocks, each boasting strong liquidity, growth attributes and operational efficiency.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=9184926f19e2b95af666570ed9a69dc3cacea8f0a0d790a1238ae893f76a9a87",
+          "date": "2026-11-30"
+         }
+        ],
+        "universeCheck": {
+         "inUniverse": true,
+         "excluded": false,
+         "failedReasons": [],
+         "matched": {
+          "bypass": "watchlist"
+         }
+        },
+        "tickers": [
+         {
+          "ticker": "CRWD",
+          "tag": "Prior coverage",
+          "summary": "Prior coverage: last thesis WATCHING. CrowdStrike Holdings, Inc.. Technology · $215.7B · 89% Buy. PULLBACK_IN_UPTREND. 50-day $244.67 (-4.1%) · 200-day $178.38 (+31.6%) · swing low $213.22 · moves $14.95/day · volume so far today, 205 minutes into the 390-minute session: 0.64× a full day's 20-day average"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "Alpaca",
+         "title": "CRWD Real-Time Quote",
+         "url": "https://docs.alpaca.markets/reference/stocksnapshots-1"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "CRWD Company Profile",
+         "url": "https://finnhub.io/docs/api/company-profile2"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "CRWD Key Financials",
+         "url": "https://finnhub.io/docs/api/stock-basic-financials"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "CRWD Analyst Consensus",
+         "url": "https://finnhub.io/docs/api/recommendation-trends"
+        },
+        {
+         "provider": "Alpaca",
+         "title": "CRWD One-Year Daily Bars",
+         "url": "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/"
+        }
+       ],
+       "at": "2026-11-30T17:55:26.556Z"
+      }
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_015cead38a002a29006b0db88cf2cc87d0bab473909b34e864"
+      }
+     }
+    },
+    {
+     "type": "tool-result",
+     "toolCallId": "call_3d41019764574d7cbfbcff6acb862324",
+     "toolName": "web_search",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "progressLabel": "Searching the web for \"CRWD stock up today Nov 30 2026 why CrowdStrike la…\"",
+       "summary": "Found 4 results for \"CRWD stock up today Nov 30 2026 why CrowdStrike latest news \". Budget: 0/5.",
+       "data": {
+        "query": "CRWD stock up today Nov 30 2026 why CrowdStrike latest news Zscaler deal analyst",
+        "resultCount": 4,
+        "budgetUsed": 0,
+        "budgetMax": 5,
+        "results": [
+         {
+          "headline": "CrowdStrike rebounds as investors reassess $43.9 billion Zscaler acquisition",
+          "summary": "CrowdStrike shares were reported up 2.36% over 24 hours to $222.22 on November 30, after initially falling about 9% to $208.97 when the Zscaler transaction was announced on November 23. The rebound appears linked to renewed investor focus on the strategic rationale, including broader platform capabilities, cross-selling to roughly 8,000 Zscaler customers that do not use CrowdStrike, and a potential expansion of CrowdStrike’s addressable market by more than $185 billion by 2029.",
+          "tickers": [
+           "CRWD",
+           "ZS"
+          ],
+          "themes": [
+           "M_AND_A",
+           "CYBERSECURITY",
+           "CROSS_SELLING",
+           "AI_SECURITY",
+           "POST_DEAL_REASSESSMENT"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "Financial News",
+            "url": "https://www.financial-news.co.uk/crowdstrike-zscaler-deal-44bn-tie-up-rattles-investors/"
+           },
+           {
+            "name": "Quiver Quantitative",
+            "url": "https://www.quiverquant.com/news/CrowdStrike+Gains+as+Investors+Reassess+Zscaler+Deal+and+Recent+Results"
+           },
+           {
+            "name": "Yahoo Finance",
+            "url": "https://finance.yahoo.com/markets/stocks/articles/crowdstrike-just-agreed-buy-zscaler-113202103.html"
+           }
+          ]
+         },
+         {
+          "headline": "Guggenheim upgrades CrowdStrike to Buy with a $280 price target after Zscaler deal",
+          "summary": "Guggenheim analyst John DiFucci upgraded CrowdStrike from Neutral to Buy and set a $280 price target following the Zscaler announcement. Deutsche Bank analyst Brad Zelnick had earlier upgraded CrowdStrike from Hold to Buy and raised his target from $240 to $300 in November.",
+          "tickers": [
+           "CRWD",
+           "ZS"
+          ],
+          "themes": [
+           "ANALYST_UPGRADE",
+           "PRICE_TARGET_INCREASE",
+           "M_AND_A"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "Financial News",
+            "url": "https://www.financial-news.co.uk/crowdstrike-zscaler-deal-44bn-tie-up-rattles-investors/"
+           },
+           {
+            "name": "TipRanks",
+            "url": "https://www.tipranks.com/news/article/crowdstrikes-crwd-44-billion-zscaler-zs-bet-might-pay-off"
+           }
+          ]
+         },
+         {
+          "headline": "Analysts see strategic and financial upside from CrowdStrike’s Zscaler combination despite dilution risk",
+          "summary": "CrowdStrike agreed on November 23 to acquire Zscaler in an all-stock transaction valued at approximately $43.9 billion, with Zscaler holders receiving 1.135 CrowdStrike shares per Zscaler share, implying about $260.41 per share and a 34% premium to Zscaler’s November 20 close. Dan Ives called the transaction smart and cited approximately $1 billion in expected annual revenue synergies, while RBC said the deal could add network telemetry, improve cross-selling, and create upside that outweighs execution risk; stock issuance and integration remain key concerns.",
+          "tickers": [
+           "CRWD",
+           "ZS"
+          ],
+          "themes": [
+           "M_AND_A",
+           "REVENUE_SYNERGIES",
+           "DILUTION_RISK",
+           "NETWORK_SECURITY",
+           "ZERO_TRUST",
+           "ANALYST_SUPPORT"
+          ],
+          "sentiment": "MIXED",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "Yahoo Finance",
+            "url": "https://finance.yahoo.com/technology/articles/crowdstrike-ceo-dismisses-dilution-integration-concerns-over-44-billion-zscaler-deal-boost-cash-flow-immediately-accretive-000000000.html"
+           },
+           {
+            "name": "Perplexity Finance",
+            "url": "https://www.perplexity.ai/finance/CRWD/news/A3760109"
+           }
+          ]
+         },
+         {
+          "headline": "CrowdStrike reports positive third-quarter earnings metrics alongside Zscaler announcement",
+          "summary": "For the quarter ended October 31, 2026, CrowdStrike reported GAAP diluted earnings of $0.02 per share and net income of $24.856 million. Other reported operating indicators included a 51% increase in net new annual recurring revenue in the quarter ended July 31, while Zscaler’s annual recurring revenue grew 21% to $3.88 billion in its latest quarter.",
+          "tickers": [
+           "CRWD",
+           "ZS"
+          ],
+          "themes": [
+           "EARNINGS_BEAT",
+           "ARR_GROWTH",
+           "RECURRING_REVENUE",
+           "GROWTH_OUTLOOK"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "Financial News",
+            "url": "https://www.financial-news.co.uk/crowdstrike-zscaler-deal-44bn-tie-up-rattles-investors/"
+           },
+           {
+            "name": "Yahoo Finance",
+            "url": "https://finance.yahoo.com/markets/stocks/articles/not-good-crowdstrike-pay-43-9-billion-in-stock-for-zscaler-and-its-shares-are-falling-082707996.html"
+           }
+          ]
+         }
+        ],
+        "tickers": [
+         {
+          "ticker": "CRWD",
+          "tag": "BULLISH",
+          "summary": "CrowdStrike rebounds as investors reassess $43.9 billion Zscaler acquisition"
+         },
+         {
+          "ticker": "CRWD",
+          "tag": "BULLISH",
+          "summary": "Guggenheim upgrades CrowdStrike to Buy with a $280 price target after Zscaler deal"
+         },
+         {
+          "ticker": "CRWD",
+          "tag": "MIXED",
+          "summary": "Analysts see strategic and financial upside from CrowdStrike’s Zscaler combination despite dilution risk"
+         },
+         {
+          "ticker": "CRWD",
+          "tag": "BULLISH",
+          "summary": "CrowdStrike reports positive third-quarter earnings metrics alongside Zscaler announcement"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "financial-news.co.uk",
+         "title": "Financial News",
+         "url": "https://www.financial-news.co.uk/crowdstrike-zscaler-deal-44bn-tie-up-rattles-investors/"
+        },
+        {
+         "provider": "quiverquant.com",
+         "title": "Quiver Quantitative",
+         "url": "https://www.quiverquant.com/news/CrowdStrike+Gains+as+Investors+Reassess+Zscaler+Deal+and+Recent+Results"
+        },
+        {
+         "provider": "finance.yahoo.com",
+         "title": "Yahoo Finance",
+         "url": "https://finance.yahoo.com/markets/stocks/articles/crowdstrike-just-agreed-buy-zscaler-113202103.html"
+        },
+        {
+         "provider": "tipranks.com",
+         "title": "TipRanks",
+         "url": "https://www.tipranks.com/news/article/crowdstrikes-crwd-44-billion-zscaler-zs-bet-might-pay-off"
+        },
+        {
+         "provider": "finance.yahoo.com",
+         "title": "Yahoo Finance",
+         "url": "https://finance.yahoo.com/technology/articles/crowdstrike-ceo-dismisses-dilution-integration-concerns-over-44-billion-zscaler-deal-boost-cash-flow-immediately-accretive-000000000.html"
+        },
+        {
+         "provider": "perplexity.ai",
+         "title": "Perplexity Finance",
+         "url": "https://www.perplexity.ai/finance/CRWD/news/A3760109"
+        },
+        {
+         "provider": "finance.yahoo.com",
+         "title": "Yahoo Finance",
+         "url": "https://finance.yahoo.com/markets/stocks/articles/not-good-crowdstrike-pay-43-9-billion-in-stock-for-zscaler-and-its-shares-are-falling-082707996.html"
+        }
+       ],
+       "at": "2026-11-30T17:55:33.456Z"
+      }
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_015cead38a002a29006b0db88e0ca487d081739b6b94e5990e"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

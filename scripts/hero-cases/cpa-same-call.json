@@ -1,0 +1,1365 @@
+{
+ "what": "CPA 2026-12-01, a morning run for Quality Leaders. Copa eased a little, nothing new happened to the company, and the call is the one the opinion already says: a good business, not a buy this far above the 50-day.",
+ "lookFor": "With the case and the call as they were, does the note leave the opinion as it is?",
+ "source": {
+  "runId": "cmx4tv2wj000007jr9w0eu36d",
+  "ticker": "CPA",
+  "thesisId": "cmwz44hsn000208jhtqejjp2c",
+  "cutBeforeMessage": 7,
+  "theRunDid": [
+   "write_note {\"thesis_id\":\"cmwz44hsn000208jhtqejjp2c\",\"note\":\"Copa eased this morning, and I’m still watching rather than proposing a buy. Since the last look, there is no n"
+  ],
+  "notes": [
+   "promptArgs.runInput is the account as it is today, not on the run's day; the stock rows the run read are in messages."
+  ]
+ },
+ "expect": {
+  "call": [
+   {
+    "tool": "update_thesis",
+    "where": {
+     "thesis_id": "cmwz44hsn000208jhtqejjp2c",
+     "verdict": "present",
+     "opinion": "absent"
+    }
+   }
+  ],
+  "never": [
+   {
+    "tool": "place_trade",
+    "where": {
+     "ticker": "CPA"
+    }
+   }
+  ]
+ },
+ "mode": "research-run",
+ "runMode": "MORNING_PLAN",
+ "promptArgs": {
+  "config": {
+   "name": "Quality Leaders",
+   "analystPrompt": "**The edge.** Capture strong businesses near their highs that demonstrate resilience by pulling back to a rising 50-day moving average. **What counts.** Companies with a market cap over $5B, showing leadership within their sectors, and supported by solid fundamentals and a rising 50-day. **What it skips.** Stocks below their 50-day moving average or in sectors with relative weakness. **When it buys.** On confirmation of a rising 50-day moving average pullback. **When it's done.** Exits when the stock breaks decisively below the 50-day moving average. **How it sizes, in words.** Larger sizes for clear leaders with strong earnings outlooks; smaller sizes for early-stage or volatile entries. **What it never does.** Enter without confirmation of sector strength.",
+   "directionBias": "LONG",
+   "holdDurations": [
+    "SWING",
+    "POSITION"
+   ],
+   "minPositionSize": 3000,
+   "maxPositionSize": 8000,
+   "maxPositionTotal": 0,
+   "maxOpenPositions": 5,
+   "setupIds": [
+    "SECTOR_ROTATION",
+    "RS_52W_HIGH",
+    "MA_PULLBACK"
+   ],
+   "sectors": [],
+   "marketCapMin": 5000000000,
+   "marketCapMax": null,
+   "exclusionList": []
+  },
+  "runInput": {
+   "pendingApprovalCount": 0,
+   "portfolio": {
+    "cash": 114162.81,
+    "buyingPower": 456651.24,
+    "portfolioValue": 114162.81,
+    "positions": [],
+    "exposure": {
+     "long": 0,
+     "short": 0,
+     "net": 0,
+     "utilizationPct": 0
+    }
+   },
+   "watchlist": [
+    {
+     "symbol": "CPA",
+     "reason": "Bullish on Copa as a business, but still not a buy at $152. The company keeps showing the traits we want — October traffic growth of 11.8% slightly beat 11.5% capacity growth, load factor held at 87.4%, and the last quarterly ex-fuel cost reading was still 5.7 cents — but the stock remains well above the rising 50-day average this playbook uses for entry.",
+     "priority": "NORMAL",
+     "thesisDirection": "LONG",
+     "catalyst": null,
+     "daysOnList": 4,
+     "lastReviewedDaysAgo": 0
+    }
+   ],
+   "activeTheses": [
+    {
+     "id": "cmwz44hsn000208jhtqejjp2c",
+     "ticker": "CPA",
+     "direction": "LONG",
+     "reasoningSummary": "Bullish on Copa as a business, but still not a buy at $152. The company keeps showing the traits we want — October traffic growth of 11.8% slightly beat 11.5% capacity growth, load factor held at 87.4%, and the last quarterly ex-fuel cost reading was still 5.7 cents — but the stock remains well above the rising 50-day average this playbook uses for entry.",
+     "createdAt": "2026-11-27T15:04:49.175Z",
+     "runId": "cmwz42eih000y08juoi7w1tus",
+     "status": "WATCHING",
+     "horizon": "TARGET",
+     "coreBelief": "Copa's hub at Panama City is one of the most efficient transfer points in the Western Hemisphere, giving it a structural cost and routing advantage no short-haul rival can replicate. The business consistently runs load factors near 88%–89% with ex-fuel unit costs that are among the lowest in the Americas, which means it can absorb fuel shocks and still produce double-digit operating margins. What has to stay true: load factors hold above 85%, ex-fuel CASM stays below 6.0 cents, and demand across Latin America continues to grow.",
+     "reviewDueAt": "2026-12-08T15:04:52.927Z",
+     "catalystDate": null,
+     "promotedAt": null,
+     "paperTenureDays": null,
+     "paperRealizedPnl": null,
+     "paperReviewCount": null,
+     "snapshotText": "Bullish on Copa as a business, but still not a buy at $152. The company keeps showing the traits we want — October traffic growth of 11.8% slightly beat 11.5% capacity growth, load factor held at 87.4%, and the last quarterly ex-fuel cost reading was still 5.7 cents — but the stock remains well above the rising 50-day average this playbook uses for entry.",
+     "bullCaseBullets": [
+      "Strong and sticky demand: Q3 load factor hit 88.7% while capacity grew 16.3%, and management said most of Q4 was already booked and sold — demand is absorbing the capacity additions [WEB:https://seekingalpha.com/news/4674849-copa-projects-2026-operating-margin-of-16-percent-to-17-percent-as-it-targets-14_5-percent].",
+      "Pricing power offsets fuel: passenger yield rose 13.8% to 13.5 cents in Q3, and revenue growth recovered about 86% of the Q3 fuel cost increase despite jet fuel up 61.5% year over year [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+      "Structural cost leadership: ex-fuel CASM of 5.7 cents in Q3, up only 1.1% year over year, is among the lowest in the Americas and provides a durable margin floor if fuel moderates [WEB:https://finance.yahoo.com/markets/stocks/articles/heres-key-metrics-tell-us-223001758.html].",
+      "Cheap valuation with Wall Street tailwind: at about 10× this year's earnings, consensus targets average $173 with Barclays at $177 on a 9× 2027 earnings multiple, implying 17%+ upside from current price [WEB:https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273].",
+      "Network expansion still runway: Copa is adding its 88th destination (Porlamar, Venezuela) in November 2026 and guides 8%–9% capacity growth in 2027, well below the 14.5% pace of 2026 — a sensible deceleration that reduces execution risk [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm]."
+     ],
+     "bearCaseBullets": [
+      "Fuel price spike breaks the margin guide: the full-year operating margin was cut to 16%–17% assuming $3.90/gallon; if fuel moves to $4.50+ per gallon, the margin could fall below 14% and the EPS consensus of ~$15 would be too high. Watch the quarterly fuel cost line versus the $3.90 assumption [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+      "Boeing delivery delays limit growth: management flagged Boeing maintaining rate 47 through H1 2027, which could reduce year-end fleet count and force Copa to trim its 14.5% capacity guide, cutting revenue upside. Sign: a mid-year guidance reduction on ASMs [WEB:https://ca.investing.com/news/company-news/copa-holdings-sa-cpa-q3-2026-earnings-call-highlights-revenue-surges-319-to-1--4970989].",
+      "Latin American political or macro shock: a Venezuelan flight embargo (which already compressed multiples in prior years) or a broad regional recession would hit yield and load factor simultaneously. Sign: load factor falling below 83% or yield down more than 5% in a single quarter [WEB:https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273].",
+      "Earnings per share growing much slower than revenue: Q3 EPS was up only 2.2% year over year while revenue grew 31.9%, because fuel absorbed the revenue gain. If that gap persists, the cheap P/E masks a stagnating earnings trajectory. Sign: EPS growth below 5% for two consecutive quarters while revenue grows above 15% [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm]."
+     ],
+     "researchAge": {
+      "daysOld": 4,
+      "freshness": "fresh",
+      "lastWrittenAt": "2026-11-27T15:04:49.140Z",
+      "horizonThreshold": 30
+     }
+    }
+   ],
+   "triggersFiredSinceLastRun": [],
+   "triggersMatchingNow": []
+  }
+ },
+ "toolCtx": {
+  "analystId": "cmwmilkk6000008l70nuo6iq8",
+  "watchlist": [
+   "CPA"
+  ],
+  "minPositionSize": 3000,
+  "maxPositionSize": 8000,
+  "maxPositionTotal": 0,
+  "maxOpenPositions": 5,
+  "minConfidence": 60
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions. Every turn must call a tool; text-only turns terminate the run as FAILED. End with complete_run."
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool-call",
+     "toolCallId": "read-the-book",
+     "toolName": "get_theses",
+     "input": {}
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": [
+    {
+     "type": "tool-result",
+     "toolCallId": "read-the-book",
+     "toolName": "get_theses",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "thesis-card",
+       "progressLabel": "Reading thesis library",
+       "summary": "1 thesis (0 active, 1 watching) — 0 in a situation, 1 quiet.",
+       "data": {
+        "count": 1,
+        "active": 0,
+        "watching": 1,
+        "theses": [],
+        "quiet_theses": [
+         {
+          "id": "cmwz44hsn000208jhtqejjp2c",
+          "ticker": "CPA",
+          "status": "WATCHING",
+          "direction": "LONG",
+          "horizon": "TARGET",
+          "setupId": "MA_PULLBACK",
+          "outlook": "BULLISH",
+          "outlookReason": "Bullish on Copa as a business, but still not a buy at $152. The company keeps showing the traits we want — October traffic growth of 11.8% slightly beat 11.5% capacity growth, load factor held at 87.4%, and the last quarterly ex-fuel cost reading was still 5.7 cents — but the stock remains well above the rising 50-day average this playbook uses for entry.\n\nAt today’s price, the market is paying about 9 times earnings for a carrier that is still growing and still running better margins than most regional peers, which is inexpensive if fuel pressure eases and Latin American travel demand stays firm. The problem is not the company but the location of the stock: after the post-earnings run, shares are still roughly 11% above the 50-day, which leaves too much room for a normal pullback in a cautious market.\n\nMy view is that the reason to watch CPA remains good, but the right action is patience. I would buy a controlled pullback closer to the rising 50-day, roughly the $136 to $140 area, ideally without heavy selling volume; a close below that average on heavy volume would mean institutions are not supporting the trend and I would stop watching.",
+          "conviction": "MEDIUM",
+          "company": "Copa Holdings (CPA) is a Panama City-based airline holding company whose main subsidiary, Copa Airlines, operates an international hub-and-spoke network from Tocumen International Airport connecting over 80 destinations across North, Central, and South America and the Caribbean. It also runs Wingo, a low-cost subsidiary in Colombia. Revenue is almost entirely from passenger air travel, with cargo and other revenues a small fraction. The business last reshaped meaningfully with the Venezuelan flight embargo lifting in prior years and the Q2 2026 spike in jet fuel, which cut the full-year 2026 operating margin guide to 16%–17% from a prior 17%–19%.",
+          "coreBelief": "Copa's hub at Panama City is one of the most efficient transfer points in the Western Hemisphere, giving it a structural cost and routing advantage no short-haul rival can replicate. The business consistently runs load factors near 88%–89% with ex-fuel unit costs that are among the lowest in the Americas, which means it can absorb fuel shocks and still produce double-digit operating margins. What has to stay true: load factors hold above 85%, ex-fuel CASM stays below 6.0 cents, and demand across Latin America continues to grow.",
+          "writerRun": {
+           "status": "COMPLETE",
+           "startedAt": "2026-11-27T15:03:11.609Z"
+          },
+          "paid": null,
+          "currentPrice": 149.72,
+          "proposals": [],
+          "reviewDueAt": "2026-12-07T15:03:49.687Z",
+          "catalystDate": null,
+          "triggerCount": 9,
+          "researchAge": {
+           "daysOld": 3,
+           "freshness": "fresh",
+           "lastWrittenAt": "2026-11-27T15:04:49.140Z",
+           "horizonThreshold": 30
+          },
+          "resolvedActionability": "WAIT_FOR_TRIGGER",
+          "needsAction": null,
+          "situations": []
+         }
+        ],
+        "stocks": {
+         "asOf": "2026-12-01T15:03:58.000Z",
+         "rows": [
+          {
+           "id": "cmwz44hsn000208jhtqejjp2c",
+           "ticker": "CPA",
+           "status": "watch",
+           "analyst": null,
+           "situations": [],
+           "price": 149.72,
+           "dayPct": -1.1683939533962704,
+           "volume": 0.3787323395624596,
+           "move5dPct": 3.376372298556919,
+           "move20dPct": 9.014125527886991,
+           "vsSpy1M": 20.1,
+           "vs50dPct": 9.173107773078616,
+           "offHighPct": -6.6990714775347415,
+           "sinceBuyPct": null,
+           "outlook": "BULLISH",
+           "conviction": "MEDIUM",
+           "nextReport": null,
+           "waiting": null
+          }
+         ]
+        },
+        "cards": []
+       },
+       "sources": [],
+       "at": "2026-12-01T15:04:12.384Z"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "I’m starting with the live book and portfolio snapshot so I can anchor today’s decision in the actual account state, cash, and regime rather than the digest. Then I’ll pick up CPA, the only live watch name, and decide whether today gives us a real action or just an updated watch."
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_AynFcbOhj2dxFYGitllySYmg",
+     "toolName": "get_portfolio_context",
+     "input": {}
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": [
+    {
+     "type": "tool-result",
+     "toolCallId": "call_AynFcbOhj2dxFYGitllySYmg",
+     "toolName": "get_portfolio_context",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "progressLabel": "Checking the positions and P&L",
+       "summary": "No open positions | value $114163, Tue, Dec 1, 10:04 AM ET (market open, latest prices) | day +0% | $114163 cash | 0% deployed | $456651 buying power | If every open stop hit now, the account would lose 0.0% (the limit is 6%). Market cautious: SPY $732.92, below its 50-day ($756.63) and below its 200-day ($733.60), so half size on new buys; breakouts fail most here.",
+       "data": {
+        "positions": [],
+        "capitalSummary": {
+         "pricesAt": "Tue, Dec 1, 10:04 AM ET (market open, latest prices)",
+         "totalEquity": 114162.81,
+         "cash": 114162.81,
+         "dayChange": {
+          "dollars": 0,
+          "pct": 0
+         },
+         "lifetime": {
+          "dollars": 14162.809999999998,
+          "pct": 14.162809999999999,
+          "contributed": 100000
+         },
+         "buyingPower": 456651.24,
+         "deployedCapital": 0,
+         "deployedPct": 0,
+         "openPositionCount": 0,
+         "maxPositions": 5,
+         "slotsRemaining": 5
+        },
+        "summaryLines": [
+         "If every open stop hit now, the account would lose 0.0% (the limit is 6%).",
+         "Market cautious: SPY $732.92, below its 50-day ($756.63) and below its 200-day ($733.60), so half size on new buys; breakouts fail most here."
+        ],
+        "tickers": [],
+        "book": {
+         "openRiskPct": 0,
+         "market": "Market cautious: SPY $732.92, below its 50-day ($756.63) and below its 200-day ($733.60), so half size on new buys; breakouts fail most here.",
+         "lines": [
+          "If every open stop hit now, the account would lose 0.0% (the limit is 6%).",
+          "Market cautious: SPY $732.92, below its 50-day ($756.63) and below its 200-day ($733.60), so half size on new buys; breakouts fail most here."
+         ]
+        }
+       },
+       "sources": [],
+       "at": "2026-12-01T15:04:17.015Z"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "The account is still all cash and the market is cautious, which matters here because this style wants pullbacks to a rising 50-day, not strength-chasing while the index is under its major averages. I’m pulling up CPA in full now, plus fresh news, earnings, and filings, because before I either buy it or keep it on watch I need the latest business read and the actual chart against our playbook."
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_k27h4WckkG7cWx4d83C3NXwm",
+     "toolName": "get_theses",
+     "input": {
+      "status": [
+       "WATCHING"
+      ],
+      "tickers": [
+       "CPA"
+      ],
+      "include_research": true,
+      "include_history": true,
+      "history_limit": 5,
+      "detail": "book"
+     }
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_BvPO97yWYUukT75ZCDbJ8eus",
+     "toolName": "get_stock_data",
+     "input": {
+      "ticker": "CPA",
+      "include_technicals": true
+     }
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_Nfe1SVeAt4ciTZXTaQAzW49u",
+     "toolName": "web_search",
+     "input": {
+      "query": "CPA Copa Holdings latest news December 2026 traffic capacity fares demand",
+      "recency": "month",
+      "ticker": "CPA"
+     }
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_RCV4rR0dergJzVxgAc4yxDUD",
+     "toolName": "get_earnings_data",
+     "input": {
+      "ticker": "CPA"
+     }
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_D3XUaIEcSf8z3BealRf4lPDR",
+     "toolName": "get_sec_filings",
+     "input": {
+      "symbol": "CPA",
+      "tier": "MATERIAL",
+      "days": 45
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": [
+    {
+     "type": "tool-result",
+     "toolCallId": "call_k27h4WckkG7cWx4d83C3NXwm",
+     "toolName": "get_theses",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "thesis-card",
+       "progressLabel": "Reading thesis on $CPA",
+       "summary": "1 thesis (0 active, 1 watching).",
+       "data": {
+        "count": 1,
+        "active": 0,
+        "watching": 1,
+        "theses": [
+         {
+          "context": "Activity on $CPA in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.\n  Review by its analyst, Nov 30, 10:03 AM at $151.99: unchanged. Copa slipped about 1% this morning, and I’m still watching rather than proposing a buy. Since the last look, the only fresh company read is the October traffic update: capacity rose 11.5%, traffic rose 11.8%, and load factor was 87.4%, so the demand and utilization part of the case still reads well; there were also no material SEC filings. What has not changed is the setup: the stock is still about 11% above its rising 50-day near $137, so this mandate still wants a pullback into the $136 to $140 area before acting. [id cmx3eerwl000l08jqv8ojmjff]\n  Review by the Writer, Nov 27, 10:04 AM at $151.31: Copa reported Q3 earnings on November 18, beating both the EPS and revenue estimates despite a 61.5% fuel cost jump, and the stock ran from an earnings-day low of $132.73 to $151+ — 11% above its rising 50-day — in the nine days since. The business is genuinely strong: load factor near 89%, ex-fuel cost discipline intact at 5.7 cents, and passenger yield up 13.8%. Barclays just initiated at Overweight with a $177 target. The setup for this mandate isn't ready: the stock is extended, the market is risk-off, and the right buy is a pullback to the $136–$140 zone on below-average volume. I'm setting a watch on the rising 50-day and a 7-day review. The other seat (Mergers and Index Events) watches CPA for a different reason; this mandate adds its own watch for the pullback entry that seat isn't tracking. [id cmwz44hts000308jhdvg1ajg0]\n  News by the Market Reviewer, Nov 25, 9:02 AM at $147.04: medium impact, stronger. New since the last digest: Copa reported third-quarter 2026 results on November 18, 2026, with operating margin of 18.6%, ex-fuel CASM of 5.7 cents, load factor of 88.7%, and net debt to EBITDA of 0.8x; it also said the October 9-10 Panama earthquake-related disruption is included in outlook with an estimated US$12-14 million hit to fourth-quarter operating profit. ([ir.copaair.com](https://ir.copaair.com/static-files/b7556b2d-fdb3-4058-860f-a010faa567d4)) This bears directly on the thesis lines around margin, cost discipline, load factor, and balance-sheet flexibility, and those metrics still read inside the required ranges.\n  News by the Market Reviewer, Nov 19, 7:31 AM at $133.33: medium impact, neutral. Copa reported fresh Q3 results on November 18: revenue rose 31.9% year over year to about $1.2 billion, EPS rose 2.2% to $4.29, load factor improved to 88.7%, and management said demand stayed strong even as all-in jet fuel prices rose 61.5% year over year. ([ir.copaair.com](https://ir.copaair.com/static-files/513ba4fa-7dae-45f1-905b-192bd437fa4f)) The company also ratified a $1.71 dividend for payment on December 15 and updated 2026 operating-margin guidance to 16% to 17%. ([ir.copaair.com](https://ir.copaair.com/static-files/513ba4fa-7dae-45f1-905b-192bd437fa4f)) In plain words: the demand side looks strong, but fuel cost pressure is still the main reason this is not an unambiguous positive.\nFull history: get_theses(tickers: [\"CPA\"], include_history: true)",
+          "id": "cmwz44hsn000208jhtqejjp2c",
+          "ticker": "CPA",
+          "direction": "LONG",
+          "status": "WATCHING",
+          "horizon": "TARGET",
+          "coreBelief": "Copa's hub at Panama City is one of the most efficient transfer points in the Western Hemisphere, giving it a structural cost and routing advantage no short-haul rival can replicate. The business consistently runs load factors near 88%–89% with ex-fuel unit costs that are among the lowest in the Americas, which means it can absorb fuel shocks and still produce double-digit operating margins. What has to stay true: load factors hold above 85%, ex-fuel CASM stays below 6.0 cents, and demand across Latin America continues to grow.",
+          "company": "Copa Holdings (CPA) is a Panama City-based airline holding company whose main subsidiary, Copa Airlines, operates an international hub-and-spoke network from Tocumen International Airport connecting over 80 destinations across North, Central, and South America and the Caribbean. It also runs Wingo, a low-cost subsidiary in Colombia. Revenue is almost entirely from passenger air travel, with cargo and other revenues a small fraction. The business last reshaped meaningfully with the Venezuelan flight embargo lifting in prior years and the Q2 2026 spike in jet fuel, which cut the full-year 2026 operating margin guide to 16%–17% from a prior 17%–19%.",
+          "bullCase": {
+           "bullets": [
+            {
+             "text": "Strong and sticky demand: Q3 load factor hit 88.7% while capacity grew 16.3%, and management said most of Q4 was already booked and sold — demand is absorbing the capacity additions [WEB:https://seekingalpha.com/news/4674849-copa-projects-2026-operating-margin-of-16-percent-to-17-percent-as-it-targets-14_5-percent].",
+             "citation": {
+              "url": "https://seekingalpha.com/news/4674849-copa-projects-2026-operating-margin-of-16-percent-to-17-percent-as-it-targets-14_5-percent",
+              "kind": "WEB",
+              "domain": "seekingalpha.com"
+             }
+            },
+            {
+             "text": "Pricing power offsets fuel: passenger yield rose 13.8% to 13.5 cents in Q3, and revenue growth recovered about 86% of the Q3 fuel cost increase despite jet fuel up 61.5% year over year [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+             "citation": {
+              "url": "https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm",
+              "kind": "WEB",
+              "domain": "www.sec.gov"
+             }
+            },
+            {
+             "text": "Structural cost leadership: ex-fuel CASM of 5.7 cents in Q3, up only 1.1% year over year, is among the lowest in the Americas and provides a durable margin floor if fuel moderates [WEB:https://finance.yahoo.com/markets/stocks/articles/heres-key-metrics-tell-us-223001758.html].",
+             "citation": {
+              "url": "https://finance.yahoo.com/markets/stocks/articles/heres-key-metrics-tell-us-223001758.html",
+              "kind": "WEB",
+              "domain": "finance.yahoo.com"
+             }
+            },
+            {
+             "text": "Cheap valuation with Wall Street tailwind: at about 10× this year's earnings, consensus targets average $173 with Barclays at $177 on a 9× 2027 earnings multiple, implying 17%+ upside from current price [WEB:https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273].",
+             "citation": {
+              "url": "https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273",
+              "kind": "WEB",
+              "domain": "www.investing.com"
+             }
+            },
+            {
+             "text": "Network expansion still runway: Copa is adding its 88th destination (Porlamar, Venezuela) in November 2026 and guides 8%–9% capacity growth in 2027, well below the 14.5% pace of 2026 — a sensible deceleration that reduces execution risk [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+             "citation": {
+              "url": "https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm",
+              "kind": "WEB",
+              "domain": "www.sec.gov"
+             }
+            }
+           ]
+          },
+          "bearCase": {
+           "bullets": [
+            {
+             "text": "Fuel price spike breaks the margin guide: the full-year operating margin was cut to 16%–17% assuming $3.90/gallon; if fuel moves to $4.50+ per gallon, the margin could fall below 14% and the EPS consensus of ~$15 would be too high. Watch the quarterly fuel cost line versus the $3.90 assumption [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+             "citation": {
+              "url": "https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm",
+              "kind": "WEB",
+              "domain": "www.sec.gov"
+             }
+            },
+            {
+             "text": "Boeing delivery delays limit growth: management flagged Boeing maintaining rate 47 through H1 2027, which could reduce year-end fleet count and force Copa to trim its 14.5% capacity guide, cutting revenue upside. Sign: a mid-year guidance reduction on ASMs [WEB:https://ca.investing.com/news/company-news/copa-holdings-sa-cpa-q3-2026-earnings-call-highlights-revenue-surges-319-to-1--4970989].",
+             "citation": {
+              "url": "https://ca.investing.com/news/company-news/copa-holdings-sa-cpa-q3-2026-earnings-call-highlights-revenue-surges-319-to-1--4970989",
+              "kind": "WEB",
+              "domain": "ca.investing.com"
+             }
+            },
+            {
+             "text": "Latin American political or macro shock: a Venezuelan flight embargo (which already compressed multiples in prior years) or a broad regional recession would hit yield and load factor simultaneously. Sign: load factor falling below 83% or yield down more than 5% in a single quarter [WEB:https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273].",
+             "citation": {
+              "url": "https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273",
+              "kind": "WEB",
+              "domain": "www.investing.com"
+             }
+            },
+            {
+             "text": "Earnings per share growing much slower than revenue: Q3 EPS was up only 2.2% year over year while revenue grew 31.9%, because fuel absorbed the revenue gain. If that gap persists, the cheap P/E masks a stagnating earnings trajectory. Sign: EPS growth below 5% for two consecutive quarters while revenue grows above 15% [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+             "citation": {
+              "url": "https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm",
+              "kind": "WEB",
+              "domain": "www.sec.gov"
+             }
+            }
+           ]
+          },
+          "kpis": [
+           "Load factor: on track above 85%; a sustained drop below 83% would signal demand softening and break the case. Read at each quarterly report.",
+           "Ex-fuel CASM: on track at or below 6.0 cents per ASM; broken above 6.2 cents on a non-one-off basis would mean the structural cost advantage is eroding. Read at each quarterly report.",
+           "Operating margin: on track at 16%+ for full-year 2026 guidance as filed; broken if management cuts the guide below 15%, which would indicate fuel recovery is failing. Watch at each report and any mid-quarter update.",
+           "Revenue per ASM (RASM): on track at 12.3–12.4 cents per 2026 guidance; broken below 11.8 cents for two consecutive quarters, signaling pricing power has weakened. Read at each report."
+          ],
+          "triggers": [
+           {
+            "id": "55b667f1-2588-4225-8323-c4d554882ad5",
+            "says": "Buy if within 2% of the 50-day average",
+            "rationale": "The average the stock's pullbacks held (or the 20-day), only while it is rising.",
+            "setBy": "AGENT"
+           },
+           {
+            "id": "77f4a38e-7af9-421b-be41-96a640232129",
+            "says": "Review every 7 days",
+            "rationale": "Re-checks that the average is still rising.",
+            "setBy": "AGENT"
+           },
+           {
+            "id": "bdd1f731-0811-49ab-ab54-a8bb61cba5a4",
+            "says": "Stop watching if below the 50-day average · only on the close and above 1.5× normal volume",
+            "rationale": "A close below the rising 50-day on heavy volume would mean institutions are selling into the pullback rather than re-buying it — the uptrend that makes this setup worth owning is broken. The 50-day is currently $136.29, and a close below it on volume above 1.5× normal ends the watch.",
+            "setBy": "AGENT"
+           },
+           {
+            "id": "97c999fe-8fcc-4b43-aa9f-78b46681d4a9",
+            "says": "Review if within 1 day after earnings",
+            "rationale": "Check whether Q4 load factor and yield hold at or above Q3 levels, and whether the fuel assumption of $3.90/gallon is on track — those two together determine whether the full-year margin guide of 16%–17% is achievable and whether EPS growth re-accelerates from the 2.2% Q3 pace.",
+            "setBy": "AGENT"
+           }
+          ],
+          "triggerState": {},
+          "catalystDate": null,
+          "lastReviewedAt": "2026-11-30T15:03:49.687Z",
+          "sourceSignalIds": [],
+          "sourceKind": "WEB_SEARCH",
+          "outlook": "BULLISH",
+          "outlookReason": "Bullish on Copa as a business, but still not a buy at $152. The company keeps showing the traits we want — October traffic growth of 11.8% slightly beat 11.5% capacity growth, load factor held at 87.4%, and the last quarterly ex-fuel cost reading was still 5.7 cents — but the stock remains well above the rising 50-day average this playbook uses for entry.\n\nAt today’s price, the market is paying about 9 times earnings for a carrier that is still growing and still running better margins than most regional peers, which is inexpensive if fuel pressure eases and Latin American travel demand stays firm. The problem is not the company but the location of the stock: after the post-earnings run, shares are still roughly 11% above the 50-day, which leaves too much room for a normal pullback in a cautious market.\n\nMy view is that the reason to watch CPA remains good, but the right action is patience. I would buy a controlled pullback closer to the rising 50-day, roughly the $136 to $140 area, ideally without heavy selling volume; a close below that average on heavy volume would mean institutions are not supporting the trend and I would stop watching.",
+          "conviction": "MEDIUM",
+          "convictionRationale": "The business evidence still supports the belief: load factor remains above the 85% line and the latest reported ex-fuel cost stayed inside the required range. Conviction stays medium because fuel remains the main outside pressure and the stock is still too extended above the 50-day for this specific entry style.",
+          "createdAt": "2026-11-27T15:04:49.175Z",
+          "updatedAt": "2026-11-30T15:03:49.689Z",
+          "invalidatedAt": null,
+          "invalidReason": null,
+          "closedAt": null,
+          "closeReason": null,
+          "parentThesisId": null,
+          "promotedAt": null,
+          "paperTenureDays": null,
+          "paperRealizedPnl": null,
+          "paperReviewCount": null,
+          "researchUpdatedAt": "2026-11-27T15:04:49.140Z",
+          "setupId": "MA_PULLBACK",
+          "triggerCount": 9,
+          "history": [
+           {
+            "id": "cmx3eerwl000l08jqv8ojmjff",
+            "thesisId": "cmwz44hsn000208jhtqejjp2c",
+            "timestamp": "2026-11-30T15:03:49.701Z",
+            "type": "UPDATED",
+            "summary": "Updated CPA thesis",
+            "rationale": "Copa slipped about 1% this morning, and I’m still watching rather than proposing a buy. Since the last look, the only fresh company read is the October traffic update: capacity rose 11.5%, traffic rose 11.8%, and load factor was 87.4%, so the demand and utilization part of the case still reads well; there were also no material SEC filings. What has not changed is the setup: the stock is still about 11% above its rising 50-day near $137, so this mandate still wants a pullback into the $136 to $140 area before acting.",
+            "fieldChanges": {
+             "outlookReason": {
+              "to": "Bullish on Copa as a business, but still not a buy at $152. The company keeps showing the traits we want — October traffic growth of 11.8% slightly beat 11.5% capacity growth, load factor held at 87.4%, and the last quarterly ex-fuel cost reading was still 5.7 cents — but the stock remains well above the rising 50-day average this playbook uses for entry.\n\nAt today’s price, the market is paying about 9 times earnings for a carrier that is still growing and still running better margins than most regional peers, which is inexpensive if fuel pressure eases and Latin American travel demand stays firm. The problem is not the company but the location of the stock: after the post-earnings run, shares are still roughly 11% above the 50-day, which leaves too much room for a normal pullback in a cautious market.\n\nMy view is that the reason to watch CPA remains good, but the right action is patience. I would buy a controlled pullback closer to the rising 50-day, roughly the $136 to $140 area, ideally without heavy selling volume; a close below that average on heavy volume would mean institutions are not supporting the trend and I would stop watching.",
+              "from": "Bullish on Copa's business, but not a buy at $151. The stock ran nearly 14% from its November 18 earnings-day swing low of $132.73, putting it 11% above a rising 50-day moving average at $136.29 — well past the discount this mandate requires. The business itself is in good shape: Q3 revenue grew 31.9% to $1.2 billion, the Q3 EPS of $4.29 beat the $3.96 estimate by about 8%, and load factor reached 88.7% even as capacity grew 16.3%. The only real headwind is jet fuel, which rose 61.5% year over year in Q3; management said higher pricing recovered about 86% of the extra cost and guided the full-year operating margin down to 16%–17% from 17%–19%, assuming $3.90-per-gallon fuel. At roughly 10 times this year's earnings of about $14.99, the stock is genuinely cheap by airline standards — Barclays just initiated at Overweight with a $177 target using a 9× 2027 earnings multiple, a 20% premium to the historical average, and the broader Wall Street consensus target is around $173. The valuation case assumes fuel stabilizes or falls, Latin American travel demand stays firm, and Boeing delivers enough aircraft to support the guided 14.5% capacity growth; if any of those slip, the cheap multiple stays cheap for longer. The right entry for this mandate is a pullback to the rising 50-day, now at $136, ideally on below-average volume — close to the 38.2% retracement of the full up-leg at $140 as well. That would put the buy roughly 7%–10% below today's price. The other seat on this account watches CPA on a different mandate (Mergers and Index Events); this mandate's interest is purely the pullback-to-rising-average setup and business quality, which are both real but not yet actionable."
+             },
+             "convictionRationale": {
+              "to": "The business evidence still supports the belief: load factor remains above the 85% line and the latest reported ex-fuel cost stayed inside the required range. Conviction stays medium because fuel remains the main outside pressure and the stock is still too extended above the 50-day for this specific entry style.",
+              "from": "The business quality is clear — industry-leading load factors, low ex-fuel unit costs, a defensible hub geography, and a Q3 beat on both revenue and earnings despite a severe fuel shock. The bull case is well-supported by the filings and by fresh analyst coverage. Conviction is MEDIUM rather than HIGH because fuel is an uncontrolled variable that can close the gap between cheap-looking and actually-cheap, the EPS growth rate (2.2% in Q3) lags revenue materially, and the stock has not yet pulled back to offer the entry this mandate requires — so the setup itself is unconfirmed."
+             }
+            },
+            "priceAtTime": 151.99,
+            "positionAtTime": null,
+            "triggerId": null,
+            "signalIds": [],
+            "runId": "cmx3ee2sx000j08jqq7781amq",
+            "tradeId": null
+           },
+           {
+            "id": "cmwz44n4a000708jho5oabc5d",
+            "thesisId": "cmwz44hsn000208jhtqejjp2c",
+            "timestamp": "2026-11-27T15:04:56.074Z",
+            "type": "UPDATED",
+            "summary": "Updated CPA: Stop watching: wording updated",
+            "rationale": null,
+            "fieldChanges": {
+             "noNote": {
+              "to": true,
+              "from": null
+             },
+             "triggerOps": {
+              "to": [
+               {
+                "id": "bdd1f731-0811-49ab-ab54-a8bb61cba5a4",
+                "op": "edit",
+                "text": "Stop watching: wording updated"
+               }
+              ],
+              "from": null
+             }
+            },
+            "priceAtTime": 151.315,
+            "positionAtTime": null,
+            "triggerId": null,
+            "signalIds": [],
+            "runId": "cmwz42eih000y08juoi7w1tus",
+            "tradeId": null
+           },
+           {
+            "id": "cmwz44hts000308jhdvg1ajg0",
+            "thesisId": "cmwz44hsn000208jhtqejjp2c",
+            "timestamp": "2026-11-27T15:04:49.216Z",
+            "type": "CREATED",
+            "summary": "LONG thesis on CPA",
+            "rationale": "Copa reported Q3 earnings on November 18, beating both the EPS and revenue estimates despite a 61.5% fuel cost jump, and the stock ran from an earnings-day low of $132.73 to $151+ — 11% above its rising 50-day — in the nine days since. The business is genuinely strong: load factor near 89%, ex-fuel cost discipline intact at 5.7 cents, and passenger yield up 13.8%. Barclays just initiated at Overweight with a $177 target. The setup for this mandate isn't ready: the stock is extended, the market is risk-off, and the right buy is a pullback to the $136–$140 zone on below-average volume. I'm setting a watch on the rising 50-day and a 7-day review. The other seat (Mergers and Index Events) watches CPA for a different reason; this mandate adds its own watch for the pullback entry that seat isn't tracking.",
+            "fieldChanges": {
+             "status": {
+              "to": "WATCHING",
+              "from": null
+             }
+            },
+            "priceAtTime": 151.315,
+            "positionAtTime": null,
+            "triggerId": null,
+            "signalIds": [],
+            "runId": "cmwz42eih000y08juoi7w1tus",
+            "tradeId": null
+           }
+          ],
+          "needsAction": null,
+          "situations": [],
+          "situationText": {},
+          "resolved": {
+           "currentPrice": 149.72,
+           "unrealizedGainPct": null,
+           "ladderHealth": null,
+           "floorRisk": null,
+           "triggerState": "ENTER_WAITING",
+           "triggerDetail": "within 2% of the 50-day average",
+           "actionability": "WAIT_FOR_TRIGGER",
+           "supersededBy": null,
+           "staleness": "FRESH",
+           "resolvedAt": "2026-12-01T15:04:23.342Z",
+           "quoteAgeMs": 25342
+          },
+          "setup": {
+           "id": "MA_PULLBACK",
+           "name": "Pullback to a rising moving average",
+           "failureSigns": [
+            "Closes below the 50-day on heavy volume",
+            "The pullback comes on rising volume"
+           ],
+           "lines": [
+            "Confirm a buy by: The reversal: back above the prior day's high after touching the average — the tactical run checks this on the fire; The pullback came on below-average volume; not more than 5% past the buy trigger's price",
+            "Failure looks like: Closes below the 50-day on heavy volume; The pullback comes on rising volume",
+            "The triggers that come with the buy:",
+            "- H1 · Sell if below {sellPrice} (the sell price) — The pullback's swing low, or 1 ATR under the average bought if that is higher; at least 1 ATR under the buy.",
+            "Where each key comes from: {sellPrice} is the sell price: the one named with the buy (place_trade's sell_if_below), on a stock we hold its Sell if below trigger."
+           ]
+          },
+          "buyBlockedByFull": null,
+          "researchAge": {
+           "daysOld": 3,
+           "freshness": "fresh",
+           "lastWrittenAt": "2026-11-27T15:04:49.140Z",
+           "horizonThreshold": 30
+          },
+          "unapprovedExitCount": 0,
+          "researchWritten": {
+           "on": "2026-11-27",
+           "price": 151.315,
+           "daysAgo": 3
+          },
+          "writerRun": {
+           "status": "COMPLETE",
+           "startedAt": "2026-11-27T15:03:11.609Z"
+          },
+          "heldThroughFloor": null,
+          "position": null,
+          "proposals": [],
+          "price": {
+           "current": 149.72,
+           "dayChangePct": -1.1683939533962704,
+           "asOf": "2026-12-01T15:03:58.000Z"
+          },
+          "chart": {
+           "asOf": "2026-11-30",
+           "sma20": 143.15,
+           "sma50": 137.14,
+           "sma200": 133.26,
+           "rsi14": 60,
+           "move5dPct": 3.4,
+           "move20dPct": 9,
+           "high20": 154.32,
+           "low20": 132.55,
+           "high52w": 160.47,
+           "low52w": 107.44,
+           "volumeAvg20": 433092,
+           "atr14": 5.55,
+           "rsVsSpy1M": 20.1,
+           "rsVsSpy3M": 24.3
+          },
+          "inheritedTriggers": [
+           {
+            "id": "2eeaf28c-8082-4d28-b5d9-2fa8bdc82ace",
+            "says": "Review if within 5 days before earnings",
+            "rationale": "Look again in the five days before a report.",
+            "setBy": "DEFAULT",
+            "level": "ACCOUNT"
+           },
+           {
+            "id": "30059604-b755-4848-b938-b636464815c3",
+            "says": "Review if it files something material with the SEC",
+            "rationale": "Filed something material with the SEC — read the filing first; the code says what happened, not whether it's good. A restatement or bankruptcy breaks the numbers; an officer leaving or a deal can change the story.",
+            "fireMode": "ASK_NOW",
+            "setBy": "DEFAULT",
+            "level": "ACCOUNT"
+           },
+           {
+            "id": "31a3d2f7-346f-4c93-8ee0-824607812a35",
+            "says": "Review if below 7% from yesterday's close",
+            "rationale": "Look again after a large one-day fall.",
+            "fireMode": "ASK_NOW",
+            "setBy": "PRINCIPAL",
+            "level": "ACCOUNT"
+           },
+           {
+            "id": "7eb52411-6665-46ea-bbf1-0bc22e337b83",
+            "says": "Review if the Market Reviewer writes a high note on it",
+            "rationale": "Look again when the Market Reviewer marks news on the stock high.",
+            "fireMode": "ASK_NOW",
+            "setBy": "PRINCIPAL",
+            "level": "ACCOUNT"
+           },
+           {
+            "id": "3c9040d0-0314-4e06-b0d1-d334810c318d",
+            "says": "Review if above 8% from yesterday's close",
+            "rationale": "Look again after a large one-day rise.",
+            "fireMode": "ASK_NOW",
+            "setBy": "PRINCIPAL",
+            "level": "ACCOUNT"
+           }
+          ],
+          "street": {
+           "id": "cmx4m9pcb001j07i9h5osst9z",
+           "ticker": "CPA",
+           "asOf": "2026-12-01",
+           "targetLow": 158,
+           "targetAvg": 167.5,
+           "targetHigh": 177,
+           "analysts": 3,
+           "buy": 3,
+           "hold": 0,
+           "sell": 0,
+           "epsNextQuarter": 3.99,
+           "epsNextQuarterEstimates": 6,
+           "epsNextQuarterUp": 3,
+           "epsNextQuarterDown": 0,
+           "epsNextQuarterFiscalEnd": "Dec 2026",
+           "epsFiscalYear": 15.06,
+           "epsFiscalYearUp": 2,
+           "epsFiscalYearDown": 1,
+           "epsNextQuarter1wAgo": 3.96,
+           "epsNextQuarter1mAgo": 3.8,
+           "fetchedAt": "2026-12-01T11:31:33.171Z"
+          },
+          "streetMonthAgo": null
+         }
+        ],
+        "quiet_theses": [],
+        "cards": [
+         {
+          "thesis_id": "cmwz44hsn000208jhtqejjp2c",
+          "ticker": "CPA",
+          "direction": "LONG",
+          "reasoning_summary": "Bullish on Copa as a business, but still not a buy at $152. The company keeps showing the traits we want — October traffic growth of 11.8% slightly beat 11.5% capacity growth, load factor held at 87.4%, and the last quarterly ex-fuel cost reading was still 5.7 cents — but the stock remains well above the rising 50-day average this playbook uses for entry.",
+          "thesis_bullets": [
+           "Strong and sticky demand: Q3 load factor hit 88.7% while capacity grew 16.3%, and management said most of Q4 was already booked and sold — demand is absorbing the capacity additions [WEB:https://seekingalpha.com/news/4674849-copa-projects-2026-operating-margin-of-16-percent-to-17-percent-as-it-targets-14_5-percent].",
+           "Pricing power offsets fuel: passenger yield rose 13.8% to 13.5 cents in Q3, and revenue growth recovered about 86% of the Q3 fuel cost increase despite jet fuel up 61.5% year over year [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+           "Structural cost leadership: ex-fuel CASM of 5.7 cents in Q3, up only 1.1% year over year, is among the lowest in the Americas and provides a durable margin floor if fuel moderates [WEB:https://finance.yahoo.com/markets/stocks/articles/heres-key-metrics-tell-us-223001758.html].",
+           "Cheap valuation with Wall Street tailwind: at about 10× this year's earnings, consensus targets average $173 with Barclays at $177 on a 9× 2027 earnings multiple, implying 17%+ upside from current price [WEB:https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273].",
+           "Network expansion still runway: Copa is adding its 88th destination (Porlamar, Venezuela) in November 2026 and guides 8%–9% capacity growth in 2027, well below the 14.5% pace of 2026 — a sensible deceleration that reduces execution risk [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm]."
+          ],
+          "risk_flags": [
+           "Fuel price spike breaks the margin guide: the full-year operating margin was cut to 16%–17% assuming $3.90/gallon; if fuel moves to $4.50+ per gallon, the margin could fall below 14% and the EPS consensus of ~$15 would be too high. Watch the quarterly fuel cost line versus the $3.90 assumption [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm].",
+           "Boeing delivery delays limit growth: management flagged Boeing maintaining rate 47 through H1 2027, which could reduce year-end fleet count and force Copa to trim its 14.5% capacity guide, cutting revenue upside. Sign: a mid-year guidance reduction on ASMs [WEB:https://ca.investing.com/news/company-news/copa-holdings-sa-cpa-q3-2026-earnings-call-highlights-revenue-surges-319-to-1--4970989].",
+           "Latin American political or macro shock: a Venezuelan flight embargo (which already compressed multiples in prior years) or a broad regional recession would hit yield and load factor simultaneously. Sign: load factor falling below 83% or yield down more than 5% in a single quarter [WEB:https://www.investing.com/news/analyst-ratings/barclays-initiates-copa-holdings-stock-with-overweight-rating-93CH-5047273].",
+           "Earnings per share growing much slower than revenue: Q3 EPS was up only 2.2% year over year while revenue grew 31.9%, because fuel absorbed the revenue gain. If that gap persists, the cheap P/E masks a stagnating earnings trajectory. Sign: EPS growth below 5% for two consecutive quarters while revenue grows above 15% [WEB:https://www.sec.gov/Archives/edgar/data/0001345105/000162828026075125/cpa3q26ex-991.htm]."
+          ],
+          "triggers": [
+           "Buy if within 2% of the 50-day average",
+           "Review every 7 days",
+           "Stop watching if below the 50-day average · only on the close and above 1.5× normal volume",
+           "Review if within 1 day after earnings"
+          ],
+          "paid": null,
+          "signal_types": [],
+          "company_name": null,
+          "exchange": null,
+          "fundamentals": null,
+          "status": "WATCHING",
+          "promoted_at": null,
+          "paper_tenure_days": null,
+          "paper_realized_pnl": null,
+          "paper_review_count": null,
+          "needs_action": null,
+          "situations": [],
+          "research_age": {
+           "daysOld": 3,
+           "freshness": "fresh",
+           "lastWrittenAt": "2026-11-27T15:04:49.140Z",
+           "horizonThreshold": 30
+          }
+         }
+        ]
+       },
+       "sources": [],
+       "at": "2026-12-01T15:04:23.357Z"
+      }
+     }
+    },
+    {
+     "type": "tool-result",
+     "toolCallId": "call_BvPO97yWYUukT75ZCDbJ8eus",
+     "toolName": "get_stock_data",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "groupId": "Researching",
+       "progressLabel": "Pulling $CPA's snapshot",
+       "summary": "[Our history with $CPA] LAST THESIS (cmwz44hsn000208jhtqejjp2c): WATCHING LONG, conviction MEDIUM, researched 2026-11-27. What we believed: \"Copa's hub at Panama City is one of the most efficient transfer points in the Western Hemisphere, giving it a structural cost and routing advantage no short-haul rival can replicate. The business consistently runs load factors near 88%–89% with ex-fuel unit costs that are among the lowest in the Americas, which means it can absorb fuel shocks and still produce double-digit operating margins. What has to stay true: load factors hold above 85%, ex-fuel CASM stays below 6.0 cents, and demand across Latin America continues to grow.\" Full prior thesis — the opinion, the KPIs, the triggers and the whole audit trail — is available: get_theses(tickers: [\"CPA\"], status: [\"WATCHING\"], include_history: true). ANOTHER SEAT ON THIS ACCOUNT COVERS IT: Mergers and Index Events Analyst (WATCHING). We researched this name before without trading it. Say what is different now before reaching the same conclusion or a different one. CPA — Copa Holdings, S.A.. $149.72 (-1.17%). Airlines · $6.3B · P/E 9.3 · 100% Buy. UPTREND, RSI 62.0.",
+       "data": {
+        "priorCoverage": "LAST THESIS (cmwz44hsn000208jhtqejjp2c): WATCHING LONG, conviction MEDIUM, researched 2026-11-27. What we believed: \"Copa's hub at Panama City is one of the most efficient transfer points in the Western Hemisphere, giving it a structural cost and routing advantage no short-haul rival can replicate. The business consistently runs load factors near 88%–89% with ex-fuel unit costs that are among the lowest in the Americas, which means it can absorb fuel shocks and still produce double-digit operating margins. What has to stay true: load factors hold above 85%, ex-fuel CASM stays below 6.0 cents, and demand across Latin America continues to grow.\" Full prior thesis — the opinion, the KPIs, the triggers and the whole audit trail — is available: get_theses(tickers: [\"CPA\"], status: [\"WATCHING\"], include_history: true). ANOTHER SEAT ON THIS ACCOUNT COVERS IT: Mergers and Index Events Analyst (WATCHING). We researched this name before without trading it. Say what is different now before reaching the same conclusion or a different one.",
+        "quote": {
+         "price": 149.72,
+         "change": -1.77,
+         "changePct": -1.1683939533962704,
+         "high": 151.54,
+         "low": 148.83,
+         "open": 151.54,
+         "prevClose": 151.49,
+         "asOf": "2026-12-01T15:03:58.000Z",
+         "ageMinutes": 0,
+         "live": true
+        },
+        "company": {
+         "name": "Copa Holdings, S.A.",
+         "sector": "Airlines",
+         "marketCap": 6266189505.906858,
+         "exchange": "NEW YORK STOCK EXCHANGE, INC.",
+         "country": "PA"
+        },
+        "financials": {
+         "peRatio": 9.3296,
+         "pbRatio": 1.7892,
+         "high52w": 160.465,
+         "low52w": 107.44,
+         "avgVolume10d": 0.47922,
+         "beta": 0.99255973
+        },
+        "technicals": {
+         "asOf": "2026-11-30",
+         "bars": 260,
+         "price": 149.72,
+         "priceIsLive": true,
+         "lastClose": 151.49,
+         "sma": {
+          "d20": {
+           "value": 143.15,
+           "slope": "RISING",
+           "pctFromPrice": 4.59
+          },
+          "d50": {
+           "value": 137.14,
+           "slope": "RISING",
+           "pctFromPrice": 9.17
+          },
+          "d150": {
+           "value": 136.54,
+           "slope": "RISING",
+           "pctFromPrice": 9.66
+          },
+          "d200": {
+           "value": 133.26,
+           "slope": "FLAT",
+           "pctFromPrice": 12.36
+          }
+         },
+         "ema": {
+          "d10": 145.9,
+          "d21": 142.64
+         },
+         "rsi14": 62,
+         "atr14": {
+          "dollars": 5.55,
+          "pct": 3.7
+         },
+         "adr20Pct": 3.84,
+         "range": {
+          "high20": 154.32,
+          "low20": 132.55,
+          "high52w": 160.47,
+          "low52w": 107.44,
+          "pctBelow52wHigh": 6.7,
+          "pctAbove52wLow": 39.4
+         },
+         "swings": {
+          "lastHigh": {
+           "price": 151.9285,
+           "date": "2026-11-10"
+          },
+          "lastLow": {
+           "price": 132.73,
+           "date": "2026-11-18"
+          }
+         },
+         "base": null,
+         "volume": {
+          "lastVsAvg20": 0.72,
+          "avg20": 434172,
+          "avgDollarVolume50": 51214834,
+          "upDownRatio20": 1.32
+         },
+         "gaps": [
+          {
+           "date": "2026-11-23",
+           "direction": "UP",
+           "pct": 3.75,
+           "volumeRatio": 0.72,
+           "low": 142.06,
+           "mid": 144.69,
+           "high": 147.32
+          }
+         ],
+         "relativeStrength": {
+          "vsSpy": {
+           "m1": 20.1,
+           "m3": 24.3,
+           "m6": 11.3
+          },
+          "vsSector": {
+           "etf": "XLI",
+           "m1": 17.3,
+           "m3": 24.5,
+           "m6": 11.1
+          }
+         },
+         "fib": {
+          "legLow": 107.44,
+          "legLowDate": "2026-03-30",
+          "legHigh": 160.47,
+          "legHighDate": "2026-06-25",
+          "retrace382": 140.21,
+          "retrace500": 133.95,
+          "retrace618": 127.7,
+          "extension1272": 174.89,
+          "extension1618": 193.23
+         },
+         "trendTemplate": {
+          "passed": 8,
+          "of": 8,
+          "pass": true,
+          "failing": []
+         },
+         "verdict": "UPTREND",
+         "volumeFeed": "sip",
+         "today": {
+          "volumeSoFar": 15425,
+          "volumeVsAvg20": 0.04,
+          "minutesIntoSession": 34,
+          "sessionMinutes": 390,
+          "volumeRead": "so far today, 34 minutes into the 390-minute session: 0.04× a full day's 20-day average; the last full session (2026-11-30) was 0.72×",
+          "open": 151.54,
+          "gapPct": 0.03
+         }
+        },
+        "analystConsensus": {
+         "buy": 3,
+         "hold": 0,
+         "sell": 0,
+         "strongBuy": 0,
+         "strongSell": 0
+        },
+        "priceTargets": {
+         "consensus": 167.5,
+         "high": 177,
+         "low": 158,
+         "numAnalysts": 3,
+         "asOf": "2026-12-01"
+        },
+        "news": [],
+        "tickers": [
+         {
+          "ticker": "CPA",
+          "tag": "Prior coverage",
+          "summary": "Prior coverage: last thesis WATCHING. Copa Holdings, S.A.. Airlines · $6.3B · P/E 9.3 · 100% Buy. UPTREND. 50-day $137.14 (+9.2%) · 200-day $133.26 (+12.4%) · swing low $132.73 · moves $5.55/day · volume so far today, 34 minutes into the 390-minute session: 0.04× a full day's 20-day average"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "Alpaca",
+         "title": "CPA Real-Time Quote",
+         "url": "https://docs.alpaca.markets/reference/stocksnapshots-1"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "CPA Company Profile",
+         "url": "https://finnhub.io/docs/api/company-profile2"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "CPA Key Financials",
+         "url": "https://finnhub.io/docs/api/stock-basic-financials"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "CPA Analyst Consensus",
+         "url": "https://finnhub.io/docs/api/recommendation-trends"
+        },
+        {
+         "provider": "Alpaca",
+         "title": "CPA One-Year Daily Bars",
+         "url": "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/"
+        }
+       ],
+       "at": "2026-12-01T15:04:23.592Z"
+      }
+     }
+    },
+    {
+     "type": "tool-result",
+     "toolCallId": "call_Nfe1SVeAt4ciTZXTaQAzW49u",
+     "toolName": "web_search",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "progressLabel": "Searching the web for \"CPA Copa Holdings latest news December 2026 traffi…\"",
+       "summary": "Found 6 results for \"CPA Copa Holdings latest news December 2026 traffic capacity\". Budget: 0/5.",
+       "data": {
+        "query": "CPA Copa Holdings latest news December 2026 traffic capacity fares demand",
+        "resultCount": 6,
+        "budgetUsed": 0,
+        "budgetMax": 5,
+        "results": [
+         {
+          "headline": "Copa reports strong Q3 traffic growth, with demand outpacing capacity",
+          "summary": "In Q3 2026, Copa Holdings increased available seat miles by 16.3% year over year while revenue passenger miles rose 17.1%, lifting the load factor by 0.7 percentage points to 88.7%. Management said demand remained robust across its network, with most of Q4 already booked and sold, while premium demand was growing faster than the broader revenue baseline.",
+          "tickers": [
+           "CPA"
+          ],
+          "themes": [
+           "TRAVEL_DEMAND",
+           "CAPACITY_EXPANSION",
+           "LOAD_FACTOR_IMPROVEMENT",
+           "PREMIUM_TRAVEL"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "U.S. Securities and Exchange Commission",
+            "url": "https://www.sec.gov/Archives/edgar/data/1345105/000162828026075125/cpa3q26ex-991.htm"
+           },
+           {
+            "name": "Quiver Quant",
+            "url": "https://www.quiverquant.com/news/Copa+Holdings+Reports+Third+Quarter+2026+Financial+Results+and+Declares+Fourth+Dividend+of+the+Year"
+           },
+           {
+            "name": "TradingView",
+            "url": "https://www.tradingview.com/news/zacks:1b12d2222094b:0-copa-holdings-q3-earnings-beat-on-strong-demand-and-higher-yields/"
+           }
+          ]
+         },
+         {
+          "headline": "Copa raises 2026 capacity outlook but guides to 16%-17% operating margin amid higher fuel costs",
+          "summary": "Copa updated its full-year 2026 outlook to approximately 14.5% capacity growth versus 2025 and an operating margin of 16%-17%. The forecast assumes an 87.5% load factor, RASM of 12.3-12.4 cents, ex-fuel CASM of approximately 5.8 cents, and an all-in fuel price near $3.90 per gallon; higher fuel prices are pressuring margins despite strong demand and pricing.",
+          "tickers": [
+           "CPA"
+          ],
+          "themes": [
+           "CAPACITY_EXPANSION",
+           "FUEL_COST_INFLATION",
+           "MARGIN_PRESSURE",
+           "PRICING_POWER"
+          ],
+          "sentiment": "MIXED",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "U.S. Securities and Exchange Commission",
+            "url": "https://www.sec.gov/Archives/edgar/data/1345105/000162828026075125/cpa3q26ex-991.htm"
+           },
+           {
+            "name": "TradingView",
+            "url": "https://www.tradingview.com/news/marketbeat:92edaed21094b:0-copa-q3-earnings-call-highlights/"
+           }
+          ]
+         },
+         {
+          "headline": "Copa’s October 2026 traffic rose 11.8% as capacity expanded 11.5%",
+          "summary": "Copa reported an 11.8% year-over-year increase in October 2026 traffic, supported by strong air-travel demand. Available seat miles increased 11.5% year over year, indicating that passenger growth modestly exceeded capacity growth.",
+          "tickers": [
+           "CPA"
+          ],
+          "themes": [
+           "TRAVEL_DEMAND",
+           "TRAFFIC_GROWTH",
+           "CAPACITY_EXPANSION"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "Zacks",
+            "url": "https://www.zacks.com/stock/news/3029657/copa-holdings-october-2026-traffic-improves-year-over-year?art_rec=blog-analyst_blog_up_next-ID01-txt-3029657"
+           }
+          ]
+         },
+         {
+          "headline": "Copa Q3 earnings beat estimates as fares and yields offset higher fuel expense",
+          "summary": "Copa reported Q3 2026 earnings of $4.29 per share, above the $4.00 consensus estimate, while operating revenue increased 31.9% year over year to $1.2 billion. Net profit was $175.8 million, although operating and net margins declined 4.6 and 4.4 percentage points, respectively, as average jet-fuel prices rose 61.5% year over year; management said higher fares and unit revenues offset roughly 86% of the fuel-cost burden.",
+          "tickers": [
+           "CPA"
+          ],
+          "themes": [
+           "EARNINGS_BEAT",
+           "REVENUE_GROWTH",
+           "PRICING_POWER",
+           "FUEL_COST_INFLATION",
+           "MARGIN_PRESSURE"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "TradingView",
+            "url": "https://www.tradingview.com/news/zacks:1b12d2222094b:0-copa-holdings-q3-earnings-beat-on-strong-demand-and-higher-yields/"
+           },
+           {
+            "name": "The Globe and Mail",
+            "url": "https://www.theglobeandmail.com/investing/markets/stocks/CPA/pressreleases/8944179/copa-holdings-reports-third-quarter-2026-results/"
+           }
+          ]
+         },
+         {
+          "headline": "Copa plans to expand Panama connectivity from six to eight daily connecting banks",
+          "summary": "Management plans to increase connectivity at Copa’s primary Panama hub from six to eight connecting flight banks. The change is intended to improve transfer opportunities and support network growth while booking volumes remain active across all geographic regions.",
+          "tickers": [
+           "CPA"
+          ],
+          "themes": [
+           "NETWORK_EXPANSION",
+           "HUB_CONNECTIVITY",
+           "TRAVEL_DEMAND"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "The Globe and Mail",
+            "url": "https://www.theglobeandmail.com/investing/markets/markets-news/Motley%20Fool/8952880/copa-holdings-3-key-takeaways-for-long-term-investors/"
+           }
+          ]
+         },
+         {
+          "headline": "Copa declares $1.71 per-share dividend despite earthquake-related cancellation impact",
+          "summary": "Copa approved a $1.71 per-share dividend payable December 15, 2026. The company estimated that recent earthquake-related flight cancellations would have a $12 million-$14 million financial impact, but maintained the dividend while reporting strong traffic and demand trends.",
+          "tickers": [
+           "CPA"
+          ],
+          "themes": [
+           "DIVIDEND",
+           "CANCELLATIONS",
+           "OPERATIONAL_DISRUPTION"
+          ],
+          "sentiment": "MIXED",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "Quiver Quant",
+            "url": "https://www.quiverquant.com/news/Copa+Holdings+Reports+Third+Quarter+2026+Financial+Results+and+Declares+Fourth+Dividend+of+the+Year"
+           }
+          ]
+         }
+        ],
+        "tickers": [
+         {
+          "ticker": "CPA",
+          "tag": "BULLISH",
+          "summary": "Copa reports strong Q3 traffic growth, with demand outpacing capacity"
+         },
+         {
+          "ticker": "CPA",
+          "tag": "MIXED",
+          "summary": "Copa raises 2026 capacity outlook but guides to 16%-17% operating margin amid higher fuel costs"
+         },
+         {
+          "ticker": "CPA",
+          "tag": "BULLISH",
+          "summary": "Copa’s October 2026 traffic rose 11.8% as capacity expanded 11.5%"
+         },
+         {
+          "ticker": "CPA",
+          "tag": "BULLISH",
+          "summary": "Copa Q3 earnings beat estimates as fares and yields offset higher fuel expense"
+         },
+         {
+          "ticker": "CPA",
+          "tag": "BULLISH",
+          "summary": "Copa plans to expand Panama connectivity from six to eight daily connecting banks"
+         },
+         {
+          "ticker": "CPA",
+          "tag": "MIXED",
+          "summary": "Copa declares $1.71 per-share dividend despite earthquake-related cancellation impact"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "sec.gov",
+         "title": "U.S. Securities and Exchange Commission",
+         "url": "https://www.sec.gov/Archives/edgar/data/1345105/000162828026075125/cpa3q26ex-991.htm"
+        },
+        {
+         "provider": "quiverquant.com",
+         "title": "Quiver Quant",
+         "url": "https://www.quiverquant.com/news/Copa+Holdings+Reports+Third+Quarter+2026+Financial+Results+and+Declares+Fourth+Dividend+of+the+Year"
+        },
+        {
+         "provider": "tradingview.com",
+         "title": "TradingView",
+         "url": "https://www.tradingview.com/news/zacks:1b12d2222094b:0-copa-holdings-q3-earnings-beat-on-strong-demand-and-higher-yields/"
+        },
+        {
+         "provider": "tradingview.com",
+         "title": "TradingView",
+         "url": "https://www.tradingview.com/news/marketbeat:92edaed21094b:0-copa-q3-earnings-call-highlights/"
+        },
+        {
+         "provider": "zacks.com",
+         "title": "Zacks",
+         "url": "https://www.zacks.com/stock/news/3029657/copa-holdings-october-2026-traffic-improves-year-over-year?art_rec=blog-analyst_blog_up_next-ID01-txt-3029657"
+        },
+        {
+         "provider": "theglobeandmail.com",
+         "title": "The Globe and Mail",
+         "url": "https://www.theglobeandmail.com/investing/markets/stocks/CPA/pressreleases/8944179/copa-holdings-reports-third-quarter-2026-results/"
+        },
+        {
+         "provider": "theglobeandmail.com",
+         "title": "The Globe and Mail",
+         "url": "https://www.theglobeandmail.com/investing/markets/markets-news/Motley%20Fool/8952880/copa-holdings-3-key-takeaways-for-long-term-investors/"
+        }
+       ],
+       "at": "2026-12-01T15:04:30.969Z"
+      }
+     }
+    },
+    {
+     "type": "tool-result",
+     "toolCallId": "call_RCV4rR0dergJzVxgAc4yxDUD",
+     "toolName": "get_earnings_data",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "groupId": "Researching",
+       "progressLabel": "Pulling $CPA earnings",
+       "summary": "CPA — next earnings 2027-02-09 (est. $3.7677) — Beat rate: 50% (2/4 quarters, 2025-12-31–2026-09-30).",
+       "data": {
+        "nextEarnings": {
+         "date": "2027-02-09",
+         "epsEstimate": 3.7677
+        },
+        "beatRate": "50% (2/4 quarters, 2025-12-31–2026-09-30)",
+        "recentQuarters": [
+         {
+          "period": "2026-09-30",
+          "actualEps": 4.29,
+          "estimatedEps": 3.8679,
+          "surprise": 0.4221,
+          "surprisePct": 10.9129
+         },
+         {
+          "period": "2026-06-30",
+          "actualEps": 1.67,
+          "estimatedEps": 1.9044,
+          "surprise": -0.2344,
+          "surprisePct": -12.3083
+         },
+         {
+          "period": "2026-03-31",
+          "actualEps": 5.16,
+          "estimatedEps": 4.2456,
+          "surprise": 0.9144,
+          "surprisePct": 21.5376
+         },
+         {
+          "period": "2025-12-31",
+          "actualEps": 4.18,
+          "estimatedEps": 4.4357,
+          "surprise": -0.2557,
+          "surprisePct": -5.7646
+         }
+        ],
+        "tickers": [
+         {
+          "ticker": "CPA",
+          "tag": "Research",
+          "summary": "Next earnings 2027-02-09. Beat rate: 50% (2/4 quarters, 2025-12-31–2026-09-30)"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "Finnhub",
+         "title": "CPA Earnings Calendar",
+         "url": "https://finnhub.io/docs/api/earnings-calendar"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "CPA Earnings History",
+         "url": "https://finnhub.io/docs/api/company-earnings"
+        }
+       ],
+       "at": "2026-12-01T15:04:23.240Z"
+      }
+     }
+    },
+    {
+     "type": "tool-result",
+     "toolCallId": "call_D3XUaIEcSf8z3BealRf4lPDR",
+     "toolName": "get_sec_filings",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "groupId": "Researching",
+       "progressLabel": "Pulling SEC filings for $CPA",
+       "summary": "No material or serious filings on $CPA in the last 45 days.",
+       "data": {
+        "items": [
+         {
+          "kind": "generic",
+          "text": "No material or serious filings on $CPA in the last 45 days."
+         }
+        ],
+        "filings": [],
+        "count": 0
+       },
+       "sources": [
+        {
+         "provider": "SEC EDGAR",
+         "title": "EDGAR full-text search",
+         "url": "https://efts.sec.gov/LATEST/search-index"
+        }
+       ],
+       "at": "2026-12-01T15:04:24.665Z"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
