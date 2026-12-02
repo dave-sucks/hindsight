@@ -245,6 +245,8 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         }
         if (staged.kind === "same") {
           const msg = stillWaits("PARTIAL_CLOSE", staged.order.quantity, ticker);
+          // The waiting trim carries out a run's REDUCE (complete_run's action check).
+          await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: staged.order.id, title: `A trim of ${ticker} already waits` });
           return {
             summary: `$${ticker}: a trim already waits for the owner`,
             data: {

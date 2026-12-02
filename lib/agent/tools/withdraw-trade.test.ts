@@ -1,5 +1,5 @@
 /**
- * withdraw_trade — PANW, LIVE, Nov 25 to Dec 1 2026: a trigger's buy of 14
+ * withdraw_trade — PANW, LIVE, Nov 25 to Nov 30 2026: a trigger's buy of 14
  * shares waited from $352, and on Nov 30 at $397 the run's note said it was
  * "not chasing it here". With nothing to take the card back, it stayed
  * offered until an unrelated edit let the close pass withdraw it. Now the

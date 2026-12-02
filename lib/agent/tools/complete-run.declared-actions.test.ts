@@ -162,6 +162,43 @@ describe("DAV-309 — the summary check on the runs it actually blocked", () => 
     expect(db.store.researchRun[0].status).toBe("COMPLETE");
   });
 
+  // One card per stock (lib/proposals/one-card.ts, 2026-12-01): a run that leaves the waiting sale has its EXIT carried out.
+  it("NVDA 11-23: EXIT with its sale waiting for the owner since 11-13 → must complete", async () => {
+    const { result, db } = await replayTool("complete-run", "completeRun", {
+      seed: {
+        researchRun: [runRow()],
+        runEvent: [
+          summaryEvent({
+            primary_decision: "HOLD",
+            ranked_picks: [
+              { rank: 1, action: "EXIT", ticker: "NVDA", direction: "LONG", confidence: 70,
+                composite_score: 6, reasoning: "The sale waiting for you still stands." },
+            ],
+            decision_rationale:
+              "Nvidia's sale has waited for the owner since November 13 and the case for it still holds, so the run left " +
+              "the card as it is and wrote today's note on the stock instead of proposing it a second time.",
+          }),
+        ],
+        ...heldBook(),
+        order: [
+          {
+            id: "cmwf3g0rj000r08lhot0aie2e",
+            symbol: "NVDA",
+            intent: "CLOSE",
+            side: "SELL",
+            status: "AWAITING_APPROVAL",
+            createdAt: new Date("2026-11-13T14:50:23.819Z"),
+            position: { analystId: REPLAY_ANALYST_ID },
+          },
+        ],
+      },
+      args: {},
+      quotes: QUOTES,
+    });
+    expect(result.summary).not.toMatch(/refused/i);
+    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+  });
+
   it("the real miss is still caught: held stock marked EXIT, nothing sold or proposed", async () => {
     // EV Catalyst/ON 2026-05-20 and Secular Theme/SMTC 2026-05-22 — the
     // shape the gate was built for. No order, no event.

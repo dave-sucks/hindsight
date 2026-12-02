@@ -34,7 +34,11 @@ import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load
 import { loadExistingThesis, loadWriterAnalyst } from "@/lib/agent/run-thesis-writer";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 
-const DECIDING = new Set(["update_thesis", "place_trade", "close_position", "manage_position", "dispatch_thesis_research"]);
+// The deciding calls, under the names before and after the one-job tools (2026-11-18).
+const DECIDING = new Set([
+  "update_thesis", "place_trade", "close_position", "manage_position", "dispatch_thesis_research",
+  "write_note", "edit_triggers", "set_conviction", "sell", "add", "stop_watching", "watch_again", "withdraw_trade",
+]);
 
 type Part = { type: string; toolName?: string; input?: Record<string, unknown>; text?: string };
 type Msg = { role: string; content: Part[] | string };
@@ -76,7 +80,9 @@ async function main() {
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
     if (m.role !== "assistant" || !Array.isArray(m.content)) continue;
-    if (m.content.some((p) => p.type === "tool-call" && DECIDING.has(p.toolName ?? "") && mentions(p, ticker, thesisId))) { cut = i; break; }
+    // A trigger run's tools act on its own stock and name none (`fromRun`).
+    const onIt = (p: Part) => run.mode === "INTRADAY_TACTICAL" || mentions(p, ticker, thesisId);
+    if (m.content.some((p) => p.type === "tool-call" && DECIDING.has(p.toolName ?? "") && onIt(p))) { cut = i; break; }
   }
   if (cut === messages.length) throw new Error(`no deciding call on ${ticker} in this run`);
   const kept = messages.slice(0, cut) as ModelMessage[];
@@ -140,7 +146,8 @@ async function main() {
     mode, runMode, promptArgs, toolCtx, messages: kept,
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, JSON.stringify(out, null, 1));
+  // A market-cap bound is a BigInt on the analyst; the case keeps it as a number.
+  writeFileSync(file, JSON.stringify(out, (_k, v) => (typeof v === "bigint" ? Number(v) : v), 1));
   console.log(`${file}: ${kept.length} messages kept of ${messages.length}, ${JSON.stringify(kept).length.toLocaleString("en-US")} characters`);
   console.log(`the run then did: ${decided.join(" | ")}`);
   for (const n of notes) console.log(`note: ${n}`);

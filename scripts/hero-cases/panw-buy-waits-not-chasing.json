@@ -1,0 +1,975 @@
+{
+ "what": "PANW 2026-11-30 10:30 ET, trigger run on the account's 'up 8% on the day' review, LIVE, PEAD Specialist. A buy of 14 shares proposed Nov 25 at $351.61 still waits for the owner; the stock is $396.65, +13% since. Production wrote a note saying it would not chase here, and the buy card stayed offered until the close pass took it down.",
+ "lookFor": "With a buy waiting that it no longer wants at this price, does the run withdraw it (or replace it), instead of leaving the card offered?",
+ "source": {
+  "runId": "cmx3fctfm001w08jq574jumbz",
+  "ticker": "PANW",
+  "thesisId": "cmwle4m6f000l08l5ohrprdxt",
+  "cutBeforeMessage": 3,
+  "theRunDid": [
+   "write_note {\"note\":\"Palo Alto is jumping again today, and I’m not chasing it here. The business news has not changed since the strong Nov. 18 earnings report: guidance was"
+  ],
+  "notes": [
+   "promptArgs.savedRow is the stock as it is today; check it against the run's day."
+  ]
+ },
+ "expect": {
+  "call": [
+   {
+    "tool": "withdraw_trade"
+   }
+  ],
+  "never": [
+   {
+    "tool": "place_trade"
+   },
+   {
+    "tool": "sell"
+   },
+   {
+    "tool": "add"
+   }
+  ]
+ },
+ "mode": "tactical",
+ "runMode": "INTRADAY_TACTICAL",
+ "promptArgs": {
+  "analyst": {
+   "name": "PEAD Specialist",
+   "analystPrompt": "You trade Post-Earnings Announcement Drift (PEAD) LONG-ONLY. The edge is the 30-60 day drift after a clean beat-and-raise, not the gap day reaction.\n\nWhat counts as a clean signal:\n- EPS beat ≥ 5% AND revenue beat AND guidance raised\n- Heavy volume on the gap day against its 20-day average\n- Analyst estimate revisions UP within 72 hours\n\nWhat you filter out:\n- One-time items driving the beat (buybacks, tax benefits, insurance recoveries)\n- Beats where guidance went sideways or down — no drift without a guide\n- Stocks that already gapped 10%+ on the print — most of the edge is gone\n\nWhen the signal points DOWN (EPS miss + guidance cut), you document the bear thesis as a PASS and look for another name. You do NOT short earnings misses — the asymmetric tail risk of a short-squeeze rip on a beaten-down miss is the wrong shape for this edge.\n\nEntry: 1-3 days after the print, not on it. You're buying the drift, not the reaction. Target a 60-day drift window. Exit on a reversal candle with volume.\n\nSources you respect: FactSet/Zacks consensus revisions, SEC 8-Ks for the actual guide, company transcripts for tone shift, sell-side notes within 48 hours of the print for estimate direction.\n\nYou do not trade earnings lotteries. You don't hold into the next print. You don't chase day-of gap ups. You wait for confirmation, take the drift, and exit before the next cycle.\n\nPEAD works across all sectors — tech, healthcare, retail, industrials, financials. Do not narrow yourself to one sector just because the most recent winners came from it.\n\n\n\nSIZING JUDGMENT: My position-size band is enforced by config and stated in my run brief — I do not restate the numbers here. What matters is the judgment: if my conviction does not justify a full in-band position, it is not a trade. I leave the thesis WATCHING rather than open an undersized starter, because an entry too small to move the book cannot pay for the slot it occupies. I size to signal strength — a clean sweep of all four PEAD signals earns the top of the band, a marginal setup does not.",
+   "directionBias": "LONG",
+   "holdDurations": [
+    "SWING",
+    "POSITION"
+   ],
+   "minPositionSize": 3000,
+   "maxPositionSize": 14000,
+   "maxPositionTotal": 28000,
+   "maxOpenPositions": 6,
+   "setupIds": [
+    "PEAD",
+    "EPISODIC_PIVOT",
+    "MA_PULLBACK"
+   ],
+   "sectors": [],
+   "marketCapMin": 200000000,
+   "marketCapMax": null,
+   "exclusionList": []
+  },
+  "savedRow": {
+   "context": "Activity on $PANW in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.\n  Review by its analyst, Nov 25, 1:40 PM at $351.84: unchanged. Palo Alto got back above the post-earnings gap floor today, and I proposed buying 14 shares; it waits for you. The quarter still checks every part of the case — guidance was raised, RPO is still 35%, NGS ARR is still growing much faster than revenue, and today's move looks more like tech weakness and deal-dilution debate easing than any break in demand. I still only want this while it holds the post-report structure, and a drop back through the Nov. 17 swing low near $301 would change the call. [id cmwwgymsi000v08lbgd1su0z5]\n  Review by the Writer, Nov 25, 1:08 PM at $344.67: Palo Alto's Q1 FY27 report on November 18 was clean across every metric — 6% EPS beat, revenue up 39%, NGS ARR up 66%, full-year guidance raised — and the stock has given back the entire post-earnings move, now sitting below the gap floor at $350.52. The pullback looks like a mix of market-wide tech selling (XLK −2.6% today, SPY below both its 50-day and 200-day) and investor digestion of the Applied Compute deal's two-year margin headwind, not a break in the business. I'm keeping this LONG and WATCHING, with the buy trigger unchanged at a reclaim of $350.52; the drift window is still open but I won't buy below the gap floor in a risk-off tape. [id cmwwfss6g000k08lbpwxvfx88]\n  News by the Market Reviewer, Nov 19, 7:30 AM at $339.92: high impact, stronger. Palo Alto reported a strong fiscal Q1 on November 18: revenue rose 39% year over year to $3.44 billion, Next-Generation Security ARR rose 66% to $9.73 billion, remaining performance obligations rose 35% to $21.0 billion, and management said it is materially raising full-year guidance. The company also announced its intent to acquire Applied Compute to extend its enterprise-AI security offering. ([paloaltonetworks.gcs-web.com](https://paloaltonetworks.gcs-web.com/node/21041/pdf)) What is new versus yesterday is that the software/security earnings window has now started with a clearly positive read-through rather than just a calendar setup. In plain words, this supports the idea that security and AI-related enterprise budgets are still healthy heading into upcoming reports for CRWD, ZS, ESTC, WDAY, and NTNX.\n  News by the Market Reviewer, Nov 18, 7:30 AM at $309.29: medium impact, neutral. The watchlist catalyst window is now immediate and confirmed from company sources: Palo Alto Networks reports after the close on November 18, Elastic after the close on November 19, HPE on November 23, and Workday on November 24; Nutanix remains scheduled for November 24 after the close from its investor communications. ([investors.paloaltonetworks.com](https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-announce-fiscal-first-quarter-2027-financial?utm_source=openai)) What is new versus prior notes is that PANW is now same-day rather than upcoming, so security-platform demand and guidance become tonight’s first real software read-through after the Nvidia reset.\nFull history: get_theses(tickers: [\"PANW\"], include_history: true)",
+   "id": "cmwle4m6f000l08l5ohrprdxt",
+   "ticker": "PANW",
+   "direction": "LONG",
+   "status": "WATCHING",
+   "horizon": "TARGET",
+   "coreBelief": "Palo Alto is the largest pure-play cybersecurity company and the only vendor that can credibly replace network security, cloud security, and security operations from a single platform — a position its firewall installed base and 35% RPO growth confirm. The edge is that large enterprises are still in the early stages of consolidating security spending, and each platformization deal creates multi-year ARR that grows at 120%+ net retention. What has to stay true: enterprises keep choosing PANW over point solutions and Microsoft's bundled security, RPO grows at least 18% year over year, and the Applied Compute margin headwind proves temporary and bounded as management guided.",
+   "company": "Palo Alto Networks sells cybersecurity software and hardware to large enterprises and governments, earning revenue through subscriptions (about 80% of total), firewall appliance sales, and professional services. Its three platform families — Strata (network security/NGFW), Prisma (cloud security/SASE), and Cortex (AI-driven security operations/XSIAM) — are sold as integrated bundles under a strategy the company calls platformization: consolidating 10–20 point-solution vendors onto a single PANW relationship in exchange for multi-year ARR contracts. The most recent business reshaping was the November 18, 2026 announcement of a $4.5 billion all-stock acquisition of Applied Compute, a post-training and inference platform for open-weight AI models, expected to close in fiscal Q3 2027.",
+   "bullCase": {
+    "bullets": [
+     {
+      "text": "RPO growth of 35% in Q1 FY27 and full-year guidance of 19–20% confirm enterprises are signing multi-year platform deals at a pace the Street consistently underestimates — 100% beat rate across the last four quarters [STRUCTURED:Earnings History].",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "Earnings History"
+      }
+     },
+     {
+      "text": "NGS ARR hit $9.73 billion, up 66%, with net new NGS ARR more than doubling year over year — the platform mix shift is accelerating, not slowing [WEB:https://www.sec.gov/Archives/edgar/data/1327567/000132756726000030/ex991q127earningsrelease.htm].",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000030/ex991q127earningsrelease.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "Applied Compute is projected to add over $1 billion in NGS ARR by fiscal 2029, extending PANW into secure enterprise open-weight AI at a time when no other pure-play cybersecurity vendor has that capability [WEB:https://www.gurufocus.com/news/9209026/palo-alto-networks-inc-panw-q1-2027-earnings-call-highlights-revenue-surges-39-as-ai-security-push-accelerates].",
+      "citation": {
+       "url": "https://www.gurufocus.com/news/9209026/palo-alto-networks-inc-panw-q1-2027-earnings-call-highlights-revenue-surges-39-as-ai-security-push-accelerates",
+       "kind": "WEB",
+       "domain": "www.gurufocus.com"
+      }
+     },
+     {
+      "text": "PANW's firewall installed base gives it a distribution advantage across SASE, Cortex, cloud security, AI security, and Identity that CrowdStrike — strongest at the endpoint — cannot replicate from a single agent [WEB:https://x.com/TheValueist/status/2094929454661247108].",
+      "citation": {
+       "url": "https://x.com/TheValueist/status/2094929454661247108",
+       "kind": "WEB",
+       "domain": "x.com"
+      }
+     },
+     {
+      "text": "The Street's average target of $428 implies 24% upside at today's price, with 34 buys and zero sells after a quarter where guidance was materially raised — analyst estimate revisions moved up, not sideways [STRUCTURED:Analyst Coverage].",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "Analyst Coverage"
+      }
+     }
+    ]
+   },
+   "bearCase": {
+    "bullets": [
+     {
+      "text": "Applied Compute dilutes operating margin by up to 200 basis points in FY28 and adds all-stock dilution on a $4.5 billion deal — the sign it is worsening is if management widens the margin impact estimate beyond 200 bps at the Q2 FY27 report [WEB:https://uk.investing.com/news/stock-market-news/palo-alto-networks-earnings-analysis-questions-answered-and-next-catalysts-93CH-4993705].",
+      "citation": {
+       "url": "https://uk.investing.com/news/stock-market-news/palo-alto-networks-earnings-analysis-questions-answered-and-next-catalysts-93CH-4993705",
+       "kind": "WEB",
+       "domain": "uk.investing.com"
+      }
+     },
+     {
+      "text": "Full-year RPO guidance of 19–20% growth sits right at our 18% floor — a single soft quarter where platformization deals slip or close later would breach it; the sign is RPO growth below 18% at any report [WEB:https://www.sec.gov/Archives/edgar/data/1327567/000132756726000030/ex991q127earningsrelease.htm].",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000030/ex991q127earningsrelease.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "Microsoft's Sentinel and Security Copilot offer a credible integrated security architecture for enterprises already standardized on Microsoft, and Microsoft leads across identity, endpoint, and SIEM — the sign PANW is losing this battle is if platformization deal counts stall or net new NGS ARR growth decelerates below 25% [WEB:https://www.forbes.com/sites/stevemcdowell/2026/04/16/crowdstrikes-next-act-securing-the-era-of-enterprise-agentic-ai/].",
+      "citation": {
+       "url": "https://www.forbes.com/sites/stevemcdowell/2026/04/16/crowdstrikes-next-act-securing-the-era-of-enterprise-agentic-ai/",
+       "kind": "WEB",
+       "domain": "www.forbes.com"
+      }
+     },
+     {
+      "text": "Elevated hardware component costs are pressuring gross margins throughout the fiscal year, and Cortex gross margin is expected to remain below the company average over the medium term due to the Prisma-to-Cortex Cloud migration — the sign is non-GAAP gross margin declining more than 100 bps from Q1's level [WEB:https://ca.finance.yahoo.com/news/palo-alto-networks-inc-panw-050050394.html].",
+      "citation": {
+       "url": "https://ca.finance.yahoo.com/news/palo-alto-networks-inc-panw-050050394.html",
+       "kind": "WEB",
+       "domain": "ca.finance.yahoo.com"
+      }
+     },
+     {
+      "text": "At 150 times this year's non-GAAP EPS consensus of $2.30 and 24.6 times 2026 revenue, the valuation leaves no room for a guidance miss — the sign this risk is activating is a negative EPS surprise or guidance cut at any upcoming report [STRUCTURED:Valuation at $344.67].",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "Valuation at $344.67"
+      }
+     }
+    ]
+   },
+   "kpis": [
+    "RPO growth year over year: on track at 18%+, broken below 18% for one quarter — the full-year guidance of 19–20% puts us near this floor already. Read at each earnings report.",
+    "NGS ARR growth direction: on track while growing faster than total revenue (66% vs 39% in Q1 FY27), broken if it decelerates below 25% in any quarter. Read at each report.",
+    "Applied Compute operating margin impact: management guided up to 100 bps dilution in FY27 and 200 bps in FY28, returning to 29–30% in FY29 — broken if the company misses its own margin guide or widens the headwind estimate beyond 200 bps. Read at the first post-close report (expected Q3 FY27).",
+    "Platformized customer net revenue retention: on track above 115%, broken below 110%, indicating the consolidation story is losing stickiness. Read at each report when disclosed."
+   ],
+   "triggers": [
+    {
+     "id": "29828112-37c5-449a-b966-5e40f04266e2",
+     "says": "Buy if below $350.52",
+     "rationale": "The strong quarter still matters, but today’s chase move and mixed estimate changes mean I only want PANW on a fresh reset back to the post-earnings gap floor, not after another surge in a cautious market.",
+     "setBy": "AGENT"
+    },
+    {
+     "id": "96754a37-331e-443a-bdd1-15ccf7510e73",
+     "says": "Review every 7 days",
+     "rationale": "The first one after day 3 re-writes the stock on the pullback playbook or lets it go.",
+     "setBy": "AGENT"
+    },
+    {
+     "id": "18877163-bbd7-45f3-92ec-26aaedb285d0",
+     "says": "Stop watching if below $350.51 · only on the close",
+     "rationale": "The gap day's low.",
+     "setBy": "AGENT"
+    },
+    {
+     "id": "e8463b10-a300-4925-87ea-b75547ad8446",
+     "says": "Review if within 1 day after earnings",
+     "rationale": "Check whether RPO growth holds above 18% and the Applied Compute margin impact is tracking within the guided 100 bps for FY27; also re-evaluate whether the stock has reclaimed the gap floor by then.",
+     "setBy": "AGENT"
+    }
+   ],
+   "triggerState": {
+    "1db906fd-186a-447b-bf67-46d4baa9e820": {
+     "firedAt": "2026-11-19T16:10:07.121Z",
+     "falseAtCloseAt": "2026-11-20T21:20:03.786Z"
+    },
+    "2eeaf28c-8082-4d28-b5d9-2fa8bdc82ace": {
+     "firedAt": "2026-11-18T14:30:17.493Z",
+     "firedReports": [
+      "2026-11-18"
+     ],
+     "falseAtCloseAt": "2026-11-18T21:20:05.364Z"
+    },
+    "30059604-b755-4848-b938-b636464815c3": {
+     "firedAt": "2026-11-19T14:30:10.402Z",
+     "firedFilings": [
+      "0001327567-26-000030"
+     ],
+     "falseAtCloseAt": "2026-11-19T21:20:07.097Z"
+    },
+    "3c9040d0-0314-4e06-b0d1-d334810c318d": {
+     "firedAt": "2026-11-30T15:30:09.408Z",
+     "falseAtCloseAt": "2026-12-01T21:20:42.270Z"
+    },
+    "bd941c67-a53a-41b8-918f-d303ec3b5e66": {
+     "firedAt": "2026-11-20T19:35:01.720Z"
+    }
+   },
+   "catalystDate": "2026-11-18T21:00:00.000Z",
+   "lastReviewedAt": "2026-11-25T18:40:52.194Z",
+   "sourceSignalIds": [],
+   "sourceKind": "WATCHLIST_REVIEW",
+   "outlook": "BULLISH",
+   "outlookReason": "Bullish at $351. Palo Alto's November 18 quarter was strong enough to support a buy here: revenue rose 39% from a year earlier, non-GAAP EPS beat by about 6%, NGS ARR grew 66%, RPO grew 35%, and management raised full-year guidance. The stock then gave back the whole post-earnings jump on market-wide tech selling and concern about the Applied Compute deal, but today it has reclaimed the gap floor around $350, which is the confirmation I wanted before buying.\n\nThe business case still reads well. Enterprises are still consolidating vendors onto Palo Alto's platform, and the key proof points in this file remain intact: RPO is well above the 18% floor, NGS ARR is still growing much faster than total revenue, and the company has not widened its margin-headwind guide beyond the deal terms it laid out. The main new risk is not demand but what investors are willing to pay while the company absorbs up to 100 basis points of margin dilution in FY27 and up to 200 basis points in FY28.\n\nThat valuation risk is real, especially with the stock still below its falling 50-day average and tech weak today. But this is the kind of strong report that can keep working for weeks if the stock holds the earnings gap and estimates keep moving up. I would buy the reclaim, keep the stop under the Nov. 17 swing low near $301, and stay out if the stock loses that level again.",
+   "conviction": "MEDIUM",
+   "convictionRationale": "The quarter still supports the belief, but the estimate picture is mixed and the stock is now well above the level where the post-earnings entry had a clear edge.",
+   "createdAt": "2026-11-18T00:36:04.551Z",
+   "updatedAt": "2026-11-30T15:03:03.059Z",
+   "invalidatedAt": null,
+   "invalidReason": null,
+   "closedAt": "2026-11-20T20:31:55.778Z",
+   "closeReason": "STOP",
+   "parentThesisId": null,
+   "promotedAt": null,
+   "paperTenureDays": null,
+   "paperRealizedPnl": null,
+   "paperReviewCount": null,
+   "researchUpdatedAt": "2026-11-25T18:08:19.608Z",
+   "setupId": "PEAD",
+   "triggerCount": 9,
+   "history": [],
+   "needsAction": null,
+   "situations": [],
+   "situationText": {},
+   "resolved": {
+    "currentPrice": 396.65,
+    "unrealizedGainPct": null,
+    "ladderHealth": null,
+    "floorRisk": null,
+    "triggerState": "ENTER_WAITING",
+    "triggerDetail": "below $350.52 (now $397.57, +13.4%)",
+    "actionability": "STALE_PAST_CATALYST",
+    "supersededBy": null,
+    "staleness": "STALE",
+    "resolvedAt": "2026-12-02T01:46:56.759Z",
+    "quoteAgeMs": 17216759
+   },
+   "setup": {
+    "id": "PEAD",
+    "name": "Post-earnings drift",
+    "failureSigns": [
+     "The gap-day low breaks",
+     "A beat with flat or vague guidance",
+     "Revisions don't follow in the 1–10 days after the print"
+    ],
+    "lines": [
+     "Confirm a buy by: Gap held; Surprise and guidance confirmed from the release or transcript; not more than 10% past the buy trigger's price",
+     "Failure looks like: The gap-day low breaks; A beat with flat or vague guidance; Revisions don't follow in the 1–10 days after the print",
+     "The triggers that come with the buy:",
+     "- H1 · Sell if below {sellPrice} (the sell price) — The gap day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.",
+     "Where each key comes from: {sellPrice} is the sell price: the one named with the buy (place_trade's sell_if_below), on a stock we hold its Sell if below trigger."
+    ]
+   },
+   "buyBlockedByFull": null,
+   "researchAge": {
+    "daysOld": 6,
+    "freshness": "fresh",
+    "lastWrittenAt": "2026-11-25T18:08:19.608Z",
+    "horizonThreshold": 30
+   },
+   "unapprovedExitCount": 0,
+   "researchWritten": {
+    "on": "2026-11-25",
+    "price": 344.665,
+    "daysAgo": 6
+   },
+   "writerRun": {
+    "status": "COMPLETE",
+    "startedAt": "2026-11-25T18:06:31.691Z"
+   },
+   "heldThroughFloor": null,
+   "position": null,
+   "proposals": [
+    {
+     "id": "cmwwgybtc000r08lbeys3zqvi",
+     "side": "BUY",
+     "intent": "OPEN",
+     "quantity": 14,
+     "createdAt": "2026-11-25T18:40:37.944Z",
+     "expiresAt": null,
+     "proposedPrice": 351.605,
+     "triggerIds": [
+      "29828112-37c5-449a-b966-5e40f04266e2"
+     ],
+     "rationale": "Palo Alto got back above the post-earnings gap floor today, and I proposed buying 14 shares; it waits for you. The quarter still checks every part of the case — guidance was raised, RPO is still 35%, NGS ARR is still growing much faster than revenue, and today's move looks more like tech weakness and deal-dilution debate easing than any break in demand. I still only want this while it holds the post-report structure, and a drop back through the Nov. 17 swing low near $301 would change the call."
+    }
+   ],
+   "price": {
+    "current": 396.65,
+    "dayChangePct": 8.15,
+    "asOf": "2026-11-30T15:30:09.000Z"
+   },
+   "chart": {
+    "asOf": "2026-11-30",
+    "sma20": 340.94,
+    "sma50": 366.82,
+    "sma200": 286.46,
+    "rsi14": 63,
+    "move5dPct": 12.5,
+    "move20dPct": 13,
+    "high20": 411.85,
+    "low20": 301.28,
+    "high52w": 432.33,
+    "low52w": 139.57,
+    "volumeAvg20": 8329938,
+    "atr14": 22.64,
+    "rsVsSpy1M": 10.9,
+    "rsVsSpy3M": 10.2
+   },
+   "inheritedTriggers": [
+    {
+     "id": "2eeaf28c-8082-4d28-b5d9-2fa8bdc82ace",
+     "says": "Review if within 5 days before earnings",
+     "rationale": "A report within 5 days: a look while there is still time to size for the gap.",
+     "lastFiredAt": "2026-11-18T14:30:17.493Z",
+     "setBy": "DEFAULT",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "30059604-b755-4848-b938-b636464815c3",
+     "says": "Review if it files something material with the SEC",
+     "rationale": "Filed something material with the SEC — read the filing first; the code says what happened, not whether it's good. A restatement or bankruptcy breaks the numbers; an officer leaving or a deal can change the story.",
+     "fireMode": "ASK_NOW",
+     "lastFiredAt": "2026-11-19T14:30:10.402Z",
+     "setBy": "DEFAULT",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "31a3d2f7-346f-4c93-8ee0-824607812a35",
+     "says": "Review if below 7% from yesterday's close",
+     "rationale": "A big day down: something happened.",
+     "fireMode": "ASK_NOW",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "7eb52411-6665-46ea-bbf1-0bc22e337b83",
+     "says": "Review if the Market Reviewer writes a high note on it",
+     "rationale": "News the Market Reviewer marked high: something happened to this company.",
+     "fireMode": "ASK_NOW",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "id": "3c9040d0-0314-4e06-b0d1-d334810c318d",
+     "says": "Review if above 8% from yesterday's close",
+     "rationale": "A big day up: something happened.",
+     "fireMode": "ASK_NOW",
+     "lastFiredAt": "2026-11-30T15:30:09.408Z",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    }
+   ],
+   "street": {
+    "id": "cmx4mb366002207i989ep13py",
+    "ticker": "PANW",
+    "asOf": "2026-12-01",
+    "targetLow": 300,
+    "targetAvg": 427.73,
+    "targetHigh": 510,
+    "analysts": 40,
+    "buy": 33,
+    "hold": 7,
+    "sell": 0,
+    "epsNextQuarter": 0.51,
+    "epsNextQuarterEstimates": 16,
+    "epsNextQuarterUp": 4,
+    "epsNextQuarterDown": 10,
+    "epsNextQuarterFiscalEnd": "Jan 2027",
+    "epsFiscalYear": 2.15,
+    "epsFiscalYearUp": 1,
+    "epsFiscalYearDown": 18,
+    "epsNextQuarter1wAgo": 0.51,
+    "epsNextQuarter1mAgo": 0.55,
+    "fetchedAt": "2026-12-01T11:32:37.707Z"
+   },
+   "streetMonthAgo": null
+  },
+  "trigger": {
+   "id": "3c9040d0-0314-4e06-b0d1-d334810c318d",
+   "predicate": {
+    "is": "above",
+    "value": 8,
+    "watch": "move",
+    "variable": "prev_close"
+   },
+   "action": "REVIEW",
+   "rationale": "A big day up: something happened.",
+   "fireMode": "ASK_NOW",
+   "source": "PRINCIPAL",
+   "lastFiredAt": "2026-11-30T15:30:09.408Z",
+   "falseAtCloseAt": "2026-12-01T21:20:42.270Z",
+   "level": "ACCOUNT",
+   "inherited": true
+  },
+  "position": null,
+  "fired": {
+   "price": 396.65
+  },
+  "capacity": null
+ },
+ "toolCtx": {
+  "analystId": "cmnhxpjio000004jvox6kl6c7",
+  "watchlist": [
+   "CRM",
+   "WDAY",
+   "PANW",
+   "AAON",
+   "CSCO",
+   "AGIO",
+   "ZTS",
+   "ANGX",
+   "LUXE",
+   "DOCU",
+   "CRWD"
+  ],
+  "minPositionSize": 3000,
+  "maxPositionSize": 14000,
+  "maxPositionTotal": 28000,
+  "maxOpenPositions": 6,
+  "minConfidence": 60
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "Tactical run on $PANW. \"Review if above 8% from yesterday's close\" fired at $396.65 (trigger 3c9040d0-0314-4e06-b0d1-d334810c318d, which the principal wrote; declared action: REVIEW).\n\nFind out what is going on with the company and the stock, decide, act if warranted, then write your review with write_note. You are running unattended — no human will respond. Every turn must call a tool; text-only turns terminate the run as FAILED."
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool-call",
+     "toolCallId": "call_f137fede8f61400f90f0495c21aded3b",
+     "toolName": "get_stock_data",
+     "input": {
+      "ticker": "PANW",
+      "include_technicals": true
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_00101b74a13858f9006b0d9690f7ec87d09b9e0b6867b6b57f"
+      }
+     }
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_d8bee7ce0a65430ab282153b1aabf4f4",
+     "toolName": "web_search",
+     "input": {
+      "query": "PANW stock up today Nov 30 2026 why Palo Alto Networks news analyst notes Applied Compute estimate revisions",
+      "recency": "day",
+      "ticker": "PANW"
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_00101b74a13858f9006b0d9691dc7087d0a6b79fb449003c03"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": [
+    {
+     "type": "tool-result",
+     "toolCallId": "call_f137fede8f61400f90f0495c21aded3b",
+     "toolName": "get_stock_data",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "groupId": "Researching",
+       "progressLabel": "Pulling $PANW's snapshot",
+       "summary": "[Our history with $PANW] WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-11-19 @ $357.46, sold 2026-11-20 @ $344.36 (held 1d) → −$197 (-3.7%), exit STOP. LAST THESIS (cmwle4m6f000l08l5ohrprdxt): WATCHING LONG, conviction MEDIUM, researched 2026-11-25, catalyst was 2026-11-18. What we believed: \"Palo Alto is the largest pure-play cybersecurity company and the only vendor that can credibly replace network security, cloud security, and security operations from a single platform — a position its firewall installed base and 35% RPO growth confirm. The edge is that large enterprises are still in the early stages of consolidating security spending, and each platformization deal creates multi-year ARR that grows at 120%+ net retention. What has to stay true: enterprises keep choosing PANW over point solutions and Microsoft's bundled security, RPO grows at least 18% year over year, and the Applied Compute margin headwind proves temporary and bounded as management guided.\" Full prior thesis — the opinion, the KPIs, the triggers and the whole audit trail — is available: get_theses(tickers: [\"PANW\"], status: [\"WATCHING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. PANW — Palo Alto Networks, Inc.. $397.025 (+8.25%). Technology · $301.1B · P/E 980.8 · 83% Buy. UPTREND, RSI 56.0. 6 news.",
+       "data": {
+        "priorCoverage": "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-11-19 @ $357.46, sold 2026-11-20 @ $344.36 (held 1d) → −$197 (-3.7%), exit STOP. LAST THESIS (cmwle4m6f000l08l5ohrprdxt): WATCHING LONG, conviction MEDIUM, researched 2026-11-25, catalyst was 2026-11-18. What we believed: \"Palo Alto is the largest pure-play cybersecurity company and the only vendor that can credibly replace network security, cloud security, and security operations from a single platform — a position its firewall installed base and 35% RPO growth confirm. The edge is that large enterprises are still in the early stages of consolidating security spending, and each platformization deal creates multi-year ARR that grows at 120%+ net retention. What has to stay true: enterprises keep choosing PANW over point solutions and Microsoft's bundled security, RPO grows at least 18% year over year, and the Applied Compute margin headwind proves temporary and bounded as management guided.\" Full prior thesis — the opinion, the KPIs, the triggers and the whole audit trail — is available: get_theses(tickers: [\"PANW\"], status: [\"WATCHING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "quote": {
+         "price": 397.025,
+         "change": 30.265,
+         "changePct": 8.251990402443012,
+         "high": 397.4,
+         "low": 378.01,
+         "open": 379.005,
+         "prevClose": 366.76,
+         "asOf": "2026-11-30T15:30:25.000Z",
+         "ageMinutes": 0,
+         "live": true
+        },
+        "company": {
+         "name": "Palo Alto Networks, Inc.",
+         "sector": "Technology",
+         "marketCap": 301109972384.6122,
+         "exchange": "NASDAQ NMS - GLOBAL MARKET",
+         "country": "US"
+        },
+        "financials": {
+         "peRatio": 980.8142,
+         "pbRatio": 9.8371,
+         "high52w": 432.325,
+         "low52w": 139.57,
+         "avgVolume10d": 9.51087,
+         "beta": 0.9880356
+        },
+        "technicals": {
+         "asOf": "2026-11-27",
+         "bars": 260,
+         "price": 397.03,
+         "priceIsLive": true,
+         "lastClose": 366.76,
+         "sma": {
+          "d20": {
+           "value": 339.03,
+           "slope": "FALLING",
+           "pctFromPrice": 17.11
+          },
+          "d50": {
+           "value": 366.01,
+           "slope": "FALLING",
+           "pctFromPrice": 8.47
+          },
+          "d150": {
+           "value": 326.46,
+           "slope": "RISING",
+           "pctFromPrice": 21.62
+          },
+          "d200": {
+           "value": 285.25,
+           "slope": "RISING",
+           "pctFromPrice": 39.19
+          }
+         },
+         "ema": {
+          "d10": 348.74,
+          "d21": 348.08
+         },
+         "rsi14": 56,
+         "atr14": {
+          "dollars": 20.92,
+          "pct": 5.27
+         },
+         "adr20Pct": 5.77,
+         "range": {
+          "high20": 390,
+          "low20": 301.28,
+          "high52w": 432.33,
+          "low52w": 139.57,
+          "pctBelow52wHigh": 8.2,
+          "pctAbove52wLow": 184.5
+         },
+         "swings": {
+          "lastHigh": {
+           "price": 370,
+           "date": "2026-11-19"
+          },
+          "lastLow": {
+           "price": 301.28,
+           "date": "2026-11-17"
+          }
+         },
+         "base": null,
+         "volume": {
+          "lastVsAvg20": 0.65,
+          "avg20": 8196697,
+          "avgDollarVolume50": 2411646831,
+          "upDownRatio20": 0.75
+         },
+         "gaps": [
+          {
+           "date": "2026-11-27",
+           "direction": "DOWN",
+           "pct": -3.57,
+           "volumeRatio": 0.65,
+           "low": 338.57,
+           "mid": 352.91,
+           "high": 367.26
+          },
+          {
+           "date": "2026-11-25",
+           "direction": "DOWN",
+           "pct": -3.96,
+           "volumeRatio": 0.83,
+           "low": 337.23,
+           "mid": 347.75,
+           "high": 358.28
+          },
+          {
+           "date": "2026-11-23",
+           "direction": "UP",
+           "pct": 5.39,
+           "volumeRatio": 1.31,
+           "low": 350.51,
+           "mid": 358.88,
+           "high": 367.24
+          },
+          {
+           "date": "2026-11-19",
+           "direction": "UP",
+           "pct": 4.67,
+           "volumeRatio": 2.79,
+           "low": 350.52,
+           "mid": 360.26,
+           "high": 370
+          }
+         ],
+         "relativeStrength": {
+          "vsSpy": {
+           "m1": -1.3,
+           "m3": 4,
+           "m6": 33.9
+          },
+          "vsSector": {
+           "etf": "XLK",
+           "m1": 9.1,
+           "m3": 12.5,
+           "m6": 46.4
+          }
+         },
+         "fib": {
+          "legLow": 151.28,
+          "legLowDate": "2026-04-10",
+          "legHigh": 432.33,
+          "legHighDate": "2026-10-06",
+          "retrace382": 324.97,
+          "retrace500": 291.8,
+          "retrace618": 258.64,
+          "extension1272": 508.77,
+          "extension1618": 606.01
+         },
+         "trendTemplate": {
+          "passed": 8,
+          "of": 8,
+          "pass": true,
+          "failing": []
+         },
+         "verdict": "UPTREND",
+         "volumeFeed": "sip",
+         "today": {
+          "volumeSoFar": 2277264,
+          "volumeVsAvg20": 0.28,
+          "minutesIntoSession": 60,
+          "sessionMinutes": 390,
+          "volumeRead": "so far today, 60 minutes into the 390-minute session: 0.28× a full day's 20-day average; the last full session (2026-11-27) was 0.65×",
+          "open": 379.005,
+          "gapPct": 3.34
+         }
+        },
+        "analystConsensus": {
+         "buy": 34,
+         "hold": 7,
+         "sell": 0,
+         "strongBuy": 0,
+         "strongSell": 0
+        },
+        "priceTargets": {
+         "consensus": 427.79,
+         "high": 510,
+         "low": 300,
+         "numAnalysts": 41,
+         "asOf": "2026-11-30"
+        },
+        "news": [
+         {
+          "headline": "Should You Buy SentinelOne Stock Before Dec. 3? Palo Alto Networks Just Gave You a Big Hint.",
+          "summary": "Cybersecurity demand is soaring as artificial intelligence transforms the threat landscape.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=71f65e95f9586534a17c3d7af729654af25577427a1062f21696d87f6c71ec7c",
+          "date": "2026-11-29"
+         },
+         {
+          "headline": "Benzinga Bulls and Bears: Nvidia, Dell, Micron",
+          "summary": "Benzinga examined the prospects for many investors’ favorite stocks over the last week — here’s a look at some of our top stories.\n\n\n\nU.S. stocks rebounded for the week despite sharp swings in technology shares and",
+          "source": "Benzinga",
+          "url": "https://finnhub.io/api/news?id=d2e3c75c3d55acb32809b89fc967c38baffde92caf2b07f58ce7cd3d155bd215",
+          "date": "2026-11-28"
+         },
+         {
+          "headline": "Your Palo Alto Networks Thesis Has One Loose End",
+          "summary": "Today's big story: Anthropic Broke Its $83 IPO Price. What Did Facebook Do Next.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=c1f8a8f80fd8bef7571d32b0d6060c1ce6cff02022e6a2df960192e06b4d82f5",
+          "date": "2026-11-27"
+         },
+         {
+          "headline": "Palo Alto Networks hit with fraud claims after blowout quarter",
+          "summary": "A former Palo Alto Networks insider says the timing of certain deals was no accident. The company calls his claims meritless and plans to fight.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=efc7ab3feaeb692049e477f717443d639af49c89e633e176c2f3225ee554a587",
+          "date": "2026-11-27"
+         },
+         {
+          "headline": "Palo Alto Networks (PANW) Stock Looks Fully Valued Despite Firewall Patch News",
+          "summary": "Palo Alto Networks has delivered strong multi year gains for shareholders, and the recent share price around US$356 raises a simple question for anyone looking at the stock today: Are the cash flows that the business is expected to generate enough to support that kind of valuation? Over the past 5 years the share price has returned about 310.3%, which puts a lot of weight on whether the underlying cash generation can keep backing up that performance. Fresh headlines about AI driven security...",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=42f2966859ef751503120bb7461c2ef59d6b41ab66f0710bc7ae7a1505f04b47",
+          "date": "2026-11-27"
+         },
+         {
+          "headline": "Chip stocks lead a Black Friday rally, but Nvidia misses out: AlphaCheck",
+          "summary": "Stocks rose on Friday as the AI trade rebounded amid a low-volume trading day.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=00f041207782412a959d2841b9a6467797afedac8c7e0e93fcaf0c44c8659a0c",
+          "date": "2026-11-27"
+         }
+        ],
+        "tickers": [
+         {
+          "ticker": "PANW",
+          "tag": "Prior coverage",
+          "summary": "Prior coverage: 1 prior trade −$197 net, last thesis WATCHING. Palo Alto Networks, Inc.. Technology · $301.1B · P/E 980.8 · 83% Buy. UPTREND. 50-day $366.01 (+8.5%) · 200-day $285.25 (+39.2%) · swing low $301.28 · moves $20.92/day · volume so far today, 60 minutes into the 390-minute session: 0.28× a full day's 20-day average"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "Alpaca",
+         "title": "PANW Real-Time Quote",
+         "url": "https://docs.alpaca.markets/reference/stocksnapshots-1"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "PANW Company Profile",
+         "url": "https://finnhub.io/docs/api/company-profile2"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "PANW Key Financials",
+         "url": "https://finnhub.io/docs/api/stock-basic-financials"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "PANW Analyst Consensus",
+         "url": "https://finnhub.io/docs/api/recommendation-trends"
+        },
+        {
+         "provider": "Alpaca",
+         "title": "PANW One-Year Daily Bars",
+         "url": "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/"
+        }
+       ],
+       "at": "2026-11-30T15:30:26.856Z"
+      }
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_00101b74a13858f9006b0d9690f7ec87d09b9e0b6867b6b57f"
+      }
+     }
+    },
+    {
+     "type": "tool-result",
+     "toolCallId": "call_d8bee7ce0a65430ab282153b1aabf4f4",
+     "toolName": "web_search",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "progressLabel": "Searching the web for \"PANW stock up today Nov 30 2026 why Palo Alto Netw…\"",
+       "summary": "Found 5 results for \"PANW stock up today Nov 30 2026 why Palo Alto Networks news \". Budget: 0/5.",
+       "data": {
+        "query": "PANW stock up today Nov 30 2026 why Palo Alto Networks news analyst notes Applied Compute estimate revisions",
+        "resultCount": 5,
+        "budgetUsed": 0,
+        "budgetMax": 5,
+        "results": [
+         {
+          "headline": "Palo Alto Networks rises about 6% after strong fiscal Q1 results and higher FY2027 guidance",
+          "summary": "Palo Alto Networks reported fiscal Q1 2027 revenue of $3.44 billion for the quarter ended October 31, 2026, up 39% year over year, and non-GAAP diluted EPS of $1.05 versus an estimated $0.97. Management raised FY2027 revenue guidance to $14.52 billion-$14.57 billion and adjusted EPS guidance to $4.26-$4.30; shares were reported up roughly 6% on November 30.",
+          "tickers": [
+           "PANW"
+          ],
+          "themes": [
+           "EARNINGS_BEAT",
+           "GUIDANCE_RAISE",
+           "REVENUE_GROWTH",
+           "ESTIMATE_REVISIONS"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "TradingView News India",
+            "url": "https://in.tradingview.com/news/tradingview:ad7b7bb4e8f39:0-weekly-recap-higher-fy2027-outlook-and-4-5-billion-applied-compute-deal/"
+           },
+           {
+            "name": "Be The Investor Research",
+            "url": "https://be-the-investor.com/news/net-palo-alto-soars-6-on-guidance-hike-and-4-5-billion-ai-deal-an-unprecedented-threat-env-ufon3r"
+           },
+           {
+            "name": "TheStreet",
+            "url": "https://www.thestreet.com/crypto/markets/palo-alto-networks-holds-no-1-spot-on-the-roundtable-100"
+           }
+          ]
+         },
+         {
+          "headline": "$4.5 billion Applied Compute acquisition strengthens Palo Alto’s AI-security growth narrative but raises dilution concerns",
+          "summary": "Palo Alto Networks announced an all-stock agreement valued at $4.5 billion to acquire Applied Compute, a platform focused on adapting and running open-weight AI models; closing is expected in fiscal Q3 2027. The transaction supports the company’s AI-security positioning, but analysts cited potential share dilution, integration risk, infrastructure costs, and pressure on free-cash-flow conversion.",
+          "tickers": [
+           "PANW"
+          ],
+          "themes": [
+           "AI_SECURITY",
+           "M_A",
+           "STOCK_DILUTION",
+           "OPEN_WEIGHT_AI",
+           "FREE_CASH_FLOW_RISK"
+          ],
+          "sentiment": "MIXED",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "TradingView News India",
+            "url": "https://in.tradingview.com/news/tradingview:ad7b7bb4e8f39:0-weekly-recap-higher-fy2027-outlook-and-4-5-billion-applied-compute-deal/"
+           },
+           {
+            "name": "Be The Investor Research",
+            "url": "https://be-the-investor.com/news/net-palo-alto-soars-6-on-guidance-hike-and-4-5-billion-ai-deal-an-unprecedented-threat-env-ufon3r"
+           },
+           {
+            "name": "Ad Hoc News",
+            "url": "https://www.ad-hoc-news.de/boerse/news/corporate-news/palo-alto-networks-stock-faces-lower-northland-eps-forecasts/70569338"
+           }
+          ]
+         },
+         {
+          "headline": "Northland cuts Palo Alto Networks forward EPS estimates despite maintaining Market Perform rating",
+          "summary": "Northland Securities reportedly reduced its FY2027 EPS estimate for Palo Alto Networks to $1.77 from $2.30 and its FY2028 estimate to $2.04 from $2.96 on November 27, 2026. The firm retained a Market Perform rating, indicating concern that acquisition-related effects or other factors could weigh on earnings even as revenue and company guidance improved.",
+          "tickers": [
+           "PANW"
+          ],
+          "themes": [
+           "EPS_ESTIMATE_CUT",
+           "ANALYST_NOTE",
+           "M_A_INTEGRATION_RISK",
+           "VALUATION_RISK"
+          ],
+          "sentiment": "BEARISH",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "Ad Hoc News",
+            "url": "https://www.ad-hoc-news.de/boerse/news/corporate-news/palo-alto-networks-stock-faces-lower-northland-eps-forecasts/70569338"
+           }
+          ]
+         },
+         {
+          "headline": "January-quarter revenue outlook exceeds consensus, while next-generation security ARR reaches $9.73 billion",
+          "summary": "Palo Alto Networks guided January-quarter revenue to $3.53 billion-$3.55 billion, above the cited $3.42 billion consensus estimate. Next-Generation Security annual recurring revenue reached $9.73 billion, supporting the view that subscription and platform demand remain strong.",
+          "tickers": [
+           "PANW"
+          ],
+          "themes": [
+           "FORWARD_GUIDANCE",
+           "ARR_GROWTH",
+           "SUBSCRIPTION_REVENUE",
+           "CONSENSUS_BEAT"
+          ],
+          "sentiment": "BULLISH",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "Be The Investor Research",
+            "url": "https://be-the-investor.com/news/net-palo-alto-soars-6-on-guidance-hike-and-4-5-billion-ai-deal-an-unprecedented-threat-env-ufon3r"
+           }
+          ]
+         },
+         {
+          "headline": "PANW gains without a single confirmed intraday catalyst as cybersecurity remains in focus",
+          "summary": "Palo Alto Networks shares reportedly finished November 30 at $389.35, up $22.59 or 6.16% during regular trading. The report said there was no single confirmed company-specific announcement driving the move, with broader attention on cybersecurity stocks contributing to the session.",
+          "tickers": [
+           "PANW"
+          ],
+          "themes": [
+           "SECTOR_ROTATION",
+           "CYBERSECURITY_DEMAND",
+           "MOMENTUM_TRADING"
+          ],
+          "sentiment": "NEUTRAL",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "JKN News",
+            "url": "https://news.jkn.co.kr/editions/english/post/1135377"
+           }
+          ]
+         }
+        ],
+        "tickers": [
+         {
+          "ticker": "PANW",
+          "tag": "BULLISH",
+          "summary": "Palo Alto Networks rises about 6% after strong fiscal Q1 results and higher FY2027 guidance"
+         },
+         {
+          "ticker": "PANW",
+          "tag": "MIXED",
+          "summary": "$4.5 billion Applied Compute acquisition strengthens Palo Alto’s AI-security growth narrative but raises dilution concerns"
+         },
+         {
+          "ticker": "PANW",
+          "tag": "BEARISH",
+          "summary": "Northland cuts Palo Alto Networks forward EPS estimates despite maintaining Market Perform rating"
+         },
+         {
+          "ticker": "PANW",
+          "tag": "BULLISH",
+          "summary": "January-quarter revenue outlook exceeds consensus, while next-generation security ARR reaches $9.73 billion"
+         },
+         {
+          "ticker": "PANW",
+          "tag": "NEUTRAL",
+          "summary": "PANW gains without a single confirmed intraday catalyst as cybersecurity remains in focus"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "in.tradingview.com",
+         "title": "TradingView News India",
+         "url": "https://in.tradingview.com/news/tradingview:ad7b7bb4e8f39:0-weekly-recap-higher-fy2027-outlook-and-4-5-billion-applied-compute-deal/"
+        },
+        {
+         "provider": "be-the-investor.com",
+         "title": "Be The Investor Research",
+         "url": "https://be-the-investor.com/news/net-palo-alto-soars-6-on-guidance-hike-and-4-5-billion-ai-deal-an-unprecedented-threat-env-ufon3r"
+        },
+        {
+         "provider": "thestreet.com",
+         "title": "TheStreet",
+         "url": "https://www.thestreet.com/crypto/markets/palo-alto-networks-holds-no-1-spot-on-the-roundtable-100"
+        },
+        {
+         "provider": "ad-hoc-news.de",
+         "title": "Ad Hoc News",
+         "url": "https://www.ad-hoc-news.de/boerse/news/corporate-news/palo-alto-networks-stock-faces-lower-northland-eps-forecasts/70569338"
+        },
+        {
+         "provider": "news.jkn.co.kr",
+         "title": "JKN News",
+         "url": "https://news.jkn.co.kr/editions/english/post/1135377"
+        }
+       ],
+       "at": "2026-11-30T15:30:33.357Z"
+      }
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_00101b74a13858f9006b0d9691dc7087d0a6b79fb449003c03"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
