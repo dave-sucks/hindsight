@@ -192,7 +192,6 @@ async function backfill(name: string, dryRun: boolean): Promise<void> {
     const notes = activity.filter((u) => u.type === "NOTE");
     const seen = new Set(recent.map((u) => u.id));
     const rowsThen: ActivityRow[] = [...recent, ...notes.filter((n) => !seen.has(n.id))].map((u) => ({ ...u, runMode: (u as { run?: { mode?: string | null } }).run?.mode ?? null })) as ActivityRow[];
-    const pendingBuy = awaiting.some((o) => o.side === "BUY" && o.intent === "OPEN");
     // A row recorded before the read selected `lastReviewedAt` has no such
     // field; the newest review or update on record by then stands in. A
     // recorded null is a stock never reviewed and stays null.
@@ -213,7 +212,6 @@ async function backfill(name: string, dryRun: boolean): Promise<void> {
       recentUpdates: rowsThen,
       latestQuote: price != null ? { price, changePct: dp ?? 0 } : null,
       now: at,
-      hasPendingEntryProposal: pendingBuy,
       equity: num(floorRisk?.equity),
     };
     // A declined protective sale inside the window before `at`, judged as the loader judges it.

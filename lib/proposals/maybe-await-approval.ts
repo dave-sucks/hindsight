@@ -244,6 +244,7 @@ export async function maybeAwaitApproval(
       positionId: args.intent === "ADD" ? args.positionId : null,
       intent: args.intent,
       replacement: tradeWords(args.intent, created?.quantity ?? 0),
+      triggerIds: args.triggerIds,
       exceptOrderId: args.orderId,
     });
     if (room.same) {

@@ -2,7 +2,7 @@
  * What the work flag reads for a set of theses (needs-action.ts), loaded once
  * in batch: the live price, the resolved ladder, the open position, the
  * chart numbers, the activity back to the newest answer, the audit rows a
- * fire's repeat count reads, the principal's declined sale, pending buys and
+ * fire's repeat count reads, the principal's declined sale and
  * the account's equity. get_theses, the thesis sheet's quote route and
  * complete_run all read it here, so every surface computes the same list
  * from the same inputs. Moved from get_theses, which loaded it this way.
@@ -20,7 +20,6 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load-levels";
-import { getPendingEntryTickers } from "@/lib/proposals/pending-entry";
 import { notExpired } from "@/lib/proposals/position-lock";
 import { computeLadderHealth, isLadderEditUpdate } from "@/lib/agent/ladder-health";
 import {
@@ -378,7 +377,6 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     console.warn("[work-inputs] proposal-history lookup failed; the feed goes without the proposals' steps:", err);
   }
 
-  const pending = new Map(await Promise.all(analystIds.map(async (id) => [id, await getPendingEntryTickers(id)] as const)));
   for (const t of live) {
     const price = load.livePrice[t.ticker];
     // No prior close to measure from: 0, which no move threshold matches.
@@ -403,7 +401,6 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       recentUpdates: streak.get(t.id),
       latestQuote: quote,
       now,
-      hasPendingEntryProposal: pending.get(analystOfRow(t) ?? "")?.has(t.ticker) ?? false,
       hasPendingSaleProposal: (load.proposals.get(t.id) ?? []).some((p) => p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE"),
       equity: load.equity,
     };

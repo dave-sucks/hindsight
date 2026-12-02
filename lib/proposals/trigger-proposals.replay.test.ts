@@ -182,27 +182,38 @@ afterEach(() => {
 
 const FLOOR = { NVDA: "6306936b-bb02-4298-9ca0-90f586772512", CEG: "cafcc57b-4b0c-47ee-b2c2-d4cd6e0b942e", PLTR: "21976408-e091-49d6-9411-649feba59fdf" };
 const TRAIL = fixture.trail.trigger.id;
+/** NVDA's analyst's 12% trail, inherited. */
+const ANALYST_TRAIL = { NVDA: "f552414c-ff2a-455d-b779-d5401ac9ea98" };
 
 jest.setTimeout(120_000);
 
 describe("a trigger's proposal over 2026-10-14 → 11-13", () => {
-  it("NVDA: one proposal for the break of $236, open 20 days (main: 23 proposals, 19 trigger runs); declined 11-03, the floor does not fire again while NVDA stays below", async () => {
+  it("NVDA: one proposal for the break of $236, open 20 days (main: 23 proposals, 19 trigger runs); declined 11-03, nothing fires again while NVDA stays below", async () => {
     const r = await month("NVDA");
     expect(r.proposals).toEqual([
-      // NVDA never closed back above $236, so nothing came down; the run read $220.55 when it proposed.
-      { at: "2026-10-14T18:01", status: "REJECTED", triggerIds: [FLOOR.NVDA], expiresAt: null, withdrawnReason: null, proposedPrice: 220.55 },
-      // Declined 11-03. NVDA never closed back above $236, so the floor has fired and stays fired; the 6% trail fires on its own.
-      { at: "2026-11-04T14:35", status: "AWAITING_APPROVAL", triggerIds: [TRAIL], expiresAt: null, withdrawnReason: null, proposedPrice: 201.61 },
+      // NVDA never closed back above $236, so nothing came down; the run read $220.55 when it proposed. The analyst's 12% trail
+      // and the account's 6% trail fired while it waited, and their runs' sales left the card as it was and put their
+      // triggers on it (one card per stock, 2026-12-01). Declined 11-03: none of the three fires again while NVDA stays
+      // below, so no trigger asks again; the morning run's declined-sale situation does.
+      { at: "2026-10-14T18:01", status: "REJECTED", triggerIds: [FLOOR.NVDA, ANALYST_TRAIL.NVDA, TRAIL], expiresAt: null, withdrawnReason: null, proposedPrice: 220.55 },
     ]);
-    expect(r.runs).toBe(2);
-    // The four mornings production proposed it again: the read worked, and with the proposal open it asked nothing.
-    expect(r.mornings).toEqual(["2026-10-19T12:01:00Z", "2026-10-26T12:01:20Z", "2026-10-27T12:02:10Z", "2026-11-02T13:01:45Z"].map((at) => ({ at, ok: true, situations: [] })));
+    expect(r.runs).toBe(3);
+    // The four mornings production proposed it again: the read lists the sale, with the card on the row to leave, withdraw or replace.
+    const sale = ["PROTECTIVE_SALE"];
+    const both = ["PROTECTIVE_SALE", "REVIEW_DUE"];
+    expect(r.mornings).toEqual([
+      { at: "2026-10-19T12:01:00Z", ok: true, situations: sale },
+      { at: "2026-10-26T12:01:20Z", ok: true, situations: both },
+      { at: "2026-10-27T12:02:10Z", ok: true, situations: both },
+      { at: "2026-11-02T13:01:45Z", ok: true, situations: both },
+    ]);
   });
 
   it("CEG: one proposal from 10-14, open through 11-13: it never closed back above $287.30, $289.59 or (11-13) $280 (main: 14 proposals)", async () => {
     const r = await month("CEG");
-    expect(r.proposals).toEqual([{ at: "2026-10-14T13:45", status: "AWAITING_APPROVAL", triggerIds: [FLOOR.CEG], expiresAt: null, withdrawnReason: null, proposedPrice: 286.175 }]);
-    expect(r.runs).toBe(1);
+    // The account's 6% trail fired while the card waited: its run's sale left the card as it was and put the trail on it.
+    expect(r.proposals).toEqual([{ at: "2026-10-14T13:45", status: "AWAITING_APPROVAL", triggerIds: [FLOOR.CEG, TRAIL], expiresAt: null, withdrawnReason: null, proposedPrice: 286.175 }]);
+    expect(r.runs).toBe(2);
   });
 
   it("PLTR: a proposal per break, withdrawn on each close back above, the last open on the trail (main: 16 proposals, 23 trigger runs)", async () => {
@@ -218,8 +229,8 @@ describe("a trigger's proposal over 2026-10-14 → 11-13", () => {
     ]);
     // The floor fired 10-15 and the close ($200.50) went back above $196; it fired 10-16 and stayed below through 10-20;
     // the 10-21 close ($201.72) made it ready, and it fired 10-22. Three runs held without a sale (production: six,
-    // one a day while below); then one per proposal.
-    expect(r.runs).toBe(7);
+    // one a day while below); then one per proposal, and a run for each fire while a card waited (one card per stock, 2026-12-01).
+    expect(r.runs).toBe(11);
   });
 });
 

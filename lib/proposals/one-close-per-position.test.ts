@@ -374,6 +374,17 @@ describe("DAV-282 — a sale sells only what is still held", () => {
     expect(db.orders.filter((o) => o.status === "AWAITING_APPROVAL").map((o) => o.id)).toEqual(["trim-waiting"]);
   });
 
+  it("with approval on, a trigger's sale while another trigger's sale waits leaves the card and puts its trigger on it (PLTR 2026-10-28)", async () => {
+    db.orders.push({ ...closeOrder(FLOOR_ORDER, "AWAITING_APPROVAL", FLOOR_RATIONALE), triggerIds: ["floor"], expiresAt: null });
+
+    const outcome = await closeOpenPosition(POSITION_ID, "STOP", undefined, "price_monitor", TRAIL_RATIONALE, undefined, undefined, { triggerIds: ["trail"] });
+
+    expect(outcome).toMatchObject({ kind: "proposed", alreadyWaiting: { quantity: 450 } });
+    expect(db.orders.filter((o) => o.status === "AWAITING_APPROVAL")).toHaveLength(1);
+    // The card waits while either trigger holds (trigger-proposals.ts).
+    expect(db.orders.find((o) => o.id === FLOOR_ORDER)).toMatchObject({ triggerIds: ["floor", "trail"], expiresAt: null });
+  });
+
   it("with approval on, a whole sale while a trim waits replaces the trim", async () => {
     db.orders.push(closeOrder("trim-waiting", "AWAITING_APPROVAL", "trim", "PARTIAL_CLOSE", 100));
 

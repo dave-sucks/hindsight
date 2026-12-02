@@ -52,15 +52,24 @@ async function pass(opts: { enabled: boolean; held: Record<string, unknown>[]; w
     jest.useRealTimers();
   }
   const rows = (db.store.thesisUpdate ?? []) as Array<Record<string, unknown>>;
-  return { events: sent.filter((e) => e.name === "app/thesis.trigger.fired").map((e) => e.data.triggerId).sort(), firedRows: rows.filter((r) => r.type === "TRIGGER_FIRED").map((r) => r.triggerId) };
+  const fired = sent.filter((e) => e.name === "app/thesis.trigger.fired");
+  return {
+    events: fired.map((e) => e.data.triggerId).sort(),
+    // The other fires a run's event carries (one run per stock, triggers/co-fire.ts).
+    coFired: fired.flatMap((e) => ((e.data.coFired as Array<{ triggerId: string }> | undefined) ?? []).map((c) => c.triggerId)).sort(),
+    firedRows: rows.filter((r) => r.type === "TRIGGER_FIRED").map((r) => r.triggerId),
+  };
 }
+
+/** The built-in trail under the floor, a sale that fires with it and folds into its run. */
+const TRAIL = "fallback:move:below:peak::EXIT";
 
 describe("the five-minute check, paused analyst", () => {
   it("MRVL's floor fires; the review on it and the watched stock's review are not checked", async () => {
-    expect(await pass({ enabled: false, held: [FLOOR, LOOK], watched: [{ ...LOOK, id: "panw-look" }] }, 255.9)).toEqual({ events: [FLOOR.id], firedRows: [] });
+    expect(await pass({ enabled: false, held: [FLOOR, LOOK], watched: [{ ...LOOK, id: "panw-look" }] }, 255.9)).toEqual({ events: [FLOOR.id], coFired: [TRAIL], firedRows: [] });
   });
 
-  it("under an active analyst the review is checked too, and both go to the trigger run", async () => {
-    expect(await pass({ enabled: true, held: [FLOOR, LOOK] }, 255.9)).toEqual({ events: [FLOOR.id, LOOK.id].sort(), firedRows: [] });
+  it("under an active analyst the review is checked too, and both go to one trigger run, the floor leading", async () => {
+    expect(await pass({ enabled: true, held: [FLOOR, LOOK] }, 255.9)).toEqual({ events: [FLOOR.id], coFired: [TRAIL, LOOK.id].sort(), firedRows: [] });
   });
 });

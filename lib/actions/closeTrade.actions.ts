@@ -241,7 +241,7 @@ export async function closeOpenPosition(
     const sales = await lockPositionSales(tx, positionId);
     if (sales.sentClose) return { kind: "under_way" as const, existing: sales.sentClose };
     if (needsApproval && sales.held > 0) {
-      const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId, intent: "CLOSE", replacement: tradeWords("CLOSE", sales.held), now: placedAt });
+      const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId, intent: "CLOSE", replacement: tradeWords("CLOSE", sales.held), triggerIds: opts?.triggerIds, now: placedAt });
       if (room.same) return { kind: "under_way" as const, existing: { ...room.same, status: "AWAITING_APPROVAL" } };
     }
     const quantity = needsApproval ? sales.held : sales.sellable;

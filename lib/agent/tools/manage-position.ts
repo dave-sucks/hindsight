@@ -208,7 +208,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           if (quantity <= 0) return nothingLeft;
           // One card per stock: a trim already waiting stays; a sale, add or buy waiting is replaced by this trim.
           if (needsApproval) {
-            const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId: position.id, intent: "PARTIAL_CLOSE", replacement: tradeWords("PARTIAL_CLOSE", quantity), now: placedAt });
+            const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId: position.id, intent: "PARTIAL_CLOSE", replacement: tradeWords("PARTIAL_CLOSE", quantity), triggerIds: proposal.triggerIds, now: placedAt });
             if (room.same) return { kind: "same" as const, order: room.same };
           }
           const created = await tx.order.create({

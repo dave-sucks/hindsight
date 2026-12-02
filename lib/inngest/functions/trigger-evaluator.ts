@@ -53,7 +53,7 @@ import { quoteAgeMs, staleForTrading } from "@/lib/market-data/quote-age";
 import { conditionHolds, evaluateTrigger, shouldFire } from "@/lib/agent/triggers/evaluate";
 import { SHAPE_CHECKER } from "@/lib/agent/triggers/condition/read";
 import { conditionsOf, firedSinceFalseClose, readsSource, readsThePosition, sentenceOf, shapeOf, waitsForClose, type Source } from "@/lib/agent/triggers/condition";
-import { collapseProtectiveFires, type CoFired } from "@/lib/agent/triggers/co-fire";
+import { collapseFires, type CoFired } from "@/lib/agent/triggers/co-fire";
 import type { EvaluationContext } from "@/lib/agent/triggers/evaluate";
 import {
   describeEarningsReport,
@@ -66,7 +66,7 @@ import {
 import type { EarningsWindow } from "@/lib/agent/triggers/earnings";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { waitsForMorning } from "@/lib/agent/triggers/fire-mode";
+import { doItTrade, waitsForMorning } from "@/lib/agent/triggers/fire-mode";
 import { stopWatching } from "@/lib/agent/triggers/stop-watching";
 import { splitFiresByLevel } from "@/lib/agent/triggers/levels";
 import {
@@ -78,7 +78,6 @@ import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { isMarketOpen, isTradingDay } from "@/lib/market-hours";
 import { getTodaySessionBars } from "@/lib/alpaca";
 import { raiseMarksFromDayBars, raiseWaterMarks } from "@/lib/trading/water-mark";
-import { saleUnderWay } from "@/lib/proposals/position-lock";
 import { triggerIdsOnStock, withdrawOnTheClose, type TriggerProposal } from "@/lib/proposals/trigger-proposals";
 import { ensureIndicatorSnapshots } from "@/lib/market-data/ensure-snapshots";
 import { newestStreetRows } from "@/lib/market-data/street-consensus-store";
@@ -303,12 +302,13 @@ interface FiringEvent {
   ticker: string;
   action: Trigger["action"];
   /**
-   * Other protective triggers on the same thesis that fired on this same
-   * pass (a stop and a trail in the same minute). Folded into ONE run —
-   * the tactical run decides once with both in view (MU 2026-09-14: two
-   * runs, one sale, one folded; DAV-254). See triggers/co-fire.
+   * The other fires on the same thesis in this same pass, folded into ONE
+   * run: the run decides once with all of them in view (NVDA 2026-11-18: two
+   * report triggers, two runs, two answers). See triggers/co-fire.
    */
   coFired?: CoFired[];
+  /** On fire Auto: its trade is made with no agent deciding, before the run on the stock. */
+  auto?: boolean;
   /** The fire in words — what a co-fired trigger says on the run it folds into. */
   sentence: string;
   /**
@@ -611,30 +611,6 @@ export const triggerEvaluator = inngest.createFunction(
         candidates.map((c) => c.thesis),
         session === "INTRADAY" ? { quotes: liveQuotes, now } : null,
       );
-      // Held positions with a sale already under way: their sale fires are dropped unstamped (below).
-      const heldIds = Array.from(openedAtByThesisId.values(), (p) => p.id);
-      const saleWaiting = new Set(
-        heldIds.length === 0
-          ? []
-          : (
-              await prisma.order.findMany({
-                where: { positionId: { in: heldIds }, intent: { in: ["CLOSE", "PARTIAL_CLOSE"] }, OR: saleUnderWay(now) },
-                select: { positionId: true },
-              })
-            ).map((o) => o.positionId),
-      );
-      // A buy or an add waiting on a stock (proposed, or sent): its buy and add fires are held back unstamped, as a sale's are.
-      const buyWaiting = new Set(
-        (
-          await prisma.order.findMany({
-            where: {
-              intent: { in: ["OPEN", "ADD"] },
-              AND: [{ OR: saleUnderWay(now) }, { OR: [{ thesisId: { in: candidates.map((c) => c.thesis.id) } }, ...(heldIds.length ? [{ positionId: { in: heldIds } }] : [])] }],
-            },
-            select: { thesisId: true, positionId: true },
-          })
-        ).flatMap((o) => [o.thesisId, o.positionId].filter((x): x is string => x != null)),
-      );
       const quoteResults = uniqueTickers.map((ticker) => {
         const { quote: q, error } = liveQuotes[ticker.toUpperCase()] ?? { quote: null };
         if (!q) {
@@ -884,11 +860,8 @@ export const triggerEvaluator = inngest.createFunction(
           const f = filingsByTrigger.get(t.id);
           return f != null && filingNeedsSameDayLook(f, thesis.status);
         };
-        // A sale fire while a sale already waits is dropped unstamped, so it asks again once that proposal is answered, withdrawn or expired.
-        const sale = (t: Trigger) => t.action === "EXIT" || t.action === "TRIM";
-        const buy = (t: Trigger) => t.action === "ENTER" || t.action === "ADD";
-        const buyHeld = buyWaiting.has(thesis.id) || (posInfo != null && buyWaiting.has(posInfo.id));
-        const fires = matched.filter((t) => !(sale(t) && posInfo && saleWaiting.has(posInfo.id)) && !(buy(t) && buyHeld));
+        // Every fire goes its own way, whether or not a trade waits for the owner (one card per stock, 2026-12-01).
+        const fires = matched;
         if (fires.length === 0) continue;
         await stampLastFiredAt({
           thesisId: thesis.id,
@@ -987,11 +960,12 @@ export const triggerEvaluator = inngest.createFunction(
             firedPrice: latestQuote?.price ?? null,
             firedContext,
             sentence: sentenceOf(t),
+            auto: doItTrade(t, posInfo != null) != null,
           });
         }
       }
-      // Two protective fires on one thesis in one pass → one run (DAV-254).
-      return collapseProtectiveFires(events);
+      // The fires on one stock in one pass → one run, after its Auto trades (triggers/co-fire).
+      return collapseFires(events);
     });
 
     for (const f of cronFires) {

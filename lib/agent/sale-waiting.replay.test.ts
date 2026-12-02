@@ -113,21 +113,23 @@ async function completeRun(seed: Record<string, Row[]>, when: string, run: Run, 
   return at(when, () => replayTool("complete-run", "completeRun", { seed: { ...seed, researchRun: [runRow(run)] }, args: {}, ctx: { runId: run.id, runEnvironment: "LIVE" }, quotes }));
 }
 
-describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, so the sale is not the run's work, its open review is", () => {
-  it("the read: MU is listed for the -4% day review, not the sale, and the row says the sale waits", async () => {
+// One card per stock (2026-12-01): a sale waiting for the owner no longer takes the sale off the list.
+// The run sees the card on the row and leaves it, withdraws it or replaces it.
+describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is its open review and the sale", () => {
+  it("the read: MU is listed for the -4% day review and the sale, and the row says the sale waits", async () => {
     // The run's own read: MU flagged for the sale, with its review beside it.
     expect(mu.orders.map((o) => o.status)).toEqual(["EXPIRED", "EXPIRED", "EXPIRED", "EXPIRED", "AWAITING_APPROVAL"]);
     expect((mu.readThen.needsAction as Row).kind).toBe("SALE_DECLINED");
 
-    // A sale waiting silences the sale: the lapsed-sale flag and the floor's fire. The review of the -4% day, fired 10-12, is the stock's work.
+    // The waiting sale is the lapsed sale asked again, so the lapse is not raised beside it; the floor's fire and the -4% day's review are.
     const { row, quiet, modelRow } = await morningRead(muSeed(), fx.mu.run.startedAt, "MU", mu.price);
     expect(quiet).toBeNull();
-    expect(row?.situations).toEqual(["REVIEW_DUE"]);
-    expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "REVIEW" });
+    expect(row?.situations).toEqual(["REVIEW_DUE", "PROTECTIVE_SALE"]);
+    expect(row?.needsAction).not.toMatchObject({ kind: "SALE_DECLINED" });
     expect(modelRow?.proposal_waiting).toBe("sell 13 sh, placed 10-12 09:30 ET, expires 10-13 09:30 ET");
   });
 
-  it("complete_run accepts the run at its first call: the note answered the review, and the sale was never its to answer", async () => {
+  it("complete_run accepts the run at its first call: its one note answered the review and the sale", async () => {
     const seed = { ...muSeed(mu.orders, [...fx.mu.activity, ...fx.mu.runRows]), runEvent: eventRows(fx.mu.run.id, fx.mu.events) };
     const { result, db, crashed } = await completeRun(seed, summaryAt(fx.mu.events), fx.mu.run, { MU: mu.price });
 
@@ -138,14 +140,14 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, so the sale is not the r
     expect(fx.mu.runRows.map((r) => r.type)).toEqual(["REVIEWED"]);
   });
 
-  it("with no line on MU at all, complete_run asks for the review and only the review, not the sale", async () => {
+  it("with no line on MU at all, complete_run asks for the review and the sale", async () => {
     const seed = { ...muSeed(), runEvent: eventRows(fx.mu.run.id, fx.mu.events) };
     const { result, db, crashed } = await completeRun(seed, summaryAt(fx.mu.events), fx.mu.run, { MU: mu.price });
 
     expect(crashed).toBe(false);
     expect(result.summary).toMatch(/refused/i);
     expect(String((result.data as { error?: string }).error)).toContain(`MU (${MU_ID}): review`);
-    expect(String((result.data as { error?: string }).error)).not.toMatch(/possible sell/);
+    expect(String((result.data as { error?: string }).error)).toMatch(/possible sell/);
     expect(db.store.researchRun[0].status).toBe("RUNNING");
   });
 });
@@ -162,25 +164,25 @@ describe("MU 10-13 14:00:57 UTC: the 10-12 sale has expired, so the sale is back
   });
 });
 
-describe("NVDA 10-09 08:00 ET: the fired $236 sale was its only work, and that sale was waiting", () => {
+describe("NVDA 10-09 08:00 ET: the fired $236 sale is its work, with that sale waiting", () => {
   it("the row is the read's: each trigger says what the read showed", () => {
     expect(nv.thesis.triggers.map((t) => sentenceOf(t))).toEqual(nv.says);
     expect(nv.readSituations).toEqual(["PROTECTIVE_SALE"]);
   });
 
-  it("the read: NVDA is a quiet line, and the line says the sale waits", async () => {
-    const { row, quiet, modelLine } = await morningRead(nvSeed(), nv.run.startedAt, "NVDA", nv.price);
-    expect(row).toBeNull();
-    expect(quiet).not.toBeNull();
-    expect(modelLine).toBe("sell 33");
+  it("the read: NVDA is listed for the sale, as the run's read was, and the row says the sale waits", async () => {
+    const { row, modelRow } = await morningRead(nvSeed(), nv.run.startedAt, "NVDA", nv.price);
+    expect(row?.situations).toEqual(nv.readSituations);
+    expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
+    expect(String(modelRow?.proposal_waiting)).toMatch(/^sell 33 sh, placed /);
   });
 
-  it("complete_run accepts the run with no line on NVDA", async () => {
+  it("complete_run asks for NVDA when the run wrote nothing on it", async () => {
     const seed = { ...nvSeed(), runEvent: eventRows(nv.run.id, nv.events) };
     const { result, db, crashed } = await completeRun(seed, summaryAt(nv.events), nv.run, { NVDA: nv.price });
     expect(crashed).toBe(false);
-    expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    expect(result.summary).toMatch(/refused/i);
+    expect(db.store.researchRun[0].status).toBe("RUNNING");
   });
 });
 

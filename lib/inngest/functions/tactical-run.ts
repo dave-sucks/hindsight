@@ -47,7 +47,6 @@ import { doItTrade, trimPctOf } from "@/lib/agent/triggers/fire-mode";
 import { autoTradeLine, doItCall } from "@/lib/agent/triggers/do-it";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { PAUSED_SALE_NOTE } from "@/lib/agent/triggers/paused";
-import { saleUnderWay } from "@/lib/proposals/position-lock";
 import { sendNoViewWatch } from "@/lib/agent/thesis-writer-dispatch";
 import { answers, firedTrigger } from "@/lib/proposals/staged";
 import { recordGateRejection } from "@/lib/agent/gate-rejections";
@@ -77,8 +76,8 @@ interface FiredPayload {
    * instead of spending a step fetching what fired it.
    */
   firedContext?: string | null;
-  /** Other protective triggers that fired with this one on the same pass (DAV-254). */
-  coFired?: Array<{ triggerId: string; sentence: string }>;
+  /** The other fires on the stock in the same pass, folded into this run (triggers/co-fire.ts). */
+  coFired?: Array<{ triggerId: string; sentence: string; action?: string }>;
   /** A failed fire tried again (lib/inngest/retry-then-tell.ts). */
   recoveryTry?: number;
   firstTriedAt?: string;
@@ -278,64 +277,20 @@ export const tacticalRun = inngest.createFunction(
       return { skipped: "no-view-watch", thesisId: fired.thesisId, triggerId: trigger.id, ...sent };
     }
 
-    // ── Suppress redundant close runs while an exit is already queued ────────
-    // A sale trigger once fired on every tick while its close sat in
-    // AWAITING_APPROVAL: each fire a full tactical run (NVDA 12x / IREN 8x /
-    // NVTS 5x on 2026-06-04, ~25 runs / ~$25 in an hour). A trigger now fires
-    // once until a close finds it false; this still folds a second sale
-    // trigger's fire into the close already queued.
-    //
-    // If a close for this position is already awaiting approval or sent, a
-    // fresh tactical run has nothing to do. A declined sale holds nothing back:
-    // a trigger that fires after it is a new break and gets its run. Bail BEFORE create-run and the
-    // agent call so zero GPT-5.5 cost is incurred. Only matters when approval
-    // toggles are ON; with auto-execute the position closes on the first fire
-    // and never reaches a second tick, so this is a no-op there.
+    // A sale already sent to the broker leaves nothing to sell: a sale or trim
+    // fire has nothing to decide until it fills. A trade still waiting for
+    // the owner holds nothing back: the run sees its card on the row and
+    // leaves it, withdraws it or replaces it (one card per stock, 2026-12-01).
     if ((trigger.action === "EXIT" || trigger.action === "TRIM") && position) {
-      const queuedClose = await step.run("check-queued-close", async () =>
+      const sentClose = await step.run("check-sent-close", async () =>
         prisma.order.findFirst({
-          where: {
-            positionId: position.id,
-            intent: { in: ["CLOSE", "PARTIAL_CLOSE"] },
-            // A sale proposed and not expired, or sent to Alpaca (PENDING) and
-            // awaiting fill. The five-minute check already skips these unstamped; this is the backstop.
-            OR: saleUnderWay(new Date()),
-          },
-          select: { id: true, status: true },
-        }),
-      );
-      if (queuedClose) {
-        // A protective trigger's whole job is to have a sell proposal open on
-        // this position. Proposal open = job done = SILENT: no run, no
-        // activity row, no DB write. The pending proposal is the record that
-        // the condition is true — re-announcing it every 5-minute tick buried
-        // the EME/MU activity feeds under hundreds of identical rows
-        // (2026-08-26).
-        //
-        // Visibility is the proposal itself: a sale this trigger proposed
-        // stays open until the owner answers it or the stock closes back past
-        // the line (lib/proposals/trigger-proposals.ts, 2026-11-13); any other sale
-        // lapses in 24h and the next tick lands here with no queued close.
-        return {
-          skipped: "close-already-queued",
-          reason: queuedClose.status,
-          thesisId: fired.thesisId,
-          positionId: position.id,
-          orderId: queuedClose.id,
-        };
-      }
-    }
-
-    // A buy (or an add) already waiting for approval on this stock: the fire has nothing to add.
-    // MU 2026-10-15: the 11:01 run found the chat's 10:59 buy waiting and still moved its level.
-    if (trigger.action === "ENTER" || trigger.action === "ADD") {
-      const queuedBuy = await step.run("check-queued-buy", async () =>
-        prisma.order.findFirst({
-          where: { status: "AWAITING_APPROVAL", intent: { in: ["OPEN", "ADD"] }, position: { analystId: fired.analystId, symbol: thesis.ticker } },
+          where: { positionId: position.id, intent: "CLOSE", status: "PENDING" },
           select: { id: true },
         }),
       );
-      if (queuedBuy) return { skipped: "buy-already-queued", thesisId: fired.thesisId, orderId: queuedBuy.id };
+      if (sentClose) {
+        return { skipped: "close-already-sent", thesisId: fired.thesisId, positionId: position.id, orderId: sentClose.id };
+      }
     }
 
     // ── On fire "Auto": decided before the run row, so the row can say a

@@ -50,15 +50,17 @@ async function fire(orderStatus: string) {
   return { returned, modelCalls, runs: (db.store.researchRun ?? []).length };
 }
 
+// One card per stock (2026-12-01): a buy waiting for the owner holds no fire back. The run sees the
+// card on the row and leaves it, withdraws it or replaces it; a second buy leaves the card as it is.
 describe("MU 2026-10-15 11:01 — a buy fire while the chat's buy waits", () => {
-  it("starts no run: the waiting buy is the answer", async () => {
+  it("starts its run: the waiting buy is on the row for the run to answer", async () => {
     const { returned, modelCalls, runs } = await fire("AWAITING_APPROVAL");
-    expect(returned).toEqual({ skipped: "buy-already-queued", thesisId: THESIS, orderId: "cmv9o0njb000106lbg2ok0luk" });
-    expect(modelCalls).toBe(0);
-    expect(runs).toBe(0);
+    expect(returned).not.toMatchObject({ skipped: expect.anything() });
+    expect(modelCalls).toBeGreaterThan(0);
+    expect(runs).toBe(1);
   });
 
-  it("once that buy is decided, the next fire runs as before", async () => {
+  it("once that buy is decided, the next fire runs the same", async () => {
     const { modelCalls } = await fire("REJECTED");
     expect(modelCalls).toBeGreaterThan(0);
   });

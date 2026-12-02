@@ -23,10 +23,12 @@ export interface FiredTrigger {
 
 const SIDE: Readonly<Record<string, FiredTrigger["side"]>> = { EXIT: "SELL", TRIM: "SELL", ENTER: "BUY", ADD: "BUY" };
 
-/** What a trigger run's trade answers: the fired trigger and its co-fires; none on a review. */
-export function firedTrigger(ticker: string, fired: { id: string; action: string }, coFired: ReadonlyArray<{ triggerId: string }> = []): FiredTrigger | undefined {
+/** What a trigger run's trade answers: the fired trigger and its co-fires on the same side; none on a review. */
+export function firedTrigger(ticker: string, fired: { id: string; action: string }, coFired: ReadonlyArray<{ triggerId: string; action?: string }> = []): FiredTrigger | undefined {
   const side = SIDE[fired.action];
-  return side ? { ticker, side, triggerIds: [fired.id, ...coFired.map((c) => c.triggerId)] } : undefined;
+  // A review or a buy folded into a sale's run is not what the sale answers (co-fire.ts).
+  const same = coFired.filter((c) => c.action == null || SIDE[c.action] === side);
+  return side ? { ticker, side, triggerIds: [fired.id, ...same.map((c) => c.triggerId)] } : undefined;
 }
 
 /** The triggers a proposal on this stock and side answers, when the run was woken for that trade. */

@@ -49,9 +49,6 @@ jest.mock("@/lib/market-data/live-quote", () => {
     }),
   };
 });
-jest.mock("@/lib/proposals/pending-entry", () => ({
-  getPendingEntryTickers: jest.fn().mockResolvedValue(new Set()),
-}));
 
 import { getTheses } from "./get-theses";
 import { getBars, getLatestPrices } from "@/lib/alpaca";

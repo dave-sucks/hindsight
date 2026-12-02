@@ -170,21 +170,23 @@ describe("which texts a stock calls for (the texts themselves: situation-skills.
   });
 });
 
-describe("a sale card waiting for the principal silences only that sale", () => {
+// One card per stock (2026-12-01): a sale waiting for the owner silences nothing; the run sees the card on the row.
+describe("a sale card waiting for the principal silences nothing", () => {
   const sale = trig("sale", "EXIT", below(120));
   const waiting = { hasPendingSaleProposal: true };
-  it("a stock with only the fired sale is quiet while its card waits, and leads with the sale without it", () => {
+  it("a stock with a fired sale is in the sale's situation, card or not", () => {
     const i = input({ triggers: [sale] }, { activity: [fire("sale")] });
     expect(situationsFor(sources(i))).toEqual(["PROTECTIVE_SALE"]);
     const card = sources({ ...i, ...waiting });
-    expect(situationsFor(card)).toEqual([]);
-    expect(listsTheStock(card)).toBe(false);
+    expect(situationsFor(card)).toEqual(["PROTECTIVE_SALE"]);
+    expect(listsTheStock(card)).toBe(true);
   });
-  it("a review or an add still lists it, and the sale is not among its situations", () => {
+  it("a review or an add beside it lists the stock with the sale among its situations", () => {
     const i = input({ triggers: [sale, trig("add", "ADD", { watch: "price", is: "above", value: 80 }), trig("rev", "REVIEW", { watch: "repeat", value: 7 })], lastReviewedAt: new Date(NOW.getTime() - 9 * 86_400_000) }, { activity: [fire("sale")] });
     const card = (over: Partial<SituationSources>) => sources({ ...i, ...waiting }, over);
 
-    expect(situationsFor(card({}))).toEqual(["ADD_OR_WINNER", "REVIEW_DUE"]);
+    expect(situationsFor(card({}))).toEqual(situationsFor(sources(i)));
+    expect(situationsFor(card({}))).toContain("PROTECTIVE_SALE");
     expect(listsTheStock(card({}))).toBe(true);
   });
 });
@@ -232,7 +234,6 @@ function revive(s: Stored): NeedsActionInput {
     recentUpdates: rows(s.in.recentUpdates) as NeedsActionInput["recentUpdates"],
     latestQuote: s.in.price != null ? { price: s.in.price as number, changePct: 0 } : null,
     now: new Date(s.in.now),
-    hasPendingEntryProposal: s.in.pending as boolean,
     declinedSale: s.in.declinedSale as NeedsActionInput["declinedSale"],
     equity: s.in.equity as number | null,
   };
