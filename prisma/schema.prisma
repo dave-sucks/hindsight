@@ -375,8 +375,8 @@ model Thesis {
   analystConsensus   Json?
   insiderTechnical   Json?
 
-  // scoring, the Writer's old 0-10 score (unused since #924), left the schema
-  // 2026-12-01; a later PR drops its column.
+  // scoring, the Writer's old 0-10 score (unused since #924): its column
+  // dropped 2026-12-01.
 
   // What we expect of the stock from here: BULLISH, NEUTRAL or BEARISH. The
   // Writer sets it with the thesis and the stock's analyst may change it at
@@ -479,8 +479,7 @@ model ThesisUpdate {
 
   // A review's verdict on the thesis: STRONGER | UNCHANGED | WEAKER | BROKEN
   // (String like `type`), the last word of its note. verdictLine, its old one
-  // sentence (unwritten since #1130), left the schema 2026-12-01; a later PR
-  // drops its column.
+  // sentence (unwritten since #1130): its column dropped 2026-12-01.
   verdict         String?
   // The earlier line this note answers (the pre-report note, after the report).
   answersUpdateId String?
