@@ -22,6 +22,7 @@ Status: **Open** (the owner hasn't decided), **Yes** (with where it is built), *
 
 ## Analysts: create or change
 
+- **No seat owns emerging tech leaders.** MU, NVDA, CEG, GEV and PLTR are the book's largest bets. MU is held on the compounder playbook, which it fails; NVDA is held under PEAD Specialist with no playbook. The owner: this trade has to be part of what the firm does. Would take: unit 1.0i (the MU test), with the market replay. Found by 1.0a and the owner, Dec 2. **Yes:** 1.0i, first in the run order.
 - **The analysts' strategy texts carry trading mechanics their playbooks own, and some contradict them.** The Secular Compounder's "scale in over 3–6 months" and "I add on weakness" against one add on strength; the Catalyst Event PM's "exit 30 days past the catalyst" against a sale 7 days before the event. The texts run from 768 to 5,188 characters. Would take: units 1.0a–1.0h, against PRINCIPLES §4. Found by 1.5's session and the lead, Dec 2. **Yes:** units 1.0a–1.0h.
 - **The account's 6% trail against the Secular Compounder's "down 15% from its high: a question, not a sale".** Found by 1.1. **Done:** the owner's Nov 23 rules put the compounder's 15% trail in the account trail's slot.
 
