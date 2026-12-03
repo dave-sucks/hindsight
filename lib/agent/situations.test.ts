@@ -287,6 +287,8 @@ describe("the live book after the close, replayed", () => {
   const NEAR_TARGET = new Set(["MU"]);
   // MU's floor had fired and no close has found it false since: a sale that fired stays on the morning's list (2026-11-17).
   const FIRED_SALE = new Set(["MU"]);
+  // MU's review fired on "up 4% from yesterday's close": a look woken by a % move is news (expert review 3.3, 2026-12-03).
+  const MOVE_IS_NEWS = new Set(["MU"]);
   it.each(stocks.map((s) => [s.ticker, s] as const))("%s: listed as main listed it, with main's lead and its situations", (_t, s) => {
     // Anything that reads the wall clock reads the recorded day.
     jest.useFakeTimers({ now: new Date(s.in.now) });
@@ -298,7 +300,7 @@ describe("the live book after the close, replayed", () => {
     expect(listsTheStock(src)).toBe(s.listed && !LISTED_BY_A_PLAN_CHECK.has(s.ticker));
     // Recorded before the merge (2026-11-15): each saved code is the one it is now.
     const codes = s.codes.filter((c) => !DELETED.has(c) && !(c === "ADD_FIRED" && NEAR_TARGET.has(s.ticker)));
-    const expected = [...new Set(codes.map((c) => MERGED_CODE[c] ?? c))];
+    const expected = [...new Set(codes.map((c) => MERGED_CODE[c] ?? c).map((c) => (c === "REVIEW_DUE" && MOVE_IS_NEWS.has(s.ticker) ? "NEWS" : c)))];
     expect(situationsFor(src)).toEqual(FIRED_SALE.has(s.ticker) && !expected.includes("SALE_FIRED") ? [...expected, "SALE_FIRED"] : expected);
   });
 });

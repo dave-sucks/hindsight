@@ -50,7 +50,7 @@ A situation is why a stock is in front of its analyst now. Each is raised by a t
 | **Report coming** | A trigger | A Review trigger that watches the company's earnings report fired in the days before the report. |
 | **Report out** | A trigger | A Review trigger that watches the company's earnings report or its result fired after the report. |
 | **SEC filing** | A trigger | A Review trigger that watches the company's SEC filings fired. |
-| **News or a big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired: your account's "down 7%" and "up 8%" looks are this. |
+| **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired: your account's "down 7%" and "up 8%" looks are this. |
 | **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired. |
 | **Floor to fix** | A check in the code | A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |

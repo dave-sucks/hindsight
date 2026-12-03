@@ -137,7 +137,7 @@ Mistakes:
   REPORT: { name: "report out", skill: "report.md" },
   FILING: { name: "SEC filing", skill: "filing.md" },
   // A look woken by the Market Reviewer's high note, a sharp move or heavy volume.
-  NEWS: { name: "news or a big move", skill: "news.md" },
+  NEWS: { name: "news or big move", skill: "news.md" },
   PROTECTION: { name: "floor to fix", skill: "floor-to-fix.md" },
   REVIEW_DUE: { name: "review", skill: "review.md" },
   SOLD_ONE_REVIEW: { name: "just sold", skill: "just-sold.md" },

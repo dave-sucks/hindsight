@@ -148,7 +148,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
     expect(prompt).toContain("The situations $MU is in (SALE_FIRED, NEWS), and what each asks:");
     expect(prompt).toContain("SALE_FIRED — possible sell\n" + situationText("SALE_FIRED", true));
     expect(prompt).toContain("Two sales that fired together get one decision.");
-    expect(prompt.indexOf("SALE_FIRED — ")).toBeLessThan(prompt.indexOf("NEWS — news or a big move\nNews or a big move."));
+    expect(prompt.indexOf("SALE_FIRED — ")).toBeLessThan(prompt.indexOf("NEWS — news or big move\nNews or a big move."));
     // The end of the instructions, before the stock's facts in the first message.
     expect(prompt.indexOf("## Its situations")).toBeLessThan(prompt.indexOf("its row (get_theses)"));
   });

@@ -21,7 +21,7 @@ This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill fil
 | **Report coming** | A trigger | A Review trigger that watches the company's earnings report fired in the days before the report. |
 | **Report out** | A trigger | A Review trigger that watches the company's earnings report or its result fired after the report. |
 | **SEC filing** | A trigger | A Review trigger that watches the company's SEC filings fired. |
-| **News or a big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired. |
+| **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired. |
 | **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired. |
 | **Floor to fix** | A check in the code | A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |
@@ -263,7 +263,7 @@ A stock we watch. A restatement: take the buy off. Bankruptcy: stop watching. A 
 It touches no line: do nothing, and say why in a sentence. Done: one note that says in plain words what the company filed, names the line it touches and gives the verdict, with whatever you did.
 ```
 
-## News or a big move
+## News or big move
 
 `NEWS` · rank 8 of 11 · `news.md`
 
