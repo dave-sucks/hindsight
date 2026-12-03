@@ -1343,7 +1343,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: v.errors,
-          instruction: "Fix these fields and call submit_thesis again; the research note stands as written.",
+          instruction: "Fix these fields and save again; your research note stands as written.",
         };
       }
       const saved = await opts.check(v.decision!);
@@ -1356,7 +1356,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: [`The save refused this decision — ${saved.error}`],
-          instruction: "Fix what the save refused and call submit_thesis again; the research note stands as written.",
+          instruction: "Fix what the save refused and save again; your research note stands as written.",
         };
       }
       // Past the hand-backs, the thesis saves without what was refused: accepted
@@ -1366,7 +1366,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: [`Nothing in this decision can be saved as it stands — ${kept.error}`],
-          instruction: "This refuses the whole decision, not one field. Fix it and call submit_thesis again; the research note stands as written.",
+          instruction: "This refuses the whole decision, not one field. Fix it and save again; your research note stands as written.",
         };
       }
       opts.onAccept(kept.decision);
@@ -1375,7 +1375,7 @@ export function makeSubmitThesisTool(opts: {
         accepted: true,
         ...(without.length ? { saved_without: without.map((x) => `${x.why} — ${x.reason}`) } : {}),
         instruction: without.length
-          ? "Saved without the items in saved_without, each written on the stock. The stock's triggers come to you next."
+          ? "Saved, except the items listed with this reply; each is noted on the stock. The stock's triggers come to you next."
           : "Saved. The stock's triggers come to you next.",
       };
     },
@@ -1469,9 +1469,9 @@ export function tailorMessage(o: {
     ...(missing.length
       ? [
           "",
-          "Your playbook's watch triggers not on the stock now:",
+          "Your playbook's watch triggers that aren't on the stock now:",
           ...missing.map((m) => `- ${m.ref} · ${m.sentence}${m.fires ? ` (${m.fires})` : ""} — ${m.rationale}`),
-          "Put one back by its reference if the stock fits it again.",
+          "Put one back by its reference (W1, W2…) if the stock fits it again.",
         ]
       : []),
     "",
