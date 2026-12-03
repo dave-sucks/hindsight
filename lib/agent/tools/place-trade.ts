@@ -697,7 +697,7 @@ export const placeTrade = defineTool({
           proposedPrice: args.entry_price,
         });
         if (awaiting?.alreadyWaiting) {
-          const waits = alreadyWaits("OPEN", awaiting.alreadyWaiting.quantity, ticker);
+          const waits = alreadyWaits(awaiting.alreadyWaiting.intent ?? "OPEN", awaiting.alreadyWaiting.quantity, ticker, awaiting.alreadyWaiting.analyst);
           return {
             summary: waits.summary,
             data: { success: true, ticker, status: "PROPOSED" as const, direction: args.direction, orderId: awaiting.orderId, message: waits.message, tickers: waits.tickers },

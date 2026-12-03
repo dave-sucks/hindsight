@@ -53,6 +53,7 @@ import {
   ApprovalGateAccountUnresolvedError,
   type AwaitingApprovalResult,
 } from "./maybe-await-approval";
+import { alreadyWaits } from "./one-card";
 
 /** Narrow the union to the awaiting_approval branch for assertions. */
 function awaiting(
@@ -327,5 +328,60 @@ describe("one trade per stock waits for the owner", () => {
 
     const where = mockOrderFindMany.mock.calls[0][0].where;
     expect(where).toMatchObject({ status: "AWAITING_APPROVAL", OR: [{ thesisId: "th-1" }], id: { not: "order-new" } });
+  });
+
+  // CRWD, 2026-12-03: Secular Compounder's buy and PEAD Specialist's buy both waited,
+  // each on its own watch. The stock is the ticker on the book, whoever's watch it is.
+  describe("another analyst's card on the same stock", () => {
+    const crwd = { thesisId: "th-pead", quantity: 14, symbol: "CRWD", userId: "u-1", environment: "LIVE" };
+    const compounderBuy = { ...waitingOrder("buy-compounder", "OPEN", 16), positionId: "pos-compounder", thesisId: "th-compounder", position: { analyst: { name: "Secular Compounder" } } };
+
+    beforeEach(() => {
+      mockOrderFindUnique.mockResolvedValue(crwd);
+    });
+
+    it("looks for cards by the ticker on the book as well as the watch", async () => {
+      await maybeAwaitApproval({ ...baseArgs(), positionId: "pos-pead", intent: "OPEN", rationale: "buy" });
+
+      const where = mockOrderFindMany.mock.calls[0][0].where;
+      expect(where.OR).toEqual([{ thesisId: "th-pead" }, { symbol: "CRWD", userId: "u-1", environment: "LIVE" }]);
+    });
+
+    it("a second analyst's buy makes no card, and says whose buy already waits", async () => {
+      mockOrderFindMany.mockResolvedValue([compounderBuy]);
+
+      const r = awaiting(await maybeAwaitApproval({ ...baseArgs(), positionId: "pos-pead", intent: "OPEN", rationale: "buy" }));
+
+      expect(r).toMatchObject({ orderId: "buy-compounder", alreadyWaiting: { quantity: 16, intent: "OPEN", analyst: "Secular Compounder" } });
+      expect(mockOrderUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "order-new" }, data: expect.objectContaining({ status: "CANCELLED" }) }));
+      expect(mockInngestSend).not.toHaveBeenCalled();
+    });
+
+    it("never takes down another analyst's card, whatever the kind: its sale stays, the buy makes none", async () => {
+      mockOrderFindMany.mockResolvedValue([{ ...compounderBuy, id: "sale-compounder", intent: "CLOSE", quantity: 20 }]);
+
+      const r = awaiting(await maybeAwaitApproval({ ...baseArgs(), positionId: "pos-pead", intent: "OPEN", rationale: "buy" }));
+
+      expect(r).toMatchObject({ orderId: "sale-compounder", alreadyWaiting: { quantity: 20, intent: "CLOSE", analyst: "Secular Compounder" } });
+      expect(mockOrderUpdateMany).not.toHaveBeenCalled();
+    });
+
+    it("its own watch's card of another kind is still replaced, as before", async () => {
+      mockOrderFindMany.mockResolvedValue([{ ...waitingOrder("sale-own", "CLOSE", 31), thesisId: "th-pead" }]);
+
+      const r = awaiting(await maybeAwaitApproval({ ...baseArgs(), intent: "ADD", rationale: "add" }));
+
+      expect(r.orderId).toBe("order-new");
+      expect(mockOrderUpdateMany).toHaveBeenCalledWith({ where: { id: "sale-own", status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: "replaced by an add of 14 shares" } });
+    });
+  });
+});
+
+describe("alreadyWaits names the card's analyst", () => {
+  it("says whose trade waits, in the kind the waiting card is", () => {
+    expect(alreadyWaits("OPEN", 16, "CRWD", "Secular Compounder").message).toBe(
+      "A buy of 16 shares of $CRWD, Secular Compounder's card, already waits for the owner. It stays as it is: no second card is made.",
+    );
+    expect(alreadyWaits("CLOSE", 31, "NVDA").message).toBe("A sale of 31 shares of $NVDA already waits for the owner. It stays as it is: no second card is made.");
   });
 });

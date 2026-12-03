@@ -208,7 +208,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           if (quantity <= 0) return nothingLeft;
           // One card per stock: a trim already waiting stays; a sale, add or buy waiting is replaced by this trim.
           if (needsApproval) {
-            const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId: position.id, intent: "PARTIAL_CLOSE", replacement: tradeWords("PARTIAL_CLOSE", quantity), triggerIds: proposal.triggerIds, now: placedAt });
+            const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId: position.id, stock: { symbol: position.symbol, userId: position.userId, environment: position.environment }, intent: "PARTIAL_CLOSE", replacement: tradeWords("PARTIAL_CLOSE", quantity), triggerIds: proposal.triggerIds, now: placedAt });
             if (room.same) return { kind: "same" as const, order: room.same };
           }
           const created = await tx.order.create({
@@ -244,7 +244,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           };
         }
         if (staged.kind === "same") {
-          const waits = alreadyWaits("PARTIAL_CLOSE", staged.order.quantity, ticker);
+          const waits = alreadyWaits(staged.order.intent ?? "PARTIAL_CLOSE", staged.order.quantity, ticker, staged.order.analyst);
           await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: staged.order.id, title: waits.title });
           return {
             summary: waits.summary,
@@ -728,7 +728,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             proposedPrice: addPrice,
           });
           if (awaiting?.alreadyWaiting) {
-            const waits = alreadyWaits("ADD", awaiting.alreadyWaiting.quantity, ticker);
+            const waits = alreadyWaits(awaiting.alreadyWaiting.intent ?? "ADD", awaiting.alreadyWaiting.quantity, ticker, awaiting.alreadyWaiting.analyst);
             await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: awaiting.orderId, title: waits.title });
             return {
               summary: waits.summary,

@@ -10,6 +10,15 @@
  * 10 shares"), so the stock's Activity shows the old card coming down next
  * to the new one.
  *
+ * The stock is the ticker on the book (LIVE or PAPER), whichever analyst's
+ * watch or holding a card belongs to: two analysts may watch one stock, and
+ * one card waits for it (CRWD, 2026-12-03: Secular Compounder's buy and PEAD
+ * Specialist's buy both waited, because each looked only at its own watch).
+ * A caller passes `stock`. When another analyst's card waits on it, that card
+ * stays and this trade makes none, whatever its kind: one analyst's trade
+ * never takes down another's card. The card names its analyst, so the
+ * second one's tool reply says whose trade already waits (`alreadyWaits`).
+ *
  * Before it, each kind had its own answer: a second sale was refused, a
  * second buy was refused, a trim or an add could wait beside a sale, and an
  * accepted sale swept the rest away afterwards.
@@ -46,6 +55,15 @@ export interface WaitingOrder {
   idempotencyKey: string | null;
   /** The triggers whose fire made it; empty when nothing fired. */
   triggerIds: string[];
+  /** The analyst whose card it is, when known. */
+  analyst?: string | null;
+}
+
+/** A stock on the book: the ticker, its owner and LIVE or PAPER. */
+export interface StockOnBook {
+  symbol: string;
+  userId: string;
+  environment: string;
 }
 
 /**
@@ -60,6 +78,8 @@ export async function makeRoomFor(
   args: {
     thesisId: string | null;
     positionId: string | null;
+    /** The stock itself, so another analyst's card on it is found too. */
+    stock?: StockOnBook | null;
     intent: TradeKind;
     /** What replaces the others, in words (`tradeWords`). */
     replacement: string;
@@ -73,9 +93,10 @@ export async function makeRoomFor(
   const onStock = [
     ...(args.thesisId ? [{ thesisId: args.thesisId }] : []),
     ...(args.positionId ? [{ positionId: args.positionId }] : []),
+    ...(args.stock?.symbol ? [{ symbol: args.stock.symbol, userId: args.stock.userId, environment: args.stock.environment }] : []),
   ];
   if (onStock.length === 0) return { same: null, replaced: [] };
-  const waiting: WaitingOrder[] = await tx.order.findMany({
+  const rows = await tx.order.findMany({
     where: {
       status: "AWAITING_APPROVAL",
       OR: onStock,
@@ -83,8 +104,17 @@ export async function makeRoomFor(
       ...(args.exceptOrderId ? { id: { not: args.exceptOrderId } } : {}),
     },
     orderBy: { createdAt: "asc" },
-    select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, expiresAt: true, rationale: true, idempotencyKey: true, triggerIds: true },
+    select: { id: true, intent: true, quantity: true, positionId: true, thesisId: true, createdAt: true, expiresAt: true, rationale: true, idempotencyKey: true, triggerIds: true, position: { select: { analyst: { select: { name: true } } } } },
   });
+  const all = rows.map(({ position, thesisId, ...o }) => ({ order: { ...o, analyst: position?.analyst?.name ?? null } as WaitingOrder, thesisId }));
+  // A card found only by the stock is on another watch or holding: another analyst's.
+  const elsewhere = (r: (typeof all)[number]) =>
+    !!args.stock && r.thesisId !== undefined && r.thesisId !== args.thesisId && r.order.positionId !== args.positionId;
+  // Another analyst's card on the stock waits: it stays as it is and this trade makes none,
+  // whatever its kind. A card is never taken down by another analyst's trade.
+  const other = all.find(elsewhere);
+  if (other) return { same: other.order, replaced: [] };
+  const waiting: WaitingOrder[] = all.map((r) => r.order);
   const found = waiting.find((o) => (o.intent ?? "OPEN") === args.intent) ?? null;
   // The card that stays answers the new trade's triggers too (PLTR 2026-10-28: the trail fired beside the floor's card),
   // so it stays open while any of them holds (trigger-proposals.ts), with no clock.
@@ -111,12 +141,14 @@ export async function makeRoomFor(
  * A trade tool's answer when the same kind of trade already waits: no card was made, so nothing
  * says "proposed" (NVDA, 2026-12-02: a trigger run's sale read "Close proposed" beside the card
  * that had waited since Nov 13). The run's event keeps its type, so it still credits the run's
- * action (lib/agent/summary-action-check.ts); its title says the card waits.
+ * action (lib/agent/summary-action-check.ts); its title says the card waits. It names the analyst
+ * whose card it is, which may be another analyst watching the same stock.
  */
-export function alreadyWaits(intent: TradeKind, quantity: number, ticker: string) {
-  const noun = NOUN[intent];
+export function alreadyWaits(intent: string | null | undefined, quantity: number, ticker: string, analyst?: string | null) {
+  const noun = NOUN[(intent ?? "OPEN") as TradeKind] ?? "trade";
   const a = noun === "add" ? "an" : "a";
-  const message = `${capital(tradeWords(intent, quantity))} of $${ticker} already waits for the owner. It stays as it is: no second card is made.`;
+  const whose = analyst ? `, ${analyst}'s card,` : "";
+  const message = `${capital(tradeWords(intent, quantity))} of $${ticker}${whose} already waits for the owner. It stays as it is: no second card is made.`;
   return {
     title: `${capital(a)} ${noun} of ${ticker} already waits`,
     summary: `$${ticker}: ${a} ${noun} already waits for the owner`,
