@@ -64,6 +64,7 @@ Its note on the stock, written right after the trade call, is the reason you rea
 - A case that looks wrong goes to research (the [Writer](writer.md)); it does not rewrite the case. The research is for the analyst whose thesis it is; on a stock two analysts hold or watch, the request names which one, or is refused with both listed.
 - It may start a watch on a stock no analyst holds or watches: a really good opportunity in its judgment, or a sector or kind of stock the account lacks. It looks the stock up, then sends it to research for the analyst it names. The Writer researches it and may pass, as on any stock sent to it. The new stock's first Activity line is the Portfolio Manager's brief: that it sent it, and why.
 - Its note on a stock is not the analyst's review: the stock's review clock keeps counting.
+- **On a day the whole market flushes, it doesn't push to clear the book.** The low is the worst price to sell at: its write-up names what it would sell on the first bounce and what it would buy on the turn. A holding whose own floor fired is still its analyst's sale. Every style agrees: O'Neil is out before the flush, Weinstein sells the rally back, an owner holds (expert review 0.4).
 - Doing nothing is a normal result.
 
 ## What its tools hold it to

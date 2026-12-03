@@ -91,7 +91,8 @@ interface HeroCase {
    */
   execute?: string[];
   /** The run the case was cut from: an executed read runs as its owner, on its account. */
-  source?: { runId?: string };
+  /** `at`: the moment of the case when the run row's start is not it (a run started after its fire). */
+  source?: { runId?: string; at?: string };
   mode: "principal" | "tactical" | "thesis-writer" | "research-run" | "after-buy";
   runMode: string;
   promptArgs: Record<string, unknown>;
@@ -305,12 +306,13 @@ function moreOf(facts: string, autoLine: string | null): string {
 }
 
 /**
- * When the case happened, for the date line: the start of the run it was
- * cut from, else the Writer's run date, else the newest time in its saved
+ * When the case happened, for the date line: the moment the case saved, else
+ * the start of the run it was cut from, else the Writer's run date, else the newest time in its saved
  * inputs, else now.
  */
 async function caseNow(c: HeroCase): Promise<Date> {
   if (c.mode === "after-buy") return new Date((c.promptArgs as unknown as AfterBuyArgs).now);
+  if (c.source?.at) return new Date(c.source.at);
   if (c.source?.runId) {
     const run = await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { startedAt: true } }).catch(() => null);
     if (run?.startedAt) return run.startedAt;
@@ -407,6 +409,9 @@ function tacticalArgs(c: HeroCase): any {
     // The post-trade write-up writes up the trade; a situation asks for a decision it doesn't make (tactical-run.ts).
     situations: p.autoTrade ? null : p.situations?.guidance ? p.situations : stock?.situations ?? null,
     autoTrade: p.autoTrade ?? null,
+    // The day's market numbers and account, as the run was sent them, when the case saved them.
+    portfolioPieces: p.portfolioPieces ?? null,
+    environment: p.environment ?? undefined,
     // The stock's own playbook in full, or each of its analyst's when it has none (lib/agent/context/playbooks.ts); the write-up reads none.
     playbooks: p.autoTrade ? null : stockPlaybook(saved, a.setupIds as string[] | undefined),
     // Its playbook's holding triggers by reference (lib/agent/context/playbooks.ts, unit 5.4); the write-up reads none.
