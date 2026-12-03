@@ -24,7 +24,6 @@ export interface TradeOpenedData {
   /** Live mid quote at email-send time. Optional — falls back to avgCost. */
   currentPrice?: number | null;
   stopLoss?: number | null;
-  targetPrice?: number | null;
   analystName: string;
   thesisSummary?: string | null;
   /** PAPER / LIVE — drives the env badge. Defaults to PAPER for backcompat. */
@@ -46,7 +45,6 @@ export function tradeOpenedHtml(d: TradeOpenedData): string {
     qty: d.qty,
     entryPrice: d.avgCost,
     currentPrice: d.currentPrice ?? null,
-    targetPrice: d.targetPrice ?? null,
     stopLoss: d.stopLoss ?? null,
     marketValue: d.qty * d.avgCost,
     openedAt: d.openedAt ?? new Date(),

@@ -6,7 +6,7 @@
  * Sits in the icon strip beside the pin on the thesis sheet, the trade page
  * and the stock page. One click opens a dialog with two steps, the way a
  * broker does it: the order (Buy or Sell, the analyst, shares, and for a new
- * holding its stop and target), then a review that says in one sentence what
+ * holding its sell price), then a review that says in one sentence what
  * will be sent, to which account, at about what cost. Nothing is sent until
  * "Place order" on the review. Any analyst can buy any stock: one that isn't
  * on its watchlist goes on it, and one with no research gets the writer.
@@ -89,10 +89,9 @@ export function TradeButton({
   // Quantity in shares (#) or in dollars ($), turned into whole shares at the price.
   const [qtyMode, setQtyMode] = useState<"shares" | "dollars">("shares");
   const [stop, setStop] = useState("");
-  const [target, setTarget] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  // The sell price and target sit behind "Sell price", closed until asked for.
+  // The sell price sits behind "Sell price", closed until asked for. An upside line is a trigger on the stock's Triggers tab (expert review 2.4).
   const [levelsOpen, setLevelsOpen] = useState(false);
 
   async function loadTicket(): Promise<TradeTicket | null> {
@@ -136,7 +135,6 @@ export function TradeButton({
     setQtyMode("shares");
     // A stock we don't hold has no sale to start from: the ticket's sell price starts empty.
     setStop("");
-    setTarget("");
     setSendError(null);
     setLevelsOpen(false);
     setStep("form");
@@ -182,11 +180,10 @@ export function TradeButton({
         shares: qty,
         reviewedPrice: price,
         stopLoss: stop.trim() === "" ? null : Number(stop),
-        targetPrice: target.trim() === "" ? null : Number(target),
       },
       { price, stale: ticket?.priceStale ?? false, cash: ticket?.cash ?? null },
     );
-  }, [lane, price, side, qty, shares, stop, target, ticket?.priceStale, ticket?.cash]);
+  }, [lane, price, side, qty, shares, stop, ticket?.priceStale, ticket?.cash]);
   /** The shares the receipt prices: the planned order, else what's typed so far. */
   const counted = qty > 0 && Number.isFinite(qty) ? qty : null;
 
@@ -248,10 +245,7 @@ export function TradeButton({
           reviewedPrice: price,
           environment: ticket.environment,
           ...(isOpenBuy
-            ? {
-                stopLoss: stop.trim() ? Number(stop) : null,
-                targetPrice: target.trim() ? Number(target) : null,
-              }
+            ? { stopLoss: stop.trim() ? Number(stop) : null }
             : {}),
         }),
       });
@@ -425,10 +419,10 @@ export function TradeButton({
                             <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 py-2 text-left text-sm font-light outline-none focus-visible:underline">
                               <span>
                                 Sell price
-                                {!levelsOpen && (stop.trim() || target.trim()) ? (
+                                {!levelsOpen && stop.trim() ? (
                                   <span className="text-muted-foreground tabular-nums">
                                     {" · "}
-                                    {[stop.trim() && `sell below $${stop.trim()}`, target.trim() && `target $${target.trim()}`].filter(Boolean).join(", ")}
+                                    {`sell below $${stop.trim()}`}
                                   </span>
                                 ) : null}
                               </span>
@@ -446,16 +440,6 @@ export function TradeButton({
                                     inputMode="decimal"
                                     value={stop}
                                     onChange={(e) => setStop(e.target.value)}
-                                  />
-                                </div>
-                                <div className="grid gap-1.5">
-                                  <Label htmlFor="trade-target">Review if above (optional)</Label>
-                                  <Input
-                                    id="trade-target"
-                                    type="number"
-                                    inputMode="decimal"
-                                    value={target}
-                                    onChange={(e) => setTarget(e.target.value)}
                                   />
                                 </div>
                               </div>
@@ -499,10 +483,7 @@ export function TradeButton({
                 />
                 <InfoRow label="Market price" mono border={false} valueClassName="font-normal" value={money(price)} />
                 {isOpenBuy ? (
-                  <>
-                    <InfoRow label="Sell if below" mono border={false} valueClassName="font-normal" value={levelLine(stop)} />
-                    <InfoRow label="Review if above" mono border={false} valueClassName="font-normal" value={levelLine(target)} />
-                  </>
+                  <InfoRow label="Sell if below" mono border={false} valueClassName="font-normal" value={levelLine(stop)} />
                 ) : null}
               </div>
               {receiptRows(planned?.shares ?? null)}

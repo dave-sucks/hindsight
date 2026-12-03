@@ -25,7 +25,7 @@ export async function POST(
 ) {
   const { orderId } = await params;
 
-  // Optional "Edit & Approve" body — { quantity?, targetPrice?, stopLoss? }.
+  // Optional "Edit & Approve" body — { quantity?, stopLoss? }.
   // Absent / non-JSON body = plain approve at the proposed values.
   let edits: ProposalApprovalEdits | undefined;
   try {
@@ -38,7 +38,6 @@ export async function POST(
         typeof v === "number" && Number.isFinite(v) ? v : undefined;
       const e: ProposalApprovalEdits = {};
       if (num(body.quantity) !== undefined) e.quantity = body.quantity as number;
-      if (num(body.targetPrice) !== undefined) e.targetPrice = body.targetPrice as number;
       if (num(body.stopLoss) !== undefined) e.stopLoss = body.stopLoss as number;
       if (Object.keys(e).length > 0) edits = e;
     }

@@ -65,14 +65,13 @@ export interface ProposalRejectionResult {
 /**
  * Principal edits applied at approve time — "Edit & Approve" (the DELL case:
  * the agent proposed 6 shares, the principal wants 12). Only OPEN/ADD honor a
- * quantity change; only OPEN honors target/stop (the staged position's exits,
+ * quantity change; only OPEN honors the stop (the staged position's exit,
  * which flow into the held-side trigger regen). All optional; omitted fields
  * keep the proposed values. CLOSE/PARTIAL_CLOSE ignore edits — a "don't close,
  * adjust instead" intent is a reject + a thesis-sheet level edit, not this path.
  */
 export interface ProposalApprovalEdits {
   quantity?: number;
-  targetPrice?: number;
   stopLoss?: number;
 }
 
@@ -133,7 +132,6 @@ export async function approveProposal(
           status: true,
           environment: true,
           avgCost: true,
-          targetPrice: true,
           stopLoss: true,
           stopReason: true,
           analyst: { select: { name: true, tradingEnvironment: true } },
@@ -173,10 +171,6 @@ export async function approveProposal(
     edits?.quantity != null && edits.quantity > 0 && canEditQty
       ? edits.quantity
       : order.quantity;
-  const effectiveTarget =
-    edits?.targetPrice != null && edits.targetPrice > 0 && intent === "OPEN"
-      ? edits.targetPrice
-      : order.position.targetPrice;
   const effectiveStop =
     edits?.stopLoss != null && edits.stopLoss > 0 && intent === "OPEN"
       ? edits.stopLoss
@@ -352,7 +346,6 @@ export async function approveProposal(
           // Apply principal edits to the staged position. avgCost stays the
           // proposal estimate; reconcile-orders corrects it to the real fill.
           ...(qtyEdited ? { quantity: effectiveQty, initialQty: effectiveQty } : {}),
-          ...(effectiveTarget !== order.position.targetPrice ? { targetPrice: effectiveTarget } : {}),
           ...(effectiveStop !== order.position.stopLoss
             ? { stopLoss: effectiveStop, initialStop: effectiveStop }
             : {}),
@@ -475,9 +468,8 @@ export async function approveProposal(
       // The price now, not the proposal's (it may be a day old); the fill
       // corrects it, and the stop-when-buying floor, in reconcile-orders.
       entryPrice: livePrice ?? order.position.avgCost,
-      // A buy placed by hand may name neither: the thesis keeps its own
-      // levels. Never the entry, which would arm a sale at the buy price.
-      targetPrice: effectiveTarget ?? null,
+      // A buy placed by hand may name no floor: the thesis keeps its own.
+      // Never the entry, which would arm a sale at the buy price.
       stopLoss: effectiveStop ?? null,
       // A price you typed is your sale: the Trade ticket's, or one you changed in Edit & Approve.
       // The analyst's reason goes only with its own price.

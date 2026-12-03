@@ -6,7 +6,7 @@
  *                                 what a buy would do)
  *   POST /api/trade             → place it. Body: { ticker, analystId, side,
  *                                 shares, reviewedPrice, environment,
- *                                 targetPrice?, stopLoss? }
+ *                                 stopLoss? }
  *
  * See lib/trading/manual-order.ts — a manual order is a proposal approved on
  * the spot, so it is sent by the same code as every approved proposal.
@@ -80,7 +80,6 @@ export async function POST(req: Request) {
       side,
       shares,
       reviewedPrice,
-      targetPrice: num(body.targetPrice),
       stopLoss: num(body.stopLoss),
     },
   }).catch((err: unknown) => ({

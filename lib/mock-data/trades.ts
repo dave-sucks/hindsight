@@ -18,7 +18,6 @@ export interface MockTrade {
   direction: TradeDirection;
   entryPrice: number;
   currentPrice: number;
-  targetPrice: number;
   stopPrice: number;
   status: TradeStatus;
   pnl: number;
@@ -83,7 +82,6 @@ export const mockOpenTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 875.00,
     currentPrice: 921.00,
-    targetPrice: 950.00,
     stopPrice: 840.00,
     status: 'OPEN',
     pnl: 46.00,
@@ -98,7 +96,6 @@ export const mockOpenTrades: MockTrade[] = [
     direction: 'SHORT',
     entryPrice: 245.00,
     currentPrice: 231.00,
-    targetPrice: 215.00,
     stopPrice: 260.00,
     status: 'OPEN',
     pnl: 14.00,
@@ -113,7 +110,6 @@ export const mockOpenTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 195.00,
     currentPrice: 198.00,
-    targetPrice: 210.00,
     stopPrice: 188.00,
     status: 'OPEN',
     pnl: 3.00,
@@ -131,7 +127,6 @@ export const mockClosedTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 510.00,
     currentPrice: 562.00,
-    targetPrice: 560.00,
     stopPrice: 490.00,
     status: 'CLOSED_WIN',
     pnl: 52.00,
@@ -147,7 +142,6 @@ export const mockClosedTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 280.00,
     currentPrice: 251.00,
-    targetPrice: 320.00,
     stopPrice: 255.00,
     status: 'CLOSED_LOSS',
     pnl: -29.00,
@@ -163,7 +157,6 @@ export const mockClosedTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 420.00,
     currentPrice: 448.00,
-    targetPrice: 450.00,
     stopPrice: 405.00,
     status: 'CLOSED_WIN',
     pnl: 28.00,
@@ -179,7 +172,6 @@ export const mockClosedTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 175.00,
     currentPrice: 162.00,
-    targetPrice: 200.00,
     stopPrice: 162.00,
     status: 'CLOSED_LOSS',
     pnl: -13.00,
@@ -195,7 +187,6 @@ export const mockClosedTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 208.00,
     currentPrice: 229.00,
-    targetPrice: 230.00,
     stopPrice: 195.00,
     status: 'CLOSED_WIN',
     pnl: 21.00,
@@ -211,7 +202,6 @@ export const mockClosedTrades: MockTrade[] = [
     direction: 'SHORT',
     entryPrice: 12.50,
     currentPrice: 14.20,
-    targetPrice: 9.00,
     stopPrice: 14.00,
     status: 'CLOSED_LOSS',
     pnl: -17.00,
@@ -227,7 +217,6 @@ export const mockClosedTrades: MockTrade[] = [
     direction: 'LONG',
     entryPrice: 890.00,
     currentPrice: 895.00,
-    targetPrice: 960.00,
     stopPrice: 850.00,
     status: 'CLOSED_EXPIRED',
     pnl: 5.00,

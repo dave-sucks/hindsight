@@ -217,7 +217,6 @@ export const listProposals = defineTool({
           priceIsLive: prices[o.symbol] != null,
           unrealizedPnl,
           unrealizedPnlPct,
-          targetPrice: pos.targetPrice,
           stopLoss: pos.stopLoss,
           peakPrice: pos.peakPrice,
           daysHeld,

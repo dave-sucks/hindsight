@@ -99,7 +99,6 @@ export const dailyRunDigest = inngest.createFunction(
         quantity: number;
         avgCost: number;
         stopLoss: number | null;
-        targetPrice: number | null;
         closePrice: number | null;
         outcome: string | null;
       } | null;
@@ -152,7 +151,6 @@ export const dailyRunDigest = inngest.createFunction(
                 quantity: true,
                 avgCost: true,
                 stopLoss: true,
-                targetPrice: true,
                 closePrice: true,
                 outcome: true,
               },
@@ -208,7 +206,6 @@ export const dailyRunDigest = inngest.createFunction(
               `${p.quantity.toLocaleString()} @ $${p.avgCost.toFixed(2)}`,
               formatNotional(p.quantity, p.avgCost),
               p.stopLoss != null ? `stop $${p.stopLoss.toFixed(2)}` : null,
-              p.targetPrice != null ? `target $${p.targetPrice.toFixed(2)}` : null,
             ]
               .filter(Boolean)
               .join(" · ");
