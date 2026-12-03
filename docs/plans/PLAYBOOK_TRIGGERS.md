@@ -34,12 +34,11 @@ In the holding tables, "Proposal" means the trigger run fills the price when it 
 
 ### Pre-catalyst run-up (`PRE_CATALYST`): Catalyst Event PM
 
-The stock needs its event date on the thesis: each buy fires only within 70 days before it, and the watch ends 21 days before it.
+The stock needs its event date on the thesis: each buy fires only within 70 days before it, and the watch ends 21 days before it. It buys only at a new high (out of its base, or over the 20-day high), never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down.
 
 | On a watch | How the level is picked |
 |---|---|
 | Buy if above $P, above 1.5× normal volume, below $C, and within 70 days before the event date | P: the base's pivot plus 0.1–0.3%; C: 5% past P. Only when the stock passes the breakout's checks |
-| Buy if within 2% of the 50-day average and within 70 days before the event date | Only while the 50-day is rising and the stock's pullbacks held it |
 | Buy if above $H and within 70 days before the event date | H: the 20-day high, above today's price (the reclaim) |
 | Review every 7 days | Moves H to the latest 20-day high |
 | Stop watching if below $L on the close | L: the last swing low |
@@ -103,7 +102,7 @@ The buy is half the normal risk, and a 50% gap may cost at most 0.5% of the acco
 | On a watch | How the level is picked |
 |---|---|
 | None before the report | The account's "Review if earnings beat" wakes a run at the first open after the report |
-| Buy if above $M | M: the gap day's middle (the gap held). Written on days 1–3 after a report with EPS 5%+ over, a revenue beat, guidance raised, reaction volume 2×+, not already 10% past the gap, and never a beat the stock fell on; already true then, so it fires at the next check |
+| Buy if above $M | M: the middle of the newest gap up (the gap held); never a gap down. Written on days 1–3 after a report with EPS 5%+ over, a revenue beat and guidance raised, on a report day that closed above the close before the report, beat the S&P that day and traded 2×+ its 20-day volume, judged once that day has closed; not already 10% past the gap; already true then, so it fires at the next check |
 | Review every 7 days | The first one after day 3 re-writes the stock on the pullback playbook or lets it go |
 | Stop watching if below $L on the close | L: the gap day's low |
 

@@ -14,9 +14,15 @@ describe("the who-belongs checks", () => {
 
   it("the pullback needs the whole Trend Template, and leaves the pullback's count and volume to judgment", () => {
     const setup = getSetup("MA_PULLBACK")!;
-    const chart = (passed: number) => ({ trendTemplate: { passed, of: 8, pass: passed === 8, failing: [] } }) as unknown as PriceStructure;
+    const chart = (passed: number, d200: { value: number; slope: string } | null = { value: 90, slope: "RISING" }) =>
+      ({ price: 100, sma: { d200 }, trendTemplate: { passed, of: 8, pass: passed === 8, failing: [] } }) as unknown as PriceStructure;
     expect(belongs(setup, { chart: chart(8) })).toBe(true);
     expect(belongs(setup, { chart: chart(7) })).toBe(false);
+    // Review 0.3: never under a falling 200-day; above a falling one, or under a rising one, is the Trend Template's to judge.
+    expect(belongs(setup, { chart: chart(8, { value: 110, slope: "FALLING" }) })).toBe(false);
+    expect(belongs(setup, { chart: chart(8, { value: 90, slope: "FALLING" }) })).toBe(true);
+    expect(belongs(setup, { chart: chart(8, null) })).toBe(true);
+    expect(belongsLines(setup).checked).toEqual([setup.preconditions[0], setup.preconditions[1]]);
     expect(belongsLines(setup).notChecked).toHaveLength(2);
   });
 

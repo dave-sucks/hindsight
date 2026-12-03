@@ -504,8 +504,9 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
 
   it("a pre-catalyst mint is shown its buys to write now, and no parked review", () => {
     const block = catalyst.slice(catalyst.indexOf("PRE_CATALYST — "), catalyst.indexOf("BASE_BREAKOUT — "));
-    expect(block).toContain("Buy if within 2% of the 50-day average");
-    expect(block).toContain("W3 · Buy if above {high20} (the 20-day high)");
+    // Review 0.3: before an event buys only at a new high, never near the 50-day.
+    expect(block).not.toContain("Buy if within 2% of the 50-day average");
+    expect(block).toContain("W2 · Buy if above {high20} (the 20-day high)");
     expect(block).not.toMatch(/Review 70 days before the event/);
     expect(block).not.toMatch(/While parked/);
   });
@@ -568,12 +569,14 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
 
   it("on a refresh on the same playbook, its watch triggers the stock lacks are listed by reference, with when each can first fire", () => {
     const missing = missingPlaybookTriggers(playbookTemplates(null, "PRE_CATALYST"), [clock, closes], dates);
-    expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W3", "W5"]);
+    // Review 0.3: before an event buys at a new high only (W1 the breakout, W2 the 20-day high); W4 is the swing-low Stop watching.
+    expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W4"]);
     expect(missing[0].fires).toBe("can first fire Apr 21, 2027");
-    expect(missing[3].fires).toBeNull();
+    expect(missing[2].fires).toBeNull();
     const msg = tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [clock, closes], notWritten: [], dates, missing });
     expect(msg).toContain("Your playbook's watch triggers that aren't on the stock now:");
-    expect(msg).toMatch(/- W2 · Buy if within 2% of the 50-day average .*\(can first fire Apr 21, 2027\) — /);
+    expect(msg).toMatch(/- W2 · Buy if above \{high20\}.*\(can first fire Apr 21, 2027\) — /);
+    expect(msg).not.toContain("50-day average");
     expect(msg).toContain("Put one back by its reference (W1, W2…) if the stock fits it again.");
   });
 
