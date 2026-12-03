@@ -189,15 +189,20 @@ describe("complete_run owes the stocks the read lists, a sale card waiting or no
 describe("one card per stock: a second sale leaves the card, a trim replaces it", () => {
   const approvalsOn = accountRow({ requireApprovalBuysLive: true, requireApprovalSellsLive: true, requireApprovalBuysPaper: true, requireApprovalSellsPaper: true });
   const sellNow = (c: Case, args: Row, card = true) =>
-    at(fx.at, () => replayTool("sell", "sell", { seed: { ...seed(c, { card }), account: [approvalsOn] }, args: { ticker: c.thesis.ticker, ...args }, ctx: ctxOf(c), quotes: { [c.thesis.ticker]: c.price } }));
+    at(fx.at, () => replayTool("sell", "sell", { seed: { ...seed(c, { card }), account: [approvalsOn] }, args: { ticker: c.thesis.ticker, ...args }, ctx: ctxOf(c, { runId: "run_sell" }), quotes: { [c.thesis.ticker]: c.price } }));
 
-  it.each(CASES)("%s: a second whole sale leaves the waiting card as it is, and no second card is made", async (ticker, c) => {
+  // NVDA's trigger run, 2026-12-02: its reply and its run's line read "Close proposed" / "Proposed closing LONG NVDA"
+  // beside the card that had waited since Nov 13. No card was made, so nothing says one was; the run's event still credits its EXIT.
+  it.each(CASES)("%s: a second whole sale leaves the waiting card as it is, no second card is made, and nothing says one was", async (ticker, c) => {
     const { result, db } = await sellNow(c, { belief_survived: true });
-    const data = result.data as { success?: boolean; status?: string; message?: string; orderId?: string };
+    const data = result.data as { success?: boolean; status?: string; message?: string; orderId?: string; items?: unknown[] };
 
     expect([data.success, data.status, data.orderId]).toEqual([true, "PROPOSED", c.order.id]);
     expect(data.message).toContain("A sale of 10 shares of $" + ticker + " already waits for the owner. It stays as it is: no second card is made.");
     expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[c.order.id, "AWAITING_APPROVAL"]]);
+    expect(result.summary).toBe(`$${ticker}: a sale already waits for the owner`);
+    expect(data.items).toBeUndefined();
+    expect(db.store.runEvent.map((e: Row) => [e.type, e.title])).toEqual([["position_close_proposed", `A sale of ${ticker} already waits`]]);
   });
 
   it.each(CASES)("%s: a trim replaces the waiting sale: the sale comes down, named by the trim, and the trim waits", async (_ticker, c) => {

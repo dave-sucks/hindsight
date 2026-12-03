@@ -107,9 +107,22 @@ export async function makeRoomFor(
   return { same, replaced };
 }
 
-/** What a trade tool tells the agent when the same kind of trade already waits. */
-export function stillWaits(intent: string | null | undefined, quantity: number, ticker: string): string {
-  return `${capital(tradeWords(intent, quantity))} of $${ticker} already waits for the owner. It stays as it is: no second card is made.`;
+/**
+ * A trade tool's answer when the same kind of trade already waits: no card was made, so nothing
+ * says "proposed" (NVDA, 2026-12-02: a trigger run's sale read "Close proposed" beside the card
+ * that had waited since Nov 13). The run's event keeps its type, so it still credits the run's
+ * action (lib/agent/summary-action-check.ts); its title says the card waits.
+ */
+export function alreadyWaits(intent: TradeKind, quantity: number, ticker: string) {
+  const noun = NOUN[intent];
+  const a = noun === "add" ? "an" : "a";
+  const message = `${capital(tradeWords(intent, quantity))} of $${ticker} already waits for the owner. It stays as it is: no second card is made.`;
+  return {
+    title: `${capital(a)} ${noun} of ${ticker} already waits`,
+    summary: `$${ticker}: ${a} ${noun} already waits for the owner`,
+    message,
+    tickers: [{ ticker, tag: "Waiting", summary: message, actionIcon: "hold" as const }],
+  };
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
