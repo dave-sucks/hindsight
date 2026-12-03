@@ -168,8 +168,8 @@ describe("a trigger run", () => {
     const categories = view!(main.record).categories;
     const names = categories.map((c) => c.name);
     expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "The analyst"]);
-    expect(names.slice(-3)).toEqual(["The stock", "The message", "Tool menu"]);
-    expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^Tactical run on \$V\./);
+    expect(names.slice(-4)).toEqual(["The stock", "The playbook's holding triggers", "The message", "Tool menu"]);
+    expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
   });
 
   it("V's floor, a run that writes no note: one call, the run FAILED, and the fire goes to the failure handler (no second request)", async () => {

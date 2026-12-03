@@ -53,12 +53,11 @@ function makeArgs(overrides: Record<string, any> = {}): any {
 }
 
 describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", () => {
-  it("hands the agent the tracked peak, the exact fire line, and the do-not-re-derive rule", () => {
+  it("hands the agent the tracked peak and the line, as facts (unit 5.4)", () => {
     const prompt = triggerRunSent(makeArgs());
     // The HPE numbers: peak 62.70, 12% give-back → fire line 55.176.
-    expect(prompt).toContain("$62.70");
-    expect(prompt).toContain("$55.18");
-    expect(prompt).toContain("DO NOT RE-DERIVE");
+    expect(prompt).toContain("The give-back is counted from $62.70, the highest price since we bought, checked every five minutes over the whole holding. The line is $55.18, 12% under it.");
+    expect(prompt).not.toContain("DO NOT RE-DERIVE");
     expect(prompt).toContain("high since we bought $62.70");
   });
 
@@ -69,19 +68,18 @@ describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", (
         position: { peakPrice: 50 },
       }),
     );
-    // 50 * 1.12 = 56.00, and the fire condition reads "at or above".
-    expect(prompt).toContain("$56.00");
-    expect(prompt).toContain("at or above");
+    // 50 * 1.12 = 56.00, over the low.
+    expect(prompt).toContain("The give-back is counted from $50.00, the lowest price since we sold short, checked every five minutes over the whole holding. The line is $56.00, 12% over it.");
   });
 
-  it("still forbids re-deriving when the peak is missing from context", () => {
+  it("says where the give-back is counted from when the peak is missing", () => {
     const prompt = triggerRunSent(
       makeArgs({
         position: { peakPrice: null },
       }),
     );
-    expect(prompt).toContain("DO NOT RE-DERIVE");
-    expect(prompt).toContain("treat the evaluator's fire as correct");
+    expect(prompt).toContain("The give-back is counted from the highest price since we bought, checked every five minutes over the whole holding.");
+    expect(prompt).not.toContain("The line is");
   });
 
   it("adds no peak block on non-trailing fires", () => {
@@ -94,7 +92,7 @@ describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", (
     const prompt = triggerRunSent(
       makeArgs({ trigger: floorTrigger }),
     );
-    expect(prompt).not.toContain("DO NOT RE-DERIVE");
+    expect(prompt).not.toContain("The give-back is counted");
     // The row's position line still shows the watermark for context.
     expect(prompt).toContain("high since we bought $62.70");
   });
@@ -175,13 +173,13 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
 
   it("CEG 09-14: the fired price is the price to act on when the tool's quote fails", () => {
     const prompt = triggerRunSent(makeArgs({ fired: { price: 264.91 } }));
-    expect(prompt).toContain('fired at $264.91 (trigger');
-    expect(prompt).toContain("act on the price the trigger fired at, never on yesterday's close");
+    expect(prompt).toContain('at $264.91 (trigger');
+    expect(prompt).toContain("When the stock's data has no live price, the price the trigger fired at is the latest you have.");
   });
 
-  it("the re-ladder duty re-sets off the chart, not a prose list or a deleted Manage line", () => {
+  it("the triggers say what the run now waits for, not a prose list or a deleted Manage line", () => {
     const prompt = triggerRunSent(makeArgs());
-    expect(prompt).toContain("re-set it off the NEW structure the chart gives (the swing low, the breakout price, the average), not a round number.");
+    expect(prompt).toContain("Leave the stock's triggers saying what you now wait for.");
     expect(prompt).not.toContain("Manage line");
     expect(prompt).not.toContain("Set levels like an analyst");
   });

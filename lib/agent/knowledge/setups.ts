@@ -309,6 +309,22 @@ export function preCatalystWindowLine(row: BinaryRow, asOf: Date = new Date()): 
   return `${where.charAt(0).toUpperCase()}${where.slice(1)}. ${rule}`;
 }
 
+/**
+ * The days to a pre-catalyst stock's event, as a fact and nothing else: the
+ * line a trigger run's buy fire carries (unit 5.4, Dec 2). The window is the
+ * playbook's rule, and the run is sent its playbook in full, so the message
+ * says only where the date is. The proposal keeps `preCatalystWindowLine`.
+ * Null for the same stocks that line is null for.
+ */
+export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string | null {
+  if (!isPreCatalystPlay(row) || !row.catalystDate) return null;
+  const event = new Date(row.catalystDate);
+  const daysOut = Math.round((event.getTime() - etTradingDayDate(asOf).getTime()) / 86_400_000);
+  const on = event.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  if (daysOut < 0) return `The event date on file (${on}) has passed.`;
+  return `${daysOut} day${daysOut === 1 ? "" : "s"} to the event date (${on}).`;
+}
+
 const trendTemplate =
   "Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)";
 

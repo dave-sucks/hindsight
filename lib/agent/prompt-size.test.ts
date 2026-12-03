@@ -67,7 +67,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-01: +31, the same.
   // 2026-12-01: +437, the same.
   // 2026-12-01: +194, the same line in the trigger run's instructions.
-  tactical: 19_383,
+  // 2026-12-02: −2,907, unit 5.4: the trigger run's text is its job, what it can do and how the run ends; the decision framework, the KPI section and the step list are gone (the playbook and the situations say them).
+  tactical: 16_476,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
