@@ -46,6 +46,7 @@ import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
+import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
 import type { Horizon } from "@/lib/agent/horizon-policy";
@@ -729,6 +730,7 @@ export const getTheses = defineTool({
               },
               orderBy: { closedAt: "desc" },
               select: {
+                id: true,
                 symbol: true,
                 closePrice: true,
                 realizedPnl: true,
@@ -738,6 +740,19 @@ export const getTheses = defineTool({
             })
           : [];
         const posBySymbol = new Map(soldPositions.map((p) => [p.symbol, p]));
+        // Who sent each sale (the closing order), and the closes since it: the stock's and the S&P's (6:30 AM snapshot, no new quote).
+        const closingOrders = soldPositions.length
+          ? await prisma.order
+              .findMany({
+                where: { positionId: { in: soldPositions.map((p) => p.id) }, intent: "CLOSE", status: "FILLED" },
+                orderBy: { createdAt: "desc" },
+                select: { positionId: true, closeSource: true },
+              })
+              .catch(() => [])
+          : [];
+        const sourceByPosition = new Map<string, string | null>();
+        for (const o of closingOrders) if (o.positionId && !sourceByPosition.has(o.positionId)) sourceByPosition.set(o.positionId, o.closeSource);
+        const soldSnaps = soldRows.length ? await loadIndicatorSnapshots([...soldRows.map((r) => r.ticker.toUpperCase()), "SPY"], resolverNow).catch(() => new Map()) : new Map();
         for (const r of soldRows) {
           const pos = posBySymbol.get(r.ticker);
           const cost = pos ? Number(pos.avgCost) * Number(pos.quantity) : 0;
@@ -748,6 +763,9 @@ export const getTheses = defineTool({
             retiredReason: "SOLD",
             closedAt: r.closedAt,
             closeReason: r.closeReason,
+            closeSource: pos ? (sourceByPosition.get(pos.id) ?? null) : null,
+            stockCloses: soldSnaps.get(r.ticker.toUpperCase()) ?? null,
+            spyCloses: soldSnaps.get("SPY") ?? null,
             exitPrice: pos?.closePrice != null ? Number(pos.closePrice) : null,
             realizedPnl: realized,
             realizedPnlPct: realized != null && cost > 0 ? (realized / cost) * 100 : null,

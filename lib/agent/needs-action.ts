@@ -30,10 +30,11 @@
  *                         price/time-side predicates is currently true.
  *                         Catches matches the cron may not have
  *                         delivered yet.
- *   UNPROTECTED_GAIN    — a HOLDING whose cumulative gain is meaningfully
- *                         above what its tightest protective EXIT rung locks
- *                         in: gain ≥ 8% AND (gain − flooredGain) ≥ 6pts, a
- *                         missing floor counting as −infinity. The IONS
+ *   UNPROTECTED_GAIN    — a HOLDING up by its playbook's floor width (8% for
+ *                         a trade or a playbook with none, 15% for the
+ *                         compounder) whose working floor would give back
+ *                         more than that width, a missing floor counting as
+ *                         −infinity (expert review 3.5-6). The IONS
  *                         detector (Game Plan PR-B): a +17% position with a
  *                         day-one floor at −12% is flagged every single
  *                         morning until the floor is raised. See
@@ -180,12 +181,16 @@ export type NeedsAction =
     }
   | {
       /**
-       * A holding whose floor would lose more than 1.5% of the account,
-       * measured from what we paid (DAV-344). Every field is on the line;
-       * the numbers ride along for the UI. See ./floor-risk.
+       * A holding whose floor would lose more than 1.5 times the analyst's
+       * risk per trade, measured from what we paid (DAV-344, expert review
+       * 3.5-5), or that has no working floor at all (3.5-1). Every field is
+       * on the line; the numbers ride along for the UI. See ./floor-risk.
        */
       kind: "FLOOR_TOO_FAR";
-      floorPrice: number;
+      /** The working floor; null when there is none. */
+      floorPrice: number | null;
+      /** No floor on its triggers, or every one fired with the price still past it. */
+      noWorkingFloor: boolean;
       avgCost: number;
       quantity: number;
       lossAtFloor: number;
@@ -272,6 +277,8 @@ export interface NeedsActionInput {
     quantity?: number | null;
     /** The chart numbers FLOOR_TOO_FAR names as places the floor could go. */
     structure?: FloorStructure | null;
+    /** The stock's playbook floor width, %: when a winner's floor is too far under its gain (floorWidthPct, setups.ts). */
+    floorWidthPct?: number | null;
     /**
      * Conviction context, frozen at promotion time. Surfaced into the
      * PROMOTED_AWAITING_RESOLUTION needsAction so the agent has the
@@ -317,6 +324,8 @@ export interface NeedsActionInput {
   recentUpdates?: FireStreakUpdate[];
   /** The account's equity, for FLOOR_TOO_FAR. Omit and that flag never fires. */
   equity?: number | null;
+  /** The analyst's risk per trade, %: a floor may risk 1.5 times it (floor-risk.ts). Omit for the default 1%. */
+  riskPct?: number | null;
 }
 
 // ─── Public API ──────────────────────────────────────────────────────────────
@@ -420,12 +429,15 @@ export function computeNeedsAction(
           peakPrice: thesis.peakPrice ?? null,
           triggers: thesis.triggers,
           lastLadderEditAt: null, // not needed for the flag; surfaced via get_theses
+          floorWidthPct: thesis.floorWidthPct ?? null,
           now,
         })
       : null;
 
   // FLOOR_TOO_FAR (DAV-344) — a holding whose floor would lose more than
-  // 1.5% of the account. It outranks a fired or matching REVIEW: CEG's
+  // 1.5 times the analyst's risk per trade, or that has no working floor
+  // (every floor fired with the price still past it, or none at all: NVDA,
+  // MU and IOT on Dec 1, none flagged). It outranks a fired or matching REVIEW: CEG's
   // reviews ("below the 200-day", "15% off the high") fired on most days
   // from 09-15 to 09-30, so ranked under them this flag would never have
   // been CEG's work — each run answered the review "hold, business intact"
@@ -436,9 +448,11 @@ export function computeNeedsAction(
         direction: thesis.direction ?? null,
         avgCost: thesis.avgCost ?? null,
         quantity: thesis.quantity ?? null,
-        floorPrice: ladder.floor?.price ?? null,
+        floorPrice: ladder.workingFloor?.price ?? null,
+        spentFloors: ladder.spentFloors,
         equity: input.equity ?? null,
         currentPrice: latestQuote?.price ?? null,
+        riskPct: input.riskPct ?? null,
         structure: thesis.structure ?? null,
       })
     : null;
@@ -446,6 +460,7 @@ export function computeNeedsAction(
     ? {
         kind: "FLOOR_TOO_FAR",
         floorPrice: floorRisk.floorPrice,
+        noWorkingFloor: floorRisk.noWorkingFloor,
         avgCost: floorRisk.avgCost,
         quantity: floorRisk.quantity,
         lossAtFloor: floorRisk.lossAtFloor,
@@ -570,10 +585,10 @@ export function computeNeedsAction(
       ? {
           kind: "UNPROTECTED_GAIN",
           unrealizedGainPct: ladder.gainPct,
-          flooredGainPct: ladder.flooredGainPct,
+          flooredGainPct: ladder.workingFloor?.flooredGainPct ?? null,
           unprotectedGapPct: ladder.unprotectedGapPct,
           hasTrail: ladder.hasTrail,
-          floorSummary: ladder.floor?.label ?? null,
+          floorSummary: ladder.workingFloor?.label ?? null,
         }
       : null;
 

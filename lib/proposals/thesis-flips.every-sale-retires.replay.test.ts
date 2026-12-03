@@ -59,7 +59,8 @@ describe("every sale retires the stock; the Just sold look decides what comes ne
         answered: false,
         now: new Date(closedAt.getTime() + 86_400_000),
       });
-      expect(review?.text).toBe(`Sold yesterday on a ${sale.closeReason.toLowerCase()}.`);
+      expect(review?.daysAgo).toBe(1);
+      expect(review?.text).toMatch(sale.closeReason === "STOP" ? /; its floor sold it\.$/ : /; a sale trigger took the profit\.$/);
     });
   }
 });

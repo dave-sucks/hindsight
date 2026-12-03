@@ -4,7 +4,8 @@
  *
  * "On the book" = every HOLDING / WATCHING / PROMOTED thesis under an
  * enabled analyst, and every HOLDING one under a paused analyst (its sales
- * are still checked) — the set the trigger evaluator walks — plus SPY,
+ * are still checked) — the set the trigger evaluator walks — plus a stock
+ * sold in the last two weeks (its look back reads the closes since), SPY,
  * which the regime reading uses (DAV-251), and the 11 sector funds, whose
  * 50-day the market numbers' breadth line reads (expert review 2.3). One year of
  * completed SIP daily bars per ticker (lib/alpaca.ts getDailyBars), SPY
@@ -28,6 +29,7 @@ import { CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
 import { computeAndStoreSnapshot } from "@/lib/market-data/ensure-snapshots";
 import { pullStreetMany } from "@/lib/market-data/street-consensus-store";
 import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
+import { RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
 
 /** Tickers per step — bounds one step's wall time (≈10 Alpaca pulls). */
 const CHUNK = 10;
@@ -44,9 +46,15 @@ export const indicatorSnapshot = inngest.createFunction(
     const tickers = await step.run("book-tickers", async () => {
       const rows = await prisma.thesis.findMany({
         where: {
-          status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
-          // A paused analyst's held stocks too: their sales are still checked.
-          OR: [{ researchRun: { agentConfig: { enabled: true } } }, { status: "HOLDING" }],
+          OR: [
+            {
+              status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
+              // A paused analyst's held stocks too: their sales are still checked.
+              OR: [{ researchRun: { agentConfig: { enabled: true } } }, { status: "HOLDING" }],
+            },
+            // A stock sold in the last two weeks: its look back reads what it has done since the sale (expert review 3.5-7).
+            { status: "RETIRED", retiredReason: "SOLD", closedAt: { gte: new Date(Date.now() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000) } },
+          ],
         },
         select: { ticker: true },
         distinct: ["ticker"],

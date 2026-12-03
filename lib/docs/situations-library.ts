@@ -20,7 +20,7 @@ export const RAISED_BY: Record<SituationCode, { by: "trigger" | "code"; what: st
   FILING: { by: "trigger", what: "A Review trigger that watches the company's SEC filings fired." },
   NEWS: { by: "trigger", what: "A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired." },
   REVIEW_DUE: { by: "trigger", what: "A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired." },
-  PROTECTION: { by: "code", what: "A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account." },
+  PROTECTION: { by: "code", what: "A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); its floor would lose more than 1.5 times its analyst's risk per trade; or, once up by its playbook's floor width, its floor would give back more than that width." },
   SOLD_ONE_REVIEW: { by: "code", what: "The stock was sold in the last two weeks and no run has looked at it since." },
   PROMOTED_AWAITING: { by: "code", what: "A paper analyst was promoted to live money, and its holdings need a decision." },
 };

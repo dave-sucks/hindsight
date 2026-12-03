@@ -7,8 +7,10 @@
  *   AAA — held, its floor fired this morning and nothing answered it.
  *   BBB — watched, its own 7-day clock 10 days past.
  *   CCC — held, no clock of its own: only the analyst's is due (a watched
- *         stock never inherits a clock).
- *   DDD — held, up 40% with no floor under it.
+ *         stock never inherits a clock). A floor under the price, so the
+ *         clock is its lead.
+ *   DDD — held, up 40% with no floor under it: no working floor leads, the
+ *         unprotected gain behind it (expert review 3.5-1).
  */
 import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_RUN_ID } from "@/lib/replay";
 
@@ -25,7 +27,7 @@ const seed = () => ({
   thesis: [
     thesisRow({ id: "t_aaa", ticker: "AAA", status: "HOLDING", lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [rung(FLOOR_ID, "EXIT", { watch: "price", is: "below", value: 95 })] }),
     thesisRow({ id: "t_bbb", ticker: "BBB", status: "WATCHING", lastReviewedAt: ago(10), researchUpdatedAt: ago(1), triggers: [clock("own-clock")] }),
-    thesisRow({ id: "t_ccc", ticker: "CCC", status: "HOLDING", lastReviewedAt: ago(10), researchUpdatedAt: ago(1), triggers: [] }),
+    thesisRow({ id: "t_ccc", ticker: "CCC", status: "HOLDING", lastReviewedAt: ago(10), researchUpdatedAt: ago(1), triggers: [rung("floor-ccc", "EXIT", { watch: "price", is: "below", value: 19 })] }),
     thesisRow({ id: "t_ddd", ticker: "DDD", status: "HOLDING", lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [] }),
   ],
   position: [
@@ -43,7 +45,7 @@ describe("one feed: the read and the close-out", () => {
     expect(crashed).toBe(false);
     const rows = (result.data?.theses ?? []) as Array<{ ticker: string; needsAction?: { kind: string } | null }>;
     const lead = Object.fromEntries(rows.map((r) => [r.ticker, r.needsAction?.kind ?? null]));
-    expect(lead).toEqual({ AAA: "TRIGGER_FIRED", BBB: "REVIEW_DUE", CCC: "REVIEW_DUE", DDD: "UNPROTECTED_GAIN" });
+    expect(lead).toEqual({ AAA: "TRIGGER_FIRED", BBB: "REVIEW_DUE", CCC: "REVIEW_DUE", DDD: "FLOOR_TOO_FAR" });
   });
 
   it("complete_run owes every stock the read listed: the fire, both clocks and the gain", async () => {
@@ -67,7 +69,7 @@ describe("one feed: the read and the close-out", () => {
 describe("a trigger on the day's move reads the day's change", () => {
   const dayMoveSeed = () => ({
     ...seed(),
-    thesis: [thesisRow({ id: "t_eee", ticker: "EEE", status: "HOLDING", lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [rung("day-up", "REVIEW", { watch: "move", is: "above", value: 4, variable: "prev_close" })] })],
+    thesis: [thesisRow({ id: "t_eee", ticker: "EEE", status: "HOLDING", lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [rung("day-up", "REVIEW", { watch: "move", is: "above", value: 4, variable: "prev_close" }), rung("floor-eee", "EXIT", { watch: "price", is: "below", value: 95 })] })],
     position: [positionRow({ id: "pos_eee", symbol: "EEE", avgCost: 100, quantity: 10, openedAt: ago(20) })],
     thesisUpdate: [],
   });

@@ -70,9 +70,10 @@ const MU_PAYLOAD = {
 
 const heldBook = () => ({
   thesis: [
+    // NVDA and FIVE carry a working floor under the price: a holding with none is a floor to fix (expert review 3.5-1).
     thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING" }),
-    thesisRow({ id: "t_nvda", ticker: "NVDA", status: "HOLDING" }),
-    thesisRow({ id: "t_five", ticker: "FIVE", status: "HOLDING" }),
+    thesisRow({ id: "t_nvda", ticker: "NVDA", status: "HOLDING", triggers: [{ id: "nvda-floor", predicate: { watch: "price", is: "below", value: 165 }, action: "EXIT", rationale: "floor" }] }),
+    thesisRow({ id: "t_five", ticker: "FIVE", status: "HOLDING", triggers: [{ id: "five-floor", predicate: { watch: "price", is: "below", value: 212 }, action: "EXIT", rationale: "floor" }] }),
   ],
   position: [
     positionRow({ id: "p_mu", symbol: "MU", avgCost: 900 }),
@@ -136,7 +137,7 @@ describe("DAV-309 — the summary check on the runs it actually blocked", () => 
         runEvent: [summaryEvent(SRRK_PAYLOAD)],
         thesis: [
           thesisRow({ id: "t_smmt", ticker: "SMMT", status: "HOLDING" }),
-          thesisRow({ id: "t_srrk", ticker: "SRRK", status: "HOLDING" }),
+          thesisRow({ id: "t_srrk", ticker: "SRRK", status: "HOLDING", triggers: [{ id: "srrk-floor", predicate: { watch: "price", is: "below", value: 39 }, action: "EXIT", rationale: "floor" }] }),
         ],
         position: [
           positionRow({ id: "p_smmt", symbol: "SMMT", avgCost: 14 }),

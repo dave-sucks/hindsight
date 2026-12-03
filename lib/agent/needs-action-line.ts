@@ -60,10 +60,9 @@ export function needsActionFlag(na: NeedsAction): NeedsActionFlag {
       };
     }
     case "FLOOR_TOO_FAR":
-      return {
-        name: "Floor too far",
-        detail: `${na.pctOfAccount.toFixed(1)}% of the account below here`,
-      };
+      return na.noWorkingFloor
+        ? { name: "No working floor", detail: `${na.pctOfAccount.toFixed(1)}% of the account at risk` }
+        : { name: "Floor too far", detail: `${na.pctOfAccount.toFixed(1)}% of the account below here` };
     case "UNPROTECTED_GAIN":
       return {
         name: "Gain unprotected",

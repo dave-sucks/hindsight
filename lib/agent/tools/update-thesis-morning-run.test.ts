@@ -49,7 +49,6 @@ describe("the morning run's save", () => {
 
   it("no skill asks a run to write a claim: a watch with no view goes to the Writer by code, and the skills name no field of any save", () => {
     for (const code of Object.keys(SITUATIONS) as SituationCode[]) {
-      if (!SITUATIONS[code].skill) continue;
       const text = situationText(code, null);
       for (const f of ["no view", "core_belief", "key_assumptions", "invalidation_conditions", "direction LONG", "existing_thesis_id"]) expect([code, f, text.includes(f)]).toEqual([code, f, false]);
     }

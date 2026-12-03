@@ -108,12 +108,13 @@ async function morningRead(rows: Record<string, Row[]>, c: Case) {
 // One card per stock (2026-12-01): a sale card waiting for the owner silences nothing. The stock is
 // listed for the sale while its price is past the line, card or not, and the row says the sale waits:
 // the run leaves the card, withdraws it or replaces it. Before, the card made the stock a quiet line,
-// and NVDA's and MU's analysts were never asked about their sales while the cards waited.
+// and NVDA's and MU's analysts were never asked about their sales while the cards waited. The floor
+// that fired is passed, so each has no working floor and is a floor to fix too (expert review 3.5-1).
 describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a high note is on the stock", (ticker, c) => {
   it("is listed for the sale, and its line says the sale card waits", async () => {
     const { row, waiting } = await morningRead(seed(c), c);
 
-    expect(row?.situations).toEqual(["SALE_FIRED"]);
+    expect(row?.situations).toEqual(["SALE_FIRED", "PROTECTION"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
     expect(waiting).toBe("sell 10");
   });
@@ -121,7 +122,7 @@ describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a hig
   it("with no card waiting, the same rows put the sale first the same way", async () => {
     const { row } = await morningRead(seed(c, { card: false }), c);
 
-    expect(row?.situations).toEqual(["SALE_FIRED"]);
+    expect(row?.situations).toEqual(["SALE_FIRED", "PROTECTION"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
   });
 
@@ -150,7 +151,7 @@ describe("a stock whose price is still past its floor stays listed while its car
     const answered = [...c.activity, { id: "act_answer", type: "REVIEWED", triggerId: null, timestamp: "2026-11-16T12:45:00.000Z", runId: "run_answered", priceAtTime: null, summary: "Reviewed", fieldChanges: {} }];
     const { row } = await morningRead(seed(c, { activity: answered }), c);
 
-    expect(row?.situations).toEqual(["SALE_FIRED"]);
+    expect(row?.situations).toEqual(["SALE_FIRED", "PROTECTION"]);
   });
 });
 

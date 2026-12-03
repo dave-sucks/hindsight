@@ -16,7 +16,9 @@
  *   - whether a trail EXIT exists
  *   - the nearest forward rung + its distance from the current price
  *   - days since the ladder was last edited (caller supplies the timestamp)
- *   - the UNPROTECTED_GAIN flag: gain meaningfully above what the floor locks
+ *   - the floor still able to sell (a fired floor the price is still past is spent)
+ *   - the UNPROTECTED_GAIN flag: up by the playbook's floor width, and the
+ *     working floor would give back more than that width
  *
  * Shared by needs-action.ts (the UNPROTECTED_GAIN attention flag) and
  * resolved-thesis.ts (surfacing the block on every HOLDING row in
@@ -49,28 +51,19 @@
 
 import { trailFireLevel } from "@/lib/agent/triggers/trail";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { conditionSentence, isGroup, levelOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
+import { conditionSentence, firedSinceFalseClose, isGroup, levelOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 
 // ─── Tunable constants ───────────────────────────────────────────────────────
 
 /**
- * Minimum unrealized gain before the UNPROTECTED_GAIN flag can fire. Below
- * this, an entry-side stop below entry is normal risk management, not an
- * unprotected winner. 8 was the old RUNNING_WINNER floor — the same "this
- * is a winner worth acting on" floor. Tunable; calibrate from run reviews.
+ * The floor width a winner is held to when its playbook names none: a short
+ * trade's 8%. A winner is flagged once it is up by its playbook's floor width
+ * and its floor would give back more than that width (expert review 3.5-6): a
+ * compounder's 15% room is not flagged at up 10%, and a trade's 8% is. A
+ * missing floor is treated as −infinity, so any gain at the width with no
+ * working floor always flags.
  */
-export const UNPROTECTED_GAIN_MIN_GAIN_PCT = 8;
-
-/**
- * Minimum gap between the current gain and what the floor locks in before
- * the position is flagged unprotected. 6 ≈ "you're giving back more than a
- * normal trail width if the floor fires." A +10% winner with a floor locking
- * +5% (gap 5) is acceptably laddered; a +17% winner with a floor at −12%
- * (gap 29 — the IONS shape) is flagged every morning until the floor is
- * raised. A missing floor is treated as −infinity, so any gain ≥ the MIN
- * threshold with no protective EXIT rung always flags. Tunable.
- */
-export const UNPROTECTED_GAIN_GAP_PCT = 6;
+export const DEFAULT_FLOOR_WIDTH_PCT = 8;
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -90,6 +83,15 @@ export interface LadderFloor {
   label: string;
 }
 
+/** A floor that fired and the price is still past: it sells nothing more until a close back above it. */
+export interface SpentFloor {
+  triggerId: string;
+  price: number;
+  label: string;
+  /** When it fired, ISO. */
+  firedAt: string;
+}
+
 export interface LadderRung {
   triggerId: string;
   action: string;
@@ -107,8 +109,18 @@ export interface LadderRung {
 export interface LadderHealth {
   /** Unrealized gain % from entry, direction-aware (positive = winning). */
   gainPct: number;
-  /** The tightest protective EXIT rung. Null = NO floor (unbounded downside). */
+  /**
+   * The tightest protective EXIT rung, spent or not (the declined-sale read
+   * asks whether the price is still past it). Null = NO floor at all.
+   */
   floor: LadderFloor | null;
+  /**
+   * The tightest protective EXIT rung still able to sell: not one that fired
+   * with the price still past it. Null = no working floor (expert review 3.5-1).
+   */
+  workingFloor: LadderFloor | null;
+  /** The floors that fired and the price is still past, tightest first. */
+  spentFloors: SpentFloor[];
   /** floor?.flooredGainPct surfaced flat for the agent. Null = no floor. */
   flooredGainPct: number | null;
   /** True when a trail (a give-back off the high) sells (mechanical ratchet on). */
@@ -121,12 +133,12 @@ export interface LadderHealth {
    * the caller couldn't cheaply resolve it.
    */
   daysSinceLadderEdit: number | null;
-  /** gainPct − flooredGainPct. Null when there is no floor (gap is unbounded). */
+  /** gainPct − the working floor's locked gain. Null when there is no working floor (gap is unbounded). */
   unprotectedGapPct: number | null;
   /**
-   * THE IONS DETECTOR: gain ≥ UNPROTECTED_GAIN_MIN_GAIN_PCT AND the floor
-   * locks in ≥ UNPROTECTED_GAIN_GAP_PCT less than the current gain (missing
-   * floor = −infinity → always flags once gain clears the MIN threshold).
+   * THE IONS DETECTOR: gain ≥ the playbook's floor width AND the working
+   * floor gives back more than that width (no working floor = −infinity →
+   * always flags once the gain reaches the width).
    */
   isUnprotectedGain: boolean;
   /** One-line agent-readable rollup of everything above. */
@@ -193,10 +205,13 @@ export function computeLadderHealth(opts: {
   triggers: Trigger[];
   /** When the ladder was last edited; null → daysSinceLadderEdit omitted. */
   lastLadderEditAt?: Date | null;
+  /** The stock's playbook floor width, %; null or omitted → DEFAULT_FLOOR_WIDTH_PCT. */
+  floorWidthPct?: number | null;
   now: Date;
 }): LadderHealth | null {
   const { direction, avgCost, currentPrice, peakPrice, triggers, lastLadderEditAt, now } =
     opts;
+  const widthPct = opts.floorWidthPct != null && opts.floorWidthPct > 0 ? opts.floorWidthPct : DEFAULT_FLOOR_WIDTH_PCT;
   if (avgCost == null || avgCost <= 0) return null;
   if (currentPrice == null || currentPrice <= 0) return null;
 
@@ -216,8 +231,14 @@ export function computeLadderHealth(opts: {
   const ctx = { isLong, avgCost, peak };
   const protectiveSide: ExtractedRung["firesWhen"] = isLong ? "FALLS" : "RISES";
 
-  // ── Floors: EXIT rungs on the protective side, tightest (max locked gain) wins
+  // ── Floors: EXIT rungs on the protective side, tightest (max locked gain) wins.
+  // One that fired with the price still past it is spent: it sells nothing
+  // more until a close back on the other side (the trigger check's rule), so
+  // it is no working floor (NVDA, Dec 1: its $148 floor 28% under cost had
+  // fired, and the stock read as protected).
   let floor: LadderFloor | null = null;
+  let workingFloor: LadderFloor | null = null;
+  const spentFloors: SpentFloor[] = [];
   let hasTrail = false;
   for (const trigger of triggers) {
     if (trigger.action !== "EXIT") continue;
@@ -228,17 +249,17 @@ export function computeLadderHealth(opts: {
       const flooredGainPct = isLong
         ? ((rung.price - avgCost) / avgCost) * 100
         : ((avgCost - rung.price) / avgCost) * 100;
-      if (floor == null || flooredGainPct > floor.flooredGainPct) {
-        floor = {
-          triggerId: trigger.id,
-          price: rung.price,
-          flooredGainPct,
-          isTrail: rung.isTrail,
-          label: rung.label,
-        };
+      const candidate = { triggerId: trigger.id, price: rung.price, flooredGainPct, isTrail: rung.isTrail, label: rung.label };
+      if (floor == null || flooredGainPct > floor.flooredGainPct) floor = candidate;
+      const passed = isLong ? currentPrice <= rung.price : currentPrice >= rung.price;
+      if (passed && firedSinceFalseClose(trigger)) {
+        spentFloors.push({ triggerId: trigger.id, price: rung.price, label: rung.label, firedAt: trigger.lastFiredAt! });
+        continue;
       }
+      if (workingFloor == null || flooredGainPct > workingFloor.flooredGainPct) workingFloor = candidate;
     }
   }
+  spentFloors.sort((a, b) => (isLong ? b.price - a.price : a.price - b.price));
 
   // ── Nearest forward rung: any action, any side, not currently matching
   let nearestRung: LadderRung | null = null;
@@ -275,14 +296,15 @@ export function computeLadderHealth(opts: {
         )
       : null;
 
-  // ── The IONS detector
+  // ── The IONS detector, against the working floor and the playbook's width
   const flooredGainPct = floor?.flooredGainPct ?? null;
+  const workingGainPct = workingFloor?.flooredGainPct ?? null;
   const unprotectedGapPct =
-    flooredGainPct != null ? gainPct - flooredGainPct : null;
+    workingGainPct != null ? gainPct - workingGainPct : null;
   const isUnprotectedGain =
-    gainPct >= UNPROTECTED_GAIN_MIN_GAIN_PCT &&
-    // Missing floor = −infinity: always unprotected once the gain qualifies.
-    (unprotectedGapPct == null || unprotectedGapPct >= UNPROTECTED_GAIN_GAP_PCT);
+    gainPct >= widthPct &&
+    // No working floor = −infinity: always unprotected once the gain qualifies.
+    (unprotectedGapPct == null || unprotectedGapPct > widthPct);
 
   // ── One-line rollup
   const parts: string[] = [
@@ -290,6 +312,7 @@ export function computeLadderHealth(opts: {
     floor
       ? `floor locks ${fmtPct(floor.flooredGainPct)}${floor.flooredGainPct < 0 ? " (BELOW entry)" : ""} — ${floor.label}`
       : "NO FLOOR — no protective EXIT rung",
+    ...(floor && !workingFloor ? ["NO WORKING FLOOR — every floor fired and the price is still past it"] : []),
     hasTrail ? "trail on" : "no trail",
     nearestRung
       ? `next rung ${nearestRung.action} ${nearestRung.label} @ ${fmtUsd(nearestRung.price)} (${fmtPct(nearestRung.distancePct)} away)`
@@ -301,7 +324,7 @@ export function computeLadderHealth(opts: {
   if (isUnprotectedGain) {
     parts.push(
       `UNPROTECTED GAIN — up ${fmtPct(gainPct)} but the floor locks ${
-        flooredGainPct != null ? fmtPct(flooredGainPct) : "NOTHING"
+        workingGainPct != null ? fmtPct(workingGainPct) : "NOTHING"
       }; raise the floor (or attest why not)`,
     );
   }
@@ -309,6 +332,8 @@ export function computeLadderHealth(opts: {
   return {
     gainPct,
     floor,
+    workingFloor,
+    spentFloors,
     flooredGainPct,
     hasTrail,
     nearestRung,

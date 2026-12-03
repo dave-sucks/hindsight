@@ -187,6 +187,8 @@ export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Pro
           quantity: w?.quantity ?? null,
           equity: load.equity,
           structure: w?.structure ?? null,
+          riskPct: load.inputs.get(t.id)?.riskPct ?? null,
+          floorWidthPct: w?.floorWidthPct ?? null,
           peakPrice: w?.peakPrice ?? null,
           lastLadderEditAt: load.lastLadderEditAt.get(t.id) ?? null,
           triggers: t.triggers,

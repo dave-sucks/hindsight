@@ -1,17 +1,20 @@
 /**
  * The 6:30 chart numbers cover what the five-minute check reads: a paused analyst's held stock too (its
- * sales are still checked), never its watched ones. Rows: Momentum Breakout (paused) held MRVL.
+ * sales are still checked), never its watched ones. Rows: Momentum Breakout (paused) held MRVL. And a
+ * stock sold in the last two weeks, whose Just sold look reads what it did since (expert review 3.5-7).
  */
 import { prismaDouble, thesisRow } from "@/lib/replay";
 
 const run = (enabled: boolean) => ({ agentConfigId: enabled ? "active" : "cmmofy6t3000004l7858o1xma", agentConfig: { name: "x", setupIds: [], enabled } });
 
-it("charts a paused analyst's held stock, not its watched one", async () => {
+it("charts a paused analyst's held stock, not its watched one, and a stock sold in the last two weeks", async () => {
   const db = prismaDouble({
     thesis: [
       thesisRow({ id: "mrvl", ticker: "MRVL", status: "HOLDING", researchRun: run(false) }),
       thesisRow({ id: "panw", ticker: "PANW", status: "WATCHING", researchRun: run(false) }),
       thesisRow({ id: "iot", ticker: "IOT", status: "WATCHING", researchRun: run(true) }),
+      thesisRow({ id: "keys", ticker: "KEYS", status: "RETIRED", retiredReason: "SOLD", closedAt: new Date(Date.now() - 3 * 86_400_000), researchRun: run(true) }),
+      thesisRow({ id: "smmt", ticker: "SMMT", status: "RETIRED", retiredReason: "SOLD", closedAt: new Date(Date.now() - 30 * 86_400_000), researchRun: run(true) }),
     ],
   });
   let tickers: unknown;
@@ -30,5 +33,5 @@ it("charts a paused analyst's held stock, not its watched one", async () => {
     }).catch(() => undefined);
   });
   // SPY and the 11 sector funds ride along for the market numbers.
-  expect(tickers).toEqual(["IOT", "MRVL", "SPY", "XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"]);
+  expect(tickers).toEqual(["IOT", "KEYS", "MRVL", "SPY", "XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"]);
 });

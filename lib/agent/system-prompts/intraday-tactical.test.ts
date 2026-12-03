@@ -284,7 +284,7 @@ describe("the trigger run's situations: the skills as written, the part for its 
     }
   });
   it("no skill names a status tool; how this run stops watching a stock is its own instructions'", () => {
-    const text = ALL.filter((c) => SITUATIONS[c].skill).map((c) => situationText(c, null)).join("\n");
+    const text = ALL.map((c) => situationText(c, null)).join("\n");
     for (const word of ["change_status", "INVALIDATED", "ARCHIVED", "stop_watching", "watch_again"]) expect([word, text.includes(word)]).toEqual([word, false]);
     expect(triggerRunSent(makeArgs())).toContain("stop watching it (`stop_watching`), or leave it.");
     expect(triggerRunSent(makeArgs())).not.toMatch(/can't end a watch|the morning run decides/);

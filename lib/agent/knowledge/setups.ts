@@ -658,6 +658,16 @@ export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefi
   return s && overrides ? applySetupOverride(s, overrides[s.id]) : s;
 }
 
+/**
+ * A playbook's floor width, % under the buy (`sale.maxPct`, with the account's
+ * numbers laid over it). Null for a stock with no playbook or one whose floor
+ * has no width of its own: the reader falls back to a trade's 8%.
+ */
+export function floorWidthPct(setupId: string | null | undefined, overrides?: SetupOverrides): number | null {
+  if (!setupId) return null;
+  return getSetup(setupId, overrides)?.sale.maxPct ?? null;
+}
+
 export function setupIndex(): { id: SetupId; code: string; name: string; role: Setup["role"]; horizons: Horizon[] }[] {
   return SETUPS.map(({ id, code, name, role, horizons }) => ({ id, code, name, role, horizons }));
 }
