@@ -97,6 +97,7 @@ const REFS: Record<DocSlug, { title: string; icon: LucideIcon }> = {
   setups: { title: "the setups", icon: BookOpen },
   compounder: { title: "the compounder playbook", icon: TrendingUp },
   pullback: { title: "the pullback playbook", icon: TrendingUp },
+  "momentum-flag": { title: "the momentum-flag playbook", icon: TrendingUp },
   "saving-a-thesis": { title: "saving a thesis", icon: PenLine },
   "sizing-and-limits": { title: "sizing and limits", icon: Layers },
   "proposal-to-fill": { title: "from proposal to fill", icon: CheckCircle2 },

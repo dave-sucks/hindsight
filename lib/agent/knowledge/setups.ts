@@ -382,9 +382,9 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     riskMultiplier: 1,
     sizing: "Sized by risk; 0.25–1% of account at risk.",
     failureSigns: ["No follow-through in 3–5 days", "Closes back inside the flag"],
-    line: "A trade of days to weeks: buy a leader breaking out of a tight flag on volume, and sell under the buy day's low.",
+    line: "Buy a leader breaking out of a tight flag on volume, with the floor under the buy day's low.",
     summary:
-      "A leader that already ran pulls back in an orderly way and surfs its rising short averages; the next leg starts when the range expands upward. No analyst runs this today.",
+      "A leader that already ran pulls back in an orderly way and surfs its rising short averages; the next leg starts when the range expands upward.",
   },
   {
     id: "EPISODIC_PIVOT",

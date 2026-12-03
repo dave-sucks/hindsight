@@ -53,7 +53,7 @@ A Stage 2 stock consolidates for 4–8+ weeks in a tightening range under a clea
 
 `MOMENTUM_FLAG` · playbook D2 · a buy pattern · horizons: trade
 
-A leader that already ran pulls back in an orderly way and surfs its rising short averages; the next leg starts when the range expands upward. No analyst runs this today.
+A leader that already ran pulls back in an orderly way and surfs its rising short averages; the next leg starts when the range expands upward.
 
 **Before it applies:**
 
@@ -81,7 +81,7 @@ A leader that already ran pulls back in an orderly way and surfs its rising shor
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 7 days after the buy. 5 sessions.
+- Review 7 days after the buy. No follow-through in 5 sessions is a failed flag.
 
 **When it's failing:**
 
