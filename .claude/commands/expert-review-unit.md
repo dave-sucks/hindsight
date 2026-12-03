@@ -15,6 +15,8 @@ You are one review of the expert review. Read `docs/PRINCIPLES.md` in full. Then
 - Build only what is inside your part. Everything bigger the review shows goes on the hub as a gap (below). Leave nothing out for being out of scope or too big.
 
 Write it to the hub, in these shapes and no others. Plain words, as `lib/agent/engine/agents/rules.md` "How you write" says; each field a sentence or two, never a paragraph.
+
+The owner reads every row cold, without the code. Write each change as plain English he could repeat: `before` is what the app or agent does today ("When the agent that sets up a stock after a buy saves a buy line the price has already crossed, the app blocks it"), `after` is what it will do, `why` is the real-world reason. Name an agent by what it does, never by a code name, constant, field or file (no TRADE_NOW, FLOOR_LEFT, `said`), and never explain a change by quoting a fragment of it.
 - **Your review row**, `reviews/<number>` (`update` it; it exists):
   - `verdict`: "Keep, with fixes", "Delete" or "Bigger than its own fix", then one clause why.
   - `summary`: what's wrong, in trader terms, 2–3 lines, with one real stock and its numbers.
