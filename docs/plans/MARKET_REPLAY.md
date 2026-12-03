@@ -21,10 +21,12 @@ against it; the nightly replay (T4) runs it.
   (a survivorship bias in the winners' favour).
 - **Who belongs:** the playbook's "Needs" that numbers can decide
   (`lib/market-replay/belongs.ts`, each tied to its line by index and held to the
-  setup's text by a test): the Trend Template, the average daily range, the gap
-  and its volume, price over the 200-day, and the compounder's filed-statement
-  numbers (`businessQuality`, filed by the day before). Lines that are judgment
-  are listed as not checked.
+  setup's text by a test): the Trend Template, the gap and its volume, price over
+  the 200-day, the flag's leg, averages, pause and daily range (read from the
+  sessions the chart was drawn from, expert review 1.9a), and the compounder's
+  filed-statement numbers (`businessQuality`, filed by the day before). Lines
+  that are judgment, or need data the replay doesn't hold (a report date), are
+  listed as not checked.
 - **The watch:** written the morning a stock belongs, its WATCH triggers priced
   from the chart the way `pricedTemplate` prices them; re-tested and re-priced at
   the playbook's review clock; ended by Stop watching (which keeps it off for the

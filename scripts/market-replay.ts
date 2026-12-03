@@ -252,11 +252,11 @@ function asTheAccountRunsIt(rows: AccountRows, id: SetupId): { setup: Setup; tem
 /** The statements' test, cached per stock and day: filed by the day before, as a filing after the close isn't known that morning. */
 function qualityTest(quality: Map<string, ReportedPeriod[]> | null) {
   const on = new Map<string, ReturnType<typeof businessQuality>>();
-  return (setup: Setup) => (ticker: string, chart: PriceStructure, day: string) => {
-    if (!quality || !readsQuality(setup.id)) return belongs(setup, { chart });
+  return (setup: Setup) => (ticker: string, chart: PriceStructure, day: string, bars: DailyBar[]) => {
+    if (!quality || !readsQuality(setup.id)) return belongs(setup, { chart, bars });
     const key = `${ticker} ${day}`;
     if (!on.has(key)) on.set(key, businessQuality(quality.get(ticker) ?? [], new Date(Date.parse(`${day}T00:00:00Z`) - DAY)));
-    return belongs(setup, { chart, quality: on.get(key) ?? null });
+    return belongs(setup, { chart, bars, quality: on.get(key) ?? null });
   };
 }
 
@@ -496,8 +496,8 @@ async function peersMain() {
       // The focus stocks' test results, per window, so a window with no watch says why.
       const checked = new Map<string, { days: number; passed: number }>();
       const inner = test(v.setup);
-      const tally = (ticker: string, chart: PriceStructure, day: string) => {
-        const ok = inner(ticker, chart, day);
+      const tally = (ticker: string, chart: PriceStructure, day: string, bars: DailyBar[]) => {
+        const ok = inner(ticker, chart, day, bars);
         if (focus.includes(ticker)) {
           for (const w of moments.filter((m) => day >= m.from && day <= m.to)) {
             const c = checked.get(`${ticker} ${w.from}`) ?? { days: 0, passed: 0 };
