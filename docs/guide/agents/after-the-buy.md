@@ -1,15 +1,15 @@
 # After the buy
 
-**Right after buying, a trader decides what would make them sell, take some off, add or look again.** After the buy does that on every buy and add, minutes after it fills.
+**Right after buying, a trader writes the plan for the holding: where we're wrong, when we lose patience, where we take some off, what lets the rest run, and where we'd add.** After the buy does that on every buy and add, minutes after it fills.
 
-It reads the stock's playbook's holding triggers and puts them on the stock, each fitted to the thesis with its reason. It writes the trade's note when nobody has. It can't trade.
+It reads the stock's playbook's holding triggers and puts them on the stock, each fitted to the thesis with its reason. It writes the trade's note when nobody has, or a note to you when the holding needs you. It can't trade.
 
 ```facts
 Model: gpt-5.4
 Starts: Minutes after a buy or an add fills
 Steps: Up to 15
 Tools: 8
-Saves: the holding's triggers, and the trade's note when it has none
+Saves: the holding's triggers, and the trade's note when it has none, or a note to you
 ```
 
 ## What it does
@@ -34,7 +34,7 @@ A fill reported twice (by the trade tool, and by the job that matches orders to 
 
 Its message is the trade, from the fill:
 - what filled, at what price, and the shares;
-- the floor and its reason;
+- the floor and its reason, and where it sits against the price just paid: how far under it in %, and in normal days' moves (the 14-day average true range). When the price is already past the floor, the message says so: the stock has no working floor;
 - the trigger that led to it;
 - the trade's note, if anyone wrote one;
 - after an add, the holding now.
@@ -43,21 +43,35 @@ Its context is the stock's row (the same one `get_theses` gives every agent, wit
 
 ## What it decides
 
+It plans each exit once, at the buy, so none is decided in the heat of a move: the floor (where we're wrong, decided with the buy), a time check (a look when the stock has done nothing for as long as the playbook gives it), a partial sale into strength, what lets the rest run (the playbook's give-back, or else your analyst's or account's, which already applies on its own), and an add only where the playbook adds. Each line does one job no other line does, and each line's reason says what that line does.
+
 - **Put on the holding's triggers:** one `edit_triggers`, each by its reference (`H2`). Code prices it from the chart and the buy, so no price is typed from memory. Where it fits one to the stock it gives its own reason.
 - **Add its own where the thesis needs one:** an earnings review, a level to look again at. It prices from the chart, as the Writer does: a price is a chart key (`{swingLow}`, `{priorHigh}`) or a line (the 50-day average), never a typed number; its `edit_triggers` takes no other. A number that isn't a price (a %, days) stays a number.
 - **Leave one off, with a reason:** its closing line names any holding trigger it didn't put on, and why.
 - **On an add:** the stock already has its holding's triggers; it changes only what the add changes.
 - **No trade now:** a buy or add it writes that is already true at today's price is refused, since it would fire at the next check. It writes the condition it means (an add on a break above uses "above").
-- **The floor:** it leaves it as it is. Only you lower a floor.
-- **The note:** a proposal you approved already carries the analyst's note, so it writes none. An Auto buy or add sent at once has none yet: it writes it, and that note is the trade's reason.
+- **The floor:** it leaves it as it is, by its instructions. It can raise it, as any agent can; only you lower or remove a floor, the same rule for every agent and every trigger.
+- **The note:** an Auto buy or add sent at once has none yet: it writes it, and that note is the trade's reason. A proposal you approved already carries the analyst's note, so it writes a note only when the holding needs you: always when the price is already past the floor, saying where it would put the floor and why, since lowering it is yours.
 
 ## What happens next
 
 The holding is guarded by its triggers from here: the trigger check reads them every five minutes, and the [morning runs](morning-runs.md) keep them current. If the run fails, the floor still stands, the run is tried again, and the stock's row says plainly when a holding has no trigger besides its floor, so the next run sees it.
 
+## Why
+
+**The plan is written once, at the buy.** A trader decides every exit before the first day is out, with the research fresh, so no exit is decided in the heat of a move. A floor is where the buy said we were wrong at that price: the stock doesn't know the story. A time check stops dead money. A partial sale into strength banks some of a gain. A give-back sale lets the rest run. One line, one job: a look set below the floor never comes before the sale.
+
+**The floor's distance is a fact in the message.** On Nov 25 MU's add filled at $566.75 under an $804 floor; the run was told only "Its floor: Sell if below $804", called it the buy's and left it, and the stock had no working floor. Now the message says how far the floor is from the price paid, and that the price is past it.
+
+**No block of its own.** The old block refused any change to the floor by this one agent. The rule every agent has already stops what must never happen (only you lower or remove a floor); raising one is allowed to every agent, so it is to this one. Its instructions say to leave the floor, the yardstick counts any change, and a floor already passed goes to you in a note.
+
+## Decisions
+
+- **Dec 3, 2026 (expert review unit 5.6).** You said yes to all eight changes: the floor's own block is gone (the general rule stays); the message says where the floor sits against the price paid; `write_note` is on every run, for a note to you when the holding needs you; the instructions name the plan for a holding and say each line does one job; the Auto write-up backs an Auto line unless something new, in plain words; its message names the Auto trade by its label.
+
 ## Tools
 
-`get_stock_data`, `get_earnings_data`, `get_sec_filings`, `get_catalyst_calendar`, `web_search`, `get_theses`, `edit_triggers`, and `write_note` only when the trade has no note. No trade tools.
+`get_stock_data`, `get_earnings_data`, `get_sec_filings`, `get_catalyst_calendar`, `web_search`, `get_theses`, `edit_triggers` and `write_note`. No trade tools.
 
 <details>
 <summary>Technical details</summary>
@@ -66,10 +80,13 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 `lib/proposals/after-buy.ts` sends `app/buy.filled` once a buy or an add fills: `place_trade` and `add` on an immediate fill, `reconcile-orders.ts` on a later one. `lib/inngest/functions/after-buy-run.ts` runs the agent unless a run on the order finished or wrote on the stock (`runAfterBuy`, `afterBuyDoneBy`). A run that ends failed fails the function; its `onFailure` is `retryThenTell` (`lib/inngest/retry-then-tell.ts`) with `buyLeft` and `tellBuy`, which emails through `lib/emails/run-lost.ts`.
 
 #### Run
-Through the agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`), as a run of mode `AFTER_BUY`, on the trigger run's model and steps (`tactical` in `lib/agent/modes.ts`). Its page is read-only. The note it writes goes on the order (`putNotesOnRunProposals` with the order's id, `lib/proposals/auto-writeup.ts`).
+Through the agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`), as a run of mode `AFTER_BUY`, on the trigger run's model and steps (`tactical` in `lib/agent/modes.ts`). Its page is read-only. A note it writes on a trade with no note goes on the order (`putNotesOnRunProposals` with the order's id, `lib/proposals/auto-writeup.ts`); a note to you on a trade that had one stays on the stock.
 
 #### Prompt
-Its record, `AFTER_BUY` (`lib/agent/engine/agents/after-buy.ts`), whose run is about the thesis. Its instructions are one document, `after-buy.md`, which imports the rules (`@rules.md`); the analyst is sent before it. Its context: the stock's row, its data block (`pullThesisData`), its holding triggers (`holding_triggers`, `lib/agent/context/playbooks.ts`) and the market numbers. Its message is `afterBuyMessage` (`lib/proposals/after-buy.ts`) and the ask.
+Its record, `AFTER_BUY` (`lib/agent/engine/agents/after-buy.ts`), whose run is about the thesis. Its instructions are one document, `after-buy.md`, which imports the rules (`@rules.md`); the analyst is sent before it. Its context: the stock's row, its data block (`pullThesisData`), its holding triggers (`holding_triggers`, `lib/agent/context/playbooks.ts`) and the market numbers. Its message is `afterBuyMessage` (`lib/proposals/after-buy.ts`) and the ask; the floor's distance is `floorDistance`, with the ATR from `loadIndicatorSnapshots` (`TickerIndicators`).
+
+#### The floor
+`edit_triggers` has no block of its own for this run: the ratchet (`lib/agent/triggers/ratchet.ts`, run in `applyTriggerOps` for every agent) refuses lowering or removing a floor on a stock we hold. The yardstick (`lib/agent/yardstick/after-buy.ts`) counts each edit, removal or add on the floor, and wants a note when the floor is already passed.
 
 #### The note, once
 An Auto buy or add sent at once is written up here, not by the post-trade write-up: `tactical-run.ts` marks that trigger run `writtenUpAfterFill`. An Auto proposal keeps its write-up, which writes the note you read before approving.

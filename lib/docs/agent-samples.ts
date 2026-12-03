@@ -131,7 +131,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "a buy approved and filled on a stock on the base-breakout playbook",
     build: (record) => {
       const held = TRIGGER_CASES.auto_sale.stock;
-      const fill = { orderId: "o", ticker: held.ticker, thesisId: "t", analystId: "a", userId: "u", accountId: "a", environment: "PAPER" as const, added: false, fillPrice: 101.2, shares: 40, floor: { sentence: "Sell if below $94.80", reason: "Under the base's low." }, trigger: null, note: "Orders are back above plan and the stock cleared its base on volume; buying 40 shares here.", holding: null };
+      const fill = { orderId: "o", ticker: held.ticker, thesisId: "t", analystId: "a", userId: "u", accountId: "a", environment: "PAPER" as const, added: false, fillPrice: 101.2, shares: 40, floor: { sentence: "Sell if below $94.80", reason: "Under the base's low.", price: 94.8 }, atr: 2.9, direction: "LONG" as const, trigger: null, note: "Orders are back above plan and the stock cleared its base on volume; buying 40 shares here.", holding: null };
       return {
         request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: afterBuyMessage(fill, AFTER_BUY_ASK) }, {
           pieces: PIECES,

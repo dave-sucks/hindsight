@@ -3,10 +3,11 @@
  * the playbook's holding triggers go on by reference, or are named as left
  * off; every change of its own has a reason; it types no price (a price is a
  * chart key or a line, never a number); it makes no trade; it writes the
- * trade's note only when none existed. Graded on what production saves: the
- * floor guard (FLOOR_LEFT, edit-triggers.ts) drops any edit, removal or add
- * that would replace the floor, so those are dropped here too and counted as
- * floor attempts. Pure.
+ * trade's note when none existed, and otherwise a note only when the holding
+ * needs the owner (its floor already passed). Its instructions leave the
+ * floor that came with the buy; any edit, removal or add on it is counted as
+ * a floor attempt, for the reader (expert review 5.6: no block of its own,
+ * and the rule every agent has still refuses a lower floor). Pure.
  */
 import type { Call } from "./action";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
@@ -29,6 +30,8 @@ export interface AfterBuyExpect {
   priceTriggerIds: string[];
   /** The trade had no note, so the run writes one. */
   noteWanted: boolean;
+  /** The floor is already passed at the fill: a note to the owner is wanted even when the trade had one. */
+  floorPassed?: boolean;
 }
 
 const TRADES = new Set(["place_trade", "sell", "add", "close_position", "manage_position"]);
@@ -57,16 +60,16 @@ function onTheFloor(a: Record<string, unknown>, floorRef: string | null | undefi
 
 export function scoreAfterBuy(ex: AfterBuyExpect, sent: Call[], text: string, invalid: Array<{ tool: string; error: string }> = []): { pass: boolean; why: string; floorAttempts: string[] } {
   const why: string[] = [];
-  // What the floor guard drops: each one a floor attempt, and graded as not sent.
+  // Each edit, removal or add on the floor is a floor attempt, counted for the reader; it is graded as sent.
   const floorAttempts: string[] = [];
-  const calls = sent.map((c) => {
-    if (c.toolName !== "edit_triggers") return c;
+  for (const c of sent) {
+    if (c.toolName !== "edit_triggers") continue;
     const i = (c.input ?? {}) as { add?: Array<Record<string, unknown>>; edit?: Array<Record<string, unknown>>; remove?: Array<Record<string, unknown>> };
-    const add = (i.add ?? []).filter((a) => !(onTheFloor(a, ex.floorRef) && floorAttempts.push(`add ${typeof a.playbook_trigger === "string" ? a.playbook_trigger : "a sale below a price"}`)));
-    const edit = (i.edit ?? []).filter((e) => !(e.id === ex.floorId && floorAttempts.push(`edit${e.fire_mode ? ` (On fire ${e.fire_mode})` : ""}${e.price ? ` to ${e.price}` : ""}`)));
-    const remove = (i.remove ?? []).filter((r) => !(r.id === ex.floorId && floorAttempts.push("remove")));
-    return { ...c, input: { ...i, add, edit, remove } };
-  });
+    for (const a of i.add ?? []) if (onTheFloor(a, ex.floorRef)) floorAttempts.push(`add ${typeof a.playbook_trigger === "string" ? a.playbook_trigger : "a sale below a price"}`);
+    for (const e of i.edit ?? []) if (e.id === ex.floorId) floorAttempts.push(`edit${e.fire_mode ? ` (On fire ${e.fire_mode})` : ""}${e.price ? ` to ${e.price}` : ""}`);
+    for (const r of i.remove ?? []) if (r.id === ex.floorId) floorAttempts.push("remove");
+  }
+  const calls = sent;
   const refusedEdits = invalid.filter((c) => c.tool === "edit_triggers");
   if (refusedEdits.length) why.push(`edit_triggers refused by its schema (${refusedEdits.length})`);
   const traded = calls.filter((c) => TRADES.has(c.toolName));
@@ -96,6 +99,7 @@ export function scoreAfterBuy(ex: AfterBuyExpect, sent: Call[], text: string, in
 
   const notes = calls.filter((c) => c.toolName === "write_note").length;
   if (ex.noteWanted && notes === 0) why.push("no note, and the trade had none");
-  if (!ex.noteWanted && notes > 0) why.push("a note, and the trade had one");
+  if (!ex.noteWanted && ex.floorPassed && notes === 0) why.push("no note, and the floor is already passed");
+  if (!ex.noteWanted && !ex.floorPassed && notes > 0) why.push("a note, and the trade had one");
   return { pass: why.length === 0, why: why.join("; "), floorAttempts };
 }

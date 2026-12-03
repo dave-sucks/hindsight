@@ -172,7 +172,7 @@ describe("After the buy prices from the chart as the Writer does", () => {
   });
 });
 
-describe("After the buy leaves the floor that came with the buy", () => {
+describe("After the buy and the floor that came with the buy: the rule every agent has, no block of its own", () => {
   const afterBuyCtx = { runMode: "AFTER_BUY", analystId: REPLAY_ANALYST_ID, runStock: { ticker: "SNDK", thesisId: THESIS, triggerId: "" } };
   const holding = { status: "HOLDING", triggers: [
     { id: "floor", action: "EXIT", predicate: { watch: "price", is: "below", value: 1000 }, rationale: "Under the gap day's low.", source: "AGENT" },
@@ -188,16 +188,20 @@ describe("After the buy leaves the floor that came with the buy", () => {
     });
   }
 
-  it("an edit or a removal of the floor is refused with why, and the rest of the call lands", async () => {
-    const r = await afterBuyEdit({ edit: [{ id: "floor", price: "{gapDayLow}", rationale: "Under the gap day." }, { id: "clock", days: 21, rationale: "Three weeks to the report." }], remove: [{ id: "floor", reason: "Restating it." }] });
-    const refused = ops(r).filter((o) => !o.ok);
-    expect(refused.map((o) => o.reason)).toEqual(["The floor came with the buy; leave it. Only the owner moves it down, and a later review moves it up.", "The floor came with the buy; leave it. Only the owner moves it down, and a later review moves it up."]);
-    expect(triggerSentences(stored(r)).sort()).toEqual(["Review every 21 days", "Sell if below $1000"]);
+  // Expert review 5.6 (4.2-10): no block of its own. Its instructions leave the floor; the rule every agent has
+  // (only the owner lowers or removes a floor, the ratchet) still holds.
+  it("it may raise the floor, as any agent may: an edit to the gap day's low, $1,100.53, lands", async () => {
+    const r = await afterBuyEdit({ edit: [{ id: "floor", price: "{gapDayLow}", rationale: "Under the gap day." }, { id: "clock", days: 21, rationale: "Three weeks to the report." }] });
+    expect(ops(r).every((o) => o.ok)).toBe(true);
+    expect(triggerSentences(stored(r)).sort()).toEqual(["Review every 21 days", "Sell if below $1100.53"]);
   });
 
-  it("an add that would replace the floor is refused too", async () => {
-    const r = await afterBuyEdit({ add: [{ action: "EXIT", predicate: { watch: "price", is: "below", value: "{gapDayLow}" }, rationale: "Under the gap day's low." }] });
-    expect(ops(r)[0]).toMatchObject({ ok: false, reason: "The floor came with the buy; leave it. Only the owner moves it down, and a later review moves it up." });
-    expect(triggerSentences(stored(r))).toContain("Sell if below $1000");
+  it("removing or lowering the floor is refused by the owner's rule, and the rest of the call lands", async () => {
+    const r = await afterBuyEdit({ edit: [{ id: "clock", days: 21, rationale: "Three weeks to the report." }], remove: [{ id: "floor", reason: "Restating it." }] });
+    expect(ops(r).filter((o) => !o.ok)).toHaveLength(1);
+    expect(triggerSentences(stored(r)).sort()).toEqual(["Review every 21 days", "Sell if below $1000"]);
+    const lower = await afterBuyEdit({ add: [{ action: "EXIT", predicate: { watch: "price", is: "below", value: "{low52}" }, rationale: "The year's low." }] });
+    expect(ops(lower)[0]).toMatchObject({ ok: false });
+    expect(triggerSentences(stored(lower))).toContain("Sell if below $1000");
   });
 });

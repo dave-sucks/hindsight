@@ -84,7 +84,7 @@ describe("NVDA's trim, sized 30%, in every mode", () => {
   it("Auto sells 30% with no analyst deciding; the analyst is then asked to write it up, not to decide", async () => {
     const r = await fire("DO_IT");
     expect(r.toolCalls).toEqual([{ tool: "sell", args: expect.objectContaining({ ticker: "NVDA", percent: 30 }) }]);
-    expect(r.told).toContain("## What your note answers, in order");
+    expect(r.told).toContain("## What your note says");
     expect(r.told).not.toContain("## Decision framework");
   });
 

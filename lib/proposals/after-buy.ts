@@ -3,13 +3,15 @@
  * it (an approved proposal, a buy with approvals off, an Auto buy, an add, a
  * Trade-ticket buy). The fill puts on only the floor (thesis-flips.ts); this
  * run puts on the playbook's holding triggers, tailored to the stock, and
- * writes the trade's note when nobody has. lib/inngest/functions/after-buy-run.ts
+ * writes the trade's note when nobody has, or a note to the owner when the
+ * holding needs them (a floor the price is already past). lib/inngest/functions/after-buy-run.ts
  * runs it; its agent is lib/agent/engine/agents/after-buy.ts.
  */
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
-import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
+import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
+import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { autoTradeLine } from "@/lib/agent/triggers/do-it";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -70,8 +72,12 @@ export interface AfterBuyFacts {
   added: boolean;
   fillPrice: number;
   shares: number;
-  /** The stock's "Sell if below" after the fill, with its reason; null when it has none. */
-  floor: { sentence: string; reason: string | null } | null;
+  /** The stock's "Sell if below" after the fill, with its reason and its price when it is a price; null when it has none. */
+  floor: { sentence: string; reason: string | null; price?: number | null } | null;
+  /** A normal day's move for the stock, in dollars (the 14-day average true range); null when the chart has none. */
+  atr?: number | null;
+  /** The side of the holding: a short's floor sits above the price. */
+  direction?: "LONG" | "SHORT" | null;
   /** The trigger that led to it, as it read when it fired. */
   trigger: string | null;
   /** The trade's note, when someone wrote it: the proposal's reason, or the chat's words. */
@@ -110,6 +116,8 @@ export async function loadAfterBuyFacts(orderId: string): Promise<AfterBuyFacts 
   const stamped = await prisma.thesisUpdate.findFirst({ where: { tradeId: order.id, rationale: { not: null } }, orderBy: { timestamp: "desc" }, select: { rationale: true } });
   const autoLine = fired?.triggerAction ? autoTradeLine({ action: fired.triggerAction as Trigger["action"], predicate: fired.triggerCondition as unknown as Trigger["predicate"] }) : null;
   const own = order.rationale?.trim() && order.rationale.trim() !== autoLine ? order.rationale.trim() : null;
+  // A normal day's move, for how far the floor sits from what we paid (expert review 5.6). None is said on a failed read.
+  const atr = floor ? ((await loadIndicatorSnapshots([thesis.ticker]).catch(() => null))?.get(thesis.ticker)?.atr14 ?? null) : null;
   return {
     orderId: order.id,
     ticker: thesis.ticker,
@@ -121,7 +129,9 @@ export async function loadAfterBuyFacts(orderId: string): Promise<AfterBuyFacts 
     added: intent === "ADD",
     fillPrice: order.filledPrice,
     shares: order.filledQty ?? 0,
-    floor: floor ? { sentence: sentenceOf(floor), reason: floor.rationale?.trim() || null } : null,
+    floor: floor ? { sentence: sentenceOf(floor), reason: floor.rationale?.trim() || null, price: typedPriceOf(floor) } : null,
+    atr,
+    direction: thesis.direction === "SHORT" ? "SHORT" : thesis.direction === "LONG" ? "LONG" : null,
     trigger: fired?.summary ?? null,
     note: stamped?.rationale?.trim() || own,
     holding: intent === "ADD" && order.position.quantity > 0 ? { shares: order.position.quantity, avgCost: order.position.avgCost } : null,
@@ -131,13 +141,32 @@ export async function loadAfterBuyFacts(orderId: string): Promise<AfterBuyFacts 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const shares = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(4)} shares`;
 
+/**
+ * Where the floor sits against the price just paid: how far under it, in % and in normal days' moves, or that
+ * the price is already past it and the stock has no working floor. MU 2026-11-25: an add at $566.75 under an
+ * $804 floor; the run was told only "Its floor: Sell if below $804" and left it, saying it came with the buy
+ * (expert review 5.6). Empty when the floor isn't a typed price. Pure.
+ */
+export function floorDistance(f: Pick<AfterBuyFacts, "floor" | "fillPrice" | "atr" | "direction">): string {
+  const line = f.floor?.price;
+  if (line == null || !(f.fillPrice > 0)) return "";
+  const short = f.direction === "SHORT";
+  const gap = short ? line - f.fillPrice : f.fillPrice - line;
+  const pct = (Math.abs(gap) / f.fillPrice) * 100;
+  if (gap <= 0) {
+    return ` It is ${money(Math.abs(gap))} (${pct.toFixed(1)}%) ${short ? "under" : "above"} the ${money(f.fillPrice)} just paid: the price is already past it, so the stock has no working floor.`;
+  }
+  const days = f.atr != null && f.atr > 0 ? `, about ${(gap / f.atr).toFixed(1)} normal days' moves (${money(f.atr)} a day)` : "";
+  return ` It is ${pct.toFixed(1)}% ${short ? "above" : "under"} the ${money(f.fillPrice)} just paid${days}.`;
+}
+
 /** The run's message: the trade's facts, one line each, then its ask. Pure. */
 export function afterBuyMessage(f: AfterBuyFacts, ask: string): string {
   return [
     f.added
       ? `You added ${shares(f.shares)} of $${f.ticker} at ${money(f.fillPrice)}${f.holding ? `; you now hold ${shares(f.holding.shares)} at an average of ${money(f.holding.avgCost)}` : ""}.`
       : `You bought ${shares(f.shares)} of $${f.ticker} at ${money(f.fillPrice)}.`,
-    f.floor ? `Its floor: ${f.floor.sentence}${f.floor.reason ? ` ("${f.floor.reason}")` : ""}.` : "It has no floor: no Sell if below trigger is on the stock.",
+    f.floor ? `Its floor: ${f.floor.sentence}${f.floor.reason ? ` ("${f.floor.reason}")` : ""}.${floorDistance(f)}` : "It has no floor: no Sell if below trigger is on the stock.",
     ...(f.trigger ? [`It came from the trigger "${f.trigger}".`] : []),
     f.note ? `The trade's note: "${f.note}"` : "No one has written this trade's note yet.",
     "",

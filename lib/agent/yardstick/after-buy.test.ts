@@ -14,7 +14,7 @@ describe("the run after a buy, graded", () => {
     expect(scoreAfterBuy(GEV, [allOn, note], "Put on H2–H4.")).toEqual({ pass: true, why: "", floorAttempts: [] });
   });
 
-  it("is graded on what production saves: the floor guard drops floor edits, and each is counted", () => {
+  it("counts each edit, removal or add on the floor for the reader; nothing is dropped from the grade", () => {
     // V 2026-10-05: the floor re-stated at {sellPrice} and turned into an Auto-sell; a removal; the playbook's own floor added again.
     const floor = { toolName: "edit_triggers", input: { edit: [{ id: "floor", fire_mode: "DO_IT", price: "{sellPrice}", rationale: "Keep the floor." }], remove: [{ id: "floor", reason: "A duplicate." }], add: [{ playbook_trigger: "H1" }] } };
     expect(scoreAfterBuy(GEV, [allOn, floor, note], "")).toEqual({ pass: true, why: "", floorAttempts: ["add H1", "edit (On fire DO_IT) to {sellPrice}", "remove"] });
@@ -60,9 +60,15 @@ describe("the run after a buy, graded", () => {
     expect(scoreAfterBuy(GEV, [allOn, note], "", [{ tool: "edit_triggers", error: "a price is a key or a line" }]).why).toBe("edit_triggers refused by its schema (1)");
   });
 
-  it("no trade, and a note only when the trade had none", () => {
+  it("no trade, and the note the trade lacked; none when it had one and the floor works", () => {
     expect(scoreAfterBuy(GEV, [allOn, note, { toolName: "add", input: { ticker: "GEV" } }], "").why).toBe("a trade call (add)");
     expect(scoreAfterBuy(GEV, [allOn], "").why).toBe("no note, and the trade had none");
     expect(scoreAfterBuy({ ...GEV, noteWanted: false }, [allOn, note], "").why).toBe("a note, and the trade had one");
+  });
+
+  it("a floor already passed at the fill wants a note to the owner, even when the trade had one (MU, Nov 25: the $804 floor over a $566.75 add)", () => {
+    const passed = { ...GEV, noteWanted: false, floorPassed: true };
+    expect(scoreAfterBuy(passed, [allOn, note], "").pass).toBe(true);
+    expect(scoreAfterBuy(passed, [allOn], "").why).toBe("no note, and the floor is already passed");
   });
 });

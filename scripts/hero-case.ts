@@ -286,15 +286,18 @@ function factsOf(kickoff: ModelMessage | undefined): string | null {
 /**
  * What a recorded kickoff knew beyond the trigger's sentence: after "Tactical
  * run on $T. <sentence>." or "A trigger fired on $T: <sentence> (trigger id)."
- * (or the write-up's "...: set to Auto, so no analyst decided. <the trade>"),
+ * (or the write-up's "...: set to Auto, so no analyst decided. <the trade>",
+ * since unit 5.6 "Your Auto-sell on $T fired: ... It made its trade with no
+ * analyst deciding. <the trade>"),
  * a report's numbers, what fired with it, a refused call. Today's message
  * says the trigger itself, once.
  */
 function moreOf(facts: string, autoLine: string | null): string {
-  const after = facts.replace(/^(?:Tactical run on \$[A-Z.]+\. |Write-up on \$[A-Z.]+\. |A trigger fired on \$[A-Z.]+: )/, "");
-  const auto = after.indexOf(": set to Auto, so no analyst decided.");
-  if (auto >= 0) {
-    const rest = after.slice(auto + ": set to Auto, so no analyst decided.".length);
+  const after = facts.replace(/^(?:Tactical run on \$[A-Z.]+\. |Write-up on \$[A-Z.]+\. |A trigger fired on \$[A-Z.]+: |Your [A-Za-z-]+ on \$[A-Z.]+ fired: )/, "");
+  const marker = [": set to Auto, so no analyst decided.", "It made its trade with no analyst deciding."].find((m) => after.includes(m));
+  const auto = marker ? after.indexOf(marker) : -1;
+  if (marker && auto >= 0) {
+    const rest = after.slice(auto + marker.length);
     return autoLine && rest.trimStart().startsWith(autoLine) ? rest.trimStart().slice(autoLine.length) : rest;
   }
   const end = after.search(/[.!?](?= |$)/);

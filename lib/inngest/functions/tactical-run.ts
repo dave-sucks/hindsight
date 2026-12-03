@@ -492,7 +492,7 @@ export const tacticalRun = inngest.createFunction(
       auto = {
         line:
           direct.kind === "proposed"
-            ? `The sale of all ${qty} shares is proposed and waits for the principal's approval.`
+            ? `The sale of all ${qty} shares is proposed and waits for the owner's approval.`
             : `The sale of all ${qty} shares was sent.`,
         orderId: direct.orderId,
       };
