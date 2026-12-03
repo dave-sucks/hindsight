@@ -25,7 +25,7 @@ A trade made by a trigger set to Auto is written up by the analyst a minute or t
 
 ## What your answer does
 
-- **Approve:** Accept opens the order first: its shares and, on a buy, its "Sell if below", which you can change. Its Accept sends the order to the broker with what you changed, or as proposed if you changed nothing. Once the broker takes a buy, the [thesis](theses.md) turns from Watching to Holding, its floor goes on, and [After the buy](../agents/after-the-buy.md) puts on its holding triggers; once it takes a sale, the thesis is retired as sold, or sent back to Watching after a profit-take.
+- **Approve:** Accept opens the order first: its shares and, on a buy, its "Sell if below", which you can change. Its Accept sends the order to the broker with what you changed, or as proposed if you changed nothing. Once the broker takes a buy, the [thesis](theses.md) turns from Watching to Holding, its floor goes on, and [After the buy](../agents/after-the-buy.md) puts on its holding triggers; once it takes a sale, the thesis is retired as sold, and the next morning run looks at it once more.
 - **Approve at a different size:** your size is used, and the next run reads it as caution or conviction. If the position or the analyst's room has shrunk since, the order is cut to what's left.
 - **Decline:** recorded on the stock and read by every run after it. A declined buy or add isn't proposed again unless something you named has changed. A declined sale is different: while the price stays past the line its trigger asks the analyst again every day, because [floors only go up](triggers.md), and the analyst proposes the sale again or says why it holds. A sale you want proposed every day, whatever the analyst thinks, is an Auto-sell.
 - **Leave it:** a proposal has no deadline. It waits for you until its analyst withdraws it, proposes the trade it wants instead (one card per stock: the new one replaces it), or it can no longer be done; every run on the stock sees it, with its reason and the price it was proposed at. Proposals staged before Dec 1, 2026 kept a 24-hour deadline, and a lapse meant "not now, ask me again", never a decline.
@@ -59,7 +59,7 @@ A trade's whole path, from the agent's call through the gate, the broker and the
 `lib/agent/declined-sale.ts` counts a decline (REJECTED) and a lapse (EXPIRED) apart; the row's `heldThroughFloor` carries both.
 
 #### On approval
-`lib/proposals/execute.ts` flips the thesis as soon as the broker accepts the order, through `lib/proposals/thesis-flips.ts`: `promoteThesisOnApproval` turns WATCHING into HOLDING: the buy comes off and the stock keeps its other triggers; `closeThesisOnApproval` retires it as SOLD or, after a profit-take, sends it back to WATCHING. `reconcile-orders` later stamps the real fill price.
+`lib/proposals/execute.ts` flips the thesis as soon as the broker accepts the order, through `lib/proposals/thesis-flips.ts`: `promoteThesisOnApproval` turns WATCHING into HOLDING: the buy comes off and the stock keeps its other triggers; `closeThesisOnApproval` retires it as SOLD. `reconcile-orders` later stamps the real fill price.
 
 #### Alerts
 An email (`lib/emails/proposal-pending.ts`) and a phone push through ntfy (`lib/notify/proposal-push.ts`).

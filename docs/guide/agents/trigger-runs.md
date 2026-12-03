@@ -68,7 +68,7 @@ Whatever it decides, it leaves the stock's triggers saying what it now waits for
 The run is one [look](../concepts/looks.md) at one stock. It ends with at most one trade, one `write_note` that says what it did and why, linked to the trigger that fired, and carrying the look's verdict, and `complete_run`. On a stock we watch it can also stop watching (`stop_watching`), which retires the thesis as dropped with the run's reason as its note, and it writes no other; it can't put a sold or dropped stock back on watch. A stock we hold is sold, never dropped. Every trade (a buy, an add, a sale or a trim) is made first and the note written after it. That note is the proposal's reason: the card, the email and Activity show it as the one paragraph on the trade. If you wrote on the stock or declined a trade since its last note, the note answers you inside the story of the stock.
 
 - **A buy goes through:** the stock becomes a holding. Its buy and its Stop watching line come off, "Sell if below" goes on at the price approved on the proposal, and [After the buy](after-the-buy.md) puts on its holding triggers.
-- **A sale goes through:** the thesis is retired as sold (or goes back to Watching after a profit-take), and a later [morning run](morning-runs.md) gives it one look back.
+- **A sale goes through:** the thesis is retired as sold, and the next [morning run](morning-runs.md) gives it one look back.
 
 ## Why
 

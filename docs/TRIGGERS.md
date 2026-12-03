@@ -347,31 +347,17 @@ give-backs tag STOP — so the P1-28 unapproved-exit cooldown exempts them, and 
 rejected protective exit fires again after a close back on the other side. An Auto-sell on
 any other condition (RSI, an average, volume, a gap, days from a date) closes as
 TARGET when the condition is a rise for a long (a fall for a short), else STOP,
-so a profit-take goes back on watch (`autoSellCloseReason`; which way a
-condition goes is `rises` on its measure; volume and a date go neither way).
+as the label (`autoSellCloseReason`; which way a condition goes is `rises` on
+its measure; volume and a date go neither way).
 
-**A sale from a protective fire always carries the STOP/TARGET label** (DAV-192).
-The close tool — `close_position`, the only whole-position exit since DAV-220 — runs the
-model's chosen `reason` through `enforceCloseReason`
-(`lib/agent/triggers/enforce-close-reason.ts`). When the run was woken by a
-protective/price EXIT trigger, the stored `Position.closeReason` /
-`Order.closeReason` is that trigger's STOP/TARGET tag, whatever the model
-called it. With no trigger fired, the sale is the agent's or the owner's: a
-STOP or TARGET it declared is stored `MANUAL`, since only a fired trigger
-makes a sale a stop or a target (the price against a level no longer
-decides it, 2026-11-16). The sale is **auto-corrected, never refused** — a mismatch writes a
-plain-English note into the tool's reply and the run's event (`label_note`,
-`declared_reason`), never onto the sale's reason, which is the analyst's words. This matters
-because the label is what several rules read: the held-through-floor context in
-`get_theses` counts only `closeReason=STOP` declines, and `shouldRecycleToWatching`
-reads it to decide whether a sold name stays on the re-entry radar. In July,
-protective closes tagged `MANUAL` went invisible to both.
-
-`THESIS_INVALIDATED` stays honest on its own axis rather than competing for the
-label: the stored reason becomes STOP/TARGET, and the invalidation is preserved
-in the audit note **and** by forcing `belief_survived = false` — keyed off what
-the agent *declared*, so a corrected label can never route a structurally-broken
-name back to the watchlist.
+**A sale's label is what fired.** The sell tool has no reason field: a sale
+from a run woken by a protective trigger is that trigger's STOP or TARGET, and
+any other sale is MANUAL (`sell.ts`). The label is a record: the
+held-through-floor context in `get_theses` counts `closeReason=STOP` declines,
+and the email and the trade page show it. It decides nothing about the stock:
+every sale retires the thesis as SOLD, and the next morning run's Just sold
+look decides whether it is watched again (`closeThesisForPosition`,
+`lib/proposals/thesis-flips.ts`; `lib/agent/sold-review.ts`).
 
 **Every mode still goes through the approval gate.** `closeOpenPosition` and
 the trade tools ask the account's approval switch for that side **before** any
@@ -567,12 +553,10 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   wider of the stock's floor and the setting's line (`sizingStop`,
   `lib/agent/position-sizing.ts`), so a loss at the sale floor stays inside
   the risk per trade. An add to a holding never moves the lines.
-- **A sale back to watch** (a profit-take, or a sale whose agent said the
-  belief survived): the triggers that need a position come off (a sale, a
-  trim, an add, and any measured from the buy: our entry, the high since we
-  bought, days after the buy); the rest stay as written, yours and the
-  holding's review clock included, and nothing is written; the CLOSED
-  Activity row names each one that came off (`closeThesisForPosition`).
+- **A sale** retires the thesis as sold with its triggers as they were; the
+  next morning run's Just sold look watches it again (`watch_again`, which
+  takes the sale lines off) or lets it go. Code never puts a sold stock back
+  on watch itself.
 - **Stop watching:** a STOP_WATCHING line on a stock we only watch, fired on
   its saved timing (§7), retires the thesis as dropped with one Activity line
   and withdraws a buy waiting for approval; its triggers are left as they
@@ -620,7 +604,6 @@ on the row's `fieldChanges.triggerOps`.
 - `lib/agent/triggers/ops.ts` — the per-trigger write path (`applyTriggerOps` + `checkLadder`) every editor goes through once a thesis exists (§8)
 - `lib/agent/triggers/types.ts` — the `Trigger` type
 - `lib/agent/triggers/stop-watching.ts` — a STOP_WATCHING fire on a watch: the thesis retires as DROPPED
-- `lib/agent/triggers/enforce-close-reason.ts` — the sale-label rule: a close from a protective fire stores STOP/TARGET, auto-corrected with an audit note (DAV-192)
 - `lib/agent/triggers/schema.ts` — the one Zod gate, and the condition a model writes (the measures listed from the catalog)
 - `lib/agent/triggers/evaluate.ts` — `shouldFire`: the condition, a stale quote, fired since a false close
 - `lib/agent/triggers/defaults.ts` — horizon templates + `accountStandingRules()` (the account's add prompts)

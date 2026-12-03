@@ -92,10 +92,10 @@ describe("CEG 2026-08-12: the Close button's sale fills at the open", () => {
     expect(closedLines()).toHaveLength(0);
   });
 
-  it("an agent's sale that attested the belief survived goes back on watch at its fill", async () => {
-    seed({ order: { closeSource: "agent", closeReason: "STOP", closeBeliefSurvived: true } });
-    await fill({ closeSource: "agent", closeReason: "STOP", closeBeliefSurvived: true });
-    expect(stock()).toMatchObject({ status: "WATCHING", retiredReason: null });
+  it("an agent's sale retires the stock at its fill, like every sale: the Just sold look decides the rest", async () => {
+    seed({ order: { closeSource: "agent", closeReason: "STOP" } });
+    await fill({ closeSource: "agent", closeReason: "STOP" });
+    expect(stock()).toMatchObject({ status: "RETIRED", retiredReason: "SOLD" });
     expect(closedLines()).toHaveLength(1);
   });
 

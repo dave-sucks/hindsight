@@ -13,10 +13,10 @@
  * an ordinary `update_thesis` — no new predicate, no new quoting job, no
  * account-level "since sale" rules, and nothing here refuses anything.
  *
- * Why it is needed at all: a close only recycles a thesis back to WATCHING on
- * a TARGET exit or when the closing agent attested the belief survived
- * (`shouldRecycleToWatching`). Everything else goes terminal and is never
- * looked at again. 163 stocks have been sold; 9 have ever come back.
+ * Why it is needed at all: every sale retires the thesis as SOLD
+ * (`closeThesisForPosition`, lib/proposals/thesis-flips.ts), and code never
+ * puts a sold stock back on watch itself, so this look is the one place that
+ * decides. Before it, 163 stocks had been sold and 9 had ever come back.
  *
  * SMMT is the case. Sold 2026-09-21 at $16.92 for +$1,157.94 (+17.9%) on a
  * protective stop, eight weeks before the November 14 PDUFA it was bought
@@ -33,7 +33,7 @@
 export const RECENTLY_SOLD_WINDOW_DAYS = 14;
 
 export interface SoldReview {
-  /** The sale in plain words: when, at what price, the result, why, the belief, a catalyst still ahead. */
+  /** The sale in plain words: when, at what price, the result, why, a catalyst still ahead. */
   text: string;
   /** YYYY-MM-DD of the exit. */
   soldOn: string;
@@ -56,8 +56,6 @@ export function soldReview(input: {
   exitPrice: number | null;
   realizedPnl: number | null;
   realizedPnlPct: number | null;
-  /** Did the closing agent attest the belief survived the exit? */
-  beliefSurvived: boolean | null;
   /** The event the thesis was bought for, when it had one. */
   catalystDate: Date | null;
   /**
@@ -84,12 +82,6 @@ export function soldReview(input: {
       ? ` for ${money(input.realizedPnl)}${input.realizedPnlPct != null ? ` (${input.realizedPnlPct >= 0 ? "+" : "−"}${Math.abs(input.realizedPnlPct).toFixed(1)}%)` : ""}`
       : "";
   const why = input.closeReason ? ` on a ${input.closeReason.toLowerCase()}` : "";
-  const belief =
-    input.beliefSurvived === true
-      ? " The closing agent said the belief survived the exit."
-      : input.beliefSurvived === false
-        ? " The closing agent said the belief was broken."
-        : " Nobody said whether the belief survived the exit.";
   const catalyst =
     input.catalystDate && input.catalystDate.getTime() > input.now.getTime()
       ? ` Its catalyst is still ahead — ${input.catalystDate.toISOString().slice(0, 10)}.`
@@ -98,6 +90,6 @@ export function soldReview(input: {
   return {
     soldOn: input.closedAt.toISOString().slice(0, 10),
     daysAgo,
-    text: `Sold ${when}${at}${pnl}${why}.${belief}${catalyst}`,
+    text: `Sold ${when}${at}${pnl}${why}.${catalyst}`,
   };
 }

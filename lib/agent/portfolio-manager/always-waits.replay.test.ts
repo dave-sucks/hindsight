@@ -18,7 +18,7 @@ describe("the Portfolio Manager's trades always wait for the owner", () => {
     const { result, db } = await replayTool("sell", "sell", {
       seed: seed(),
       ctx: { runMode: "PORTFOLIO_MANAGER" },
-      args: { ticker: "AAA", belief_survived: true },
+      args: { ticker: "AAA" },
       quotes: { AAA: 101 },
     });
     expect(JSON.stringify(result)).toMatch(/AWAITING_APPROVAL|awaiting/i);
@@ -28,7 +28,7 @@ describe("the Portfolio Manager's trades always wait for the owner", () => {
   it("another run's sale on the same account is not held", async () => {
     const { db } = await replayTool("sell", "sell", {
       seed: seed(),
-      args: { ticker: "AAA", belief_survived: true },
+      args: { ticker: "AAA" },
       quotes: { AAA: 101 },
     });
     expect(awaiting(db)).toHaveLength(0);

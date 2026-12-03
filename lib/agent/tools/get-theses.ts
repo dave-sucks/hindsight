@@ -743,15 +743,6 @@ export const getTheses = defineTool({
                 realizedPnl: true,
                 avgCost: true,
                 quantity: true,
-                // The attestation lives on the closing Order, not the
-                // Position — LIVE closes are approval-gated, so the agent
-                // attests when it proposes.
-                orders: {
-                  where: { intent: "CLOSE", status: "FILLED" },
-                  orderBy: { filledAt: "desc" },
-                  take: 1,
-                  select: { closeBeliefSurvived: true },
-                },
               },
             })
           : [];
@@ -769,7 +760,6 @@ export const getTheses = defineTool({
             exitPrice: pos?.closePrice != null ? Number(pos.closePrice) : null,
             realizedPnl: realized,
             realizedPnlPct: realized != null && cost > 0 ? (realized / cost) * 100 : null,
-            beliefSurvived: pos?.orders?.[0]?.closeBeliefSurvived ?? null,
             catalystDate: r.catalystDate,
             // The close's own bookkeeping lands in the same second as the
             // close; only a row written AFTER it is an answer. An Auto trade's

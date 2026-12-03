@@ -27,7 +27,7 @@ The folders match the sidebar:
 4. **You approve** the **[proposal](concepts/approvals.md)** (on paper, approval is off by default and the buy goes straight through). The buy goes to the broker, the thesis turns to Holding, its floor guards it, and one run puts on its holding triggers ([After the buy](agents/after-the-buy.md)).
 5. **[Morning runs](agents/morning-runs.md)** read the analyst's whole book every run day and give each stock in a **[situation](concepts/situations.md)** a **[look](concepts/looks.md)**: a review that came due, a floor to raise, earnings, your notes. A look asks what the news did to the case, what the stock is worth now and whether to act, and ends in one note.
 6. **A sale fires**, or a run decides to sell: another proposal. Declined or left to expire, it asks the analyst again each day the price stays past the line: the analyst proposes the sale again or says why it holds. Only you can lower the floor.
-7. **The sale goes through** and the thesis is retired as sold, or goes back to Watching after a profit-take. A retired stock gets one look back within two weeks: watch it again, or let it go.
+7. **The sale goes through** and the thesis is retired as sold. The next morning run gives it one look back: watch it again, or let it go.
 
 [Chat](agents/chat.md) is where you ask about any of it, change a stock's triggers, or start research yourself, at any step.
 

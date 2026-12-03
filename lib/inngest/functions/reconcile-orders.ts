@@ -348,7 +348,6 @@ async function moveStockOffHolding(order: PendingOrderRow, fillPrice: number): P
       closeReason: position.closeReason ?? order.closeReason ?? "MANUAL",
       rationale: order.rationale ?? null,
       priceAtTime: fillPrice,
-      beliefSurvived: order.closeBeliefSurvived ?? null,
     });
   } catch (err) {
     console.warn(

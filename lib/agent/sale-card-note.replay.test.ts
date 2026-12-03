@@ -194,7 +194,7 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
   // NVDA's trigger run, 2026-12-02: its reply and its run's line read "Close proposed" / "Proposed closing LONG NVDA"
   // beside the card that had waited since Nov 13. No card was made, so nothing says one was; the run's event still credits its EXIT.
   it.each(CASES)("%s: a second whole sale leaves the waiting card as it is, no second card is made, and nothing says one was", async (ticker, c) => {
-    const { result, db } = await sellNow(c, { belief_survived: true });
+    const { result, db } = await sellNow(c, {});
     const data = result.data as { success?: boolean; status?: string; message?: string; orderId?: string; items?: unknown[] };
 
     expect([data.success, data.status, data.orderId]).toEqual([true, "PROPOSED", c.order.id]);
@@ -215,7 +215,7 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
   });
 
   it.each(CASES)("%s: with no card waiting, the sale is proposed", async (_ticker, c) => {
-    const { result } = await sellNow(c, { belief_survived: true }, false);
+    const { result } = await sellNow(c, {}, false);
     expect(JSON.stringify(result)).not.toContain("already waits for the owner");
   });
 });

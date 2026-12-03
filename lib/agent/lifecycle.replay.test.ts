@@ -231,7 +231,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     const r = await tool(
       "sell",
       "sell",
-      { ticker: T, belief_survived: true },
+      { ticker: T },
       { runMode: "INTRADAY_TACTICAL", analystId: REPLAY_ANALYST_ID, protectiveExitReason: label, protectiveExitTriggerLabel: sentenceOf(sale), firedTrigger: { id: sale.id, action: sale.action, ticker: T } },
       48.2,
     );
@@ -239,7 +239,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(proposalOf("CLOSE")).toMatchObject({ status: "AWAITING_APPROVAL", closeReason: "STOP" });
   });
 
-  it("5. the sale approved, the belief intact: the stock goes back on watch and its Sell lines come off", async () => {
+  it("5. the sale approved: the stock retires as SOLD, for the next morning's Just sold look", async () => {
     const order = proposalOf("CLOSE");
     withItsPosition(order);
     const outcome = await onStore(48.2, async () => (await import("@/lib/proposals/execute")).approveProposal(String(order.id), REPLAY_USER_ID));
@@ -250,8 +250,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
       await __test__.applyFillByIntent(approved as never, 48.2, Number(approved.quantity), new Date());
     });
     expect(rows("position").find((p) => p.id === order.positionId)).toMatchObject({ status: "CLOSED", closeReason: "STOP" });
-    expect(thesisOf().status).toBe("WATCHING");
-    expect(triggersOf().filter((t) => t.action === "EXIT")).toEqual([]);
+    expect(thesisOf()).toMatchObject({ status: "RETIRED", retiredReason: "SOLD" });
   });
 
   it("6. another watch's Stop watching line closes below: it retires, and its waiting buy is withdrawn", async () => {
@@ -286,8 +285,8 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     const of = (ticker: string, kind: string) => feed.filter((l) => l.ticker === ticker && l.kind === kind);
     // No line twice.
     expect(new Set(feed.map((l) => l.id)).size).toBe(feed.length);
-    // 1. the mint, and 5. back on watch after the sale: two watch lines, one each.
-    expect(of(T, "watching")).toHaveLength(2);
+    // 1. the mint: one watch line (5. the sale retires the stock; the Just sold look decides the rest).
+    expect(of(T, "watching")).toHaveLength(1);
     // 2–3. the buy, once, at its outcome, with the proposal's reason; and the stock becoming a holding.
     expect(of(T, "bought").map((l) => l.text)).toEqual(["Bought 286 shares at $52.18"]);
     expect(of(T, "bought")[0].detail).toContain("sell if below $48.61");
@@ -300,6 +299,8 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(of("ANGX", "stopped-watching").map((l) => l.text)).toEqual(["Trigger: Stop watching if below $4 · only on the close"]);
     // Nothing on the page names a level of ours.
     expect(JSON.stringify(feed)).not.toMatch(OLD_KEYS);
+    // 5. the stock off Holding, once.
+    expect(of(T, "closed")).toHaveLength(1);
     expect(feed).toHaveLength(6);
   });
 });

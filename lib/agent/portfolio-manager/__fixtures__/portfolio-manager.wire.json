@@ -294,10 +294,6 @@
          "type": "number",
          "minimum": 1,
          "maximum": 100
-        },
-        "belief_survived": {
-         "description": "On a sale of the whole holding: true if why we own it still holds and we sell on price (the stock goes back on watch), false if it broke (the thesis retires).",
-         "type": "boolean"
         }
        },
        "required": [
@@ -646,10 +642,6 @@
           "type": "number",
           "minimum": 1,
           "maximum": 100
-         },
-         "belief_survived": {
-          "description": "On a sale of the whole holding: true if why we own it still holds and we sell on price (the stock goes back on watch), false if it broke (the thesis retires).",
-          "type": "boolean"
          }
         },
         "required": [

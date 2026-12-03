@@ -14,8 +14,8 @@
 //
 // Tool surface comes from MODES["tactical"] in lib/agent/modes.ts.
 // record_thesis is intentionally absent — tactical never mints new
-// theses; if the belief breaks on a holding the agent sells with
-// belief_survived false, which retires the thesis.
+// theses; a sale retires the thesis, and the next morning run's Just sold
+// look decides whether it is watched again.
 
 import { NonRetriableError } from "inngest";
 import { isNotelessEdit } from "@/lib/agent/no-note";
@@ -440,7 +440,6 @@ export const tacticalRun = inngest.createFunction(
             // A paused analyst's sale says so, and calls itself Auto only when it is.
             paused ? (doIt === "SELL" ? `${line} ${PAUSED_SALE_NOTE}` : `Your "${sentenceOf(trigger as Trigger)}" came true. ${PAUSED_SALE_NOTE}`) : line,
             run.id,
-            undefined,
             { propose: ownerSale && doIt !== "SELL", triggerIds: answers(triggerTrade, thesis.ticker, "SELL"), proposedPrice: fired.firedPrice ?? null },
           );
           return outcome.kind === "proposed"

@@ -1,20 +1,15 @@
 /**
  * sell — sell all or part of a holding. A part goes through `changePosition`
  * (manage-position.ts); the whole holding through closeOpenPosition, which
- * flips the thesis. The model names no reason code: the stored label is the
- * protective trigger's that woke the run, else MANUAL (enforce-close-reason.ts).
+ * retires the thesis (the next morning run's Just sold look decides whether it
+ * is watched again). The label is what fired: the protective trigger's that
+ * woke the run (STOP or TARGET), else MANUAL.
  * Until 2026-11-18 these were close_position and manage_position(partial_close).
  */
 
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { forHeldStock } from "@/lib/agent/analyst-scope";
-import {
-  collapseCloseReason,
-  enforceCloseReason,
-  withCloseAuditNote,
-  type DeclaredCloseReason,
-} from "@/lib/agent/triggers/enforce-close-reason";
 import { prisma } from "@/lib/prisma";
 import { alreadyWaits } from "@/lib/proposals/one-card";
 import { getAccount } from "@/lib/alpaca";
@@ -31,10 +26,6 @@ const schema = z.object({
     .max(100)
     .optional()
     .describe("How much of the holding to sell, 1–100; left out, all of it, or on a run a trim trigger woke, that trim's size."),
-  belief_survived: z
-    .boolean()
-    .optional()
-    .describe("On a sale of the whole holding: true if why we own it still holds and we sell on price (the stock goes back on watch), false if it broke (the thesis retires)."),
   // Read by closeOpenPosition / changePosition as the sale's reason (Order.rationale).
   note: z
     .string()
@@ -61,16 +52,13 @@ export const sell = defineTool({
     const part = args.percent ?? (ctx.firedTrim?.ticker === ticker ? ctx.firedTrim.pct : 100);
     // One card per stock (lib/proposals/one-card.ts): a sale already waiting stays, and a trim, add or buy waiting is replaced by this one.
     if (part < 100) return changePosition({ symbol: ticker, action: "partial_close", close_pct: part, reason: args.note }, ctx);
-    // The label: the protective trigger's that woke this run, else the model's belief call (DAV-192).
-    const declared: DeclaredCloseReason = ctx.protectiveExitReason ?? (args.belief_survived === false ? "THESIS_INVALIDATED" : "MANUAL");
-    // A protective fire's sale reads as a stop or a target everywhere the label is read (get_theses,
-    // the sold-name recycle rule, the close email); enforceCloseReason keeps that rule in one place.
-    const declaredStored = collapseCloseReason(declared);
+    // The label is what fired: the protective trigger that woke this run, else MANUAL.
+    const reason: "TARGET" | "STOP" | "MANUAL" = ctx.protectiveExitReason ?? "MANUAL";
     try {
       // The Master Chat sells for the stock's holder, in its book (analyst-scope.ts).
       const held = await forHeldStock(ctx, ticker);
       if (held.question) {
-        return { summary: held.question, data: { success: false, ticker, reason: declaredStored, status: "FAILED" as const, message: held.question, tickers: [{ ticker, tag: "Which?", summary: held.question, actionIcon: "failed" }] }, sources: [] };
+        return { summary: held.question, data: { success: false, ticker, reason, status: "FAILED" as const, message: held.question, tickers: [{ ticker, tag: "Which?", summary: held.question, actionIcon: "failed" }] }, sources: [] };
       }
       ctx = held.ctx;
       // ── PROMOTED guard (P1-21) ─────────────────────────────────────────
@@ -101,7 +89,7 @@ export const sell = defineTool({
             data: {
               success: false,
               ticker,
-              reason: declaredStored,
+              reason,
               status: "FAILED" as const,
               message: msg,
               tickers: [{ ticker, tag: "Promoted", summary: msg, actionIcon: "failed" }],
@@ -140,7 +128,7 @@ export const sell = defineTool({
           data: {
             success: true,
             ticker,
-            reason: declaredStored,
+            reason,
             status: "NO_POSITION" as const,
             message: noPosMsg,
             tickers: [{ ticker, tag: "N/A", summary: noPosMsg, actionIcon: "failed" }],
@@ -149,38 +137,10 @@ export const sell = defineTool({
         };
       }
 
-      // ── The label (DAV-263) ────────────────────────────────────────────
-      // STOP or TARGET only when the trigger that woke this run says so; any
-      // other sale is the agent's call.
       const quote = await getStockQuote(ticker).catch(() => null);
-      const enforced = enforceCloseReason({
-        declared,
-        protective: ctx.protectiveExitReason,
-        triggerLabel: ctx.protectiveExitTriggerLabel,
-        beliefSurvived: args.belief_survived,
-      });
-      // The model's own words for this exit, for narration + audit strings.
-      const intent = enforced.declared;
-      const reason: "TARGET" | "STOP" | "MANUAL" = enforced.stored;
-      if (enforced.corrected) {
-        console.info(
-          `[tool] sell sale-label auto-corrected for ${ticker}: ${enforced.declared} → ${enforced.stored}`,
-        );
-      }
-
       const { closeOpenPosition } = await import("@/lib/actions/closeTrade.actions");
-      // The sale's reason is the analyst's notes or nothing; a corrected label goes to the reply and the run's event.
+      // The sale's reason is the analyst's notes or nothing.
       const agentAuditReason = args.note?.trim() || undefined;
-      const label = enforced.corrected
-        ? { declared_reason: enforced.declared, label_auto_corrected: true, label_note: enforced.auditNote }
-        : {};
-      // P1-35: `belief_survived` rides through to the thesis flip (stamped on
-      // the Order first, so it survives the approval gate on LIVE). A
-      // THESIS_INVALIDATED intent is a structural break by definition — never
-      // let an attestation contradict it and resurrect a dead thesis. The
-      // guard keys off what the agent DECLARED, so a protective correction
-      // can't step over it (DAV-192).
-      const beliefSurvived = enforced.beliefSurvived;
       const outcome = await closeOpenPosition(
         position.id,
         reason,
@@ -188,7 +148,6 @@ export const sell = defineTool({
         "agent",
         agentAuditReason,
         ctx.runId,
-        beliefSurvived,
         // A trigger run woken by this stock's sale: the proposal stays open while that trigger holds.
         // The Portfolio Manager's sale waits for the owner whatever the switches say.
         { triggerIds: answers(ctx.firedTrigger, ticker, "SELL"), proposedPrice: quote?.c != null && quote.c > 0 ? quote.c : null, ...(ctx.runMode === "PORTFOLIO_MANAGER" ? { propose: true } : {}) },
@@ -219,7 +178,7 @@ export const sell = defineTool({
           ticker,
           orderId: outcome.proposal.orderId,
           title: `Proposed closing ${position.direction} ${ticker}`,
-          payload: { reason, ...label },
+          payload: { reason },
         });
         return {
           summary: `Close proposed: $${ticker}`,
@@ -236,11 +195,9 @@ export const sell = defineTool({
             positionId: outcome.proposal.positionId,
             expiresAt,
             rationale: outcome.proposal.rationale,
-            ...label,
             message: [
               `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
               ctx.runMode === "PRINCIPAL_CHAT" ? "" : "Your note on this stock, through write_note, is what the owner reads on the proposal.",
-              enforced.auditNote,
             ].filter(Boolean).join(" "),
             items: [
               {
@@ -265,12 +222,9 @@ export const sell = defineTool({
 
       const analystId = ctx.analystId || position.analystId;
       const fillNote = result.fillStatus === "PENDING" ? " (close order pending fill)" : "";
-      const reasoningNote = withCloseAuditNote(
-        args.note
-          ? `Closed ${position.direction} position: ${intent}. ${args.note}. P&L: $${result.realizedPnl.toFixed(2)} (${result.outcome})${fillNote}`
-          : `Closed ${position.direction} position: ${intent}. P&L: $${result.realizedPnl.toFixed(2)} (${result.outcome})${fillNote}`,
-        enforced,
-      );
+      const reasoningNote = args.note
+        ? `Closed ${position.direction} position: ${reason}. ${args.note}. P&L: $${result.realizedPnl.toFixed(2)} (${result.outcome})${fillNote}`
+        : `Closed ${position.direction} position: ${reason}. P&L: $${result.realizedPnl.toFixed(2)} (${result.outcome})${fillNote}`;
 
       try {
         await prisma.tradeDecision.create({
@@ -307,11 +261,6 @@ export const sell = defineTool({
                 realized_pnl: result.realizedPnl,
                 outcome: result.outcome,
                 reason: reason,
-                // DAV-192: keep the agent's own label next to the stored one
-                // so a corrected sale is legible in the run feed.
-                declared_reason: enforced.declared,
-                label_auto_corrected: enforced.corrected,
-                label_note: enforced.auditNote,
                 notes: args.note ?? null,
               } as object,
             },
@@ -383,8 +332,7 @@ export const sell = defineTool({
           alpacaOrderId: result.alpacaOrderId,
           placedAt: result.placedAt.toISOString(),
           filledAt: result.filledAt?.toISOString() ?? null,
-          ...label,
-          message: [closeMessage, enforced.auditNote].filter(Boolean).join(" "),
+          message: closeMessage,
           ...(portfolioUpdate ? { portfolioUpdate } : {}),
           tickers: [{ ticker, tag: "Closed", summary: tickerSummary, actionIcon: closeActionIcon }],
         },
@@ -398,7 +346,7 @@ export const sell = defineTool({
         data: {
           success: false,
           ticker,
-          reason: declaredStored,
+          reason,
           status: "FAILED" as const,
           message: msg,
           tickers: [{ ticker, tag: "Failed", summary: msg, actionIcon: "failed" }],

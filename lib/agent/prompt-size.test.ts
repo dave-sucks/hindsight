@@ -165,7 +165,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +945, review 4.2: edit_triggers prices from the chart on every agent run (its keys and the edit's `price`), says its reply ends with the stock's triggers against the price, and the reason, fire-mode and add words.
   // 2026-12-02: +269, the same text in plain words (the fire-mode, reason and add descriptions, the tool description).
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
-  "research-run": 32_435,
+  // 2026-12-03: −212, sell has no belief_survived: every sale gets the Just sold look.
+  "research-run": 32_223,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -184,7 +185,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +945, the same.
   // 2026-12-02: +269, the same.
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
-  tactical: 29_105,
+  // 2026-12-03: −212, the same.
+  tactical: 28_893,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -218,7 +220,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +535, review 4.2's edit_triggers description and field words (the chat still types the owner's prices).
   // 2026-12-02: +269, the same.
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
-  principal: 47_730,
+  // 2026-12-03: −212, the same.
+  principal: 47_518,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

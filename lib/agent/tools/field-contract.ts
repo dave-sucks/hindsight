@@ -129,7 +129,6 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
   sell: [
     f("ticker", "IDENTITY"),
     f("percent", "JUDGED", { note: "1–100 of the holding; left out, all of it, or on a run a trim woke, that trim's size." }),
-    f("belief_survived", "CHOSEN", { note: "A boolean on a whole sale — the name returns to WATCHING or retires. The sale's label is code's (enforce-close-reason.ts)." }),
     f("note", "COMPUTED", { principalOnly: true, note: "A run's note on the stock is the sale's reason (auto-writeup.ts); the chat's words are honored." }),
   ],
   add: [

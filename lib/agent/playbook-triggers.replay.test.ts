@@ -365,7 +365,7 @@ describe("AAPL 2026-11-13, fixed forward", () => {
     expect(stockTriggers().filter((t) => (t.predicate as { watch?: string }).watch === "repeat")).toHaveLength(1);
   });
 
-  it("sold back to watch: the owner's review and the holding's clock stay, what needs a position comes off, and nothing is written", async () => {
+  it("sold: it retires as SOLD with its triggers as they were, for the next morning's Just sold look", async () => {
     seed();
     const order = await propose();
     fillNow();
@@ -379,16 +379,8 @@ describe("AAPL 2026-11-13, fixed forward", () => {
     await onStore(430, async () =>
       (await import("@/lib/proposals/thesis-flips")).closeThesisForPosition({ analystId: REPLAY_ANALYST_ID, ticker: T, positionId: String(position.id), closeReason: "TARGET", rationale: null, priceAtTime: 430 }),
     );
-    expect(thesis().status).toBe("WATCHING");
-    expect(triggerSentences(thesis()).sort()).toEqual(["Review every 7 days", "Review if above $406.68", "Review if below $300"].sort());
-    // Nothing new: every trigger left was on the holding, as it was.
-    for (const t of stockTriggers()) expect(before).toContainEqual(t);
-    // The CLOSED row names each one that came off.
-    const closed = rows("thesisUpdate").find((u) => u.type === "CLOSED")!;
-    const removed = before.filter((t) => !stockTriggers().some((x) => x.id === t.id));
-    expect(removed.length).toBeGreaterThan(0);
-    expect((closed.fieldChanges as { triggerOps: { to: Array<{ op: string; id: string; text: string }> } }).triggerOps.to).toEqual(
-      removed.map((t) => ({ op: "remove", id: t.id, text: `Removed: ${sentenceOf(t)}` })),
-    );
+    // A sale at a target is a sale like any other: the look decides whether it is watched again (watch_again takes the sale lines off then).
+    expect(thesis()).toMatchObject({ status: "RETIRED", retiredReason: "SOLD" });
+    expect(stockTriggers()).toEqual(before);
   });
 });

@@ -77,7 +77,7 @@ describe("SRRK 09-14: a sale no trigger fired is MANUAL, and keeps the analyst's
     expect(orderOf(r).rationale ?? null).toBeNull();
   });
 
-  it("a protective fire labels it, whatever the belief call", async () => {
+  it("a protective fire labels it", async () => {
     const r = await replayTool("sell", "sell", {
       seed: {
         thesis: [thesisRow({ id: "t_srrk", ...srrk.thesis, analystId: REPLAY_ANALYST_ID })],
@@ -85,7 +85,7 @@ describe("SRRK 09-14: a sale no trigger fired is MANUAL, and keeps the analyst's
         account: [accountRow({ requireApprovalSellsLive: true })],
       },
       ctx: { runEnvironment: "LIVE", runMode: "INTRADAY_TACTICAL", protectiveExitReason: "STOP" },
-      args: { ticker: srrk.call.ticker, belief_survived: false },
+      args: { ticker: srrk.call.ticker },
       quotes: { SRRK: srrk.price },
     });
     expect(orderOf(r)).toMatchObject({ status: "AWAITING_APPROVAL", closeReason: "STOP" });

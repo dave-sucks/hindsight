@@ -42,7 +42,7 @@ jest.mock("ai", () => ({
   ...jest.requireActual("ai"),
   stepCountIs: () => () => false,
   generateText: jest.fn(async (a: { tools?: Record<string, { execute: (x: unknown, o: unknown) => Promise<unknown> }> }) => {
-    if (mockState.sell && a.tools?.sell) await a.tools.sell.execute({ ticker: mockState.ticker, belief_survived: true }, { toolCallId: "sell", messages: [] });
+    if (mockState.sell && a.tools?.sell) await a.tools.sell.execute({ ticker: mockState.ticker }, { toolCallId: "sell", messages: [] });
     return { steps: [], response: { messages: [] }, text: "", usage: {} };
   }),
 }));
@@ -153,7 +153,7 @@ async function month(ticker: "NVDA" | "CEG" | "PLTR", extra: Ev[] = []) {
         const read = (await getTheses(ctx as never).execute!({ tickers: [ticker] } as never, { toolCallId: "read", messages: [] })) as { ok?: boolean; data?: { theses?: Array<{ situations?: string[] }> } };
         mornings.push({ at, ok: read.ok === true, situations: read.data?.theses?.[0]?.situations ?? null });
         if (read.data?.theses?.[0]?.situations?.includes("SALE_FIRED")) {
-          await sell(ctx as never).execute!({ ticker, belief_survived: true } as never, { toolCallId: "sell", messages: [] });
+          await sell(ctx as never).execute!({ ticker } as never, { toolCallId: "sell", messages: [] });
         }
       }
     }
