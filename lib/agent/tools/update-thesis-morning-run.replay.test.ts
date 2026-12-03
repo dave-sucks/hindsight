@@ -5,6 +5,11 @@
  * real tools, each on its row as it stood when the call was made
  * (lib/agent/__fixtures__/morning-save-2026-10.json), and the price a trigger
  * edit reads for itself.
+ *
+ * These October calls typed their prices. Every agent run prices from the
+ * chart since review 4.2 (call D, 2026-12-02): a typed price in an add is
+ * refused by the tool's schema, one in an edit by the tool with the fix, and
+ * the rest of each call lands as before.
  */
 import fixture from "@/lib/agent/__fixtures__/morning-save-2026-10.json";
 import { oldLevelFieldsAsTriggerOps, replayTool, sendAsTheRunWould, thesisRow, positionRow, type Row, triggerSentences } from "@/lib/replay";
@@ -27,47 +32,45 @@ const callNow = (t: Ticker) => {
   return oldLevelFieldsAsTriggerOps(fx.call, (fx.thesis.triggers ?? []) as unknown as Trigger[], String(fx.thesis.direction ?? "LONG"), { held: fx.thesis.status === "HOLDING" });
 };
 
-/** The call as the morning run makes it now, through the SDK's loop to the real tools (sendAsTheRunWould). */
-const sentVerbatim = (t: Ticker) => sendAsTheRunWould(callNow(t), { seed: seedFor(t), ctx: morning, quotes: { [t]: entry(t).price } });
+/** The call as the morning run makes it now, through the SDK's loop to the real tools (sendAsTheRunWould); a call its schema refuses comes back in toolErrors. */
+const sentVerbatim = (t: Ticker) => sendAsTheRunWould(callNow(t), { seed: seedFor(t), ctx: morning, quotes: { [t]: entry(t).price }, keepToolErrors: true });
+const KEY_FIX = "A price is a chart key";
 
 const SAVE_LACKS = ["price_at_time", "snapshot", "scoring", "variant_view"];
 
 describe("four real morning calls, sent verbatim through the SDK's loop to the morning run's save", () => {
-  it("MU 10-02, held: sent price_at_time and the snapshot; the stop moves $1,041 → $1,048 with its reason, the writer's snapshot stays", async () => {
+  it("MU 10-02, held: sent price_at_time and the snapshot; the typed stop move $1,041 → $1,048 comes back with the key fix, the writer's snapshot stays", async () => {
     const { received, save } = await sentVerbatim("MU");
     for (const f of ["price_at_time", "snapshot"]) expect([f, f in entry("MU").call, f in received]).toEqual([f, true, false]);
     expect(save.crashed).toBe(false);
-    expect(save.refused).toBe(false);
     expect(save.result.data?.refused_fields).toBeUndefined();
+    expect(save.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "t4", ok: false, reason: expect.stringContaining(KEY_FIX) })]);
     const row = save.db.store.thesis[0];
     expect(row.snapshot).toEqual(entry("MU").thesis.snapshot);
-    expect((row.triggers as Array<{ id: string; predicate: { value: number } }>).find((x) => x.id === "t4")?.predicate.value).toBe(1048);
+    expect((row.triggers as Array<{ id: string; predicate: { value: number } }>).find((x) => x.id === "t4")?.predicate.value).toBe(1041);
     expect(written(save.db).filter((u) => u.rationale).map((u) => u.rationale)).toEqual([entry("MU").call.rationale]);
   });
 
-  it("ABT 10-07, watched: sent price_at_time and the snapshot; the plan's three levels land from none, the principal's review it named is removed, the snapshot stays", async () => {
-    const { received, save } = await sentVerbatim("ABT");
+  it("ABT 10-07, watched: sent price_at_time and the snapshot; the plan's three typed prices are refused by the schema, nothing on the row moves, the note lands", async () => {
+    const { received, save, toolErrors } = await sentVerbatim("ABT");
     for (const f of ["price_at_time", "snapshot"]) expect([f, f in entry("ABT").call, f in received]).toEqual([f, true, false]);
+    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
     expect(save.crashed).toBe(false);
-    expect(save.refused).toBe(false);
-    expect(save.result.data?.refused_fields).toBeUndefined();
     const row = save.db.store.thesis[0];
-    for (const price of ["$100.60", "$135", "$95.48"]) expect(triggerSentences(row).join(" | ")).toContain(price);
+    for (const price of ["$100.60", "$135", "$95.48"]) expect(triggerSentences(row).join(" | ")).not.toContain(price);
     expect(row.snapshot).toEqual(entry("ABT").thesis.snapshot);
-    expect((row.triggers as Array<{ id: string }>).map((x) => x.id)).not.toContain("4503a4f5-f854-41df-aed3-3913027d5650");
-    expect(save.result.data?.trigger_ops).toEqual(expect.arrayContaining([expect.objectContaining({ id: "4503a4f5-f854-41df-aed3-3913027d5650", ok: true })]));
+    expect(row.triggers).toEqual(entry("ABT").thesis.triggers);
   });
 
-  it("DOCU 10-07, sold the day before: back on watch lands (watch_again), and so does its 1.71:1 plan (the ratio is not a rule, 2026-11-04)", async () => {
-    const { received, calls, save } = await sentVerbatim("DOCU");
+  it("DOCU 10-07, sold the day before: back on watch lands (watch_again); its typed plan is refused by the schema, and no ratio is a rule (2026-11-04)", async () => {
+    const { received, calls, save, toolErrors } = await sentVerbatim("DOCU");
     expect(calls[0]).toBe("watch_again");
     expect(received).not.toHaveProperty("price_at_time");
+    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
     expect(save.crashed).toBe(false);
-    expect(save.refused).toBe(false);
     const row = save.db.store.thesis[0];
     expect(row).toMatchObject({ status: "WATCHING", retiredReason: null });
-    for (const price of ["$74.10", "$83", "$68.90"]) expect(triggerSentences(row).join(" | ")).toContain(price);
-    expect(((save.result.data?.refused_fields as Array<{ field: string }>) ?? []).some((f) => f.field === "triggers")).toBe(false);
+    expect(triggerSentences(row).join(" | ")).not.toContain("$74.10");
     expect(JSON.stringify(save.result)).not.toMatch(/\d\.\d\d:1|2:1 minimum/);
   });
 
@@ -116,7 +119,9 @@ describe("a seed's first research at HIGH through the Writer's save", () => {
   });
 });
 
-describe("the price the morning run's trigger edit reads for itself", () => {
+// The owner's chat types a price from the owner's words; a morning run's typed price comes back with the key fix.
+describe("the price a typed buy move reads for itself (the owner's chat)", () => {
+  const chat = { runMode: "PRINCIPAL_CHAT" };
   const watch = () =>
     thesisRow({
       id: "t_w", ticker: "AAA", status: "WATCHING", direction: "LONG",
@@ -129,34 +134,35 @@ describe("the price the morning run's trigger edit reads for itself", () => {
   const moveTheBuy = { thesis_id: "t_w", edit: [{ id: "buy", level: 96, rationale: "Reclaim of the $96 shelf." }] };
 
   it("with a quote, the buy's side is read off it and the move lands", async () => {
-    const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: morning, quotes: { AAA: 94 } });
+    const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: chat, quotes: { AAA: 94 } });
     expect(r.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "buy", ok: true })]);
     const buy = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { is: string; value: number } }>).find((t) => t.id === "buy");
     expect(buy?.predicate).toMatchObject({ is: "above", value: 96 });
   });
 
   it("no quote: the buy move is refused by name, without naming a field this tool lacks; nothing landed, so no line", async () => {
-    const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: morning, quotes: {} });
+    const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: chat, quotes: {} });
     const ops = r.result.data?.trigger_ops as Array<{ id: string; ok: boolean; reason?: string }>;
     expect(ops).toEqual([expect.objectContaining({ id: "buy", ok: false })]);
     expect(ops[0].reason).not.toContain("price_at_time");
     expect(ops[0].reason).toContain("Leave the buy as it is");
     expect(written(r.db)).toHaveLength(0);
   });
+
+  it("the morning run's typed move is refused with the key fix, and the buy stays (review 4.2, call D)", async () => {
+    const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: morning, quotes: { AAA: 94 } });
+    expect(r.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "buy", ok: false, reason: expect.stringContaining(KEY_FIX) })]);
+    const buy = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { value: number } }>).find((t) => t.id === "buy");
+    expect(buy?.predicate.value).toBe(100);
+  });
 });
 
-describe("DOCU 10-07: back on watch with its plan (step 12, part 3; the ratio is not a rule since 2026-11-04)", () => {
-  it("the reply does not say no plan; the sold fill is not read as a buy; the buy is its trigger, never the fill", async () => {
-    const { save } = await sentVerbatim("DOCU");
-    expect(save.refused).toBe(false);
-    expect(String(save.result.summary)).not.toContain("Back on watch with no plan");
+describe("DOCU 10-07: back on watch (step 12, part 3; the ratio is not a rule since 2026-11-04)", () => {
+  it("the sold fill is not read as a buy: with its typed plan refused, the watch has no buy, never one from the fill", async () => {
+    const { save, toolErrors } = await sentVerbatim("DOCU");
+    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
     const row = save.db.store.thesis[0];
     expect(row).toMatchObject({ status: "WATCHING" });
-    expect(triggerSentences(row).join(" | ")).toMatch(/Buy if (above|below) \$74\.10/);
-  });
-
-  it("a save whose plan lands says nothing of the kind (ABT 10-07)", async () => {
-    const { save } = await sentVerbatim("ABT");
-    expect(String(save.result.summary)).not.toContain("Back on watch with no plan");
+    expect(triggerSentences(row).join(" | ")).not.toMatch(/Buy if (above|below) \$74\.10/);
   });
 });

@@ -13,7 +13,9 @@
  * (lib/agent/__fixtures__/morning-claim-2026-07-27.json). The call also
  * carries fields the save no longer has at all (structural_unchanged_reason,
  * max_hold_days, next_review_at, a whole trigger list); the SDK drops those
- * the same way.
+ * the same way. Its trigger call typed a price ($5.50), which the tool's
+ * schema refuses since every agent run prices from the chart (review 4.2,
+ * call D); the note lands without it.
  */
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/morning-claim-2026-07-27.json";
@@ -32,14 +34,15 @@ const sentVerbatim = () =>
     seed: { thesis: [thesisRow({ ...entry.thesis })], position: [positionRow({ symbol: "MNKD", avgCost: entry.position.avgCost })] },
     ctx: { runMode: "MORNING_PLAN" },
     quotes: { MNKD: entry.price },
+    keepToolErrors: true,
   });
 
 describe("MNKD 07-27: the newest morning call that sent the claim", () => {
-  it("the claim and the horizon reach no tool; the note and the trigger edits land; the stored claim and horizon are the writer's still", async () => {
-    const { received, save } = await sentVerbatim();
+  it("the claim and the horizon reach no tool; the note lands, the typed trigger call is refused by its schema; the stored claim and horizon are the writer's still", async () => {
+    const { received, save, toolErrors } = await sentVerbatim();
     for (const f of [...THE_CLAIM, ...GONE_BEFORE]) expect([f, f in entry.call, f in received]).toEqual([f, true, false]);
     expect(received).toMatchObject({ thesis_id: entry.call.thesis_id, note: entry.call.rationale });
-    expect(JSON.stringify([received.edit, received.add])).toMatch(/"value":4\b[\s\S]*"value":5.5\b/);
+    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
     expect(save.crashed).toBe(false);
     expect(save.refused).toBe(false);
     const row = save.db.store.thesis[0];

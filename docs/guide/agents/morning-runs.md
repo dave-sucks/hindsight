@@ -62,7 +62,7 @@ It works the list one stock at a time and gives each one [look](../concepts/look
 
 - **Sell or trim:** `sell`, all or part of the holding, as a proposal; the run's note on the stock is its reason. A sale you declined or let lapse, with the price still past the line, is proposed again with today's reasons, or the note says why the analyst holds.
 - **Buy or add:** `place_trade` or `add`. The size is worked out by risk, inside the analyst's band; the run never picks it.
-- **Redraw the triggers:** `edit_triggers`, one trigger at a time, by id, and the playbook they come from. It can raise a floor; it can never lower one on a stock we hold.
+- **Redraw the triggers:** `edit_triggers`, one trigger at a time, by id, and the playbook they come from, each price a chart key or a line; the reply shows each of the stock's triggers against the price. It can raise a floor; it can never lower one on a stock we hold.
 - **End its look with a verdict:** every `write_note` carries one (stronger, unchanged, weaker or broken), and a change to conviction, outlook or the opinion rides in that same note; see [How a look works](../concepts/looks.md).
 - **Change the catalyst date:** `set_catalyst_date`.
 - **Stop watching, or watch again:** `stop_watching` drops a watched stock; `watch_again` puts a sold one back on watch.

@@ -59,7 +59,7 @@ describe("protectiveRatchetViolations — the MU 2026-08-18 shape", () => {
     });
     expect(v.map((x) => x.reason)).toEqual(["FIREMODE_DEMOTED"]);
     expect(describeRatchetViolation(v[0])).toBe(
-      '"Sell if below $948" is set to "Send to Agent"; your edit sets it to "Flag for Review". That slows the protection on a stock we own.',
+      '"Sell if below $948" stays Send to Agent, not Flag for Review: only the owner slows a floor on a stock we own. If you\'d set it elsewhere, keep it and give the price you\'d suggest in your note; if it\'s time to sell, propose the sale.',
     );
   });
 
