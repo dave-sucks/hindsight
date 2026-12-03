@@ -23,7 +23,6 @@ const SMMT = {
   exitPrice: 16.9232,
   realizedPnl: 1157.94,
   realizedPnlPct: 17.93,
-  beliefSurvived: null,
   catalystDate: new Date("2026-11-14T00:00:00Z"),
   answered: false,
   now: new Date("2026-09-22T12:00:00Z"),
