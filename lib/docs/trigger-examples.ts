@@ -43,6 +43,11 @@ export const TRIGGER_TYPE_DOCS: readonly TriggerTypeDoc[] = [
       { action: "TRIM", when: { watch: "move", is: "above", value: 15.6, variable: "entry" }, why: "Take a partial at twice the risk." },
       { action: "ADD", when: { watch: "move", is: "above", value: 7, variable: "prev_close" }, why: "A big up day on a holding asks whether to press it." },
       { action: "REVIEW", when: { watch: "price", is: "below", variable: "sma200" }, why: "A long-term holding losing its 200-day is worth a look. A state, so it asks at most weekly." },
+      {
+        action: "ENTER",
+        when: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 21 } }] },
+        why: "The run-up into an FDA decision: a buy from 70 days out that stops 21 days before it, when there's no run left to pay for the risk.",
+      },
     ],
   },
   {

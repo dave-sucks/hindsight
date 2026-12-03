@@ -329,12 +329,16 @@ Clocks, not conditions: look again, or leave on time. A clock counts calendar da
 
 `watch: "from_date"` · is: `after` / `before` · value: a whole number from 1 to 365 days · actions: trim, sell, stop watching, review · a clock, stands alone
 
-`is`: after fires once that many days have passed since the date in variable; before fires once the event date is that many days away or fewer (a window before it).
+`is`: after fires once that many days have passed since the date in variable; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away.
 
 **Variables** (the number is measured from it):
 
 - `buy`: The buy
 - `event`: The event date
+
+**Settings:**
+
+- `until`: The near end, in days before the event: the window shuts then (70 to 21 days before), a whole number from 1 to 364 days
 
 **Examples:**
 
