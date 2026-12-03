@@ -962,7 +962,7 @@
            }
           ],
           "situations": [
-           "PROTECTIVE_SALE",
+           "SALE_FIRED",
            "REVIEW_DUE",
            "FILING"
           ]
@@ -1956,7 +1956,7 @@
           ],
           "situations": [
            "REVIEW_DUE",
-           "ADD_OR_WINNER"
+           "ADD_FIRED"
           ]
          },
          {

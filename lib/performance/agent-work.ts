@@ -168,9 +168,9 @@ export function fireModeOf(u: Pick<UpdateRow, "runId" | "summary">, run: RunRow 
 
 /** A trigger run's situation, by what fired: its action's (an Auto trade's write-up too). */
 export function triggerRunCode(run: Pick<RunRow, "action">): SituationCode {
-  if (run.action === "EXIT" || run.action === "TRIM") return "PROTECTIVE_SALE";
-  if (run.action === "ENTER") return "BUY_ARRIVES";
-  if (run.action === "ADD") return "ADD_OR_WINNER";
+  if (run.action === "EXIT" || run.action === "TRIM") return "SALE_FIRED";
+  if (run.action === "ENTER") return "BUY_FIRED";
+  if (run.action === "ADD") return "ADD_FIRED";
   return "REVIEW_DUE";
 }
 

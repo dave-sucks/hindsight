@@ -54,6 +54,10 @@ export const SITUATION_RENAMES: ReadonlyArray<readonly [string, string]> = [
   // 2026-11-24: a situation is named for the decision on the table.
   ["BUY_ARRIVES — buy price reached", "BUY_ARRIVES — possible buy"],
   ["PROTECTIVE_SALE — sale signal", "PROTECTIVE_SALE — possible sell"],
+  // 2026-12-02: the three fired situations are named for what fired (expert review 3.2).
+  ["BUY_ARRIVES — possible buy", "BUY_FIRED — possible buy"],
+  ["$CASE is in (BUY_ARRIVES)", "$CASE is in (BUY_FIRED)"],
+  ["PROTECTIVE_SALE — possible sell", "SALE_FIRED — possible sell"],
   ["- Defer: update_thesis with change_status \"WATCHING\". The next run looks at it again.", "- Defer: watch_again. The next run looks at it again."],
   ["Answered: place_trade, or that update_thesis.", "Answered: place_trade, or that watch_again."],
   ["- Sell: close_position with reason STOP, answering belief_survived as its description says, or trim with manage_position partial_close; then one update_thesis.", "- Sell: sell, answering belief_survived as its description says, or trim with sell and a percent; then one write_note."],
@@ -108,8 +112,8 @@ export const WHAT_YOU_CAN_DO: ReadonlyArray<readonly [string, string]> = [
   // The trigger run can stop watching a stock (the owner's call, 2026-11-19).
   ["say so in the note, and on a stock we watch take its buy and Stop watching triggers off by id (edit_triggers with remove) so nothing fires on it; the morning run decides whether it stays on the book. A stock we hold is sold first with sell, which retires the thesis itself.", "on a stock we watch, stop watching it (`stop_watching`), and its reason is your note. A stock we hold is sold first with sell, which retires the thesis itself."],
   // The two situations on the fixtures: each text is its skill, the part for its kind of stock.
-  [BUY_FIRED_BEFORE, situationText("BUY_ARRIVES", false)],
-  [SALE_FIRED_BEFORE, situationText("PROTECTIVE_SALE", true)],
+  [BUY_FIRED_BEFORE, situationText("BUY_FIRED", false)],
+  [SALE_FIRED_BEFORE, situationText("SALE_FIRED", true)],
 ];
 
 /** A fired buy is left as it is once proposed (2026-11-20): the trigger run's re-set after a blown-through price is a holding's sale and gain triggers'. */

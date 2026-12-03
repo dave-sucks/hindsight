@@ -124,7 +124,7 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
     // The waiting sale is the lapsed sale asked again, so the lapse is not raised beside it; the floor's fire and the -4% day's review are.
     const { row, quiet, modelRow } = await morningRead(muSeed(), fx.mu.run.startedAt, "MU", mu.price);
     expect(quiet).toBeNull();
-    expect(row?.situations).toEqual(["REVIEW_DUE", "PROTECTIVE_SALE"]);
+    expect(row?.situations).toEqual(["REVIEW_DUE", "SALE_FIRED"]);
     expect(row?.needsAction).not.toMatchObject({ kind: "SALE_DECLINED" });
     expect(modelRow?.proposal_waiting).toBe("sell 13 sh, placed 10-12 09:30 ET, expires 10-13 09:30 ET");
   });
@@ -158,7 +158,7 @@ describe("MU 10-13 14:00:57 UTC: the 10-12 sale has expired, so the sale is back
     const orders = mu.orders.map((o) => (o.status === "AWAITING_APPROVAL" ? { ...o, ...e.order } : o));
     const { row, modelRow } = await morningRead(muSeed(orders, [...fx.mu.activity, ...fx.mu.runRows, ...e.activity]), e.at, "MU", e.price);
 
-    expect(row?.situations).toEqual(expect.arrayContaining(["PROTECTIVE_SALE"]));
+    expect(row?.situations).toEqual(expect.arrayContaining(["SALE_FIRED"]));
     expect(row?.needsAction).toMatchObject({ kind: "SALE_DECLINED", declineCount: 0, lapseCount: 3, floorPrice: 1005 });
     expect(modelRow?.proposal_waiting).toBeUndefined();
   });
@@ -167,7 +167,7 @@ describe("MU 10-13 14:00:57 UTC: the 10-12 sale has expired, so the sale is back
 describe("NVDA 10-09 08:00 ET: the fired $236 sale is its work, with that sale waiting", () => {
   it("the row is the read's: each trigger says what the read showed", () => {
     expect(nv.thesis.triggers.map((t) => sentenceOf(t))).toEqual(nv.says);
-    expect(nv.readSituations).toEqual(["PROTECTIVE_SALE"]);
+    expect(nv.readSituations).toEqual(["SALE_FIRED"]);
   });
 
   it("the read: NVDA is listed for the sale, as the run's read was, and the row says the sale waits", async () => {

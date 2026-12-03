@@ -107,15 +107,15 @@ describe("V: the 6% trail fired and was declined", () => {
     db.store.order.push({ id: "v_sale", userId: ACCOUNT, environment: "LIVE", positionId: POSITION, symbol: "V", side: "SELL", orderType: "MARKET", quantity: 27, intent: "CLOSE", closeReason: "STOP", closeSource: "agent", status: "REJECTED", thesisId: V, triggerIds: [TRAIL.id], expiresAt: null, createdAt: new Date("2026-11-18T15:01:00Z"), updatedAt: new Date("2026-11-18T16:00:00Z") });
     expect(await pass(db, "2026-11-18T21:20:05Z", close("2026-11-18", 411.6))).toEqual([]);
 
-    expect(await morning(db, "2026-11-19T13:01:00Z", 411.6)).toContain("PROTECTIVE_SALE");
+    expect(await morning(db, "2026-11-19T13:01:00Z", 411.6)).toContain("SALE_FIRED");
     expect(await pass(db, "2026-11-19T15:00:00Z", snap(410.4, "2026-11-19T15:00:00Z", 411.6))).toEqual([]);
     expect(await pass(db, "2026-11-19T21:20:05Z", close("2026-11-19", 412.4))).toEqual([]);
-    expect(await morning(db, "2026-11-20T13:01:00Z", 412.4)).toContain("PROTECTIVE_SALE");
+    expect(await morning(db, "2026-11-20T13:01:00Z", 412.4)).toContain("SALE_FIRED");
     expect(db.store.order.map((o) => (o as { status: string }).status)).toEqual(["REJECTED"]);
 
     // 11-20 closes $417.20, back above the $415.69 line: the close pass marks the trail ready.
     await pass(db, "2026-11-20T21:20:05Z", close("2026-11-20", 417.2));
     expect(((db.store.thesis[0] as { triggerState: Record<string, { falseAtCloseAt?: string }> }).triggerState)[TRAIL.id].falseAtCloseAt).toBe("2026-11-20T21:20:05.000Z");
-    expect(await morning(db, "2026-11-23T13:01:00Z", 417.2)).not.toContain("PROTECTIVE_SALE");
+    expect(await morning(db, "2026-11-23T13:01:00Z", 417.2)).not.toContain("SALE_FIRED");
   });
 });

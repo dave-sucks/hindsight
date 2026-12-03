@@ -27,7 +27,8 @@ describe("48 morning reads, 2026-10-19 to 2026-11-13", () => {
     for (const c of all) count[kind(c)] = (count[kind(c)] ?? 0) + 1;
     // A filing saved under its old code is a filing again (2026-11-19), so 7 more are current.
     // The 12 saved as a note to answer are deleted codes now (2026-11-19).
-    expect(count).toEqual({ current: 129, merged: 14, deleted: 430 });
+    // The three fired situations were renamed for what fired (2026-12-02): 39 saved under the old names are merged now.
+    expect(count).toEqual({ current: 90, merged: 53, deleted: 430 });
     for (const c of Object.keys(MERGED_CODE)) expect(Object.keys(SITUATIONS)).toContain(MERGED_CODE[c]);
   });
 
@@ -47,7 +48,7 @@ describe("48 morning reads, 2026-10-19 to 2026-11-13", () => {
     const w = buildAgentWork(raw, { days: 30, analystId: null, since: new Date("2026-10-16T00:00:00Z"), now: new Date("2026-11-15T00:00:00Z") });
     expect(Object.fromEntries(w.situations.codes.map((c) => [c.code, c.shown]))).toEqual({
       // A report (saved as EARNINGS) and a filing from before the 2026-11-15 merge are their own again; one saved as a review since then stays a review.
-      PROMOTED_AWAITING: 0, PROTECTIVE_SALE: 31, BUY_ARRIVES: 5, ADD_OR_WINNER: 4, REPORT: 9, FILING: 7, NEWS: 0, PROTECTION: 4, REVIEW_DUE: 79, SOLD_ONE_REVIEW: 2,
+      PROMOTED_AWAITING: 0, SALE_FIRED: 31, BUY_FIRED: 5, ADD_FIRED: 4, REPORT: 9, FILING: 7, NEWS: 0, PROTECTION: 4, REVIEW_DUE: 79, SOLD_ONE_REVIEW: 2,
     });
   });
 });

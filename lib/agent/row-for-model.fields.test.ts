@@ -17,13 +17,13 @@ const mu = (over: Row = {}): Row => ({
   context: "the Activity list", triggers: [{ id: "f", says: "Sell if below $804" }], history: [{ id: "u1" }],
   position: { quantity: 11, avgCost: 911.42, openedAt: "2026-10-01T14:00:00.000Z", peakPrice: 1100 }, price: { current: 708.2, dayChangePct: 19.1 },
   setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation", lines: ["Fails on a guidance cut."] },
-  situations: ["PROTECTIVE_SALE"], ...over,
+  situations: ["SALE_FIRED"], ...over,
 });
 
 describe("the row", () => {
   it("is the same fields whatever situation the stock is in", () => {
     const keys = (codes: SituationCode[]) => Object.keys(rowForModel(mu({ situations: codes }))).filter((k) => k !== "situations");
-    const sale = keys(["PROTECTIVE_SALE"]);
+    const sale = keys(["SALE_FIRED"]);
     for (const code of Object.keys(SITUATIONS) as SituationCode[]) expect([code, keys([code])]).toEqual([code, sale]);
     expect(keys([])).toEqual(sale);
     expect(sale).toEqual(expect.arrayContaining(["company", "kpis", "conviction_rationale", "opinion", "playbook_checks", "position"]));

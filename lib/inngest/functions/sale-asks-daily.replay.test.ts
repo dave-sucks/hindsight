@@ -1,7 +1,7 @@
 /**
  * A sale trigger fires once. While the price stays past its line it does not
  * fire again, and no new card is sent; the morning read keeps the holding on
- * its list (PROTECTIVE_SALE) every day, declined or not, until a new sale price
+ * its list (SALE_FIRED) every day, declined or not, until a new sale price
  * is set or the price is back. Once a market close (the 16:20 ET pass) finds it
  * false, it is ready, and the next break fires it.
  *
@@ -205,10 +205,10 @@ describe("NVDA, its sale declined: the floor fires once, and the morning keeps l
 
   it("declined, two mornings later: each morning lists the sale, and the passes between send no card", async () => {
     const db = book("NVDA", "REJECTED");
-    expect(await morning(db, "2026-10-26T12:01:00Z", 212.975)).toContain("PROTECTIVE_SALE");
+    expect(await morning(db, "2026-10-26T12:01:00Z", 212.975)).toContain("SALE_FIRED");
     expect((await pass(db, "2026-10-26T14:30:30Z", NVDA_PASS("2026-10-26T14:30:29Z", 212.975))).sent).toEqual([]);
     expect((await pass(db, "2026-10-26T20:20:05Z", NVDA_CLOSE("2026-10-26", 211.4))).sent).toEqual([]);
-    expect(await morning(db, "2026-10-27T12:02:00Z", 211.4)).toContain("PROTECTIVE_SALE");
+    expect(await morning(db, "2026-10-27T12:02:00Z", 211.4)).toContain("SALE_FIRED");
     expect((await pass(db, "2026-10-27T14:30:30Z", NVDA_PASS("2026-10-27T14:30:29Z", 210.9))).sent).toEqual([]);
     expect(db.store.order.map((o) => (o as { status: string }).status)).toEqual(["REJECTED"]);
     expect(floor(db)).toBe(NVDA_FLOOR.lastFiredAt);
@@ -217,15 +217,15 @@ describe("NVDA, its sale declined: the floor fires once, and the morning keeps l
   it("fired and held with no sale proposed: on the morning list until a close finds it false, whatever the price that morning", async () => {
     const db = book("NVDA");
     db.store.order.length = 0;
-    expect(await morning(db, "2026-10-26T12:01:00Z", 212.975)).toContain("PROTECTIVE_SALE");
-    expect(await morning(db, "2026-10-26T12:01:00Z", 236.5)).toContain("PROTECTIVE_SALE");
+    expect(await morning(db, "2026-10-26T12:01:00Z", 212.975)).toContain("SALE_FIRED");
+    expect(await morning(db, "2026-10-26T12:01:00Z", 236.5)).toContain("SALE_FIRED");
   });
 
   it("a close back above $236 makes it ready; the next break fires it and the run reaches the analyst", async () => {
     const db = book("NVDA", "REJECTED");
     await pass(db, "2026-10-26T20:20:05Z", NVDA_CLOSE("2026-10-26", 237.1));
     expect((db.store.thesis[0].triggers as Array<{ falseAtCloseAt?: string }>)[0].falseAtCloseAt).toBe("2026-10-26T20:20:05.000Z");
-    expect(await morning(db, "2026-10-27T12:02:00Z", 237.1)).not.toContain("PROTECTIVE_SALE");
+    expect(await morning(db, "2026-10-27T12:02:00Z", 237.1)).not.toContain("SALE_FIRED");
     const { sent } = await pass(db, "2026-10-27T14:30:30Z", NVDA_PASS("2026-10-27T14:30:29Z", 235.4));
     expect(fired(sent)).toEqual([["NVDA", NVDA_FLOOR.id, 235.4]]);
     const run = await trigger(db, "2026-10-27T14:30:45Z", sent[0].data);

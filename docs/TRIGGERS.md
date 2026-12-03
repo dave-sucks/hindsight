@@ -414,7 +414,7 @@ A sale or trim is listed when it has fired and no close has found it false since
 (the close pass read it with every input; the morning read has no position or
 chart numbers, so it can't re-read a trail or an average), or, never fired, when
 it reads true now. So a sale that fired stays on the morning list
-(PROTECTIVE_SALE) every day, declined or not, until a new sale price is set or a
+(SALE_FIRED) every day, declined or not, until a new sale price is set or a
 close goes back past it. A declined sale holds nothing back: a trigger that fires
 after it gets its run. A trade waiting for the owner holds nothing back either
 (one card per stock, 2026-12-01): the fire is stamped and goes its own way, and

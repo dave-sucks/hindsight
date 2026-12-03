@@ -3433,7 +3433,7 @@
           ],
           "situations": [
            "REVIEW_DUE",
-           "PROTECTIVE_SALE"
+           "SALE_FIRED"
           ]
          },
          {

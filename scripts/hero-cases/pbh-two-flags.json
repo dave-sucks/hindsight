@@ -1496,7 +1496,7 @@
           ],
           "situations": [
            "REVIEW_DUE",
-           "ADD_OR_WINNER",
+           "ADD_FIRED",
            "YOUR_WORD_UNANSWERED",
            "NO_SETUP_NAMED"
           ]
@@ -2213,7 +2213,7 @@
            }
           ],
           "situations": [
-           "PROTECTIVE_SALE",
+           "SALE_FIRED",
            "REVIEW_DUE",
            "YOUR_WORD_UNANSWERED",
            "NO_SETUP_NAMED"

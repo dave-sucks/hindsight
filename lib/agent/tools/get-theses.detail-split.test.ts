@@ -483,7 +483,7 @@ describe("get_theses — a stock with no setup named, and a buy that fired into 
     expect(row).toBeDefined();
     expect(row.buyBlockedByFull).toMatch(/this analyst is full \(4 of 4: \$ABT, \$ASML, \$CEG, \$WST\)/);
     // What to do about it is the buy tool's refusal (place_trade): name the holding it would replace.
-    expect(row.situations).toContain("BUY_ARRIVES");
+    expect(row.situations).toContain("BUY_FIRED");
     // A watched stock whose buy never fired is not the question.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect((res.data.quiet_theses as any[]).map((t) => t.ticker)).toContain("EME");

@@ -142,13 +142,13 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
       makeArgs({
         trigger: stop,
         stock: { ticker: "MU", direction: "LONG", row: row({ ticker: "MU" }) },
-        situations: { codes: ["PROTECTIVE_SALE", "NEWS"], guidance: guidanceFor([{ code: "PROTECTIVE_SALE", held: true }, { code: "NEWS", held: true }]) },
+        situations: { codes: ["SALE_FIRED", "NEWS"], guidance: guidanceFor([{ code: "SALE_FIRED", held: true }, { code: "NEWS", held: true }]) },
       }),
     );
-    expect(prompt).toContain("The situations $MU is in (PROTECTIVE_SALE, NEWS), and what each asks:");
-    expect(prompt).toContain("PROTECTIVE_SALE — possible sell\n" + situationText("PROTECTIVE_SALE", true));
+    expect(prompt).toContain("The situations $MU is in (SALE_FIRED, NEWS), and what each asks:");
+    expect(prompt).toContain("SALE_FIRED — possible sell\n" + situationText("SALE_FIRED", true));
     expect(prompt).toContain("Two sales that fired together get one decision.");
-    expect(prompt.indexOf("PROTECTIVE_SALE — ")).toBeLessThan(prompt.indexOf("NEWS — news\nNews on a stock."));
+    expect(prompt.indexOf("SALE_FIRED — ")).toBeLessThan(prompt.indexOf("NEWS — news\nNews on a stock."));
     // The end of the instructions, before the stock's facts in the first message.
     expect(prompt.indexOf("## Its situations")).toBeLessThan(prompt.indexOf("its row (get_theses)"));
   });
@@ -157,7 +157,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
     const declined = { floorPrice: 1835, declined: 1, lapsed: 0, rejectMessage: null, recentLow: 1785.74 };
     const prompt = triggerRunSent(makeArgs({ stock: { ticker: "HPE", direction: "LONG", row: row({ heldThroughFloor: declined }) } }));
     expect(prompt).toContain(`"heldThroughFloor": ${JSON.stringify(declined, null, 2).replace(/\n/g, "\n  ")}`);
-    expect(situationText("PROTECTIVE_SALE", true)).toContain("4. Did the owner decline this sale, or let it lapse? Read their words.");
+    expect(situationText("SALE_FIRED", true)).toContain("4. Did the owner decline this sale? Read their words.");
   });
 
   it("no declined sale: nothing prints", () => {
@@ -196,11 +196,11 @@ describe("a trigger fire's request — the analyst's room on a buy fire", () => 
     const prompt = triggerRunSent(makeArgs({
       stock,
       capacity: { open: 4, max: 4, held: ["ABT", "ASML", "CEG", "WST"] },
-      situations: { codes: ["BUY_ARRIVES"], guidance: guidanceFor([{ code: "BUY_ARRIVES", held: false }]) },
+      situations: { codes: ["BUY_FIRED"], guidance: guidanceFor([{ code: "BUY_FIRED", held: false }]) },
     }));
     expect(prompt).toContain("- Positions: 4 of 4 — this analyst is FULL. place_trade will refuse any new buy until one closes. It holds $ABT, $ASML, $CEG, $WST.");
     expect(prompt.indexOf("this analyst is FULL")).toBeLessThan(prompt.indexOf("$ETN, its row (get_theses)"));
-    expect(prompt).toContain(situationText("BUY_ARRIVES", false));
+    expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).not.toContain("If the analyst is full");
     expect(prompt).not.toContain("THE ANALYST'S ROOM");
     expect(prompt).not.toContain("READ THIS BEFORE YOU RESEARCH");
@@ -229,8 +229,8 @@ describe("a trigger fire's request — a declined sale is asked again", () => {
     const enter: Trigger = { id: "trig_buy", predicate: { watch: "price", is: "above", value: 60 }, action: "ENTER", rationale: "Buy the breakout." };
     const add: Trigger = { ...enter, id: "trig_add", action: "ADD" };
     // A buy's line also covers the run's own earlier pass (2026-11-20).
-    expect(triggerRunSent(makeArgs({ trigger: enter, position: null, situations: { codes: ["BUY_ARRIVES"], guidance: guidanceFor([{ code: "BUY_ARRIVES", held: false }]) } }))).toContain("If what that note named hasn't changed, pass again");
-    expect(triggerRunSent(makeArgs({ trigger: add, situations: { codes: ["ADD_OR_WINNER"], guidance: guidanceFor([{ code: "ADD_OR_WINNER", held: true }]) } }))).toContain(PASS);
+    expect(triggerRunSent(makeArgs({ trigger: enter, position: null, situations: { codes: ["BUY_FIRED"], guidance: guidanceFor([{ code: "BUY_FIRED", held: false }]) } }))).toContain("If what that note named hasn't changed, pass again");
+    expect(triggerRunSent(makeArgs({ trigger: add, situations: { codes: ["ADD_FIRED"], guidance: guidanceFor([{ code: "ADD_FIRED", held: true }]) } }))).toContain(PASS);
   });
 });
 

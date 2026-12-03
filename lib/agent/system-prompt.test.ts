@@ -28,7 +28,7 @@ describe("the morning run — the daily run as a portfolio manager", () => {
   });
   it("a fired buy's answers are its skill's: a proposed buy is left alone, a pass leaves what it waits for, and nothing is refused", () => {
     // WST 2026-11-09 to 11-17: five proposals, the buy moved to that day's price after each. AAPL 11-13: the move withdrew the run's own proposal.
-    const buy = situationText("BUY_ARRIVES", false);
+    const buy = situationText("BUY_FIRED", false);
     expect(buy).toContain("Leave the buy as it is: the proposal waits on it.");
     expect(buy).toContain("name it and leave the triggers saying what you wait for.");
     expect(buy).toContain("Today's price is no reason for a new buy price.");
@@ -75,7 +75,7 @@ describe("the morning run — the analyst's room", () => {
     expect(p).toContain("Positions: 4 of 4 — this analyst is FULL.");
     expect(p).toContain("It holds $ABT, $ASML, $CEG, $WST.");
     expect(p).not.toContain("**This analyst is full.**");
-    expect(situationText("BUY_ARRIVES", false)).not.toMatch(/full|slot/);
+    expect(situationText("BUY_FIRED", false)).not.toMatch(/full|slot/);
   });
 
   it("PEAD, 4 of 6: says two are free and carries no full-analyst rule", () => {

@@ -12,9 +12,9 @@ import { situationText } from "@/lib/agent/situation-skills";
 
 /** What raises each situation: a trigger of yours, or a check in the code. One list for both docs pages. */
 export const RAISED_BY: Record<SituationCode, { by: "trigger" | "code"; what: string }> = {
-  PROTECTIVE_SALE: { by: "trigger", what: "A Sell or Trim trigger fired on a holding. A sale you declined or let lapse keeps it while the price is still past the trigger." },
-  BUY_ARRIVES: { by: "trigger", what: "A Buy trigger fired on a watch, or is true when the morning run reads the stock." },
-  ADD_OR_WINNER: { by: "trigger", what: "An Add trigger fired on a holding." },
+  SALE_FIRED: { by: "trigger", what: "A Sell or Trim trigger fired on a holding. A sale you declined or let lapse keeps it while the price is still past the trigger." },
+  BUY_FIRED: { by: "trigger", what: "A Buy trigger fired on a watch, or is true when the morning run reads the stock." },
+  ADD_FIRED: { by: "trigger", what: "An Add trigger fired on a holding." },
   REPORT: { by: "trigger", what: "A trigger that watches the company's earnings report fired, before the report or after it." },
   FILING: { by: "trigger", what: "A trigger that watches the company's SEC filings fired." },
   NEWS: { by: "trigger", what: "A trigger that watches the Market Reviewer's notes fired: it wrote a high note on the stock." },

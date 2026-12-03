@@ -52,7 +52,7 @@ export const CRWD_ROW: Row = {
   researchData: "Market cap $105B; forward P/E 90×.",
   researchWritten: { on: "2026-10-05", price: 397.8, daysAgo: 11 },
   context: "WHAT'S BEEN SAID ON $CRWD\nToday · Trigger: Review if above 10% from our entry\nThis week · Review: the beat held and the floor was raised to $384.",
-  situations: ["ADD_OR_WINNER", "REVIEW_DUE"],
+  situations: ["ADD_FIRED", "REVIEW_DUE"],
   needsAction: { kind: "TRIGGER_FIRED", action: "REVIEW", repeatLine: "This has fired 3 days running." },
   position: { quantity: 14, avgCost: 404.1, openedAt: "2026-10-15T14:31:00.000Z", peakPrice: 420.5 },
   proposals: [{ side: "SELL", intent: "CLOSE", quantity: 14, createdAt: "2026-10-16T13:31:00.000Z", expiresAt: "2026-10-17T13:31:00.000Z", proposedPrice: 416.8, triggerIds: [], rationale: "Up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day." }],

@@ -152,7 +152,7 @@ async function month(ticker: "NVDA" | "CEG" | "PLTR", extra: Ev[] = []) {
         const ctx = { runId: `morning-${at}`, userId: ACCOUNT, accountId: ACCOUNT, analystId: stock.analyst, runMode: "MORNING_PLAN", runEnvironment: "LIVE", groupId: (p: string) => p };
         const read = (await getTheses(ctx as never).execute!({ tickers: [ticker] } as never, { toolCallId: "read", messages: [] })) as { ok?: boolean; data?: { theses?: Array<{ situations?: string[] }> } };
         mornings.push({ at, ok: read.ok === true, situations: read.data?.theses?.[0]?.situations ?? null });
-        if (read.data?.theses?.[0]?.situations?.includes("PROTECTIVE_SALE")) {
+        if (read.data?.theses?.[0]?.situations?.includes("SALE_FIRED")) {
           await sell(ctx as never).execute!({ ticker, belief_survived: true } as never, { toolCallId: "sell", messages: [] });
         }
       }
@@ -199,8 +199,8 @@ describe("a trigger's proposal over 2026-10-14 → 11-13", () => {
     ]);
     expect(r.runs).toBe(3);
     // The four mornings production proposed it again: the read lists the sale, with the card on the row to leave, withdraw or replace.
-    const sale = ["PROTECTIVE_SALE"];
-    const both = ["PROTECTIVE_SALE", "REVIEW_DUE"];
+    const sale = ["SALE_FIRED"];
+    const both = ["SALE_FIRED", "REVIEW_DUE"];
     expect(r.mornings).toEqual([
       { at: "2026-10-19T12:01:00Z", ok: true, situations: sale },
       { at: "2026-10-26T12:01:20Z", ok: true, situations: both },

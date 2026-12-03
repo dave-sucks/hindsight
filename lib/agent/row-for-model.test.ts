@@ -40,7 +40,7 @@ const held = (): Row => ({
   ],
   triggerCount: 4,
   needsAction: { kind: "TRIGGER_FIRED", triggerId: "t_floor", action: "EXIT", repeatLine: "This sale has fired 3 days running." },
-  situations: ["PROTECTIVE_SALE", "REVIEW_DUE"],
+  situations: ["SALE_FIRED", "REVIEW_DUE"],
   resolved: {
     currentPrice: 40.51, unrealizedGainPct: 3.7,
     ladderHealth: { gainPct: 3.7, floor: { triggerId: "t_floor", price: 40.8, flooredGainPct: 4.45, isTrail: false, label: "below $40.80" }, flooredGainPct: 4.45, hasTrail: false, nearestRung: { triggerId: "t_target", action: "REVIEW", price: 47, distancePct: 16.0, label: "above $47" }, daysSinceLadderEdit: 1, isUnprotectedGain: false, summary: "+3.7% from entry ($39.06 → $40.51); floor locks +4.4% — below $40.80; no trail; next rung REVIEW above $47 @ $47.00 (+16.0% away); ladder last edited 1d ago" },
@@ -93,7 +93,7 @@ describe("the short row", () => {
 
   it("writes each line with its units", () => {
     expect(row.stock).toBe("IOT · held · LONG · PEAD · outlook not rated yet · conviction HIGH");
-    expect(row.situations).toEqual(["PROTECTIVE_SALE: possible sell", "REVIEW_DUE: review"]);
+    expect(row.situations).toEqual(["SALE_FIRED: possible sell", "REVIEW_DUE: review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
     expect(row.proposal_waiting).toBe("sell 300 sh, placed 10-07 10:40 ET, expires 10-08 10:40 ET");

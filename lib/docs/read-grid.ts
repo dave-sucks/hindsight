@@ -17,9 +17,9 @@ export const SITUATION_CODES = Object.keys(SITUATIONS) as SituationCode[];
  */
 export const SITUATION_ORIGIN: Record<SituationCode, SituationOrigin> = {
   PROMOTED_AWAITING: "flag",
-  PROTECTIVE_SALE: "trigger",
-  BUY_ARRIVES: "trigger",
-  ADD_OR_WINNER: "trigger",
+  SALE_FIRED: "trigger",
+  BUY_FIRED: "trigger",
+  ADD_FIRED: "trigger",
   REPORT: "trigger",
   FILING: "trigger",
   NEWS: "trigger",

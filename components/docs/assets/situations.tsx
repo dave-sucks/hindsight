@@ -153,9 +153,9 @@ export function SituationFlow() {
  */
 const EXAMPLE: Record<SituationCode, string> = {
   PROMOTED_AWAITING: "Promoted to live",
-  PROTECTIVE_SALE: "Possible sell · below $804",
-  BUY_ARRIVES: "Possible buy · a close above $52.25",
-  ADD_OR_WINNER: "Possible add · up 10% on the day",
+  SALE_FIRED: "Possible sell · below $804",
+  BUY_FIRED: "Possible buy · a close above $52.25",
+  ADD_FIRED: "Possible add · up 10% on the day",
   REPORT: "Review · earnings within 5 days",
   FILING: "Review · filed something material with the SEC",
   NEWS: "Review · a high note from the Market Reviewer",

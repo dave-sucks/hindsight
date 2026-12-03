@@ -113,7 +113,7 @@ describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a hig
   it("is listed for the sale, and its line says the sale card waits", async () => {
     const { row, waiting } = await morningRead(seed(c), c);
 
-    expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
+    expect(row?.situations).toEqual(["SALE_FIRED"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
     expect(waiting).toBe("sell 10");
   });
@@ -121,7 +121,7 @@ describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a hig
   it("with no card waiting, the same rows put the sale first the same way", async () => {
     const { row } = await morningRead(seed(c, { card: false }), c);
 
-    expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
+    expect(row?.situations).toEqual(["SALE_FIRED"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
   });
 
@@ -140,7 +140,7 @@ describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a hig
 
     // The same history with no card waiting is the declined sale's, asked again.
     const none = await morningRead(seed(c, { card: false, earlier: [declined] }), c);
-    expect((none.row?.situations as string[] | undefined)?.[0]).toBe("PROTECTIVE_SALE");
+    expect((none.row?.situations as string[] | undefined)?.[0]).toBe("SALE_FIRED");
     expect(none.row?.needsAction).toMatchObject({ kind: "SALE_DECLINED" });
   });
 });
@@ -150,7 +150,7 @@ describe("a stock whose price is still past its floor stays listed while its car
     const answered = [...c.activity, { id: "act_answer", type: "REVIEWED", triggerId: null, timestamp: "2026-11-16T12:45:00.000Z", runId: "run_answered", priceAtTime: null, summary: "Reviewed", fieldChanges: {} }];
     const { row } = await morningRead(seed(c, { activity: answered }), c);
 
-    expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
+    expect(row?.situations).toEqual(["SALE_FIRED"]);
   });
 });
 
