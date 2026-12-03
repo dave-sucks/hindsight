@@ -158,7 +158,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
     });
 
     expect(floorOp(result)?.ok).toBe(false);
-    expect(floorOp(result)?.reason ?? "").toMatch(/weakens the protection/i);
+    expect(floorOp(result)?.reason ?? "").toMatch(/only the owner lowers a floor on a stock we own/i);
     expect(cardSays(result)).toContain(`Sell if below $${FLOOR.toFixed(2)}`);
   });
 
@@ -179,7 +179,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
 
     // The ratchet is otherwise exactly as it was — DAV-185 still stands.
     expect(floorOp(result)?.ok).toBe(false);
-    expect(floorOp(result)?.reason ?? "").toMatch(/weakens the protection/i);
+    expect(floorOp(result)?.reason ?? "").toMatch(/only the owner lowers a floor on a stock we own/i);
     expect(cardSays(result)).toContain(`Sell if below $${FLOOR.toFixed(2)}`);
   });
 

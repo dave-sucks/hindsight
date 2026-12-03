@@ -150,7 +150,7 @@ describe("NVDA 10-13 08:01 ET: a lapse never lowers a floor", () => {
     expect(save.crashed).toBe(false);
 
     expect(floorOp(save)?.ok).toBe(false);
-    expect(floorOp(save)?.reason ?? "").toMatch(/"Sell if below \$236" → "Sell if below \$217" — that weakens the protection on a stock we own/);
+    expect(floorOp(save)?.reason ?? "").toMatch(/"Sell if below \$236" stays, not "Sell if below \$217": only the owner lowers a floor on a stock we own\. It is [\d.]+% above the price and fired /);
     const row = save.db.store.thesis[0];
     expect(row.stopLoss).toBe(236);
     expect(floorValue(save)).toBe(236);
@@ -167,7 +167,7 @@ describe("NVDA 10-13 08:01 ET: a lapse never lowers a floor", () => {
 
     expect(save.crashed).toBe(false);
     expect(floorOp(save)?.ok).toBe(false);
-    expect(floorOp(save)?.reason ?? "").toMatch(/"Sell if below \$236" → "Sell if below \$217" — that weakens the protection on a stock we own/);
+    expect(floorOp(save)?.reason ?? "").toMatch(/"Sell if below \$236" stays, not "Sell if below \$217": only the owner lowers a floor on a stock we own\. It is [\d.]+% above the price and fired /);
     expect(save.db.store.thesis[0].stopLoss).toBe(236);
     expect(floorValue(save)).toBe(236);
     expect(save.db.store.thesis[0].convictionRationale).toBe(fx.nvda.call.conviction_rationale);

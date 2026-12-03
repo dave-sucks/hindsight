@@ -127,7 +127,8 @@ describe("the Writer and the Holding refresh price from the chart: a price is a 
     expect(writerSchema.safeParse(price("{gapDayLow}")).success).toBe(true);
     expect(writerSchema.safeParse(price("sma50")).success).toBe(true);
     expect(writerSchema.safeParse({ add: [{ action: "REVIEW", predicate: { watch: "move", is: "near", value: 2, variable: "sma50" }, rationale: "r" }] }).success).toBe(true);
-    expect(writerSchema.safeParse({ edit: [{ id: "x", level: 148 }] }).data).toEqual({ edit: [{ id: "x" }] });
+    // A typed number on an edit reaches the tool, which refuses it on a price with the fix (below), never dropped silently.
+    expect(writerSchema.safeParse({ edit: [{ id: "x", level: 148 }] }).data).toEqual({ edit: [{ id: "x", level: 148 }] });
   });
 
   const floorRow = { status: "HOLDING", triggers: [{ id: "floor", action: "EXIT", predicate: { watch: "price", is: "below", value: 1000 }, rationale: "The floor." }] };
@@ -146,8 +147,10 @@ describe("the Writer and the Holding refresh price from the chart: a price is a 
     expect(triggerSentences(stored(r))).toEqual(["Sell if below $1100.53"]);
   });
 
-  it("a typed number has no field: `value` is gone from the edit, and a % sent to the floor is refused for its unit; the floor stays", async () => {
-    expect(writerSchema.safeParse({ edit: [{ id: "floor", value: 1050 }] }).data).toEqual({ edit: [{ id: "floor" }] });
+  it("a typed price on the floor comes back with the key fix, and a % sent to the floor is refused for its unit; the floor stays", async () => {
+    const typed = await writerEdit([{ id: "floor", value: 1050, rationale: "A typed price." }]);
+    expect(ops(typed)[0].reason).toMatch(/^A price is a chart key/);
+    expect(triggerSentences(stored(typed))).toEqual(["Sell if below $1000"]);
     const r = await writerEdit([{ id: "floor", pct: 1050, rationale: "A typed price." }]);
     expect(ops(r)[0].reason).toMatch(/^This trigger has no editable `pct`/);
     expect(triggerSentences(stored(r))).toEqual(["Sell if below $1000"]);

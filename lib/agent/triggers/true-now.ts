@@ -5,7 +5,10 @@
  * so a close-only line is read at today's price. One that holds fires at the
  * next check (a close-only one at the 16:20 pass).
  *
- * A planner's buy or add that holds is refused (edit_triggers, TRADE_NOW). A
+ * Every edit_triggers reply ends with the stock's triggers against the price
+ * (`triggersNow`): each line's distance, which already hold, and a watch with
+ * no buy or a holding with no working floor. A planner's buy or add that holds
+ * is refused (edit_triggers, TRADE_NOW). A
  * line the watch rewrite puts on that holds is named to the Writer, in its
  * brief and in the triggers it reads after its save (TRUE_NOW), and the
  * Writer keeps it or removes it with its reason: ETN 2026-11-19 sat under its
@@ -18,8 +21,9 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { parseTriggersResilient } from "./schema";
 import { conditionHolds, type EvaluationContext } from "./evaluate";
-import { MEASURES, isGroup, readsSource, readsThePosition, shapeOf } from "./condition";
-import type { Trigger } from "./types";
+import { MEASURES, conditionsOf, firedSinceFalseClose, isGroup, readsSource, readsThePosition, sentenceOf, shapeOf } from "./condition";
+import { distanceWords, triggerLine } from "./distance";
+import { protectiveExitCloseReason, type Trigger } from "./types";
 
 /** What the Writer reads beside a line that holds today. */
 export const TRUE_NOW = "true today: fires at the next check";
@@ -33,8 +37,8 @@ export async function readNow(
   thesisId: string,
   who: { userId: string; analystId?: string | null; alpacaCreds?: AlpacaCredentials | null },
   triggers: Trigger[],
-  storedIds: string[] = [],
-): Promise<{ read: EvaluationContext; stored: Trigger[]; direction: string | null; status: string } | null> {
+  storedIds: string[] | "all" = [],
+): Promise<{ read: EvaluationContext; stored: Trigger[]; direction: string | null; status: string; ticker: string } | null> {
   const thesis = await prisma.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, status: true, direction: true, triggers: true, userId: true, createdAt: true, lastReviewedAt: true, catalystDate: true } });
   if (!thesis || thesis.userId !== who.userId) return null;
   const quote = (await getLiveQuote(thesis.ticker, { caller: "other", creds: who.alpacaCreds ?? undefined }).catch(() => null))?.quote;
@@ -47,7 +51,7 @@ export async function readNow(
       return null;
     }
   };
-  const shapes = [...triggers, ...stored.filter((t) => storedIds.includes(t.id))].map(shape).filter((w) => w != null);
+  const shapes = [...triggers, ...stored.filter((t) => storedIds === "all" || storedIds.includes(t.id))].map(shape).filter((w) => w != null);
   const now = new Date();
   const indicators = shapes.some((w) => readsSource(w, "snapshot"))
     ? ((await loadIndicatorSnapshots([thesis.ticker], now).catch(() => null))?.get(thesis.ticker) ?? null)
@@ -66,6 +70,7 @@ export async function readNow(
     stored,
     direction: thesis.direction,
     status: thesis.status,
+    ticker: thesis.ticker,
   };
 }
 
@@ -90,4 +95,55 @@ export function holdingNow(triggers: Trigger[], read: EvaluationContext): Trigge
 export async function trueNowIds(thesisId: string, who: Parameters<typeof readNow>[1], triggers: Trigger[]): Promise<Set<string>> {
   const now = await readNow(thesisId, who, triggers).catch(() => null);
   return new Set(now ? holdingNow(triggers, now.read).map((t) => t.id) : []);
+}
+
+/** "Nov 13", Eastern. */
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+
+const closeOnly = (t: Trigger) => {
+  const w = shapeOf(t.predicate);
+  return w != null && conditionsOf(w).some((c) => c.settings?.close === true);
+};
+
+/**
+ * What a line that holds today does next: fires at the next check, at the 16:20 pass when it waits for the
+ * close, or not again until a close finds it false when it already fired.
+ */
+function whenItFires(t: Trigger): string {
+  if (firedSinceFalseClose(t)) return `true now, but it already fired on ${day(t.lastFiredAt!)}; it fires again only after the stock closes back on the other side of it`;
+  if (closeOnly(t)) return "true at today's price: it fires at the 4:20 PM check if the stock closes past it";
+  return "already true: it fires at the next trigger check (every 5 minutes while the market is open)";
+}
+
+/**
+ * The stock's own triggers against the price, as an edit_triggers reply ends: "PANW now, $393.29:", each line
+ * with its distance ("$350.52, 10.9% under the price") and whether it holds today, then "No buy" on a watch
+ * nothing can buy, or "No working floor" on a holding whose every floor fired and is still passed. Facts, never a
+ * refusal. PANW 2026-11-30: a buy moved to 10.9% under the price, one cent above its Stop watching line, came
+ * back as "Buy: wording updated". Pure.
+ */
+export function triggersNow(input: { ticker: string; status: string; direction: string | null; triggers: Trigger[]; read: EvaluationContext }): string[] {
+  const { ticker, status, direction, triggers, read } = input;
+  const price = read.latestQuote?.price;
+  if (price == null || price <= 0) return [];
+  const holds = new Set(holdingNow(triggers, read).map((t) => t.id));
+  const lines = triggers.map((t) => {
+    const at = triggerLine(t, read);
+    const parts = [at?.words, holds.has(t.id) ? whenItFires(t) : null].filter(Boolean);
+    return `${sentenceOf(t)}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
+  });
+  const out = [`${ticker} now, $${price.toFixed(2)}:`, ...(lines.length ? lines : ["No triggers of its own."])];
+  if (status === "WATCHING" && !triggers.some((t) => t.action === "ENTER")) out.push(`No buy: nothing on ${ticker} can buy it.`);
+  if (status === "HOLDING") {
+    const floors = triggers.filter((t) => t.action === "EXIT" && protectiveExitCloseReason(t.predicate, direction) === "STOP");
+    const spent = floors.filter((t) => holds.has(t.id) && firedSinceFalseClose(t));
+    if (floors.length && spent.length === floors.length) {
+      const said = spent.map((t) => {
+        const at = triggerLine(t, read);
+        return `${sentenceOf(t)} is ${at ? distanceWords(at.line, price) : "passed"} and fired ${day(t.lastFiredAt!)}`;
+      });
+      out.push(`No working floor: ${said.join("; ")}.`);
+    }
+  }
+  return out;
 }

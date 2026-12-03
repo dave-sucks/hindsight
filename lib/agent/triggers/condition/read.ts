@@ -12,7 +12,8 @@
 import type { Checker, EvaluationContext } from "../evaluate";
 import { daysUntilReport } from "../earnings";
 import { trailFireLevel } from "../trail";
-import { liveRsi, movePctOverSessions, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+import { snapshotLevel, variableLevel } from "../distance";
+import { liveRsi, movePctOverSessions, volumeRatio } from "@/lib/market-data/indicator-snapshot";
 import { insiderCluster } from "@/lib/market-data/insider-cluster";
 import { unfiredMatches } from "@/lib/market-data/sec-events";
 import { shapeOf } from "./valid";
@@ -29,36 +30,6 @@ interface Reader {
 }
 
 const DAY = 86_400_000;
-
-/** The prices a variable stands for that come off the daily snapshot. */
-const SNAPSHOT_LEVEL: Readonly<Partial<Record<string, (s: IndicatorSnapshot) => number | null>>> = {
-  sma20: (s) => s.sma[20],
-  sma50: (s) => s.sma[50],
-  sma150: (s) => s.sma[150],
-  sma200: (s) => s.sma[200],
-  high20: (s) => s.high20,
-  low20: (s) => s.low20,
-  high52: (s) => s.high52w,
-  low52: (s) => s.low52w,
-};
-
-function snapshotLevel(variable: string, ctx: EvaluationContext): number | null {
-  const read = SNAPSHOT_LEVEL[variable];
-  return read && ctx.indicators ? read(ctx.indicators) : null;
-}
-
-/** Wall Street's targets, off the newest Street row the check loaded; null with none within 14 days. */
-const STREET_LEVEL: Readonly<Partial<Record<string, (s: NonNullable<EvaluationContext["street"]>) => number>>> = {
-  street_avg: (s) => s.targetAvg,
-  street_high: (s) => s.targetHigh,
-  street_low: (s) => s.targetLow,
-};
-
-function variableLevel(variable: string, ctx: EvaluationContext): number | null {
-  const street = STREET_LEVEL[variable];
-  if (street) return ctx.street ? street(ctx.street) : null;
-  return snapshotLevel(variable, ctx);
-}
 
 /** % above or below the variable, the way each one is measured. Null when the context can't say. */
 const MOVE_FROM: Readonly<Partial<Record<string, (ctx: EvaluationContext) => number | null>>> = {

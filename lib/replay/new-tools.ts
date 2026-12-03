@@ -76,12 +76,15 @@ async function schemaOf(c: ToolCall, ctx: Record<string, unknown>): Promise<z.Zo
  * turn, each parsed by its tool's schema and handed to the real tool on the
  * rows the last left. `received` is what the tools were handed, together;
  * `save` is the last call's replay with every call's refusals, trigger edits
- * and changed fields.
+ * and changed fields. A call its tool's schema refuses throws, unless
+ * `keepToolErrors`: then it comes back in `toolErrors`, by tool name, and the
+ * calls after it still run (an old call a schema now refuses, as the model
+ * would be told).
  */
 export async function sendAsTheRunWould(
   call: Record<string, unknown>,
-  opts: ReplayOptions & { ctx: { runMode: string } & Record<string, unknown> },
-): Promise<{ received: Record<string, unknown>; calls: string[]; save: Replay }> {
+  opts: ReplayOptions & { ctx: { runMode: string } & Record<string, unknown>; keepToolErrors?: boolean },
+): Promise<{ received: Record<string, unknown>; calls: string[]; save: Replay; toolErrors: Array<{ toolName: string; error: string }> }> {
   const calls = asTheNewTools(call, opts.ctx.runMode);
   const name = (m: string) => m.replace(/-/g, "_");
   const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } };
@@ -112,7 +115,8 @@ export async function sendAsTheRunWould(
   }
   const out = await generateText({ model, prompt: "review", tools: tools as ToolSet, stopWhen: stepCountIs(calls.length + 1) });
   const errors = out.steps.flatMap((x) => x.content.filter((p) => p.type === "tool-error"));
-  if (errors.length || saves.length !== calls.length) throw new Error(`the SDK reached ${saves.length} of ${calls.length} tools: ${JSON.stringify(errors).slice(0, 600)}`);
+  if (!opts.keepToolErrors && (errors.length || saves.length !== calls.length)) throw new Error(`the SDK reached ${saves.length} of ${calls.length} tools: ${JSON.stringify(errors).slice(0, 600)}`);
+  const toolErrors = errors.map((e) => ({ toolName: (e as { toolName: string }).toolName, error: String((e as { error?: unknown }).error) }));
   const last = saves[saves.length - 1];
   const all = <T,>(k: string) => saves.flatMap((x) => ((x.result.data as Record<string, unknown> | undefined)?.[k] as T[] | undefined) ?? []);
   const refused = all<{ field: string }>("refused_fields");
@@ -122,5 +126,5 @@ export async function sendAsTheRunWould(
     crashed: saves.some((x) => x.crashed),
     result: { ...last.result, data: { ...last.result.data, trigger_ops: all("trigger_ops"), refused_fields: refused.length ? refused : undefined, changed_fields: all("changed_fields") } },
   } as Replay;
-  return { received, calls: calls.map((c) => name(c.module)), save };
+  return { received, calls: calls.map((c) => name(c.module)), save, toolErrors };
 }

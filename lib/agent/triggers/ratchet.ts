@@ -38,6 +38,8 @@ import { triggerSlot } from "./condition/slot";
 import { conditionsOf, loosens, sentenceOf, shapeOf } from "./condition";
 import { protectiveExitCloseReason } from "./types";
 import { FIRE_MODE_SPEED, fireModeLabel, fireModeOf } from "./fire-mode";
+import { distanceWords } from "./distance";
+import { typedPriceOf } from "./price-levels";
 import type { Trigger } from "./types";
 import type { When } from "@/lib/agent/triggers/condition";
 
@@ -144,18 +146,39 @@ export function describeProtectiveRung(t: Trigger): string {
   return sentenceOf(t);
 }
 
-/** One refusal line per violation, in product language. */
-export function describeRatchetViolation(v: RatchetViolation): string {
+/** "Mon DD", Eastern: the day a trigger fired. */
+const firedDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+
+/**
+ * Where the floor stands, in numbers: " It is 50.6% above the price and fired Nov 13." Empty with no price to
+ * read it against, or a floor that isn't at a typed price (an average, a trail): its sentence says it.
+ */
+function floorNumbers(t: Trigger, price: number | null | undefined): string {
+  const line = typedPriceOf(t);
+  if (line == null || price == null || price <= 0) return "";
+  return ` It is ${distanceWords(line, price)}${t.lastFiredAt ? ` and fired ${firedDay(t.lastFiredAt)}` : ""}.`;
+}
+
+/** What the agent may do instead, in every refusal: the owner's rule stays, the agent's view goes in its note or a sale. */
+const NEXT_MOVE = "If you'd set it elsewhere, keep it and give the price you'd suggest in your note; if it's time to sell, propose the sale.";
+
+/**
+ * One refusal line per violation: the rule (only the owner lowers a floor on a stock we own), where the floor
+ * stands against the price, and the next move. NVDA, IOT, MU and PLTR in Nov 2026: seven tries to lower a floor
+ * the price had already passed were told only that the edit "weakens the protection".
+ */
+export function describeRatchetViolation(v: RatchetViolation, at: { price?: number | null } = {}): string {
   const rung = describeProtectiveRung(v.before);
+  const numbers = floorNumbers(v.before, at.price);
   switch (v.reason) {
     case "REMOVED":
-      return `"${rung}" — your new trigger list removes this protection entirely.`;
+      return `"${rung}" stays: only the owner removes a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
     case "LOWERED": {
       const to = v.after ? describeProtectiveRung(v.after) : "a weaker level";
-      return `"${rung}" → "${to}" — that weakens the protection on a stock we own.`;
+      return `"${rung}" stays, not "${to}": only the owner lowers a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
     }
     case "FIREMODE_DEMOTED":
-      return `"${rung}" is set to "${fireModeLabel(fireModeOf(v.before), "EXIT")}"; your edit sets it to "${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}". That slows the protection on a stock we own.`;
+      return `"${rung}" stays ${fireModeLabel(fireModeOf(v.before), "EXIT")}, not ${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}: only the owner makes a floor on a stock we own act later when it fires.${numbers} ${NEXT_MOVE}`;
   }
 }
 

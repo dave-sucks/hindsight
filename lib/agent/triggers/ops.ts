@@ -40,7 +40,7 @@
 
 import type { ResolvedTrigger } from "./levels";
 import type { Trigger, TriggerAction } from "./types";
-import { defaultFireMode, fireModeOf, fireModeProblem, fireModeWords, trimPctOf, type FireMode } from "./fire-mode";
+import { defaultFireMode, fireModeOf, fireModeProblem, fireModeWords, onFireMeans, trimPctOf, type FireMode } from "./fire-mode";
 import { triggerSlot } from "./condition/slot";
 import { samePredicate } from "./condition/stored";
 import {
@@ -288,20 +288,25 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       return w.length ? w.map(describeWatchLineViolation).join(" ") : null;
     }
     const v = protectiveRatchetViolations({ direction, before: stored, after: next, inherited });
-    return v.length ? v.map(describeRatchetViolation).join(" ") : null;
+    return v.length ? v.map((x) => describeRatchetViolation(x, { price: currentPrice })).join(" ") : null;
   };
 
   const commit = (next: Trigger[], result: TriggerOpResult) => {
     stored = next;
     const t = result.op === "remove" ? undefined : next.find((x) => x.id === result.id);
-    results.push(t ? { ...result, saved: `${describeTrigger(t)} — ${t.rationale}` } : result);
+    results.push(t ? { ...result, saved: `${describeTrigger(t)} · when it fires: ${onFireMeans(t)} — ${t.rationale}` } : result);
   };
 
+  // An id that isn't the stock's: an inherited rule is the owner's to change (the stock's own trigger of that
+  // kind beats it); any other lists the stock's ids, so the next call names a real one.
   const notStored = (id: string): string => {
     const above = inherited.find((t) => t.id === id);
-    return above
-      ? `Trigger ${id} is set at the ${above.level.toLowerCase()} level, not on this stock. To override it here, add a trigger with your own value; to change it everywhere, edit it where it lives.`
-      : `Trigger ${id} is not on this thesis.`;
+    if (above) {
+      const whose = above.level === "ANALYST" ? "the analyst's" : "the account's";
+      return `Trigger ${id} is ${whose} rule ("${describeTrigger(above)}"), not this stock's: only the owner changes it. To change it for this stock, add the stock's own trigger of that kind; it overrides the rule here.`;
+    }
+    const ids = stored.map((t) => `${t.id} ("${describeTrigger(t)}")`);
+    return `Trigger ${id} is not on this stock. ${ids.length ? `Its triggers are ${ids.join("; ")}.` : "It has no triggers of its own."}`;
   };
 
   /**

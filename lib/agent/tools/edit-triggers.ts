@@ -6,9 +6,15 @@
  * (`saveThesis`, update-thesis.ts) through lib/agent/triggers/ops.ts.
  *
  * An add is one of the stock's playbook triggers by its reference (W1, H2), or
- * a trigger of the agent's own, where a number may be a chart key ({gapDayHigh}).
- * Code writes today's number for both from the chart (`pricedTemplate`,
- * lib/agent/knowledge/playbooks.ts) before the save.
+ * a trigger of the agent's own, where a price is a chart key ({gapDayHigh}) or a
+ * line (the 50-day average): every agent run prices from the chart, and only
+ * the chat types a price, from the owner's words. Code writes today's number
+ * for both from the chart (`pricedTemplate`, lib/agent/knowledge/playbooks.ts)
+ * before the save.
+ *
+ * The reply ends with the stock's triggers against the price (`triggersNow`,
+ * lib/agent/triggers/true-now.ts): each line's distance, which already hold,
+ * and a watch left with no buy or a holding with no working floor.
  */
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -29,7 +35,7 @@ import { applyTriggerOps, collision, type TriggerOpResult } from "@/lib/agent/tr
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { editNumber } from "@/lib/agent/triggers/schema";
 import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
-import { readNow } from "@/lib/agent/triggers/true-now";
+import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
 
 /** One of the stock's playbook triggers, by its reference as the playbook lists it. */
 const playbookTrigger = z.object({
@@ -57,7 +63,7 @@ const schema = z.object({
       z.object({
         id: z.string().describe("The trigger's id, as shown on the thesis."),
         // Read by saveThesis onto the removal's Activity record (fieldChanges.triggerOps).
-        reason: z.string().optional().describe("Why it comes off, in a sentence."),
+        reason: z.string().min(1).describe("Why it comes off, in a sentence."),
       }),
     )
     .optional()
@@ -68,15 +74,20 @@ const schema = z.object({
     .describe("The playbook these triggers are written on, or NONE when none fits; on a stock we hold, naming one writes its triggers written at the fill."),
 });
 
-/** The Writer, the Holding refresh and After the buy price from the chart: a price is a key or a line, never a typed number; any other number stays one. */
+/** Every agent run prices from the chart: a price is a key or a line, never a typed number; any other number stays one. */
 const writerOwnTrigger = triggerInputSchema.omit({ playbook: true }).extend({ predicate: predicateInputSchema({ keys: true, noTypedPrices: true }) });
 // No field takes a typed price: a price moves to a key; a % or a multiple, or a day count, names its unit (the save checks it, ops.ts).
-const writerEdit = z.object(editTriggerOpSchema.shape).omit({ value: true }).extend({
+// Loose, as the shared edit is: a typed number an agent sends anyway reaches priceEditsWith, which refuses it on a
+// price trigger with the fix, instead of the schema dropping it and the edit coming back as a wording change.
+const { value: _typedValue, ...editShape } = editTriggerOpSchema.shape;
+void _typedValue;
+const writerEdit = z.looseObject({
+  ...editShape,
   price: z.string().regex(CHART_KEY).optional().describe("A price trigger's new price, as a chart key ({swingLow}): code writes today's number. To put a price on a line (the 50-day average), remove it and add one."),
   pct: z.number().optional().describe("The new number when the trigger's is a % or a multiple (a move, RSI, 1.5× volume): never a price."),
   days: z.number().optional().describe("The new number when the trigger counts days."),
 });
-const writerSchema = schema.omit({ thesis_id: true, setup_id: true }).extend({
+const keyedSchema = schema.extend({
   add: z
     .array(z.union([playbookTrigger, writerOwnTrigger]))
     .max(20)
@@ -87,11 +98,16 @@ const writerSchema = schema.omit({ thesis_id: true, setup_id: true }).extend({
     ),
   edit: z.array(writerEdit).optional().describe(`${TRIGGER_EDITS.edit} A price moves to a chart key, in \`price\`.`),
 });
+/** A run with its stock (a trigger run, the Writer, After the buy): the stock and its playbook are the run's. */
+const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
 /** After the buy leaves the floor the fill wrote: no edit, removal or add that would replace it. */
 export const FLOOR_LEFT = "The floor came with the buy; leave it. Only the owner moves it down, and a later review moves it up.";
 
-/** The Writer's and the Holding refresh's call after the save, and After the buy's (lib/proposals/after-buy.ts). */
-const pricesFromTheChart = (ctx: ToolContext) => (ctx.runMode === "THESIS_WRITER" || ctx.runMode === "AFTER_BUY") && !!ctx.runStock;
+/** Every agent run prices from the chart; the owner's chat types a price from the owner's words. */
+const pricesFromTheChart = (ctx: ToolContext) => ctx.runMode !== "PRINCIPAL_CHAT";
+
+/** The Writer's and the Holding refresh's call after the save, and After the buy's (lib/proposals/after-buy.ts): TRADE_NOW is theirs. */
+const planner = (ctx: ToolContext) => (ctx.runMode === "THESIS_WRITER" || ctx.runMode === "AFTER_BUY") && !!ctx.runStock;
 
 /**
  * A planner's buy or add that is already true at today's price fires at the next check (a close-only one at the
@@ -212,7 +228,17 @@ export function priceEditsWith(edits: Edit[], p: Pick<AddPricing, "at">, stored:
       continue;
     }
     const target = stored.find((t) => t.id === e.id);
-    if (writer && typeof (e as { value?: unknown }).value === "number" && target && typedPriceOf(target) != null) {
+    const typed = editNumber(e as never);
+    const typedPrice = writer && typed.value != null && (typed.unit == null || typed.unit === "level") && target ? typedPriceOf(target) : null;
+    // The trigger's own price sent back is no new price: the edit is its other fields (its reason, its fire mode).
+    if (typedPrice != null && typed.value === typedPrice) {
+      const { value: _v, level: _l, ...rest } = e as Edit & { value?: number; level?: number };
+      void _v;
+      void _l;
+      out.push(rest as Edit);
+      continue;
+    }
+    if (typedPrice != null) {
       refuse(e.id, "A price is a chart key: send it in `price` ({swingLow}), or remove the trigger and add one on a line.");
       continue;
     }
@@ -267,10 +293,12 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
 export const editTriggers = defineTool({
   description:
     "Adds, edits or removes a stock's triggers, one at a time by id; each edit comes back in `trigger_ops`, accepted or refused with the reason, and a refused one leaves the rest in place. " +
-    "On a stock we hold, only the principal moves a safety line down. If you think one is wrong, keep it and give the number you'd suggest in your note.",
+    "The reply ends with the stock's price and each of its triggers' distance from it, says which are already true, and says when a watched stock has no buy left or a held stock has no working floor. " +
+    "On a stock we hold, only the owner lowers or removes a floor. If you think one is wrong, keep it and give the price you'd suggest in your note.",
   schema,
-  // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts); the Writer and After the buy price from the chart. The playbook is named by the morning run and the chat, as update_thesis's setup_id was.
-  schemaFor: (ctx) => (pricesFromTheChart(ctx) ? writerSchema : ctx.runStock ? schema.omit({ thesis_id: true, setup_id: true }) : ctx.runMode === "PRINCIPAL_CHAT" ? chatSchema : schema),
+  // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run and the chat, as update_thesis's setup_id was.
+  // Every agent run prices from the chart (keyedSchema); the chat types the owner's prices (chatSchema).
+  schemaFor: (ctx) => (!pricesFromTheChart(ctx) ? (ctx.runStock ? chatSchema.omit({ thesis_id: true, setup_id: true }) : chatSchema) : ctx.runStock ? writerSchema : keyedSchema),
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
   ui: "thesis-card" as const,
   gateLog: "edit_triggers",
@@ -285,7 +313,7 @@ export const editTriggers = defineTool({
     const edits = (args.edit ?? []) as Edit[];
     const keyedEdit = edits.some((e) => typeof e.price === "string");
     const needChart = needsPricing(args.add ?? []) || keyedEdit;
-    const loaded = needChart || afterBuy || (writer && edits.some((e) => typeof (e as { value?: unknown }).value === "number")) ? await loadPricing(args, ctx, needChart) : null;
+    const loaded = needChart || afterBuy || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
     const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], refused: [] };
     const editsPriced = loaded ? priceEditsWith(edits, loaded.p, loaded.stored, writer) : { edits, refused: [] };
     // After the buy: the floor the fill wrote is left as it is (FLOOR_LEFT).
@@ -301,7 +329,7 @@ export const editTriggers = defineTool({
     const removes = (args.remove ?? []).filter((r) => !floorIds.has(r.id));
     // A planner's buy or add already true at today's price is a trade now (TRADE_NOW); read only when it sent one.
     let tradeNowRefused: TriggerOpResult[] = [];
-    if (writer && (priced.some((t) => BUYS.has((t as Trigger).action)) || editsPriced.edits.some(changesWhatFires))) {
+    if (planner(ctx) && (priced.some((t) => BUYS.has((t as Trigger).action)) || editsPriced.edits.some(changesWhatFires))) {
       const now = await readNow(args.thesis_id, ctx, (priced as Trigger[]).filter((t) => BUYS.has(t.action)), editsPriced.edits.filter(changesWhatFires).map((e) => e.id));
       if (now) {
         const checked = tradeNowRefusals({ adds: priced, edits: editsPriced.edits, ...now });
@@ -321,8 +349,12 @@ export const editTriggers = defineTool({
       ctx,
       { removeReasons: Object.fromEntries(removes.flatMap((r) => (r.reason?.trim() ? [[r.id, r.reason.trim()]] : []))) },
     );
-    if (!refused.length) return saved;
     const data = saved.data as Record<string, unknown>;
-    return { ...saved, data: { ...data, trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] } };
+    const ops = refused.length ? { trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] } : {};
+    // The stock's triggers against the price, as the save left them: every run reads the same facts.
+    const now = data.ok === false ? null : await readNow(args.thesis_id, ctx, [], "all").catch(() => null);
+    const said = now ? triggersNow({ ticker: now.ticker, status: now.status, direction: now.direction, triggers: now.stored, read: now.read }) : [];
+    if (!refused.length && !said.length) return saved;
+    return { ...saved, data: { ...data, ...ops, ...(said.length ? { now: said } : {}) } };
   },
 });

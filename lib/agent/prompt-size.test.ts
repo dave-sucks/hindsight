@@ -155,7 +155,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-30: −100, write_note's opinion says what the save takes, get_portfolio_context sends no thesis text, and wait_for_thesis_refresh returns the new fields.
   // 2026-12-01: −293, verdict_line goes from write_note, and its opinion no longer says what the save keeps out.
   // 2026-12-01: +343, withdraw_trade (one card per stock).
-  "research-run": 30_800,
+  // 2026-12-02: +945, review 4.2: edit_triggers prices from the chart on every agent run (its keys and the edit's `price`), says its reply ends with the stock's triggers against the price, and the reason, fire-mode and add words.
+  // 2026-12-02: +269, the same text in plain words (the fire-mode, reason and add descriptions, the tool description).
+  "research-run": 32_014,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -171,7 +173,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-30: +18, write_note's opinion says what the save takes, and wait_for_thesis_refresh returns the outlook, conviction, opinion and KPIs.
   // 2026-12-01: −293, the same.
   // 2026-12-01: +343, the same withdraw_trade.
-  tactical: 27_470,
+  // 2026-12-02: +945, the same.
+  // 2026-12-02: +269, the same.
+  tactical: 28_684,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -202,7 +206,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-24: +127, the same, and record_thesis's KPIs and opinion.
   // 2026-11-30: −216, get_portfolio_context sends no thesis text (include_thesis is gone) and wait_for_thesis_refresh returns the new fields; write_note's opinion says what the save takes.
   // 2026-12-01: +31, list_proposals says how long a proposal has waited, not its 24-hour clock (a proposal has no deadline).
-  principal: 46_505,
+  // 2026-12-02: +535, review 4.2's edit_triggers description and field words (the chat still types the owner's prices).
+  // 2026-12-02: +269, the same.
+  principal: 47_309,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
