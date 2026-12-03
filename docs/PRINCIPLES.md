@@ -145,6 +145,7 @@ A desk has portfolio managers and a book of setups. The manager decides what to 
 9. **No conditions the model has to check against data.** "If the stock is held, …" belongs to code: the skill attached for a holding, or a field shown only on a holding.
 10. **Delete before adding.** A new sentence must say what an expert trader would do and why, and name the runs that showed the gap. If a fact the agent lacked would close the gap, add the fact instead.
 11. **Read the whole request the agent gets, not the diff.** A sentence that reads well alone can contradict one 3,000 characters earlier.
+12. **The cold read.** Every sentence must make sense to a smart trader who has never seen this app: no code names, constants, field names or file names, no shorthand, no sentence that needs another one to decode it. If the owner couldn't follow it on first read, the agent can't be trusted to either. The same test applies to everything written for the owner: each change on the hub reads "Today the app (or this agent) does X. We change it to Y. Because Z," naming an agent by what it does.
 
 ---
 
