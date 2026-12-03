@@ -8,7 +8,7 @@
  *   IOT (PEAD Specialist, LOW), the row at 12:01 ET on 10-15: buy $42.15,
  *   floor $39.80 (5.6% under), target $47; limits $3,000–$14,000, 1% risk.
  */
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers, heldFloor } from "@/lib/replay";
 
 const CASES = {
   TRV: { conviction: "HIGH", horizon: "COMPOUNDER", setupId: "BASE_BREAKOUT", entry: 398.7, stop: 382.4, target: 431.5, band: { minPositionSize: 4000, maxPositionSize: 10000 } },
@@ -71,7 +71,7 @@ describe("the add path — MU held, 11 shares at $911.415, floor $850, an add at
   async function add(autoStop: { on: boolean; pct: number }) {
     const { refused, result, db } = await replayTool("add", "add", {
       seed: {
-        thesis: [thesisRow({ id: "thesis_MU", ticker: "MU", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", setupId: "MA_PULLBACK", conviction: "HIGH", entryPrice: 911.415, targetPrice: 1500, stopLoss: 850, analystId: REPLAY_ANALYST_ID })],
+        thesis: [thesisRow({ id: "thesis_MU", ticker: "MU", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", setupId: "MA_PULLBACK", conviction: "HIGH", entryPrice: 911.415, targetPrice: 1500, stopLoss: 850, analystId: REPLAY_ANALYST_ID, triggers: [heldFloor(850)] })],
         position: [positionRow({ id: "position_MU", symbol: "MU", analystId: REPLAY_ANALYST_ID, quantity: 11, avgCost: 911.415, stopLoss: 850, targetPrice: 1500, thesisId: "thesis_MU" })],
         agentConfig: [agentConfigRow({ minPositionSize: 4000, maxPositionSize: 10000, maxPositionTotal: 20000, riskPct: 1 })],
         account: [accountRow({ requireApprovalBuysPaper: true, requireApprovalBuysLive: true, autoStopOnBuy: autoStop.on, autoStopPct: autoStop.pct })],

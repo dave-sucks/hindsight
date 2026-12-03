@@ -195,6 +195,11 @@ export function planTriggers(p: { entry: number; target: number; stop: number; d
   ];
 }
 
+/** A holding's floor as its own trigger: "Sell if below $X" (expert review 4.1: the floor is read from the triggers, never Position.stopLoss). */
+export function heldFloor(stop: number, direction: "LONG" | "SHORT" = "LONG"): Row {
+  return { id: "held_floor", action: "EXIT", source: "AGENT", predicate: { watch: "price", is: direction === "SHORT" ? "above" : "below", value: stop }, rationale: "The floor." };
+}
+
 /** A stored thesis row's triggers, each as its sentence: what every reader shows (nothing stores a level). */
 export function triggerSentences(row: Row): string[] {
   return ((row.triggers as Trigger[] | undefined) ?? []).map((t) => sentenceOf(t));

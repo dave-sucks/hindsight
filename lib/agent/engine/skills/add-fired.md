@@ -5,6 +5,6 @@ An add trigger fired. A trigger written in advance to buy more of this holding f
 3. Where does the floor go under the bigger position?
 4. Did the owner decline this add? If nothing they named has changed since, pass.
 
-A stock we hold. The move confirms the case: propose the add. A trade meant for weeks then raises the floor so the whole position can't turn into a loss; one meant for years keeps its floor where its playbook puts it. It doesn't: raise the floor to lock in a real share of the gain, under structure on the chart. A floor at the buy price only guards against a loss. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim.
+A stock we hold. The move confirms the case: propose the add. A trade meant for weeks then raises the floor so the whole position can't turn into a loss; one meant for years keeps its floor where its playbook puts it. It doesn't: raise the floor to lock in a real share of the gain, under structure on the chart. A floor at the buy price only guards against a loss. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim. Not today, though the plan holds: name what is wrong and keep the add, with the triggers saying what you wait for. A report is near on a trade meant for weeks: keep the add and add a review after the report.
 
-Done: one note that says why the stock moved and whether that confirms why we own it, with the add and the floor raised and what it now locks in, or the trim.
+Done: one note that says why the stock moved and whether that confirms why we own it, with the add and the floor raised and what it now locks in, the trim, or the add kept and what it waits for.

@@ -2,9 +2,10 @@
 
 /**
  * Account-level settings — the OWNER-only switches that govern how the
- * account behaves. Currently the four Trade-as-Proposal toggles (require
- * approval for agent-initiated buys / sells, split per environment so
- * PAPER can auto-execute while LIVE requires review). Single chokepoint
+ * account behaves: the four Trade-as-Proposal toggles (require approval
+ * for agent-initiated buys / sells, split per environment so PAPER can
+ * auto-execute while LIVE requires review) and Buys need a playbook
+ * (expert review 4.1). Single chokepoint
  * so future settings (notification channel, default expiry window, etc.)
  * land in the same place.
  *
@@ -21,6 +22,8 @@ export interface AccountApprovalSettings {
   requireApprovalSellsLive: boolean;
   requireApprovalBuysPaper: boolean;
   requireApprovalSellsPaper: boolean;
+  /** Buys need a playbook (expert review 4.1): on, a buy of a stock with no playbook is refused, whoever places it. */
+  buysNeedPlaybook: boolean;
 }
 
 export type ApprovalToggleField = keyof AccountApprovalSettings;
@@ -31,7 +34,16 @@ const DEFAULTS: AccountApprovalSettings = {
   requireApprovalSellsLive: true,
   requireApprovalBuysPaper: false,
   requireApprovalSellsPaper: false,
+  buysNeedPlaybook: true,
 };
+
+const SELECT = {
+  requireApprovalBuysLive: true,
+  requireApprovalSellsLive: true,
+  requireApprovalBuysPaper: true,
+  requireApprovalSellsPaper: true,
+  buysNeedPlaybook: true,
+} as const;
 
 /**
  * Read the current approval toggles for the caller's account. Returns
@@ -48,20 +60,13 @@ export async function getAccountApprovalSettings(): Promise<AccountApprovalSetti
   const accountId = await getAccountId(user.id);
   if (!accountId) return DEFAULTS;
 
-  const account = await prisma.account.findUnique({
-    where: { id: accountId },
-    select: {
-      requireApprovalBuysLive: true,
-      requireApprovalSellsLive: true,
-      requireApprovalBuysPaper: true,
-      requireApprovalSellsPaper: true,
-    },
-  });
+  const account = await prisma.account.findUnique({ where: { id: accountId }, select: SELECT });
   return {
     requireApprovalBuysLive: account?.requireApprovalBuysLive ?? DEFAULTS.requireApprovalBuysLive,
     requireApprovalSellsLive: account?.requireApprovalSellsLive ?? DEFAULTS.requireApprovalSellsLive,
     requireApprovalBuysPaper: account?.requireApprovalBuysPaper ?? DEFAULTS.requireApprovalBuysPaper,
     requireApprovalSellsPaper: account?.requireApprovalSellsPaper ?? DEFAULTS.requireApprovalSellsPaper,
+    buysNeedPlaybook: account?.buysNeedPlaybook ?? DEFAULTS.buysNeedPlaybook,
   };
 }
 
@@ -93,18 +98,13 @@ export async function setAccountApprovalToggle(input: {
     throw new Error("Only the account owner can change approval settings");
   }
 
-  // The browser names the field: only these four, only true or false.
+  // The browser names the field: only these switches, only true or false.
   if (!Object.keys(DEFAULTS).includes(input.field) || typeof input.value !== "boolean") throw new Error("Unknown approval setting");
 
   const updated = await prisma.account.update({
     where: { id: accountId },
     data: { [input.field]: input.value },
-    select: {
-      requireApprovalBuysLive: true,
-      requireApprovalSellsLive: true,
-      requireApprovalBuysPaper: true,
-      requireApprovalSellsPaper: true,
-    },
+    select: SELECT,
   });
 
   // Server-rendered surfaces that show the toggle state (the settings page
@@ -116,5 +116,6 @@ export async function setAccountApprovalToggle(input: {
     requireApprovalSellsLive: updated.requireApprovalSellsLive,
     requireApprovalBuysPaper: updated.requireApprovalBuysPaper,
     requireApprovalSellsPaper: updated.requireApprovalSellsPaper,
+    buysNeedPlaybook: updated.buysNeedPlaybook,
   };
 }

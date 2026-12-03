@@ -133,7 +133,7 @@ describe("ANET 08-20: the trigger run's buy", () => {
   it("a sale at or above the price is refused with the fix, and nothing is written", async () => {
     const { buy } = await bought(today(187), 175.99);
     expect(buy.refused).toBe(true);
-    expect(buy.refusal?.message).toContain("sell_if_below must be BELOW it");
+    expect(buy.refusal?.message).toContain("A long's sale sits below the price");
     expect(buy.db.store.position ?? []).toHaveLength(0);
     expect(buy.db.store.order ?? []).toHaveLength(0);
   });

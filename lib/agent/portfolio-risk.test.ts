@@ -1,5 +1,5 @@
 /**
- * portfolio-risk.test.ts — heat, the industry count, and the regime reading.
+ * portfolio-risk.test.ts — heat, the stocks in one industry, and the regime reading.
  */
 
 import { heatLine, industryLine, openRisk } from "./portfolio-risk";
@@ -22,26 +22,35 @@ describe("openRisk", () => {
     expect(r.riskPct).toBeCloseTo(1.478, 2);
     expect(r.perName[0].symbol).toBe("NVDA");
   });
-  it("names a holding with no stop instead of guessing", () => {
-    expect(r.unstopped).toEqual(["XYZ"]);
+  it("names a holding with no floor, with what we hold, instead of guessing", () => {
+    expect(r.unstopped).toEqual([{ symbol: "XYZ", value: 500, passed: null }]);
   });
-  it("a stop above the price (a locked gain) is zero risk, not negative", () => {
-    expect(openRisk([{ symbol: "A", direction: "LONG", qty: 10, price: 90, stop: 100, industry: null }], 10_000).riskDollars).toBe(0);
+  it("a floor the price has passed is no working floor, not $0 at risk (expert review 4.1, MU Dec 1)", () => {
+    const passed = openRisk([{ symbol: "MU", direction: "LONG", qty: 31, price: 700, stop: 804, industry: null }], 100_000);
+    expect(passed.riskDollars).toBe(0);
+    expect(passed.perName).toEqual([]);
+    expect(passed.unstopped).toEqual([{ symbol: "MU", value: 21_700, passed: 804 }]);
   });
 });
 
-describe("heatLine / industryLine", () => {
+describe("heatLine / industryLine — facts, no limit named (expert review 4.1)", () => {
   const r = openRisk(holdings, 100_000);
-  it("reports open risk after the buy against the 6% cap", () => {
-    expect(heatLine(r, 100_000, 5_000)).toMatch(/^If every open stop hit after this buy, the account would lose 6\.5%, over the 6% limit\. Biggest: NVDA \$985/);
-    expect(heatLine(r, 100_000)).toMatch(/Not counted, no stop: XYZ\./);
+  it("reports what every floor hitting loses after the buy, in % and dollars", () => {
+    expect(heatLine(r, 100_000, 5_000)).toMatch(/^If every floor hit after this buy, the account would lose 6\.5% \(\$6,478\)\. Biggest: NVDA \$985/);
+    expect(heatLine(r, 100_000)).not.toMatch(/limit/);
   });
-  it("flags a third name in one industry", () => {
-    expect(industryLine(r, "Semiconductors", "AMD")).toBe(
-      "This would be stock 3 in Semiconductors, with MU, NVDA; the limit is 2 because they move as one bet.",
+  it("names the holdings with no working floor apart, with what we hold", () => {
+    expect(heatLine(r, 100_000)).toContain("No working floor: XYZ, about $500 held; nothing sells it.");
+    const mu = openRisk([...holdings, { symbol: "IOT", direction: "LONG", qty: 100, price: 40, stop: 41, industry: null }], 100_000);
+    expect(heatLine(mu, 100_000)).toContain("No working floor: XYZ, about $500 held; IOT, about $4,000 held, its $41.00 floor passed; nothing sells them.");
+  });
+  it("names the other stocks we hold in the buy's industry and their share of the account", () => {
+    expect(industryLine(r, "Semiconductors", "AMD", { equity: 100_000, buyNotional: 5_000 })).toBe(
+      "Our third Semiconductors stock, with MU and NVDA: together with this buy, 25.6% of the account.",
     );
-    expect(industryLine(r, "Biotechnology", "XBIO")).toBeNull();
-    expect(industryLine(r, "Semiconductors", "MU")).toBeNull();
+    expect(industryLine(r, "Biotechnology", "XBIO")).toBe("Our second Biotechnology stock, with SMMT.");
+    expect(industryLine(r, "Energy", "XOM")).toBeNull();
+    expect(industryLine(r, null, "XOM")).toBeNull();
   });
 });
 

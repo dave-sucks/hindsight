@@ -4,7 +4,7 @@
  * $4,000–$10,000, $20,000 in one stock. Sizing the add off everything paid asked for $14,382 at the Nov 20 close of
  * $237.41; the second half is the first buy's $8,409.90, and a holding with a filled add takes the half-risk size.
  */
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, heldFloor, REPLAY_ANALYST_ID } from "@/lib/replay";
 
 const OPEN = { id: "o_open", positionId: "position_CEG", symbol: "CEG", status: "FILLED", intent: "OPEN", side: "BUY", quantity: 30, filledQty: 30, filledPrice: 280.33 };
 const ADD_1 = { id: "o_add1", positionId: "position_CEG", symbol: "CEG", status: "FILLED", intent: "ADD", side: "BUY", quantity: 9, filledQty: 9, filledPrice: 265.46 };
@@ -18,7 +18,7 @@ async function addAt(price: number, position: { quantity: number; avgCost: numbe
   jest.useFakeTimers({ now: new Date("2026-11-23T16:00:00Z"), doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
   const r = await replayTool("add", "add", {
     seed: {
-      thesis: [thesisRow({ id: "thesis_CEG", ticker: "CEG", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", setupId: "COMPOUNDER_ACCUMULATION", conviction: "HIGH", analystId: REPLAY_ANALYST_ID })],
+      thesis: [thesisRow({ id: "thesis_CEG", ticker: "CEG", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", setupId: "COMPOUNDER_ACCUMULATION", conviction: "HIGH", analystId: REPLAY_ANALYST_ID, triggers: [heldFloor(position.stopLoss)] })],
       position: [positionRow({ id: "position_CEG", symbol: "CEG", analystId: REPLAY_ANALYST_ID, thesisId: "thesis_CEG", ...position })],
       order: orders as Record<string, unknown>[],
       agentConfig: [agentConfigRow({ minPositionSize: 4000, maxPositionSize, maxPositionTotal: 20000, riskPct: 1 })],

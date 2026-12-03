@@ -10,7 +10,7 @@
 // client's import.meta). The pure functions under test never touch it.
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { answeredBy, detectGateRejection, thesisIdFromArgs, tickerFromArgs } from "./gate-rejections";
+import { answeredBy, detectGateRejection, refusedOpLine, refusedTriggerOps, thesisIdFromArgs, tickerFromArgs } from "./gate-rejections";
 
 describe("detectGateRejection — the three rejection protocols", () => {
   it("protocol 1 (update_thesis): { ok: false, error: code }", () => {
@@ -106,5 +106,22 @@ describe("answeredBy — what a landed call answers since the one-job tools (202
     expect(answeredBy("sell")).toEqual(["sell", "close_position", "manage_position"]);
     expect(answeredBy("add")).toEqual(["add", "manage_position"]);
     expect(answeredBy("place_trade")).toEqual(["place_trade"]);
+  });
+});
+
+describe("refusedTriggerOps — trigger edits refused beside ones that landed (expert review 4.1)", () => {
+  it("MU 12-01: the floor cut refused beside the review that landed is named, and an unchanged edit is not a refusal", () => {
+    const data = {
+      ok: true,
+      trigger_ops: [
+        { op: "add", id: "t_review", ok: true, text: "Added: Review if below $680" },
+        { op: "edit", id: "t_floor", ok: false, text: "Lower the floor from $804 to $650", reason: "Only the owner lowers a floor." },
+        { op: "edit", id: "t_add", ok: false, unchanged: true, text: "Edit trigger t_add", reason: "Already says that." },
+      ],
+    };
+    const ops = refusedTriggerOps(data);
+    expect(ops).toEqual([{ text: "Lower the floor from $804 to $650", reason: "Only the owner lowers a floor." }]);
+    expect(refusedOpLine(ops[0])).toBe("Refused: Lower the floor from $804 to $650 — Only the owner lowers a floor.");
+    expect(refusedTriggerOps({ ok: true })).toEqual([]);
   });
 });

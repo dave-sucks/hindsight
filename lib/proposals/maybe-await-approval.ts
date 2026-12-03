@@ -339,6 +339,50 @@ export async function recordProposalRunEvent(opts: {
   }
 }
 
+/**
+ * The proposal in the reply, at today's price (expert review 4.1): "Proposed selling 31 MU at about $700.00,
+ * $21,700, up 1.6% from our $689.05." The card the owner approves is priced the same way (Order.proposedPrice);
+ * our cost is only what the gain is measured from. With no live price it says so and gives no gain.
+ */
+export function proposedLine(p: {
+  intent: ProposalIntent;
+  direction: "LONG" | "SHORT";
+  ticker: string;
+  shares: number;
+  /** Today's price; null when no quote came back. */
+  price: number | null;
+  /** Our average cost, for a holding; the gain is measured from it. */
+  avgCost?: number | null;
+  /** The dollars, when they are not shares × price (an add sized in dollars). */
+  dollars?: number;
+}): string {
+  const short = p.direction === "SHORT";
+  const verb =
+    p.intent === "OPEN"
+      ? short ? "shorting" : "buying"
+      : p.intent === "ADD"
+        ? "adding"
+        : p.intent === "CLOSE"
+          ? short ? "buying back" : "selling"
+          : "trimming";
+  const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
+  const cost = p.avgCost != null && p.avgCost > 0 ? p.avgCost : null;
+  if (p.price == null || !(p.price > 0)) {
+    return `Proposed ${verb} ${p.shares} ${p.ticker}${cost != null ? `; no live price came back, so it is priced at our $${cost.toFixed(2)} cost` : ""}.`;
+  }
+  const dollars = p.dollars ?? p.shares * p.price;
+  let gain = "";
+  if (cost != null && p.intent !== "OPEN") {
+    const pct = ((short ? cost - p.price : p.price - cost) / cost) * 100;
+    const words = `${Math.abs(pct) < 0.05 ? "flat" : `${pct > 0 ? "up" : "down"} ${Math.abs(pct).toFixed(1)}%`} from our $${cost.toFixed(2)}`;
+    gain = p.intent === "ADD" ? `; the holding is ${words}` : `, ${words}`;
+  }
+  return `Proposed ${verb} ${p.shares} ${p.ticker} at about $${p.price.toFixed(2)}, ${usd(dollars)}${gain}.`;
+}
+
+/** What follows every proposal line: how long the card waits. */
+export const AWAITING_WORDS = "Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.";
+
 export function awaitingApprovalEnvelope(opts: {
   awaiting: AwaitingApprovalResult;
   ticker: string;
@@ -348,6 +392,8 @@ export function awaitingApprovalEnvelope(opts: {
   estimatedPrice: number;
   /** Optional notional override — used by ADD where notional is the user-facing number, not shares × price */
   estimatedCost?: number;
+  /** Our average cost, for a holding: the reply gives the gain from it (expert review 4.1). */
+  avgCost?: number | null;
 }) {
   const verb: "BUY" | "SELL" | "CLOSE" | "MODIFY" =
     opts.intent === "OPEN" || opts.intent === "ADD"
@@ -356,21 +402,22 @@ export function awaitingApprovalEnvelope(opts: {
         ? "CLOSE"
         : "MODIFY";
   const cost = opts.estimatedCost ?? opts.shares * opts.estimatedPrice;
-  const human =
-    opts.intent === "OPEN"
-      ? "Place"
-      : opts.intent === "ADD"
-        ? "Add"
-        : opts.intent === "CLOSE"
-          ? "Close"
-          : "Trim";
+  const line = proposedLine({
+    intent: opts.intent,
+    direction: opts.direction,
+    ticker: opts.ticker,
+    shares: opts.shares,
+    price: opts.estimatedPrice,
+    avgCost: opts.avgCost,
+    dollars: opts.estimatedCost,
+  });
   return {
     state: "awaiting_approval" as const,
     orderId: opts.awaiting.orderId,
     positionId: opts.awaiting.positionId,
     expiresAt: opts.awaiting.expiresAt?.toISOString() ?? null,
     rationale: opts.awaiting.rationale,
-    message: `Proposed ${human} ${opts.shares} ${opts.ticker} at ~$${opts.estimatedPrice.toFixed(2)}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
+    message: `${line} ${AWAITING_WORDS}`,
     items: [
       {
         kind: "proposal" as const,

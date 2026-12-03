@@ -5,7 +5,8 @@
  *
  * Four switches in two groups: LIVE (real money — review required for
  * disclosure) and PAPER (fake money — auto-executes; flip on only to test
- * the approval flow). Each group has a buys + sells switch. OWNER-only.
+ * the approval flow). Each group has a buys + sells switch. Then Buys need
+ * a playbook (expert review 4.1), read by place_trade. OWNER-only.
  *
  * The gate (lib/proposals/maybe-await-approval.ts) reads the column matching
  * the trade's Position.environment, so PAPER and LIVE behave independently —
@@ -52,6 +53,10 @@ const HUMAN: Record<ApprovalToggleField, { on: string; off: string }> = {
     on: "Paper sells now require approval",
     off: "Paper sells will execute automatically",
   },
+  buysNeedPlaybook: {
+    on: "A stock needs a playbook before it is bought",
+    off: "A stock with no playbook can be bought",
+  },
 };
 
 const ROWS: Array<{
@@ -78,6 +83,11 @@ const ROWS: Array<{
     field: "requireApprovalSellsPaper",
     label: "Paper sells",
     description: "Agent-proposed closes on paper positions wait for your decision. Off = auto-execute.",
+  },
+  {
+    field: "buysNeedPlaybook",
+    label: "Buys need a playbook",
+    description: "A stock whose research names no playbook isn't bought, by an agent, an Auto trigger or your chat: it goes to the Writer to pick one. Off, it can be bought with only its floor and the account's rules.",
   },
 ];
 

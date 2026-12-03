@@ -187,6 +187,14 @@ const FIRE_MODE_WORDS =
   "NEXT_MORNING (Flag for Review): the next morning review looks; a review gets this when none is chosen. ASK_NOW (Send to Agent): an agent looks right away (a sharp drop, a broken level, a milestone); everything else gets this when none is chosen. DO_IT (Auto-sell): the sale goes in at this line with no agent deciding. Only the owner makes a buy, add or trim automatic.";
 
 export const triggerActionSchema = z.enum(["REVIEW", "EXIT", "ENTER", "ADD", "TRIM", "STOP_WATCHING"]);
+
+/**
+ * What each action does when its trigger fires, for whoever writes one (expert review 4.1): the action is the
+ * order, and the note only explains it. MU's add line carried "do not add before the report… I want a look" and
+ * fired as an add on Dec 1.
+ */
+export const TRIGGER_ACTION_WORDS =
+  "What happens when it fires. ENTER (Buy if) proposes a buy, on a stock we only watch. ADD (Add if) proposes buying more, TRIM (Trim if) proposes selling part, and EXIT (Sell if) proposes selling it all, each on a stock we hold. REVIEW asks an agent for a look, with no trade. STOP_WATCHING ends the watch and never sells, on a stock we only watch. A line meant to bring a look first, before any trade, is a REVIEW.";
 /** Every stored action: a stock's, and the account's own on a market trigger (./market). */
 const storedActionSchema = z.enum([...triggerActionSchema.options, "RUN_PORTFOLIO_MANAGER"]);
 
@@ -280,7 +288,7 @@ export const triggerInputSchema = triggerSchema
   })
   .extend({
     predicate: predicateInputSchema(),
-    action: triggerActionSchema.describe("EXIT sells and is for a stock we hold; STOP_WATCHING ends the watch, never sells, and is for a stock we only watch."),
+    action: triggerActionSchema.describe(TRIGGER_ACTION_WORDS),
     playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. When the stock is bought those come off with the buy; a trigger you write yourself stays. Leave it out on any other trigger."),
   });
 
@@ -301,7 +309,7 @@ export const triggersInputArraySchema = z
 export const editTriggerOpSchema = z.looseObject({
   id: z.string().describe("The trigger's id, as shown on the thesis."),
   value: z.number().optional().describe("The new number, in the trigger's own unit (a price, a %, a count of days)."),
-  action: triggerActionSchema.optional(),
+  action: triggerActionSchema.optional().describe(TRIGGER_ACTION_WORDS),
   fire_mode: z.enum(FIRE_MODES).optional().describe(FIRE_MODE_WORDS),
   rationale: z.string().optional().describe("Your reason, needed when the number changes: a new number gets a new reason."),
   close: z.boolean().optional().describe("A typed price or an average: true fires only on the 16:20 close pass; false = intraday."),

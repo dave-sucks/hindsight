@@ -660,7 +660,7 @@ numbers are **read from the constants the tools use**
 `BREAKOUT_VOLUME_RATIO`, `EP_GAP_MIN_VOLUME_RATIO`, `PEAD_ENTRY_WINDOW`,
 `CATALYST_WINDOW_DAYS`, `COMPOUNDER_CATASTROPHE_PCT`, in
 `lib/agent/knowledge/setups.ts`; `DEFAULT_RISK_PCT`,
-`CONVICTION_RISK_MULTIPLIER`, `CAUTION_SIZE_MULTIPLIER`, in
+`CONVICTION_RISK_MULTIPLIER`, `WEAK_MARKET_SIZE_MULTIPLIER`, in
 `lib/agent/position-sizing.ts`). Each setup's confirmation line is read
 from `setup.entry.confirmation`, so the words can't drift from the check.
 The prompts say "the principal" (the app will have other users); this doc

@@ -116,13 +116,13 @@ const BELIEF: FieldContract[] = [
 export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
   place_trade: [
     f("ticker", "IDENTITY"),
-    f("direction", "CHOSEN"),
+    f("direction", "COMPUTED", { note: "The stock's research says long or short; the tool reads it (expert review 4.1)." }),
     f("entry_price", "COMPUTED", { note: "The live quote, read by the tool; it sizes the buy. An Auto buy passes the fire's price." }),
     // The holding's sale comes with the buy (2026-11-16): a watch's line ends the watch and is never the sale.
     f("sell_if_below", "JUDGED", { rule: "SALE_SIDE", note: "Below the price for a LONG; sizes the buy; the pending position holds it, and the fill writes it as Sell if below." }),
     f("sell_reason", "TEXT", { note: "The note on the holding's Sell if below line." }),
     f("thesis_id", "IDENTITY"),
-    f("entry_rationale", "TEXT"),
+    f("entry_rationale", "COMPUTED", { principalOnly: true, note: "A run's note on the stock is the buy's reason (auto-writeup.ts); the chat's words are honored." }),
     f("notional", "COMPUTED", { principalOnly: true, note: "Sized by risk inside the analyst's band (DAV-317). The principal's number is honored with a line." }),
     f("shares", "COMPUTED", { principalOnly: true, note: "As notional." }),
   ],

@@ -92,7 +92,7 @@ type PortfolioContextData = {
   summaryLines: string[];
   tickers: { ticker: string; tag: string; summary: string }[];
   /**
-   * Account-wide book lines (DAV-251): open risk vs the 6% cap, the market.
+   * Account-wide book lines (DAV-251): open risk if every floor hit, the market.
    * Inputs for the run's judgment, never gates. Absent when unreadable.
    */
   book: { openRiskPct: number | null; market: string | null; lines: string[] };

@@ -115,6 +115,20 @@ function whenItFires(t: Trigger): string {
   return "already true: it fires at the next trigger check (every 5 minutes while the market is open)";
 }
 
+/** What a chart-reading line says when the stock has no chart numbers yet: silence would read as "not true". */
+export const NO_CHART_YET = "can't be checked until the chart numbers load at 6:30 AM";
+
+/** A line that reads the chart (an average, a swing low), read with no chart numbers for the stock. */
+const unreadChart = (t: Trigger, read: EvaluationContext) => {
+  if (read.indicators != null) return false;
+  try {
+    const w = shapeOf(t.predicate);
+    return w != null && readsSource(w, "snapshot");
+  } catch {
+    return false;
+  }
+};
+
 /**
  * The stock's own triggers against the price, as an edit_triggers reply ends: "PANW now, $393.29:", each line
  * with its distance ("$350.52, 10.9% under the price") and whether it holds today, then "No buy" on a watch
@@ -129,7 +143,8 @@ export function triggersNow(input: { ticker: string; status: string; direction: 
   const holds = new Set(holdingNow(triggers, read).map((t) => t.id));
   const lines = triggers.map((t) => {
     const at = triggerLine(t, read);
-    const parts = [at?.words, holds.has(t.id) ? whenItFires(t) : null].filter(Boolean);
+    // A stock new to the book has no chart numbers until 6:30 AM (LLY, Dec 1: saved at 12:37 AM, its "Buy if above the 50-day" already true and unsaid).
+    const parts = [at?.words, holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : null].filter(Boolean);
     return `${sentenceOf(t)}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
   });
   const out = [`${ticker} now, $${price.toFixed(2)}:`, ...(lines.length ? lines : ["No triggers of its own."])];

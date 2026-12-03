@@ -16,7 +16,7 @@
  * largest trade, which is also the default, so only a different number
  * shows which one is read.
  */
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers, heldFloor } from "@/lib/replay";
 import { analystToolSettings } from "@/lib/agent/tool-context";
 
 const ROW = {
@@ -68,7 +68,7 @@ describe("a scoped chat's add, sized by the rules", () => {
   // $3,750, more than the $2,000 left under the analyst's $12,000.
   const seed = () => ({
     ...seedBase(),
-    thesis: [thesisRow({ id: "t_add", ticker: "AAA", status: "HOLDING", direction: "LONG", conviction: "MEDIUM", entryPrice: 100, targetPrice: 140, stopLoss: 90, analystId: REPLAY_ANALYST_ID })],
+    thesis: [thesisRow({ id: "t_add", ticker: "AAA", status: "HOLDING", direction: "LONG", conviction: "MEDIUM", entryPrice: 100, targetPrice: 140, stopLoss: 90, analystId: REPLAY_ANALYST_ID, triggers: [heldFloor(90)] })],
     position: [positionRow({ id: "p_add", symbol: "AAA", analystId: REPLAY_ANALYST_ID, quantity: 100, avgCost: 100, stopLoss: 90, targetPrice: 140, thesisId: "t_add" })],
   });
   const add = { ticker: "AAA", note: "Pressing the winner on the hold of the breakout, per the seat's add rule." };

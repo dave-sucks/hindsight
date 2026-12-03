@@ -149,8 +149,12 @@ export const CONVICTION_RISK_MULTIPLIER: Record<string, number> = {
   HIGH: 1,
 };
 
-/** In a CAUTION market new entries are half size (playbook Part C). */
-export const CAUTION_SIZE_MULTIPLIER = 0.5;
+/**
+ * In a cautious or risk-off market new buys and adds are half size (playbook Part C; risk-off since expert
+ * review 4.1: O'Neil and Minervini cut size as the market weakens, and full size in the weaker market was
+ * backwards).
+ */
+export const WEAK_MARKET_SIZE_MULTIPLIER = 0.5;
 
 /**
  * An add is half the entry's risk-sized shares (O'Neil's pyramid: 50% of
@@ -167,7 +171,14 @@ export type Regime = "RISK_ON" | "CAUTION" | "RISK_OFF";
  * both read it, so the line says what the app does.
  */
 export function regimeSizeMultiplier(regime: Regime | null | undefined): number {
-  return regime === "CAUTION" ? CAUTION_SIZE_MULTIPLIER : 1;
+  return regime === "CAUTION" || regime === "RISK_OFF" ? WEAK_MARKET_SIZE_MULTIPLIER : 1;
+}
+
+/** The market's halving in the sizing line's words (" × 0.5 for a risk-off market"); empty when it does nothing. */
+function regimeWords(regime: Regime | null | undefined): string {
+  const mult = regimeSizeMultiplier(regime);
+  if (mult === 1) return "";
+  return ` × ${mult} for a ${regime === "RISK_OFF" ? "risk-off" : "cautious"} market`;
 }
 
 export interface RiskSizingInput {
@@ -194,8 +205,10 @@ export interface RiskSizing {
   riskPctOfEquity: number;
   /** What the formula alone asked for, before the dollar limits. */
   formulaNotional: number;
-  /** Which dollar limit moved the size, if one did. */
-  clampedBy: "LARGEST_TRADE" | "SMALLEST_TRADE" | null;
+  /** Which dollar limit moved the size, if one did. Only the largest trade does: a size under the smallest trade stays (expert review 4.1). */
+  clampedBy: "LARGEST_TRADE" | null;
+  /** True when the size is under the analyst's smallest trade: risk per trade wins, and the line says so. */
+  underSmallest: boolean;
   /** One sentence for the proposal: the arithmetic, in dollars. */
   line: string;
 }
@@ -234,9 +247,12 @@ export function sizingStop(input: {
  *
  * Returns null when there is no usable stop distance (stop on the wrong side
  * of entry, or equity unknown) — the caller falls back to the band placed by
- * conviction and says so. Never refuses: a formula size under the smallest
- * trade is raised to it and the line says the risk is above target; over the
- * largest trade it is capped and the line says so.
+ * conviction and says so. Never refuses: over the largest trade it is capped
+ * and the line says so. Under the smallest trade it stays at the risk rule's
+ * size and the line says so (expert review 4.1, the owner's call): raising it
+ * put PRAX's all-or-nothing FDA bet at $823 at risk when the rule meant $376.
+ * The smallest trade still sizes a buy the risk rule can't size (no floor, no
+ * account reading: entrySizeForConviction).
  */
 export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
   const { equity, entry, stop, band } = input;
@@ -259,14 +275,12 @@ export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
   if (band.ceiling != null && formulaNotional > band.ceiling) {
     shares = Math.floor(band.ceiling / entry);
     clampedBy = "LARGEST_TRADE";
-  } else if (band.floor > 0 && formulaNotional < band.floor) {
-    shares = Math.ceil(band.floor / entry);
-    clampedBy = "SMALLEST_TRADE";
   }
   shares = Math.max(1, shares);
   const notional = shares * entry;
   const riskDollars = shares * perShare;
   const riskPctOfEquity = (riskDollars / equity) * 100;
+  const underSmallest = clampedBy == null && band.floor > 0 && notional < band.floor;
 
   // In plain words (lib/agent/voice.ts): the shares and dollars first,
   // then the arithmetic, every number kept.
@@ -275,7 +289,7 @@ export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
     `${riskPct}% of the ${$(equity)} account` +
     (convictionMult === 1 ? ` at ${word} conviction` : ` × ${convictionMult} for ${word} conviction`) +
     (input.binary ? ` × ${BINARY_RISK_MULTIPLIER} for an all-or-nothing event` : "") +
-    (input.regime === "CAUTION" ? ` × ${CAUTION_SIZE_MULTIPLIER} for a cautious market` : "") +
+    regimeWords(input.regime) +
     ` = ${$(targetRisk)} at risk, over $${perShare.toFixed(2)} to the stop`;
   const atStop = `At the stop this loses ${$(riskDollars)}, ${riskPctOfEquity.toFixed(2)}% of the account`;
   let line: string;
@@ -283,21 +297,19 @@ export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
     line =
       `${shares} shares, ${$(notional)}, capped at ${band.ceilingIsTotal ? "the most this analyst may hold in one stock" : "this analyst's largest trade"}. ` +
       `Risk alone said ${formulaShares} shares (${$(formulaNotional)}): ${math}. ${atStop}.`;
-  } else if (clampedBy === "SMALLEST_TRADE") {
-    const targetPct = (targetRisk / equity) * 100;
+  } else if (underSmallest) {
     line =
-      `${shares} shares, ${$(notional)}, raised to this analyst's smallest trade. ` +
-      `Risk alone said ${formulaShares} shares (${$(formulaNotional)}): ${math}. ` +
-      `${atStop}, above the ${targetPct.toFixed(2)}% this trade aims for because the stop is wide.`;
+      `${shares} shares, ${$(notional)}, sized by risk: ${math}. ` +
+      `That is under this analyst's smallest trade (${$(band.floor)}); the risk per trade decides the size.`;
   } else {
     line = `${shares} shares, ${$(notional)}, sized by risk: ${math}.`;
   }
-  return { shares, notional, riskDollars, riskPctOfEquity, formulaNotional, clampedBy, line };
+  return { shares, notional, riskDollars, riskPctOfEquity, formulaNotional, clampedBy, underSmallest, line };
 }
 
 /**
  * The second half of a playbook that buys in two equal halves (`addSize: "SAME_AS_FIRST"`): the dollars of the
- * holding's filled OPEN order, halved as any buy is for a binary event or a cautious market, and never over the
+ * holding's filled OPEN order, halved as any buy is for a binary event or a cautious or risk-off market, and never over the
  * largest trade. `orders` are the holding's filled orders. Null once it has a filled add, or when the first buy
  * can't be read: that add takes the ordinary half-risk size.
  */
@@ -317,7 +329,7 @@ export function secondHalfSize(p: {
   const line =
     `Add: ${$(notional)}, the second half, from the ${$(first)} the first half cost` +
     (p.binary ? ` × ${BINARY_RISK_MULTIPLIER} for an all-or-nothing event` : "") +
-    (p.regime === "CAUTION" ? ` × ${CAUTION_SIZE_MULTIPLIER} for a cautious market` : "") +
+    regimeWords(p.regime) +
     (capped ? ", capped at this analyst's largest trade" : "") +
     ".";
   return { notional, line };

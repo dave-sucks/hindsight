@@ -8,7 +8,7 @@
  * lib/inngest/functions/trigger-evaluator.watched-floor-replay.test.ts.
  */
 
-import { actionProblem, allowedActions, SELL_ON_A_WATCH, sentenceOf, STOP_WATCHING_IS_THE_STOCKS, STOP_WATCHING_ON_A_HOLDING } from "./condition";
+import { actionProblem, allowedActions, ADD_OR_TRIM_ON_A_WATCH, BUY_ON_A_HOLDING, SELL_ON_A_WATCH, sentenceOf, STOP_WATCHING_IS_THE_STOCKS, STOP_WATCHING_ON_A_HOLDING } from "./condition";
 import { isPlanLevel, isPlanLevelOnList } from "./price-levels";
 import { applyTriggerOps } from "./ops";
 import { resolveLadder } from "./levels";
@@ -41,6 +41,17 @@ describe("a sale is for a holding, Stop watching for a watch", () => {
     expect(actionProblem("STOP_WATCHING", { held: true })).toBe(STOP_WATCHING_ON_A_HOLDING);
     expect(actionProblem("STOP_WATCHING", { held: false, standing: true })).toBe(STOP_WATCHING_IS_THE_STOCKS);
     expect([actionProblem("EXIT", { held: true }), actionProblem("STOP_WATCHING", { held: false }), actionProblem("EXIT", { held: false, standing: true })]).toEqual([null, null, null]);
+  });
+
+  it("an add or a trim on a watch, and a buy on a holding, are refused with the fix (expert review 4.1, VRT Dec 2)", () => {
+    expect(actionProblem("ADD", { held: false })).toBe(ADD_OR_TRIM_ON_A_WATCH);
+    expect(actionProblem("TRIM", { held: false })).toBe(ADD_OR_TRIM_ON_A_WATCH);
+    expect(ADD_OR_TRIM_ON_A_WATCH).toContain("write a buy line");
+    expect(actionProblem("ENTER", { held: true })).toBe(BUY_ON_A_HOLDING);
+    expect(BUY_ON_A_HOLDING).toContain("write an add line");
+    expect([actionProblem("ADD", { held: true }), actionProblem("TRIM", { held: true }), actionProblem("ENTER", { held: false })]).toEqual([null, null, null]);
+    // A rule every stock inherits applies to owned and watched stocks alike.
+    expect([actionProblem("ADD", { held: false, standing: true }), actionProblem("ENTER", { held: true, standing: true })]).toEqual([null, null]);
   });
 
   it("the form's action menu offers Stop watching on a watch and Sell on a holding", () => {

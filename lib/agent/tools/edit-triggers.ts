@@ -36,6 +36,7 @@ import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { editNumber } from "@/lib/agent/triggers/schema";
 import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
 import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
+import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 
 /** One of the stock's playbook triggers, by its reference as the playbook lists it. */
 const playbookTrigger = z.object({
@@ -343,7 +344,11 @@ export const editTriggers = defineTool({
     // The stock's triggers against the price, as the save left them: every run reads the same facts.
     const now = data.ok === false ? null : await readNow(args.thesis_id, ctx, [], "all").catch(() => null);
     const said = now ? triggersNow({ ticker: now.ticker, status: now.status, direction: now.direction, triggers: now.stored, read: now.read }) : [];
-    if (!refused.length && !said.length) return saved;
-    return { ...saved, data: { ...data, ...ops, ...(said.length ? { now: said } : {}) } };
+    // The line the owner reads names each refused edit beside what landed (expert review 4.1: MU, Dec 1, the floor cut
+    // to $650 was refused and the line named only the review that landed).
+    const refusedLines = data.ok === false ? [] : refusedTriggerOps({ trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] }).map(refusedOpLine);
+    const summary = refusedLines.length ? [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`))].join(" ") : saved.summary;
+    if (!refused.length && !said.length && !refusedLines.length) return saved;
+    return { ...saved, summary, data: { ...data, ...ops, ...(said.length ? { now: said } : {}) } };
   },
 });

@@ -94,6 +94,29 @@ export function detectGateRejection(data: unknown): DetectedRejection | null {
   return null;
 }
 
+/**
+ * The trigger edits a call sent that were refused while the rest landed (`trigger_ops` with `ok: false`).
+ * Each is a refusal of its own (expert review 4.1: MU, Dec 1, an agent's cut of the owner's $804 floor
+ * to $650 was refused beside an edit that landed, and no record said so). An edit that asked for what
+ * the trigger already says is not a refusal.
+ */
+export function refusedTriggerOps(data: unknown): { text: string; reason: string }[] {
+  if (typeof data !== "object" || data === null) return [];
+  const ops = (data as Record<string, unknown>).trigger_ops;
+  if (!Array.isArray(ops)) return [];
+  return ops.flatMap((o) => {
+    if (typeof o !== "object" || o === null) return [];
+    const op = o as Record<string, unknown>;
+    if (op.ok !== false || op.unchanged === true) return [];
+    return [{ text: typeof op.text === "string" ? op.text : "A trigger edit", reason: typeof op.reason === "string" ? op.reason : "" }];
+  });
+}
+
+/** "Refused: Edit trigger t_floor — only the owner lowers a floor." The line for one refused trigger edit. */
+export function refusedOpLine(op: { text: string; reason: string }): string {
+  return `Refused: ${op.text}${op.reason ? ` — ${op.reason}` : ""}`;
+}
+
 /** The full reason text a refusal carried, if any (message | note). */
 export function detailFromData(data: unknown): string | null {
   if (typeof data !== "object" || data === null) return null;

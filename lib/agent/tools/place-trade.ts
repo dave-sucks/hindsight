@@ -79,6 +79,38 @@ export function sizedByPrincipalLine(notional: number, band: { floor: number; ce
   return `Sized by you: ${$(notional)}.`;
 }
 
+/**
+ * The position and its floor in the account's terms (expert review 4.1): "The position: 24 shares, $6,934, 6.8% of
+ * the account. Floor $257.93, 10.7% under the buy, set by the agent, not the playbook." Facts; nothing is refused on them.
+ */
+export function positionLine(p: {
+  shares: number;
+  notional: number;
+  entry: number;
+  equity: number | null;
+  stop: number | null;
+  direction: "LONG" | "SHORT";
+  floorBy: "playbook" | "agent" | "chat";
+  hasPlaybook: boolean;
+}): string {
+  const $ = (n: number) => `$${Math.round(n).toLocaleString()}`;
+  const share = p.equity != null && p.equity > 0 ? `, ${((p.notional / p.equity) * 100).toFixed(1)}% of the account` : "";
+  const head = `The position: ${p.shares} shares, ${$(p.notional)}${share}.`;
+  if (p.stop == null || !(p.entry > 0)) return head;
+  const pct = (Math.abs(p.entry - p.stop) / p.entry) * 100;
+  const side = p.direction === "SHORT" ? "above" : "under";
+  const by =
+    p.floorBy === "playbook"
+      ? "the playbook's floor, priced from today's chart"
+      : `set ${p.floorBy === "chat" ? "in the chat" : "by the agent"}${p.hasPlaybook ? ", not the playbook" : ""}`;
+  return `${head} Floor $${p.stop.toFixed(2)}, ${pct.toFixed(1)}% ${side} the buy, ${by}.`;
+}
+
+/** A buy on a stock with no playbook: what the holding won't get (expert review 4.1). */
+export function noPlaybookLine(ticker: string): string {
+  return `${ticker} has no playbook: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.`;
+}
+
 /** A refused buy: nothing is written, and the message names the fix. */
 function blocked(ticker: string, direction: "LONG" | "SHORT", why: string, message: string) {
   return {
@@ -90,7 +122,8 @@ function blocked(ticker: string, direction: "LONG" | "SHORT", why: string, messa
 
 const placeTradeSchema = z.object({
     ticker: z.string(),
-    direction: z.enum(["LONG", "SHORT"]),
+    // Long or short is the stock's research (Thesis.direction), read by the tool; no model types it (expert review 4.1).
+    direction: z.enum(["LONG", "SHORT"]).optional(),
     // The price it is placed at: the live quote, read by the tool (no model writes it); an Auto buy passes the fire's.
     entry_price: z.number(),
     // Every model call names the sale (schemaFor); an Auto-buy, which no model writes, comes without one.
@@ -106,7 +139,7 @@ const placeTradeSchema = z.object({
       .string()
       .optional()
       .describe(
-        "REQUIRED on every buy proposal, from a trigger run or the daily run: the reason the owner reads on the proposal and in the approval email. What the company is doing and why the stock is where it is today, then the buy: the price and the sell price. Skip only for a one-shot buy in the chat, where the thesis you just wrote is the reason. Write it by How you write.",
+        "Why you're buying, by How you write: what happened to the company and the stock, then the buy and its sell price; the owner reads it on the proposal and in the approval email.",
       ),
 });
 
@@ -139,19 +172,22 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
 
 export const placeTrade = defineTool({
   description:
-    "Place a trade on Alpaca for a thesis, at the live price.",
+    "Buys a stock we don't own yet, at the live price, for its research (long or short comes from the research). " +
+    "It is sized by the risk to the sell price that comes with it (sell_if_below, or the playbook's floor priced from today's chart), " +
+    "and the reply gives the position's share of the account and how far under the buy the floor is. " +
+    "With the approval switch on, the buy waits for the owner. To buy more of a stock we own, add to it.",
   schema: placeTradeSchema,
   // A run's model never sees a size field. The analyst's rules size the
   // buy; there is one way to size a buy (DAV-317).
   // A run's note on the stock (update_thesis, after the buy) is the proposal's reason; only your chat gives the buy its own words.
-  // No model names the price (the tool reads the live quote); a trigger run's stock and thesis are code's (fromRun).
+  // No model names the price (the tool reads the live quote) or long or short (the research's); a trigger run's stock and thesis are code's (fromRun).
   schemaFor: (ctx) =>
     withSale(
       isPrincipalChat(ctx)
-        ? placeTradeSchema.omit({ entry_price: true })
+        ? placeTradeSchema.omit({ entry_price: true, direction: true })
         : ctx.runMode === "INTRADAY_TACTICAL"
-          ? placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true, ticker: true, thesis_id: true })
-          : placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true }),
+          ? placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true, ticker: true, thesis_id: true, direction: true })
+          : placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true, direction: true }),
     ),
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker, thesis_id: ctx.runStock.thesisId } : null),
   ui: "tool-ui" as const,
@@ -160,7 +196,7 @@ export const placeTrade = defineTool({
 
   progressLabel: (args) => {
     const t = args.ticker.toUpperCase();
-    const verb = args.direction === "LONG" ? "Buying" : "Shorting";
+    const verb = args.direction === "SHORT" ? "Shorting" : "Buying";
     const size = args.notional
       ? ` $${Math.round(args.notional).toLocaleString()}`
       : args.shares
@@ -173,12 +209,15 @@ export const placeTrade = defineTool({
     // Normalize ticker to uppercase — model sometimes passes lowercase/mixed case,
     // which bypasses the duplicate check and hits Alpaca with a 422.
     const ticker = given.ticker.toUpperCase().trim();
+    // Long or short, and the playbook, are the stock's research (expert review 4.1): one read, before anything is refused.
+    const research = await prisma.thesis.findUnique({ where: { id: given.thesis_id }, select: { direction: true, setupId: true } });
+    const direction: "LONG" | "SHORT" = research?.direction === "SHORT" ? "SHORT" : research?.direction === "LONG" ? "LONG" : given.direction ?? "LONG";
     // A market order: the price it sizes and expects to pay is the live quote now.
     let args = given;
     if (!(args.entry_price > 0)) {
       const quote = await getLatestPrice(ticker, ctx.alpacaCreds).catch(() => null);
       if (quote == null || !Number.isFinite(quote) || quote <= 0) {
-        return blocked(ticker, args.direction, "no live price", `Trade blocked: no live price for $${ticker}. Call place_trade again once a quote comes back.`);
+        return blocked(ticker, direction, "no live price", `Trade blocked: no live price for $${ticker}. Call place_trade again once a quote comes back.`);
       }
       args = { ...args, entry_price: quote };
     }
@@ -195,14 +234,14 @@ export const placeTrade = defineTool({
       // system prompt already narrates Universe but we don't trust the model
       // to always respect it — this is the backstop.
       if (isExcluded(ticker, { exclusionList: ctx.exclusionList })) {
-        const blockedMsg = `$${ticker} is on this analyst's exclusion list — cannot trade.`;
+        const blockedMsg = `${ticker} is on this analyst's exclusion list, so this analyst doesn't buy it. Taking it off the list is the owner's change, in the analyst's settings.`;
         return {
           summary: `Trade blocked: $${ticker} — excluded`,
           data: {
             success: false,
             ticker,
             status: "FAILED" as const,
-            direction: args.direction,
+            direction: direction,
             message: blockedMsg,
             tickers: [{ ticker, tag: "Failed", summary: blockedMsg, actionIcon: "failed" }],
           },
@@ -235,13 +274,13 @@ export const placeTrade = defineTool({
         // A buy is for an analyst on the run's own account, and lands in that analyst's own book.
         // A run opened before a promote or demote would buy in the old one (2026-11-19).
         if (analystEnabledCheck?.accountId && analystEnabledCheck.accountId !== ctx.accountId) {
-          return blocked(ticker, args.direction, "not this account's analyst", `Trade blocked: that analyst is not on this account.`);
+          return blocked(ticker, direction, "not this account's analyst", `Trade blocked: that analyst is not on this account.`);
         }
         const runBook = ctx.runEnvironment ?? "PAPER";
         const analystBook = analystEnabledCheck?.tradingEnvironment;
         if ((analystBook === "PAPER" || analystBook === "LIVE") && analystBook !== runBook) {
           const name = (b: string) => (b === "LIVE" ? "Live" : "Paper");
-          return blocked(ticker, args.direction, "wrong book", `Trade blocked: this run was opened on ${name(runBook)} and ${analystEnabledCheck?.name} now trades on ${name(analystBook)}. Start a new run to buy it.`);
+          return blocked(ticker, direction, "wrong book", `Trade blocked: this run was opened on ${name(runBook)} and ${analystEnabledCheck?.name} now trades on ${name(analystBook)}. Start a new run to buy it.`);
         }
         if (analystEnabledCheck && !analystEnabledCheck.enabled) {
           const blockedMsg =
@@ -255,7 +294,7 @@ export const placeTrade = defineTool({
               success: false,
               ticker,
               status: "FAILED" as const,
-              direction: args.direction,
+              direction: direction,
               message: blockedMsg,
               tickers: [{ ticker, tag: "Paused", summary: blockedMsg, actionIcon: "failed" }],
             },
@@ -287,19 +326,19 @@ export const placeTrade = defineTool({
         const waits = alreadyWaits("OPEN", waiting?.quantity ?? 0, ticker);
         return {
           summary: waits.summary,
-          data: { success: true, ticker, status: "PROPOSED" as const, direction: args.direction, orderId: waiting?.id ?? null, message: waits.message, tickers: waits.tickers },
+          data: { success: true, ticker, status: "PROPOSED" as const, direction: direction, orderId: waiting?.id ?? null, message: waits.message, tickers: waits.tickers },
           sources: [],
         };
       }
       if (existingPosition) {
-        const blockedMsg = `Already holding an open position in ${ticker}. Cannot open duplicate positions for this analyst.`;
+        const blockedMsg = `We already own ${ticker}: to buy more, add to it.`;
         return {
-          summary: `Trade blocked: $${ticker} — duplicate position`,
+          summary: `Trade blocked: $${ticker} — we already own it`,
           data: {
             success: false,
             ticker,
             status: "FAILED" as const,
-            direction: args.direction,
+            direction: direction,
             message: blockedMsg,
             tickers: [{ ticker, tag: "Failed", summary: blockedMsg, actionIcon: "failed" }],
           },
@@ -324,39 +363,43 @@ export const placeTrade = defineTool({
       // it rejects ANYTHING that is not exactly 'LONG' or 'SHORT'. A
       // null-direction seed must NEVER become trade-eligible. Regression:
       // place-trade.test.ts "rejects a null-direction (unresearched) seed".
-      {
-        const directionCheck = await prisma.thesis.findUnique({
-          where: { id: args.thesis_id },
-          select: { direction: true },
-        });
+      // Note: there is NO staleness gate here. Research-age decisions
+      // belong to the REVIEW flow, not the TRADE flow — the agent's
+      // prompt teaches it to refresh stale research during review, and
+      // the per-horizon REVIEW cadence drives that work deterministically.
+      // See docs/plans/REVIEW_REFRESH_CADENCE.md (P1-1).
+      if (research && research.direction !== "LONG" && research.direction !== "SHORT") {
+        const msg = `${ticker} has no research yet: send it to the Writer (dispatch_thesis_research) to write it first, then buy it on the same thesis.`;
+        return {
+          summary: `Trade blocked: $${ticker} — no research yet (send it to the Writer first)`,
+          data: {
+            success: false,
+            ticker,
+            status: "FAILED" as const,
+            direction,
+            message: msg,
+            tickers: [{ ticker, tag: "Failed", summary: msg, actionIcon: "failed" }],
+          },
+          sources: [],
+        };
+      }
 
-        // Note: there is NO staleness gate here. Research-age decisions
-        // belong to the REVIEW flow, not the TRADE flow — the agent's
-        // prompt teaches it to refresh stale research during review, and
-        // the per-horizon REVIEW cadence drives that work deterministically.
-        // See docs/plans/REVIEW_REFRESH_CADENCE.md (P1-1).
-
-        if (
-          directionCheck &&
-          directionCheck.direction !== "LONG" &&
-          directionCheck.direction !== "SHORT"
-        ) {
-          const msg =
-            `$${ticker}: cannot place_trade on an unresearched watchlist seed (direction is not committed to LONG/SHORT). It is a seed awaiting first research — no buy, no floor, no committed view. ` +
-            `Its view comes from the writer: dispatch_thesis_research on $${ticker}, then wait_for_thesis_refresh. ` +
-            `Once it is LONG or SHORT, place_trade on the same thesis_id.`;
-          return {
-            summary: `Trade blocked: $${ticker} — thesis has no committed direction (send it to the Writer first)`,
-            data: {
-              success: false,
-              ticker,
-              status: "FAILED" as const,
-              direction: args.direction,
-              message: msg,
-              tickers: [{ ticker, tag: "Failed", summary: msg, actionIcon: "failed" }],
-            },
-            sources: [],
-          };
+      // ── Buys need a playbook: the owner's switch (expert review 4.1) ──
+      // On (the default), a stock whose research names no playbook isn't
+      // bought, whoever places it: an agent, an Auto trigger, the owner's chat.
+      // Off, the buy goes ahead and the reply says what the holding won't get.
+      const playbook = research?.setupId ? getSetup(research.setupId) : undefined;
+      if (research && !playbook) {
+        const account = await Promise.resolve()
+          .then(() => prisma.account.findUnique({ where: { id: ctx.accountId }, select: { buysNeedPlaybook: true } }))
+          .catch(() => null);
+        if (account?.buysNeedPlaybook === true) {
+          return blocked(
+            ticker,
+            direction,
+            "no playbook",
+            `Trade blocked: ${ticker} has no playbook, and the owner's setting Buys need a playbook is on. Send it to the Writer (dispatch_thesis_research) to pick one, then buy it.`,
+          );
         }
       }
 
@@ -384,7 +427,7 @@ export const placeTrade = defineTool({
               success: false,
               ticker,
               status: "FAILED" as const,
-              direction: args.direction,
+              direction: direction,
               message: blockedMsg,
               tickers: [{ ticker, tag: "Failed", summary: blockedMsg, actionIcon: "failed" }],
             },
@@ -401,14 +444,17 @@ export const placeTrade = defineTool({
       // first trigger check after the fill. Quote failure skips the live check
       // (the entry check is the static fallback).
       let stop: number | null = args.sell_if_below != null && args.sell_if_below > 0 ? args.sell_if_below : null;
+      // Whose floor it is, for the reply: named with the buy, or the playbook's priced by code.
+      let floorBy: "named" | "playbook" = "named";
       if (stop != null && !args.sell_reason?.trim()) {
-        return blocked(ticker, args.direction, "the sell price has no reason", `Trade blocked: sell_if_below $${stop.toFixed(2)} needs its sell_reason, the structure it sits under, in one sentence. Send both, or leave sell_if_below out for the playbook's floor.`);
+        return blocked(ticker, direction, "the sell price has no reason", `Trade blocked: sell_if_below $${stop.toFixed(2)} needs its sell_reason, the structure it sits under, in one sentence. Send both, or leave sell_if_below out for the playbook's floor.`);
       }
       // None named: the playbook's floor, priced from today's chart and held to its sale rules; else the run names it.
       if (stop == null) {
-        const floor = await priceTheFloor({ thesisId: args.thesis_id, ticker, entry: args.entry_price, direction: args.direction, accountId: ctx.accountId });
-        if ("refused" in floor) return blocked(ticker, args.direction, "no floor", floor.noLegalFloor ? `Trade blocked: ${floor.refused}` : `Trade blocked: ${floor.refused} Name the floor (sell_if_below) under structure on the chart, with its reason.`);
+        const floor = await priceTheFloor({ thesisId: args.thesis_id, ticker, entry: args.entry_price, direction: direction, accountId: ctx.accountId });
+        if ("refused" in floor) return blocked(ticker, direction, "no floor", floor.noLegalFloor ? `Trade blocked: ${floor.refused}` : `Trade blocked: ${floor.refused} Name the floor (sell_if_below) under structure on the chart, with its reason.`);
         stop = floor.price;
+        floorBy = "playbook";
       }
       if (stop != null) {
         let livePrice: number | null = null;
@@ -418,11 +464,11 @@ export const placeTrade = defineTool({
         } catch (quoteErr) {
           console.warn(`[place_trade] live-price check skipped for ${ticker}: ${quoteErr instanceof Error ? quoteErr.message : quoteErr}`);
         }
-        const long = args.direction === "LONG";
+        const long = direction === "LONG";
         const crossed = (price: number) => (long ? stop >= price : stop <= price);
         const at = crossed(args.entry_price) ? { what: "the buy price", price: args.entry_price } : livePrice != null && crossed(livePrice) ? { what: "the current price", price: livePrice } : null;
         if (at) {
-          return blocked(ticker, args.direction, "the sale is past the price", `Trade blocked: the sale $${stop.toFixed(2)} is at or ${long ? "above" : "below"} ${at.what} $${at.price.toFixed(2)} — for a ${args.direction} sell_if_below must be ${long ? "BELOW" : "ABOVE"} it. Name a sale under structure on the other side of the price, then call place_trade again.`);
+          return blocked(ticker, direction, "the sale is past the price", `Trade blocked: the sale $${stop.toFixed(2)} is at or ${long ? "above" : "below"} ${at.what} $${at.price.toFixed(2)}. A ${long ? "long" : "short"}'s sale sits ${long ? "below" : "above"} the price: name one under structure ${long ? "below" : "above"} it, then call place_trade again.`);
         }
       }
 
@@ -469,12 +515,12 @@ export const placeTrade = defineTool({
       if (setup && stop != null) {
         const atr = (await loadIndicatorSnapshots([ticker]).catch(() => null))?.get(ticker)?.atr14 ?? null;
         const none = noLegalFloor({ setup, entry: args.entry_price, atr: atr != null ? Math.round(atr * 100) / 100 : null });
-        if (none) return blocked(ticker, args.direction, "no legal floor", `Trade blocked: ${none}.`);
+        if (none) return blocked(ticker, direction, "no legal floor", `Trade blocked: ${none}.`);
         const bad = saleRuleProblem({ setup, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null });
-        if (bad) return blocked(ticker, args.direction, "the sale breaks its playbook's rule", `Trade blocked: ${bad}. Then call place_trade again.`);
+        if (bad) return blocked(ticker, direction, "the sale breaks its playbook's rule", `Trade blocked: ${bad}. Then call place_trade again.`);
       }
       // Sized off the sale this call names; stop when buying on: off the wider of it and the setting's line.
-      const riskStop = stop != null ? sizingStop({ entry: args.entry_price, stop, direction: args.direction, autoStop }) : null;
+      const riskStop = stop != null ? sizingStop({ entry: args.entry_price, stop, direction: direction, autoStop }) : null;
       const riskSized =
         accountRisk?.equity != null && riskStop
           ? sizeByRisk({
@@ -483,7 +529,7 @@ export const placeTrade = defineTool({
               conviction: sizingThesis?.conviction,
               entry: args.entry_price,
               stop: riskStop.stop,
-              direction: args.direction,
+              direction: direction,
               binary,
               regime: accountRisk.regime?.regime ?? null,
               band,
@@ -524,11 +570,29 @@ export const placeTrade = defineTool({
             ", so the risk rule couldn't run.",
         );
       }
+      // The position and its floor in the account's terms, as an order ticket shows them (expert review 4.1).
+      sizingNotes.unshift(
+        positionLine({
+          shares: resolvedShares ?? 1,
+          notional: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
+          entry: args.entry_price,
+          equity: accountRisk?.equity ?? null,
+          stop,
+          direction,
+          floorBy: floorBy === "playbook" ? "playbook" : isPrincipalChat(ctx) ? "chat" : "agent",
+          hasPlaybook: playbook != null,
+        }),
+      );
+      // A buy on a stock with no playbook says what the holding won't get (expert review 4.1); the agent, or the owner, decides.
+      if (research && !playbook) sizingNotes.push(noPlaybookLine(ticker));
       if (accountRisk?.open && accountRisk.equity) {
-        const perShare = !riskStop ? 0 : args.direction === "SHORT" ? riskStop.stop - args.entry_price : args.entry_price - riskStop.stop;
+        const perShare = !riskStop ? 0 : direction === "SHORT" ? riskStop.stop - args.entry_price : args.entry_price - riskStop.stop;
         const addedRisk = Math.max(0, perShare) * (resolvedShares ?? 0);
         sizingNotes.push(heatLine(accountRisk.open, accountRisk.equity, addedRisk));
-        const ind = industryLine(accountRisk.open, await industryOf(ticker), ticker);
+        const ind = industryLine(accountRisk.open, await industryOf(ticker), ticker, {
+          equity: accountRisk.equity,
+          buyNotional: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
+        });
         if (ind) sizingNotes.push(ind);
       }
       // A buy no analyst placed (an Auto trigger) is paid from cash, never margin, as the Trade button's is.
@@ -536,7 +600,7 @@ export const placeTrade = defineTool({
       if (short) {
         return {
           summary: `Trade blocked: $${ticker} — not enough cash`,
-          data: { success: false, ticker, status: "FAILED" as const, direction: args.direction, message: `Trade blocked: ${short}`, tickers: [{ ticker, tag: "Failed", summary: short, actionIcon: "failed" }] },
+          data: { success: false, ticker, status: "FAILED" as const, direction: direction, message: `Trade blocked: ${short}`, tickers: [{ ticker, tag: "Failed", summary: short, actionIcon: "failed" }] },
           sources: [],
         };
       }
@@ -578,7 +642,7 @@ export const placeTrade = defineTool({
             accountId: ctx.accountId,
             environment: positionEnvironment,
             symbol: ticker,
-            direction: args.direction,
+            direction: direction,
             status: "OPEN",
             quantity: finalShares,
             avgCost: args.entry_price,
@@ -603,7 +667,7 @@ export const placeTrade = defineTool({
             userId: ctx.userId,
             environment: positionEnvironment,
             symbol: ticker,
-            side: args.direction === "LONG" ? "BUY" : "SELL",
+            side: direction === "LONG" ? "BUY" : "SELL",
             orderType: "MARKET",
             quantity: finalShares,
             status: "PENDING",
@@ -621,7 +685,7 @@ export const placeTrade = defineTool({
           data: {
             positionId: pos.id,
             eventType: "OPENED",
-            description: `${args.direction} ${finalShares} shares of ${ticker} submitted at ~$${args.entry_price.toFixed(2)} (idem=${idempotencyKey.slice(0, 8)})`,
+            description: `${direction} ${finalShares} shares of ${ticker} submitted at ~$${args.entry_price.toFixed(2)} (idem=${idempotencyKey.slice(0, 8)})`,
             priceAt: args.entry_price,
           },
         });
@@ -634,7 +698,7 @@ export const placeTrade = defineTool({
             accountId: ctx.accountId,
             symbol: ticker,
             decision: "INITIATE",
-            reasoning: `${args.direction} ${finalShares} shares — submitting market order (${stop != null ? `the sale at $${stop.toFixed(2)}` : "no sell price"})`,
+            reasoning: `${direction} ${finalShares} shares — submitting market order (${stop != null ? `the sale at $${stop.toFixed(2)}` : "no sell price"})`,
             thesisId: args.thesis_id,
             positionId: pos.id,
             orderId: ord.id,
@@ -646,11 +710,11 @@ export const placeTrade = defineTool({
             data: {
               runId: ctx.runId,
               type: "trade_placed",
-              title: `Trade submitted: ${args.direction} ${ticker}`,
-              message: `${args.direction} ${finalShares} shares of ${ticker}`,
+              title: `Trade submitted: ${direction} ${ticker}`,
+              message: `${direction} ${finalShares} shares of ${ticker}`,
               payload: {
                 ticker,
-                direction: args.direction,
+                direction: direction,
                 entry: args.entry_price,
                 stop_loss: stop,
                 shares: finalShares,
@@ -700,22 +764,22 @@ export const placeTrade = defineTool({
           const waits = alreadyWaits(awaiting.alreadyWaiting.intent ?? "OPEN", awaiting.alreadyWaiting.quantity, ticker, awaiting.alreadyWaiting.analyst);
           return {
             summary: waits.summary,
-            data: { success: true, ticker, status: "PROPOSED" as const, direction: args.direction, orderId: awaiting.orderId, message: waits.message, tickers: waits.tickers },
+            data: { success: true, ticker, status: "PROPOSED" as const, direction: direction, orderId: awaiting.orderId, message: waits.message, tickers: waits.tickers },
             sources: [],
           };
         }
         if (awaiting?.state === "awaiting_approval") {
           return {
-            summary: `Proposed: ${args.direction} ${finalShares} $${ticker}`,
+            summary: `Proposed: ${direction} ${finalShares} $${ticker}`,
             data: {
               success: true,
               ticker,
               status: "PROPOSED" as const,
-              direction: args.direction,
+              direction: direction,
               ...awaitingApprovalEnvelope({
                 awaiting,
                 ticker,
-                direction: args.direction,
+                direction: direction,
                 intent: "OPEN",
                 shares: finalShares,
                 estimatedPrice: args.entry_price,
@@ -734,7 +798,7 @@ export const placeTrade = defineTool({
         const alpacaOrder = await placeMarketOrder({
           symbol: ticker,
           ...(resolvedNotional != null ? { notional: resolvedNotional } : { qty: resolvedShares }),
-          side: args.direction === "LONG" ? "buy" : "sell",
+          side: direction === "LONG" ? "buy" : "sell",
           clientOrderId: idempotencyKey,
         }, ctx.alpacaCreds, positionEnvironment);
         alpacaOrderId = alpacaOrder.id;
@@ -779,7 +843,7 @@ export const placeTrade = defineTool({
               success: false,
               ticker,
               status: "FAILED" as const,
-              direction: args.direction,
+              direction: direction,
               message: `Alpaca rejected: ${msg}`,
               tickers: [{ ticker, tag: "Rejected", summary: msg, actionIcon: "failed" }],
             },
@@ -802,7 +866,7 @@ export const placeTrade = defineTool({
             ticker,
             status: "PENDING" as const,
             fillStatus: "PENDING" as const,
-            direction: args.direction,
+            direction: direction,
             shares: finalShares,
             entryPrice: args.entry_price,
             stopLoss: stop,
@@ -867,7 +931,7 @@ export const placeTrade = defineTool({
               success: false,
               ticker,
               status: "FAILED" as const,
-              direction: args.direction,
+              direction: direction,
               message: `Alpaca order ${probed.status}`,
               tickers: [{ ticker, tag: probed.status, summary: `Alpaca ${probed.status}`, actionIcon: "failed" }],
             },
@@ -906,7 +970,7 @@ export const placeTrade = defineTool({
             data: {
               positionId: position.id,
               eventType: "OPENED",
-              description: `Filled: ${args.direction} ${finalSharesAfterFill} shares at $${fillPrice.toFixed(2)}`,
+              description: `Filled: ${direction} ${finalSharesAfterFill} shares at $${fillPrice.toFixed(2)}`,
               priceAt: fillPrice,
             },
           }),
@@ -1019,12 +1083,12 @@ export const placeTrade = defineTool({
               where: { id: args.thesis_id },
               select: { outlookReason: true, coreBelief: true },
             });
-            const verb = args.direction === "LONG" ? "📈 Bought" : "📉 Shorted";
+            const verb = direction === "LONG" ? "📈 Bought" : "📉 Shorted";
             const livePrefix = positionEnvironment === "LIVE" ? "[LIVE] " : "";
             const subject = `${livePrefix}${verb} ${ticker} — ${config.name}`;
             const html = tradeOpenedHtml({
               ticker,
-              direction: args.direction,
+              direction: direction,
               qty: emailedShares,
               avgCost: emailedAvgCost,
               currentPrice: fillPrice,
@@ -1048,24 +1112,24 @@ export const placeTrade = defineTool({
       }
 
       const message = didFill
-        ? `${args.direction} ${finalShares} shares of ${ticker} filled at $${fillPrice.toFixed(2)}`
-        : `${args.direction} ${finalShares} shares of ${ticker} submitted to Alpaca — awaiting fill (current price $${fillPrice.toFixed(2)})`;
+        ? `${direction} ${finalShares} shares of ${ticker} filled at $${fillPrice.toFixed(2)}`
+        : `${direction} ${finalShares} shares of ${ticker} submitted to Alpaca — awaiting fill (current price $${fillPrice.toFixed(2)})`;
 
-      const tickerTag = args.direction === "LONG" ? "Long" : "Short";
+      const tickerTag = direction === "LONG" ? "Long" : "Short";
       const tickerSummary = didFill
-        ? `Placed ${args.direction} ${finalShares} shares @ $${fillPrice.toFixed(2)} — ${stop != null ? `the sale at $${stop.toFixed(2)}` : "no sell price"}`
-        : `Order submitted (pending): ${args.direction} ${finalShares} shares @ $${fillPrice.toFixed(2)}`;
+        ? `Placed ${direction} ${finalShares} shares @ $${fillPrice.toFixed(2)} — ${stop != null ? `the sale at $${stop.toFixed(2)}` : "no sell price"}`
+        : `Order submitted (pending): ${direction} ${finalShares} shares @ $${fillPrice.toFixed(2)}`;
 
       return {
         summary: didFill
-          ? `Placed order: ${args.direction} ${finalShares} $${ticker} @ $${fillPrice.toFixed(2)}`
-          : `Order submitted (pending): ${args.direction} ${finalShares} $${ticker}`,
+          ? `Placed order: ${direction} ${finalShares} $${ticker} @ $${fillPrice.toFixed(2)}`
+          : `Order submitted (pending): ${direction} ${finalShares} $${ticker}`,
         data: {
           success: true,
           ticker,
           status: didFill ? ("FILLED" as const) : ("PENDING" as const),
           fillStatus: didFill ? ("FILLED" as const) : ("PENDING" as const),
-          direction: args.direction,
+          direction: direction,
           shares: finalShares,
           entryPrice: fillPrice,
           stopLoss: stop,
@@ -1090,7 +1154,7 @@ export const placeTrade = defineTool({
           success: false,
           ticker,
           status: "FAILED" as const,
-          direction: args.direction,
+          direction: direction,
           message: msg,
           tickers: [{ ticker, tag: "Failed", summary: msg, actionIcon: "failed" }],
         },

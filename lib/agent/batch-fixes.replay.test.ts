@@ -13,6 +13,7 @@ import {
   REPLAY_ANALYST_ID,
   REPLAY_RUN_ID,
   planTriggers,
+  heldFloor,
 } from "@/lib/replay";
 import { applyTriggerDefaults } from "@/lib/agent/triggers/defaults";
 import { isBinaryBet } from "@/lib/agent/knowledge/setups";
@@ -223,6 +224,8 @@ describe("DAV-328 — the same answer on every path that sizes a buy", () => {
             ticker: "AGIO",
             status: "HOLDING",
             catalystDate: new Date(Date.now() + 34 * 86_400_000),
+            // The holding's floor is its own trigger (expert review 4.1).
+            triggers: [heldFloor(135)],
             ...thesisOver,
           }),
           position: [positionRow({ symbol: "AGIO", quantity: 20, initialQty: 20, avgCost: 150, stopLoss: 135 })],
