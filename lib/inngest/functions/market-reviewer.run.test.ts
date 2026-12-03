@@ -193,8 +193,10 @@ describe("the 7:30 Market Reviewer", () => {
         // The same numbers every agent's reads print: the stand-in closes, the regime from SPY's snapshot row, the book's coming report.
         "### Market numbers (as of Wed, Nov 11, 7:30 AM ET)",
         "- S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Tuesday's close, Nov 10.",
-        "- Market risk-on: SPY $603.00, above its 50-day ($590.00) and above its 200-day ($560.00), so full size (as of Tuesday's close, Nov 10).",
+        "- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10.",
+        "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
         "- Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, XLV health care +0.50%, XLP staples +0.30%, XLRE real estate +0.10%, XLB materials −0.10%, XLI industrials −0.30%, XLF financials −0.40%, XLC communications −0.60%, XLY discretionary −0.90%, XLK tech −1.40%.",
+        "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
         "- VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.",
         "- Our stocks reporting in the next 14 days: MU (held) Tue, Nov 17 after the close.",
         "",

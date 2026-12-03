@@ -23,7 +23,7 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { BLOCK_HEADING, loadPortfolioPieces, type BlockArgs } from "./portfolio-block";
+import { BLOCK_HEADING, loadPortfolioPieces, withoutLinks, type BlockArgs } from "./portfolio-block";
 
 /** The block as an agent prints it: its heading, then its parts. */
 const blockText = async (args: BlockArgs) => [BLOCK_HEADING, ...(await loadPortfolioPieces(args)).map((p) => p.text)].join("\n\n");
@@ -32,7 +32,8 @@ const NOW = new Date("2026-11-12T13:00:00Z"); // 8 AM ET, Thu Nov 12
 const DIGEST = { narrative: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") }; // 8 PM ET, Wed Nov 11
 const MARKET = { digest: "### Market overview\n\nStocks rose.\n\nSources: [Reuters](https://example.com/r)", createdAt: new Date("2026-11-11T12:40:00Z") }; // 7:40 AM ET, Wed Nov 11
 const NUMBERS_PART = `### Market numbers (as of Thu, Nov 12, 8:00 AM ET)\n${marketNumbersText(STANDIN_MARKET_NUMBERS)}`;
-const MARKET_PART = "### Market digest (written Wed, Nov 11, 7:40 AM ET)\n#### Market overview\n\nStocks rose.\n\nSources: [Reuters](https://example.com/r)";
+// A link reaches the agent as its words alone (expert review 2.3).
+const MARKET_PART = "### Market digest (written Wed, Nov 11, 7:40 AM ET)\n#### Market overview\n\nStocks rose.\n\nSources: Reuters";
 
 beforeEach(() => {
   loadPortfolioSnapshot.mockReset().mockResolvedValue(STANDIN_SNAPSHOT);
@@ -42,6 +43,19 @@ beforeEach(() => {
   jest.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
+
+describe("the market digest an agent reads", () => {
+  it("names each source by its site; the address and its tracking tags stay on the owner's page (Dec 2's digest)", () => {
+    const dec2 =
+      "AP said yields jumped after strong U.S. economic reports. ([apnews.com](https://apnews.com/article/75aba9fb5759b3e8046092cf4f69f3f3?utm_source=openai)) " +
+      "Health care lagged. ([ase-bot.live](https://ase-bot.live/resources/tuesday-close-december-1-2026?utm_source=openai))";
+    expect(withoutLinks(dec2)).toBe("AP said yields jumped after strong U.S. economic reports. (apnews.com) Health care lagged. (ase-bot.live)");
+  });
+
+  it("leaves text that only looks like a link alone", () => {
+    expect(withoutLinks("Copa [CPA] (held) rose 2%.")).toBe("Copa [CPA] (held) rose 2%.");
+  });
+});
 
 describe("the Market and portfolio block", () => {
   it("is the market numbers first, then the market digest, the snapshot's text and the latest digest stamped with when it was written", async () => {

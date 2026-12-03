@@ -54,7 +54,7 @@ export async function loadAccountRisk(opts: {
       ? Object.fromEntries(snapshot.holdings.filter((h) => h.price != null).map((h) => [h.ticker, h.price!]))
       : symbols.length ? getLatestPrices(symbols, opts.creds).catch(() => ({}) as Record<string, number>) : Promise.resolve({} as Record<string, number>),
     Promise.all(symbols.map(async (s) => [s, await industryOf(s)] as const)),
-    loadIndicatorSnapshots(["SPY", ...symbols]).catch(() => new Map()),
+    loadIndicatorSnapshots(["SPY"]).catch(() => new Map()),
   ]);
   const industryBySymbol = new Map(industries);
 
@@ -68,10 +68,7 @@ export async function loadAccountRisk(opts: {
     industry: industryBySymbol.get(p.symbol) ?? null,
   }));
 
-  const regime = computeRegime(
-    snapshots.get("SPY") ?? null,
-    symbols.map((s) => snapshots.get(s)).filter((x): x is NonNullable<typeof x> => !!x),
-  );
+  const regime = computeRegime(snapshots.get("SPY") ?? null);
 
   return {
     equity,

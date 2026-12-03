@@ -8,6 +8,7 @@
 import { prismaDouble, replayTool, thesisRow } from "@/lib/replay";
 import { STANDIN_CALENDAR, STANDIN_MARKET_NUMBERS, STANDIN_SPY_ROW, standinMarketQuotes } from "@/lib/agent/__fixtures__/market-numbers-standin";
 import { buildMarketNumbers, marketNumbersText } from "@/lib/market-data/market-numbers";
+import { FUNDS_DEC_1, FUNDS_NOV_20, SPY_DEC_1, SPY_NOV_20 } from "@/lib/market-data/__fixtures__/market-turn-2026-12";
 
 const NOW = new Date("2026-11-12T13:00:00Z"); // 8 AM ET, Thu Nov 12
 const ACCOUNT = "acct_live";
@@ -72,21 +73,24 @@ describe("one set of market numbers", () => {
 
   it("the block's first part is the numbers, read for this book: its held and watched stocks' coming reports", async () => {
     const text = await block();
-    expect(text.split("\n").slice(0, 9).join("\n")).toBe(
+    expect(text.split("\n").slice(0, 11).join("\n")).toBe(
       [
         "## Market and portfolio",
         "",
         "### Market numbers (as of Thu, Nov 12, 8:00 AM ET)",
         "- S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Wednesday's close, Nov 11.",
-        "- Market risk-on: SPY $603.00, above its 50-day ($590.00) and above its 200-day ($560.00), so full size (as of Tuesday's close, Nov 10).",
+        "- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10.",
+        // The stand-in SPY row is one close, as a snapshot written before the dates and volumes were kept.
+        "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
         "- Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, XLV health care +0.50%, XLP staples +0.30%, XLRE real estate +0.10%, XLB materials −0.10%, XLI industrials −0.30%, XLF financials −0.40%, XLC communications −0.60%, XLY discretionary −0.90%, XLK tech −1.40%.",
+        "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
         "- VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.",
         // ZZZZ reports too, but it isn't ours.
         "- Our stocks reporting in the next 14 days: MU (held) Tue, Nov 17 after the close.",
         "",
       ].join("\n"),
     );
-    expect(marketNumbersText(STANDIN_MARKET_NUMBERS)).toBe(text.split("\n").slice(3, 8).join("\n"));
+    expect(marketNumbersText(STANDIN_MARKET_NUMBERS)).toBe(text.split("\n").slice(3, 10).join("\n"));
   });
 
   it("a calendar that can't be read says so; it never reads as no reports", async () => {
@@ -117,5 +121,44 @@ describe("the text", () => {
     expect(text).toContain("- Sectors on the day, best to worst (10 of 11 priced): XLU");
     expect(text).toContain("- VIXY's day move couldn't be read.");
     expect(text).toContain("- The regime is unavailable: no SPY reading in the daily indicator snapshot.");
+  });
+});
+
+/**
+ * Expert review 2.3: the facts a trader reads a turn from, on the fall's low
+ * and six sessions into the rally (SPY's real snapshot rows, the sector funds
+ * from the same SIP bars). The regime word read risk-off, then cautious; the
+ * two lines under it say what the 50-day can't.
+ */
+describe("the market around the fall's low", () => {
+  const lines = (spy: typeof SPY_DEC_1, funds: typeof FUNDS_DEC_1) =>
+    marketNumbersText(buildMarketNumbers({ now: new Date(`${spy.asOf}T21:30:00Z`), quotes: standinMarketQuotes(), spy, funds })).split("\n");
+
+  it("Nov 20, the low: the regime, SPY's own day, and 3 of 11 sectors over their 50-day", () => {
+    const text = lines(SPY_NOV_20, FUNDS_NOV_20);
+    expect(text[1]).toBe("- Market risk-off: SPY $689.81 is 9.3% under its 50-day ($760.18) and 5.9% under its 200-day ($732.76), as of Friday's close, Nov 20.");
+    expect(text[2]).toBe(
+      "- The S&P since its low: Friday's close, Nov 20, $689.81, was its lowest in 20 sessions, down 3.6% on the day, on 2.9× its 20-day average volume. It has closed under its 20-day average ($747.81) for 17 sessions, since Thu, Oct 29. It is 11.7% under its 52-week high ($781.62).",
+    );
+    expect(text[4]).toBe("- Sector funds above their 50-day average: 3 of 11 (health care, staples and utilities above), as of Friday's close, Nov 20.");
+  });
+
+  it("Dec 1: still cautious, but up 7.1% from the low, back over the 20-day, and 9 of 11 sectors over their 50-day", () => {
+    const text = lines(SPY_DEC_1, FUNDS_DEC_1);
+    expect(text[1]).toBe("- Market cautious: SPY $739.05 is 2.2% under its 50-day ($755.94) and 0.7% over its 200-day ($733.89), as of Tuesday's close, Dec 1. New buys are half size.");
+    expect(text[2]).toBe(
+      "- The S&P since its low: its lowest close in 20 sessions was $689.81 on Fri, Nov 20, and it is up 7.1% in 6 sessions since. Best day since: +4.7% on Mon, Nov 23, on 1.5× its 20-day average volume. Tue, Dec 1 was its first close above its 20-day average ($736.48) since Wed, Oct 28. It is 5.4% under its 52-week high ($781.62).",
+    );
+    expect(text[4]).toBe("- Sector funds above their 50-day average: 9 of 11 (tech and energy under), as of Tuesday's close, Dec 1.");
+  });
+
+  it("the lines are facts: no advice, no word for what the agent should make of them", () => {
+    const text = [...lines(SPY_NOV_20, FUNDS_NOV_20), ...lines(SPY_DEC_1, FUNDS_DEC_1)].join("\n");
+    expect(text).not.toMatch(/breakouts? fail|only for|turn(ed|s)? up|should|sit out/i);
+  });
+
+  it("a sector fund with no snapshot is left out of the count, and the line says how many were read", () => {
+    const some = new Map([...FUNDS_DEC_1].filter(([symbol]) => symbol !== "XLE"));
+    expect(lines(SPY_DEC_1, some)[4]).toBe("- Sector funds above their 50-day average: 9 of the 10 read (tech under), as of Tuesday's close, Dec 1.");
   });
 });

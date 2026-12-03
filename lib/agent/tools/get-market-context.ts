@@ -23,7 +23,8 @@ import { finnhub } from "@/lib/agent/research-helpers";
 import { sma } from "@/lib/market-data/price-structure";
 import { getBars } from "@/lib/alpaca";
 import { loadMarketNumbers } from "@/lib/market-data/load-market-numbers";
-import { SECTORS } from "@/lib/market-data/market-numbers";
+import { SECTORS, breadthText, sinceLowText } from "@/lib/market-data/market-numbers";
+import { regimeLine } from "@/lib/agent/regime";
 import type { MacroEvent } from "@/lib/discovery/types";
 
 function formatShortDate(iso: string) {
@@ -136,8 +137,11 @@ export const getMarketContext = defineTool({
     if (qqqData.price != null) summaryParts.push(`QQQ $${qqqData.price} (${fPct(qqqData.changePct)})`);
     if (vixy?.changePct != null) summaryParts.push(`VIXY ${fPct(vixy.changePct)} today (VIX futures ETF; not the VIX level)`);
     if (regimeReading) {
-      summaryParts.push(`${regimeReading.line.replace(/\.$/, "")}${regimeAsOf ? ` (as of the ${regimeAsOf} close)` : ""}`);
+      summaryParts.push(regimeLine(regimeReading, regimeAsOf ? `as of the ${regimeAsOf} close` : null).replace(/\.$/, ""));
     }
+    // The same two lines every agent's market numbers carry: SPY since its low, and the sector funds over their 50-day.
+    if (numbers.sinceLow) summaryParts.push(sinceLowText(numbers.sinceLow).replace(/\.$/, ""));
+    if (numbers.breadth) summaryParts.push(breadthText(numbers.breadth).replace(/\.$/, ""));
     if (macroEventsToday.length > 0) summaryParts.push(`${macroEventsToday.length} macro event${macroEventsToday.length !== 1 ? "s" : ""} today`);
     if (earningsDensity.count > 0) summaryParts.push(`${earningsDensity.count} earnings ${earningsDensity.period}`);
 

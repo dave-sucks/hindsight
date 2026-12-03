@@ -5,7 +5,8 @@
  * "On the book" = every HOLDING / WATCHING / PROMOTED thesis under an
  * enabled analyst, and every HOLDING one under a paused analyst (its sales
  * are still checked) — the set the trigger evaluator walks — plus SPY,
- * which the regime reading uses (DAV-251). One year of
+ * which the regime reading uses (DAV-251), and the 11 sector funds, whose
+ * 50-day the market numbers' breadth line reads (expert review 2.3). One year of
  * completed SIP daily bars per ticker (lib/alpaca.ts getDailyBars), SPY
  * once, lib/market-data/price-structure.ts for the arithmetic, one
  * TickerIndicators row per (ticker, session).
@@ -26,6 +27,7 @@ import { getDailyBars } from "@/lib/alpaca";
 import { CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
 import { computeAndStoreSnapshot } from "@/lib/market-data/ensure-snapshots";
 import { pullStreetMany } from "@/lib/market-data/street-consensus-store";
+import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
 
 /** Tickers per step — bounds one step's wall time (≈10 Alpaca pulls). */
 const CHUNK = 10;
@@ -49,8 +51,8 @@ export const indicatorSnapshot = inngest.createFunction(
         select: { ticker: true },
         distinct: ["ticker"],
       });
-      // SPY rides along: the regime (lib/agent/regime.ts) reads its snapshot.
-      return Array.from(new Set(["SPY", ...rows.map((r) => r.ticker.toUpperCase())])).sort();
+      // SPY and the sector funds ride along: the market numbers read their snapshots (lib/market-data/market-numbers.ts).
+      return Array.from(new Set([...MARKET_FUNDS, ...rows.map((r) => r.ticker.toUpperCase())])).sort();
     });
     if (tickers.length === 0) return { written: 0, skipped: [] as string[] };
 
@@ -83,7 +85,7 @@ export const indicatorSnapshot = inngest.createFunction(
 
     // Wall Street targets and EPS consensus for the same stocks, half a second
     // apart; a stock whose pull fails keeps yesterday's row.
-    const book = tickers.filter((t) => t !== "SPY");
+    const book = tickers.filter((t) => !MARKET_FUNDS.includes(t));
     let street = 0;
     const streetMissed: string[] = [];
     for (let i = 0; i < book.length; i += CHUNK) {

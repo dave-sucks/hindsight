@@ -161,6 +161,15 @@ export const ADD_RISK_FRACTION = 0.5;
 
 export type Regime = "RISK_ON" | "CAUTION" | "RISK_OFF";
 
+/**
+ * What the market does to a new buy's size: the one place it is decided. The
+ * sizing below and the market line every agent reads (lib/agent/regime.ts)
+ * both read it, so the line says what the app does.
+ */
+export function regimeSizeMultiplier(regime: Regime | null | undefined): number {
+  return regime === "CAUTION" ? CAUTION_SIZE_MULTIPLIER : 1;
+}
+
 export interface RiskSizingInput {
   /** Account equity, dollars. */
   equity: number;
@@ -239,7 +248,7 @@ export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
   const conviction = (input.conviction ?? "MEDIUM").toUpperCase();
   const convictionMult = CONVICTION_RISK_MULTIPLIER[conviction] ?? CONVICTION_RISK_MULTIPLIER.MEDIUM;
   const binaryMult = input.binary ? BINARY_RISK_MULTIPLIER : 1;
-  const regimeMult = input.regime === "CAUTION" ? CAUTION_SIZE_MULTIPLIER : 1;
+  const regimeMult = regimeSizeMultiplier(input.regime);
 
   const targetRisk = equity * (riskPct / 100) * convictionMult * binaryMult * regimeMult;
   const formulaShares = Math.floor(targetRisk / perShare);
@@ -302,7 +311,7 @@ export function secondHalfSize(p: {
   if (opens.length !== 1 || p.orders.some((o) => o.intent === "ADD")) return null;
   const first = (opens[0].filledQty ?? 0) * (opens[0].filledPrice ?? 0);
   if (!Number.isFinite(first) || !(first > 0)) return null;
-  const halved = first * (p.binary ? BINARY_RISK_MULTIPLIER : 1) * (p.regime === "CAUTION" ? CAUTION_SIZE_MULTIPLIER : 1);
+  const halved = first * (p.binary ? BINARY_RISK_MULTIPLIER : 1) * regimeSizeMultiplier(p.regime);
   const capped = p.ceiling != null && halved > p.ceiling;
   const notional = Math.round((capped ? (p.ceiling as number) : halved) * 100) / 100;
   const line =
