@@ -4,7 +4,7 @@ A filing. The company filed with the SEC, and a trigger on its filings fired. Th
 2. Which line of the case does it touch? Go down the KPIs. Name the line, or say it touches none.
 3. What follows?
 
-A stock we hold. A restatement means the numbers may be false: propose the sale unless it is clearly small and beside the case, and say which. Bankruptcy or a delisting notice: propose the sale. A late report: find the stated reason, raise the floor, and add nothing until it is filed. A finance chief leaving suddenly: raise the floor. A planned succession changes nothing. An agreed takeover caps the stock at the deal price: weigh selling. New shares sold: add nothing, and check what the money is for.
+A stock we hold. A restatement means the numbers may be false: propose the sale unless it is clearly small and beside the case, and say which. Bankruptcy or a delisting notice: propose the sale. A late report, or a chief executive or finance chief leaving suddenly: find the stated reason. An investigation, the auditor or the numbers behind it: propose the sale, as for a restatement. Any other reason: raise the floor, and add nothing until it is settled. A planned succession changes nothing. An agreed takeover caps the stock at the deal price: weigh selling. New shares sold: add nothing, and check what the money is for.
 
 A stock we watch. A restatement: take the buy off. Bankruptcy: stop watching. A late report or new shares sold: buy nothing into it.
 

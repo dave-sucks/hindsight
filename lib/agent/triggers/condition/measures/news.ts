@@ -12,6 +12,7 @@ export const note: MeasureDef = {
   actions: ["REVIEW"],
   says: () => "the Market Reviewer writes a high note on it",
   why: () => "a high note from the Market Reviewer",
+  wakes: () => "NEWS",
   fresh: () => ({ watch: "note" }),
   fits: () => true,
   shape: "A news note takes nothing more: it is the Market Reviewer's high note on the stock.",

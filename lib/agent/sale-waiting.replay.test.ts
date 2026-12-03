@@ -122,9 +122,10 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
     expect((mu.readThen.needsAction as Row).kind).toBe("SALE_DECLINED");
 
     // The waiting sale is the lapsed sale asked again, so the lapse is not raised beside it; the floor's fire and the -4% day's review are.
+    // A review woken by a % move is news, a big move (expert review 3.3, 2026-12-03): the -4% day reads as news.
     const { row, quiet, modelRow } = await morningRead(muSeed(), fx.mu.run.startedAt, "MU", mu.price);
     expect(quiet).toBeNull();
-    expect(row?.situations).toEqual(["REVIEW_DUE", "SALE_FIRED"]);
+    expect(row?.situations).toEqual(["NEWS", "SALE_FIRED"]);
     expect(row?.needsAction).not.toMatchObject({ kind: "SALE_DECLINED" });
     expect(modelRow?.proposal_waiting).toBe("sell 13 sh, placed 10-12 09:30 ET, expires 10-13 09:30 ET");
   });
@@ -146,7 +147,8 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
 
     expect(crashed).toBe(false);
     expect(result.summary).toMatch(/refused/i);
-    expect(String((result.data as { error?: string }).error)).toContain(`MU (${MU_ID}): review`);
+    // The -4% day's review reads as news or a big move (expert review 3.3).
+    expect(String((result.data as { error?: string }).error)).toContain(`MU (${MU_ID}): news or big move`);
     expect(String((result.data as { error?: string }).error)).toMatch(/possible sell/);
     expect(db.store.researchRun[0].status).toBe("RUNNING");
   });

@@ -20,6 +20,7 @@ export const SITUATION_ORIGIN: Record<SituationCode, SituationOrigin> = {
   SALE_FIRED: "trigger",
   BUY_FIRED: "trigger",
   ADD_FIRED: "trigger",
+  REPORT_AHEAD: "trigger",
   REPORT: "trigger",
   FILING: "trigger",
   NEWS: "trigger",

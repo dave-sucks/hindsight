@@ -1,6 +1,6 @@
 # Situations library
 
-**Every situation, and exactly what the agent is sent.** The 10 codes in rank order, each with when it is true, where its text goes and the text itself. Then, once, what every stock in a situation carries.
+**Every situation, and exactly what the agent is sent.** The 11 codes in rank order, each with when it is true, where its text goes and the text itself. Then, once, what every stock in a situation carries.
 
 This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill files in `lib/agent/engine/skills/` and `ROW_FIELDS` in `lib/agent/row-for-model.ts`; don't edit it by hand. What situations are and where they come from is [Situations](../concepts/situations.md).
 
@@ -18,10 +18,11 @@ This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill fil
 | **Possible sell** | A trigger | A Sell or Trim trigger fired on a holding. A sale you declined or let lapse keeps it while the price is still past the trigger. |
 | **Possible buy** | A trigger | A Buy trigger fired on a watch, or is true when the morning run reads the stock. |
 | **Possible add** | A trigger | An Add trigger fired on a holding. |
-| **Earnings report** | A trigger | A trigger that watches the company's earnings report fired, before the report or after it. |
-| **SEC filing** | A trigger | A trigger that watches the company's SEC filings fired. |
-| **News** | A trigger | A trigger that watches the Market Reviewer's notes fired: it wrote a high note on the stock. |
-| **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price or a move fired. |
+| **Report coming** | A trigger | A Review trigger that watches the company's earnings report fired in the days before the report. |
+| **Report out** | A trigger | A Review trigger that watches the company's earnings report or its result fired after the report. |
+| **SEC filing** | A trigger | A Review trigger that watches the company's SEC filings fired. |
+| **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired. |
+| **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired. |
 | **Floor to fix** | A check in the code | A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |
 | **Promoted to live** | A check in the code | A paper analyst was promoted to live money, and its holdings need a decision. |
@@ -78,7 +79,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 
 ## Promoted to live
 
-`PROMOTED_AWAITING` · rank 1 of 10 · its text is in `SITUATIONS`
+`PROMOTED_AWAITING` · rank 1 of 11 · its text is in `SITUATIONS`
 
 **Raised by:** a check in the code. A paper analyst was promoted to live money, and its holdings need a decision.
 
@@ -109,7 +110,7 @@ Mistakes:
 
 ## Possible sell
 
-`SALE_FIRED` · rank 2 of 10 · `sale-fired.md`
+`SALE_FIRED` · rank 2 of 11 · `sale-fired.md`
 
 **Raised by:** a trigger. A Sell or Trim trigger fired on a holding. A sale you declined or let lapse keeps it while the price is still past the trigger.
 
@@ -134,7 +135,7 @@ Done: one note that says why we planned to sell here and what happened today, wi
 
 ## Possible buy
 
-`BUY_FIRED` · rank 3 of 10 · `buy-fired.md`
+`BUY_FIRED` · rank 3 of 11 · `buy-fired.md`
 
 **Raised by:** a trigger. A Buy trigger fired on a watch, or is true when the morning run reads the stock.
 
@@ -145,22 +146,22 @@ Done: one note that says why we planned to sell here and what happened today, wi
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A buy trigger fired. A trigger written in advance to buy this stock fired or is true now. The case and the buy price were decided when the research was fresh; this look checks only that nothing new stops it.
+A buy trigger fired: one written in advance to buy this stock fired or is true now. The case and the buy price were decided with fresh research; this look checks that nothing new stops it.
 
-1. What is new today? The company's news, its sector, the market. A buy into fresh bad news on the company is not the buy the playbook meant.
-2. Did the buy confirm by the playbook's checks? Volume so far is less than a day's, so leave it out before mid-session.
-3. Does the price still hold? If it touched the buy price and slipped back, say so.
-4. Does an earnings report come before the trade can build a cushion? A trade meant for weeks skips the two weeks before a report; one meant for years buys through it.
-5. Was this buy passed on or declined before? If that reason hasn't changed, pass again.
+1. What is new today? A report or news since the last close, its sector, the market. Fresh bad news isn't the buy the playbook meant.
+2. Did it confirm by the playbook's checks? Volume so far is under a day's: leave it out before mid-session.
+3. How did it get there? A quiet pullback's buy crossed by a big gap isn't that buy: wait for the gap to settle. If it touched the buy and slipped back, say so.
+4. Is a report due before the trade can build a cushion? A trade meant for weeks skips the two weeks before one; one meant for years buys through it.
+5. Was this buy passed or declined before? If that reason hasn't changed, pass again.
 
-A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and conviction set the size, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near: keep the buy, add a review after the report. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: buy a pullback at a chart level. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
+A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and conviction set the size, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near: keep the buy, add a review after it. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: buy a pullback at a chart level. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
 
 Done: one note on what is new and whether now is the time to buy, with the buy or what you wait for.
 ```
 
 ## Possible add
 
-`ADD_FIRED` · rank 4 of 10 · `add-fired.md`
+`ADD_FIRED` · rank 4 of 11 · `add-fired.md`
 
 **Raised by:** a trigger. An Add trigger fired on a holding.
 
@@ -183,11 +184,37 @@ A stock we hold. The move confirms the case: propose the add. A trade meant for 
 Done: one note that says why the stock moved and whether that confirms why we own it, with the add and the floor raised and what it now locks in, or the trim.
 ```
 
-## Earnings report
+## Report coming
 
-`REPORT` · rank 5 of 10 · `report.md`
+`REPORT_AHEAD` · rank 5 of 11 · `report-ahead.md`
 
-**Raised by:** a trigger. A trigger that watches the company's earnings report fired, before the report or after it.
+**Raised by:** a trigger. A Review trigger that watches the company's earnings report fired in the days before the report.
+
+**How it reads, in each place it shows:**
+
+<!-- asset: situation-named REPORT_AHEAD -->
+
+**Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
+
+```text
+A report is coming. A trigger on this company's earnings report fired: it reports in the next few days.
+
+1. What is expected, and how has the stock moved into it?
+2. Which KPI must the report clear? Your note sets that bar.
+3. How far does this stock usually move on a report day? Previews often quote the move the options market expects.
+
+A stock we hold. A floor does not hold through a report: the stock can open past it, and the gap is the loss. A trade meant for weeks with less gain than that usual move: trim before the report. One meant for years holds through it. Add nothing into the report.
+
+A stock we watch. A trade meant for weeks waits for the report. One meant for years may buy before it.
+
+Done: one note that names the bar the report must clear and the move this stock usually makes on one, with what you did about it.
+```
+
+## Report out
+
+`REPORT` · rank 6 of 11 · `report.md`
+
+**Raised by:** a trigger. A Review trigger that watches the company's earnings report or its result fired after the report.
 
 **How it reads, in each place it shows:**
 
@@ -196,30 +223,25 @@ Done: one note that says why the stock moved and whether that confirms why we ow
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A report. A trigger on this company's earnings report fired: it is coming, or it just landed.
+A report is out. A trigger on this company's earnings report fired: it reported in the last few days.
 
-Before the report:
-1. What is expected, and how has the stock moved into it?
-2. Which KPI must the report clear? Your note sets that bar.
-
-After the report:
 1. What did they report against expectations? Judge a surprise on an estimate under $0.05 a share in dollars.
 2. What did management say comes next? Read the call before trusting a number.
-3. How did the stock take it?
-4. Which KPI does it touch, and did it clear the bar?
+3. How did the stock take it: the gap, the volume, and where it closed in the day's range?
+4. Which KPI does it touch, and did it clear the bar your note set before the report?
 
-A stock we hold. Before: size it for a 10% move either way from the last close. Trim, hold through, or raise the floor, and add nothing into the report. After: a broken KPI is a sale: propose it. A miss with the case intact stays, floored under structure: say what would change your mind. A beat on both lines, guidance raised: raise the floor, and add if the playbook allows it. A profit beat with revenue short came from costs: raise nothing on it. A beat the stock fell on: raise the floor.
+A stock we hold. A broken KPI is a sale: propose it. A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss. On a trade meant for weeks, propose the sale. One meant for years stays only if every line of the case cleared, floored under that day's low. A miss the stock shrugged off stays, floored under structure: say what would change your mind. A beat on both lines, guidance raised: raise the floor, and add if the playbook allows it. A profit beat with revenue short came from costs: raise nothing on it. A beat the stock fell on: raise the floor.
 
-A stock we watch. Before: the buy waits for the report. After: the case is stronger and the playbook's buy is true today: propose the buy. A KPI broke: stop watching, or send it to the Writer. Otherwise move the buy price to where the chart now puts it, or leave it.
+A stock we watch. The case is stronger and the playbook's buy is true today: propose the buy. A KPI broke: stop watching, or send it to the Writer. Otherwise move the buy price to where the chart now puts it, or leave it.
 
-A beat alone is no reason to buy, nor a miss alone to sell. Done: one note. Before, it names the bar. After: the report against the bar, how the stock took it, the verdict.
+A beat alone is no reason to buy, nor a miss alone to sell. Done: one note with the report against the bar, how the stock took it, and the verdict.
 ```
 
 ## SEC filing
 
-`FILING` · rank 6 of 10 · `filing.md`
+`FILING` · rank 7 of 11 · `filing.md`
 
-**Raised by:** a trigger. A trigger that watches the company's SEC filings fired.
+**Raised by:** a trigger. A Review trigger that watches the company's SEC filings fired.
 
 **How it reads, in each place it shows:**
 
@@ -234,18 +256,18 @@ A filing. The company filed with the SEC, and a trigger on its filings fired. Th
 2. Which line of the case does it touch? Go down the KPIs. Name the line, or say it touches none.
 3. What follows?
 
-A stock we hold. A restatement means the numbers may be false: propose the sale unless it is clearly small and beside the case, and say which. Bankruptcy or a delisting notice: propose the sale. A late report: find the stated reason, raise the floor, and add nothing until it is filed. A finance chief leaving suddenly: raise the floor. A planned succession changes nothing. An agreed takeover caps the stock at the deal price: weigh selling. New shares sold: add nothing, and check what the money is for.
+A stock we hold. A restatement means the numbers may be false: propose the sale unless it is clearly small and beside the case, and say which. Bankruptcy or a delisting notice: propose the sale. A late report, or a chief executive or finance chief leaving suddenly: find the stated reason. An investigation, the auditor or the numbers behind it: propose the sale, as for a restatement. Any other reason: raise the floor, and add nothing until it is settled. A planned succession changes nothing. An agreed takeover caps the stock at the deal price: weigh selling. New shares sold: add nothing, and check what the money is for.
 
 A stock we watch. A restatement: take the buy off. Bankruptcy: stop watching. A late report or new shares sold: buy nothing into it.
 
 It touches no line: do nothing, and say why in a sentence. Done: one note that says in plain words what the company filed, names the line it touches and gives the verdict, with whatever you did.
 ```
 
-## News
+## News or big move
 
-`NEWS` · rank 7 of 10 · `news.md`
+`NEWS` · rank 8 of 11 · `news.md`
 
-**Raised by:** a trigger. A trigger that watches the Market Reviewer's notes fired: it wrote a high note on the stock.
+**Raised by:** a trigger. A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired.
 
 **How it reads, in each place it shows:**
 
@@ -254,22 +276,23 @@ It touches no line: do nothing, and say why in a sentence. Done: one note that s
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-News on a stock. Something happened to this company, or the stock had a day far outside its normal. What woke you is in the stock's Activity.
+News or a big move. Something happened to this company, or the stock had a day far outside its normal. What woke you is in the stock's Activity.
 
-1. What happened, and when? Read the source and check it against the stock's own price and volume since. If it repeats something already in Activity, or you can't confirm it, say so and stop. On an unusual day with no news named, find out why it moved; if you can't, say that.
-2. Which line of the case does it touch? Go down the KPIs. Name the one line, or say it touches none. A stock that only moved with its group touches none.
-3. What follows?
+1. What happened, and when? Read the source and check it against the stock's own price and volume since. A report or filing since the last close is usually why. If it repeats something already in Activity, or you can't confirm it, say so and stop.
+2. Whose move was it? Set the stock's day beside its group's and the S&P's. A move far past its group's is the company's own, headline or not. Heavy volume with no news found still means big holders are buying or selling: say so.
+3. Which line of the case does it touch? Go down the KPIs. Name the one line, or say it touches none.
+4. What follows?
 
-A stock we hold. It proved the case wrong: propose the sale. It weakened it: raise the floor or trim, and say what would make it a sale. It strengthened it: add if the playbook allows one here, or do nothing. Never lower a floor.
+A stock we hold. It proved the case wrong: propose the sale. It weakened it: raise the floor or trim, and say what would make it a sale. It strengthened it: add if the playbook allows one here, or do nothing. A fall with its group touches no line, and the floor and sell triggers still stand. Never lower a floor.
 
 A stock we watch. It ended what the playbook was waiting for: send it to the Writer, or stop watching. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy price to where the chart now puts it, or leave it.
 
-It touches no line: do nothing, and say why in a sentence. Done: one note that says what happened, names the line it touches and gives the verdict, with whatever you did.
+It touches no line: do nothing, and say why in a sentence. Done: one note that says what happened and whose move it was, names the line it touches and gives the verdict.
 ```
 
 ## Floor to fix
 
-`PROTECTION` · rank 8 of 10 · `floor-to-fix.md`
+`PROTECTION` · rank 9 of 11 · `floor-to-fix.md`
 
 **Raised by:** a check in the code. A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account.
 
@@ -293,9 +316,9 @@ Done: one note that says how the stock got here and what is driving it now, with
 
 ## Review
 
-`REVIEW_DUE` · rank 9 of 10 · `review.md`
+`REVIEW_DUE` · rank 10 of 11 · `review.md`
 
-**Raised by:** a trigger. A “Review every N days” trigger came due, or a Review trigger on a price or a move fired.
+**Raised by:** a trigger. A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired.
 
 **How it reads, in each place it shows:**
 
@@ -320,7 +343,7 @@ Change how often you look only with a reason: slower for a quiet stock, sooner b
 
 ## Just sold
 
-`SOLD_ONE_REVIEW` · rank 10 of 10 · `just-sold.md`
+`SOLD_ONE_REVIEW` · rank 11 of 11 · `just-sold.md`
 
 **Raised by:** a check in the code. The stock was sold in the last two weeks and no run has looked at it since.
 
