@@ -132,11 +132,11 @@ A level is marked off the chart, not typed from memory. Only the Writer and Afte
 ## Decisions
 
 - **Dec 2, 2026 (expert review 4.2).** The reply ends with the stock's triggers against the price, read by the trigger check's own reader; it says which hold now and when they fire, "No buy" on a watch nothing can buy and "No working floor" on a holding whose floors all fired and are passed. Each saved trigger says what a fire does. Refusals say the rule, the next move and the number: an inherited rule is yours to change and the stock's own trigger of that kind beats it; a floor only you lower, with its distance and when it fired; an unknown id lists the stock's ids. A trigger's reason says what it protects or waits for; its action and its On fire setting say what happens. A removal needs a reason. Every agent run prices from the chart (a typed price sent anyway is refused with the fix; the trigger's own price sent back is a wording edit). Your floor rule stays as it is.
+- **Dec 3, 2026 (expert review 5.6).** After the buy has no block of its own on the floor it was bought with: its instructions say to leave it, and the rule every agent has (only you lower or remove a floor) still applies.
 
 ## Open questions
 
 - **Blocking a buy line the price has already crossed.** When the Writer or After the buy tries to save a buy or add line that is already true at today's price, the app blocks it; trigger runs, morning runs and chat can save the same line. Every agent is now told the line is already true and will fire at the next check, so the block may go and the agent decide. Held for your call.
-- **After the buy leaving the floor it was bought with.** The app blocks After the buy from changing that floor at all. The rule belongs in After the buy's instructions instead, with review 5.6, which owns them.
 - **A level no chart level names.** A trigger or morning run that wants a price no chart level gives (a number from a filing, an older base) uses the nearest one or a moving average until review 1.2 adds chart levels.
 
 <details>

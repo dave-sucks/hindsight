@@ -11,7 +11,7 @@
  * - loadAfterBuyFacts reads the trade as that run was sent it, and nothing
  *   else (an unfilled order, a sale, a stock no longer held).
  * - runAfterBuy runs the agent once per order: a second run on the same order
- *   is skipped; a trade with its note gets no write_note.
+ *   is skipped; write_note is on every run (expert review 5.6).
  * - Every fill sends app/buy.filled once: an approved proposal (through the
  *   approval and the fill job); a fill applied a second time sends
  *   nothing. A buy, an Auto buy and an add filled at once, approvals off,
@@ -43,7 +43,7 @@ jest.mock("@/lib/agent/engine/run", () => ({ runAgentAsRun: (...a: unknown[]) =>
 jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
 
-import { loadAfterBuyFacts, afterBuyMessage, BUY_FILLED } from "./after-buy";
+import { loadAfterBuyFacts, afterBuyMessage, floorDistance, BUY_FILLED } from "./after-buy";
 import { approveProposal } from "./execute";
 import { runAfterBuy } from "@/lib/inngest/functions/after-buy-run";
 import { __test__ as reconcile } from "@/lib/inngest/functions/reconcile-orders";
@@ -89,7 +89,7 @@ describe("loadAfterBuyFacts and the message, PANW's fill", () => {
     const lines = afterBuyMessage(facts!, "ASK").split("\n");
     expect(lines.slice(0, 3)).toEqual([
       "You bought 15 shares of $PANW at $357.46.",
-      'Its floor: Sell if below $336.01 ("Sell if below $336.01. You set this.").',
+      'Its floor: Sell if below $336.01 ("Sell if below $336.01. You set this."). It is 6.0% under the $357.46 just paid.',
       `The trade's note: "${NOTE}"`,
     ]);
   });
@@ -103,8 +103,24 @@ describe("loadAfterBuyFacts and the message, PANW's fill", () => {
   });
 });
 
+describe("where the floor sits against the price just paid (expert review 5.6)", () => {
+  const floor = (price: number | null) => ({ sentence: `Sell if below $${price}`, reason: null, price });
+
+  it("how far under the fill, in % and in normal days' moves", () => {
+    expect(floorDistance({ floor: floor(336.01), fillPrice: PAID, atr: 11.2, direction: "LONG" })).toBe(" It is 6.0% under the $357.46 just paid, about 1.9 normal days' moves ($11.20 a day).");
+  });
+
+  it("MU, Nov 25: an add at $566.75 under an $804 floor has no working floor", () => {
+    expect(floorDistance({ floor: floor(804), fillPrice: 566.75, atr: null, direction: "LONG" })).toBe(" It is $237.25 (41.9%) above the $566.75 just paid: the price is already past it, so the stock has no working floor.");
+  });
+
+  it("says nothing for a floor that isn't a typed price", () => {
+    expect(floorDistance({ floor: floor(null), fillPrice: PAID, atr: 11.2, direction: "LONG" })).toBe("");
+  });
+});
+
 describe("runAfterBuy, PANW's order", () => {
-  it("runs the agent once, with the trade's message, and no write_note since the trade has its note", async () => {
+  it("runs the agent once, with the trade's message and every tool, write_note too", async () => {
     afterTheFill();
     let built: { input: { message: string }; wrapTools?: (t: Record<string, unknown>) => Record<string, unknown> } | null = null;
     mockRunAgentAsRun.mockImplementation(async (agent: { args: (t: unknown, runId: string) => Promise<typeof built> }, target: unknown) => {
@@ -116,7 +132,7 @@ describe("runAfterBuy, PANW's order", () => {
     expect(mockRunAgentAsRun).toHaveBeenCalledTimes(1);
     expect(mockRunAgentAsRun.mock.calls[0][0]).toMatchObject({ mode: "AFTER_BUY", parameters: { ticker: "PANW", thesisId: THESIS, orderId: ORDER } });
     expect(built!.input.message.startsWith("You bought 15 shares of $PANW at $357.46.")).toBe(true);
-    expect(Object.keys(built!.wrapTools!({ write_note: {}, edit_triggers: {} }))).toEqual(["edit_triggers"]);
+    expect(built!.wrapTools).toBeUndefined();
   });
 
   it("an order it already ran on is skipped", async () => {

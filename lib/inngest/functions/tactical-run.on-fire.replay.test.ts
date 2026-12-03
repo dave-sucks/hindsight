@@ -190,7 +190,7 @@ describe("the trigger run, by fire mode", () => {
     expect(r.asked[0].system).toContain(instructionText(ownFile(POST_TRADE_WRITEUP)!));
     expect(r.asked[0].system).not.toContain("## Decision framework");
     expect(r.asked[0].prompt).not.toContain("AUTO_TRADE");
-    expect(r.asked[0].prompt).toContain("The sale of all 300 shares is proposed and waits for the principal's approval.");
+    expect(r.asked[0].prompt).toContain("The sale of all 300 shares is proposed and waits for the owner's approval.");
     // The card and the email read the analyst's note, and the email is told it's there.
     expect(r.orders.find((o) => o.id === "ord_iot")?.rationale).toBe(NOTE);
     expect(r.sent).toContainEqual({ name: "app/proposal.note.written", data: { orderId: "ord_iot" } });
@@ -250,7 +250,7 @@ describe("what the run page opens with", () => {
   it("the post-trade write-up (IOT's Auto-sell): the fire's facts with the trade's line, and its ask", async () => {
     const r = await fire({ thesisId: "iot", triggerId: IOT_FLOOR.id, analystId: PEAD, ticker: "IOT", action: "EXIT", firedPrice: 41.3 });
     // The row wasn't read on this pass, so the message carries the trigger's note.
-    expect(r.opening!.startsWith(`Write-up on $IOT. "Sell if below $41.42" fired at $41.30 (trigger ${IOT_FLOOR.id}; declared action: EXIT). Its note: "Under your hand-set floor at $41.42." It is set to Auto, so no analyst decided. The sale of all 300 shares is proposed and waits for the principal's approval.`)).toBe(true);
+    expect(r.opening!.startsWith(`Your Auto-sell on $IOT fired: "Sell if below $41.42" at $41.30 (trigger ${IOT_FLOOR.id}). Its note: "Under your hand-set floor at $41.42." It made its trade with no analyst deciding. The sale of all 300 shares is proposed and waits for the owner's approval.`)).toBe(true);
     expect(r.opening!.endsWith(`\n\n${WRITEUP_ASK}`)).toBe(true);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
   });

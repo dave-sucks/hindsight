@@ -100,8 +100,6 @@ const keyedSchema = schema.extend({
 });
 /** A run with its stock (a trigger run, the Writer, After the buy): the stock and its playbook are the run's. */
 const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
-/** After the buy leaves the floor the fill wrote: no edit, removal or add that would replace it. */
-export const FLOOR_LEFT = "The floor came with the buy; leave it. Only the owner moves it down, and a later review moves it up.";
 
 /** Every agent run prices from the chart; the owner's chat types a price from the owner's words. */
 const pricesFromTheChart = (ctx: ToolContext) => ctx.runMode !== "PRINCIPAL_CHAT";
@@ -309,24 +307,15 @@ export const editTriggers = defineTool({
       return { summary: message, data: { ok: false, error: "no_trigger_ops", message }, sources: [] };
     }
     const writer = pricesFromTheChart(ctx);
-    const afterBuy = ctx.runMode === "AFTER_BUY";
     const edits = (args.edit ?? []) as Edit[];
     const keyedEdit = edits.some((e) => typeof e.price === "string");
     const needChart = needsPricing(args.add ?? []) || keyedEdit;
-    const loaded = needChart || afterBuy || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
+    const loaded = needChart || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
     const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], refused: [] };
     const editsPriced = loaded ? priceEditsWith(edits, loaded.p, loaded.stored, writer) : { edits, refused: [] };
-    // After the buy: the floor the fill wrote is left as it is (FLOOR_LEFT).
-    const floorIds = new Set(afterBuy && loaded ? loaded.stored.filter((t) => t.action === "EXIT" && levelSlotOf(t, loaded.p.direction ?? null) === "FLOOR").map((t) => t.id) : []);
-    const onFloor = (t: unknown) => floorIds.size > 0 && floorIds.has(collision(loaded!.stored, { ...(t as Trigger), id: "" }, loaded!.p.direction ?? null)?.id ?? "");
-    const floorRefused: TriggerOpResult[] = [
-      ...addsPriced.adds.filter(onFloor).map((t) => ({ op: "add" as const, id: "", ok: false, text: `Added: ${sentenceOf(t as Trigger)}`, reason: FLOOR_LEFT })),
-      ...editsPriced.edits.filter((e) => floorIds.has(e.id)).map((e) => ({ op: "edit" as const, id: e.id, ok: false, text: `Edit trigger ${e.id}`, reason: FLOOR_LEFT })),
-      ...(args.remove ?? []).filter((r) => floorIds.has(r.id)).map((r) => ({ op: "remove" as const, id: r.id, ok: false, text: `Remove trigger ${r.id}`, reason: FLOOR_LEFT })),
-    ];
-    let priced = addsPriced.adds.filter((t) => !onFloor(t));
-    editsPriced.edits = editsPriced.edits.filter((e) => !floorIds.has(e.id));
-    const removes = (args.remove ?? []).filter((r) => !floorIds.has(r.id));
+    // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
+    let priced = addsPriced.adds;
+    const removes = args.remove ?? [];
     // A planner's buy or add already true at today's price is a trade now (TRADE_NOW); read only when it sent one.
     let tradeNowRefused: TriggerOpResult[] = [];
     if (planner(ctx) && (priced.some((t) => BUYS.has((t as Trigger).action)) || editsPriced.edits.some(changesWhatFires))) {
@@ -338,7 +327,7 @@ export const editTriggers = defineTool({
         tradeNowRefused = checked.refused;
       }
     }
-    const refused = [...addsPriced.refused, ...editsPriced.refused, ...floorRefused, ...tradeNowRefused];
+    const refused = [...addsPriced.refused, ...editsPriced.refused, ...tradeNowRefused];
     const nothingElse = !priced.length && !editsPriced.edits.length && !removes.length && args.setup_id === undefined;
     if (refused.length && nothingElse) {
       return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };

@@ -16,7 +16,7 @@ import type { AgentRecord } from "../types";
 const NOT_ITS_TOOLS: ReadonlySet<string> = new Set(["place_trade", "sell", "add", "withdraw_trade", "dispatch_thesis_research", "wait_for_thesis_refresh"]);
 
 /** The ask that ends the post-trade write-up's message. */
-export const WRITEUP_ASK = "Find out what is going on with the company and the stock, then write your note with write_note. You can't trade on this run. You are running unattended — no human will respond. Every turn must call a tool; text-only turns terminate the run as FAILED.";
+export const WRITEUP_ASK = "Find out what is going on with the company and the stock today, then write your note. You can't trade on this run. No one answers during this run, so every turn calls a tool; a turn with only text ends the run.";
 
 export const POST_TRADE_WRITEUP: AgentRecord = {
   id: "post_trade_writeup",

@@ -2,7 +2,8 @@
  * after-buy-run — the run after a buy or an add fills, one per filled order
  * (lib/proposals/after-buy.ts sends the event from every fill). The fill has
  * put on the floor; this run puts on the holding's other triggers and writes
- * the trade's note when nobody has. A run that fails leaves the floor as it is.
+ * the trade's note when nobody has, or a note to the owner when the holding
+ * needs them. A run that fails leaves the floor as it is.
  */
 import type { ToolSet } from "ai";
 import { inngest } from "@/lib/inngest/client";
@@ -66,12 +67,12 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
           subject: { kind: "thesis" as const, userId: facts.userId, accountId: facts.accountId, environment: facts.environment, analystId: analyst.id, ticker: facts.ticker, thesisId: facts.thesisId },
           given: pull ? { stockData: pull.rawDataBlock } : undefined,
           toolset: createResearchTools(ctx as never) as ToolSet,
-          // A trade that has its note gets no write_note: the note is written once.
-          wrapTools: facts.note ? (tools: ToolSet) => Object.fromEntries(Object.entries(tools).filter(([name]) => name !== "write_note")) as ToolSet : undefined,
+          // write_note on every run: its instructions say when a note is worth writing (expert review 5.6).
           source: "after-buy-run",
         };
       },
-      // The note this run wrote goes on the order, in place of the Auto trade's plain line.
+      // The note this run wrote goes on the order when the order had none, in place of the Auto trade's plain line;
+      // a note to the owner on a trade that had its note stays on the stock.
       keep: async (runId) => {
         if (facts.note) return;
         noted = (await putNotesOnRunProposals({ runId, analystId: analyst.id, since: new Date(0), orderIds: [orderId] })).length > 0;

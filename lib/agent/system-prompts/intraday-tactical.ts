@@ -11,7 +11,8 @@
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { AnalystCapacity } from "@/lib/agent/capacity";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
-import { isGroup, sentenceOf, shapeOf, trimPctOf } from "@/lib/agent/triggers/condition";
+import { isGroup, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
+import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { situationsText } from "@/lib/agent/context/situations";
@@ -142,8 +143,8 @@ export interface FireFacts {
  * The message from the trigger check: the fire, said once. The trigger's
  * sentence (a trim's names its size), its price and its id; its note is on
  * the stock's row beside its id, so it is said here only when the row
- * couldn't be read. Then the ask. The post-trade write-up's head is its own
- * (unit 5.6) and keeps the declared action.
+ * couldn't be read. Then the ask. The post-trade write-up's head names the
+ * Auto trade by its label ("Your Auto-sell on $MU fired: …", unit 5.6).
  */
 export function fireMessage(args: FireArgs, facts: FireFacts): string {
   const { stock, trigger } = args;
@@ -152,10 +153,10 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
   const auto = args.autoTrade ?? null;
   let head: string;
   if (auto) {
-    const by = trigger.source === "PRINCIPAL" ? ", which the principal wrote" : "";
-    const action = trigger.action === "TRIM" ? `TRIM ${trimPctOf(trigger)}% of the position` : trigger.action;
-    const fired = `"${sentenceOf(trigger)}" fired${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}; declared action: ${action}).${note}`;
-    head = `Write-up on $${stock.ticker}. ${fired} It is set to Auto, so no analyst decided. ${auto.line}${facts.more}`;
+    // Unit 5.6: the fire in plain words, as the trigger run's (5.4): its Auto label, no code word for the action.
+    const by = trigger.source === "PRINCIPAL" ? ", which the owner wrote" : "";
+    const label = fireModeLabel("DO_IT", trigger.action);
+    head = `Your ${label} on $${stock.ticker} fired: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}).${note} It made its trade with no analyst deciding. ${auto.line}${facts.more}`;
   } else {
     const by = trigger.source === "PRINCIPAL" ? ", which the owner wrote" : "";
     head = `A trigger fired on $${stock.ticker}: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}).${note}${facts.more}`;

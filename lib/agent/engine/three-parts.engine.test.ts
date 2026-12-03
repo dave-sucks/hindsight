@@ -50,15 +50,16 @@ import { dateLine } from "./engine";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { withReview55 } from "./__fixtures__/review-5-5-text";
-import { withSaidLine } from "./__fixtures__/said-line-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { TRIGGER_RUN_ASK } from "./agents/trigger-run";
+import { WRITEUP_ASK } from "./agents/post-trade-writeup";
 
 /** The trigger run's own text as its file has it, its imports left out: rewritten whole by unit 5.4 (Dec 2), so no longer the old one's. */
 const TRIGGER_RUN_OWN = readFileSync(join(__dirname, "agents", "trigger-run.md"), "utf8").split(/\n@/)[0].trim();
+const WRITEUP_OWN = readFileSync(join(__dirname, "agents", "post-trade-writeup.md"), "utf8").split(/\n@/)[0].trim();
 
 const NOW = new Date("2026-11-17T15:55:00Z");
 /** The analyst's text with its fence after its slots, where it narrows: the one change to the analyst. */
@@ -152,9 +153,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const now = partsOf(built);
     const a = args(name);
     expect(now["instructions:the_analyst"]).toBe(withFence(withPullbackReview(old["instructions:analyst_brief"]), a.analyst as UniverseAnalyst));
-    // The write-up's text is the old one's; the trigger run's is its file's (unit 5.4).
-    if (a.autoTrade) expect(now["instructions:own"]).toBe(withSaidLine(withThesisFields(withNewToolNames(old["instructions:instructions"]))));
-    else expect(now["instructions:own"]).toBe(TRIGGER_RUN_OWN);
+    // Each one's text is its file's: the trigger run's (unit 5.4), the write-up's (unit 5.6).
+    expect(now["instructions:own"]).toBe(a.autoTrade ? WRITEUP_OWN : TRIGGER_RUN_OWN);
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     // The stock's playbook is sent with the instructions; the situations still end them.
@@ -168,22 +168,15 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const before = is === "the_stock" && old[`message:${was}`] !== undefined ? researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`]))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "") : old[`message:${was}`];
       expect([is, now[`message:${is}`]]).toEqual([is, notRead ? undefined : before]);
     }
-    // The message: the trigger and its price once, what else the check knows, then the ask (the write-up's is the old one).
+    // The message: the trigger and its price once, what else the check knows, then the ask.
     const t = a.trigger as Trigger;
     const message = now["message:message"];
-    expect(message.endsWith(`\n\n${a.autoTrade ? withNewToolNames(old["message:ask"]) : TRIGGER_RUN_ASK}`)).toBe(true);
+    expect(message.endsWith(`\n\n${a.autoTrade ? WRITEUP_ASK : TRIGGER_RUN_ASK}`)).toBe(true);
     expect(count(message.replace(more, ""), sentenceOf(t))).toBe(1);
-    if (a.autoTrade) {
-      // The write-up keeps its declared action, as the old "declared action:" line said it (unit 5.6's).
-      const declared = old["message:fired_trigger"].match(/declared action: (.+)/)![1];
-      expect(message).toContain(`(trigger ${t.id}${t.source === "PRINCIPAL" ? ", which the principal wrote" : ""}; declared action: ${declared})`);
-      if (a.fired?.price != null) expect(message).toContain(`fired at $${a.fired.price.toFixed(2)}`);
-    } else {
-      // The trigger run's says the fire: the trigger's sentence is what it does (unit 5.4).
-      expect(message).toContain(`(trigger ${t.id}${t.source === "PRINCIPAL" ? ", which the owner wrote" : ""}).`);
-      expect(message).not.toContain("declared action");
-      if (a.fired?.price != null) expect(message).toContain(`at $${a.fired.price.toFixed(2)} (trigger`);
-    }
+    // Both say the fire: the trigger's sentence is what it does, with no code word for the action (units 5.4, 5.6).
+    expect(message).toContain(`(trigger ${t.id}${t.source === "PRINCIPAL" ? ", which the owner wrote" : ""}).`);
+    expect(message).not.toContain("declared action");
+    if (a.fired?.price != null) expect(message).toContain(`at $${a.fired.price.toFixed(2)} (trigger`);
     expect(message).toContain(TRIGGER_KICKOFF.coFiredSuffix.trim());
     // The trigger's note is said once in the whole request: beside its id on the row, or in the message when there is no row.
     const note = writtenNote(t);
@@ -194,8 +187,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
 
   it("the write-up's message says the trade the Auto trigger made", () => {
     const message = partsOf(triggerRunRequest(args("auto_sale"), { more }, NOW))["message:message"];
-    expect(message).toContain("It is set to Auto, so no analyst decided. The sale of 60 shares is waiting for your approval.");
-    expect(message.startsWith("Write-up on $CASE.")).toBe(true);
+    expect(message).toContain("It made its trade with no analyst deciding. The sale of 60 shares is waiting for your approval.");
+    expect(message.startsWith("Your Auto-sell on $CASE fired: ")).toBe(true);
   });
 });
 
