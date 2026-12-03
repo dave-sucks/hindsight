@@ -28,12 +28,10 @@ export function skillSource(file: string): string {
 /**
  * A situation's text: its skill file without the paragraph for the other kind
  * of stock, or the whole file when `held` is null (both kinds are on the list,
- * or a person is reading it). Promoted to live is its text in the table.
+ * or a person is reading it).
  */
 export function situationText(code: SituationCode, held: boolean | null): string {
-  const s = SITUATIONS[code];
-  if (!s.skill) return s.guidance ?? "";
-  const source = skillSource(s.skill);
+  const source = skillSource(SITUATIONS[code].skill);
   if (held == null) return source;
   const other = held ? WATCH : HOLD;
   return source.split("\n\n").filter((p) => !p.startsWith(other)).join("\n\n");
@@ -53,5 +51,5 @@ export function guidanceFor(stocks: Iterable<{ code: SituationCode; held: boolea
 
 /** Every skill by its situation's name, for the knowledge library. */
 export function skillIndex(): Array<{ id: SituationCode; name: string }> {
-  return (Object.keys(SITUATIONS) as SituationCode[]).filter((c) => SITUATIONS[c].skill).map((id) => ({ id, name: SITUATIONS[id].name }));
+  return (Object.keys(SITUATIONS) as SituationCode[]).map((id) => ({ id, name: SITUATIONS[id].name }));
 }

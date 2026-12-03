@@ -46,7 +46,7 @@ describe("the built prompt names the sold-stock review; the answers arrive as gu
     expect(g).toContain("watch it again on a review clock");
     expect(g).toContain("watch it again with nothing set, which costs nothing");
     expect(g).toContain("or let it go.");
-    expect(g).toContain("The sale's price, date and reason come with the stock.");
+    expect(g).toContain("The sale's price, date and reason come with the stock, with what it and the S&P have done since.");
     expect(prompt()).toContain("- On a stock just sold: watch it again (`watch_again`) and set what brings it back, or let it go.");
   });
 

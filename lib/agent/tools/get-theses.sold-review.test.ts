@@ -117,7 +117,7 @@ describe("SMMT reaches the run as sold_to_review", () => {
     const { ask, situations } = data.sold_to_review[0];
     expect(ask).toContain("$16.92");
     expect(ask).toContain("+$1,158 (+17.9%)");
-    expect(ask).toContain("on a stop");
+    expect(ask).toContain("; its floor sold it.");
     expect(ask).toContain(`Its catalyst is still ahead — ${CATALYST.toISOString().slice(0, 10)}.`);
     expect(situations).toEqual(["SOLD_ONE_REVIEW"]);
   });

@@ -11,7 +11,7 @@
  * at .852) are the close's own bookkeeping, not an answer — which is exactly
  * the trap a naive "any update since the close" check falls into.
  */
-import { soldReview } from "./sold-review";
+import { sinceSaleLine, soldByWords, soldReview } from "./sold-review";
 import { situationText } from "./situation-skills";
 
 const SMMT = {
@@ -34,7 +34,7 @@ describe("SMMT — the one look a sold stock gets", () => {
   it("is on the next run's list with the sale's own numbers", () => {
     expect(r.soldOn).toBe("2026-09-21");
     expect(r.daysAgo).toBe(0);
-    expect(r.text).toContain("Sold today at $16.92 for +$1,158 (+17.9%) on a stop.");
+    expect(r.text).toContain("Sold Sep 21 at $16.92 for +$1,158 (+17.9%); its floor sold it.");
   });
 
   it("says nothing of the belief: the analyst's words on the sale are in Activity", () => {
@@ -46,7 +46,7 @@ describe("SMMT — the one look a sold stock gets", () => {
   });
 
   it("is the sale's facts alone; the answers are the just-sold skill's", () => {
-    expect(r.text).toBe("Sold today at $16.92 for +$1,158 (+17.9%) on a stop. Its catalyst is still ahead — 2026-11-14.");
+    expect(r.text).toBe("Sold Sep 21 at $16.92 for +$1,158 (+17.9%); its floor sold it. Its catalyst is still ahead — 2026-11-14.");
     expect(situationText("SOLD_ONE_REVIEW", false)).toContain("watch it again with a buy");
     expect(situationText("SOLD_ONE_REVIEW", false)).toContain("or let it go.");
   });
@@ -78,7 +78,7 @@ describe("the sale's facts, in the shapes they come in", () => {
   it("a loss reads as a loss", () => {
     expect(
       soldReview({ ...SMMT, realizedPnl: -412.5, realizedPnlPct: -8.2 })!.text,
-    ).toContain("Sold today at $16.92 for −$413 (−8.2%) on a stop.");
+    ).toContain("Sold Sep 21 at $16.92 for −$413 (−8.2%); its floor sold it.");
   });
 
   it("a catalyst already past is not called ahead", () => {
@@ -96,11 +96,42 @@ describe("the sale's facts, in the shapes they come in", () => {
       closeReason: null,
       catalystDate: null,
     })!;
-    expect(bare.text).toBe("Sold today.");
+    expect(bare.text).toBe("Sold Sep 21.");
   });
 
-  it("yesterday and older read in days", () => {
-    expect(soldReview({ ...SMMT, now: new Date("2026-09-23T12:00:00Z") })!.text).toContain("Sold yesterday");
-    expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.text).toContain("Sold 4 days ago");
+  it("the day it sold, by date, whenever the look comes", () => {
+    expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.text).toContain("Sold Sep 21");
+    expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.daysAgo).toBe(4);
+  });
+});
+
+// Expert review 3.5-7: KEYS on Dec 3 read "Sold 3 days ago … on a manual": not who sold it, nor whether the sale was right.
+describe("who sold it, and what it has done since (expert review 3.5-7)", () => {
+  it("says who or what sold it in plain words", () => {
+    expect(soldByWords("MANUAL", "user")).toBe("you sold it");
+    expect(soldByWords("STOP", "price_monitor")).toBe("its floor sold it");
+    expect(soldByWords("STOP", "agent")).toBe("its floor sold it");
+    expect(soldByWords("TARGET", "price_monitor")).toBe("a sale trigger took the profit");
+    expect(soldByWords("MANUAL", "agent")).toBe("the analyst sold it");
+    expect(soldByWords(null, null)).toBeNull();
+  });
+
+  const keysSold = new Date("2026-11-30T16:10:00Z");
+  const keys = { asOf: "2026-12-02", closes: [281, 290.1, 298.93], dates: ["2026-11-27", "2026-12-01", "2026-12-02"] };
+  const spy = { asOf: "2026-12-02", closes: [600, 598, 604.8], dates: ["2026-11-27", "2026-12-01", "2026-12-02"] };
+
+  it("KEYS: the stock from the sale price, the S&P from its close before the sale, to the last close", () => {
+    expect(sinceSaleLine({ soldAt: keysSold, exitPrice: 288.54, stock: keys, spy })).toBe(
+      "Since: the stock +3.6% from the sale price, the S&P +0.8% from its Nov 27 close (to the Dec 2 close).",
+    );
+    const r = soldReview({ ...SMMT, ticker: "KEYS", closedAt: keysSold, closeReason: "MANUAL", closeSource: "user", exitPrice: 288.54, realizedPnl: -30, realizedPnlPct: -0.4, catalystDate: null, stockCloses: keys, spyCloses: spy, now: new Date("2026-12-03T14:00:00Z") })!;
+    expect(r.text).toBe("Sold Nov 30 at $288.54 for −$30 (−0.4%); you sold it. Since: the stock +3.6% from the sale price, the S&P +0.8% from its Nov 27 close (to the Dec 2 close).");
+  });
+
+  it("nothing since when no session has closed after the sale, or the closes are missing", () => {
+    expect(sinceSaleLine({ soldAt: new Date("2026-12-02T16:00:00Z"), exitPrice: 288.54, stock: keys, spy })).toBeNull();
+    expect(sinceSaleLine({ soldAt: keysSold, exitPrice: 288.54, stock: null, spy })).toBeNull();
+    // Old snapshots carry no dates: the stock alone.
+    expect(sinceSaleLine({ soldAt: keysSold, exitPrice: 288.54, stock: keys, spy: { ...spy, dates: undefined } })).toBe("Since: the stock +3.6% from the sale price (to the Dec 2 close).");
   });
 });

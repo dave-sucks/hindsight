@@ -20,6 +20,9 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load-levels";
+import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
+import { floorWidthPct } from "@/lib/agent/knowledge/setups";
+import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { notExpired } from "@/lib/proposals/position-lock";
 import { computeLadderHealth, isLadderEditUpdate } from "@/lib/agent/ladder-health";
 import {
@@ -110,7 +113,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     ? await prisma.thesis.findMany({
         where: { id: { in: thesisIds } },
         select: {
-          id: true, ticker: true, status: true, direction: true, horizon: true,
+          id: true, ticker: true, status: true, direction: true, horizon: true, setupId: true,
           triggers: true, triggerState: true, createdAt: true, lastReviewedAt: true,
           paperTenureDays: true, paperRealizedPnl: true, paperReviewCount: true, promotedAt: true,
           researchRun: { select: { agentConfigId: true } },
@@ -157,6 +160,21 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   // the analyst and the account. A holding protected by an inherited floor
   // must not read as unprotected.
   const levelSources = await loadLevelSources(analystIds);
+
+  // Each analyst's risk per trade (a floor may risk 1.5 times it) and the
+  // account's playbook numbers (a winner's floor width): what the held-row
+  // flags measure against. Fail-soft to the default 1% and the catalog.
+  const riskPctOf = new Map<string, number>();
+  let overrides: SetupOverrides = {};
+  if (analystIds.length > 0) {
+    try {
+      const configs = await prisma.agentConfig.findMany({ where: { id: { in: analystIds } }, select: { id: true, riskPct: true, accountId: true } });
+      for (const c of configs) if (typeof c.riskPct === "number" && c.riskPct > 0) riskPctOf.set(c.id, c.riskPct);
+      overrides = await loadSetupOverrides(configs.find((c) => c.accountId)?.accountId ?? null);
+    } catch (err) {
+      console.warn("[work-inputs] risk per trade lookup failed; the default 1% stands:", err);
+    }
+  }
   for (const t of theses) load.ladders.set(t.id, resolveThesisLadder(t, levelSources.get(analystOfRow(t) ?? ""), `thesis=${t.id}`) as Trigger[]);
 
   // The open position per held stock (scoped by analyst, and environment when
@@ -393,6 +411,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
         peakPrice: pos?.peakPrice ?? null,
         quantity: pos && pos.quantity > 0 ? pos.quantity : null,
         structure: structure.get(t.ticker.toUpperCase()) ?? null,
+        floorWidthPct: floorWidthPct(t.setupId, overrides),
         paperTenureDays: t.paperTenureDays ?? null,
         paperRealizedPnl: t.paperRealizedPnl != null ? Number(t.paperRealizedPnl) : null,
         paperReviewCount: t.paperReviewCount ?? null, promotedAt: t.promotedAt ?? null,
@@ -403,6 +422,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       now,
       hasPendingSaleProposal: (load.proposals.get(t.id) ?? []).some((p) => p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE"),
       equity: load.equity,
+      riskPct: riskPctOf.get(analystOfRow(t) ?? "") ?? null,
     };
     // A declined sale, judged against the ladder's floor and the live price.
     const decline = load.declines.get(t.id);

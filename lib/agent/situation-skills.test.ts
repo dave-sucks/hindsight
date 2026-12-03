@@ -10,18 +10,14 @@ import { ROW_FIELDS } from "@/lib/agent/row-for-model";
 import { SITUATIONS, type SituationCode } from "./situations";
 import { guidanceFor, situationText, skillIndex, skillSource, SKILLS_DIR } from "./situation-skills";
 
-const SKILLS = (Object.keys(SITUATIONS) as SituationCode[]).filter((c) => SITUATIONS[c].skill);
-const file = (c: SituationCode) => skillSource(SITUATIONS[c].skill!);
+const SKILLS = Object.keys(SITUATIONS) as SituationCode[];
+const file = (c: SituationCode) => skillSource(SITUATIONS[c].skill);
 
-describe("ten skills, one file each", () => {
-  it("the ten situations with a skill, and every file in the folder is one of them", () => {
-    expect(SKILLS).toEqual(["SALE_FIRED", "BUY_FIRED", "ADD_FIRED", "REPORT_AHEAD", "REPORT", "FILING", "NEWS", "PROTECTION", "REVIEW_DUE", "SOLD_ONE_REVIEW"]);
-    expect(readdirSync(SKILLS_DIR).sort()).toEqual(SKILLS.map((c) => SITUATIONS[c].skill!).sort());
+describe("eleven skills, one file each", () => {
+  it("every situation has a skill, and every file in the folder is one of them", () => {
+    expect(SKILLS).toEqual(["PROMOTED_AWAITING", "SALE_FIRED", "BUY_FIRED", "ADD_FIRED", "REPORT_AHEAD", "REPORT", "FILING", "NEWS", "PROTECTION", "REVIEW_DUE", "SOLD_ONE_REVIEW"]);
+    expect(readdirSync(SKILLS_DIR).sort()).toEqual(SKILLS.map((c) => SITUATIONS[c].skill).sort());
     expect(skillIndex().map((x) => x.id)).toEqual(SKILLS);
-  });
-  it("a situation's text is in its skill file or in the table, never both", () => {
-    for (const [code, s] of Object.entries(SITUATIONS)) expect([code, !!s.skill !== !!s.guidance]).toEqual([code, true]);
-    expect(Object.keys(SITUATIONS).filter((c) => SITUATIONS[c as SituationCode].guidance)).toEqual(["PROMOTED_AWAITING"]);
   });
   it("none is over 1,500 characters", () => {
     for (const c of SKILLS) expect([c, file(c).length <= 1_500]).toEqual([c, true]);
@@ -45,7 +41,6 @@ describe("ten skills, one file each", () => {
   });
   it("none carries the two sentences that are refusals now: a sale that already waits, and a full analyst", () => {
     for (const c of SKILLS) expect([c, file(c).match(/already waits|proposal waiting|analyst is full|free slot|every slot/gi)]).toEqual([c, null]);
-    for (const s of Object.values(SITUATIONS)) expect(s.guidance ?? "").not.toContain("proposal_waiting");
   });
 });
 
@@ -88,9 +83,9 @@ describe("the part that fits the stock", () => {
     expect(out.REPORT).toBe(situationText("REPORT", false));
     expect(out.FILING).toBe(file("FILING"));
   });
-  it("promoted to live is its text in the table, whatever the stock", () => {
-    expect(situationText("PROMOTED_AWAITING", true)).toBe(SITUATIONS.PROMOTED_AWAITING.guidance);
-    expect(guidanceFor([{ code: "PROMOTED_AWAITING", held: false }]).PROMOTED_AWAITING).toBe(SITUATIONS.PROMOTED_AWAITING.guidance);
+  it("promoted to live is its whole file, whatever the stock (expert review 3.5-9: it was text in the table)", () => {
+    expect(situationText("PROMOTED_AWAITING", true)).toBe(file("PROMOTED_AWAITING"));
+    expect(guidanceFor([{ code: "PROMOTED_AWAITING", held: false }]).PROMOTED_AWAITING).toBe(file("PROMOTED_AWAITING"));
   });
 });
 

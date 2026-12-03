@@ -780,3 +780,27 @@ describe("computeNeedsAction — a day count from the buy is not the review cloc
     expect(result?.kind).toBe("REVIEW_DUE");
   });
 });
+
+describe("no working floor (expert review 3.5-1)", () => {
+  const heldNvda = (triggers: Trigger[]) => ({
+    ...baseThesis, status: "HOLDING", triggers, avgCost: 205, quantity: 40, peakPrice: null,
+  });
+  const spent: Trigger = { ...EXIT_LONG, predicate: { watch: "price", is: "below", value: 148 }, lastFiredAt: "2026-05-08T15:00:00Z" } as Trigger;
+
+  it("a holding whose only floor fired with the price still under it is a floor to fix, all of it at risk", () => {
+    const list = computeNeedsAction({ thesis: heldNvda([spent]), activity: [], latestQuote: { price: 140, changePct: -1 }, now, equity: 113_000 });
+    const floor = list.find((f) => f.kind === "FLOOR_TOO_FAR");
+    expect(floor).toMatchObject({ kind: "FLOOR_TOO_FAR", noWorkingFloor: true, floorPrice: null, lossAtFloor: 5600, pctOfAccount: 5 });
+  });
+
+  it("a holding with no floor at all is flagged the same, however small", () => {
+    const list = computeNeedsAction({ thesis: { ...heldNvda([]), quantity: 2 }, activity: [], latestQuote: { price: 140, changePct: 0 }, now, equity: 113_000 });
+    expect(list.map((f) => f.kind)).toEqual(["FLOOR_TOO_FAR"]);
+  });
+
+  it("a floor still under the price, inside 1.5 times the risk per trade, is not flagged; at half the risk it is", () => {
+    const input = { thesis: heldNvda([{ ...EXIT_LONG, predicate: { watch: "price", is: "below", value: 175 } } as Trigger]), activity: [], latestQuote: { price: 180, changePct: 0 }, now, equity: 113_000 };
+    expect(computeNeedsAction(input)).toEqual([]);
+    expect(computeNeedsAction({ ...input, riskPct: 0.5 }).map((f) => f.kind)).toEqual(["FLOOR_TOO_FAR"]);
+  });
+});

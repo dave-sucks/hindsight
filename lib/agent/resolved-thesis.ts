@@ -106,6 +106,10 @@ export interface ResolverThesisInput {
   equity?: number | null;
   /** Chart numbers the floor-risk sentence names (20-day low, averages). */
   structure?: FloorStructure | null;
+  /** The analyst's risk per trade, %: a floor may risk 1.5 times it. */
+  riskPct?: number | null;
+  /** The stock's playbook floor width, % (floorWidthPct, setups.ts). */
+  floorWidthPct?: number | null;
   /**
    * Paired open Position's water mark (high LONG / low SHORT) — feeds the
    * trail floor math in the ladder-health block. Null when not
@@ -278,6 +282,7 @@ export function buildResolvedEnvelope(args: {
           peakPrice: thesis.peakPrice ?? null,
           triggers: thesis.parsedTriggers,
           lastLadderEditAt: thesis.lastLadderEditAt ?? null,
+          floorWidthPct: thesis.floorWidthPct ?? null,
           now,
         })
       : null;
@@ -292,9 +297,11 @@ export function buildResolvedEnvelope(args: {
           direction: thesis.direction,
           avgCost: thesis.avgCost ?? null,
           quantity: thesis.quantity ?? null,
-          floorPrice: ladderHealth.floor?.price ?? null,
+          floorPrice: ladderHealth.workingFloor?.price ?? null,
+          spentFloors: ladderHealth.spentFloors,
           equity: thesis.equity ?? null,
           currentPrice,
+          riskPct: thesis.riskPct ?? null,
           structure: thesis.structure ?? null,
         })
       : null,

@@ -104,32 +104,15 @@ export function situationsFor(s: SituationSources): SituationCode[] {
 
 /**
  * Each situation once, in the rank its text prints in: its name in a few plain
- * words (the thesis sheet's flag line), and where its text is. Ten have a
- * skill file (lib/agent/engine/skills/, read by lib/agent/situation-skills.ts):
- * what to find out, what can follow and what done looks like, with a part for
- * a stock we hold and a part for a stock we watch. Nothing here or anywhere
- * else writes a word of a skill. Promoted to live keeps its text here as it was.
+ * words (the thesis sheet's flag line), and its skill file
+ * (lib/agent/engine/skills/, read by lib/agent/situation-skills.ts): what to
+ * find out, what can follow and what done looks like, with a part for a stock
+ * we hold and a part for a stock we watch where the two differ. Nothing here
+ * or anywhere else writes a word of a skill (promoted to live moved to its
+ * file in expert review 3.5-9).
  */
-export const SITUATIONS: Record<SituationCode, { name: string; skill?: string; guidance?: string }> = {
-  PROMOTED_AWAITING: {
-    name: "promoted to live",
-    guidance: `When: this stock was promoted to live money and its paper position was closed at promotion. It needs a decision this run. The row's \`paper_record\` line carries the paper record: days held, realized P&L, reviews.
-
-Answer, in order:
-1. What has happened with the company and the stock since the paper buy: its news, its sector, the market (get_stock_data, web_search)?
-2. Does the case still hold at today's price, against the thesis and its triggers?
-
-What you can do (one of these):
-- Re-enter live: place_trade.
-- Defer: watch_again. The next run looks at it again.
-
-Answered: place_trade, or that watch_again.
-
-The note: what the company and the stock have done since the paper buy, and whether the case holds at today's price; then, in one sentence, bought with live money or why it waits.
-
-Mistakes:
-- A note in place of the decision: the stock stays promoted and is asked again on the next run.`,
-  },
+export const SITUATIONS: Record<SituationCode, { name: string; skill: string }> = {
+  PROMOTED_AWAITING: { name: "promoted to live", skill: "promoted.md" },
   SALE_FIRED: { name: "possible sell", skill: "sale-fired.md" },
   BUY_FIRED: { name: "possible buy", skill: "buy-fired.md" },
   ADD_FIRED: { name: "possible add", skill: "add-fired.md" },

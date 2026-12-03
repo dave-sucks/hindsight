@@ -6,8 +6,7 @@
 import {
   computeLadderHealth,
   isLadderEditUpdate,
-  UNPROTECTED_GAIN_MIN_GAIN_PCT,
-  UNPROTECTED_GAIN_GAP_PCT,
+  DEFAULT_FLOOR_WIDTH_PCT,
 } from "./ladder-health";
 import type { Trigger } from "./triggers/types";
 
@@ -107,28 +106,39 @@ describe("computeLadderHealth — the flag rule (LONG)", () => {
     expect(h.summary).toContain("NO FLOOR");
   });
 
-  it("gap exactly at the threshold flags (>= semantics)", () => {
-    // +12% gain, floor locks +6% → gap exactly 6.
+  it("a floor giving back more than the width flags", () => {
+    // +12% gain, floor locks +3% → gives back 9, over a trade's 8.
     const h = computeLadderHealth({
       ...baseLong,
       avgCost: 100,
       currentPrice: 112,
-      triggers: [exitBelow(106)],
+      triggers: [exitBelow(103)],
     })!;
-    expect(h.unprotectedGapPct).toBeCloseTo(6);
+    expect(h.unprotectedGapPct).toBeCloseTo(9);
     expect(h.isUnprotectedGain).toBe(true);
   });
 
-  it("gap just under the threshold does not flag", () => {
-    // +10% gain, floor locks +5% → gap 5 < 6.
+  it("a floor giving back the width or less does not flag", () => {
+    // +12% gain, floor locks +4% → gives back exactly 8: a trade's normal room.
     const h = computeLadderHealth({
       ...baseLong,
       avgCost: 100,
-      currentPrice: 110,
-      triggers: [exitBelow(105)],
+      currentPrice: 112,
+      triggers: [exitBelow(104)],
     })!;
-    expect(h.unprotectedGapPct).toBeCloseTo(5);
+    expect(h.unprotectedGapPct).toBeCloseTo(8);
     expect(h.isUnprotectedGain).toBe(false);
+  });
+
+  it("a compounder gets its playbook's 15% (MU, flagged daily in December at up 10% with its floor locking 3%)", () => {
+    // Up 12% with the floor locking 3% gives back 9: over a trade's 8, inside a compounder's 15.
+    const mu = { ...baseLong, avgCost: 100, currentPrice: 112, triggers: [exitBelow(103)] };
+    expect(computeLadderHealth(mu)!.isUnprotectedGain).toBe(true);
+    expect(computeLadderHealth({ ...mu, floorWidthPct: 15 })!.isUnprotectedGain).toBe(false);
+    // Up 20% with the floor at cost gives back 20, more than 15: flagged.
+    expect(computeLadderHealth({ ...mu, currentPrice: 120, triggers: [exitBelow(100)], floorWidthPct: 15 })!.isUnprotectedGain).toBe(true);
+    // Up 12%, under the compounder's 15%, with no floor at all: not this flag (no working floor is the floor-risk flag's).
+    expect(computeLadderHealth({ ...mu, currentPrice: 112, triggers: [], floorWidthPct: 15 })!.isUnprotectedGain).toBe(false);
   });
 
   it("TRIM / REVIEW rungs do NOT count as protection", () => {
@@ -157,10 +167,39 @@ describe("computeLadderHealth — the flag rule (LONG)", () => {
     })!;
     expect(h.floor?.triggerId).toBe("trig-new-stop");
     expect(h.flooredGainPct).toBeCloseTo(12);
-    // gain 20 − floored 12 = gap 8 ≥ 6 → still flagged; the tightest floor
-    // just narrows the reported gap.
+    // gain 20 − floored 12 = gap 8, the width: not flagged; the tightest
+    // floor is what the gap is measured from.
     expect(h.unprotectedGapPct).toBeCloseTo(8);
-    expect(h.isUnprotectedGain).toBe(true);
+    expect(h.isUnprotectedGain).toBe(false);
+  });
+});
+
+describe("computeLadderHealth — a spent floor is no working floor (expert review 3.5-1)", () => {
+  const fired = (t: Trigger, at = "2026-07-08T15:00:00Z"): Trigger => ({ ...t, lastFiredAt: at } as Trigger);
+
+  it("NVDA, Dec 1: the floor fired and the price is still under it", () => {
+    const h = computeLadderHealth({ ...baseLong, avgCost: 205, currentPrice: 140, triggers: [fired(exitBelow(148))] })!;
+    expect(h.floor?.price).toBe(148); // the declined-sale read still sees it
+    expect(h.workingFloor).toBeNull();
+    expect(h.spentFloors).toEqual([{ triggerId: "trig-stop", price: 148, label: expect.any(String), firedAt: "2026-07-08T15:00:00Z" }]);
+    expect(h.summary).toContain("NO WORKING FLOOR");
+  });
+
+  it("a lower floor still under the price is the working one", () => {
+    const h = computeLadderHealth({ ...baseLong, avgCost: 205, currentPrice: 140, triggers: [fired(exitBelow(148)), exitBelow(120, "trig-low")] })!;
+    expect(h.workingFloor?.triggerId).toBe("trig-low");
+    expect(h.spentFloors).toHaveLength(1);
+  });
+
+  it("a passed floor that has not fired yet still works (it fires at the next check)", () => {
+    const h = computeLadderHealth({ ...baseLong, avgCost: 205, currentPrice: 140, triggers: [exitBelow(148)] })!;
+    expect(h.workingFloor?.price).toBe(148);
+    expect(h.spentFloors).toEqual([]);
+  });
+
+  it("a fired floor the price is back above works again (a close found it false)", () => {
+    const h = computeLadderHealth({ ...baseLong, avgCost: 205, currentPrice: 150, triggers: [fired(exitBelow(148))] })!;
+    expect(h.workingFloor?.price).toBe(148);
   });
 });
 
@@ -429,9 +468,8 @@ describe("computeLadderHealth — daysSinceLadderEdit + guards", () => {
     ).toBeNull();
   });
 
-  it("thresholds are the documented defaults", () => {
-    expect(UNPROTECTED_GAIN_MIN_GAIN_PCT).toBe(8);
-    expect(UNPROTECTED_GAIN_GAP_PCT).toBe(6);
+  it("the width with no playbook is a trade's 8%", () => {
+    expect(DEFAULT_FLOOR_WIDTH_PCT).toBe(8);
   });
 });
 

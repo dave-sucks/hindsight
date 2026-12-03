@@ -61,7 +61,8 @@ const abtThesis = (over: Record<string, unknown> = {}) =>
     targetPrice: 130,
     stopLoss: 92,
     lastReviewedAt: at(1, 12),
-    triggers: [reviewRung],
+    // Its floor, under the price: a holding with none would be a floor to fix first (expert review 3.5-1).
+    triggers: [reviewRung, { id: "abt-floor", predicate: { watch: "price", is: "below", value: 92 }, action: "EXIT", rationale: "floor", source: "AGENT" }],
     ...over,
   });
 

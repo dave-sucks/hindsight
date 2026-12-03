@@ -95,7 +95,8 @@ describe("get_theses — a held stock on the work list carries the list the prom
             targetPrice: 420,
             stopLoss: 220,
             kpis: conditions,
-            triggers: [rung],
+            // A working floor under the price, so the fired review leads (a holding with none is a floor to fix, expert review 3.5-1).
+            triggers: [rung, { id: "ceg-floor", predicate: { watch: "price", is: "below", value: 250 }, action: "EXIT", rationale: "floor" }],
           }),
         ],
         position: [positionRow({ id: "pos_ceg", symbol: "CEG", avgCost: 300, quantity: 20 })],

@@ -148,7 +148,7 @@ describe("CEG 2026-09-30 through get_theses", () => {
     const na = row.needsAction as Extract<NeedsAction, { kind: "FLOOR_TOO_FAR" }>;
     expect(na.lossAtFloor).toBeCloseTo((fx.position.avgCost - TRAIL_FLOOR) * 39, 1); // $1,924.60
     expect(na.line).toBe(
-      "At the $227.55 floor, 39 shares bought at an average $276.90 lose $1,925 — 1.7% of the $113,065 account, over the 1.5% a floor may risk (a buy is sized to about 1%). " +
+      "At the $227.55 floor, 39 shares bought at an average $276.90 lose $1,925 — 1.7% of the $113,065 account, over the 1.5% a floor may risk (1.5 times the 1% a buy risks). " +
         // How to answer it is the floor-to-fix skill's, not the fact's (expert review 2.2, Dec 2).
         "Structure below the $251.30 price: 20-day low $250.55.",
     );

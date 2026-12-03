@@ -23,7 +23,7 @@ This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill fil
 | **SEC filing** | A trigger | A Review trigger that watches the company's SEC filings fired. |
 | **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired. |
 | **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired. |
-| **Floor to fix** | A check in the code | A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account. |
+| **Floor to fix** | A check in the code | A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); its floor would lose more than 1.5 times its analyst's risk per trade; or, once up by its playbook's floor width, its floor would give back more than that width. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |
 | **Promoted to live** | A check in the code | A paper analyst was promoted to live money, and its holdings need a decision. |
 
@@ -58,7 +58,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `watched` | When we started watching it, the price then, and the move since | it is watched |
 | `position` | The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is | it is held |
 | `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
-| `floor_risk` | How much of the account the floor would lose, over the 1.5% a floor may risk, and the structure between it and the price | it is held and its floor is out of line with its gain |
+| `floor_risk` | How much of the account the floor would lose, over the 1.5 times the analyst's risk per trade a floor may risk, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and its floor risks too much, or no floor of its own can still sell |
 | `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason | one waits |
 | `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
 | `setup` | Its playbook's name and failure signs, in one line | its playbook has no checks to list |
@@ -79,7 +79,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 
 ## Promoted to live
 
-`PROMOTED_AWAITING` · rank 1 of 11 · its text is in `SITUATIONS`
+`PROMOTED_AWAITING` · rank 1 of 11 · `promoted.md`
 
 **Raised by:** a check in the code. A paper analyst was promoted to live money, and its holdings need a decision.
 
@@ -90,22 +90,14 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 **Its text goes to:** the morning run's list, or the trigger run with the fire; one text for every stock.
 
 ```text
-When: this stock was promoted to live money and its paper position was closed at promotion. It needs a decision this run. The row's `paper_record` line carries the paper record: days held, realized P&L, reviews.
+Promoted to live. This stock was promoted to live money and its paper position was closed at promotion. It needs a decision this run. Its paper record, the days held, the result and the reviews, comes with the stock.
 
-Answer, in order:
-1. What has happened with the company and the stock since the paper buy: its news, its sector, the market (get_stock_data, web_search)?
+1. What has happened with the company and the stock since the paper buy: its news, its sector, the market?
 2. Does the case still hold at today's price, against the thesis and its triggers?
 
-What you can do (one of these):
-- Re-enter live: place_trade.
-- Defer: watch_again. The next run looks at it again.
+What can follow, one of these: buy it again with live money, or watch it again so the next run looks at it again. A note in place of the decision leaves the stock promoted, and it is asked again on the next run.
 
-Answered: place_trade, or that watch_again.
-
-The note: what the company and the stock have done since the paper buy, and whether the case holds at today's price; then, in one sentence, bought with live money or why it waits.
-
-Mistakes:
-- A note in place of the decision: the stock stays promoted and is asked again on the next run.
+Done: one note on what the company and the stock have done since the paper buy, and whether the case holds at today's price; then, in one sentence, bought with live money or why it waits.
 ```
 
 ## Possible sell
@@ -294,7 +286,7 @@ It touches no line: do nothing, and say why in a sentence. Done: one note that s
 
 `PROTECTION` · rank 9 of 11 · `floor-to-fix.md`
 
-**Raised by:** a check in the code. A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account.
+**Raised by:** a check in the code. A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); its floor would lose more than 1.5 times its analyst's risk per trade; or, once up by its playbook's floor width, its floor would give back more than that width.
 
 **How it reads, in each place it shows:**
 
@@ -303,15 +295,15 @@ It touches no line: do nothing, and say why in a sentence. Done: one note that s
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-The floor needs fixing. This holding's floor locks in far less than its gain, or it would lose more than 1.5% of the account from the buy price. A normal buy risks 1% of the account.
+The floor needs fixing. This holding has no working floor, or its floor would lose more than a floor may risk, or it locks in far less than the gain. The stock's line has the numbers.
 
 1. What has carried the stock here, and is it still going? Look at its news, its results and its sector.
-2. What does the floor lock in, and what would it lose? Read both numbers.
+2. What does the floor lock in, and what would it lose? A floor that fired with the price still past it sells nothing more.
 3. Where is real structure on the chart? The 20-day low, a swing low, the breakout price, an average.
 
-A stock we hold. Raise the floor to just under that structure. A compounder gets more room than a short trade. Or propose a trim so the loss at the floor fits, or the sale when the structure is breaking or little is left to gain. Or leave the floor and say in one sentence why the risk is worth it, such as an event this week that a tight floor would shake out. A round number is not structure, and neither is the buy price by reflex. That the business is intact says whether to own the stock, not how much it can lose.
+A stock we hold. A floor that fired and stayed passed is the plan saying sell: propose the sale. On a day the whole market flushes, sell the first bounce instead, at the broken floor or the 20-day average, whichever is nearer, and say the floor you would set if it is kept. Otherwise raise the floor to just under that structure, or set one there, or propose a trim to the size that floor allows. A trade meant for years gets more room than one meant for weeks. When the floor is the owner's, move the size, not the floor. Leave both only for an event in the next few days that a tight floor would shake out, and name it. A round number is not structure, nor is the buy price by reflex. That the business is intact says whether to own the stock, not how much it can lose.
 
-Done: one note that says how the stock got here and what is driving it now, with the new floor and what it locks in, the trim, or why the floor stays.
+Done: one note on how the stock got here and what drives it now, with the new floor and what it locks in, the trim, the sale, or the event that holds it.
 ```
 
 ## Review
@@ -354,7 +346,7 @@ Change how often you look only with a reason: slower for a quiet stock, sooner b
 **Its text goes to:** the morning run's list only; one text for every stock.
 
 ```text
-Just sold. This analyst sold the stock in the last two weeks and no run has looked back yet. This is the one look a sold stock gets. The sale's price, date and reason come with the stock.
+Just sold. This analyst sold the stock in the last two weeks and no run has looked back yet. This is the one look a sold stock gets. The sale's price, date and reason come with the stock, with what it and the S&P have done since.
 
 1. What have the company and the stock done since we sold?
 2. Did the reason we owned it survive the sale? Is an event still ahead?
@@ -362,7 +354,7 @@ Just sold. This analyst sold the stock in the last two weeks and no run has look
 
 What can follow: watch it again with a buy priced off today's chart; watch it again on a review clock; watch it again with nothing set, which costs nothing; or let it go. A sold stock nobody looks at again is research already paid for and thrown away.
 
-A stock that fell with the whole market, and whose reason for owning it survived, was sold to protect the money, not because the case broke. Watch it again to buy it back when the market turns, with the buy where it would get back above its 20-day average. Letting it go throws away a case that still stands.
+Whatever sold it, its floor, a give-back or the owner: when the reason we owned it survived, the price that proves the sale wrong is the stock back over the level it broke, the floor or its 20-day average, on good volume. Watch it again with the buy there. A stock that fell with the whole market was sold to protect the money, not because the case broke; letting it go throws away a case that still stands. When the reason broke, let it go however far it has bounced.
 
 Done: one note that says what the stock has done since the sale and whether the reason we owned it survived, with whether you watch it again and for what, or let it go.
 ```

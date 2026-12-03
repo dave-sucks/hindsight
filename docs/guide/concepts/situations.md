@@ -11,9 +11,9 @@ Situations are how the agents spend their attention. On a given morning a few st
 Two things raise a situation, and nothing else does.
 
 - **One of your triggers.** A Sell, Trim, Buy, Add or Review trigger fired, on the stock itself or inherited from its analyst or the account. The review clock is a trigger too: "Review every 30 days" comes due 30 days after the last look. Eight of the eleven situations are raised this way.
-- **One of three checks in the code.** A holding's floor lags its gain; a stock was just sold; a paper analyst was promoted to live.
+- **One of three checks in the code.** A holding's floor is missing, spent, too far or lags its gain; a stock was just sold; a paper analyst was promoted to live.
 
-The floor itself is a trigger ("Sell if below $804"). "Floor to fix" is the check that compares that trigger with the gain.
+The floor itself is a trigger ("Sell if below $804"). "Floor to fix" is the check that compares that trigger with the price, the account and the gain. A floor that fired with the price still past it sells nothing more until a close back over it, so it is no working floor.
 
 A situation is worked out each time the stock is read and never stored, from one set of facts, so the read, the thesis sheet and a run's close-out can't disagree.
 
@@ -52,7 +52,7 @@ A situation is why a stock is in front of its analyst now. Each is raised by a t
 | **SEC filing** | A trigger | A Review trigger that watches the company's SEC filings fired. |
 | **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired: your account's "down 7%" and "up 8%" looks are this. |
 | **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired. |
-| **Floor to fix** | A check in the code | A holding's floor (its “Sell if below” trigger) locks in much less than its gain, or a sale there would lose more than 1.5% of the account. |
+| **Floor to fix** | A check in the code | A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); its floor would lose more than 1.5 times its analyst's risk per trade; or, once up by its playbook's floor width, its floor would give back more than that width. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |
 | **Promoted to live** | A check in the code | A paper analyst was promoted to live money, and its holdings need a decision. |
 
@@ -95,6 +95,12 @@ A report, a filing, a headline or a big day is the market telling us something b
 - **A move is spent** when the stock is far above its averages on the heaviest volume of the run: a trim, not an add.
 - **The codes are named for what fired:** `SALE_FIRED`, `BUY_FIRED`, `ADD_FIRED` (were `PROTECTIVE_SALE`, `BUY_ARRIVES`, `ADD_OR_WINNER`). A saved morning read under an old name still counts as the new one.
 - **A big day is news, not a routine look.** From Nov 23 your "down 7%" and "up 8%" rules woke 40 looks that were sent the routine look's text, which opens "nothing may have happened". A look woken by a % move, volume or a gap is now sent the news skill (expert review 3.3, Dec 3).
+- **A holding with no working floor is a floor to fix every morning** (expert review 3.5, your yes on Dec 3). On Dec 1 NVDA, MU and IOT each had a floor that had fired and was still passed, and none was flagged: the check read the spent floor as protection. Now the stock's line says "No working floor" with what we hold, all of it at risk. The look reads a floor that fired and stayed passed as the plan saying sell, and proposes the sale, on the first bounce in a market-wide flush; otherwise it sets a floor just under structure or trims to the size that floor allows.
+- **A floor's limit is 1.5 times the analyst's risk per trade, not a number of its own.** A buy is sized to lose the risk per trade at its floor; a floor may drift to half again that before it is flagged. When the risk per trade changes, so does the flag (expert review 3.5). The skill names no number: the stock's line carries it.
+- **When the floor is yours, the size moves, not the floor.** Leaving both is only for an event in the next few days that a tight floor would shake out, and the note names it (expert review 3.5).
+- **A winner's floor is held to its playbook's width.** A stock is flagged once it is up by its playbook's floor width (a trade's 8%, the compounder's 15%) and its floor would give back more than that width. Before, every winner up 8% with its floor 6 points under was flagged, so a compounder in its normal room was asked every morning (expert review 3.5).
+- **The Just sold look reads what the stock did after the sale.** Its line says who sold it in plain words ("its floor sold it", "you sold it") and the move since, the stock from the sale price and the S&P from its close before the sale, from the stored closes. Whatever sold it, when the reason survived, the price that proves the sale wrong is the stock back over the level it broke, the floor or its 20-day average, on good volume; when the reason broke, the stock goes however far it bounced (expert review 3.5).
+- **Promoted to live is a skill file like the others.** Its text moved out of the code's table into `promoted.md`, in the same shape, naming no field or tool (expert review 3.5).
 - **A report is two moments.** The look before a report (how much to carry into the gap) and the look after it (how the stock took it) are two skills, `REPORT_AHEAD` and `REPORT`, so each gets its own room. A saved read's `REPORT` counts as the report out.
 
 ## Open questions
@@ -103,7 +109,8 @@ A report, a filing, a headline or a big day is the market telling us something b
 - The trigger run's instructions still carry rules about a fired trigger (the next gain checkpoint after an add, a sale cut to a trim on news) that belong in these skills; the trigger run's review moves them.
 - No agent can see how a stock moved on its past report days: the report-coming look can only find the usual move in a preview (gap g-report-moves on the Expert Review hub).
 - What happens when a compounder's quiet buy line is crossed by a gap (wait for it to settle, or leave the gap to a playbook that buys gaps) is the compounder playbook's review to decide.
-- Early warnings beyond one day's move (a fast fall over several days, heavy selling short of 7%, news during the trading day) are open on the hub as your settings or a build.
+- Early warnings beyond one day's move (a fast fall over several days, heavy selling short of 7%, news during the trading day, a slide under what we paid) are open on the hub as your settings or a build, in the floor decision pack from review 3.5.
+- The Writer is given no situations, so the promoted paragraph in its own instructions stays until it reads them like the morning and trigger runs (gap g-promotion-skill).
 
 <details>
 <summary>Technical details</summary>
@@ -112,10 +119,16 @@ A report, a filing, a headline or a big day is the market telling us something b
 `situationsFor` in `lib/agent/situations.ts`, over the flags from `computeNeedsAction`, today's lead first. A fired trade trigger maps by its action; a fired review by what its measures wake (`wakesOf`: a report coming or out, a filing, news or a big move, a report or filing taking the place of news); any other is a review (`fireCodes`). A watch with no view carries no flag (`computeNeedsAction`); `sendNoViewWatch` (`lib/agent/thesis-writer-dispatch.ts`) sends it to the Writer from the morning job and from a fire. A sale or trim card waiting for you is read there, as a waiting buy is: `computeNeedsAction` leaves out the sale fires, the sales true now and the declined sale, and nothing else. The close-out owes the stocks the read lists (`listsTheStock`), so it owes these too.
 
 #### The texts
-The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITUATIONS`; `lib/agent/situation-skills.ts` reads them and picks the part for a stock we hold or one we watch. Each is held under 1,500 characters by test, with no tool name and nothing for code to fill in. Promoted to live keeps its text in the table. An Auto trade's note is written by its own agent, the post-trade write-up (`lib/agent/engine/agents/post-trade-writeup.ts`), which gets no situations.
+The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITUATIONS`; `lib/agent/situation-skills.ts` reads them and picks the part for a stock we hold or one we watch. Each is held under 1,500 characters by test, with no tool name and nothing for code to fill in; every situation has one, promoted to live (`promoted.md`) included. An Auto trade's note is written by its own agent, the post-trade write-up (`lib/agent/engine/agents/post-trade-writeup.ts`), which gets no situations.
 
 #### One feed
-`loadWorkInputs` and `loadStockFacts`, shared by the read, the thesis sheet, the quote route and the run close-out.
+`loadWorkInputs` and `loadStockFacts`, shared by the read, the thesis sheet, the quote route and the run close-out. `loadWorkInputs` also reads each analyst's risk per trade and the account's playbook numbers, for the floor check.
+
+#### Floor to fix
+`computeLadderHealth` (`lib/agent/ladder-health.ts`) finds the floor still able to sell (`workingFloor`; a floor that fired with the price still past it is in `spentFloors`) and the unprotected gain against the playbook's width (`floorWidthPct`, `lib/agent/knowledge/setups.ts`; 8% when the playbook has none). `floorTooFar` (`lib/agent/floor-risk.ts`) writes the line: no working floor, or a loss over `floorRiskLimitPct` (1.5 times the analyst's `riskPct`).
+
+#### Just sold
+`soldReview` (`lib/agent/sold-review.ts`): the sale's day, price and result, who sold it (`soldByWords`, from the closing order's `closeSource`) and `sinceSaleLine` from the 6:30 snapshots of the stock and SPY. The 6:30 job keeps a stock sold in the last two weeks among its tickers so those closes exist.
 
 #### Sent by
 `get_theses`, on the morning run's own list only, once per read and only for the codes on it; a trigger run gets its stock's through the `situations` context item. Every other read carries the names on the row. `read_knowledge_library` (topic `situation`) lists the skills and returns one.
