@@ -160,7 +160,7 @@ export interface ApplyTriggerOpsInput {
   actor: "AGENT" | "PRINCIPAL" | "SYSTEM";
   /** An agent acting on the owner's word (the owner's chat): it may set Auto on a buy, add or trim. */
   ownersWord?: boolean;
-  /** Live quote — decides which side a re-levelled buy trigger compares on. */
+  /** Live quote: a refusal states its distances against it. It never picks a trigger's side. */
   currentPrice?: number | null;
   mintId: () => string;
 }
@@ -311,9 +311,9 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
 
   /**
    * `meta.slotForText`: the slot a fill's level op names, for its line.
-   * `meta.above`: the side the caller wrote on an added price trigger, used
-   * when there is no tape to read it from. `meta.close`: the caller says
-   * whether it waits for the close.
+   * `meta.above`: the side the caller wrote on an added price trigger that
+   * lands on this one. `meta.close`: the caller says whether it waits for
+   * the close.
    */
   const doEdit = (
     op: Extract<TriggerOp, { op: "edit" }>,
@@ -386,12 +386,8 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       };
       const slot = !group ? levelSlotOf(target, direction) : null;
       if (wanted && slot && isLevel(subject)) {
-        // A buy level's side comes from the tape when there is one (a level
-        // under the price is a pullback, over it a breakout); otherwise from
-        // the side the caller wrote, else the side it already had.
-        const tapeKnown = currentPrice != null && Number.isFinite(currentPrice) && currentPrice > 0;
-        const sided = tapeKnown || meta.above === undefined ? predicateFor(slot, wanted.value, direction, currentPrice) : { ...next, is: meta.above ? ("above" as const) : ("below" as const) };
-        next = slot === "ENTRY" && !tapeKnown && meta.above === undefined ? { ...sided, is: subject.is } : sided;
+        // Moving the number keeps the side: the one the caller wrote on an add that lands here, else the one it had.
+        if (meta.above !== undefined) next = { ...next, is: meta.above ? "above" : "below" };
         // Moving the number never changes when it fires (DAV-247 review).
         next = withBasisOf(subject, next);
       }
@@ -625,7 +621,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
         { slotForText: slot, close: extra.basis === undefined ? undefined : extra.basis === "close" },
       );
     }
-    const sided = predicateFor(slot, price, direction, currentPrice);
+    const sided = predicateFor(slot, price, direction);
     const predicate: Condition = extra.basis === "close" ? { ...sided, settings: { close: true } } : sided;
     const directional = direction === "LONG" || direction === "SHORT";
     const action: TriggerAction =

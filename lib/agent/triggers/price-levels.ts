@@ -117,18 +117,6 @@ export function isPlanLevelOnList(
 // ── Internals ──────────────────────────────────────────────────────────
 
 /**
- * Which side of the tape a buy level sits on says which shape the analyst
- * meant: above the price is a breakout
- * they want confirmed first, below it a pullback they want to pay. One rule
- * for both directions — a short entry above the tape is a rally to sell
- * into, below it a breakdown. No quote (or a level sitting exactly ON the
- * price) keeps the direction default, as every caller had before.
- *
- * Buy-the-dip is NOT a per-analyst setting: a setting whose entire output is
- * a trigger restates what the trigger already says, invisibly. It was built
- * and removed 2026-08-16 — see ENTRY_TRIGGER_SEMANTICS.md, don't rebuild it.
- */
-/**
  * A rebuilt level keeps "only on the close" from the one it replaces — the
  * number moved, not the rule about when it fires. Only a typed price level
  * has it; anything else passes through.
@@ -139,24 +127,15 @@ export function withBasisOf(prior: unknown, next: Condition): Condition {
   return { ...next, settings: { ...next.settings, close: true } };
 }
 
-export function predicateFor(
-  slot: LevelSlot,
-  price: number,
-  direction: string | null,
-  currentPrice?: number | null,
-): Condition {
+/**
+ * A level set by its price alone (the fill's floor and target) takes the
+ * side its slot means: the floor on the losing side, the buy and the target
+ * on the winning side. The live price never picks it: a level whose side was
+ * written keeps it (ops.ts).
+ */
+export function predicateFor(slot: LevelSlot, price: number, direction: string | null): Condition {
   const long = isLong(direction);
-  const readsTheTape =
-    slot === "ENTRY" &&
-    currentPrice != null &&
-    Number.isFinite(currentPrice) &&
-    currentPrice > 0 &&
-    price !== currentPrice;
-  const wantsAbove = readsTheTape
-    ? price > currentPrice
-    : slot === "FLOOR"
-      ? !long
-      : long;
+  const wantsAbove = slot === "FLOOR" ? !long : long;
   return wantsAbove
     ? { watch: "price", is: "above", value: price }
     : { watch: "price", is: "below", value: price };

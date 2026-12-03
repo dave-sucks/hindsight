@@ -343,7 +343,7 @@ export const editTriggers = defineTool({
     if (refused.length && nothingElse) {
       return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };
     }
-    // On a trigger run the fire's price stands in when the quote fails (a buy's side is read off it).
+    // On a trigger run the fire's price stands in when the quote fails.
     const saved = await saveThesis(
       { thesis_id: args.thesis_id, trigger_id: ctx.runStock?.triggerId || undefined, add_triggers: priced as never, edit_triggers: editsPriced.edits as never, remove_trigger_ids: removes.map((r) => r.id), setup_id: args.setup_id },
       ctx,
