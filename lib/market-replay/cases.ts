@@ -91,7 +91,7 @@ export interface ReplayCase {
 export const EXPECTATIONS: Partial<Record<SetupId, PlaybookExpectation>> = {
   BASE_BREAKOUT: { gainPct: 20, sessions: 40, from: "pivot", words: "+20% from the pivot within 8 weeks; wrong under the floor (the base low, at most 8% under the buy)", who: "O'Neil, Minervini" },
   MOMENTUM_FLAG: { gainPct: 20, sessions: 30, from: "buy", words: "+20% within 6 weeks, follow-through in 3–5 days; wrong under the buy day's low", who: "Kullamägi" },
-  EPISODIC_PIVOT: { gainPct: 25, sessions: 60, from: "buy", words: "+25% within 3 months; wrong under the gap day's low", who: "Kullamägi, Pradeep Bonde" },
+  EPISODIC_PIVOT: { gainPct: 25, sessions: 30, from: "buy", words: "+25% within 30 trading days; wrong under the gap day's low", who: "Kullamägi, Pradeep Bonde" },
   PEAD: { gainPct: 10, sessions: 60, from: "buy", words: "+10% within 60 sessions; wrong under the report day's low or 8% under the buy, whichever is higher", who: "Bernard & Thomas; drift traders" },
   MA_PULLBACK: { gainPct: 10, sessions: 20, from: "buy", words: "back to the prior high, about +10%, within 4 weeks; wrong 1 ATR under the average", who: "Minervini, O'Neil" },
   RSI2_BOUNCE: { gainPct: 4, sessions: 5, from: "buy", words: "+4% within a week; wrong on a close under the 200-day", who: "Connors" },

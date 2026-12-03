@@ -41,7 +41,7 @@ const under50OnVolume: TemplatePredicate = { match: "all", conditions: [{ watch:
 const above = (value: `{${string}}`): TemplatePredicate => ({ watch: "price", is: "above", value });
 const onClose = (is: "above" | "below", value: `{${string}}`): TemplatePredicate => ({ watch: "price", is, value, settings: { close: true } });
 const every = (days: number): TemplatePredicate => ({ watch: "repeat", value: days });
-const afterBuy = (days: number): TemplatePredicate => ({ watch: "from_date", is: "after", value: days, variable: "buy" });
+const afterBuy = (days: number): TemplateCondition => ({ watch: "from_date", is: "after", value: days, variable: "buy" });
 const sell: TemplatePredicate = { watch: "price", is: "below", value: "{sellPrice}" };
 // A pre-catalyst buy fires only in the run-up: 70 to 21 days before the event (expert review 1.8).
 const inTheRunUp: TemplateCondition = { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 21 } };
@@ -90,14 +90,25 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   ],
   EPISODIC_PIVOT: [
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below.", writtenOn: "WATCH" },
-    { action: "ENTER", predicate: above("{gapDayHigh}"), rationale: "The gap day's high; on a day-2 hold above the gap day's middle, today's price.", writtenOn: "WATCH" },
-    { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{gapDayMid}"), rationale: "The gap day's middle.", writtenOn: "WATCH" },
-    ...clock(7, "Moves the levels to the finished gap day."),
+    { action: "ENTER", predicate: above("{gapDayHigh}"), rationale: "The gap day's high.", writtenOn: "WATCH" },
+    {
+      action: "REVIEW",
+      predicate: every(7),
+      rationale: "The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on the base breakout or the momentum flag, or lets it go.",
+      writtenOn: "WATCH",
+    },
     { action: "STOP_WATCHING", predicate: onClose("below", "{gapDayLow}"), rationale: "The gap day's low.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The gap day's low, at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
     // The watch triggers come off at the fill, so the holding's own copy comes with the buy.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{gapDayMid}"), rationale: "The gap day's middle, on the holding.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(7), rationale: "5 sessions. After 3–5 sessions of progress, the run takes a partial.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(7), rationale: "5 trading days. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.", writtenOn: "FILL" },
+    {
+      action: "TRIM",
+      trimPct: 33,
+      predicate: { match: "all", conditions: [afterBuy(7), { watch: "move", is: "above", value: 1, variable: "entry" }] },
+      rationale: "A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.",
+      writtenOn: "FILL",
+    },
   ],
   // The watch has no price end: a business leaves the list when it breaks, at a look. Every buy waits for the long uptrend.
   COMPOUNDER_ACCUMULATION: [

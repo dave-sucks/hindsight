@@ -75,9 +75,9 @@ describe("the seed is the spec's tables, row for row", () => {
     });
   }
 
-  it("a Kept trigger that isn't a clock is on the watch and comes again with the buy (the fill takes the watch triggers off)", () => {
+  it("a gap's middle is a look on the holding only, and comes with the buy (review 1.7)", () => {
     const ep = PLAYBOOK_TEMPLATES.EPISODIC_PIVOT;
-    expect(ep.filter((t) => t.writtenOn === "WATCH").map((t) => rendered("EPISODIC_PIVOT", t))).toContain("Review if below $M on the close");
+    expect(ep.filter((t) => t.writtenOn === "WATCH").map((t) => rendered("EPISODIC_PIVOT", t))).not.toContain("Review if below $M on the close");
     expect(ep.filter((t) => t.writtenOn === "PROPOSAL").map((t) => rendered("EPISODIC_PIVOT", t))).toContain("Review if below $M on the close");
   });
 

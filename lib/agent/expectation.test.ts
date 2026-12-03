@@ -25,6 +25,10 @@ describe("priceExpectation", () => {
     expect(priceExpectation({ setup: pullback, from: 130, floor: 120, chart: chart(126.5) })?.to).toBeNull();
   });
 
+  it("the gap playbook expects +25% from the buy in 30 trading days, whatever the chart (review 1.7)", () => {
+    expect(priceExpectation({ setup: getSetup("EPISODIC_PIVOT")!, from: 85.99, floor: 77.1, chart: null })).toEqual({ setupId: "EPISODIC_PIVOT", from: 85.99, to: 107.49, tradingDays: 30, floor: 77.1 });
+  });
+
   it("a playbook that names no expectation has none", () => {
     expect(priceExpectation({ setup: getSetup("EPISODIC_PIVOT")!, from: 100, floor: 92, chart: chart(120) })).toBeNull();
   });
@@ -97,6 +101,8 @@ describe("the row's expectation line", () => {
   it("a watch with no buy line says so; a stock whose playbook names no expectation says nothing", () => {
     const noBuy = rowForModel({ id: "t3", ticker: "X", status: "WATCHING", direction: "LONG", setupId: "MA_PULLBACK", expectation: "no buy" } as Row) as Row;
     expect(noBuy.expectation).toBe("Its playbook expects the prior high in about 10 trading days; it has no buy line to measure from.");
+    const gap = rowForModel({ id: "t5", ticker: "Z", status: "WATCHING", direction: "LONG", setupId: "EPISODIC_PIVOT", expectation: "no buy" } as Row) as Row;
+    expect(gap.expectation).toBe("Its playbook expects +25% from the buy in about 30 trading days; it has no buy line to measure from.");
     const none = rowForModel({ id: "t4", ticker: "Y", status: "WATCHING", direction: "LONG", setupId: "PEAD", expectation: null } as Row) as Row;
     expect("expectation" in none).toBe(false);
   });
