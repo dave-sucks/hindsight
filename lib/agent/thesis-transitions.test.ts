@@ -79,7 +79,7 @@ describe("checkStatusTransition — the PROMOTED state machine", () => {
     ).toBeNull();
   });
 
-  it.each(["INVALIDATED", "ARCHIVED"] as const)(
+  it.each(["ARCHIVED"] as const)(
     "killing a PROMOTED thesis via %s is refused — WATCHING is the only opt-out",
     (verb) => {
       const v = checkStatusTransition(
@@ -106,14 +106,14 @@ describe("checkStatusTransition — the PROMOTED state machine", () => {
   });
 
   it("rule order: the writer role gate wins over the illegal-transition gate", () => {
-    // A writer attempting INVALIDATED on PROMOTED trips BOTH conditions;
+    // A writer attempting ARCHIVED on PROMOTED trips BOTH conditions;
     // the agent must see the role message (it explains the writer's job),
     // not the generic illegal-transition one. Same order as the inline code.
     const v = checkStatusTransition(
       input({
         currentStatus: "PROMOTED",
         runMode: "THESIS_WRITER",
-        changeStatus: "INVALIDATED",
+        changeStatus: "ARCHIVED",
       }),
     );
     expect(v?.data.error).toBe("thesis_writer_cannot_change_promoted_status");
@@ -123,7 +123,7 @@ describe("checkStatusTransition — the PROMOTED state machine", () => {
 describe("checkTerminateWithoutClose — the zombie-position rule", () => {
   const holdingKill = input({
     currentStatus: "HOLDING",
-    changeStatus: "INVALIDATED",
+    changeStatus: "ARCHIVED",
   });
   const openPos = { id: "p-1", direction: "LONG", quantity: 13 };
 
@@ -137,7 +137,7 @@ describe("checkTerminateWithoutClose — the zombie-position rule", () => {
     // WATCHING has no position by definition; content patches change nothing.
     expect(
       needsPairedCloseCheck(
-        input({ currentStatus: "WATCHING", changeStatus: "INVALIDATED" }),
+        input({ currentStatus: "WATCHING", changeStatus: "ARCHIVED" }),
       ),
     ).toBe(false);
     expect(
@@ -195,7 +195,7 @@ describe("checkWatchingOptOut — back to WATCHING from a promotion or a sale", 
     ).toBeNull();
     expect(
       checkWatchingOptOut(
-        input({ currentStatus: "WATCHING", changeStatus: "INVALIDATED" }),
+        input({ currentStatus: "WATCHING", changeStatus: "ARCHIVED" }),
       ),
     ).toBeNull();
   });

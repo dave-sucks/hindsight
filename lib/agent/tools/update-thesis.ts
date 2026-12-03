@@ -14,9 +14,9 @@
  *   parentThesisId is reserved for genuine thesis replacements via
  *   record_thesis (when direction or core belief shifts so significantly
  *   the agent wants a clean break).
- * - Status transitions go through a separate `change_status` field. We
- *   don't allow agents to silently flip ACTIVE → INVALIDATED via this tool;
- *   that's a deliberate transition with its own ThesisUpdate type.
+ * - Status transitions go through a separate `change_status` field:
+ *   ARCHIVED (stop_watching) and WATCHING (watch_again), each a deliberate
+ *   transition with its own ThesisUpdate line.
  * - Triggers change one at a time (DAV-242): `add_triggers`, `edit_triggers`
  *   by id, `remove_trigger_ids`, and the entry / target / stop arguments are
  *   the same ops on the buy / target / floor trigger. Every op is its own
@@ -85,7 +85,6 @@ const F = thesisFields();
 
 /** What change_status does, worded once. */
 const STATUS_RETIRE =
-  "INVALIDATED = the belief broke on evidence; the thesis retires (reason INVALIDATED). " +
   "ARCHIVED = drop the stock for good; it retires (reason DROPPED). To stop paying for a stock and keep watching it, keep it WATCHING and remove its buy and its Stop watching line by id instead, when it has them. ";
 const STATUS_WATCH = "WATCHING = put a stock you sold back on watch (or opt out of re-entering a promoted one). ";
 const STATUS_OWNED = "Holding and sold are not set here: place_trade and sell flip them when the order fills.";
@@ -132,11 +131,11 @@ const updateSchema = z.object({
   change_status: z
     // P1-24 contract: the tool-owned account facts (HOLDING on a buy fill,
     // RETIRED-SOLD on a sell fill) are no longer accepted here — they were
-    // the legacy ACTIVE/CLOSED verbs, removed from this enum. The agent still
-    // speaks INVALIDATED / ARCHIVED as its intent verbs; the handler
-    // translates them to the stored status=RETIRED + a retiredReason
-    // (INVALIDATED → reason INVALIDATED, ARCHIVED → reason DROPPED).
-    .enum(["INVALIDATED", "ARCHIVED", "WATCHING"])
+    // the legacy ACTIVE/CLOSED verbs, removed from this enum. ARCHIVED is
+    // stop_watching's verb; the handler stores status=RETIRED with reason
+    // DROPPED. (INVALIDATED left on 2026-12-03: no caller sent it. Old rows
+    // keep retiredReason INVALIDATED and their INVALIDATED history lines.)
+    .enum(["ARCHIVED", "WATCHING"])
     .optional()
     .describe(`${STATUS_RETIRE}${STATUS_WATCH}${STATUS_OWNED} A researched decline is direction: "PASS".`),
 
@@ -395,7 +394,6 @@ export const updateThesis = defineTool({
   gateLog: "update_thesis",
 
   progressLabel: (args) => {
-    if (args.change_status === "INVALIDATED") return `Invalidating thesis ${args.thesis_id.slice(-8)}`;
     if (args.change_status === "ARCHIVED") return `Archiving thesis ${args.thesis_id.slice(-8)}`;
     return `Updating thesis ${args.thesis_id.slice(-8)}`;
   },
@@ -638,9 +636,9 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   //   - 2026-05-14 Earnings Drift / TSM → INVALIDATED without close
   //   - 2026-05-14 Catalyst Event Raider / AMZN → ARCHIVED without close (F2 gap)
   //
-  // Both INVALIDATED and ARCHIVED on a HOLDING-with-position are the same
-  // zombie pattern. Refuse either unless a close_position fired on the
-  // same ticker in this run.
+  // ARCHIVED on a HOLDING-with-position is the same zombie pattern (the
+  // INVALIDATED verb is gone). Refuse it unless a close_position fired on
+  // the same ticker in this run.
   //
   // Carve-outs:
   //   - WATCHING thesis being terminated (no position by definition) — pass.
@@ -834,7 +832,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   // A terminal flip clears the triggers, so the price-shape rules below don't
   // apply to it. (PASS on a seed is terminal too — it lands PASSED.)
   const isTerminalTransition =
-    args.change_status === "INVALIDATED" ||
     args.change_status === "ARCHIVED" ||
     args.direction === "PASS";
 
@@ -1088,22 +1085,11 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
 
   // Status transitions get extra paperwork.
   let updateType: ThesisUpdateType = "UPDATED";
-  if (args.change_status === "INVALIDATED") {
-    // P1-24 B3: terminal collapse → RETIRED + retiredReason. The agent
-    // verb (change_status:"INVALIDATED") is unchanged; the stored status
-    // is RETIRED and the reason records why. invalidatedAt/invalidReason
-    // still carry the narrative; updateType stays the audit event kind.
-    patch.status = "RETIRED";
-    patch.retiredReason = "INVALIDATED";
-    patch.invalidatedAt = new Date();
-    patch.invalidReason = args.rationale?.slice(0, 500) ?? "";
-    updateType = "INVALIDATED";
-  } else if (args.change_status === "ARCHIVED") {
+  if (args.change_status === "ARCHIVED") {
     // Terminal-without-trade-or-invalidation. Used for agent/user walking
     // away from coverage (user UI remove; editor remove). NOT for a
     // researched-and-declined PASS — that's direction:"PASS" → status=PASSED
-    // above. Distinct from INVALIDATED (view disproven by evidence). Exiting
-    // a held position is close_position, which retires the thesis (sold)
+    // above. Exiting a held position is close_position, which retires the thesis (sold)
     // itself — there's no agent CLOSED verb here anymore.
     // P1-24: walk-away ARCHIVED → RETIRED + retiredReason=DROPPED.
     patch.status = "RETIRED";
@@ -1193,7 +1179,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   //
   // Solution: classify a non-empty patch that touches only narrative
   // keys as REVIEWED, same as the empty-patch path below. Status
-  // transitions (already set above as INVALIDATED/CLOSED/STATUS_CHANGED)
+  // transitions (already set above as STATUS_CHANGED)
   // stay as-is — narrative reclassification only applies to the default
   // UPDATED bucket.
   //

@@ -31,7 +31,7 @@ describe("DAV-308 — a sold stock can answer its own review", () => {
 });
 
 describe("DAV-308 — and nothing else opens", () => {
-  it.each(["INVALIDATED", "ARCHIVED"] as const)(
+  it.each(["ARCHIVED"] as const)(
     "still refuses %s on a sold row — that is editing history",
     (verb) => {
       const v = checkStatusTransition({ ...SMMT, changeStatus: verb });
@@ -94,7 +94,7 @@ describe("isSoldReviewWrite", () => {
   it("is the two answers and only those two", () => {
     expect(isSoldReviewWrite({ ...SMMT, changeStatus: undefined })).toBe(true);
     expect(isSoldReviewWrite({ ...SMMT, changeStatus: "WATCHING" })).toBe(true);
-    expect(isSoldReviewWrite({ ...SMMT, changeStatus: "INVALIDATED" })).toBe(false);
+    expect(isSoldReviewWrite({ ...SMMT, changeStatus: "ARCHIVED" })).toBe(false);
     expect(isSoldReviewWrite({ ...SMMT, retiredReason: "DROPPED", changeStatus: undefined })).toBe(false);
     expect(isSoldReviewWrite({ ...SMMT, currentStatus: "HOLDING", changeStatus: undefined })).toBe(false);
   });

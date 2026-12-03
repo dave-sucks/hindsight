@@ -19,7 +19,7 @@
 >
 > **Legacy → clean mapping** (the rest of this doc still uses old enum names in places; read them through this table): `direction=PENDING`→`null`; `direction=PASS`→`null`+`status=PASSED`; `status=ACTIVE`→`HOLDING`; `status=CLOSED`→`RETIRED`+`SOLD`; `status=INVALIDATED`→`RETIRED`+`INVALIDATED`; `status=ARCHIVED`(PASS-at-write)→`PASSED`; `status=ARCHIVED`(walk-away)→`RETIRED`+`DROPPED`; `status=SUPERSEDED`→`RETIRED`+`REPLACED`.
 >
-> **Agent INPUT vocabulary is deliberately unchanged** (conservative alias-keep): `record_thesis`/`update_thesis` still accept `direction:"PASS"` and `change_status:"INVALIDATED"`/`"ARCHIVED"` as intent verbs — the tools translate them to the stored clean values. The tool-owned `change_status` ACTIVE/CLOSED verbs and the `direction:"PENDING"` input were removed (entering is `place_trade`→HOLDING; exiting is `close_position`→RETIRED-SOLD).
+> **Agent INPUT vocabulary is deliberately unchanged** (conservative alias-keep): `record_thesis`/`update_thesis` still accept `direction:"PASS"` and `change_status:"ARCHIVED"`/`"WATCHING"` (stop_watching's and watch_again's verbs) — the tools translate them to the stored clean values. The `change_status:"INVALIDATED"` verb was removed on 2026-12-03: no caller sent it. Old rows keep `retiredReason` INVALIDATED and their INVALIDATED history lines. The tool-owned `change_status` ACTIVE/CLOSED verbs and the `direction:"PENDING"` input were removed (entering is `place_trade`→HOLDING; exiting is `close_position`→RETIRED-SOLD).
 
 ---
 
@@ -237,7 +237,7 @@ Each cell is what a `(direction, status)` pair MEANS in plain language. Empty ce
 | `PENDING + WATCHING` → `PASS + ARCHIVED` | Agent researches, declines | `update_thesis(direction: 'PASS', invalidation_conditions)` — auto-flips status to ARCHIVED + clears triggers |
 | `LONG/SHORT + WATCHING` → `LONG/SHORT + ACTIVE` | Position opens | `place_trade` (auto-flips status) |
 | `LONG/SHORT + ACTIVE` → `LONG/SHORT + CLOSED` | Position closes | `close_position` (auto-flips status) |
-| `LONG/SHORT + WATCHING/ACTIVE` → `INVALIDATED` | Evidence broke the view | `update_thesis(change_status: 'INVALIDATED', invalidReason)` |
+| `LONG/SHORT + WATCHING/ACTIVE` → `INVALIDATED` | Evidence broke the view | Removed 2026-12-03 (no caller). A watch that broke is `stop_watching`; a holding is sold. |
 | `LONG/SHORT + WATCHING` → `ARCHIVED` | User/agent walked away (no view-break) | `update_thesis(change_status: 'ARCHIVED', rationale)` — typically from removeWatchlistItem |
 | `LONG/SHORT + WATCHING/ACTIVE` → `SUPERSEDED` | New thesis on same ticker | `record_thesis(parent_thesis_id, direction)` — old gets auto-superseded |
 
@@ -255,7 +255,7 @@ Each cell is what a `(direction, status)` pair MEANS in plain language. Empty ce
 | **ENTER trigger required on LONG/SHORT WATCHING** | `record_thesis` | A bullish/bearish watchlist thesis with no entry trigger (would sit inert forever) |
 | **Direction change only from PENDING** | `update_thesis` | `update_thesis(direction: …)` when current direction is LONG/SHORT/PASS — those flips must chain via `record_thesis(parent_thesis_id)` |
 | **PENDING update requires direction** | `update_thesis` | Any `update_thesis` on a PENDING that doesn't include `direction` — forces commitment |
-| **Terminate ACTIVE-with-position requires close** | `update_thesis` | `change_status: 'INVALIDATED'` OR `'ARCHIVED'` on an ACTIVE thesis with an open Position, unless `close_position` fired in the same run. Prevents zombies (open position with no live thesis). |
+| **Terminate ACTIVE-with-position requires close** | `update_thesis` | `change_status: 'ARCHIVED'` on an ACTIVE thesis with an open Position, unless `close_position` fired in the same run. Prevents zombies (open position with no live thesis). |
 | **place_trade rejects PENDING thesis** | `place_trade` | Trading on an uncommitted thesis (no target/stop/triggers backing it) |
 | **No-PASS-on-held** | `record_thesis` | Minting a PASS thesis on a ticker the analyst already holds |
 | **Cross-analyst overlap (DAY-only)** | `record_thesis` | DAY-trader analyst minting on a ticker already covered by another analyst |
@@ -573,7 +573,7 @@ Gates (in order): shape · belief · no-PASS-on-held · researched-before · ROU
 ### `update_thesis` — patches existing theses
 
 Required: thesis_id, rationale (≥10 chars). Optional: any field on the row, plus:
-- `change_status` (`ACTIVE` / `INVALIDATED` / `CLOSED` / `ARCHIVED`)
+- `change_status` (`ARCHIVED` / `WATCHING`; `ACTIVE` / `CLOSED` and, on 2026-12-03, `INVALIDATED` were removed)
 - `direction` (`LONG` / `SHORT` / `PASS`) — **PENDING-promotion only.** Allowed only when existing.direction === 'PENDING'.
 - a buy (ENTER) and a floor (EXIT) trigger — required when promoting PENDING → LONG/SHORT.
 - `add_triggers` / `edit_triggers` (by id) / `remove_trigger_ids` (one trigger at a time — DAV-242), `signal_ids`, `trigger_id`, `trade_id`, `structural_unchanged_reason`.
@@ -582,7 +582,7 @@ Gates:
 - **Terminal-status block** — can't update INVALIDATED/CLOSED/SUPERSEDED/ARCHIVED.
 - **Direction-change guard** — `direction` arg is only legal when existing.direction === 'PENDING'. Direction flips on committed (LONG ↔ SHORT) theses go through `record_thesis` with `parent_thesis_id`.
 - **PENDING-promotion structural fields** — flipping PENDING → LONG/SHORT requires horizon + a buy and a floor trigger + core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions in the same call. PENDING → PASS requires ≥1 invalidation_condition (the flip-criteria).
-- **Zero-trigger guard** — review-only updates on theses with no triggers are rejected; agent must add triggers OR close via `change_status: 'INVALIDATED'` or `'ARCHIVED'`. PENDING is exempt (zero triggers is the expected state; promotion attaches them).
+- **Zero-trigger guard** — review-only updates on theses with no triggers are rejected; agent must add triggers OR close via `change_status: 'ARCHIVED'`. PENDING is exempt (zero triggers is the expected state; promotion attaches them).
 - **Shape gate** — post-patch (entry, target, stop) satisfies direction-relative ordering. Uses the resulting direction (after `direction` patch) for the check.
 - **ACTIVE promotion requires** `existing.status === 'WATCHING'` and the stock's floor trigger.
 
