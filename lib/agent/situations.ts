@@ -17,7 +17,7 @@ import { needsActionFlag } from "@/lib/agent/needs-action-line";
  * just sold). Promoted to live is its own case.
  */
 export type SituationCode =
-  | "PROMOTED_AWAITING" | "PROTECTIVE_SALE" | "BUY_ARRIVES" | "ADD_OR_WINNER"
+  | "PROMOTED_AWAITING" | "SALE_FIRED" | "BUY_FIRED" | "ADD_FIRED"
   | "REPORT" | "FILING" | "NEWS"
   | "PROTECTION" | "REVIEW_DUE" | "SOLD_ONE_REVIEW";
 
@@ -51,9 +51,9 @@ export function measuresOf(predicate: unknown): MeasureDef[] {
 function fireCodes(s: SituationSources, triggerId: string, action: string): SituationCode[] {
   const held = s.status === "HOLDING";
   const codes: SituationCode[] = [];
-  if ((action === "EXIT" || action === "TRIM") && held) codes.push("PROTECTIVE_SALE");
-  else if (action === "ENTER" && !held) codes.push("BUY_ARRIVES");
-  else if (action === "ADD" && held) codes.push("ADD_OR_WINNER");
+  if ((action === "EXIT" || action === "TRIM") && held) codes.push("SALE_FIRED");
+  else if (action === "ENTER" && !held) codes.push("BUY_FIRED");
+  else if (action === "ADD" && held) codes.push("ADD_FIRED");
   const watched = measuresOf(s.triggers.find((t) => t.id === triggerId)?.predicate);
   if (watched.some((m) => m.type === "earnings")) codes.push("REPORT");
   if (watched.some((m) => m.id === "filing")) codes.push("FILING");
@@ -67,7 +67,7 @@ function flagCodes(s: SituationSources, f: NeedsAction): SituationCode[] {
     case "PROMOTED_AWAITING_RESOLUTION":
       return ["PROMOTED_AWAITING"];
     case "SALE_DECLINED":
-      return ["PROTECTIVE_SALE"];
+      return ["SALE_FIRED"];
     case "TRIGGER_FIRED":
       return [f, ...(f.alsoFired ?? [])].flatMap((x) => fireCodes(s, x.triggerId, x.action));
     case "TRIGGER_MATCHING_NOW":
@@ -84,7 +84,7 @@ function flagCodes(s: SituationSources, f: NeedsAction): SituationCode[] {
 export function situationsFor(s: SituationSources): SituationCode[] {
   const codes = s.needs.flatMap((f) => flagCodes(s, f));
   if (s.actionability === "PROMOTED_DECIDE_TODAY") codes.push("PROMOTED_AWAITING");
-  if (s.buyBlockedByFull || s.actionability === "ENTER_NOW") codes.push("BUY_ARRIVES");
+  if (s.buyBlockedByFull || s.actionability === "ENTER_NOW") codes.push("BUY_FIRED");
   if (s.soldReview) codes.push("SOLD_ONE_REVIEW");
   return [...new Set(codes)];
 }
@@ -117,9 +117,9 @@ The note: what the company and the stock have done since the paper buy, and whet
 Mistakes:
 - A note in place of the decision: the stock stays promoted and is asked again on the next run.`,
   },
-  PROTECTIVE_SALE: { name: "possible sell", skill: "sale-fired.md" },
-  BUY_ARRIVES: { name: "possible buy", skill: "buy-fired.md" },
-  ADD_OR_WINNER: { name: "possible add", skill: "add-fired.md" },
+  SALE_FIRED: { name: "possible sell", skill: "sale-fired.md" },
+  BUY_FIRED: { name: "possible buy", skill: "buy-fired.md" },
+  ADD_FIRED: { name: "possible add", skill: "add-fired.md" },
   REPORT: { name: "earnings report", skill: "report.md" },
   FILING: { name: "SEC filing", skill: "filing.md" },
   // A trigger that watches the Market Reviewer's notes fired: a high note landed on the stock.
@@ -200,7 +200,7 @@ export function situationLabels(s: SituationSources): SituationLabel[] {
   const lead = new Set(s.needs[0] ? flagCodes(s, s.needs[0]) : []);
   const raised = new Map<SituationCode, Raised>();
   for (const f of s.needs) for (const d of flagDetail(s, f)) for (const code of d.codes) if (d.detail && !raised.has(code)) raised.set(code, d);
-  if (s.buyBlockedByFull && !raised.has("BUY_ARRIVES")) raised.set("BUY_ARRIVES", { codes: ["BUY_ARRIVES"], detail: "its analyst holds its limit of stocks", decision: DECISION.ENTER });
+  if (s.buyBlockedByFull && !raised.has("BUY_FIRED")) raised.set("BUY_FIRED", { codes: ["BUY_FIRED"], detail: "its analyst holds its limit of stocks", decision: DECISION.ENTER });
   return situationsFor(s).map((code) => {
     const name = SITUATIONS[code].name;
     const r = raised.get(code);

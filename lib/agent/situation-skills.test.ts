@@ -15,7 +15,7 @@ const file = (c: SituationCode) => skillSource(SITUATIONS[c].skill!);
 
 describe("nine skills, one file each", () => {
   it("the nine situations with a skill, and every file in the folder is one of them", () => {
-    expect(SKILLS).toEqual(["PROTECTIVE_SALE", "BUY_ARRIVES", "ADD_OR_WINNER", "REPORT", "FILING", "NEWS", "PROTECTION", "REVIEW_DUE", "SOLD_ONE_REVIEW"]);
+    expect(SKILLS).toEqual(["SALE_FIRED", "BUY_FIRED", "ADD_FIRED", "REPORT", "FILING", "NEWS", "PROTECTION", "REVIEW_DUE", "SOLD_ONE_REVIEW"]);
     expect(readdirSync(SKILLS_DIR).sort()).toEqual(SKILLS.map((c) => SITUATIONS[c].skill!).sort());
     expect(skillIndex().map((x) => x.id)).toEqual(SKILLS);
   });
@@ -70,20 +70,20 @@ describe("the part that fits the stock", () => {
     }
   });
   it("a skill for one kind of stock has that part alone: a sale, an add and a floor on a holding, a buy on a watch", () => {
-    for (const c of ["PROTECTIVE_SALE", "ADD_OR_WINNER", "PROTECTION"] as const) expect([file(c).includes(HOLD), file(c).includes(WATCH)]).toEqual([true, false]);
-    expect([file("BUY_ARRIVES").includes(HOLD), file("BUY_ARRIVES").includes(WATCH)]).toEqual([false, true]);
+    for (const c of ["SALE_FIRED", "ADD_FIRED", "PROTECTION"] as const) expect([file(c).includes(HOLD), file(c).includes(WATCH)]).toEqual([true, false]);
+    expect([file("BUY_FIRED").includes(HOLD), file("BUY_FIRED").includes(WATCH)]).toEqual([false, true]);
     expect(situationText("SOLD_ONE_REVIEW", false)).toBe(file("SOLD_ONE_REVIEW"));
   });
   it("one text per code in rank order: the part for the kind on the list, the whole file when the list has both", () => {
     const out = guidanceFor([
       { code: "REVIEW_DUE", held: true },
-      { code: "PROTECTIVE_SALE", held: true },
+      { code: "SALE_FIRED", held: true },
       { code: "REVIEW_DUE", held: true },
       { code: "REPORT", held: false },
       { code: "FILING", held: true },
       { code: "FILING", held: false },
     ]);
-    expect(Object.keys(out)).toEqual(["PROTECTIVE_SALE", "REPORT", "FILING", "REVIEW_DUE"]);
+    expect(Object.keys(out)).toEqual(["SALE_FIRED", "REPORT", "FILING", "REVIEW_DUE"]);
     expect(out.REVIEW_DUE).toBe(situationText("REVIEW_DUE", true));
     expect(out.REPORT).toBe(situationText("REPORT", false));
     expect(out.FILING).toBe(file("FILING"));
@@ -112,9 +112,9 @@ describe("what the skills say", () => {
     expect(review.match(/report|filing|no view|write-up|Writer reads|restatement/gi)).toBeNull();
     expect(review).toContain("If you gave the same answer last time, change a trigger or say what is different now.");
   });
-  it("a sale: the story or only the price, and the owner's decline is read; a floor is raised, not lowered", () => {
-    expect(file("PROTECTIVE_SALE")).toContain("Go down the KPIs");
-    expect(file("PROTECTIVE_SALE")).toContain("Did the owner decline this sale, or let it lapse?");
+  it("a sale: the trigger was the decision; the look says why we planned to sell there, holds only on evidence the stock should go well higher, and a floor is raised, not lowered", () => {
+    for (const words of ["The trigger was the decision, made while calm.", "1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "\"Nothing in the business broke\" is no reason", "Did the owner decline this sale? Read their words.", "only the owner moves a floor down"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
+    expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse/);
     for (const c of SKILLS) expect([c, /lower (the|a) (floor|sale price)|move the floor down|loosen/i.test(file(c).replace("Never lower a floor.", ""))]).toEqual([c, false]);
   });
   it("a report keeps its trading rules: a beat on costs, a miss with the case intact, no buy on a beat alone, no add into it", () => {

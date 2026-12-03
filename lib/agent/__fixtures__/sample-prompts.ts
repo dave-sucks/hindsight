@@ -32,12 +32,12 @@ export const SAMPLE_PROMPTS: Record<PromptName, () => string> = {
         ticker: "HPE",
         direction: "LONG",
         row: rowForModel(
-          { id: "thesis_1", ticker: "HPE", status: "HOLDING", direction: "LONG", horizon: "TARGET", coreBelief: "Belief.", keyAssumptions: ["a"], invalidationConds: ["b"], entryPrice: 53, targetPrice: 70, stopLoss: 50, position: { quantity: 60, avgCost: 53.1, peakPrice: 62.7 }, triggers: [{ id: trailTrigger.id, says: sentenceOf(trailTrigger), rationale: trailTrigger.rationale }], situations: ["PROTECTIVE_SALE"] },
+          { id: "thesis_1", ticker: "HPE", status: "HOLDING", direction: "LONG", horizon: "TARGET", coreBelief: "Belief.", keyAssumptions: ["a"], invalidationConds: ["b"], entryPrice: 53, targetPrice: 70, stopLoss: 50, position: { quantity: 60, avgCost: 53.1, peakPrice: 62.7 }, triggers: [{ id: trailTrigger.id, says: sentenceOf(trailTrigger), rationale: trailTrigger.rationale }], situations: ["SALE_FIRED"] },
         ),
       },
       trigger: trailTrigger, position: { peakPrice: 62.7 },
       // A trail sale on a holding: the one situation it puts the stock in.
-      situations: { codes: ["PROTECTIVE_SALE"], guidance: guidanceFor([{ code: "PROTECTIVE_SALE", held: true }]) },
+      situations: { codes: ["SALE_FIRED"], guidance: guidanceFor([{ code: "SALE_FIRED", held: true }]) },
     } as never),
   chat: () =>
     buildPrincipalSystemPrompt({

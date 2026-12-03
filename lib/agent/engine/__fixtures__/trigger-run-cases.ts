@@ -56,7 +56,7 @@ export const TRIGGER_CASES = {
     position: null,
     fired: { price: 120.4 },
     capacity: { open: 4, max: 6, held: ["AAA", "BBB", "CCC", "DDD"] },
-    situations: { codes: ["BUY_ARRIVES"], guidance: guidanceFor([{ code: "BUY_ARRIVES", held: false }]) },
+    situations: { codes: ["BUY_FIRED"], guidance: guidanceFor([{ code: "BUY_FIRED", held: false }]) },
     pieces: TRIGGER_PIECES,
   },
   review_on_watch: {

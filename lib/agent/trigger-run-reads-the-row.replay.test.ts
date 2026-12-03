@@ -103,8 +103,8 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
     const { stock, prompt, saved } = await triggerRun(fx.docu);
     expect(stock).not.toBeNull();
     const row = stock!.row;
-    expect((row.situations as string[])[0]).toBe("BUY_ARRIVES: Possible buy · below $67");
-    expect(stock!.situations.codes[0]).toBe("BUY_ARRIVES");
+    expect((row.situations as string[])[0]).toBe("BUY_FIRED: Possible buy · below $67");
+    expect(stock!.situations.codes[0]).toBe("BUY_FIRED");
     // A watch: what a fire checks, then the playbook's "Sell if below", the one trigger that comes with the buy the run names.
     const sale = PLAYBOOK_TEMPLATES.MA_PULLBACK.filter((t) => t.writtenOn === "PROPOSAL" && t.action === "EXIT");
     expect(row.playbook_checks).toEqual([...playbookChecks(getSetup("MA_PULLBACK")!, "decision"), ...playbookTriggerText(sale, "PROPOSAL")]);
@@ -113,7 +113,7 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
     shortRow(row, saved, ["kpis"], ["position", "plan_checks"]);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.docu.fire.triggerId}]`))).toMatch(/^Buy if below \$67 · met now, the price 1\.7% under it · fired 09-28 13:30 ET/);
     expect(prompt).toContain(JSON.stringify(row, null, 2));
-    expect(prompt).toContain(situationText("BUY_ARRIVES", false));
+    expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).toContain(`(trigger ${fx.docu.fire.triggerId}).`);
     for (const name of DELETED) expect([name, prompt.includes(name)]).toEqual([name, false]);
     saidOnce(prompt, "DOCU");
@@ -125,7 +125,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     const { stock, prompt, saved } = await triggerRun(fx.nvda);
     expect(stock).not.toBeNull();
     const row = stock!.row;
-    expect((row.situations as string[])[0]).toBe("PROTECTIVE_SALE: Possible sell · below $236");
+    expect((row.situations as string[])[0]).toBe("SALE_FIRED: Possible sell · below $236");
     expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730, 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
     // A holding: its triggers are on the stock, so only what a fire checks.
     expect(row.playbook_checks).toEqual(playbookChecks(getSetup("PEAD")!, "decision"));
@@ -133,7 +133,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     shortRow(row, saved, ["position", "kpis"], []);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId}]`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · fired 10-08 13:31 ET/);
     expect(prompt).toContain(JSON.stringify(row, null, 2));
-    expect(prompt).toContain(situationText("PROTECTIVE_SALE", true));
+    expect(prompt).toContain(situationText("SALE_FIRED", true));
     expect(prompt).toContain(`(trigger ${fx.nvda.fire.triggerId}).`);
     for (const name of DELETED) expect([name, prompt.includes(name)]).toEqual([name, false]);
     saidOnce(prompt, "NVDA");

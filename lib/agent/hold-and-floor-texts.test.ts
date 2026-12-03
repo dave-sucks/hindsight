@@ -38,7 +38,7 @@ it("edit_triggers says only the owner lowers or removes a floor, with no excepti
       "On a stock we hold, only the owner lowers or removes a floor. If you think one is wrong, keep it and give the price you'd suggest in your note.",
     );
   }
-  expect(situationText("PROTECTIVE_SALE", true)).not.toMatch(/come down|re-draw/);
+  expect(situationText("SALE_FIRED", true)).not.toMatch(/come down|re-draw/);
 });
 
 it("the review, which reaches stocks we hold in both runs, ends only a watch: a holding whose case broke is a proposed sale", () => {

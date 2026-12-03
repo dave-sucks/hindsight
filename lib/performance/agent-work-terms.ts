@@ -13,14 +13,15 @@ export type Category = (typeof CATEGORIES)[number];
 
 /** Every situation's category: the one map to change when codes are cut or merged. */
 export const SITUATION_CATEGORY: Record<SituationCode, Category> = {
-  PROTECTIVE_SALE: "Selling and protection", PROTECTION: "Selling and protection",
-  BUY_ARRIVES: "Buying and adding", ADD_OR_WINNER: "Buying and adding",
+  SALE_FIRED: "Selling and protection", PROTECTION: "Selling and protection",
+  BUY_FIRED: "Buying and adding", ADD_FIRED: "Buying and adding",
   REVIEW_DUE: "Upkeep", REPORT: "Upkeep", FILING: "Upkeep", NEWS: "Upkeep", SOLD_ONE_REVIEW: "Upkeep", PROMOTED_AWAITING: "Upkeep",
 };
 
-/** A code saved by a morning read before situations were merged (2026-11-15), as the one it is now; a report and a filing are their own again (2026-11-19). */
+/** A code saved by a morning read before situations were merged (2026-11-15), as the one it is now; a report and a filing are their own again (2026-11-19); the three fired situations are named for what fired (2026-12-02). */
 export const MERGED_CODE: Readonly<Record<string, SituationCode>> = {
-  BUY_BLOCKED_FULL: "BUY_ARRIVES",
+  BUY_BLOCKED_FULL: "BUY_FIRED",
+  PROTECTIVE_SALE: "SALE_FIRED", BUY_ARRIVES: "BUY_FIRED", ADD_OR_WINNER: "ADD_FIRED",
   EARNINGS: "REPORT", QUIET_WATCH_WOKE: "REVIEW_DUE", FIRST_RESEARCH: "REVIEW_DUE",
 };
 

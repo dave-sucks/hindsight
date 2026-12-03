@@ -375,7 +375,7 @@
   "capacity": null,
   "situations": {
    "codes": [
-    "PROTECTIVE_SALE"
+    "SALE_FIRED"
    ]
   }
  },

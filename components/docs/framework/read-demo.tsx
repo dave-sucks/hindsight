@@ -54,7 +54,7 @@ const CHART_STATS = [
 ];
 
 /** The situation whose row the "In a situation" sample shows: the one most mornings have. */
-const EXAMPLE_SITUATION = "PROTECTIVE_SALE";
+const EXAMPLE_SITUATION = "SALE_FIRED";
 
 /** The sheet's own drawing of a field, where it has one; the label + text stack otherwise. */
 function FieldBody({ f }: { f: SheetField }) {

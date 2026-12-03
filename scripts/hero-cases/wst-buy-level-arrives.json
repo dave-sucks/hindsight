@@ -2502,7 +2502,7 @@
            }
           ],
           "situations": [
-           "BUY_ARRIVES"
+           "BUY_FIRED"
           ]
          },
          {
@@ -2837,7 +2837,7 @@
            }
           ],
           "situations": [
-           "BUY_ARRIVES"
+           "BUY_FIRED"
           ]
          },
          {
@@ -3187,7 +3187,7 @@
            }
           ],
           "situations": [
-           "BUY_ARRIVES"
+           "BUY_FIRED"
           ]
          },
          {
@@ -3548,7 +3548,7 @@
            }
           ],
           "situations": [
-           "BUY_ARRIVES"
+           "BUY_FIRED"
           ]
          },
          {
@@ -4508,7 +4508,7 @@
            }
           ],
           "situations": [
-           "BUY_ARRIVES"
+           "BUY_FIRED"
           ]
          },
          {
@@ -4818,7 +4818,7 @@
            }
           ],
           "situations": [
-           "BUY_ARRIVES"
+           "BUY_FIRED"
           ]
          },
          {
@@ -6726,7 +6726,7 @@
            }
           ],
           "situations": [
-           "BUY_ARRIVES"
+           "BUY_FIRED"
           ]
          },
          {

@@ -109,78 +109,78 @@ Mistakes:
 
 ## Possible sell
 
-`PROTECTIVE_SALE` · rank 2 of 10 · `sale-fired.md`
+`SALE_FIRED` · rank 2 of 10 · `sale-fired.md`
 
 **Raised by:** a trigger. A Sell or Trim trigger fired on a holding. A sale you declined or let lapse keeps it while the price is still past the trigger.
 
 **How it reads, in each place it shows:**
 
-<!-- asset: situation-named PROTECTIVE_SALE -->
+<!-- asset: situation-named SALE_FIRED -->
 
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A sale or trim trigger fired. A trigger written in advance to sell or trim this holding fired or is true now, or the owner declined that sale and the price is still past it.
+A sale or trim trigger fired. A trigger written in advance to sell or trim this holding fired or is true now, or the owner declined that sale and the price is still past it. The trigger was the decision, made while calm. This look checks only what it could not know.
 
-1. Why is the stock down? Look at its own news, its sector and the market.
-2. Does that touch why we own it? Go down the KPIs. Name any line that has happened.
-3. Is the price still past the trigger's price? A give-back is counted from the high since we bought, not from a high read off a chart.
-4. Did the owner decline this sale, or let it lapse? Read their words.
+1. Why did we plan to sell here? The trigger's reason says: a floor under the buy, a give-back from the high, a broken trend, a profit taken at a price, or getting out before an event. Say why this price sells: the risk from here isn't worth it, the business is worth this, or the money has a better use.
+2. Is the price still past it? A give-back is counted from the high since we bought, not from a high read off a chart.
+3. What is new today in the company, its sector and the market? Is there evidence the stock should go well above what we expected when we set the trigger, such as a bid for the company?
+4. Did the owner decline this sale? Read their words.
 
-A stock we hold. The trigger was written while calm, so the sale goes ahead unless something new about the business says to hold: propose the sale, or the trim. To hold, name what you found about the business; a different reading of the price is not a reason. After a decline, propose it again only with today's reasons, quote the owner's words, and offer the recent low as the new sale price. You can raise the sale price to tighten it. Two sales that fired together get one decision.
+A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. After a decline, propose it again only with today's reasons, quote the owner's words, and name the recent low as the price you would sell at; only the owner moves a floor down. You can raise the sale price to tighten it. Two sales that fired together get one decision.
 
-Done: one note that says why the stock fell and whether that changes why we own it, with the sale, the trim, or why you hold.
+Done: one note that says why we planned to sell here and what happened today, with the sale, the trim, or the evidence that holds it.
 ```
 
 ## Possible buy
 
-`BUY_ARRIVES` · rank 3 of 10 · `buy-fired.md`
+`BUY_FIRED` · rank 3 of 10 · `buy-fired.md`
 
 **Raised by:** a trigger. A Buy trigger fired on a watch, or is true when the morning run reads the stock.
 
 **How it reads, in each place it shows:**
 
-<!-- asset: situation-named BUY_ARRIVES -->
+<!-- asset: situation-named BUY_FIRED -->
 
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A buy trigger fired. A trigger written in advance to buy this stock fired or is true now. The case was decided when the research was fresh. This look checks that nothing new stops it.
+A buy trigger fired. A trigger written in advance to buy this stock fired or is true now. The case and the buy price were decided when the research was fresh; this look checks only that nothing new stops it.
 
-1. What is the story today? Look at the company's news, its sector and the market. A buy into bad news is not the buy the playbook meant.
-2. Does the price still hold? If it touched the buy price and slipped back, say so.
-3. Did the playbook's buy confirm? Go down the playbook's checks for this buy. Leave volume out before mid-session and outside market hours.
-4. Was this buy passed on or declined before? If what that note named hasn't changed, pass again, with one of the answers below.
-5. Does the case still hold, and do you still expect the stock to do well from this price? At low conviction, buy only when a second sign confirms it.
+1. What is new today? The company's news, its sector, the market. A buy into fresh bad news on the company is not the buy the playbook meant.
+2. Did the buy confirm by the playbook's checks? Volume so far is less than a day's, so leave it out before mid-session.
+3. Does the price still hold? If it touched the buy price and slipped back, say so.
+4. Does an earnings report come before the trade can build a cushion? A trade meant for weeks skips the two weeks before a report; one meant for years buys through it.
+5. Was this buy passed on or declined before? If that reason hasn't changed, pass again.
 
-A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. A check failed: name it and leave the triggers saying what you wait for. The day was wrong (the market, a report near): keep the buy, add a review after it. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: buy a pullback at a chart level. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
+A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and conviction set the size, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near: keep the buy, add a review after the report. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: buy a pullback at a chart level. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
 
-Done: one note that says what is going on with the company and why now is the time to buy or not, with the buy or what you wait for.
+Done: one note on what is new and whether now is the time to buy, with the buy or what you wait for.
 ```
 
 ## Possible add
 
-`ADD_OR_WINNER` · rank 4 of 10 · `add-fired.md`
+`ADD_FIRED` · rank 4 of 10 · `add-fired.md`
 
 **Raised by:** a trigger. An Add trigger fired on a holding.
 
 **How it reads, in each place it shows:**
 
-<!-- asset: situation-named ADD_OR_WINNER -->
+<!-- asset: situation-named ADD_FIRED -->
 
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-An add trigger fired. A trigger written in advance to buy more of this holding fired or is true now. It is a decision, not a hold by default.
+An add trigger fired. A trigger written in advance to buy more of this holding fired or is true now. The add was planned when we bought. This look checks that it still fits.
 
-1. Why did the stock move? Look at its news, its sector and the market. A rise counts when it confirms the case: the event playing out, estimates rising, a healthy chart. A drop counts only when the whole market or sector fell and the case is intact.
-2. Does today's price still confirm it, with no headline against it?
-3. Is what is left still worth the risk? Wall Street's average target is one reading of what is left.
+1. Is the position up from what we paid? A trade meant for weeks adds only on a gain: below our cost it is averaging into a loser. One meant for years may add on a fall while the case holds and nothing in it broke.
+2. Why did the stock move? Look at its news, its sector and the market. A rise counts when it confirms the case: the event playing out, estimates rising, the stock above its rising averages. For a trade meant for weeks, a bounce inside a fall is not strength. One meant for years never adds on a fall into a stock under its falling 200-day average.
+3. Where does the floor go under the bigger position?
 4. Did the owner decline this add? If nothing they named has changed since, pass.
 
-A stock we hold. The move confirms the case: propose the add, then raise the floor under the bigger position. It doesn't: raise the floor to lock in a real share of the gain, under structure on the chart. A floor at the buy price only guards against a loss. The move looks spent: propose a trim. Adding into weakness that is the company's own is averaging into a loser.
+A stock we hold. The move confirms the case: propose the add. A trade meant for weeks then raises the floor so the whole position can't turn into a loss; one meant for years keeps its floor where its playbook puts it. It doesn't: raise the floor to lock in a real share of the gain, under structure on the chart. A floor at the buy price only guards against a loss. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim.
 
-Done: one note that says why the stock moved and whether that confirms why we own it, with the add, the floor raised and what it now locks in, or the trim.
+Done: one note that says why the stock moved and whether that confirms why we own it, with the add and the floor raised and what it now locks in, or the trim.
 ```
 
 ## Earnings report

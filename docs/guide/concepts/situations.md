@@ -44,7 +44,7 @@ A situation is why a stock is in front of its analyst now. Each is raised by a t
 
 | Situation | Raised by | When |
 |---|---|---|
-| **Possible sell** | A trigger | A Sell or Trim trigger fired on a holding. A sale you declined or let lapse keeps it while the price is still past the trigger. |
+| **Possible sell** | A trigger | A Sell or Trim trigger fired on a holding. A sale you declined keeps it while the price is still past the trigger. |
 | **Possible buy** | A trigger | A Buy trigger fired on a watch, or is true when the morning run reads the stock. |
 | **Possible add** | A trigger | An Add trigger fired on a holding. |
 | **Earnings report** | A trigger | A trigger that watches the company's earnings report fired, before the report or after it. Its text is added to whatever the trigger's action is: a review, or a sale. |
@@ -65,6 +65,28 @@ A trade a trigger set to Auto made is written up by its own agent, the post-trad
 
 Each one's code, what it means and the exact text an agent is sent are in the [Situations library](../reference/situations-library.md).
 
+## Why a fired trigger reads as it does
+
+A trigger is a decision made in advance, while calm, with the research fresh. The look that follows a fire checks only what the trigger could not know: what is new today. It does not re-decide the case.
+
+- **A sale or trim.** The look asks why we planned to sell at this price (what the trigger guards: a floor under the buy, a give-back from the high, a broken trend, a profit taken at a price, getting out before an event; and why that price sells: the risk from here isn't worth it, the business is worth that, or the money has a better use), whether the price is still past it, and whether anything new today says the stock should go well above what we expected when we set the trigger, such as a bid for the company. A walk down the reasons we own it is not asked for: the trigger was written knowing them, and a look that re-reads them talks itself out of the sale the trigger already decided.
+- **A buy.** The look asks what is new on the company, whether the playbook's buy confirmed, whether the price holds, whether a report comes before the trade can build a cushion, and whether the buy was passed on before. The market and conviction set the size (`lib/agent/position-sizing.ts` already halves a buy in a cautious market), not whether to buy.
+- **An add.** The look asks whether the position is up, why the stock moved, and where the floor goes under the bigger position. Wall Street's target is not one of the questions.
+
+## Decisions
+
+- **The trigger is the decision.** The agent proposes the sale or trim and says why we planned to sell at that price. It holds only on new evidence that the stock should go well above what we expected when we set the trigger. "Nothing in the business broke" is no reason to hold: we knew that when we set it (expert review 3.2, your yes on 2026-12-02).
+- **How long the trade is meant to last decides a report and an add.** A trade meant for weeks skips the two weeks before a report, adds only on a gain, reads a bounce inside a fall as no strength, and raises the floor after an add so the whole position can't turn into a loss. One meant for years doesn't wait on a report, may add on a fall while the case holds (never into a stock under its falling 200-day), and keeps its floor where its playbook puts it.
+- **After a decline, the agent names the recent low as the price it would sell at; only you move a floor down.** A sale you let lapse is not a decline: it is no longer named in the skill or here.
+- **Volume is left out only while the day is young.** Volume so far is not a day's volume before mid-session; after it, the playbook's volume check counts.
+- **A move is spent** when the stock is far above its averages on the heaviest volume of the run: a trim, not an add.
+- **The codes are named for what fired:** `SALE_FIRED`, `BUY_FIRED`, `ADD_FIRED` (were `PROTECTIVE_SALE`, `BUY_ARRIVES`, `ADD_OR_WINNER`). A saved morning read under an old name still counts as the new one.
+
+## Open questions
+
+- A playbook text that calls a give-back "never an automatic sale" disagrees with the sale skill; the playbook's own review decides it.
+- The trigger run's instructions still carry rules about a fired trigger (the next gain checkpoint after an add, a sale cut to a trim on news) that belong in these skills; the trigger run's review moves them.
+
 <details>
 <summary>Technical details</summary>
 
@@ -81,5 +103,5 @@ The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITU
 `get_theses`, on the morning run's own list only, once per read and only for the codes on it; a trigger run gets its stock's through the `situations` context item. Every other read carries the names on the row. `read_knowledge_library` (topic `situation`) lists the skills and returns one.
 
 #### Counted by
-`lib/performance/agent-work.ts` reads each morning run's codes back from its saved thread (the first `get_theses` result) for the Agent work tab (`components/performance/AgentWorkTab.tsx`); a code saved before the 2026-11-15 merge counts as the one it is now (`MERGED_CODE`), and a trigger run's situation is its trigger's action's.
+`lib/performance/agent-work.ts` reads each morning run's codes back from its saved thread (the first `get_theses` result) for the Agent work tab (`components/performance/AgentWorkTab.tsx`); a code saved before the 2026-11-15 merge, or under a fired situation's name before 2026-12-02, counts as the one it is now (`MERGED_CODE`), and a trigger run's situation is its trigger's action's.
 </details>

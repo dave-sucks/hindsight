@@ -33,7 +33,8 @@ describe("the saved morning thread (one real run, 2026-11-13, rows cut to id, ti
     const deleted = new Set(["PLAN_PROBLEM", "STALE_RESEARCH", "NO_SETUP_NAMED", "PINNED_NOTE", "YOUR_WORD_UNANSWERED", "NOTE_TO_ANSWER"]);
     const all = Object.values(data).flat().flatMap((r) => r[THREAD_SHAPE.codes] as string[]);
     expect(all.every((c) => c in SITUATIONS || c in MERGED_CODE || deleted.has(c))).toBe(true);
-    expect(all.filter((c) => c in MERGED_CODE)).toEqual([]);
+    // A fired sale was renamed for what fired (2026-12-02); the saved thread keeps its old name.
+    expect(all.filter((c) => c in MERGED_CODE)).toEqual(["PROTECTIVE_SALE"]);
     expect(readFileSync(FIXTURE).length).toBeLessThan(20_000);
   });
 });
@@ -98,10 +99,10 @@ describe("reading a fire", () => {
   });
 
   it("gives a trigger run its trigger's action's situation, an Auto trade's write-up too", () => {
-    expect(triggerRunCode(run("r", { action: "EXIT", auto: true }))).toBe("PROTECTIVE_SALE");
-    expect(triggerRunCode(run("r", { action: "TRIM" }))).toBe("PROTECTIVE_SALE");
-    expect(triggerRunCode(run("r", { action: "ENTER", auto: true }))).toBe("BUY_ARRIVES");
-    expect(triggerRunCode(run("r", { action: "ADD" }))).toBe("ADD_OR_WINNER");
+    expect(triggerRunCode(run("r", { action: "EXIT", auto: true }))).toBe("SALE_FIRED");
+    expect(triggerRunCode(run("r", { action: "TRIM" }))).toBe("SALE_FIRED");
+    expect(triggerRunCode(run("r", { action: "ENTER", auto: true }))).toBe("BUY_FIRED");
+    expect(triggerRunCode(run("r", { action: "ADD" }))).toBe("ADD_FIRED");
     expect(triggerRunCode(run("r", { action: "REVIEW" }))).toBe("REVIEW_DUE");
   });
 
@@ -130,7 +131,7 @@ describe("the tab's numbers", () => {
       orders: [{ id: "o1", thesisId: "t1", symbol: "CEG", intent: "CLOSE", status: "EXPIRED", createdAt: at("2026-11-11T15:01:00Z") }],
       reads: [
         { runId: "m0", list: "read", thesisId: null, ticker: null, codes: [] },
-        { runId: "m0", list: "work", thesisId: "t1", ticker: "CEG", codes: ["PROTECTIVE_SALE", "REVIEW_DUE"] },
+        { runId: "m0", list: "work", thesisId: "t1", ticker: "CEG", codes: ["SALE_FIRED", "REVIEW_DUE"] },
         { runId: "m1", list: "read", thesisId: null, ticker: null, codes: [] },
         { runId: "m1", list: "quiet", thesisId: "t9", ticker: "GD", codes: ["PLAN_PROBLEM"] },
       ],
@@ -148,7 +149,7 @@ describe("the tab's numbers", () => {
   });
 
   it("counts situations on the work list with what the run did, and quiet rows apart", () => {
-    const sale = w.situations.codes.find((c) => c.code === "PROTECTIVE_SALE");
+    const sale = w.situations.codes.find((c) => c.code === "SALE_FIRED");
     expect(sale).toMatchObject({ shown: 1, quiet: 0, triggerRuns: 1, out: { nothing: 1 } });
     // A code deleted since the read was saved (plan check, 2026-11-13) is not counted.
     expect(w.situations.codes.find((c) => (c.code as string) === "PLAN_PROBLEM")).toBeUndefined();
@@ -163,7 +164,7 @@ describe("the tab's numbers", () => {
       { days: 7, analystId: null, since: at("2026-11-06T00:00:00Z"), now: at("2026-11-13T00:00:00Z") },
     );
     const shown = Object.fromEntries(merged.situations.codes.map((c) => [c.code, c.shown]));
-    expect(shown).toMatchObject({ REPORT: 1, REVIEW_DUE: 0, BUY_ARRIVES: 0 });
+    expect(shown).toMatchObject({ REPORT: 1, REVIEW_DUE: 0, BUY_FIRED: 0 });
     expect(shown).not.toHaveProperty("NOTE_TO_ANSWER");
   });
 });

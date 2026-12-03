@@ -77,7 +77,7 @@ describe("NVDA at the 10-15 morning run, its sale waiting", () => {
   // One card per stock (2026-12-01): the waiting sale no longer takes the sale off the list.
   it("is listed for the sale, with stale research no situation; the row says the sale waits", async () => {
     const { row, waits } = await morningRead(c, "NVDA");
-    expect(row?.situations).toEqual(["PROTECTIVE_SALE"]);
+    expect(row?.situations).toEqual(["SALE_FIRED"]);
     expect(waits).toBe(SALE_WAITS.NVDA);
   });
 });
@@ -94,7 +94,7 @@ describe("CEG at the 10-15 morning run, its sale waiting and its 200-day review 
   it("is listed for the review, as the run's read was, and now for the sale too; the row says the sale waits", async () => {
     const { row, line, waits } = await morningRead(c, "CEG");
     expect(line).toBeNull();
-    expect(row?.situations).toEqual([...c.read.situations, "PROTECTIVE_SALE"]);
+    expect(row?.situations).toEqual([...c.read.situations, "SALE_FIRED"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "REVIEW", triggerId: c.read.needsAction.triggerId });
     expect(waits).toBe(SALE_WAITS.CEG);
   });

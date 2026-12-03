@@ -55,7 +55,7 @@ Two numbers watch the whole account. Open risk is what we'd lose if every floor 
 `computeRegime` in `lib/agent/regime.ts`, from the daily `TickerIndicators` snapshot; `REGIME_BUFFER_PCT` is 1.
 
 #### Slots
-`maxOpenPositions` on `AgentConfig` (default 5). `place_trade` counts `OPEN` and `PENDING_APPROVAL` positions. `lib/agent/capacity.ts` holds `isFull` and `buyBlockedByFull`; `recordBuyBlockedByFull` writes the Activity line; what a run does with a buy into a full analyst is a paragraph of `BUY_ARRIVES` in `lib/agent/situations.ts`.
+`maxOpenPositions` on `AgentConfig` (default 5). `place_trade` counts `OPEN` and `PENDING_APPROVAL` positions. `lib/agent/capacity.ts` holds `isFull` and `buyBlockedByFull`; `recordBuyBlockedByFull` writes the Activity line; a buy into a full analyst is refused by the buy tool, which says to name in the note the holding it would replace, or that it waits for room.
 
 #### Account lines
 `openRisk`, `heatLine` and `industryLine` in `lib/agent/portfolio-risk.ts`, with `PORTFOLIO_HEAT_PCT` and `MAX_NAMES_PER_INDUSTRY`. `place_trade` adds them to its sizing notes: the reply's `sizing` and the `trade_placed` run event, never the proposal's reason.

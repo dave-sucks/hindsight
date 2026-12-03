@@ -112,12 +112,12 @@ describe("reads through the run's own tools", () => {
 
   it("a stock's row and its situations are one read", async () => {
     let reads = 0;
-    const row = { id: "t1", ticker: "NVDA", status: "HOLDING", direction: "LONG", situations: ["PROTECTIVE_SALE"], triggers: [] };
+    const row = { id: "t1", ticker: "NVDA", status: "HOLDING", direction: "LONG", situations: ["SALE_FIRED"], triggers: [] };
     const toolset = { get_theses: { execute: async () => (reads++, { ok: true, data: { theses: [row] } }) } } as unknown as ContextRun["toolset"];
     const run = thesisRun("NVDA", "t1", toolset);
     const [stock, situations] = await withDb({}, async ({ FACTS }) => Promise.all([FACTS.the_stock.thesis!(run as never), FACTS.situations.thesis!(run as never)]));
     expect(reads).toBe(1);
     expect(stock).toContain("## $NVDA, its row (get_theses)");
-    expect(situations).toContain("## Its situations\nThe situations $NVDA is in (PROTECTIVE_SALE)");
+    expect(situations).toContain("## Its situations\nThe situations $NVDA is in (SALE_FIRED)");
   });
 });

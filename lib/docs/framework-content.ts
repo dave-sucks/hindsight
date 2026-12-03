@@ -119,7 +119,7 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "position", label: "Position", value: "Bought 14 shares at $404.10 on Oct 15, now $418.20 (+3.5%)", keys: ["position", "watched"] },
   { id: "proposal_waiting", label: "A trade waiting for you", value: "sell 14 sh, placed 10-16 09:31 ET at $416.80, +0.3% since, expires 10-17 09:31 ET. Its reason: up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day.", keys: ["proposal_waiting"] },
   { id: "chart", label: "Chart numbers", value: "20d $402 · 50d $388 · 200d $351 · RSI 64 · vs the S&P +9% over 3M", keys: ["chart"] },
-  { id: "situations", label: "Situations", value: "ADD_OR_WINNER: Possible add · up 10% on the day · REVIEW_DUE: Review · every 30 days · fired again, 3rd day", keys: ["situations", "repeat"] },
+  { id: "situations", label: "Situations", value: "ADD_FIRED: Possible add · up 10% on the day · REVIEW_DUE: Review · every 30 days · fired again, 3rd day", keys: ["situations", "repeat"] },
   { id: "triggers", label: "The plan: every trigger, as a sentence", value: "Sell if below $384 on the close · Review if above 10% from our entry · Review if above the Street's average target · Review if within 5 days before earnings · Review every 30 days", keys: ["triggers"] },
   { id: "floor_risk", label: "The floor, its risk and flags", value: "$384, 8.2% under the price; at it the position loses $281 from cost, 0.3% of the account", keys: ["floor", "floor_risk", "buyBlockedByFull", "heldThroughFloor", "supersededBy"] },
   { id: "belief", label: "Core thesis", value: "The platform keeps taking share as security budgets consolidate; what has to stay true is net new ARR above $200M a quarter.", keys: ["belief"] },

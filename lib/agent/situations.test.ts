@@ -88,12 +88,12 @@ describe("the situations a stock is in", () => {
   it("an earnings review riding inside a fired sale is a report too", () => {
     const report = trig("er", "REVIEW", { match: "all", conditions: [{ watch: "surprise", is: "beat", value: 0 }, { watch: "move", is: "below", value: 3 }] });
     const i = input({ triggers: [trig("floor", "EXIT", below(80)), report] }, { activity: [fire("floor", 1), fire("er", 3)] });
-    expect(situationsFor(sources(i))).toEqual(["PROTECTIVE_SALE", "REPORT"]);
+    expect(situationsFor(sources(i))).toEqual(["SALE_FIRED", "REPORT"]);
   });
 
   it("a sale true now behind a review true now is on the list, second", () => {
     const i = input({ triggers: [trig("rev", "REVIEW", dayDrop(3)), trig("floor", "EXIT", below(80))] }, { latestQuote: { price: 75, changePct: -5 } });
-    expect(situationsFor(sources(i))).toEqual(["REVIEW_DUE", "PROTECTIVE_SALE"]);
+    expect(situationsFor(sources(i))).toEqual(["REVIEW_DUE", "SALE_FIRED"]);
   });
 
   it("a filing review is a filing, a report review a report, neither a review; a sale fire on a stock we don't hold falls to REVIEW_DUE", () => {
@@ -119,14 +119,14 @@ describe("the situations a stock is in", () => {
     const held = (action: string) => situationsFor(sources(input({ triggers: [trig("t", action, below(120))] }, { activity: [fire("t")] })));
     const watched = (action: string) => situationsFor(sources(input({ status: "WATCHING", triggers: [trig("t", action, below(120))] }, { activity: [fire("t")] })));
     expect([held("EXIT"), held("TRIM"), watched("ENTER"), held("ADD"), held("REVIEW"), watched("REVIEW")]).toEqual([
-      ["PROTECTIVE_SALE"], ["PROTECTIVE_SALE"], ["BUY_ARRIVES"], ["ADD_OR_WINNER"], ["REVIEW_DUE"], ["REVIEW_DUE"],
+      ["SALE_FIRED"], ["SALE_FIRED"], ["BUY_FIRED"], ["ADD_FIRED"], ["REVIEW_DUE"], ["REVIEW_DUE"],
     ]);
   });
 
   it("the row's other sources, each once, after the list", () => {
     const watch = input({ status: "WATCHING" });
-    expect(situationsFor(sources(watch, { buyBlockedByFull: true, actionability: "ENTER_NOW" }))).toEqual(["BUY_ARRIVES"]);
-    expect(situationsFor(sources(watch, { actionability: "ENTER_NOW" }))).toEqual(["BUY_ARRIVES"]);
+    expect(situationsFor(sources(watch, { buyBlockedByFull: true, actionability: "ENTER_NOW" }))).toEqual(["BUY_FIRED"]);
+    expect(situationsFor(sources(watch, { actionability: "ENTER_NOW" }))).toEqual(["BUY_FIRED"]);
     expect(situationsFor(sources(watch, { actionability: "STALE_PAST_CATALYST" }))).toEqual([]);
     expect(situationsFor(sources(watch, { soldReview: true }))).toEqual(["SOLD_ONE_REVIEW"]);
     expect(situationsFor(sources(input({ status: "PROMOTED" })))).toEqual(["PROMOTED_AWAITING"]);
@@ -147,7 +147,7 @@ describe("the situations for a person: the sheet's flag line", () => {
     const report = trig("er", "EXIT", { match: "all", conditions: [{ watch: "surprise", is: "miss", value: 0 }, { watch: "price", is: "below", value: 90 }] });
     const i = input({ triggers: [report] }, { activity: [fire("er")] });
     expect(situationLabels(sources(i)).map((x) => [x.code, x.lead])).toEqual([
-      ["PROTECTIVE_SALE", true],
+      ["SALE_FIRED", true],
       ["REPORT", true],
     ]);
   });
@@ -160,11 +160,11 @@ describe("the situations for a person: the sheet's flag line", () => {
 describe("which texts a stock calls for (the texts themselves: situation-skills.test.ts)", () => {
   it("a promoted stock calls for the promotion's text alone", () => {
     expect(guidanceCodes("PROMOTED", ["PROMOTED_AWAITING", "REVIEW_DUE", "NEWS"])).toEqual(["PROMOTED_AWAITING"]);
-    expect(guidanceCodes("HOLDING", ["REVIEW_DUE", "ADD_OR_WINNER"])).toEqual(["REVIEW_DUE", "ADD_OR_WINNER"]);
+    expect(guidanceCodes("HOLDING", ["REVIEW_DUE", "ADD_FIRED"])).toEqual(["REVIEW_DUE", "ADD_FIRED"]);
   });
   it("a trigger run is not handed the look back at a sold stock: it can't put one back on watch", () => {
-    const codes: SituationCode[] = ["PROTECTIVE_SALE", "REVIEW_DUE", "SOLD_ONE_REVIEW"];
-    expect(guidanceCodes("HOLDING", codes, "INTRADAY_TACTICAL")).toEqual(["PROTECTIVE_SALE", "REVIEW_DUE"]);
+    const codes: SituationCode[] = ["SALE_FIRED", "REVIEW_DUE", "SOLD_ONE_REVIEW"];
+    expect(guidanceCodes("HOLDING", codes, "INTRADAY_TACTICAL")).toEqual(["SALE_FIRED", "REVIEW_DUE"]);
     expect(guidanceCodes("HOLDING", codes, "MORNING_PLAN")).toEqual(codes);
     expect(guidanceCodes("HOLDING", codes)).toEqual(codes);
   });
@@ -176,9 +176,9 @@ describe("a sale card waiting for the principal silences nothing", () => {
   const waiting = { hasPendingSaleProposal: true };
   it("a stock with a fired sale is in the sale's situation, card or not", () => {
     const i = input({ triggers: [sale] }, { activity: [fire("sale")] });
-    expect(situationsFor(sources(i))).toEqual(["PROTECTIVE_SALE"]);
+    expect(situationsFor(sources(i))).toEqual(["SALE_FIRED"]);
     const card = sources({ ...i, ...waiting });
-    expect(situationsFor(card)).toEqual(["PROTECTIVE_SALE"]);
+    expect(situationsFor(card)).toEqual(["SALE_FIRED"]);
     expect(listsTheStock(card)).toBe(true);
   });
   it("a review or an add beside it lists the stock with the sale among its situations", () => {
@@ -186,7 +186,7 @@ describe("a sale card waiting for the principal silences nothing", () => {
     const card = (over: Partial<SituationSources>) => sources({ ...i, ...waiting }, over);
 
     expect(situationsFor(card({}))).toEqual(situationsFor(sources(i)));
-    expect(situationsFor(card({}))).toContain("PROTECTIVE_SALE");
+    expect(situationsFor(card({}))).toContain("SALE_FIRED");
     expect(listsTheStock(card({}))).toBe(true);
   });
 });
@@ -254,7 +254,7 @@ describe("the live book after the close, replayed", () => {
   // list, so GEV and MSFT, which only the owner's word listed, are quiet now, and ABT keeps its other situation.
   const DELETED = new Set(["PLAN_PROBLEM", "STALE_RESEARCH", "NO_SETUP_NAMED", "YOUR_WORD_UNANSWERED", "PINNED_NOTE"]);
   const LISTED_BY_A_PLAN_CHECK = new Set(["SMCI", "SYK", "GD", "GEV", "MSFT"]);
-  // MU's ADD_OR_WINNER came from three quarters of the way to its target, which went with the target (2026-11-16).
+  // MU's ADD_FIRED came from three quarters of the way to its target, which went with the target (2026-11-16).
   const NEAR_TARGET = new Set(["MU"]);
   // MU's floor had fired and no close has found it false since: a sale that fired stays on the morning's list (2026-11-17).
   const FIRED_SALE = new Set(["MU"]);
@@ -268,9 +268,9 @@ describe("the live book after the close, replayed", () => {
     const src: SituationSources = { ...s.src, needs, triggers: i.thesis.triggers };
     expect(listsTheStock(src)).toBe(s.listed && !LISTED_BY_A_PLAN_CHECK.has(s.ticker));
     // Recorded before the merge (2026-11-15): each saved code is the one it is now.
-    const codes = s.codes.filter((c) => !DELETED.has(c) && !(c === "ADD_OR_WINNER" && NEAR_TARGET.has(s.ticker)));
+    const codes = s.codes.filter((c) => !DELETED.has(c) && !(c === "ADD_FIRED" && NEAR_TARGET.has(s.ticker)));
     const expected = [...new Set(codes.map((c) => MERGED_CODE[c] ?? c))];
-    expect(situationsFor(src)).toEqual(FIRED_SALE.has(s.ticker) && !expected.includes("PROTECTIVE_SALE") ? [...expected, "PROTECTIVE_SALE"] : expected);
+    expect(situationsFor(src)).toEqual(FIRED_SALE.has(s.ticker) && !expected.includes("SALE_FIRED") ? [...expected, "SALE_FIRED"] : expected);
   });
 });
 
@@ -335,7 +335,7 @@ describe("MA 2026-10-09: a fired review on a watch with no view is no situation,
 });
 
 describe("one tag for a situation on a stock: the decision on the table, then why", () => {
-  // MU 2026-11-23: its sale read "sale signal" in the stock table, "Trigger fired: Sell if below $804" on its page and "PROTECTIVE_SALE (sale signal)" on its row.
+  // MU 2026-11-23: its sale read "sale signal" in the stock table, "Trigger fired: Sell if below $804" on its page and "SALE_FIRED (sale signal)" on its row.
   it("a fired trigger is its action as the decision and its condition as the why, the same for the table, the page and the row", () => {
     const i = input({ status: "HOLDING", triggers: [trig("floor", "EXIT", below(804))] }, { activity: [fire("floor")] });
     expect(situationLabels(sources(i)).map((x) => x.text)).toEqual(["Possible sell · below $804"]);

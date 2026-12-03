@@ -114,7 +114,7 @@
   "capacity": null,
   "situations": {
    "codes": [
-    "BUY_ARRIVES"
+    "BUY_FIRED"
    ]
   }
  },
