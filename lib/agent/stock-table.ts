@@ -185,13 +185,13 @@ export function stockTableNote(table: StockTable): string {
   const progress = table.asOf && at ? sessionProgress(new Date(table.asOf)) : null;
   const soFar = progress && progress.minutes < progress.total ? progress : null;
   return [
-    `Every stock we hold and watch, one row each, in two groups with their own columns: Held, then Watching (a promoted stock is in Watching); each group by the day's move.`,
+    `Every stock we hold and watch, one line each, in two groups with their own columns: Held, then Watching (a stock just moved from paper trading to real money is in Watching). Each group is sorted by the day's move, biggest rise first.`,
     soFar
       ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
       : `Prices${at ? ` as of ${at}` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`,
     `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock.`,
-    `Buy and Floor: the trigger's line in dollars today, and how far the price has to move to reach it; met is the price there now. Buy is the nearest buy trigger; none is a watch with no buy trigger.`,
-    `Since watch and Held: the move since we started watching and the days since; the days since the buy. Weight: the holding's share of the account.`,
+    `Buy and Floor: the price where that trigger acts today, and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met" means the price has already reached it. Buy is the nearest buy trigger; "none" means the watch has no buy trigger.`,
+    `Since watch: how much the stock has moved since we started watching it, and how many days ago that was. Held: days since we bought. Weight: the holding's share of the account. Off high since buy: how far the price is under its highest since we bought.`,
   ].join(" ");
 }
 

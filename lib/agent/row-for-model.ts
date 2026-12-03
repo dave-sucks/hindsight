@@ -31,7 +31,7 @@ export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedT
  * them has none until scripts/backfill-case-facts.ts fills them, and its row
  * then leaves those words off.
  */
-export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity"] as const;
+export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity", "watchedSince"] as const;
 
 type Row = Record<string, unknown>;
 
@@ -195,8 +195,8 @@ export function inheritedOnce(rows: Row[]): string[] {
   const held = said("HOLDING");
   const watched = said("WATCHING");
   return [
-    ...(held.length ? [`Every holding also inherits: ${held.join("; ")}.`] : []),
-    ...(watched.length ? [`Every watch also inherits: ${watched.join("; ")}.`] : []),
+    ...(held.length ? [`Every holding also inherits these rules from its analyst and the account: ${held.join("; ")}.`] : []),
+    ...(watched.length ? [`Every watch also inherits these rules from its analyst and the account: ${watched.join("; ")}.`] : []),
   ];
 }
 
@@ -204,6 +204,15 @@ const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "sh
 /** The read's own time: when the row was resolved, else when its price printed. A recorded row replays the same. */
 const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
 const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86_400_000));
+
+/** A watch: "Watched since Sep 28 at $90.51: +24.6%." */
+function watchedLine(row: Row, price: number | null): string | null {
+  const w = obj(row.watchedSince);
+  const at = date(w?.at);
+  const then = num(w?.price);
+  if (row.status === "HOLDING" || !at || then == null || !(then > 0)) return null;
+  return `Watched since ${shortDate(at)} at ${money(then)}${price != null ? `: ${pct(((price - then) / then) * 100)}` : ""}.`;
+}
 
 function positionLine(row: Row, price: number | null): string | null {
   const pos = obj(row.position);
@@ -226,7 +235,7 @@ function positionLine(row: Row, price: number | null): string | null {
   if (peak != null) {
     const high = price != null ? Math.max(peak, price) : peak;
     const off = price != null ? ((high - price) / high) * 100 : null;
-    parts.push(`high since we bought ${money(high)}${off != null ? (off < 0.05 ? ", the price at it" : `, now ${off.toFixed(1)}% under it`) : ""}`);
+    parts.push(`high since we bought ${money(high)}${off != null ? (off < 0.05 ? ", the price at it now" : `, now ${off.toFixed(1)}% under it`) : ""}`);
   }
   return parts.join("; ");
 }
@@ -339,7 +348,7 @@ function chartLine(row: Row): string | null {
     n("sma200") != null ? `200d ${money(n("sma200")!)}` : null,
     n("rsi14") != null ? `RSI ${n("rsi14")} (14-day, from the closes and the live price)` : null,
     n("low20") != null && n("high20") != null ? `20d range ${money(n("low20")!)}–${money(n("high20")!)}` : null,
-    high != null ? `52w high ${money(high)}${fromHigh != null ? ` (${pct(fromHigh)}${fromHigh >= 0 ? ", a new high" : ""})` : ""}` : null,
+    high != null ? `52w high ${money(high)}${fromHigh != null ? (fromHigh >= 0 ? `, the price ${Math.abs(fromHigh).toFixed(1)}% over it, a new high` : `, the price ${Math.abs(fromHigh).toFixed(1)}% under it`) : ""}` : null,
     atr != null ? `ATR ${money(atr)}${price != null && price > 0 ? ` (${((atr / price) * 100).toFixed(1)}% of the price)` : ""}` : null,
     rs.length ? `vs the S&P ${rs.join(" / ")}` : null,
     n("volumeAvg20") != null ? `20d avg volume ${n("volumeAvg20")! >= 1e6 ? `${(n("volumeAvg20")! / 1e6).toFixed(1)}M` : `${Math.round(n("volumeAvg20")! / 1e3)}K`}` : null,
@@ -393,6 +402,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "analyst", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
   { key: "situations", what: "Each situation it is in: its code, then its tag (the decision on the table, then why)", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => { const said = str(obj(r.situationText)?.[c]) ?? SITUATIONS[c]?.name; return said ? `${c}: ${said}` : c; }) },
   { key: "price", what: "The price, the day's move and when it printed", when: ALWAYS, read: (r) => priceLine(r) },
+  { key: "watched", what: "When we started watching it, the price then, and the move since", when: "it is watched", read: (r) => watchedLine(r, livePrice(r)) },
   { key: "position", what: "The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
   { key: "floor", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "floor_risk", what: "How much of the account the floor would lose, over the 1.5% a floor may risk, and the structure between it and the price", when: "it is held and its floor is out of line with its gain", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },

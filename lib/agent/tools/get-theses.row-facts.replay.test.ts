@@ -108,7 +108,7 @@ describe("get_theses — the facts on the saved row", () => {
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
     expect(modelRow.proposal_waiting).toMatch(/^add 10 sh, placed \d\d-\d\d \d\d:\d\d ET at \$95\.00, -4\.2% since, expires \d\d-\d\d \d\d:\d\d ET\. Its reason: Adding on the reclaim of the 50-day\.$/);
     expect(modelRow.price).toMatch(/^\$91\.00, \+0\.0% today \(\d\d-\d\d \d\d:\d\d ET\)$/);
-    expect(named.chart).toMatch(/^as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · 20d range \$80\.00–\$90\.00 · 52w high \$95\.00 \(-4\.2%\) · ATR \$2\.15 \(2\.4% of the price\) · vs the S&P 1M \+3\.2% \/ 3M -1\.1% · 20d avg volume 1\.2M · 5d \+4\.0% · 20d \+13\.8%$/);
+    expect(named.chart).toMatch(/^as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · 20d range \$80\.00–\$90\.00 · 52w high \$95\.00, the price 4\.2% under it · ATR \$2\.15 \(2\.4% of the price\) · vs the S&P 1M \+3\.2% \/ 3M -1\.1% · 20d avg volume 1\.2M · 5d \+4\.0% · 20d \+13\.8%$/);
     const triggers = modelRow.triggers as string[];
     expect(triggers).toHaveLength(2);
     // The floor with where the price is against it, priced by the trigger check's reader.
@@ -116,7 +116,7 @@ describe("get_theses — the facts on the saved row", () => {
     // AAA holds nothing of its own but the floor, and its row says so.
     expect(triggers[1]).toBe("No holding trigger besides the floor.");
     // The analyst's clock has not fired on this stock: on the analyst's list it is said once above the rows, with no id.
-    expect(model.inherited).toEqual(["Every holding also inherits: Review every 7 days."]);
+    expect(model.inherited).toEqual(["Every holding also inherits these rules from its analyst and the account: Review every 7 days."]);
     // A read by name keeps it on the row: nothing a run could name to edit or remove.
     expect((named.triggers as string[]).at(-1)).toBe("Review every 7 days · inherited");
   });

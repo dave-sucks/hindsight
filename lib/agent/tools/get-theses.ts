@@ -122,7 +122,7 @@ const schema = z.object({
 
 export const getTheses = defineTool({
   description:
-    "Read the stocks held and watched. `stocks` is every stock as one line of a table in two groups, Held and Watching: its first line says what the columns are, and each group starts with its name and its own column names. A stock in a situation, and any stock asked for by ticker or id, is also a row in `theses`, the same row whatever its situation: its situations by name, its Activity, newest first (`said`), the price, the position and its floor, any proposal waiting, every trigger with its id and, for a price line, its dollars today and how far the price is from it, the belief, the opinion (the analyst's full view at the price then), the KPIs, the reason for its conviction, the playbook's checks, the chart numbers, Wall Street's view (`street`) and when the research was written. The morning run's own list carries `guidance`, what each situation asks, once. The company comes on a read by ticker or id; on the morning list, the rules every stock inherits that haven't fired are said once in `inherited`. The bull and bear cases come only with include_research, and the raw activity log with include_history on a read by ticker or id. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for. Filter by ticker/id/status/horizon as needed.",
+    "Read the stocks held and watched. `stocks` is every stock as one line of a table in two groups, Held and Watching: its first line says what the columns are, and each group starts with its name and its own column names. A stock in a situation, and any stock asked for by ticker or id, is also a row in `theses`, the same row whatever its situation: its situations by name, its Activity, newest first (`said`), the price, when we started watching it, the position and its floor, any proposal waiting, every trigger with its id and, for a trigger with a price, that price today and how far the stock is from it, the belief, the opinion (the analyst's full view at the price then), the KPIs, the reason for its conviction, the playbook's checks, the chart numbers, Wall Street's view (`street`) and when the research was written. The morning run's own list carries `guidance`, what each situation asks, once. What the company does comes on a read by ticker or id. On the morning list, the rules a stock inherits from its analyst and the account that haven't fired on it are listed once, in `inherited`, instead of on each stock. The bull and bear cases come only with include_research, and the raw activity log with include_history on a read by ticker or id. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for. Filter by ticker/id/status/horizon as needed.",
   schema,
   // The Portfolio Manager asks by ticker, a limited number of stocks a run (portfolio-manager/limits.ts).
   schemaFor: (ctx, base) => (isManagerRun(ctx) ? managerReadSchema : base),
@@ -494,13 +494,15 @@ export const getTheses = defineTool({
     const isFullDetail = (t: (typeof theses)[number]): boolean =>
       detailMode === "book" || priceFetchFailed || listedIds.has(t.id);
 
+    // When each watch began and at what price: the table's Since watch and a watch's row.
+    const starts = await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id));
     // Every stock as one line of the table, on a read of the whole list (lib/agent/stock-table.ts).
     const stocks: StockTable | null =
       detailMode === "actionable"
         ? stockTableFromFacts(theses, facts, {
             nameAnalyst: !ctx.analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
-            watchStarts: await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)),
+            watchStarts: starts,
           })
         : null;
 
@@ -634,7 +636,7 @@ export const getTheses = defineTool({
         // numbers the trigger check reads, and the rules the stock inherits
         // from the analyst and the account. Saved for the screen and the
         // run; rowForModel decides what the model reads of them.
-        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null),
+        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, starts.get(t.id) ?? null),
         // Wall Street's ratings, target range and EPS consensus (StreetConsensus).
         street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
         streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
@@ -878,6 +880,7 @@ function rowFacts(
   currentPrice: number | null,
   street: StreetFacts | null,
   floorTriggerId: string | null,
+  watchStart: { at: Date; price: number } | null,
 ): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number], unknown> {
   const pos = load.positions.get(t.id);
   const snap = load.indicators.get(t.ticker.toUpperCase());
@@ -911,6 +914,8 @@ function rowFacts(
     // The holding's floor (the tightest protective sale, ladder-health) and the account it is weighed against.
     floorId: t.status === "HOLDING" ? floorTriggerId : null,
     equity: t.status === "HOLDING" ? load.equity : null,
+    // When the watch began and the price then (its first saved price).
+    watchedSince: t.status !== "HOLDING" && watchStart ? { at: watchStart.at.toISOString(), price: watchStart.price } : null,
   };
 }
 

@@ -112,7 +112,7 @@ describe("the short row", () => {
     expect(row.kpis).toEqual(["ARR customers grow 38%", "Revisions continue up", "Q3 ARR under $120M"]);
     expect(row.conviction_rationale).toBe("All four signals clean.");
     expect(row.setup).toBe("PEAD, Post-earnings drift. Failure looks like: The gap-day low breaks; Revisions don't follow.");
-    expect(row.chart).toBe("as of the 2026-10-07 close: 20d $39.70 · 50d $39.47 · 200d $33.68 · RSI 56 (14-day, from the closes and the live price) · 20d range $36.40–$44.21 · 52w high $47.47 (-14.7%) · ATR $1.99 (4.9% of the price) · vs the S&P 1M -0.6% / 3M +6.1% · 20d avg volume 5.7M · 5d +2.1% · 20d +6.4%");
+    expect(row.chart).toBe("as of the 2026-10-07 close: 20d $39.70 · 50d $39.47 · 200d $33.68 · RSI 56 (14-day, from the closes and the live price) · 20d range $36.40–$44.21 · 52w high $47.47, the price 14.7% under it · ATR $1.99 (4.9% of the price) · vs the S&P 1M -0.6% / 3M +6.1% · 20d avg volume 5.7M · 5d +2.1% · 20d +6.4%");
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     expect(row.catalyst).toBe("2026-10-29");
     expect(row.repeat).toBe("This sale has fired 3 days running.");
@@ -259,10 +259,16 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
   it("says the 50-day's direction, how far the price is from the 52-week high, and the ATR as a % of the price", () => {
     const chart = (rowForModel(priced()) as Row).chart as string;
     expect(chart).toContain("50d $39.47, rising");
-    expect(chart).toContain("52w high $47.47 (-14.7%)");
+    expect(chart).toContain("52w high $47.47, the price 14.7% under it");
     expect(chart).toContain("ATR $1.99 (4.9% of the price)");
     const atHigh = rowForModel({ ...priced(), price: { current: 48, dayChangePct: 1, asOf: "2026-10-07T20:00:00.000Z" } }) as Row;
-    expect(atHigh.chart).toContain("52w high $47.47 (+1.1%, a new high)");
+    expect(atHigh.chart).toContain("52w high $47.47, the price 1.1% over it, a new high");
+  });
+
+  it("says when a watch began, at what price, and the move since; a holding says nothing of it", () => {
+    const watch = { ...priced(), status: "WATCHING", position: null, floorId: null, watchedSince: { at: "2026-09-28T14:00:00.000Z", price: 32.5 } };
+    expect((rowForModel(watch) as Row).watched).toBe("Watched since Sep 28 at $32.50: +24.6%.");
+    expect(rowForModel({ ...priced(), watchedSince: { at: "2026-09-28T14:00:00.000Z", price: 32.5 } }) as Row).not.toHaveProperty("watched");
   });
 
   it("says a watch has no buy trigger", () => {
@@ -282,8 +288,8 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     expect(rowForModel(withCompany) as Row).toHaveProperty("company");
     expect(rowForModel(withCompany, { list: true, research: true }) as Row).toHaveProperty("company");
     expect(inheritedOnce([withCompany, { ...quiet(), inheritedTriggers: [{ id: "a_buy", says: "Review if within 5 days before earnings", level: "ACCOUNT" }] }])).toEqual([
-      "Every holding also inherits: Sell if 12% below the high since we bought.",
-      "Every watch also inherits: Review if within 5 days before earnings.",
+      "Every holding also inherits these rules from its analyst and the account: Sell if 12% below the high since we bought.",
+      "Every watch also inherits these rules from its analyst and the account: Review if within 5 days before earnings.",
     ]);
   });
 });
