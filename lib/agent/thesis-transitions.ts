@@ -24,9 +24,8 @@
  *
  *   status    = WATCHING | HOLDING | PROMOTED     (updatable)
  *             | PASSED | RETIRED                  (terminal — refuse)
- *   verb      = INVALIDATED (belief broke → RETIRED+INVALIDATED)
- *             | ARCHIVED    (walked away  → RETIRED+DROPPED)
- *             | WATCHING    (PROMOTED opt-out ONLY)
+ *   verb      = ARCHIVED    (walked away  → RETIRED+DROPPED)
+ *             | WATCHING    (PROMOTED opt-out, or a sold stock back on watch)
  *             | undefined   (content-only patch)
  *
  *   HOLDING and RETIRED-sold are tool-owned account facts (P1-25/P1-24):
@@ -45,7 +44,7 @@ export interface TransitionInput {
   /** Why a RETIRED thesis was retired — SOLD / DROPPED / INVALIDATED / REPLACED. */
   retiredReason?: string | null;
   /** The change_status arg — Zod has already narrowed it to the verb enum. */
-  changeStatus: "INVALIDATED" | "ARCHIVED" | "WATCHING" | undefined;
+  changeStatus: "ARCHIVED" | "WATCHING" | undefined;
   /** ToolContext.runMode ("THESIS_WRITER", "MORNING_PLAN", ...). */
   runMode: string | undefined;
 }
@@ -95,7 +94,7 @@ const EARLY_RULES: TransitionRule[] = [
     // PM was handed SMMT, tried twice to answer it, and was refused here
     // both times.
     //
-    // Only those two shapes open. INVALIDATED or ARCHIVED on a sold row is
+    // Only those two shapes open. ARCHIVED on a sold row is
     // still history-editing, and DROPPED / INVALIDATED / REPLACED rows are
     // not on anyone's review list.
     code: "terminal_status",
@@ -157,7 +156,7 @@ const EARLY_RULES: TransitionRule[] = [
     check(i) {
       if (
         i.currentStatus !== "PROMOTED" ||
-        (i.changeStatus !== "INVALIDATED" && i.changeStatus !== "ARCHIVED")
+        i.changeStatus !== "ARCHIVED"
       ) {
         return null;
       }
@@ -227,8 +226,7 @@ export function checkStatusTransition(
  */
 export function needsPairedCloseCheck(input: TransitionInput): boolean {
   return (
-    (input.changeStatus === "INVALIDATED" ||
-      input.changeStatus === "ARCHIVED") &&
+    input.changeStatus === "ARCHIVED" &&
     input.currentStatus === "HOLDING"
   );
 }
@@ -254,7 +252,7 @@ export function checkTerminateWithoutClose(
   if (!needsPairedCloseCheck(input)) return null;
   if (!facts.openPosition || facts.closedThisRun) return null;
 
-  const action = input.changeStatus; // "INVALIDATED" | "ARCHIVED"
+  const action = input.changeStatus; // "ARCHIVED"
   const pos = facts.openPosition;
   return {
     summary: `Cannot ${action} $${input.ticker} — open position requires sell first.`,
@@ -289,7 +287,7 @@ export function checkTerminateWithoutClose(
  *     eight weeks before the catalyst it was bought for.
  *
  * From anywhere else it is still a category error — the agent probably
- * meant INVALIDATED, or should be calling close_position.
+ * meant stop_watching, or should be calling sell.
  *
  * Checked where the verb is APPLIED (inside the change_status switch),
  * not with the early rules — moving it earlier would change which error

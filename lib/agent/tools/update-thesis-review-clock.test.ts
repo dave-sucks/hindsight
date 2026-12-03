@@ -176,7 +176,7 @@ describe("update_thesis — recording that we looked", () => {
     await makeTool().execute({
       thesis_id: "thesis_clock_1",
       rationale: "Bear case confirmed by the guidance cut; killing the watch.",
-      change_status: "INVALIDATED",
+      change_status: "ARCHIVED",
     });
 
     expect(updatedData().lastReviewedAt).toBeUndefined();
