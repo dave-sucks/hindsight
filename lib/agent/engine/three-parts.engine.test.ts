@@ -68,6 +68,9 @@ const MARKET_RULE = before("morning.quiet")["instructions:market_block_rule"];
 const notRatedYet = (text: string) =>
   text.replace(/("stock": "[^"]* · (?:LONG|SHORT)(?: · (?!conviction )[^"·]+)*)( · conviction [A-Z]+)?"/g, (_m, head: string, conv = "") => `${head} · outlook not rated yet${conv}"`);
 
+/** A row with its research line before its KPIs, beside the opinion it dates (review 2.1, 2026-12-02). */
+const researchBeforeKpis = (text: string) => text.replace(/(\n(\s*)"kpis": \[[\s\S]*?\n\2\]),(\n\s*"research": "(?:[^"\\]|\\.)*")/, "$3,$1");
+
 /** The research rules since outlook and conviction were told apart (2026-11-19): three lines of the old text, as they read now. */
 const withOutlook = (text: string) => {
   const swaps: Array<[string, string]> = [
@@ -156,8 +159,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       // A run about a thesis reads the market numbers alone of the Market and portfolio reads: the write-up too.
       const notRead = a.autoTrade && ["market_digest", "portfolio", "portfolio_digest"].includes(is);
       // The stock's line says its outlook since 2026-11-20; these cases' stocks have none yet.
-      // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23).
-      const before = is === "the_stock" && old[`message:${was}`] !== undefined ? withThesisFields(notRatedYet(old[`message:${was}`])).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "") : old[`message:${was}`];
+      // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23); it reads before the KPIs (2026-12-02).
+      const before = is === "the_stock" && old[`message:${was}`] !== undefined ? researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`]))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "") : old[`message:${was}`];
       expect([is, now[`message:${is}`]]).toEqual([is, notRead ? undefined : before]);
     }
     // The message: the trigger and its price once, what else the check knows, then the ask (the write-up's is the old one).

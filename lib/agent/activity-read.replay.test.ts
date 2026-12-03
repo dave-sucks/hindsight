@@ -153,8 +153,8 @@ describe("a trigger the owner set says when, and what it was", () => {
     expect(triggerLines(true)[1]).toBe(`Sell if below $804 · set by you Nov 11, was $930.60 [id ${FLOOR}]`);
   });
 
-  it("an agent's trigger is unchanged, and the owner's with no Activity line loaded still reads set by hand", () => {
-    expect(triggerLines(true)[0]).toContain("Review if below $878 · set by the agent · ");
+  it("an agent's trigger reads with its note alone, and the owner's with no Activity line loaded still reads set by hand", () => {
+    expect(triggerLines(true)[0]).toContain('Review if below $878 · "');
     expect(triggerLines(false)[1]).toBe(`Sell if below $804 · set by hand [id ${FLOOR}]`);
   });
 

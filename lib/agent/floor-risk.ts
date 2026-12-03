@@ -12,9 +12,10 @@
  * answered "hold, business intact" — not one moved the floor.
  *
  * The rule: a holding whose floor would lose more than `FLOOR_RISK_MAX_PCT`
- * of the account is flagged, and the next run answers it: move the floor
- * under real structure, trim so the loss fits, or say why this floor stands.
- * A flag, never a refusal — nothing here sells or moves a level.
+ * of the account is flagged, and the next run answers it. The flag states
+ * the numbers; how to answer it is the floor-to-fix skill's
+ * (lib/agent/engine/skills/floor-to-fix.md). A flag, never a refusal —
+ * nothing here sells or moves a level.
  *
  * Measured from what we paid (Position.avgCost × quantity), the way the buy
  * was sized — not from today's price. Every fill, the first buy or an add,
@@ -97,11 +98,10 @@ export function floorTooFar(input: {
 
   const line =
     `${input.ticker ? `$${input.ticker}: at` : "At"} the ${usd(floorPrice)} floor, ${quantity} shares bought at an average ${usd(avgCost)} lose ${usd0(lossAtFloor)} — ` +
-    `${pctOfAccount.toFixed(1)}% of the ${usd0(equity)} account, over the ${FLOOR_RISK_MAX_PCT}% a floor may risk (a buy is sized to about 1%). ` +
+    `${pctOfAccount.toFixed(1)}% of the ${usd0(equity)} account, over the ${FLOOR_RISK_MAX_PCT}% a floor may risk (a buy is sized to about 1%).` +
     (structureBelow.length
-      ? `Structure ${short ? "above" : "below"} the ${usd(price)} price: ${structureBelow.map((x) => `${x.label} ${usd(x.price)}`).join(", ")}. `
-      : "") +
-    `Answer it: move the floor under real structure, trim so the loss at the floor fits, or say why this floor stands — "hold, business intact" alone does not answer it.`;
+      ? ` Structure ${short ? "above" : "below"} the ${usd(price)} price: ${structureBelow.map((x) => `${x.label} ${usd(x.price)}`).join(", ")}.`
+      : "");
 
   const cents = (n: number) => Math.round(n * 100) / 100;
   return { floorPrice: cents(floorPrice), avgCost: cents(avgCost), quantity, lossAtFloor: cents(lossAtFloor), equity, pctOfAccount, structureBelow, line };

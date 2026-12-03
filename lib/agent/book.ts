@@ -1,6 +1,6 @@
 /**
  * The book: every stock we hold and every stock we watch, a line each with
- * its belief, and a watch with its buy triggers. One read of an agent's
+ * its belief, and a watch with its buy triggers, or "no buy trigger". One read of an agent's
  * context, "the_book" (lib/agent/engine/parts.ts), the same text for every
  * agent given it: the Portfolio Manager and the Market Reviewer get the
  * account's, the chat pinned to an analyst gets that analyst's.
@@ -16,7 +16,7 @@ export interface BookRow {
   /** The analyst that covers it. */
   analyst: string | null;
   belief: string | null;
-  /** On a watch: its buy triggers, as their sentences. */
+  /** On a watch: its buy triggers, as their sentences; empty says "no buy trigger". */
   buyIf?: string[];
 }
 
@@ -29,7 +29,7 @@ export function bookText(rows: BookRow[]): string {
   }
   const all = [...one.values()].sort((a, b) => a.ticker.localeCompare(b.ticker));
   const line = (r: BookRow) =>
-    `- ${r.ticker.toUpperCase()}${r.analyst ? ` · ${r.analyst}` : ""} · ${firstSentence(r.belief) ?? "no belief written"}${r.buyIf?.length ? ` · ${r.buyIf.join("; ")}` : ""}`;
+    `- ${r.ticker.toUpperCase()}${r.analyst ? ` · ${r.analyst}` : ""} · ${firstSentence(r.belief) ?? "no belief written"}${r.buyIf?.length ? ` · ${r.buyIf.join("; ")}` : r.status === "WATCHING" && r.buyIf ? " · no buy trigger" : ""}`;
   const list = (title: string, rs: BookRow[]) => [`${title} (${rs.length}):`, ...(rs.length ? rs.map(line) : ["- none"])].join("\n");
   return ["## The book", list("Holding", all.filter((r) => r.status === "HOLDING")), list("Watching", all.filter((r) => r.status === "WATCHING"))].join("\n");
 }

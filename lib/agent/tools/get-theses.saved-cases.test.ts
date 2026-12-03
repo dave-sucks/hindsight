@@ -93,13 +93,18 @@ describe("PBH on 09-23, read through the builder", () => {
     const inherited = recorded.inheritedTriggers as Array<{ id: string; level: string; lastFiredAt?: string }>;
     expect(inherited.map((t) => t.level)).toEqual(["ACCOUNT", "ACCOUNT", "ACCOUNT", "ACCOUNT"]);
     expect(inherited.every((t) => !t.lastFiredAt)).toBe(true);
-    const row = (forModel(read).theses as Row[]).find((r) => String(r.stock).startsWith("PBH ·"))!;
-    const lines = row.triggers as string[];
-    expect(lines).toHaveLength(4);
-    for (const line of lines) {
-      expect(line).toMatch(/· inherited$/);
-      expect(line).not.toContain("[id");
-    }
-    for (const t of inherited) expect(JSON.stringify(row)).not.toContain(t.id);
+    const data = forModel(read);
+    const row = (data.theses as Row[]).find((r) => String(r.stock).startsWith("PBH ·"))!;
+    // On the analyst's list, a rule every stock inherits that hasn't fired is said once above the rows, not on each (expert review 2.1).
+    const lines = (row.triggers ?? []) as string[];
+    expect(lines.some((l) => l.includes("inherited"))).toBe(false);
+    const once = (data.inherited ?? []) as string[];
+    for (const t of recorded.inheritedTriggers as Array<{ says: string }>) expect(once.join(" ")).toContain(t.says);
+    for (const t of inherited) expect(JSON.stringify([row, once])).not.toContain(t.id);
+    // A read by name keeps them on the row, still with no id.
+    const named = (tool.toModelOutput({ toolCallId: "c", input: { tickers: ["PBH"] }, output: { ...read.output, data: { ...read.output.data, theses: [recorded] } } }).value.data.theses as Row[])[0];
+    const namedLines = named.triggers as string[];
+    expect(namedLines.filter((l) => /· inherited$/.test(l))).toHaveLength(4);
+    for (const t of inherited) expect(JSON.stringify(named)).not.toContain(t.id);
   });
 });

@@ -12,11 +12,10 @@ const saved = (): Row => ({ ...fixture, kpis: [...fixture.keyAssumptions, ...fix
 it("the row prints these keys, in this order", () => {
   const row = rowForModel(saved()) as Row;
   expect(Object.keys(row)).toEqual([
-    "stock", "id", "analyst", "situations", "said", "position", "proposal_waiting", "price",
-    "floor_risk", "triggers", "belief", "kpis",
-    "conviction_rationale",
-    "playbook_checks", "buyBlockedByFull", "heldThroughFloor", "supersededBy", "chart",
-    "research", "catalyst", "repeat",
+    // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
+    "stock", "id", "analyst", "situations", "price", "position", "floor_risk", "triggers", "proposal_waiting",
+    "playbook_checks", "buyBlockedByFull", "heldThroughFloor", "repeat", "catalyst", "chart",
+    "belief", "research", "kpis", "conviction_rationale", "supersededBy", "said",
   ]);
 });
 

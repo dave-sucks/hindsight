@@ -35,35 +35,37 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | Field | What it is |
 |---|---|
 | `stock` | The ticker, held or watch, the direction, the playbook, the outlook and conviction |
-| `company` | What the company sells, to whom and how it makes money |
 | `id` | The thesis id a note or a trade names |
-| `said` | Its Activity: the last 3 reviews, 3 news notes, 3 of the owner's notes and the owner's last decline, from the last 45 days |
 | `price` | The price, the day's move and when it printed |
-| `triggers` | Every trigger as its sentence, the stock's own with their ids, then the ones it inherits |
+| `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids, then the ones it inherits (on one analyst's list, an inherited rule that hasn't fired is said once above the rows) |
+| `chart` | This morning's averages (the 50-day's direction), range, how far the price is from the 52-week high, RSI, the ATR in dollars and as a % of the price, strength against the S&P and volume |
 | `belief` | The belief |
 | `opinion` | The analyst's full view of the stock at today's price; its first paragraph is the summary |
+| `research` | When the research was written and at what price |
 | `kpis` | The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read |
 | `conviction_rationale` | Why the conviction is what it is |
-| `chart` | This morning's averages, range, RSI, strength against the S&P and volume |
+| `said` | Its Activity: the last 3 reviews, 3 news notes, 3 of the owner's notes and the owner's last decline, from the last 45 days |
 | `street` | Wall Street's ratings, target range and EPS consensus |
-| `research` | When the research was written and at what price |
 
 **Only on a stock it applies to:**
 
 | Field | What it is | Sent when |
 |---|---|---|
+| `company` | What the company sells, to whom and how it makes money | the read names the stock (by ticker or id) or asks for the research; one analyst's list leaves it off |
 | `analyst` | The analyst that covers it | the read covers more than one analyst |
 | `situations` | Each situation it is in: its code, then its tag (the decision on the table, then why) | it is in one |
-| `position` | The shares, what we paid, the gain, when it was bought and the high since | it is held |
+| `watched` | When we started watching it, the price then, and the move since | it is watched |
+| `position` | The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is | it is held |
+| `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
+| `floor_risk` | How much of the account the floor would lose, over the 1.5% a floor may risk, and the structure between it and the price | it is held and its floor is out of line with its gain |
 | `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason | one waits |
-| `floor_risk` | How far the floor lags the gain, or how much of the account it would lose | it is held and its floor is out of line with its gain |
 | `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
 | `setup` | Its playbook's name and failure signs, in one line | its playbook has no checks to list |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
 | `heldThroughFloor` | The owner declined its sale or let it lapse: how often, their words, the low since | it is held, that happened in the last 7 days and the price is still past the floor |
-| `supersededBy` | The newer thesis that replaced it | one did |
-| `catalyst` | Its event date | its thesis has one, or its playbook needs one and it is missing |
 | `repeat` | That the same trigger has fired again with nothing changed since | it has |
+| `catalyst` | Its event date | its thesis has one, or its playbook needs one and it is missing |
+| `supersededBy` | The newer thesis that replaced it | one did |
 | `paper_record` | Its record on paper: days held, the gain, the reviews | it was promoted to live |
 
 **Only when the agent asks for it:**

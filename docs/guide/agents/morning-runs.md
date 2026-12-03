@@ -46,8 +46,8 @@ Its first message opens with the date line, then its context. The Market and por
 
 The run's first read is `get_portfolio_context`: positions, cash, the account's open risk and the market's mood. The book gives each stock at the size today needs:
 
-- **Every stock** is one line of the stock table: its situation, the price, the day's move and volume and the rest of the columns.
-- **A stock in a situation** is also a row, the same row whatever the situation (its situations by name, its Activity, the position and any proposal waiting, the price, every trigger with its id, the company, the belief, the opinion, the KPIs, the reason for its conviction, the playbook's checks, the chart numbers and Wall Street's view), with that situation's instructions, once. The fields are listed in the [Situations library](../reference/situations-library.md).
+- **Every stock** is one line of the stock table, held stocks and watches in two groups with their own columns: a holding's weight, days held and floor, a watch's nearest buy and the move since it began, and for both the situation, the playbook, the price, the day's move and volume and the rest.
+- **A stock in a situation** is also a row, the same row whatever the situation (its situations by name, its Activity, the position and any proposal waiting, the price, the floor, every trigger with its id and, for a price line, its dollars today and how far the price is from it, the belief, the opinion, the KPIs, the reason for its conviction, the playbook's checks, the chart numbers and Wall Street's view), with that situation's instructions, once. An inherited rule that hasn't fired on a stock is said once above the rows, and the company comes when the run reads a stock by name. The fields are listed in the [Situations library](../reference/situations-library.md).
 - **The bull and bear cases** come only when a run asks for them (`include_research`).
 
 <!-- asset: read-demo -->

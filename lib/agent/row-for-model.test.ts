@@ -5,7 +5,7 @@
  * a line with nothing to say is left out. Built from one saved-row fixture
  * shaped like a real held row, written inline (no fixture file).
  */
-import { rowForModel, stripSourceTags } from "@/lib/agent/row-for-model";
+import { inheritedOnce, rowForModel, stripSourceTags } from "@/lib/agent/row-for-model";
 
 type Row = Record<string, unknown>;
 
@@ -84,9 +84,10 @@ describe("the short row", () => {
 
   it("has the keys in reading order and nothing that is empty", () => {
     expect(Object.keys(row)).toEqual([
-      "stock", "id", "situations", "said", "position", "proposal_waiting", "price", "triggers",
-      "belief", "kpis", "conviction_rationale",
-      "setup", "chart", "research", "catalyst", "repeat",
+      // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
+      "stock", "id", "situations", "price", "position", "triggers", "proposal_waiting",
+      "setup", "repeat", "catalyst", "chart",
+      "belief", "research", "kpis", "conviction_rationale", "said",
     ]);
   });
 
@@ -94,14 +95,15 @@ describe("the short row", () => {
     expect(row.stock).toBe("IOT · held · LONG · PEAD · outlook not rated yet · conviction HIGH");
     expect(row.situations).toEqual(["PROTECTIVE_SALE: possible sell", "REVIEW_DUE: review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
-    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), $12,153; opened 10-01; high since we bought $42.85");
+    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
     expect(row.proposal_waiting).toBe("sell 300 sh, placed 10-07 10:40 ET, expires 10-08 10:40 ET");
     expect(row.price).toBe("$40.51, -0.7% today (10-07 16:00 ET)");
     // The levels are the triggers: no plan line, no protection line.
     expect(row).not.toHaveProperty("plan");
     expect(row).not.toHaveProperty("protection");
     expect(row.triggers).toEqual([
-      'Sell if below $40.80 · fired 10-07 10:40 ET · set by the agent · "Under the breakout shelf." [id t_floor]',
+      // An agent's own trigger says nothing of who set it (expert review 2.1); the owner's still does.
+      'Sell if below $40.80 · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_floor]',
       'Review if above $47 · set by hand · "The objective." [id t_target]',
       "Sell if 12% below the high since we bought · inherited",
       'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct_filing]',
@@ -110,7 +112,7 @@ describe("the short row", () => {
     expect(row.kpis).toEqual(["ARR customers grow 38%", "Revisions continue up", "Q3 ARR under $120M"]);
     expect(row.conviction_rationale).toBe("All four signals clean.");
     expect(row.setup).toBe("PEAD, Post-earnings drift. Failure looks like: The gap-day low breaks; Revisions don't follow.");
-    expect(row.chart).toBe("as of the 2026-10-07 close: 20d $39.70 · 50d $39.47 · 200d $33.68 · RSI 56 (14-day, from the closes and the live price) · 20d range $36.40–$44.21 · 52w high $47.47 · ATR $1.99 · vs the S&P 1M -0.6% / 3M +6.1% · 20d avg volume 5.7M · 5d +2.1% · 20d +6.4%");
+    expect(row.chart).toBe("as of the 2026-10-07 close: 20d $39.70 · 50d $39.47 · 200d $33.68 · RSI 56 (14-day, from the closes and the live price) · 20d range $36.40–$44.21 · 52w high $47.47, the price 14.7% under it · ATR $1.99 (4.9% of the price) · vs the S&P 1M -0.6% / 3M +6.1% · 20d avg volume 5.7M · 5d +2.1% · 20d +6.4%");
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     expect(row.catalyst).toBe("2026-10-29");
     expect(row.repeat).toBe("This sale has fired 3 days running.");
@@ -169,7 +171,9 @@ describe("the full row", () => {
     expect("snapshot" in row).toBe(false);
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     expect(row.history).toEqual([{ id: "u1", type: "REVIEWED" }]);
-    expect(Object.keys(row).indexOf("bull_case")).toBeLessThan(Object.keys(row).indexOf("chart"));
+    // The cases sit with the view, after the numbers.
+    expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("chart"));
+    expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("conviction_rationale"));
   });
   it("without a named read, carries no history", () => {
     const row = rowForModel({ ...held(), situations: ["REVIEW_DUE"] }, { research: true }) as Row;
@@ -217,5 +221,75 @@ describe("the playbook on a row", () => {
 describe("stripSourceTags", () => {
   it("removes the screen's citations and markdown bold and nothing else", () => {
     expect(stripSourceTags("**Bold:** a claim [STRUCTURED:Earnings History] [WEB:https://x.y/z] and more.")).toBe("Bold: a claim and more.");
+  });
+});
+
+// Expert review 2.1 and 2.2 (Dec 2, 2026): the row said what a stock did, not where its lines are.
+// NDAQ's only buy was 8.8% under the price; EME had no buy at all; MU was 21.4% of the account, its price under its $804 floor.
+describe("where the lines are (expert review 2.1, 2.2)", () => {
+  // IOT as get_theses now saves it: each price line priced by the trigger check's reader, the floor, the account.
+  const priced = (): Row => ({
+    ...held(),
+    lines: {
+      t_floor: [{ low: 40.8, high: 40.8, fires: "below", typed: true, met: true, toLinePct: 0, pastPct: -0.71 }],
+      t_target: [{ low: 47, high: 47, fires: "above", typed: true, met: false, toLinePct: 16.02, pastPct: null }],
+      a_trail: [{ low: 37.7, high: 37.7, fires: "below", typed: false, met: false, toLinePct: -6.94, pastPct: null }],
+    },
+    floorId: "t_floor",
+    equity: 120_000,
+    chart: { ...(held().chart as Row), sma50Slope: "RISING" },
+  });
+
+  it("says each price trigger's distance, and an average's or a trail's dollars today", () => {
+    expect((rowForModel(priced()) as Row).triggers).toEqual([
+      'Sell if below $40.80 · met now, the price 0.7% under it · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_floor]',
+      'Review if above $47 · 16.0% above the price · set by hand · "The objective." [id t_target]',
+      "Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited",
+      'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct_filing]',
+    ]);
+  });
+
+  it("gives a holding its weight, its days held, how far under its high it is, and its floor with the loss at it against the account", () => {
+    const row = rowForModel(priced()) as Row;
+    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153, 10.1% of the account; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
+    expect(row.floor).toBe("$40.80: the price 0.7% under it; at it the position keeps $521 of gain, 0.4% of the account.");
+    expect(rowForModel({ ...priced(), floorId: null }) as Row).toHaveProperty("floor", "None: no sale trigger protects this holding.");
+  });
+
+  it("says the 50-day's direction, how far the price is from the 52-week high, and the ATR as a % of the price", () => {
+    const chart = (rowForModel(priced()) as Row).chart as string;
+    expect(chart).toContain("50d $39.47, rising");
+    expect(chart).toContain("52w high $47.47, the price 14.7% under it");
+    expect(chart).toContain("ATR $1.99 (4.9% of the price)");
+    const atHigh = rowForModel({ ...priced(), price: { current: 48, dayChangePct: 1, asOf: "2026-10-07T20:00:00.000Z" } }) as Row;
+    expect(atHigh.chart).toContain("52w high $47.47, the price 1.1% over it, a new high");
+  });
+
+  it("says when a watch began, at what price, and the move since; a holding says nothing of it", () => {
+    const watch = { ...priced(), status: "WATCHING", position: null, floorId: null, watchedSince: { at: "2026-09-28T14:00:00.000Z", price: 32.5 } };
+    expect((rowForModel(watch) as Row).watched).toBe("Watched since Sep 28 at $32.50: +24.6%.");
+    expect(rowForModel({ ...priced(), watchedSince: { at: "2026-09-28T14:00:00.000Z", price: 32.5 } }) as Row).not.toHaveProperty("watched");
+  });
+
+  it("says a watch has no buy trigger", () => {
+    const watch = { ...priced(), status: "WATCHING", position: null, floorId: null, triggers: [{ id: "t_rev", says: "Review every 30 days", setBy: "DEFAULT" }], hasBuy: false };
+    expect((rowForModel(watch) as Row).triggers).toContain("No buy trigger.");
+    expect((rowForModel({ ...watch, hasBuy: true }) as Row).triggers).not.toContain("No buy trigger.");
+    expect(rowForModel(watch) as Row).not.toHaveProperty("floor");
+  });
+
+  it("on one analyst's list, leaves the company to a read by name and says an unfired inherited rule once, above the rows", () => {
+    const withCompany = { ...priced(), company: "Sells fleet telematics; revenue is subscription." };
+    const listed = rowForModel(withCompany, { list: true }) as Row;
+    expect(listed).not.toHaveProperty("company");
+    expect(listed.triggers).not.toContain("Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited");
+    // A rule that fired stays on its row with its id.
+    expect((listed.triggers as string[]).some((t) => t.includes("[id acct_filing]"))).toBe(true);
+    expect(rowForModel(withCompany) as Row).toHaveProperty("company");
+    expect(rowForModel(withCompany, { list: true, research: true }) as Row).toHaveProperty("company");
+    expect(inheritedOnce([withCompany, { ...quiet(), inheritedTriggers: [{ id: "a_buy", says: "Review if within 5 days before earnings", level: "ACCOUNT" }] }])).toEqual([
+      "Every holding also inherits these rules from its analyst and the account: Sell if 12% below the high since we bought.",
+      "Every watch also inherits these rules from its analyst and the account: Review if within 5 days before earnings.",
+    ]);
   });
 });

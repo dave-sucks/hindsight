@@ -19,6 +19,7 @@ import {
   sma,
   type DailyBar,
   type PriceStructure,
+  type Slope,
 } from "@/lib/market-data/price-structure";
 import { isMarketOpen, sessionProgress } from "@/lib/market-hours";
 
@@ -39,6 +40,12 @@ export interface IndicatorSnapshot {
   /** Date of the last completed bar (YYYY-MM-DD). */
   asOf: string;
   sma: { 20: number | null; 50: number | null; 150: number | null; 200: number | null };
+  /**
+   * Which way the 50- and 200-day are heading over the last month, as
+   * price-structure reads it (SLOPE_LOOKBACK, FLAT_SLOPE_PCT). Absent on
+   * snapshots written before it: the closes kept here are too few to read it.
+   */
+  smaSlope?: { 50: Slope | null; 200: Slope | null };
   /** Highest high / lowest low of the last 20 completed sessions. */
   high20: number;
   low20: number;
@@ -74,6 +81,7 @@ export function toIndicatorSnapshot(structure: PriceStructure, bars: DailyBar[])
       150: structure.sma.d150?.value ?? null,
       200: structure.sma.d200?.value ?? null,
     },
+    smaSlope: { 50: structure.sma.d50?.slope ?? null, 200: structure.sma.d200?.slope ?? null },
     high20: structure.range.high20,
     low20: structure.range.low20,
     high52w: structure.range.high52w,
@@ -131,6 +139,8 @@ export interface ChartFacts {
   sma20: number | null;
   sma50: number | null;
   sma200: number | null;
+  /** The 50-day's direction over the last month; null on a snapshot written before it was kept. */
+  sma50Slope: Slope | null;
   /** RSI(14) with the live price as today's close; null without a price. */
   rsi14: number | null;
   /** % move from the close 5 and 20 sessions back to the live price; null without a price. */
@@ -156,6 +166,7 @@ export function chartFacts(snap: IndicatorSnapshot, price: number | null): Chart
     sma20: round(snap.sma[20], 2),
     sma50: round(snap.sma[50], 2),
     sma200: round(snap.sma[200], 2),
+    sma50Slope: snap.smaSlope?.[50] ?? null,
     rsi14: priced ? round(liveRsi(snap, price, 14), 0) : null,
     move5dPct: priced ? round(movePctOverSessions(snap, price, 5), 1) : null,
     move20dPct: priced ? round(movePctOverSessions(snap, price, 20), 1) : null,

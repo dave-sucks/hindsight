@@ -2,14 +2,20 @@
  * distance.ts — where a trigger's line sits today and how far it is from the
  * price, in one place. The trigger check reads its lines here (`variableLevel`,
  * `snapshotLevel`, from ./condition/read), and the edit_triggers reply and a
- * book row's Buy and Floor columns read the same lines (`triggerLine`), so the
- * number an agent reads is the one the check fires on. Pure: no DB, no vendor.
+ * book row's Buy and Floor columns read the same lines (`triggerLine`,
+ * `lineState`), so the number an agent reads is the one the check fires on.
+ * The words for a line on a book row are here too. Pure: no DB, no vendor.
  */
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
-import { conditionsOf, shapeOf, type Condition } from "./condition";
+import { conditionsOf, shapeOf, type Condition, type When } from "./condition";
 import type { EvaluationContext } from "./evaluate";
 import { trailFireLevel } from "./trail";
 import type { Trigger } from "./types";
+
+/** What pricing a line reads: the live quote, the chart, Street and position, and the side. A check's context is one. */
+export type LineContext = Pick<EvaluationContext, "latestQuote" | "indicators" | "street" | "position"> & {
+  thesis: Pick<EvaluationContext["thesis"], "direction">;
+};
 
 /** The prices a variable stands for that come off the daily snapshot. */
 const SNAPSHOT_LEVEL: Readonly<Partial<Record<string, (s: IndicatorSnapshot) => number | null>>> = {
@@ -23,7 +29,7 @@ const SNAPSHOT_LEVEL: Readonly<Partial<Record<string, (s: IndicatorSnapshot) => 
   low52: (s) => s.low52w,
 };
 
-export function snapshotLevel(variable: string, ctx: EvaluationContext): number | null {
+export function snapshotLevel(variable: string, ctx: Pick<EvaluationContext, "indicators">): number | null {
   const read = SNAPSHOT_LEVEL[variable];
   return read && ctx.indicators ? read(ctx.indicators) : null;
 }
@@ -35,7 +41,7 @@ const STREET_LEVEL: Readonly<Partial<Record<string, (s: NonNullable<EvaluationCo
   street_low: (s) => s.targetLow,
 };
 
-export function variableLevel(variable: string, ctx: EvaluationContext): number | null {
+export function variableLevel(variable: string, ctx: Pick<EvaluationContext, "indicators" | "street">): number | null {
   const street = STREET_LEVEL[variable];
   if (street) return ctx.street ? street(ctx.street) : null;
   return snapshotLevel(variable, ctx);
@@ -47,7 +53,7 @@ export function variableLevel(variable: string, ctx: EvaluationContext): number 
  * "within" is measured to. Null for a condition with no price line (a clock, RSI, a % on the day) or one the
  * context can't price.
  */
-export function lineToday(c: Condition, ctx: EvaluationContext): number | null {
+export function lineToday(c: Condition, ctx: LineContext): number | null {
   const long = ctx.thesis.direction !== "SHORT";
   if (c.watch === "price") return c.variable ? variableLevel(c.variable, ctx) : (c.value ?? null);
   if (c.watch !== "move" || c.value == null || !c.variable) return null;
@@ -84,7 +90,7 @@ export interface TriggerLine {
 }
 
 /** The first price line a trigger's condition draws today, against the live price; null with no line or no price. */
-export function triggerLine(t: Pick<Trigger, "predicate">, read: EvaluationContext): TriggerLine | null {
+export function triggerLine(t: Pick<Trigger, "predicate">, read: LineContext): TriggerLine | null {
   const price = read.latestQuote?.price;
   const w = shapeOf(t.predicate);
   if (price == null || price <= 0 || !w) return null;
@@ -96,4 +102,114 @@ export function triggerLine(t: Pick<Trigger, "predicate">, read: EvaluationConte
     return { line, pct: pctFromPrice(line, price), words: `$${line.toFixed(2)}${today}, ${distanceWords(line, price)}` };
   }
   return null;
+}
+
+// ── A line's state on a book row ────────────────────────────────────────
+
+/**
+ * A condition's line today and the price against it, for a book row's Buy and
+ * Floor and a trigger's "where" words. One line, or a band (within a % of an
+ * average; within a % of the 52-week high is open above, `high` null). Priced
+ * by `lineToday`, and a move off a past close by the close the check measures
+ * it from. Recorded cases store it as it is, so its fields stay.
+ */
+export interface LineState {
+  low: number;
+  high: number | null;
+  /** The side of the line it fires on. */
+  fires: "below" | "above" | "within";
+  /** A typed price: its sentence already says the dollars. */
+  typed: boolean;
+  /** It holds at this price. */
+  met: boolean;
+  /** How far the price has to move to reach the line, in % of the price, signed (a fall negative); 0 when met. */
+  toLinePct: number;
+  /** On a single line it holds on: how far the price is past it, in % of the line, signed; null otherwise. */
+  pastPct: number | null;
+}
+
+const MOVE_SESSIONS: Readonly<Partial<Record<string, number>>> = { close_5d: 5, close_20d: 20 };
+
+/** The close a move off a past close is measured from: the day's from the quote's own change, 5 or 20 sessions back off the chart. */
+function pastClose(variable: string, ctx: LineContext): number | null {
+  const q = ctx.latestQuote;
+  if (variable === "prev_close") return q && Number.isFinite(q.changePct) ? q.price / (1 + q.changePct / 100) : null;
+  const n = MOVE_SESSIONS[variable];
+  const closes = ctx.indicators?.closes;
+  return n != null && closes ? (closes[closes.length - n] ?? null) : null;
+}
+
+/** A one-price line: met past it (or on it, inclusive); otherwise the move the price needs to reach it. */
+function single(price: number, line: number | null, fires: "below" | "above", inclusive: boolean, typed = false): LineState | null {
+  if (line == null || !Number.isFinite(line) || line <= 0) return null;
+  const met = fires === "above" ? (inclusive ? price >= line : price > line) : inclusive ? price <= line : price < line;
+  return { low: line, high: line, fires, typed, met, toLinePct: met ? 0 : pctFromPrice(line, price), pastPct: met ? ((price - line) / line) * 100 : null };
+}
+
+/** A condition's line state today; null with no price line (a report, RSI, volume) or no facts to price it. */
+export function lineState(c: Condition, ctx: LineContext): LineState | null {
+  const price = ctx.latestQuote?.price;
+  if (price == null || !(price > 0)) return null;
+  const long = ctx.thesis.direction !== "SHORT";
+  if (c.watch === "price") return c.is === "above" || c.is === "below" ? single(price, lineToday(c, ctx), c.is, false, !c.variable) : null;
+  if (c.watch !== "move" || c.value == null || !c.variable) return null;
+  if (c.is === "near") {
+    const line = lineToday(c, ctx);
+    if (line == null || !(line > 0)) return null;
+    // A high is approached from below: above it counts as on it.
+    const low = line * (1 - c.value / 100);
+    const high = c.variable.startsWith("high") ? null : line * (1 + c.value / 100);
+    const met = price >= low && (high == null || price <= high);
+    const edge = price < low ? low : (high ?? low);
+    return { low, high, fires: "within", typed: false, met, toLinePct: met ? 0 : pctFromPrice(edge, price), pastPct: null };
+  }
+  if (c.is !== "above" && c.is !== "below") return null;
+  // Up on the entry fires when the position gains the % (a long's price rises, a short's falls); a trail fires against the side.
+  if (c.variable === "entry") return single(price, lineToday(c, ctx), long === (c.is === "above") ? "above" : "below", true);
+  if (c.variable === "peak") return single(price, lineToday(c, ctx), long ? "below" : "above", true);
+  const base = pastClose(c.variable, ctx);
+  if (base == null || !(base > 0)) return null;
+  return single(price, c.is === "above" ? base * (1 + c.value / 100) : base * (1 - c.value / 100), c.is, true);
+}
+
+/** Every priced condition of a trigger: one, or each one inside an "and" that has a price line. */
+export function lineStates(w: When, ctx: LineContext): LineState[] {
+  return conditionsOf(w)
+    .map((c) => lineState(c, ctx))
+    .filter((l): l is LineState => l != null);
+}
+
+const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const signed = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
+
+/** The line's dollars: one price, a band, or a band open above. */
+export function lineDollars(l: LineState): string {
+  if (l.high == null) return `${money(l.low)} or higher`;
+  return l.high === l.low ? money(l.low) : `${money(l.low)}–${money(l.high)}`;
+}
+
+/** The edge of the line the price has to reach: the nearer one of a band. */
+function edgeOf(l: LineState, price: number): number {
+  if (l.high == null || price < l.low) return l.low;
+  return l.fires === "within" && price > l.high ? l.high : l.low;
+}
+
+/** "8.8% under the price", the words `distanceWords` uses, or "met now, the price N% under it". */
+function stateDistance(l: LineState): string {
+  if (!l.met) return `${Math.abs(l.toLinePct).toFixed(1)}% ${l.toLinePct < 0 ? "under" : "above"} the price`;
+  if (l.pastPct == null || Math.abs(l.pastPct) < 0.05) return "met now";
+  return `met now, the price ${Math.abs(l.pastPct).toFixed(1)}% ${l.pastPct < 0 ? "under" : "over"} it`;
+}
+
+/** On a trigger's sentence: "today $98.82–$102.86, 8.8% under the price"; a typed price says only the distance. */
+export function lineWords(l: LineState): string {
+  return l.typed ? stateDistance(l) : `today ${lineDollars(l)}, ${stateDistance(l)}`;
+}
+
+/** A table cell: "$102.86 · -8.8%", "$351.64 · met", "$804.00 · price 7.7% under it". */
+export function lineCell(l: LineState, price: number): string {
+  if (!l.met) return `${money(edgeOf(l, price))} · ${signed(l.toLinePct)}`;
+  // A line fired on the way down (a floor the price is under) says by how much.
+  if (l.fires === "below" && l.pastPct != null && l.pastPct < -0.05) return `${lineDollars(l)} · price ${Math.abs(l.pastPct).toFixed(1)}% under it`;
+  return `${lineDollars(l)} · met`;
 }
