@@ -1,0 +1,55 @@
+# The code checks (type check + Jest) for every PR to main and every push to
+# main, so nobody runs the suite on a laptop. The tests are self-contained:
+# vendors and the database are mocked, and the tests that need an API key set
+# their own fake one. No secrets here, and none are needed.
+name: Code checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Code checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Dummy values: prisma.config.ts and lib/prisma.ts read these at load
+      # time. Nothing connects to them; no test talks to a database.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      # next-env.d.ts is gitignored (Next writes it on dev/build); tsc needs
+      # its references for image and Next types.
+      - name: Write next-env.d.ts
+        run: |
+          printf '%s\n' '/// <reference types="next" />' '/// <reference types="next/image-types/global" />' > next-env.d.ts
+
+      - name: Type check
+        run: npx tsc --noEmit -p .
+
+      - name: Tests
+        run: npx jest --ci
