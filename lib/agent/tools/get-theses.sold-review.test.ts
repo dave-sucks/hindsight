@@ -77,7 +77,6 @@ const SMMT_POSITION = {
   realizedPnl: 1157.94,
   avgCost: 14.3499,
   quantity: 450,
-  orders: [{ closeBeliefSurvived: null }],
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

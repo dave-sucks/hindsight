@@ -64,9 +64,8 @@ interface PendingOrderRow {
   intent: string | null;
   closeReason: string | null;
   closeSource: string | null;
-  /** A sale's words and the agent's "the belief survived", for the stock's line when the sale fills here. */
+  /** A sale's words, for the stock's line when the sale fills here. */
   rationale?: string | null;
-  closeBeliefSurvived?: boolean | null;
   /** The triggers a proposal answered: a filled trim or add takes them off the stock (lib/agent/triggers/filled). */
   thesisId?: string | null;
   triggerIds?: string[];
@@ -105,7 +104,6 @@ export const reconcileOrders = inngest.createFunction(
           closeReason: true,
           closeSource: true,
           rationale: true,
-          closeBeliefSurvived: true,
           thesisId: true,
           triggerIds: true,
         },

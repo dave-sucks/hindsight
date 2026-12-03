@@ -47,7 +47,6 @@ const order = (over: Record<string, unknown> = {}) => ({
   closeReason: "MANUAL",
   closeSource: "user",
   rationale: null,
-  closeBeliefSurvived: null,
   thesisId: "thesis_ceg",
   triggerIds: [],
   ...over,
@@ -86,9 +85,9 @@ describe("CEG 2026-08-12: the Close button's sale fills at the open", () => {
   });
 
   it("an approved sale, moved at its approval, gets no second line at its fill", async () => {
-    seed({ thesis: { status: "WATCHING", closeReason: "STOP" }, order: { closeSource: "agent", closeReason: "STOP", closeBeliefSurvived: true } });
-    await fill({ closeSource: "agent", closeReason: "STOP", closeBeliefSurvived: true });
-    expect(stock()).toMatchObject({ status: "WATCHING" });
+    seed({ thesis: { status: "RETIRED", retiredReason: "SOLD", closeReason: "STOP" }, order: { closeSource: "agent", closeReason: "STOP" } });
+    await fill({ closeSource: "agent", closeReason: "STOP" });
+    expect(stock()).toMatchObject({ status: "RETIRED", retiredReason: "SOLD" });
     expect(closedLines()).toHaveLength(0);
   });
 
