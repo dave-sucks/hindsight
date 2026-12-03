@@ -56,7 +56,7 @@ describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", (
   it("hands the agent the tracked peak and the line, as facts (unit 5.4)", () => {
     const prompt = triggerRunSent(makeArgs());
     // The HPE numbers: peak 62.70, 12% give-back → fire line 55.176.
-    expect(prompt).toContain("The give-back is counted from $62.70, the highest price since we bought, checked every five minutes over the whole holding. The line is $55.18, 12% under it.");
+    expect(prompt).toContain("The drop is measured from $62.70, the highest price since we bought, checked every five minutes over the whole time we've held it. The sale line is $55.18, 12% under it.");
     expect(prompt).not.toContain("DO NOT RE-DERIVE");
     expect(prompt).toContain("high since we bought $62.70");
   });
@@ -69,17 +69,17 @@ describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", (
       }),
     );
     // 50 * 1.12 = 56.00, over the low.
-    expect(prompt).toContain("The give-back is counted from $50.00, the lowest price since we sold short, checked every five minutes over the whole holding. The line is $56.00, 12% over it.");
+    expect(prompt).toContain("The rise is measured from $50.00, the lowest price since we sold short, checked every five minutes over the whole time we've held it. The sale line is $56.00, 12% over it.");
   });
 
-  it("says where the give-back is counted from when the peak is missing", () => {
+  it("says where the drop is measured from when the peak is missing", () => {
     const prompt = triggerRunSent(
       makeArgs({
         position: { peakPrice: null },
       }),
     );
-    expect(prompt).toContain("The give-back is counted from the highest price since we bought, checked every five minutes over the whole holding.");
-    expect(prompt).not.toContain("The line is");
+    expect(prompt).toContain("The drop is measured from the highest price since we bought, checked every five minutes over the whole time we've held it.");
+    expect(prompt).not.toContain("The sale line is");
   });
 
   it("adds no peak block on non-trailing fires", () => {
@@ -92,7 +92,7 @@ describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", (
     const prompt = triggerRunSent(
       makeArgs({ trigger: floorTrigger }),
     );
-    expect(prompt).not.toContain("The give-back is counted");
+    expect(prompt).not.toContain("is measured from");
     // The row's position line still shows the watermark for context.
     expect(prompt).toContain("high since we bought $62.70");
   });
@@ -299,7 +299,7 @@ describe("a trigger fire's request — a watch's review gets the Writer's playbo
     const prompt = triggerRunSent(makeArgs({ trigger: review, position: null, stock: { ticker: "HPE", direction: "LONG", row: row() }, playbooks: block }));
     expect(prompt).toContain(block);
     expect(prompt).not.toContain("a playbook's way in");
-    expect(prompt).toContain("put on one of its playbook's triggers by its reference");
+    expect(prompt).toContain("add one of its playbook's triggers by its label (W1, W2…)");
   });
 
   it("a playbook that couldn't be read says so, and the run writes none from it", () => {

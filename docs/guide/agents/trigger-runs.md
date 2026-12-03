@@ -51,7 +51,7 @@ Right after a trigger set to Auto makes or tries a trade, the run that writes it
 
 <!-- asset: context post_trade_writeup -->
 
-A give-back is measured from the highest price since the buy, over the whole holding, and the fire's message says that high and the line as numbers: "The give-back is counted from $990.00, the highest price since we bought, checked every five minutes over the whole holding. The line is $841.50, 15% under it." That a lower high read off a short chart is no reason to call the fire false, and that declining a sale takes something new about the business, is the sale skill's to say.
+A give-back is measured from the highest price since the buy, over the whole holding, and the fire's message says that high and the line as numbers: "The drop is measured from $990.00, the highest price since we bought, checked every five minutes over the whole time we've held it. The sale line is $841.50, 15% under it." That a lower high read off a short chart is no reason to call the fire false, and that declining a sale takes something new about the business, is the sale skill's to say.
 
 ## What it decides
 

@@ -114,10 +114,12 @@ function trailingPeakText(args: FireArgs): string {
   const pct = w.value;
   const isShort = stock.direction === "SHORT";
   const peak = position?.peakPrice ?? null;
+  const move = isShort ? "The rise" : "The drop";
   const extreme = isShort ? "lowest price since we sold short" : "highest price since we bought";
-  if (peak == null) return `The give-back is counted from the ${extreme}, checked every five minutes over the whole holding.`;
+  const watched = "checked every five minutes over the whole time we've held it";
+  if (peak == null) return `${move} is measured from the ${extreme}, ${watched}.`;
   const line = peak * (isShort ? 1 + pct / 100 : 1 - pct / 100);
-  return `The give-back is counted from $${peak.toFixed(2)}, the ${extreme}, checked every five minutes over the whole holding. The line is $${line.toFixed(2)}, ${pct}% ${isShort ? "over" : "under"} it.`;
+  return `${move} is measured from $${peak.toFixed(2)}, the ${extreme}, ${watched}. The sale line is $${line.toFixed(2)}, ${pct}% ${isShort ? "over" : "under"} it.`;
 }
 
 /** The stock's row, under its heading: the read "the_stock", for every agent given the stock. */

@@ -179,8 +179,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     // The trigger's note is said once in the whole request: beside its id on the row, or in the message when there is no row.
     const note = writtenNote(t);
     if (note) expect(count(built.instructions + built.message, note)).toBe(1);
-    // A give-back off the high still says the tracked high, as a fact (unit 5.4).
-    if (old["message:fired_trigger"].includes("THE PEAK IS AUTHORITATIVE")) expect(message).toContain("The give-back is counted from");
+    // A give-back off the high still says the tracked high and the sale line, as a fact (unit 5.4).
+    if (old["message:fired_trigger"].includes("THE PEAK IS AUTHORITATIVE")) expect(message).toContain("is measured from");
   });
 
   it("the write-up's message says the trade the Auto trigger made", () => {
