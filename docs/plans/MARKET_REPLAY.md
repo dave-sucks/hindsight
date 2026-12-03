@@ -5,6 +5,14 @@ playbook would have bought on the whole US market over a range of days, and how
 each buy ended, from what was known each day. No model is asked anything. The
 outputs are in `docs/plans/market-replay/`.
 
+## The case set
+
+55 moments, 2022 to today, where a skilled trader would have bought, held, sold
+or stayed away, each with its playbook's expectation and what happened (review
+T3): `lib/market-replay/cases.ts`, explained in
+[CASE_SET.md](market-replay/CASE_SET.md). Every buy-and-sell review is judged
+against it; the nightly replay (T4) runs it.
+
 ## What it does
 
 - **The universe, each day:** US common stocks and REITs over a $1B cap and $20M of
