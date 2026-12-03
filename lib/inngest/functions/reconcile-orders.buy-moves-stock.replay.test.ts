@@ -58,7 +58,6 @@ const order = (over: Record<string, unknown> = {}) => ({
   closeReason: null,
   closeSource: null,
   rationale: "The analyst's note on the buy.",
-  closeBeliefSurvived: null,
   thesisId: THESIS,
   triggerIds: [],
   ...over,
