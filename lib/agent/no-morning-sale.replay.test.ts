@@ -1,5 +1,5 @@
 /**
- * A sale or trim can't be Flag for Review: a sale that waits until tomorrow morning isn't a stop.
+ * A trade can't be Flag for Review: a sale that waits until tomorrow morning isn't a stop. Flag for Review is a review's.
  *
  * Production rows (lib/agent/__fixtures__/no-morning-sale-2026-11-14.json): NVDA, held, and its floor
  * "Sell if below $236" (Send to Agent); the account's "Sell if 6% off the high since we bought"; ISRG,
@@ -19,7 +19,7 @@ const fx = raw as unknown as {
 };
 const NVDA_FLOOR = fx.nvda.thesis.triggers.find((t) => t.id === fx.nvda.floorId)!;
 const ISRG_FLOOR = fx.isrg.thesis.triggers.find((t) => t.id === fx.isrg.floorId)!;
-const SALE_CANT_WAIT = "A sale can't wait for the morning. Choose Auto-sell or Send to Agent.";
+const SALE_CANT_WAIT = "A trade can't wait for the morning: Flag for Review is a review's. Choose Auto or Send to Agent, or make it a Review to look at it in the morning.";
 const OWNER = { accountId: REPLAY_ACCOUNT_ID, actorUserId: "owner" };
 const SEEDED = new Date("2026-09-01T00:00:00Z");
 const nvdaRow = () => thesisRow({ ...fx.nvda.thesis, createdAt: new Date(fx.nvda.thesis.createdAt) });

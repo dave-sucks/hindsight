@@ -22,7 +22,7 @@ The check has first claim on prices. Every other caller is refused a quote once 
 
 ## Where a fire goes
 
-Where it goes is the trigger's On fire, the same three choices on every trigger but a sale or a trim, which can't be Flag for Review:
+Where it goes is the trigger's On fire. A trade says who decides (Auto or Send to Agent); a review says when (Send to Agent or Flag for Review):
 
 - **Send to Agent** (unset, every action but a review): an `app/thesis.trigger.fired` event starts a trigger run.
 - **Flag for Review** (unset, a review): written to Activity and left for the next [morning run](../agents/morning-runs.md). A red filing on a stock we hold starts a run the same day.

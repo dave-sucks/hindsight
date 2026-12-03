@@ -133,7 +133,7 @@ The art lives in the case and the opinion: when the Writer writes, at each revie
 |---|---|---|
 | **Send to Agent** | A trigger run on that stock, now. The analyst decides: propose the trade or a different one, change the triggers, or hold with a note. Its decision stands. | Any trigger. Decided Dec 1 (#1124). |
 | **Auto** | The trade, with no agent deciding. The analyst writes up why a minute later. On the live account it still goes through your approval switch. | On a buy, add or trim, only you, on one stock. |
-| **Flag for Review** | The stock comes up at its analyst's next morning run. | Never on a sale or a trim: a sale can't wait for the morning. |
+| **Flag for Review** | The stock comes up at its analyst's next morning run. | A review's only: a trade can't wait for the morning. |
 
 ### How a trigger fires: like an order
 

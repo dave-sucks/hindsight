@@ -1,7 +1,7 @@
 /**
- * On fire, the same three choices on every trigger (docs/TRIGGERS.md §4): DO_IT "Auto" (the trade with no
- * agent), ASK_NOW "Send to Agent" (a trigger run now), NEXT_MORNING "Flag for Review" (the morning run, never
- * on a sale or trim). Pure.
+ * On fire (docs/TRIGGERS.md §4): a trade says who decides, DO_IT "Auto" (the trade with no agent) or ASK_NOW
+ * "Send to Agent" (a trigger run now); a review says when, ASK_NOW now or NEXT_MORNING "Flag for Review" (the
+ * morning run). Pure.
  */
 
 
@@ -27,20 +27,19 @@ export function withFireMode<T extends { action: string; fireMode?: FireMode | n
 }
 
 export const AUTO_REVIEW = "A review asks the agent, so it can't be Auto. Choose Send to Agent or Flag for Review.";
-export const AUTO_OWNER_ONLY = "Only the owner can make a buy, add or trim Auto. Use Send to Agent, or Flag for Review on a buy or an add.";
+export const AUTO_OWNER_ONLY = "Only the owner can make a buy, add or trim Auto. Use Send to Agent.";
 export const AUTO_STANDING_SALE_ONLY = "Account and analyst rules can be Auto only for a sale. Set Auto on the stock's own trigger.";
-export const SALE_CANT_WAIT = "A sale can't wait for the morning. Choose Auto-sell or Send to Agent.";
-export const TRIM_CANT_WAIT = "A trim can't wait for the morning. Choose Send to Agent.";
+export const TRADE_CANT_WAIT = "A trade can't wait for the morning: Flag for Review is a review's. Choose Auto or Send to Agent, or make it a Review to look at it in the morning.";
 export const STOP_WATCHING_ONE_WAY = "A Stop watching line stops watching when it fires; it has no other On fire choice.";
 
 /**
  * Why a trigger can't take this mode, or null. `standing`: an account or analyst rule. `agent`: an agent sets
  * it, outside the owner's chat. Auto on a buy, add or trim is a one-time order only the owner places on a stock.
- * A sale or trim is never Flag for Review: a stop that waits until tomorrow morning isn't a stop.
+ * Flag for Review is a review's: a trade that waits until tomorrow morning isn't the trade its level was for.
  */
 export function fireModeProblem(action: string, mode: FireMode | null | undefined, who: { standing?: boolean; agent?: boolean } = {}): string | null {
   if (action === "STOP_WATCHING") return mode === "DO_IT" || mode === "NEXT_MORNING" ? STOP_WATCHING_ONE_WAY : null;
-  if (mode === "NEXT_MORNING") return action === "EXIT" ? SALE_CANT_WAIT : action === "TRIM" ? TRIM_CANT_WAIT : null;
+  if (mode === "NEXT_MORNING") return action === "REVIEW" ? null : TRADE_CANT_WAIT;
   if (mode !== "DO_IT") return null;
   if (action === "REVIEW") return AUTO_REVIEW;
   if (action === "EXIT") return null;
