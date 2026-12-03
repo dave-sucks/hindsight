@@ -245,13 +245,9 @@ export const SETUP_IDS = [
   "EPISODIC_PIVOT",
   "PEAD",
   "MA_PULLBACK",
-  "RSI2_BOUNCE",
-  "RS_52W_HIGH",
   "PRE_CATALYST",
   "INSIDER_CLUSTER",
-  "ESTIMATE_REVISION",
   "COMPOUNDER_ACCUMULATION",
-  "SECTOR_ROTATION",
 ] as const;
 export type SetupId = (typeof SETUP_IDS)[number];
 
@@ -504,48 +500,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.",
   },
   {
-    id: "RSI2_BOUNCE",
-    code: "D6",
-    name: "Mean-reversion bounce in an uptrend (RSI-2)",
-    role: "ENTRY",
-    horizons: ["TRADE"],
-    preconditions: ["Price above the 200-day", "A sharp 2–5 day flush"],
-    entry: {
-      confirmation: ["Buy the close"],
-      chaseLimitPct: null,
-    },
-    sale: { maxPct: null, minAtr: MIN_STOP_ATR },
-    riskMultiplier: 1,
-    sizing: "Sized by risk. Best used as a scale-in rule on a held compounder.",
-    failureSigns: ["Closes below the 200-day"],
-    line: "A trade of days: buy a sharp drop in a stock above its 200-day, and sell when the bounce is done or it falls below the 200-day.",
-    summary:
-      "A stock above its 200-day that flushes hard for a few days tends to snap back within a week. Not a primary seat — a scale-in rule for a held compounder.",
-  },
-  {
-    id: "RS_52W_HIGH",
-    code: "D7",
-    name: "52-week-high / relative-strength momentum",
-    role: "SCREEN",
-    horizons: ["TRADE", "TARGET", "COMPOUNDER"],
-    preconditions: [
-      "Within 5% of the 52-week high",
-      "Beating SPY over 3–12 months; momentum is negative under 1 month — the window matters",
-    ],
-    entry: {
-      entryVia: ["BASE_BREAKOUT", "MOMENTUM_FLAG", "MA_PULLBACK"],
-      confirmation: [],
-      chaseLimitPct: null,
-    },
-    sale: { maxPct: null, minAtr: MIN_STOP_ATR },
-    riskMultiplier: 1,
-    sizing: "From the entry setup used.",
-    failureSigns: ["Relative strength rolls over"],
-    line: "A screen for leaders near their highs. A breakout or pullback playbook does the buying.",
-    summary:
-      "Stocks near their 52-week high and ahead of the market keep outperforming for up to 12 months (George & Hwang). A ranking, not a trigger.",
-  },
-  {
     id: "PRE_CATALYST",
     code: "D8",
     name: "Pre-catalyst run-up (PDUFA and dated binaries)",
@@ -595,29 +549,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "Three or more insiders buying within a month predicts positive returns over 6–12 months — roughly double a single buy.",
   },
   {
-    id: "ESTIMATE_REVISION",
-    code: "D10",
-    name: "Estimate-revision momentum",
-    role: "SCREEN",
-    horizons: ["TARGET"],
-    preconditions: [
-      "Consensus EPS estimates rose in the last 30 days, especially right after a print",
-      // Finnhub /stock/eps-estimate refuses (probed 2026-09-11): no plan we hold serves estimate history.
-      "Cite a revision only from a source you actually read: no data we hold has the revision number",
-    ],
-    entry: {
-      entryVia: ["PEAD", "MA_PULLBACK"],
-      confirmation: [],
-      chaseLimitPct: null,
-    },
-    sale: { maxPct: null, minAtr: MIN_STOP_ATR },
-    riskMultiplier: 1,
-    sizing: "From the entry setup used.",
-    failureSigns: ["Revisions turn down"],
-    line: "A screen for stocks whose earnings estimates are going up. Another playbook does the buying.",
-    summary: "Rising estimates extend post-earnings drift; the Zacks Rank in one line.",
-  },
-  {
     id: "COMPOUNDER_ACCUMULATION",
     code: "D11",
     name: "Compounder accumulation",
@@ -641,28 +572,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     failureSigns: ["The named invalidation happens", "Guidance cut", "Margin break"],
     summary:
       "A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.",
-  },
-  {
-    id: "SECTOR_ROTATION",
-    code: "D12",
-    name: "Sector and theme rotation",
-    role: "SCREEN",
-    horizons: ["TARGET", "TRADE"],
-    preconditions: [
-      "The stock's group is Leading or Improving by relative strength vs SPY and its slope",
-      "Buy the leader in a leading group; skip the best chart in a lagging group",
-    ],
-    entry: {
-      entryVia: ["BASE_BREAKOUT", "MA_PULLBACK"],
-      confirmation: [],
-      chaseLimitPct: null,
-    },
-    sale: { maxPct: null, minAtr: MIN_STOP_ATR },
-    riskMultiplier: 1,
-    sizing: `From the entry setup used; at most ${MAX_NAMES_PER_INDUSTRY} names per industry group.`,
-    failureSigns: ["The group turns Lagging — a review for every name in it"],
-    line: "A screen for the strongest industry groups. Another playbook does the buying.",
-    summary: "Stocks move in groups and leadership rotates; three longs in one group are one bet.",
   },
 ];
 

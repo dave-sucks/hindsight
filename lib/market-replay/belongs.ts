@@ -37,7 +37,6 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   EPISODIC_PIVOT: [
     { need: 1, says: "Gap ≥ 8%", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },
   ],
-  RSI2_BOUNCE: [{ need: 0, says: "Price above the 200-day", pass: (f) => f.chart.sma.d200 != null && f.chart.price > f.chart.sma.d200.value }],
   COMPOUNDER_ACCUMULATION: [
     { need: 0, says: "Return on capital", pass: (f) => !!f.quality && f.quality.years.length >= FIVE && f.quality.averageReturn >= 20 && f.quality.lowestReturn >= 15 },
     { need: 1, says: "Free cash flow at least 80%", pass: (f) => !!f.quality && f.quality.years.length >= FIVE && f.quality.cashPct != null && f.quality.cashPct >= 80 },

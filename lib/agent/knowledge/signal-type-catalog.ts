@@ -86,7 +86,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "Sell-side capitulation — last bulls finally downgrade after sustained weakness.",
     description:
       "Contrarian signal — when the last bullish analysts finally cut their ratings, the bad news is usually priced in. A reliable mean-reversion trigger for quality names.",
-    usedBy: ["DEEP_VALUE", "MEAN_REVERSION_OVERSOLD"],
+    usedBy: ["DEEP_VALUE"],
     detectors: ["finnhub_recommendations", "sonar_sell_side"],
     urgency: "MEDIUM",
   },
@@ -132,7 +132,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "RSI(14) drops below 30 on daily timeframe.",
     description:
       "Classic mean-reversion trigger. Most reliable on quality names pulled down by sector-wide fear, not individual company deterioration. Dangerous in trending bear markets.",
-    usedBy: ["MEAN_REVERSION_OVERSOLD"],
+    usedBy: [],
     detectors: ["technical_analysis"],
     urgency: "MEDIUM",
   },
@@ -270,7 +270,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "VIX spike, fear & greed extremes, or put/call extreme.",
     description:
       "Contrarian signal — extreme fear often precedes short-term bounces in quality names. VIX > 25 with Fear & Greed < 25 and put/call > 1.2 is the classic setup.",
-    usedBy: ["MEAN_REVERSION_OVERSOLD"],
+    usedBy: [],
     detectors: ["market_context", "cnn_fear_greed"],
     urgency: "MEDIUM",
   },
@@ -281,7 +281,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "Single-name or index volatility jumps outside 95th percentile.",
     description:
       "Anomalous IV spike often precedes catalysts. Paired with other signals (flow, earnings) reinforces conviction.",
-    usedBy: ["MEAN_REVERSION_OVERSOLD"],
+    usedBy: [],
     detectors: ["options_flow_api", "market_context"],
     urgency: "MEDIUM",
   },

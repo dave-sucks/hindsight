@@ -88,7 +88,7 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     edge: "Stocks making new highs with broadening volume and sector strength keep trending. The edge is the statistical anomaly of persistent strength vs mean reversion.",
     directionBias: "LONG",
     holdDurations: ["SWING"],
-    setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG", "RS_52W_HIGH"],
+    setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"],
     maxOpenPositions: 5,
     fence: { marketCapMin: 500_000_000 },
     primarySignals: ["PRICE_BREAKOUT", "VOLUME_SPIKE", "SECTOR_ROTATION"],
@@ -110,36 +110,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
       "Breakouts late in a bull cycle fail more often — check SPY regime.",
       "Low-volume breakouts are traps — demand the volume confirmation.",
       "Gap-ups that close poorly are distribution, not breakouts.",
-    ],
-  },
-  {
-    id: "MEAN_REVERSION_OVERSOLD",
-    name: "Oversold Bounce",
-    tagline: "Buy quality names washed out on sector-wide panic, not fundamental breaks.",
-    edge: "High-quality stocks pulled down with a sector during fear events tend to revert when panic clears, even if the fundamental story is unchanged.",
-    directionBias: "LONG",
-    holdDurations: ["SWING"],
-    setupIds: ["RSI2_BOUNCE"],
-    maxOpenPositions: 5,
-    primarySignals: ["RSI_OVERSOLD", "VOLATILITY_SPIKE", "FEAR_INDICATOR"],
-    keySources: ["FINVIZ", "STOCKCHARTS", "MARKETWATCH", "CNBC"],
-    promptSkeleton: `**The edge.** You buy quality names washed out in a sector-wide panic, long only. Fear sells quality without looking, and quality comes back once the fear clears.
-
-**What counts.** A deeply oversold quality stock, pulled down with its sector on a broad fear event rather than its own news. An investment-grade balance sheet, no recent earnings miss, no guidance cut, no pending regulatory action.
-
-**What it skips.** Fresh bad news: a miss, fraud, an executive leaving. A broken weekly trend, where oversold stays oversold. A weak balance sheet: those don't revert, they collapse.
-
-**When it buys.** On the reversal: an intraday reversal on volume, or the next open after a fear-driven close.
-
-**When it's done.** The bounce has come, or it hasn't started quickly. This is not buy-and-hope.
-
-**How it sizes, in words.** The strongest balance sheets in the broadest panics earn the larger size; a name with any question about its own story takes the smaller, or waits.
-
-**What it never does.** Catch a falling knife on its own news. Fight a real bear market.`,
-    watchOutFor: [
-      "Oversold can get more oversold in a real bear market — check regime.",
-      "Sector-specific weakness (bank runs, biotech trial fails) is not mean reversion.",
-      "Beware knife-catching stocks with fresh downgrade notes — wait for volume reversal.",
     ],
   },
   {
@@ -180,7 +150,7 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     edge: "Sector leadership changes with the macro cycle. The edge is identifying the leader early via relative strength and macro context.",
     directionBias: "LONG",
     holdDurations: ["SWING", "POSITION"],
-    setupIds: ["SECTOR_ROTATION", "RS_52W_HIGH", "MA_PULLBACK"],
+    setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"],
     maxOpenPositions: 5,
     primarySignals: ["SECTOR_ROTATION", "MACRO_SHIFT", "ANALYST_REVISION"],
     keySources: ["SPDR_SECTOR", "BARRONS", "WSJ_MARKETS", "BLOOMBERG"],
@@ -190,7 +160,7 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
 
 **What it skips.** A single name without its sector's confirmation. The laggards inside a leading sector.
 
-**When it buys.** When the sector's leadership is confirmed, not before.
+**When it buys.** Once the sector's leadership is confirmed, its strongest stock: on its breakout from a base, or on its pullback to a rising average.
 
 **When it's done.** The sector breaks down, or the regime that put it in front changes.
 

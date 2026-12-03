@@ -1,6 +1,6 @@
 # Playbooks
 
-**Every playbook, with its rules.** The 12 kinds of trade an analyst can take: what must be true first, the triggers each writes, and when it has failed.
+**Every playbook, with its rules.** The 8 kinds of trade an analyst can take: what must be true first, the triggers each writes, and when it has failed.
 
 This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its sell distance numbers there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).
 
@@ -202,63 +202,6 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - Closes below the 50-day on heavy volume
 - The pullback comes on rising volume
 
-## Mean-reversion bounce in an uptrend (RSI-2)
-
-`RSI2_BOUNCE` · playbook D6 · a buy pattern · horizons: trade
-
-A stock above its 200-day that flushes hard for a few days tends to snap back within a week. Not a primary seat — a scale-in rule for a held compounder.
-
-**Before it applies:**
-
-- Price above the 200-day
-- A sharp 2–5 day flush
-
-**A buy is confirmed by:**
-
-- Buy the close
-
-**Triggers on a watch:**
-
-- Buy if above the 200-day average and below RSI 10 · 2-day rsi. A flush in an uptrend.
-- Review every 7 days. Re-checks the uptrend.
-- Stop watching if below the 200-day average. It reads during the day.
-
-**Triggers with the buy:**
-
-- Sell if below {sellPrice}. The flush's low.
-
-**Triggers at the fill:**
-
-- Review every 7 days. The watch's clock, kept on the holding.
-- Sell if below the 200-day average. The uptrend is over.
-- Sell if above RSI 65 · 2-day rsi. The bounce is done.
-- Review 7 days after the buy. 5 sessions.
-
-**When it's failing:**
-
-- Closes below the 200-day
-
-## 52-week-high / relative-strength momentum
-
-`RS_52W_HIGH` · playbook D7 · a screen · horizons: trade, target, compounder
-
-Stocks near their 52-week high and ahead of the market keep outperforming for up to 12 months (George & Hwang). A ranking, not a trigger.
-
-**Before it applies:**
-
-- Within 5% of the 52-week high
-- Beating SPY over 3–12 months; momentum is negative under 1 month — the window matters
-
-Entered through `BASE_BREAKOUT`, `MOMENTUM_FLAG`, `MA_PULLBACK`.
-
-**Triggers on a watch:**
-
-- Review if within 5% of the 52-week high and above 0 points ahead of the S&P. A screen: the run writes the breakout's, flag's or pullback's triggers.
-
-**When it's failing:**
-
-- Relative strength rolls over
-
 ## Pre-catalyst run-up (PDUFA and dated binaries)
 
 `PRE_CATALYST` · playbook D8 · a buy pattern · horizons: catalyst · risk × 0.5
@@ -322,23 +265,6 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 - Insiders sell into the rally
 
-## Estimate-revision momentum
-
-`ESTIMATE_REVISION` · playbook D10 · a screen · horizons: target
-
-Rising estimates extend post-earnings drift; the Zacks Rank in one line.
-
-**Before it applies:**
-
-- Consensus EPS estimates rose in the last 30 days, especially right after a print
-- Cite a revision only from a source you actually read: no data we hold has the revision number
-
-Entered through `PEAD`, `MA_PULLBACK`.
-
-**When it's failing:**
-
-- Revisions turn down
-
 ## Compounder accumulation
 
 `COMPOUNDER_ACCUMULATION` · playbook D11 · a buy pattern · horizons: compounder
@@ -382,20 +308,3 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 - The named invalidation happens
 - Guidance cut
 - Margin break
-
-## Sector and theme rotation
-
-`SECTOR_ROTATION` · playbook D12 · a screen · horizons: target, trade
-
-Stocks move in groups and leadership rotates; three longs in one group are one bet.
-
-**Before it applies:**
-
-- The stock's group is Leading or Improving by relative strength vs SPY and its slope
-- Buy the leader in a leading group; skip the best chart in a lagging group
-
-Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
-
-**When it's failing:**
-
-- The group turns Lagging — a review for every name in it

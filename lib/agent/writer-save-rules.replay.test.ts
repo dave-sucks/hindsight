@@ -110,10 +110,12 @@ describe("A. a watch the save would leave with nothing that can fire is refused"
   });
 
   it("a refresh that names a playbook with no watch triggers takes the stock's off and puts none on: told to keep its playbook", () => {
-    const named = { ...MA, setup_id: "ESTIMATE_REVISION" } as ValidatedThesisDecision;
+    // Every playbook in the catalog has a watch trigger; an account's own list can have none (Settings → Playbook).
+    const ownList = (id: string) => (id === "PEAD" ? playbooks(id).filter((t) => t.writtenOn !== "WATCH") : playbooks(id));
+    const named = { ...MA, setup_id: "PEAD" } as ValidatedThesisDecision;
     const onIt = writerPlaybookWrites({ ...MA, setup_id: "MA_PULLBACK" } as ValidatedThesisDecision, { priceStructure: MA_CHART } as never, { ...MA_CLEARED, setupId: null }, playbooks).add.map((t, i) => ({ ...(triggerInputSchema.parse(t) as Trigger), id: `stamp-${i}` }));
     const stock: StockForSave = { ...MA_CLEARED, triggers: onIt };
-    const call = buildWriterSaveCall(args("MA", { mode: "refresh", existingThesisId: "cmum2tf9m000d04jfv0szuiap" }), pull(MA_CHART), named, stock, playbooks);
+    const call = buildWriterSaveCall(args("MA", { mode: "refresh", existingThesisId: "cmum2tf9m000d04jfv0szuiap" }), pull(MA_CHART), named, stock, ownList);
     expect(call.toolArgs.playbook_off_ids).toHaveLength(3);
     expect(nothingCanFireRefusal(call, named, stock)).toBe(
       "This would save a LONG watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. " +

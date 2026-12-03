@@ -96,9 +96,9 @@ describe("the seed is the spec's tables, row for row", () => {
 });
 
 describe("the template shape", () => {
-  it("every seeded template, all twelve playbooks, passes the one schema", () => {
+  it("every seeded template, all eight playbooks, passes the one schema", () => {
     for (const s of SETUPS) for (const t of s.triggers) expect({ id: s.id, ok: templateSchema.safeParse(t).success }).toEqual({ id: s.id, ok: true });
-    expect(SETUPS.filter((s) => s.triggers.length === 0).map((s) => s.id)).toEqual(["ESTIMATE_REVISION", "SECTOR_ROTATION"]);
+    expect(SETUPS.filter((s) => s.triggers.length === 0).map((s) => s.id)).toEqual([]);
   });
 
   it("refuses a fill template that names a chart level: the run fills that with the buy proposal", () => {

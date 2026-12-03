@@ -233,8 +233,9 @@ Open product decisions live on the Hindsight Roadmap and its task tracker (Dave'
 pinned pages). Recommend one answer each; he decides.
 
 For the QB: the setup catalog (`lib/agent/knowledge/setups.ts`) has `INSIDER_CLUSTER`,
-`ESTIMATE_REVISION`, `RS_52W_HIGH`, `RSI2_BOUNCE` and `SECTOR_ROTATION`, and no analyst
-uses any of them.
+and no analyst uses it. The estimate-revision, near-the-52-week-high, oversold-bounce and
+sector-rotation playbooks were deleted (expert review 1.9c–f): those ideas are facts on a
+stock's row or discovery scans, never a stock's playbook.
 
 ## This week
 
