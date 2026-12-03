@@ -110,9 +110,9 @@ const closeOnly = (t: Trigger) => {
  * close, or not again until a close finds it false when it already fired.
  */
 function whenItFires(t: Trigger): string {
-  if (firedSinceFalseClose(t)) return `true now; it fired ${day(t.lastFiredAt!)} and fires again only after a close finds it false`;
-  if (closeOnly(t)) return "true at today's price: fires at the 16:20 pass if the close is past it";
-  return TRUE_NOW;
+  if (firedSinceFalseClose(t)) return `true now, but it already fired on ${day(t.lastFiredAt!)}; it fires again only after the stock closes back on the other side of it`;
+  if (closeOnly(t)) return "true at today's price: it fires at the 4:20 PM check if the stock closes past it";
+  return "already true: it fires at the next trigger check (every 5 minutes while the market is open)";
 }
 
 /**

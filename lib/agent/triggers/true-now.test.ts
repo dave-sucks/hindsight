@@ -65,7 +65,7 @@ describe("triggersNow", () => {
     const floor = t("floor", "EXIT", { watch: "price", is: "below", value: 236 }, { lastFiredAt: "2026-11-13T15:05:00Z" });
     expect(triggersNow({ ticker: "NVDA", status: "HOLDING", direction: "LONG", triggers: [floor], read: at(156.67) })).toEqual([
       "NVDA now, $156.67:",
-      "Sell if below $236: $236.00, 50.6% above the price; true now; it fired Nov 13 and fires again only after a close finds it false.",
+      "Sell if below $236: $236.00, 50.6% above the price; true now, but it already fired on Nov 13; it fires again only after the stock closes back on the other side of it.",
       "No working floor: Sell if below $236 is 50.6% above the price and fired Nov 13.",
     ]);
   });
@@ -73,15 +73,15 @@ describe("triggersNow", () => {
   it("a floor the price is past that hasn't fired yet fires at the next check, and is still a floor", () => {
     const floor = t("floor", "EXIT", { watch: "price", is: "below", value: 100 });
     const said = triggersNow({ ticker: "AAA", status: "HOLDING", direction: "LONG", triggers: [floor], read: at(95) });
-    expect(said[1]).toBe("Sell if below $100: $100.00, 5.3% above the price; true today: fires at the next check.");
+    expect(said[1]).toBe("Sell if below $100: $100.00, 5.3% above the price; already true: it fires at the next trigger check (every 5 minutes while the market is open).");
     expect(said.some((l) => l.startsWith("No working floor"))).toBe(false);
   });
 
   it("WST: a buy moved to the price is true now, and a close-only one says the 16:20 pass", () => {
     const now = triggersNow({ ticker: "WST", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", { watch: "price", is: "above", value: 250 })], read: at(251) });
-    expect(now[1]).toBe("Buy if above $250: $250.00, 0.4% under the price; true today: fires at the next check.");
+    expect(now[1]).toBe("Buy if above $250: $250.00, 0.4% under the price; already true: it fires at the next trigger check (every 5 minutes while the market is open).");
     const close = triggersNow({ ticker: "WST", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", { watch: "price", is: "above", value: 250, settings: { close: true } })], read: at(251) });
-    expect(close[1]).toMatch(/true at today's price: fires at the 16:20 pass if the close is past it\.$/);
+    expect(close[1]).toMatch(/true at today's price: it fires at the 4:20 PM check if the stock closes past it\.$/);
   });
 
   it("says nothing without a price", () => {

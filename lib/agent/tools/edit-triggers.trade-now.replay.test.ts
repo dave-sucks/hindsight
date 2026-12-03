@@ -111,7 +111,7 @@ describe("the reply puts each trigger it saved beside its reason", () => {
   it("PANW's add, kept on a trigger run, comes back as its sentence beside 'back through its old high'", async () => {
     const r = await edit(TRIGGER_RUN, { add: [ADD_BELOW] });
     expect(ops(r)).toEqual([
-      expect.objectContaining({ op: "add", ok: true, text: "Added: Add if below $406.88 · only on the close", saved: `Add if below $406.88 · only on the close · on fire: Send to Agent, a trigger run looks now — ${ADD_BELOW.rationale}` }),
+      expect.objectContaining({ op: "add", ok: true, text: "Added: Add if below $406.88 · only on the close", saved: `Add if below $406.88 · only on the close · when it fires: Send to Agent: an agent looks right away — ${ADD_BELOW.rationale}` }),
     ]);
   });
 
@@ -121,6 +121,6 @@ describe("the reply puts each trigger it saved beside its reason", () => {
     expect(landed.length).toBeGreaterThan(0);
     for (const o of landed) expect((o as { saved?: string }).saved).toMatch(/^.+ — .+/);
     expect(ops(r).filter((o) => !o.ok).every((o) => !("saved" in o))).toBe(true);
-    expect(landed.map((o) => (o as { saved?: string }).saved)).toContain(`Review if below 12% from our entry · on fire: Send to Agent, a trigger run looks now — ${THE_CALL[1].rationale}`);
+    expect(landed.map((o) => (o as { saved?: string }).saved)).toContain(`Review if below 12% from our entry · when it fires: Send to Agent: an agent looks right away — ${THE_CALL[1].rationale}`);
   });
 });

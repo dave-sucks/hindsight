@@ -100,15 +100,15 @@ export function fireModeWords(t: { action: string; fireMode?: FireMode | null })
 }
 
 /**
- * What a fire does, said to the agent that wrote the trigger beside its sentence: "on fire: ends the watch, no
- * agent runs". BWXT 2026-11-19: a Stop watching line saved with "worth reviewing immediately" as its reason, and
+ * What a fire does, said to the agent that wrote the trigger beside its sentence: "when it fires: the stock
+ * leaves the watchlist and no agent looks". BWXT 2026-11-19: a Stop watching line saved with "worth reviewing immediately" as its reason, and
  * nothing said a fire ends the watch with no look.
  */
 export function onFireMeans(t: { action: string; fireMode?: FireMode | null }): string {
-  if (t.action === "STOP_WATCHING") return "ends the watch, no agent runs";
+  if (t.action === "STOP_WATCHING") return "the stock leaves the watchlist and no agent looks";
   if (t.action === "RUN_PORTFOLIO_MANAGER") return fireModeWords(t);
   const mode = fireModeOf(t);
-  if (mode === "ASK_NOW") return "Send to Agent, a trigger run looks now";
-  if (mode === "NEXT_MORNING") return "Flag for Review, the next morning run looks";
-  return `${fireModeLabel(mode, t.action)}, the trade with no agent deciding, then the owner's approval switch`;
+  if (mode === "ASK_NOW") return "Send to Agent: an agent looks right away";
+  if (mode === "NEXT_MORNING") return "Flag for Review: the next morning review looks";
+  return `${fireModeLabel(mode, t.action)}: the trade goes in with no agent deciding, subject to the owner's approval setting`;
 }

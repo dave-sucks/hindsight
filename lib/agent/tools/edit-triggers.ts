@@ -293,7 +293,7 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
 export const editTriggers = defineTool({
   description:
     "Adds, edits or removes a stock's triggers, one at a time by id; each edit comes back in `trigger_ops`, accepted or refused with the reason, and a refused one leaves the rest in place. " +
-    "The reply ends with the stock's triggers against the price in `now`: each line's distance, which already hold, and a watch left with no buy or a holding with no working floor. " +
+    "The reply ends with the stock's price and each of its triggers' distance from it, says which are already true, and says when a watched stock has no buy left or a held stock has no working floor. " +
     "On a stock we hold, only the owner lowers or removes a floor. If you think one is wrong, keep it and give the price you'd suggest in your note.",
   schema,
   // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run and the chat, as update_thesis's setup_id was.

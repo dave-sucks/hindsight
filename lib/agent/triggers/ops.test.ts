@@ -68,7 +68,7 @@ describe("applyTriggerOps — one trigger per bucket", () => {
       },
     ]);
     expect(out.results).toEqual([
-      { op: "edit", id: "buy", ok: true, text: "Buy if above $183 → Buy if below $175", saved: "Buy if below $175 · on fire: Send to Agent, a trigger run looks now — Buy the pullback to $175 instead." },
+      { op: "edit", id: "buy", ok: true, text: "Buy if above $183 → Buy if below $175", saved: "Buy if below $175 · when it fires: Send to Agent: an agent looks right away — Buy the pullback to $175 instead." },
     ]);
     const buys = out.triggers.filter((t) => t.action === "ENTER");
     expect(buys).toHaveLength(1);
@@ -107,7 +107,7 @@ describe("applyTriggerOps — one trigger per bucket", () => {
         },
       },
     ]);
-    expect(out.results[0]).toEqual({ op: "add", id: "new-1", ok: true, text: "Added: Review if earnings beat any amount", saved: "Review if earnings beat any amount · on fire: Flag for Review, the next morning run looks — A beat re-opens the question." });
+    expect(out.results[0]).toEqual({ op: "add", id: "new-1", ok: true, text: "Added: Review if earnings beat any amount", saved: "Review if earnings beat any amount · when it fires: Flag for Review: the next morning review looks — A beat re-opens the question." });
     expect(out.triggers.find((t) => t.id === "new-1")?.source).toBe("AGENT");
   });
 });
@@ -129,7 +129,7 @@ describe("applyTriggerOps — edits", () => {
       actor: "SYSTEM",
       mintId,
     });
-    expect(out.results[0]).toEqual({ op: "edit", id: "floor", ok: true, text: "Stop $935 → $969 (tightened)", saved: "Sell if below $969 · on fire: Send to Agent, a trigger run looks now — Exit below $969 — the protective line raised on 8/24." });
+    expect(out.results[0]).toEqual({ op: "edit", id: "floor", ok: true, text: "Stop $935 → $969 (tightened)", saved: "Sell if below $969 · when it fires: Send to Agent: an agent looks right away — Exit below $969 — the protective line raised on 8/24." });
     expect(out.triggers[0].rationale).toBe("Exit below $969 — the protective line raised on 8/24.");
   });
 
@@ -176,7 +176,7 @@ describe("applyTriggerOps — edits", () => {
       actor: "AGENT",
       mintId,
     });
-    expect(out.results[0]).toMatchObject({ ok: false, reason: expect.stringMatching(/the account's rule .*only the owner changes it\. To do otherwise on this stock, add its own trigger of that kind/) });
+    expect(out.results[0]).toMatchObject({ ok: false, reason: expect.stringMatching(/the account's rule .*only the owner changes it\. To change it for this stock, add the stock's own trigger of that kind/) });
   });
 });
 
@@ -191,7 +191,7 @@ describe("applyTriggerOps — the ratchet, per op", () => {
     ]);
     expect(out.results).toEqual([
       { op: "edit", id: "floor", ok: false, text: "Stop $150 → $140 (loosened)", reason: expect.stringMatching(/stays, not .*only the owner lowers a floor on a stock we own/), to: 140 },
-      { op: "edit", id: "clock", ok: true, text: "Review cadence 7 days → 1 days", saved: "Review every 1 day · on fire: Flag for Review, the next morning run looks — Daily into the catalyst." },
+      { op: "edit", id: "clock", ok: true, text: "Review cadence 7 days → 1 days", saved: "Review every 1 day · when it fires: Flag for Review: the next morning review looks — Daily into the catalyst." },
     ]);
     expect(out.triggers.find((t) => t.id === "floor")!.predicate).toEqual({ watch: "price", is: "below", value: 150 });
     expect(out.triggers.find((t) => t.id === "clock")!.predicate).toEqual({ watch: "repeat", value: 1 });
@@ -221,7 +221,7 @@ describe("applyTriggerOps — plan levels as ops", () => {
       currentPrice: 190,
       mintId,
     });
-    expect(out.results[0]).toEqual({ op: "add", id: "new-1", ok: true, text: "Buy set: $175", saved: "Buy if below $175 · on fire: Send to Agent, a trigger run looks now — I buy when it comes back down to $175.00." });
+    expect(out.results[0]).toEqual({ op: "add", id: "new-1", ok: true, text: "Buy set: $175", saved: "Buy if below $175 · when it fires: Send to Agent: an agent looks right away — I buy when it comes back down to $175.00." });
     expect(out.triggers.find((t) => t.id === "new-1")).toMatchObject({ action: "ENTER", predicate: { watch: "price", is: "below", value: 175 } });
   });
 
@@ -263,7 +263,7 @@ describe("applyTriggerOps — a removal and its replacement in one call", () => 
       { op: "remove", id: "eb59bfe1", ok: true, text: "Removed: Buy if above $58.50" },
       expect.objectContaining({ op: "remove", id: "0127a7f6", ok: false, reason: expect.stringContaining("A Stop watching line only tightens") }),
       { op: "remove", id: "d5dc23fd", ok: true, text: "Removed: Review if above $66.50" },
-      { op: "add", id: "new-1", ok: true, text: "Added: Buy if above $57.25", saved: "Buy if above $57.25 · on fire: Send to Agent, a trigger run looks now — Buy the reclaim of $57.25." },
+      { op: "add", id: "new-1", ok: true, text: "Added: Buy if above $57.25", saved: "Buy if above $57.25 · when it fires: Send to Agent: an agent looks right away — Buy the reclaim of $57.25." },
     ]);
     expect(out.triggers.map((t) => t.id).sort()).toEqual(["0127a7f6", "new-1"]);
     expect(out.triggers).toContainEqual(expect.objectContaining({ id: "new-1", action: "ENTER", predicate: { watch: "price", is: "above", value: 57.25 } }));

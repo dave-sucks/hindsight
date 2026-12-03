@@ -115,7 +115,7 @@ Every reply ends with the stock's triggers against the price, the way an order t
 > Buy if below $350.52: $350.52, 10.9% under the price.
 > Stop watching if below $350.51 · only on the close: $350.51, 10.9% under the price.
 
-A line on an average gives the average's number today. A line already true says so: it fires at the next check, at the 16:20 pass if it waits for the close, or, if it already fired, not again until a close finds it false. A watch left with nothing that can buy it says "No buy", and a holding whose every floor fired and is still passed says "No working floor". Each saved trigger also says what a fire does: a Stop watching line "ends the watch, no agent runs". These are facts, not refusals: what to do about them is the agent's call.
+A line on an average gives the average's number today. A line already true says so: it fires at the next trigger check (every 5 minutes while the market is open), at the 4:20 PM check if it waits for the close, or, if it already fired, only after the stock closes back on the other side of it. A watch left with nothing that can buy it says "No buy", and a holding whose every floor fired and is still passed says "No working floor". Each saved trigger also says what happens when it fires: for a Stop watching line, the stock leaves the watchlist and no agent looks. These are facts, not refusals: what to do about them is the agent's call.
 
 ## Floors only go up
 
@@ -131,13 +131,13 @@ A level is marked off the chart, not typed from memory. Only the Writer and Afte
 
 ## Decisions
 
-- **Dec 2, 2026 (expert review 4.2).** The reply ends with the stock's triggers against the price, read by the trigger check's own reader; it says which hold now and when they fire, "No buy" on a watch nothing can buy and "No working floor" on a holding whose floors all fired and are passed. Each saved trigger says what a fire does. Refusals say the rule, the next move and the number: an inherited rule is yours to change and the stock's own trigger of that kind beats it; a floor only you lower, with its distance and when it fired; an unknown id lists the stock's ids. A trigger's reason says what it protects or waits for; its action and On fire say what happens. A removal needs a reason. Every agent run prices from the chart (a typed price sent anyway is refused with the fix; the trigger's own price sent back is a wording edit). Your floor rule stays as it is.
+- **Dec 2, 2026 (expert review 4.2).** The reply ends with the stock's triggers against the price, read by the trigger check's own reader; it says which hold now and when they fire, "No buy" on a watch nothing can buy and "No working floor" on a holding whose floors all fired and are passed. Each saved trigger says what a fire does. Refusals say the rule, the next move and the number: an inherited rule is yours to change and the stock's own trigger of that kind beats it; a floor only you lower, with its distance and when it fired; an unknown id lists the stock's ids. A trigger's reason says what it protects or waits for; its action and its On fire setting say what happens. A removal needs a reason. Every agent run prices from the chart (a typed price sent anyway is refused with the fix; the trigger's own price sent back is a wording edit). Your floor rule stays as it is.
 
 ## Open questions
 
-- **The refusal of a buy true today (TRADE_NOW).** The Writer and After the buy are refused a buy or add that is already true at today's price; the trigger run, the morning run and chat are not. Every run is now told "true now, fires at the next check", so the refusal may go and the agent decide. Held for your call.
-- **"Leave the floor" for After the buy (FLOOR_LEFT).** A check on one run's mode; it moves into After the buy's instructions with review 5.6, which owns that text.
-- **A level no chart key names.** A trigger or morning run that wants a price no key gives (a round number from a filing, a prior base) has to use the nearest key or a line until review 1.2 adds keys.
+- **Blocking a buy line the price has already crossed.** When the Writer or After the buy tries to save a buy or add line that is already true at today's price, the app blocks it; trigger runs, morning runs and chat can save the same line. Every agent is now told the line is already true and will fire at the next check, so the block may go and the agent decide. Held for your call.
+- **After the buy leaving the floor it was bought with.** The app blocks After the buy from changing that floor at all. The rule belongs in After the buy's instructions instead, with review 5.6, which owns them.
+- **A level no chart level names.** A trigger or morning run that wants a price no chart level gives (a number from a filing, an older base) uses the nearest one or a moving average until review 1.2 adds chart levels.
 
 <details>
 <summary>Technical details</summary>

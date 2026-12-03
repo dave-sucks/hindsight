@@ -184,7 +184,7 @@ function toStored({ value, variable, settings, ...base }: AgentCondition): Condi
 /** The actions a stock's trigger can take: what an agent's tool is shown. */
 /** What each On fire choice does, for whoever writes one: the add's field and the edit's say the same. */
 const FIRE_MODE_WORDS =
-  "NEXT_MORNING (Flag for Review): routine looks; unset on a review. ASK_NOW (Send to Agent): a look today (a sharp drop, a broken level, a milestone); unset otherwise. DO_IT (Auto-sell): the line you sell at regardless. Auto buy/add/trim is the owner's.";
+  "NEXT_MORNING (Flag for Review): the next morning review looks; a review gets this when none is chosen. ASK_NOW (Send to Agent): an agent looks right away (a sharp drop, a broken level, a milestone); everything else gets this when none is chosen. DO_IT (Auto-sell): the sale goes in at this line with no agent deciding. Only the owner makes a buy, add or trim automatic.";
 
 export const triggerActionSchema = z.enum(["REVIEW", "EXIT", "ENTER", "ADD", "TRIM", "STOP_WATCHING"]);
 /** Every stored action: a stock's, and the account's own on a market trigger (./market). */
@@ -210,7 +210,7 @@ export const triggerSchema = z.object({
     .string()
     .min(1)
     .describe(
-      "What this trigger protects or waits for, in one sentence: the note the owner reads. Its action and On fire say what happens when it fires. e.g. 'A close under the 50-day average on heavy volume breaks the pullback.'",
+      "What this trigger protects or waits for, in one sentence: the note the owner reads. Its action and its fire mode say what happens when it fires. e.g. 'A close under the 50-day average on heavy volume breaks the pullback.'",
     ),
   lastFiredAt: z.string().datetime().optional(),
   falseAtCloseAt: z.string().datetime().optional().describe("Evaluator-stamped: when a close last found it false after it fired. Do not set."),
@@ -303,7 +303,7 @@ export const editTriggerOpSchema = z.looseObject({
   value: z.number().optional().describe("The new number, in the trigger's own unit (a price, a %, a count of days)."),
   action: triggerActionSchema.optional(),
   fire_mode: z.enum(FIRE_MODES).optional().describe(FIRE_MODE_WORDS),
-  rationale: z.string().optional().describe("Your reason, needed when the number changes: the sentence moves with the number."),
+  rationale: z.string().optional().describe("Your reason, needed when the number changes: a new number gets a new reason."),
   close: z.boolean().optional().describe("A typed price or an average: true fires only on the 16:20 close pass; false = intraday."),
 });
 

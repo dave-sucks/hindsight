@@ -294,7 +294,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
   const commit = (next: Trigger[], result: TriggerOpResult) => {
     stored = next;
     const t = result.op === "remove" ? undefined : next.find((x) => x.id === result.id);
-    results.push(t ? { ...result, saved: `${describeTrigger(t)} · on fire: ${onFireMeans(t)} — ${t.rationale}` } : result);
+    results.push(t ? { ...result, saved: `${describeTrigger(t)} · when it fires: ${onFireMeans(t)} — ${t.rationale}` } : result);
   };
 
   // An id that isn't the stock's: an inherited rule is the owner's to change (the stock's own trigger of that
@@ -303,7 +303,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const above = inherited.find((t) => t.id === id);
     if (above) {
       const whose = above.level === "ANALYST" ? "the analyst's" : "the account's";
-      return `Trigger ${id} is ${whose} rule ("${describeTrigger(above)}"), not this stock's: only the owner changes it. To do otherwise on this stock, add its own trigger of that kind, which beats the rule.`;
+      return `Trigger ${id} is ${whose} rule ("${describeTrigger(above)}"), not this stock's: only the owner changes it. To change it for this stock, add the stock's own trigger of that kind; it overrides the rule here.`;
     }
     const ids = stored.map((t) => `${t.id} ("${describeTrigger(t)}")`);
     return `Trigger ${id} is not on this stock. ${ids.length ? `Its triggers are ${ids.join("; ")}.` : "It has no triggers of its own."}`;

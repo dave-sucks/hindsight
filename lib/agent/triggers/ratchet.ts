@@ -178,7 +178,7 @@ export function describeRatchetViolation(v: RatchetViolation, at: { price?: numb
       return `"${rung}" stays, not "${to}": only the owner lowers a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
     }
     case "FIREMODE_DEMOTED":
-      return `"${rung}" stays ${fireModeLabel(fireModeOf(v.before), "EXIT")}, not ${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}: only the owner slows a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
+      return `"${rung}" stays ${fireModeLabel(fireModeOf(v.before), "EXIT")}, not ${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}: only the owner makes a floor on a stock we own act later when it fires.${numbers} ${NEXT_MOVE}`;
   }
 }
 

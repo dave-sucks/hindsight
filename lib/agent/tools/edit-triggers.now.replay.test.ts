@@ -46,10 +46,10 @@ describe("the reply ends with the stock's triggers against the price", () => {
 });
 
 describe("each saved line says what a fire does", () => {
-  it("BWXT 11-19: a Stop watching line ends the watch, no agent runs", async () => {
+  it("BWXT 11-19: a Stop watching line says the stock leaves the watchlist and no agent looks", async () => {
     const r = await call({ add: [{ action: "STOP_WATCHING", predicate: { watch: "price", is: "below", value: 360, settings: { close: true } }, rationale: "Worth reviewing immediately." }] });
     const saved = data(r).trigger_ops?.find((o) => o.ok)?.saved ?? "";
-    expect(saved).toContain("· on fire: ends the watch, no agent runs —");
+    expect(saved).toContain("· when it fires: the stock leaves the watchlist and no agent looks —");
   });
 });
 
