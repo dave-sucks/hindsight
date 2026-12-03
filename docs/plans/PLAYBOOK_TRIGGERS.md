@@ -52,7 +52,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 
 *Can't be written:* "the run-up stalls" and "a peer's decision reads across", which the agent judges when the sale fires.
 
-### Base breakout (`BASE_BREAKOUT`): Catalyst Event PM, Secular Compounder
+### Base breakout (`BASE_BREAKOUT`): Tech Leaders, Secular Compounder
 
 | On a watch | How the level is picked |
 |---|---|
