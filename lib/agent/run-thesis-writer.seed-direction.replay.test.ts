@@ -93,7 +93,8 @@ describe("COGT 09-28: the writer's refresh on a seed", () => {
     const row = result.db.store.thesis[0];
     expect(row).toMatchObject({ direction: "LONG", status: "WATCHING", horizon: "CATALYST", setupId: "PRE_CATALYST" });
     const said = triggerSentences(row).join(" | ");
-    for (const price of ["Buy if above $36.95", "Stop watching if below $34.91"]) expect(said).toContain(price);
+    // Review 1.8: the buy reads the live 20-day high (it was typed, $36.95 that day); the floor is priced from the chart.
+    for (const line of ["Buy if above the 20-day high and within 70 to 21 days before the event date", "Stop watching if below $34.91"]) expect(said).toContain(line);
     expect(said).not.toContain("$43.35");
     expect(row.coreBelief).toBe(fx.decision.core_belief);
     expect(row.kpis).toEqual([...(fx.decision.key_assumptions as string[]), ...(fx.decision.invalidation_conditions as string[])]);

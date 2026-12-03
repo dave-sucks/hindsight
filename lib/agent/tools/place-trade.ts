@@ -519,7 +519,7 @@ export const placeTrade = defineTool({
         if (bad) return blocked(ticker, direction, "the sale breaks its playbook's rule", `Trade blocked: ${bad}. Then call place_trade again.`);
       }
       // What the buy expects (expert review 2.4): its playbook's price, in its trading days, wrong under the floor, priced from today's chart and kept on the order.
-      const expectation = setup?.expectation && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker) }) : null;
+      const expectation = setup?.expectation && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker), event: sizingThesis?.catalystDate ?? null }) : null;
       // Sized off the sale this call names; stop when buying on: off the wider of it and the setting's line.
       const riskStop = stop != null ? sizingStop({ entry: args.entry_price, stop, direction: direction, autoStop }) : null;
       const riskSized =

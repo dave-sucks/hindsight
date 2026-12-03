@@ -572,7 +572,7 @@ export const getTheses = defineTool({
           const setup = getSetup(t.setupId!, setupOverrides)!;
           const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
           if (buy == null || !(buy > 0)) return void watchExpect.set(t.id, "no buy");
-          const e = watchExpectation({ setup, buy, chart: await loadFillChart(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null });
+          const e = watchExpectation({ setup, buy, chart: await loadFillChart(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, event: t.catalystDate ? new Date(t.catalystDate) : null });
           if (e) watchExpect.set(t.id, e);
         }),
     );

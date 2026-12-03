@@ -43,11 +43,8 @@ const onClose = (is: "above" | "below", value: `{${string}}`): TemplatePredicate
 const every = (days: number): TemplatePredicate => ({ watch: "repeat", value: days });
 const afterBuy = (days: number): TemplatePredicate => ({ watch: "from_date", is: "after", value: days, variable: "buy" });
 const sell: TemplatePredicate = { watch: "price", is: "below", value: "{sellPrice}" };
-// A pre-catalyst buy fires only in the run-up: within 70 days before the event (its watch ends 21 days before it).
-const beforeTheEvent = (p: TemplatePredicate): TemplatePredicate => ({
-  match: "all",
-  conditions: [...("match" in p ? p.conditions : [p]), { watch: "from_date", is: "before", value: 70, variable: "event" }],
-});
+// A pre-catalyst buy fires only in the run-up: 70 to 21 days before the event (expert review 1.8).
+const inTheRunUp: TemplateCondition = { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 21 } };
 const trimAtHigh = (why: string, high: "{priorHigh}" | "{priorHighOrTwiceRisk}" = "{priorHigh}"): Template => ({ action: "TRIM", trimPct: 50, predicate: { watch: "price", is: "above", value: high }, rationale: why, writtenOn: "PROPOSAL" });
 const clock = (days: number, why: string): Template[] => [
   { action: "REVIEW", predicate: every(days), rationale: why, writtenOn: "WATCH" },
@@ -56,14 +53,13 @@ const clock = (days: number, why: string): Template[] => [
 
 export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   PRE_CATALYST: [
-    { action: "ENTER", predicate: beforeTheEvent(breakout), rationale: "The base's pivot plus 0.1–0.3%, and at most 5% past it. Only when the stock passes the breakout's checks.", writtenOn: "WATCH" },
-    { action: "ENTER", predicate: beforeTheEvent(above("{high20}")), rationale: "The 20-day high, above today's price (the reclaim).", writtenOn: "WATCH" },
-    ...clock(7, "Moves the reclaim to the latest 20-day high."),
+    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, inTheRunUp] }, rationale: "A new 20-day high, read live: the market has started pricing the event up.", writtenOn: "WATCH" },
+    // Four days, so a window that opens on a weekend or a holiday still gets its session; a watch filed inside the window was just researched and gets none.
+    { action: "REVIEW", predicate: { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 66 } }, rationale: "The buying window opens.", writtenOn: "WATCH" },
     { action: "STOP_WATCHING", predicate: onClose("below", "{swingLow}"), rationale: "The last swing low.", writtenOn: "WATCH" },
-    { action: "STOP_WATCHING", predicate: { watch: "from_date", is: "before", value: 21, variable: "event" }, rationale: "The window closed with no buy.", writtenOn: "WATCH" },
+    { action: "REVIEW", predicate: { watch: "from_date", is: "after", value: 1, variable: "event" }, rationale: "The decision is out: an approval often starts the next trade.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The last swing low that day, at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
-    { action: "EXIT", predicate: { watch: "from_date", is: "before", value: 7, variable: "event" }, rationale: "The run-up sells before the decision. To hold through the event, the run answering the 10-day review removes this line and says why.", writtenOn: "FILL" },
-    trimAtHigh("The prior high. Only if the analyst believes it."),
+    { action: "EXIT", predicate: { watch: "from_date", is: "before", value: 7, variable: "event" }, rationale: "Out before a no can halve the stock overnight. Holding through is the agent's call when it fires.", writtenOn: "FILL" },
   ],
   BASE_BREAKOUT: [
     { action: "ENTER", predicate: breakout, rationale: "The base's pivot plus 0.1–0.3%, and at most 5% past it.", writtenOn: "WATCH" },

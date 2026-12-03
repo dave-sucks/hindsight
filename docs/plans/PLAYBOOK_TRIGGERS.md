@@ -34,26 +34,23 @@ In the holding tables, "Proposal" means the trigger run fills the price when it 
 
 ### Pre-catalyst run-up (`PRE_CATALYST`): Catalyst Event PM
 
-The stock needs its event date on the thesis: each buy fires only within 70 days before it, and the watch ends 21 days before it. It buys only at a new high (out of its base, or over the 20-day high), never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down.
+The stock needs a yes-or-no decision on a set date as its event date (an FDA decision, an advisory committee vote, a dated readout). Its one buy is a new 20-day high, read live, 70 to 21 days before the event: never near the 50-day, where a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down. Expert review 1.8 (2026-12-03) set it this way; the guide's page (`docs/guide/playbooks/before-an-event.md`) has why.
 
 | On a watch | How the level is picked |
 |---|---|
-| Buy if above $P, above 1.5× normal volume, below $C, and within 70 days before the event date | P: the base's pivot plus 0.1–0.3%; C: 5% past P. Only when the stock passes the breakout's checks |
-| Buy if above $H and within 70 days before the event date | H: the 20-day high, above today's price (the reclaim) |
-| Review every 7 days | Moves H to the latest 20-day high |
+| Buy if above the 20-day high and within 70 to 21 days before the event date | The 20-day high, read live |
+| Review 70 to 66 days before the event date | The buying window opens (four days, so a window opening on a weekend still gets a session) |
 | Stop watching if below $L on the close | L: the last swing low |
-| Stop watching 21 days before the event date | The window closed with no buy |
+| Review 1 day after the event date | The decision is out: an approval often starts the next trade |
 
 | On a holding | How the level is picked | From |
 |---|---|---|
 | Sell if below $S | S: the last swing low that day, at least 1 ATR under the buy | Proposal |
-| Sell 7 days before the event date | The run-up sells before the decision (decided 2) | Template |
-| Trim 50% if above $H, only if the analyst believes it | H: the prior high | Proposal |
-| Review every 7 days | | Kept |
+| Sell 7 days before the event date | Out before a no can halve the stock overnight; holding through is the agent's call when it fires (decided 2) | Template |
 
-The buy is half the normal risk, and a 50% gap may cost at most 0.5% of the account. To hold through the event, the run answering the analyst's 10-day review removes the date sale and says why.
+The buy is half the normal risk. Held through the decision, a 60% fall may cost at most 0.5% of the account. A buy expects +20% from the buy by 7 days before the event, wrong under its floor.
 
-*Can't be written:* "the run-up stalls" and "a peer's decision reads across", which the 7-day review judges. "Never the day before the event."
+*Can't be written:* "the run-up stalls" and "a peer's decision reads across", which the agent judges when the sale fires.
 
 ### Base breakout (`BASE_BREAKOUT`): Catalyst Event PM, Secular Compounder
 

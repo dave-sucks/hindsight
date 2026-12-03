@@ -18,7 +18,7 @@
 
 import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
 import { withFireMode, type FireMode } from "@/lib/agent/triggers/fire-mode";
-import { COMPOUNDER_GIVEBACK_PCT, isNamedSetup, type SetupId } from "./setups";
+import { BINARY_MAX_GAP_LOSS_PCT, COMPOUNDER_GIVEBACK_PCT, HOLD_THROUGH_GAP_PCT, isNamedSetup, type SetupId } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 
 export interface SeatRule {
@@ -47,7 +47,8 @@ const CATALYST_RULES: SeatRule[] = [
   {
     action: "REVIEW",
     predicate: { watch: "from_date", is: "before", value: 10, variable: "event" },
-    rationale: "10 days before the company's event: if we own it for the run-up, this is when to sell, one to two weeks before the decision; if we're holding through it, check the position could take a 50% drop on bad news.",
+    // One number for the drop (expert review 1.8): the playbook's own.
+    rationale: `10 days before the company's event: the size into the decision. Held through, a ${HOLD_THROUGH_GAP_PCT}% fall on a no may cost at most ${BINARY_MAX_GAP_LOSS_PCT}% of the account; the run-up's own sale comes a week before.`,
   },
   {
     action: "REVIEW",
@@ -88,6 +89,7 @@ export const SETUP_STANDING_RULES: Partial<Record<SetupId, SeatRule[]>> = {
 
 /** These rules' earlier words, which the analysts' rows still carry, most stored as set by hand. */
 const EARLIER_WORDS = [
+  "10 days before the company's event: if we own it for the run-up, this is when to sell, one to two weeks before the decision; if we're holding through it, check the position could take a 50% drop on bad news.",
   "Up 10% from entry — re-underwrite: raise the floor under real structure and arm the next milestone.",
   "Down 12% from entry — decide hold-vs-cut deliberately, before the floor decides for us.",
   "10 days before the event date on the thesis: decide the size into the event — hold, trim, or step aside (DAV-279 ruling).",
