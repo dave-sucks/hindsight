@@ -50,6 +50,7 @@ export type DocSlug =
   | "setups"
   | "compounder"
   | "pullback"
+  | "momentum-flag"
   | "saving-a-thesis"
   | "sizing-and-limits"
   | "proposal-to-fill"
@@ -84,6 +85,7 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "price-targets", title: "Price targets", group: "Concepts", icon: Target, blurb: "The house sets none, and there is no plan. A stock has its triggers; the Street's targets are a card and a price a trigger can watch." },
   { slug: "compounder", title: "Compounder accumulation", group: "Playbooks", icon: TrendingUp, blurb: "Great businesses held for years: who belongs, how it buys in two halves, how it sells, and why." },
   { slug: "pullback", title: "Pullback to a rising average", group: "Playbooks", icon: TrendingUp, blurb: "A leader bought the day it turns up off its rising average: who belongs, the turn, the floor under the average, and why." },
+  { slug: "momentum-flag", title: "Momentum-leader flag", group: "Playbooks", icon: TrendingUp, blurb: "A leader that already ran, bought as it breaks out of a tight flag: who belongs, the floor, how the Tech Leaders seat sells it, and why." },
   { slug: "architecture", title: "Architecture", group: "Overview", icon: Layers, blurb: "How the pieces fit: data, the record, the clocks, the read, the agents and the gate." },
   { slug: "glossary", title: "Glossary", group: "Overview", icon: BookOpen, blurb: "Every term the app, the docs and the agents use, a sentence each." },
   { slug: "saving-a-thesis", title: "Saving a thesis", group: "Deep dives", icon: PenLine, blurb: "How every agent edit lands or is refused: a save is a patch, one trigger at a time, floors only go up." },

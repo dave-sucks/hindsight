@@ -117,7 +117,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     ...clock(7, "Re-checks the flag."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{flagLow}"), rationale: "The flag's low.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The buy day's low, at most one ADR under the buy.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(7), rationale: "5 sessions.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(7), rationale: "No follow-through in 5 sessions is a failed flag.", writtenOn: "FILL" },
   ],
   RSI2_BOUNCE: [
     { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "sma200" }, { watch: "rsi", is: "below", value: 10, settings: { period: 2 } }] }, rationale: "A flush in an uptrend.", writtenOn: "WATCH" },
