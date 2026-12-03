@@ -48,7 +48,8 @@ describe("48 morning reads, 2026-10-19 to 2026-11-13", () => {
     const w = buildAgentWork(raw, { days: 30, analystId: null, since: new Date("2026-10-16T00:00:00Z"), now: new Date("2026-11-15T00:00:00Z") });
     expect(Object.fromEntries(w.situations.codes.map((c) => [c.code, c.shown]))).toEqual({
       // A report (saved as EARNINGS) and a filing from before the 2026-11-15 merge are their own again; one saved as a review since then stays a review.
-      PROMOTED_AWAITING: 0, SALE_FIRED: 31, BUY_FIRED: 5, ADD_FIRED: 4, REPORT: 9, FILING: 7, NEWS: 0, PROTECTION: 4, REVIEW_DUE: 79, SOLD_ONE_REVIEW: 2,
+      // The report split in two (expert review 3.3, 2026-12-03): a saved REPORT or EARNINGS counts as the report out, and the report coming starts at 0.
+      PROMOTED_AWAITING: 0, SALE_FIRED: 31, BUY_FIRED: 5, ADD_FIRED: 4, REPORT_AHEAD: 0, REPORT: 9, FILING: 7, NEWS: 0, PROTECTION: 4, REVIEW_DUE: 79, SOLD_ONE_REVIEW: 2,
     });
   });
 });

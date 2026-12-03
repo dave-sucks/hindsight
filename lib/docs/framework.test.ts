@@ -108,8 +108,9 @@ describe("the framework page's agents", () => {
     }
   });
 
-  it("reads every situation's text: nine skills, and promoted to live, still in the table", () => {
-    expect(data.situations).toHaveLength(10);
+  // Ten skills since the report's split into a report coming and a report out (expert review 3.3, 2026-12-03).
+  it("reads every situation's text: ten skills, and promoted to live, still in the table", () => {
+    expect(data.situations).toHaveLength(11);
     for (const s of data.situations) expect(s.chars).toBeGreaterThan(50);
   });
 });
