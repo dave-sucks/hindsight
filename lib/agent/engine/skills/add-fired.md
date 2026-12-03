@@ -1,7 +1,7 @@
-An add trigger fired. A trigger written in advance to buy more of this holding fired or is true now. The add was planned at the buy. This look checks that it still fits.
+An add trigger fired. A trigger written in advance to buy more of this holding fired or is true now. The add was planned when we bought. This look checks that it still fits.
 
 1. Is the position up from what we paid? A trade meant for weeks adds only on a gain: below our cost it is averaging into a loser. One meant for years may add on a fall while the case holds and nothing in it broke.
-2. Why did the stock move? Look at its news, its sector and the market. A rise counts when it confirms the case: the event playing out, estimates rising, the stock above its rising averages. For a trade meant for weeks, a bounce inside a fall is not strength. One meant for years adds on no fall into a stock under its falling 200-day.
+2. Why did the stock move? Look at its news, its sector and the market. A rise counts when it confirms the case: the event playing out, estimates rising, the stock above its rising averages. For a trade meant for weeks, a bounce inside a fall is not strength. One meant for years never adds on a fall into a stock under its falling 200-day average.
 3. Where does the floor go under the bigger position?
 4. Did the owner decline this add? If nothing they named has changed since, pass.
 

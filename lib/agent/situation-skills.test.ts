@@ -112,8 +112,8 @@ describe("what the skills say", () => {
     expect(review.match(/report|filing|no view|write-up|Writer reads|restatement/gi)).toBeNull();
     expect(review).toContain("If you gave the same answer last time, change a trigger or say what is different now.");
   });
-  it("a sale: the line was the decision; the look asks what it was for and what is new, and a floor is raised, not lowered", () => {
-    for (const words of ["The line was the decision, made while calm.", "1. What was the line for?", "3. What is new today?", "Did the owner decline this sale? Read their words.", "only the owner moves a floor down"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
+  it("a sale: the trigger was the decision; the look asks what it was for and what is new, and a floor is raised, not lowered", () => {
+    for (const words of ["The trigger was the decision, made while calm.", "1. What was the trigger for?", "3. What is new today?", "Did the owner decline this sale? Read their words.", "only the owner moves a floor down"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
     expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse/);
     for (const c of SKILLS) expect([c, /lower (the|a) (floor|sale price)|move the floor down|loosen/i.test(file(c).replace("Never lower a floor.", ""))]).toEqual([c, false]);
   });
