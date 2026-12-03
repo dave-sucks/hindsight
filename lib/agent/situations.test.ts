@@ -91,9 +91,41 @@ describe("the situations a stock is in", () => {
     expect(situationsFor(sources(i))).toEqual(["SALE_FIRED", "REPORT"]);
   });
 
-  it("a sale true now behind a review true now is on the list, second", () => {
+  it("a sale true now behind a review true now is on the list, second; a review on the day's move is news", () => {
     const i = input({ triggers: [trig("rev", "REVIEW", dayDrop(3)), trig("floor", "EXIT", below(80))] }, { latestQuote: { price: 75, changePct: -5 } });
-    expect(situationsFor(sources(i))).toEqual(["REVIEW_DUE", "SALE_FIRED"]);
+    expect(situationsFor(sources(i))).toEqual(["NEWS", "SALE_FIRED"]);
+  });
+
+  // Expert review 3.3: the account's "down 7%" and "up 8%" looks got the routine-look skill ("nothing may have happened") 40 times from Nov 23.
+  it("a look woken by a sharp move, heavy volume or a gap is news; a look at a level or an average is a review", () => {
+    const look = (predicate: unknown) => situationsFor(sources(input({ triggers: [trig("t", "REVIEW", predicate)] }, { activity: [fire("t")] })));
+    expect([
+      look({ watch: "move", is: "below", value: 7, variable: "prev_close" }),
+      look({ watch: "move", is: "above", value: 8, variable: "prev_close" }),
+      look({ watch: "move", is: "below", value: 10, variable: "close_5d" }),
+      look({ watch: "move", is: "below", value: 15, variable: "entry" }),
+      look({ match: "all", conditions: [{ watch: "move", is: "below", value: 7, variable: "prev_close" }, { watch: "volume", value: 2 }] }),
+      look({ watch: "gap", value: 4 }),
+      look({ watch: "move", is: "near", value: 3, variable: "sma50" }),
+      look({ watch: "price", is: "below", variable: "sma200" }),
+    ]).toEqual([["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["REVIEW_DUE"], ["REVIEW_DUE"]]);
+  });
+
+  it("a trade's look is its trade's, whatever its trigger watches: an add on a big day is a possible add", () => {
+    const add = input({ triggers: [trig("add", "ADD", { watch: "move", is: "above", value: 7, variable: "prev_close" })] }, { activity: [fire("add")] });
+    expect(situationsFor(sources(add))).toEqual(["ADD_FIRED"]);
+    const trail = input({ triggers: [trig("trail", "EXIT", { watch: "move", is: "below", value: 6, variable: "peak" })] }, { activity: [fire("trail")] });
+    expect(situationsFor(sources(trail))).toEqual(["SALE_FIRED"]);
+  });
+
+  it("a report coming and a report out are two situations, by the side of the report the trigger watches", () => {
+    const look = (predicate: unknown) => situationsFor(sources(input({ triggers: [trig("t", "REVIEW", predicate)] }, { activity: [fire("t")] })));
+    expect([
+      look({ watch: "report", is: "before", value: 5 }),
+      look({ watch: "report", is: "after", value: 1 }),
+      look({ watch: "report", is: "after", value: 0 }),
+      look({ watch: "surprise", is: "miss", value: 0 }),
+    ]).toEqual([["REPORT_AHEAD"], ["REPORT"], ["REPORT"], ["REPORT"]]);
   });
 
   it("a filing review is a filing, a report review a report, neither a review; a sale fire on a stock we don't hold falls to REVIEW_DUE", () => {
@@ -143,16 +175,13 @@ describe("the situations for a person: the sheet's flag line", () => {
     const i = input({ triggers: [trig("rev", "REVIEW", below(95))] }, { activity: [fire("rev")] });
     expect(situationLabels(sources(i))).toEqual([{ code: "REVIEW_DUE", name: "review", detail: "below $95", text: "Review · below $95", lead: true }]);
   });
-  it("a sale on an earnings trigger: both codes are the lead's", () => {
+  it("a sale on an earnings trigger is a sale: the decision was made when it was written", () => {
     const report = trig("er", "EXIT", { match: "all", conditions: [{ watch: "surprise", is: "miss", value: 0 }, { watch: "price", is: "below", value: 90 }] });
     const i = input({ triggers: [report] }, { activity: [fire("er")] });
-    expect(situationLabels(sources(i)).map((x) => [x.code, x.lead])).toEqual([
-      ["SALE_FIRED", true],
-      ["REPORT", true],
-    ]);
+    expect(situationLabels(sources(i)).map((x) => [x.code, x.lead])).toEqual([["SALE_FIRED", true]]);
   });
   it("every code has a name of a few plain words", () => {
-    expect(Object.keys(SITUATIONS)).toHaveLength(10);
+    expect(Object.keys(SITUATIONS)).toHaveLength(11);
     for (const { name } of Object.values(SITUATIONS)) expect(name.split(" ").length).toBeLessThanOrEqual(4);
   });
 });

@@ -13,9 +13,9 @@ import { guidanceFor, situationText, skillIndex, skillSource, SKILLS_DIR } from 
 const SKILLS = (Object.keys(SITUATIONS) as SituationCode[]).filter((c) => SITUATIONS[c].skill);
 const file = (c: SituationCode) => skillSource(SITUATIONS[c].skill!);
 
-describe("nine skills, one file each", () => {
-  it("the nine situations with a skill, and every file in the folder is one of them", () => {
-    expect(SKILLS).toEqual(["SALE_FIRED", "BUY_FIRED", "ADD_FIRED", "REPORT", "FILING", "NEWS", "PROTECTION", "REVIEW_DUE", "SOLD_ONE_REVIEW"]);
+describe("ten skills, one file each", () => {
+  it("the ten situations with a skill, and every file in the folder is one of them", () => {
+    expect(SKILLS).toEqual(["SALE_FIRED", "BUY_FIRED", "ADD_FIRED", "REPORT_AHEAD", "REPORT", "FILING", "NEWS", "PROTECTION", "REVIEW_DUE", "SOLD_ONE_REVIEW"]);
     expect(readdirSync(SKILLS_DIR).sort()).toEqual(SKILLS.map((c) => SITUATIONS[c].skill!).sort());
     expect(skillIndex().map((x) => x.id)).toEqual(SKILLS);
   });
@@ -53,7 +53,7 @@ describe("the part that fits the stock", () => {
   const HOLD = "A stock we hold.";
   const WATCH = "A stock we watch.";
   it("a holding gets the file without the watch's paragraph, a watch without the holding's; a person gets the whole file", () => {
-    for (const c of ["REPORT", "FILING", "NEWS", "REVIEW_DUE"] as const) {
+    for (const c of ["REPORT_AHEAD", "REPORT", "FILING", "NEWS", "REVIEW_DUE"] as const) {
       const whole = situationText(c, null);
       expect(whole).toBe(file(c));
       expect([whole.includes(HOLD), whole.includes(WATCH)]).toEqual([true, true]);
@@ -102,9 +102,29 @@ describe("what the skills say", () => {
       expect([c, situationText(c, true).includes("propose the buy")]).toEqual([c, false]);
     }
   });
-  it("news: what happened and when, which line of the case, what follows; and it never lowers a floor", () => {
+  it("news or a big move: what happened and when, whose move it was, which line of the case, what follows; a fall with the group leaves the floor; it never lowers a floor", () => {
     const news = file("NEWS");
-    for (const words of ["1. What happened, and when?", "check it against the stock's own price and volume", "2. Which line of the case does it touch?", "Name the one line, or say it touches none", "3. What follows?", "Never lower a floor."]) expect([words, news.includes(words)]).toEqual([words, true]);
+    for (const words of [
+      "1. What happened, and when?",
+      "check it against the stock's own price and volume",
+      "A report or filing since the last close is usually why.",
+      "2. Whose move was it? Set the stock's day beside its group's and the S&P's.",
+      "A move far past its group's is the company's own, headline or not.",
+      "Heavy volume with no news found still means big holders are buying or selling",
+      "3. Which line of the case does it touch?",
+      "Name the one line, or say it touches none",
+      "4. What follows?",
+      "A fall with its group touches no line, and the floor and sell triggers still stand.",
+      "Never lower a floor.",
+    ]) expect([words, news.includes(words)]).toEqual([words, true]);
+  });
+  it("a filing: a late report or a sudden exit at the top with an investigation, the auditor or the numbers behind it is a sale", () => {
+    const held = situationText("FILING", true);
+    for (const words of ["A late report, or a chief executive or finance chief leaving suddenly: find the stated reason.", "An investigation, the auditor or the numbers behind it: propose the sale, as for a restatement.", "A planned succession changes nothing."]) expect([words, held.includes(words)]).toEqual([words, true]);
+  });
+  it("a buy: a quiet pullback's buy crossed by a big gap is not that buy, and a report since the last close comes first", () => {
+    const buy = situationText("BUY_FIRED", false);
+    for (const words of ["A report or news since the last close", "A quiet pullback's buy crossed by a big gap isn't that buy: wait for the gap to settle."]) expect([words, buy.includes(words)]).toEqual([words, true]);
   });
   it("the review is the clock and a price worth a second look: no report, no filing, no stock without a view", () => {
     const review = file("REVIEW_DUE");
@@ -117,11 +137,22 @@ describe("what the skills say", () => {
     expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse/);
     for (const c of SKILLS) expect([c, /lower (the|a) (floor|sale price)|move the floor down|loosen/i.test(file(c).replace("Never lower a floor.", ""))]).toEqual([c, false]);
   });
-  it("a report keeps its trading rules: a beat on costs, a miss with the case intact, no buy on a beat alone, no add into it", () => {
+  it("a report coming: a floor doesn't hold through it, so a short trade with a thin cushion trims; a long one holds; nothing is added; a watch for weeks waits", () => {
+    const held = situationText("REPORT_AHEAD", true);
+    for (const words of [
+      "3. How far does this stock usually move on a report day?",
+      "A floor does not hold through a report: the stock can open past it, and the gap is the loss.",
+      "A trade meant for weeks with less gain than that usual move: trim before the report. One meant for years holds through it.",
+      "Add nothing into the report.",
+    ]) expect([words, held.includes(words)]).toEqual([words, true]);
+    expect(situationText("REPORT_AHEAD", false)).toContain("A trade meant for weeks waits for the report. One meant for years may buy before it.");
+  });
+  it("a report out: how the stock took it can be a sale, beat or miss; a beat on costs, a miss it shrugged off, no buy on a beat alone", () => {
     const held = situationText("REPORT", true);
     for (const words of [
-      "add nothing into the report.",
-      "A miss with the case intact stays, floored under structure: say what would change your mind.",
+      "3. How did the stock take it: the gap, the volume, and where it closed in the day's range?",
+      "A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss. On a trade meant for weeks, propose the sale. One meant for years stays only if every line of the case cleared, floored under that day's low.",
+      "A miss the stock shrugged off stays, floored under structure: say what would change your mind.",
       "A profit beat with revenue short came from costs: raise nothing on it.",
       "A beat alone is no reason to buy, nor a miss alone to sell.",
     ]) expect([words, held.includes(words)]).toEqual([words, true]);

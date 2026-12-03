@@ -14,6 +14,8 @@ export const volume: MeasureDef = {
   word: "Above",
   why: (_c, words) => words,
   value: { suffix: "× normal volume", placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
+  // Heavy volume is a sign something happened: its look is news.
+  wakes: () => "NEWS",
   fresh: () => ({ watch: "volume" }),
   fits: (c) => c.value != null,
   shape: "Volume takes a number: how many times normal volume.",
@@ -86,6 +88,7 @@ export const gap: MeasureDef = {
   why: (c) => `gapped up ${c.value ?? 0}%`,
   value: { suffix: "% gap up", placeholder: "4", range: { what: "A gap", unit: "%", over: 0, max: 100 } },
   rises: () => true,
+  wakes: () => "NEWS",
   fresh: () => ({ watch: "gap" }),
   fits: (c) => c.value != null,
   shape: "A gap takes a number: the % gap up.",

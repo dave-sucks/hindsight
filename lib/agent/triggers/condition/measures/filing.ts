@@ -21,6 +21,7 @@ export const filing: MeasureDef = {
   actions: ["REVIEW"],
   says: (_c, words) => `it files ${words}`,
   why: (_c, words) => `filed ${words}`,
+  wakes: () => "FILING",
   fresh: () => ({ watch: "filing", variable: "tier:MATERIAL" }),
   fits: (c) => event(c.variable) != null,
   shape: "Choose a filing: a tier, an 8-K item or a form.",

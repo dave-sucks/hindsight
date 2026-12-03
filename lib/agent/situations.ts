@@ -6,19 +6,19 @@
  */
 import type { NeedsAction, NeedsActionInput } from "@/lib/agent/needs-action";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { isGroup, measureOf, reviewClockDays, shapeOf, type MeasureDef, type When } from "@/lib/agent/triggers/condition";
+import { isGroup, measureOf, reviewClockDays, shapeOf, type MeasureDef, type Wake, type When } from "@/lib/agent/triggers/condition";
 import { actionLabel, conditionWhy, trimPctOf } from "@/lib/agent/triggers/condition/describe";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
 
 /**
  * Why a stock is in front of its analyst now. A trigger written in advance
- * fired (a sale or trim, a buy, an add); something happened (a report, a
- * filing, news); it is time to look again (a review, a floor to fix, a stock
+ * fired (a sale or trim, a buy, an add); something happened (a report coming
+ * or out, a filing, news or a big move); it is time to look again (a review, a floor to fix, a stock
  * just sold). Promoted to live is its own case.
  */
 export type SituationCode =
   | "PROMOTED_AWAITING" | "SALE_FIRED" | "BUY_FIRED" | "ADD_FIRED"
-  | "REPORT" | "FILING" | "NEWS"
+  | "REPORT_AHEAD" | "REPORT" | "FILING" | "NEWS"
   | "PROTECTION" | "REVIEW_DUE" | "SOLD_ONE_REVIEW";
 
 /** What a stock's situations are read from: the work-flag list and the row's other fields. */
@@ -47,19 +47,32 @@ export function measuresOf(predicate: unknown): MeasureDef[] {
   return out;
 }
 
-/** A fire or a match: by what its trigger watches when that is a report, a filing or a news note, and by its action on this stock; any other is a review. */
+/** What a look on this condition is about, each once, in the condition's order: a report coming or out, a filing, or news and a big move (each measure's `wakes`). */
+export function wakesOf(predicate: unknown): Wake[] {
+  const out: Wake[] = [];
+  const walk = (w: When): void => {
+    if (isGroup(w)) return w.conditions.forEach(walk);
+    const wake = measureOf(w)?.wakes?.(w);
+    if (wake && !out.includes(wake)) out.push(wake);
+  };
+  const w = shapeOf(predicate);
+  if (w) walk(w);
+  // News is the card for something happening in general; a report or a filing is its own card and says what to read.
+  return out.some((x) => x !== "NEWS") ? out.filter((x) => x !== "NEWS") : out;
+}
+
+/**
+ * A fire or a match. A trade the trigger was written for is that trade's situation: the decision was made
+ * when it was written. A look is what its trigger watches: a report coming or out, a filing, news or a big
+ * move (expert review 3.3); anything else, the clock or a price reaching a level, is a review.
+ */
 function fireCodes(s: SituationSources, triggerId: string, action: string): SituationCode[] {
   const held = s.status === "HOLDING";
-  const codes: SituationCode[] = [];
-  if ((action === "EXIT" || action === "TRIM") && held) codes.push("SALE_FIRED");
-  else if (action === "ENTER" && !held) codes.push("BUY_FIRED");
-  else if (action === "ADD" && held) codes.push("ADD_FIRED");
-  const watched = measuresOf(s.triggers.find((t) => t.id === triggerId)?.predicate);
-  if (watched.some((m) => m.type === "earnings")) codes.push("REPORT");
-  if (watched.some((m) => m.id === "filing")) codes.push("FILING");
-  if (watched.some((m) => m.id === "note")) codes.push("NEWS");
-  if (codes.length === 0) codes.push("REVIEW_DUE");
-  return codes;
+  if ((action === "EXIT" || action === "TRIM") && held) return ["SALE_FIRED"];
+  if (action === "ENTER" && !held) return ["BUY_FIRED"];
+  if (action === "ADD" && held) return ["ADD_FIRED"];
+  const woken = wakesOf(s.triggers.find((t) => t.id === triggerId)?.predicate);
+  return woken.length ? woken : ["REVIEW_DUE"];
 }
 
 function flagCodes(s: SituationSources, f: NeedsAction): SituationCode[] {
@@ -91,7 +104,7 @@ export function situationsFor(s: SituationSources): SituationCode[] {
 
 /**
  * Each situation once, in the rank its text prints in: its name in a few plain
- * words (the thesis sheet's flag line), and where its text is. Nine have a
+ * words (the thesis sheet's flag line), and where its text is. Ten have a
  * skill file (lib/agent/engine/skills/, read by lib/agent/situation-skills.ts):
  * what to find out, what can follow and what done looks like, with a part for
  * a stock we hold and a part for a stock we watch. Nothing here or anywhere
@@ -120,10 +133,11 @@ Mistakes:
   SALE_FIRED: { name: "possible sell", skill: "sale-fired.md" },
   BUY_FIRED: { name: "possible buy", skill: "buy-fired.md" },
   ADD_FIRED: { name: "possible add", skill: "add-fired.md" },
-  REPORT: { name: "earnings report", skill: "report.md" },
+  REPORT_AHEAD: { name: "report coming", skill: "report-ahead.md" },
+  REPORT: { name: "report out", skill: "report.md" },
   FILING: { name: "SEC filing", skill: "filing.md" },
-  // A trigger that watches the Market Reviewer's notes fired: a high note landed on the stock.
-  NEWS: { name: "news", skill: "news.md" },
+  // A look woken by the Market Reviewer's high note, a sharp move or heavy volume.
+  NEWS: { name: "news or a big move", skill: "news.md" },
   PROTECTION: { name: "floor to fix", skill: "floor-to-fix.md" },
   REVIEW_DUE: { name: "review", skill: "review.md" },
   SOLD_ONE_REVIEW: { name: "just sold", skill: "just-sold.md" },
