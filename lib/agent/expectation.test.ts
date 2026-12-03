@@ -30,7 +30,7 @@ describe("priceExpectation", () => {
   });
 
   it("a playbook that names no expectation has none", () => {
-    expect(priceExpectation({ setup: getSetup("EPISODIC_PIVOT")!, from: 100, floor: 92, chart: chart(120) })).toBeNull();
+    expect(priceExpectation({ setup: getSetup("MOMENTUM_FLAG")!, from: 100, floor: 92, chart: chart(120) })).toBeNull();
   });
 
   // Expert review 1.8: +20% from the buy by 7 days before the event, wrong under the floor.
