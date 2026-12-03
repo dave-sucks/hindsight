@@ -147,3 +147,31 @@ export function triggersNow(input: { ticker: string; status: string; direction: 
   }
   return out;
 }
+
+/**
+ * A buy against the stock's own buy triggers, as the place_trade reply says it: nothing when one is true at
+ * today's price, else how far the nearest one is ("None of KEYS's buy triggers is true at today's price; the
+ * nearest, Buy if above $284.99, is at $284.99, 6.2% above the price."). A fact the agent weighs, never a
+ * refusal: a buy on the analyst's own judgment stays allowed. KEYS 2026-11-19: bought by a Writer run with its
+ * buy line still above the price. Pure.
+ */
+export function buyTriggersNow(input: { ticker: string; triggers: Trigger[]; read: EvaluationContext }): string | null {
+  const { ticker, triggers, read } = input;
+  const buys = triggers.filter((t) => t.action === "ENTER" || t.action === "ADD");
+  if (!buys.length) return `${ticker} has no buy trigger of its own: nothing on the stock was waiting to buy it.`;
+  if (holdingNow(buys, read).length) return null;
+  const lead = `None of ${ticker}'s buy triggers is true at today's price`;
+  const priced = buys
+    .map((t) => ({ t, at: triggerLine(t, read) }))
+    .filter((x): x is { t: Trigger; at: NonNullable<ReturnType<typeof triggerLine>> } => x.at != null)
+    .sort((a, b) => Math.abs(a.at.pct) - Math.abs(b.at.pct));
+  if (!priced.length) return `${lead} (${buys.map((t) => sentenceOf(t)).join("; ")}).`;
+  const { t, at } = priced[0];
+  return `${lead}; the nearest, ${sentenceOf(t)}, is at ${at.words}.`;
+}
+
+/** The same, for a stock by id: null when its price can't be read or a buy trigger holds. */
+export async function buyTriggersLine(thesisId: string, who: Parameters<typeof readNow>[1]): Promise<string | null> {
+  const now = await readNow(thesisId, who, [], "all").catch(() => null);
+  return now ? buyTriggersNow({ ticker: now.ticker, triggers: now.stored, read: now.read }) : null;
+}

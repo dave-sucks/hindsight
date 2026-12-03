@@ -27,7 +27,10 @@ interface Check {
 const FIVE = 5;
 
 export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
-  MA_PULLBACK: [{ need: 0, says: "Trend Template passes", pass: (f) => f.chart.trendTemplate?.pass === true }],
+  MA_PULLBACK: [
+    { need: 0, says: "Trend Template passes", pass: (f) => f.chart.trendTemplate?.pass === true },
+    { need: 1, says: "Never a stock under a falling 200-day average", pass: (f) => !(f.chart.sma.d200?.slope === "FALLING" && f.chart.price < f.chart.sma.d200.value) },
+  ],
   BASE_BREAKOUT: [{ need: 0, says: "Trend Template passes", pass: (f) => f.chart.trendTemplate?.pass === true }],
   MOMENTUM_FLAG: [{ need: 1, says: "An average daily range of 3", pass: (f) => (f.chart.adr20Pct ?? 0) >= 3 }],
   // The chart's gaps are the last 10 sessions'.

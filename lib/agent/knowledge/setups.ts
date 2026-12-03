@@ -163,7 +163,7 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{pivot}": "the pivot on the chart's Base line",
   "{pivotChase}": `the pivot × ${1 + CHASE_LIMIT_PCT / 100}, the most a buy chases`,
   "{flagHigh}": "the 20-day high on the chart's Range line",
-  "{gapDayHigh}": "the high of the newest gap on the chart's Gaps line",
+  "{gapDayHigh}": "the high of the newest gap up on the chart's Gaps line",
   "{gapDayMid}": "the middle of that gap day (a hold above it on day 2 is the entry)",
   "{gapDayLow}": "the low of that gap day, the market's own line",
   "{swingLow}": "the last swing low on the chart's Swings line",
@@ -419,13 +419,12 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     preconditions: [
       `Reported in the last ${PEAD_ENTRY_WINDOW[0]}–${PEAD_ENTRY_WINDOW[1]} sessions`,
       `EPS surprise ≥ ${PEAD_MIN_SURPRISE_PCT}% and a revenue beat; guidance raised`,
-      `Reaction-day volume ≥ ${PEAD_REACTION_VOLUME_RATIO}× the 20-day average`,
-      "The gap held — closed in the upper half of the day's range",
+      `The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least ${PEAD_REACTION_VOLUME_RATIO}× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet`,
       `Not already ${PEAD_MAX_RUN_PAST_GAP_PCT}%+ past the gap`,
       "Never a beat the market sold: a beat that gaps down is a fade signal, not a buy",
     ],
     entry: {
-      confirmation: ["Gap held", "Surprise and guidance confirmed from the release or transcript"],
+      confirmation: ["The report day closed up, beat the S&P and traded at least 2× its volume", "Surprise and guidance confirmed from the release or transcript"],
       chaseLimitPct: PEAD_MAX_RUN_PAST_GAP_PCT,
       windowDays: PEAD_ENTRY_WINDOW,
     },
@@ -449,6 +448,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     horizons: ["TRADE", "TARGET"],
     preconditions: [
       trendTemplate,
+      "Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell",
       "The first or second pullback to the average since the stock broke out",
       "The pullback comes on below-average volume (healthy), not above (distribution)",
     ],
@@ -513,14 +513,15 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     role: "ENTRY",
     horizons: ["CATALYST"],
     preconditions: [
-      `A dated event ${CATALYST_WINDOW_DAYS[0]}–${CATALYST_WINDOW_DAYS[1]} days out (the stock's event date)`,
+      `A dated event ${CATALYST_WINDOW_DAYS[0]}–${CATALYST_WINDOW_DAYS[1]} days out (the stock's event date). Not for an event under ${PRE_CATALYST_ENTRY_CUTOFF_DAYS} days away: by then the run-up happened or it didn't`,
       "A positive advisory-committee vote if one happened",
       "Cash runway past the decision",
       "Sub-$1B single-asset names: supplemental approvals and label expansions only",
     ],
     entry: {
-      entryVia: ["BASE_BREAKOUT", "MA_PULLBACK"],
+      entryVia: ["BASE_BREAKOUT"],
       confirmation: [
+        "Bought only at a new high: out of its base, or over the 20-day high. Never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down",
         "Never the day before the event",
         `Never inside the last ${PRE_CATALYST_ENTRY_CUTOFF_DAYS} days before the date — by then the run-up either happened or did not`,
         "A falling chart is never bought at the market: the level sits ABOVE the current price and the run-up has to start before we are in it",

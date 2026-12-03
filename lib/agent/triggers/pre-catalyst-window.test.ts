@@ -3,7 +3,9 @@
  * an "and". It is true from 70 days before the thesis's event date until the event, so the buy fires
  * only in the run-up; standing alone, a date count before the event is a schedule that can't buy.
  *
- * EXEL (Catalyst Event PM, WATCHING), event date 2027-03-03, 50-day $62.45 on the 2026-11-16 snapshot.
+ * EXEL (Catalyst Event PM, WATCHING), event date 2027-03-03. Since review 0.3 (2026-12-02) the playbook
+ * buys only at a new high, so the window is read on its 20-day-high buy, priced at $62.50; its buy near the
+ * 50-day is gone.
  */
 import { shouldFire } from "./evaluate";
 import { allowedActions, readsTheTape, sentenceOf, shapeOf, whenProblem, type When } from "./condition";
@@ -11,8 +13,9 @@ import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import type { Trigger } from "./types";
 
 const EVENT = new Date("2027-03-03T00:00:00Z");
-const NEAR_50 = PLAYBOOK_TEMPLATES.PRE_CATALYST.find((t) => t.action === "ENTER" && "match" in t.predicate && t.predicate.conditions[0].watch === "move")!;
-const buy = { id: "exel-buy", action: "ENTER", predicate: NEAR_50.predicate, rationale: "x", fireMode: "ASK_NOW" } as unknown as Trigger;
+const HIGH_20 = PLAYBOOK_TEMPLATES.PRE_CATALYST.find((t) => t.action === "ENTER" && JSON.stringify(t.predicate).includes('"{high20}"'))!;
+const priced = JSON.parse(JSON.stringify(HIGH_20.predicate).replace('"{high20}"', "62.5"));
+const buy = { id: "exel-buy", action: "ENTER", predicate: priced, rationale: "x", fireMode: "ASK_NOW" } as unknown as Trigger;
 const ctx = (now: string, price = 63.1) =>
   ({
     latestQuote: { price, changePct: 0.4, prevClose: 62.85 },
@@ -21,9 +24,15 @@ const ctx = (now: string, price = 63.1) =>
     now: new Date(now),
   }) as never;
 
-describe("EXEL — 'Buy if within 2% of the 50-day average and within 70 days before the event date'", () => {
+describe("EXEL — 'Buy if above $62.50 and within 70 days before the event date'", () => {
+  it("the playbook's buys are a new high only: the breakout and the 20-day high, never near the 50-day", () => {
+    const buys = PLAYBOOK_TEMPLATES.PRE_CATALYST.filter((t) => t.action === "ENTER").map((t) => JSON.stringify(t.predicate));
+    expect(buys).toHaveLength(2);
+    expect(buys.some((b) => b.includes('"sma50"'))).toBe(false);
+  });
+
   it("reads as a window", () => {
-    expect(sentenceOf(buy)).toBe("Buy if within 2% of the 50-day average and within 70 days before the event date");
+    expect(sentenceOf(buy)).toBe("Buy if above $62.50 and within 70 days before the event date");
     expect(sentenceOf({ ...buy, action: "STOP_WATCHING", predicate: { watch: "from_date", is: "before", value: 21, variable: "event" } } as Trigger)).toBe("Stop watching 21 days before the event date");
   });
 

@@ -35,9 +35,12 @@ describe("the playbook's floor, when a buy names none: its words in code", () =>
   });
 
   it("the words' other level when it is higher: PEAD's 8% under the buy", () => {
-    // The gap day's low $368.63 against 8% under the buy: $367.03 at $398.95, $377.20 at $410.
-    expect(at("PEAD")).toEqual({ price: 368.63 });
-    expect(at("PEAD", { entry: 410 })).toEqual({ price: 377.2 });
+    // The gap day's low $368.63 against 8% under the buy: $367.03 at $398.95, $377.20 at $410. TRV's 10-16 gap was
+    // down, which no PEAD buy reads (review 0.3): the same gap, up.
+    const up = { ...TRV, gaps: [{ ...TRV.gaps[0], direction: "UP", pct: 3.62 }] } as unknown as PriceStructure;
+    expect(at("PEAD", { chart: up })).toEqual({ price: 368.63 });
+    expect(at("PEAD", { chart: up, entry: 410 })).toEqual({ price: 377.2 });
+    expect(at("PEAD")).toEqual({ refused: "The playbook's floor is {gapDayLow} (the gap day's low), and the chart has no gap up of 3% or more in the last 10 sessions." });
   });
 
   it("a pullback's floor is one ATR under the average its buy names, or under the buy when that is lower, at most 8% under the buy", () => {
@@ -62,7 +65,7 @@ describe("the playbook's floor, when a buy names none: its words in code", () =>
 
   it("refused when its words name no key, or the chart has no number for it", () => {
     expect(at("MOMENTUM_FLAG")).toEqual({ refused: "The playbook's floor names no chart key." });
-    expect(at("EPISODIC_PIVOT", { chart: { ...TRV, gaps: [] } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor is {gapDayLow} (the gap day's low), and the chart has no gap of 3% or more in the last 10 sessions." });
+    expect(at("EPISODIC_PIVOT", { chart: { ...TRV, gaps: [] } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor is {gapDayLow} (the gap day's low), and the chart has no gap up of 3% or more in the last 10 sessions." });
     expect(at("BASE_BREAKOUT", { chart: null })).toEqual({ refused: "The playbook's floor is {baseLow} (the base's low), and the chart couldn't be read." });
   });
 });

@@ -27,6 +27,9 @@
  *   (./__fixtures__/said-line-text.ts).
  * - the pullback playbook's review (2026-12-02): its summary, Needs, confirm
  *   line, buy and floor read as reviewed (./__fixtures__/t1-text.ts).
+ * - the buy side's review (0.3, 2026-12-02): the earnings drift's, the
+ *   pullback's and before an event's words on who belongs, and before an
+ *   event's buy near the 50-day dropped (./__fixtures__/t1-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { before, partsOf } from "./__fixtures__/before";

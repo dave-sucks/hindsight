@@ -13,6 +13,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **Before it applies:**
 
 - Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
 - The first or second pullback to the average since the stock broke out
 - The pullback comes on below-average volume (healthy), not above (distribution)
 
@@ -68,6 +69,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 ## Decisions
 
 - **Dec 2, 2026 (expert review 1.4).** The horizons are trade and target. The buy waits for the turn (up 1% on the day) and the long uptrend (above the 200-day). "Confirm a buy by" names only what a run can check at the fire. The floor is one ATR under the average, at most 8% under the buy, on every stock on the playbook. A replay of the real trigger check showed the old buy firing CPA at 2:30 PM on Nov 20 at $137.44, down 2.3% on the day, as it did in production, and LUXE at 10:30 AM at $9.88, down 6.4%. The new buy was silent on Nov 20 and Nov 23 and fired on NDAQ's turn on Oct 9 at 10:50 AM, $93.34.
+- **Dec 2, 2026 (expert review 0.3).** "Never a stock under a falling 200-day average" is in the playbook's words. The review proposed the app refuse such a pick; the owner chose words over a block. Its buy already needs the stock above the 200-day, so a stock under a falling one is never bought by the trigger; the words keep the Writer from picking the playbook for it at all.
 
 ## Open questions
 

@@ -13,6 +13,7 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { PLAYBOOK_UNREAD, buyAverageOf, playbookFloor } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
+import { buyTriggersLine } from "@/lib/agent/triggers/true-now";
 import { recordBuyBlockedByFull } from "@/lib/agent/record-buy-blocked";
 import { randomUUID } from "node:crypto";
 import { defineTool } from "@/lib/agent/define-tool";
@@ -544,6 +545,9 @@ export const placeTrade = defineTool({
       // window (DAV-338): a line the agent reads, never a refusal.
       const windowLine = sizingThesis ? preCatalystWindowLine(sizingThesis) : null;
       if (windowLine) sizingNotes.push(windowLine);
+      // How far the stock is from its own buy triggers: a line the agent reads, never a refusal.
+      const buyLine = await buyTriggersLine(args.thesis_id, { userId: ctx.userId, analystId: effectiveAnalystId, alpacaCreds: ctx.alpacaCreds });
+      if (buyLine) sizingNotes.push(buyLine);
 
       // ── Workstream B: DB-first write path ────────────────────────────────
       // Old flow: Alpaca first, then DB. A crash between the two left an

@@ -140,14 +140,13 @@ A clean beat-and-raise the market under-reacts to drifts for weeks. This is the 
 
 - Reported in the last 1–3 sessions
 - EPS surprise ≥ 5% and a revenue beat; guidance raised
-- Reaction-day volume ≥ 2× the 20-day average
-- The gap held — closed in the upper half of the day's range
+- The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet
 - Not already 10%+ past the gap
 - Never a beat the market sold: a beat that gaps down is a fade signal, not a buy
 
 **A buy is confirmed by:**
 
-- Gap held
+- The report day closed up, beat the S&P and traded at least 2× its volume
 - Surprise and guidance confirmed from the release or transcript
 
 **Triggers on a watch:**
@@ -181,6 +180,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **Before it applies:**
 
 - Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
 - The first or second pullback to the average since the stock broke out
 - The pullback comes on below-average volume (healthy), not above (distribution)
 
@@ -276,15 +276,16 @@ A dated decision. Trade the run-up (buy 6–8 weeks before, sell 1–2 before, n
 
 **Before it applies:**
 
-- A dated event 21–70 days out (the stock's event date)
+- A dated event 21–70 days out (the stock's event date). Not for an event under 21 days away: by then the run-up happened or it didn't
 - A positive advisory-committee vote if one happened
 - Cash runway past the decision
 - Sub-$1B single-asset names: supplemental approvals and label expansions only
 
-Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
+Entered through `BASE_BREAKOUT`.
 
 **A buy is confirmed by:**
 
+- Bought only at a new high: out of its base, or over the 20-day high. Never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down
 - Never the day before the event
 - Never inside the last 21 days before the date — by then the run-up either happened or did not
 - A falling chart is never bought at the market: the level sits ABOVE the current price and the run-up has to start before we are in it
@@ -293,7 +294,6 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 **Triggers on a watch:**
 
 - Buy if above {pivot} and above 1.5× normal volume and below {pivotChase} and within 70 days before the event date. The base's pivot plus 0.1–0.3%, and at most 5% past it. Only when the stock passes the breakout's checks.
-- Buy if within 2% of the 50-day average and within 70 days before the event date. Only while the 50-day is rising and the stock's pullbacks held it.
 - Buy if above {high20} and within 70 days before the event date. The 20-day high, above today's price (the reclaim).
 - Review every 7 days. Moves the reclaim to the latest 20-day high.
 - Stop watching if below {swingLow} · only on the close. The last swing low.

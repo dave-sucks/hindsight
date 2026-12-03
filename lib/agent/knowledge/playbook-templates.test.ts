@@ -208,3 +208,22 @@ describe("a playbook's buy reads during the day", () => {
     expect(closeOnly(list.find((t) => t.action === "STOP_WATCHING")!.predicate)).toBe(true);
   });
 });
+
+describe("the gap keys read the newest gap up (review 0.3, change 2)", () => {
+  // KEYS, Nov 2026: the newest gap on the chart was Nov 16's gap down; the PEAD buy was priced off it.
+  const chart = {
+    swings: {},
+    range: {},
+    gaps: [
+      { date: "2026-11-16", direction: "DOWN", pct: -4, volumeRatio: 1.4, low: 278, mid: 281, high: 284.99 },
+      { date: "2026-11-10", direction: "UP", pct: 5, volumeRatio: 2.2, low: 250, mid: 255, high: 260 },
+    ],
+  } as unknown as PriceStructure;
+  it("skips a gap down for the gap up behind it", () => {
+    const at = { chart, buy: null, sale: null };
+    expect([fillValue("{gapDayHigh}", at), fillValue("{gapDayMid}", at), fillValue("{gapDayLow}", at)]).toEqual([260, 255, 250]);
+  });
+  it("has no number when every gap is down", () => {
+    expect(fillValue("{gapDayMid}", { chart: { swings: {}, range: {}, gaps: [chart.gaps[0]] } as unknown as PriceStructure, buy: null, sale: null })).toBeUndefined();
+  });
+});

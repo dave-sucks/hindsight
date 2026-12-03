@@ -57,7 +57,6 @@ const clock = (days: number, why: string): Template[] => [
 export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   PRE_CATALYST: [
     { action: "ENTER", predicate: beforeTheEvent(breakout), rationale: "The base's pivot plus 0.1–0.3%, and at most 5% past it. Only when the stock passes the breakout's checks.", writtenOn: "WATCH" },
-    { action: "ENTER", predicate: beforeTheEvent(near50), rationale: "Only while the 50-day is rising and the stock's pullbacks held it.", writtenOn: "WATCH" },
     { action: "ENTER", predicate: beforeTheEvent(above("{high20}")), rationale: "The 20-day high, above today's price (the reclaim).", writtenOn: "WATCH" },
     ...clock(7, "Moves the reclaim to the latest 20-day high."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{swingLow}"), rationale: "The last swing low.", writtenOn: "WATCH" },

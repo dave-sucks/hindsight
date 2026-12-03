@@ -8,7 +8,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuote: jest.fn() }));
 jest.mock("@/lib/market-data/load-indicators", () => ({ loadIndicatorSnapshots: jest.fn() }));
 
-import { triggersNow } from "./true-now";
+import { buyTriggersNow, triggersNow } from "./true-now";
 import { distanceWords, pctFromPrice, triggerLine } from "./distance";
 import type { EvaluationContext } from "./evaluate";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
@@ -86,5 +86,27 @@ describe("triggersNow", () => {
 
   it("says nothing without a price", () => {
     expect(triggersNow({ ticker: "AAA", status: "WATCHING", direction: "LONG", triggers: [], read: { ...at(1), latestQuote: undefined } })).toEqual([]);
+  });
+});
+
+describe("buyTriggersNow, the buy tool's line (review 0.3, change 3)", () => {
+  it("KEYS 11-19: a buy with its buy line still above the price says how far it is", () => {
+    const triggers = [
+      t("buy", "ENTER", { watch: "price", is: "above", value: 284.99 }),
+      t("far", "ENTER", { watch: "price", is: "above", value: 320 }),
+      t("sw", "STOP_WATCHING", { watch: "price", is: "below", value: 250, settings: { close: true } }),
+    ];
+    expect(buyTriggersNow({ ticker: "KEYS", triggers, read: at(268.35) })).toBe(
+      "None of KEYS's buy triggers is true at today's price; the nearest, Buy if above $284.99, is at $284.99, 6.2% above the price.",
+    );
+  });
+
+  it("says nothing when a buy trigger is true now", () => {
+    const triggers = [t("buy", "ENTER", { watch: "price", is: "above", value: 260 })];
+    expect(buyTriggersNow({ ticker: "KEYS", triggers, read: at(268.35) })).toBeNull();
+  });
+
+  it("names a stock with no buy trigger at all, and never refuses", () => {
+    expect(buyTriggersNow({ ticker: "MU", triggers: [], read: at(100) })).toBe("MU has no buy trigger of its own: nothing on the stock was waiting to buy it.");
   });
 });

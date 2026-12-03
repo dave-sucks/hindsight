@@ -123,6 +123,37 @@ export const PULLBACK_REVIEW: ReadonlyArray<readonly [string, string]> = [
     "A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.",
   ],
 ];
+/** The buy side's words before review 0.3 (2026-12-02): who belongs on the earnings drift, the pullback and before an event, and what confirms a buy. */
+export const BUY_SIDE_REVIEW: ReadonlyArray<readonly [string, string]> = [
+  [
+    "Reaction-day volume ≥ 2× the 20-day average; The gap held — closed in the upper half of the day's range",
+    "The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet",
+  ],
+  ["Gap held; Surprise and guidance confirmed", "The report day closed up, beat the S&P and traded at least 2× its volume; Surprise and guidance confirmed"],
+  [
+    "beating SPY); The first or second pullback",
+    "beating SPY); Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell; The first or second pullback",
+  ],
+  [
+    "A dated event 21–70 days out (the stock's event date);",
+    "A dated event 21–70 days out (the stock's event date). Not for an event under 21 days away: by then the run-up happened or it didn't;",
+  ],
+  [
+    "Confirm a buy by: Never the day before the event",
+    "Confirm a buy by: Bought only at a new high: out of its base, or over the 20-day high. Never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down; Never the day before the event",
+  ],
+];
+
+/** The before-an-event playbook's buy near the 50-day, dropped in review 0.3. */
+const NEAR_50_BEFORE_THE_EVENT: Template = {
+  action: "ENTER",
+  predicate: { match: "all", conditions: [{ watch: "move", is: "near", value: 2, variable: "sma50" }, { watch: "from_date", is: "before", value: 70, variable: "event" }] } as unknown as Template["predicate"],
+  rationale: "Only while the 50-day is rising and the stock's pullbacks held it.",
+  writtenOn: "WATCH",
+};
+/** A playbook's templates before review 0.3: before an event bought near the 50-day as well, second in its list. */
+const beforeBuySideReview = (id: string, templates: Template[]): Template[] => (id === "PRE_CATALYST" ? [templates[0], NEAR_50_BEFORE_THE_EVENT, ...templates.slice(1)] : templates);
+
 /** The analyst's text with the pullback's summary as it reads since its review: the analyst's playbook line prints it. */
 export const withPullbackReview = (text: string) => PULLBACK_REVIEW.reduce((t, [was, is]) => t.split(was).join(is), text);
 const PULLBACK_BUY_BEFORE ="The average the stock's pullbacks held (or the 20-day), only while it is rising.";
@@ -176,7 +207,7 @@ function playbookLists(): Array<[string, string]> {
   for (const s of SETUPS) {
     for (const on of WRITTEN_ON) {
       for (const sep of ["\n  ", "\n"]) {
-        const was = oldPlaybookTriggerText(s.triggers.map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
+        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, s.triggers).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
         const is = playbookTriggerText(s.triggers, on).join(sep);
         if (was === is) continue;
         if (pairs.has(was) && pairs.get(was) !== is) throw new Error(`t1-text: one old list reads two ways now: ${was.slice(0, 120)}`);
@@ -187,4 +218,4 @@ function playbookLists(): Array<[string, string]> {
   return [...pairs];
 }
 
-export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...PULLBACK_REVIEW, ...playbookLists()];
+export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...PULLBACK_REVIEW, ...BUY_SIDE_REVIEW, ...playbookLists()];

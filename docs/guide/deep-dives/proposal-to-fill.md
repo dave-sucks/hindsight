@@ -14,6 +14,8 @@ An agent buys with `place_trade`. Before anything is written it checks:
 4. The analyst holds none of the stock and has no buy waiting on it.
 5. The buy has a floor: the sale it names (`sell_if_below`, with its reason) or, when it names none, its playbook's, priced by code from the chart. With neither, the buy is refused. The floor sits on the far side of the buy price and the live price (below for a long), and meets the playbook's sale rules.
 
+Nothing here asks that a buy trigger has gone off: a buy on the analyst's own judgment stays allowed. The reply says, in numbers, how far the stock is from its nearest buy trigger when none is true at today's price ("None of KEYS's buy triggers is true at today's price; the nearest, Buy if above $284.99, is at $284.99, 6.2% above the price."), and the agent decides.
+
 The agent doesn't pick the size. It's set by risk: the money at risk, divided by the distance to the floor, scaled by conviction and kept inside the analyst's band. One transaction then writes the position and an `Order` with a fresh idempotency key. The key is the broker's client order ID, so a lost reply can't lose the order.
 
 ## The gate
