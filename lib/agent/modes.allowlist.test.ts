@@ -99,7 +99,7 @@ describe("mode tool allowlists", () => {
     expect(allowlistOf("principal")).toContain("list_analysts");
     const unscoped = buildPrincipalSystemPrompt({ scopedAnalyst: null });
     for (const n of DELETED_READS) expect(unscoped).not.toContain(n);
-    expect(unscoped).toContain("\`get_theses\` tickers=[\"NVDA\"]. One row per analyst that holds or watches it, each naming its analyst.");
+    expect(unscoped).toContain("what the analysts think of a stock (\`get_theses(tickers)\`, one row per analyst that holds or watches it)");
   });
 
   // With the inbox gone, the builder and editor seed and check a fence off the

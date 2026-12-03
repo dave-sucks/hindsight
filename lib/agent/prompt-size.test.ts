@@ -116,7 +116,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-24: +3,060, the same How you write and Reading a stock, and the chat's lines name the KPIs and the opinion.
   // 2026-11-24: +266, the same.
   // 2026-11-30: +108, the opinion has a length (300 to 450 words) and says each thing once; the chat's old words (invalidation, target) go.
-  chat: 37_738,
+  // 2026-12-03: −19,679, unit 5.2: the chat's text is its job as the owner's advisor (a call moves only on a new fact, the whole book with every trade, a sale judged against the plan made at the buy, the plan in a panic); the app's database, job names and the step-by-step routine for a pasted list are gone.
+  chat: 18_059,
 };
 
 /**

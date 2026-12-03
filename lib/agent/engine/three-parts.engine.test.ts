@@ -60,6 +60,8 @@ import { WRITEUP_ASK } from "./agents/post-trade-writeup";
 /** The trigger run's own text as its file has it, its imports left out: rewritten whole by unit 5.4 (Dec 2), so no longer the old one's. */
 const TRIGGER_RUN_OWN = readFileSync(join(__dirname, "agents", "trigger-run.md"), "utf8").split(/\n@/)[0].trim();
 const WRITEUP_OWN = readFileSync(join(__dirname, "agents", "post-trade-writeup.md"), "utf8").split(/\n@/)[0].trim();
+/** The chat's own text as its file has it, its imports left out: rewritten whole by unit 5.2 (Dec 3), so no longer the old one's. */
+const CHAT_OWN = readFileSync(join(__dirname, "agents", "chat.md"), "utf8").split(/\n@/)[0].trim();
 
 const NOW = new Date("2026-11-17T15:55:00Z");
 /** The analyst's text with its fence after its slots, where it narrows: the one change to the analyst. */
@@ -233,12 +235,7 @@ describe("the chat", () => {
     const old = before(`chat.${name}`);
     const c = CHAT_CASES[name] as { scopedAnalyst: (UniverseAnalyst & { id: string; name: string }) | null; room?: never; roomLines?: string[] };
     const now = partsOf(chatRequest({ scopedAnalyst: c.scopedAnalyst, room: c.room }));
-    expect(now["instructions:own"]).toBe(
-      withThesisFields(withNewToolNames(old["instructions:instructions"])).replace(
-        "When these instructions end with an analyst's blocks (its scope, its brief, its money and its book), this chat is pinned to one analyst.",
-        "When these instructions end with an analyst (its strategy, its rules and its playbooks), this chat is pinned to one analyst, and its book rides on each of your messages.",
-      ).replace("**Daily Run** (8 AM ET", "**Daily Run** (10 AM ET"),
-    );
+    expect(now["instructions:own"]).toBe(CHAT_OWN);
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     // Pinned: the analyst's text opens with the analyst it is pinned to and its id, the old scope block's first line and its id.

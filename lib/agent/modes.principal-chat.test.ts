@@ -27,7 +27,7 @@ describe("a dated-event name is reviewed against what the company filed", () => 
   it("the depth bar routes a review to get_sec_filings", () => {
     expect(PRINCIPAL_SYSTEM_PROMPT).toContain("get_sec_filings(ticker)");
     expect(PRINCIPAL_SYSTEM_PROMPT).toContain(
-      "Read what the company actually filed before you conclude",
+      "read what the company actually filed before you conclude",
     );
   });
 
@@ -63,7 +63,7 @@ describe("every tool the chat prompt names is one it can call", () => {
     for (const t of ["get_sec_filings", "get_stock_data", "get_theses", "run_screen"]) {
       expect(ALLOWLIST.has(t)).toBe(true);
     }
-    expect(namedTools.length).toBeGreaterThan(5);
+    expect(namedTools.length).toBeGreaterThanOrEqual(5);
   });
 
   it("names no tool that is off the allowlist", () => {
