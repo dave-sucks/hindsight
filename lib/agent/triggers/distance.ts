@@ -189,7 +189,7 @@ export function lineDollars(l: LineState): string {
 }
 
 /** The edge of the line the price has to reach: the nearer one of a band. */
-function edgeOf(l: LineState, price: number): number {
+export function edgeOf(l: LineState, price: number): number {
   if (l.high == null || price < l.low) return l.low;
   return l.fires === "within" && price > l.high ? l.high : l.low;
 }

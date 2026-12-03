@@ -62,8 +62,8 @@ async function morningRead(c: Case, ticker: string) {
 }
 
 const SALE_WAITS = {
-  NVDA: "sell 33 sh, placed 10-14 14:01 ET, expires 10-15 14:01 ET",
-  CEG: "sell 51 sh, placed 10-14 09:45 ET, expires 10-15 09:45 ET",
+  NVDA: "sell 33 sh, placed Oct 14 14:01 ET; expires Oct 15 14:01 ET",
+  CEG: "sell 51 sh, placed Oct 14 09:45 ET; expires Oct 15 09:45 ET",
 };
 
 describe("NVDA at the 10-15 morning run, its sale waiting", () => {

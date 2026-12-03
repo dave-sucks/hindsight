@@ -1,6 +1,6 @@
 /**
  * format-data-block.ts — turn raw tool outputs into the markdown
- * data block the deep-research model reads as ground truth when writing
+ * data block the deep-research model reads as its data when writing
  * a thesis.
  *
  * Input: the unwrapped data payloads from the 5 new data tools plus
@@ -12,7 +12,7 @@
 
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus";
-import { valuationLines } from "@/lib/agent/thesis-research/valuation";
+import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
 
 interface StockDataInput {
   ticker: string;
@@ -27,13 +27,11 @@ interface StockDataInput {
     open?: number | null;
     dayHigh?: number | null;
     dayLow?: number | null;
-    week52High?: number | null;
-    week52Low?: number | null;
+    /** Shares outstanding × the live price. */
     marketCap?: number | null;
-    beta?: number | null;
   };
   /** The chart (lib/market-data/price-structure.ts) + which feed its volume came from. */
-  technicals?: (PriceStructure & { volumeFeed?: "sip" | "iex" }) | null;
+  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex" }) | null;
   recentNews?: { headline: string; source: string; date: string; url: string }[];
   analystTargets?: {
     consensus?: number;
@@ -128,14 +126,16 @@ interface InsiderInput {
 interface EarningsHistoryInput {
   history: {
     quarter: string;
+    /** The quarter's last day (YYYY-MM-DD). */
+    periodEnd?: string;
     reportedAt: string | null;
     revenue: { actual: number | null; estimate: number | null; surprisePct: number | null };
     eps: { actual: number; estimate: number; surprisePct: number | null };
     outcome: "BEAT" | "MISS" | "INLINE" | "UNK";
   }[];
   beats: number;
+  inLine?: number;
   misses: number;
-  beatRatePct: number | null;
   errors?: string[];
 }
 
@@ -226,14 +226,6 @@ function buildEventOnFile(c: DataBlockInputs["catalystOnFile"]): string | null {
   );
 }
 
-/**
- * The two lines that open the Insider section (DAV-252): open-market buying
- * — the cluster signal, grants and exercises excluded — and the estimate-
- * revision gap, said out loud so nothing reasons from an absent number.
- */
-export const ESTIMATE_REVISIONS_GAP_LINE =
-  "Estimate revisions: not available — Finnhub's EPS-estimate history is not on our data plan, so there is no revision signal to cite.";
-
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 function fmtDollar(n: number | null | undefined, opts?: { compact?: boolean }): string {
@@ -282,13 +274,7 @@ function buildSnapshot(s: StockDataInput): string {
         : "";
     lines.push(`Current: $${q.current.toFixed(2)}${chg}${range}`);
   }
-  if (q?.week52Low != null && q.week52High != null) {
-    lines.push(`52w range: $${q.week52Low.toFixed(2)}-$${q.week52High.toFixed(2)}`);
-  }
-  const tagBits: string[] = [];
-  if (q?.marketCap != null) tagBits.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })}`);
-  if (q?.beta != null) tagBits.push(`Beta: ${q.beta.toFixed(2)}`);
-  if (tagBits.length) lines.push(tagBits.join(" · "));
+  if (q?.marketCap != null) lines.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })} (shares outstanding × the price)`);
 
   if (lines.length === 0) lines.push("(snapshot unavailable)");
 
@@ -311,7 +297,7 @@ function buildPriceStructure(s: StockDataInput): string {
   const lines: string[] = [];
 
   const feed = t.volumeFeed === "iex" ? "IEX-only volume — ratios are rough, dollar volume understated" : "consolidated volume";
-  lines.push(`Chart: ${t.bars} daily sessions through ${t.asOf} (${feed}) · Verdict: ${t.verdict ?? "unknown"}`);
+  lines.push(`Chart: ${t.bars} daily sessions through ${t.asOf} (${feed})`);
 
   const ma: string[] = [];
   for (const [label, m] of [
@@ -497,7 +483,8 @@ function buildFinancials(f: FinancialsInput | null): string {
     metrics.push({ label: m.label, values });
   }
 
-  for (const m of metrics) {
+  // A row with no number in any column says nothing (EBITDA and its margin are not in the filings we read).
+  for (const m of metrics.filter((x) => x.values.some((v) => v !== "—"))) {
     lines.push(pad(m.label, 18) + m.values.map((v) => padLeft(v, W)).join(""));
   }
   lines.push("");
@@ -539,23 +526,25 @@ function buildEarnings(
   if (e.history.length === 0) {
     return [...lines, `(no earnings history${e.errors?.length ? ` — ${e.errors.join("; ")}` : ""})`].join("\n");
   }
-  if (e.beatRatePct != null) {
-    lines.push(
-      `Beat rate: ${e.beatRatePct}% (${e.beats}/${e.beats + e.misses} clean outcomes across ${e.history.length}q)`,
-    );
-  }
-  for (const q of e.history) {
+  // Counted plainly, over the last four reports (expert review 2.4).
+  const last4 = e.history.slice(0, 4);
+  const count = (o: string) => last4.filter((q) => q.outcome === o).length;
+  lines.push(`Last ${last4.length} report${last4.length === 1 ? "" : "s"}: ${count("BEAT")} beat${count("BEAT") === 1 ? "" : "s"}, ${count("INLINE")} in line, ${count("MISS")} miss${count("MISS") === 1 ? "" : "es"}.`);
+  // Each quarter by the month it ended; the newest by its report date when the calendar gave it.
+  const reported = lastReport && !("failed" in lastReport) ? lastReport.date : null;
+  const OUTCOME: Record<string, string> = { BEAT: "a beat", MISS: "a miss", INLINE: "in line", UNK: "no estimate to judge" };
+  e.history.forEach((q, i) => {
     const revText =
       q.revenue.actual != null && q.revenue.estimate != null
-        ? ` rev ${fmtDollar(q.revenue.actual, { compact: true })} vs ${fmtDollar(q.revenue.estimate, { compact: true })} est (${fmtPct(q.revenue.surprisePct, 1)})`
+        ? `; revenue ${fmtDollar(q.revenue.actual, { compact: true })} vs ${fmtDollar(q.revenue.estimate, { compact: true })} expected (${fmtPct(q.revenue.surprisePct, 1)})`
         : q.revenue.actual != null
-          ? ` rev ${fmtDollar(q.revenue.actual, { compact: true })} (filed; no estimate on plan)`
+          ? `; revenue ${fmtDollar(q.revenue.actual, { compact: true })} (filed; no estimate on plan)`
           : "";
-    const epsSurprise = q.eps.surprisePct != null ? ` (${fmtPct(q.eps.surprisePct, 1)})` : "";
-    lines.push(
-      `${q.quarter}${q.reportedAt ? ` reported ${q.reportedAt}` : ""}: EPS $${q.eps.actual.toFixed(2)} vs $${q.eps.estimate.toFixed(2)} est${epsSurprise}${revText} — ${q.outcome}`,
-    );
-  }
+    const epsSurprise = q.eps.surprisePct != null ? `, ${fmtPct(q.eps.surprisePct, 1)}` : "";
+    const when = q.reportedAt ?? (i === 0 && reported && (!q.periodEnd || q.periodEnd < reported) ? reported : null);
+    const label = when ? `Reported ${new Date(`${when}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })} (${q.quarter})` : q.quarter.charAt(0).toUpperCase() + q.quarter.slice(1);
+    lines.push(`${label}: EPS $${q.eps.actual.toFixed(2)} vs $${q.eps.estimate.toFixed(2)} expected${epsSurprise}${revText}, ${OUTCOME[q.outcome] ?? q.outcome}`);
+  });
   if (e.errors && e.errors.length > 0) lines.push(`(partial — ${e.errors.join("; ")})`);
   return lines.join("\n");
 }
@@ -636,9 +625,20 @@ function buildInsider(i: InsiderInput | null): string {
   return lines.join("\n");
 }
 
-function buildPeers(p: PeersInput | null, targetTicker: string): string {
+/** The stock's own numbers, the ones the rest of the block gives: its row in the peer table reads them, so each fact has one number (expert review 2.4). */
+interface OwnNumbers {
+  marketCap: number | null;
+  pe: number | null;
+  rsi14: number | null;
+}
+
+function buildPeers(p: PeersInput | null, targetTicker: string, own: OwnNumbers): string {
   if (!p) return "(peer comparison unavailable)";
-  if (p.peers.length === 0 && p.comparison.length === 0) return "(no peers returned)";
+  // A table of the stock alone compares nothing: one line says no peers came back, and why when the lookup said.
+  if (p.comparison.filter((c) => c.ticker !== targetTicker).length === 0) {
+    return `No peers came back${p.errors?.length ? ` (${p.errors.join("; ")})` : ""}.`;
+  }
+  p = { ...p, comparison: p.comparison.map((c) => (c.ticker === targetTicker ? { ...c, marketCap: own.marketCap, peRatio: own.pe, rsi14: own.rsi14 } : c)) };
   const lines: string[] = [];
   if (p.peers.length > 0) lines.push(`Peers: ${p.peers.join(", ")}`);
   lines.push("");
@@ -689,18 +689,6 @@ function buildFilings(f: FilingsInput | null): string {
     .join("\n");
 }
 
-function buildAnalystTargets(s: StockDataInput): string {
-  const t = s.analystTargets;
-  if (!t) return "(price targets unavailable from snapshot — see Analyst Coverage section above)";
-  const lines: string[] = [];
-  if (t.consensus != null) {
-    lines.push(
-      `Snapshot targets — Low $${t.low?.toFixed(2) ?? "—"} · Avg $${t.consensus.toFixed(2)} · Median $${t.median?.toFixed(2) ?? "—"} · High $${t.high?.toFixed(2) ?? "—"}${t.numAnalysts != null ? ` (${t.numAnalysts} analyst${t.numAnalysts === 1 ? "" : "s"})` : ""}`,
-    );
-  }
-  return lines.length ? lines.join("\n") : "(no snapshot targets)";
-}
-
 function buildNews(s: StockDataInput): string {
   const news = s.recentNews ?? [];
   if (news.length === 0) return "(no recent news)";
@@ -720,20 +708,11 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
   const { ticker, pulledAt, stockData } = inputs;
   const T = ticker.toUpperCase();
   const company = stockData.companyName ?? T;
-  const pulledStr =
-    pulledAt
-      .toISOString()
-      .replace("T", " ")
-      .replace(/:\d{2}\.\d{3}Z$/, " UTC");
+  const pulledStr = `${pulledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })} at ${pulledAt.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET`;
 
   const sections: string[] = [];
 
-  sections.push(
-    `═══════════════════════════════════════════════════════════════════
-STRUCTURED DATA: $${T} (${company})
-Pulled ${pulledStr} — use these numbers as ground truth.
-═══════════════════════════════════════════════════════════════════`,
-  );
+  sections.push(`# $${T} (${company})\n\nThe stock's data, pulled ${pulledStr}.`);
 
   // Our own record leads, as in get_stock_data's summary: read before the price.
   if (inputs.history?.trim()) sections.push(`## Our history with $${T}\n\n${inputs.history.trim()}`);
@@ -756,16 +735,20 @@ Pulled ${pulledStr} — use these numbers as ground truth.
   const valuation = buildValuation(inputs);
   if (valuation) sections.push(valuation);
 
-  sections.push(`## Analyst Price Targets (snapshot)\n\n${buildAnalystTargets(stockData)}`);
-
   sections.push(
     `## Insider Activity\n\n` +
-      `Open-market buying (Form 4 purchases only): ${inputs.insiderCluster ?? "unavailable"}\n` +
-      `${ESTIMATE_REVISIONS_GAP_LINE}\n\n` +
+      `Open-market buying (Form 4 purchases only): ${inputs.insiderCluster ?? "unavailable"}\n\n` +
       buildInsider(inputs.insider),
   );
 
-  sections.push(`## Peer Comparison\n\n${buildPeers(inputs.peers, T)}`);
+  const ownPrice = stockData.quote?.current ?? null;
+  sections.push(
+    `## Peer Comparison\n\n${buildPeers(inputs.peers, T, {
+      marketCap: stockData.quote?.marketCap ?? null,
+      pe: trailingPe(ownPrice, (inputs.earningsHistory?.history ?? []).map((q) => q.eps.actual).filter((n) => Number.isFinite(n))),
+      rsi14: stockData.technicals?.rsi14 != null ? Math.round(stockData.technicals.rsi14) : null,
+    })}`,
+  );
 
   sections.push(`## Recent SEC Filings\n\n${buildFilings(inputs.filings)}`);
 

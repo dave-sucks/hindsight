@@ -24,6 +24,7 @@ import { readPrice } from "@/lib/market-data/quote-age";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import type { NewsItem } from "@/lib/agent/tool-types";
 import { checkUniverse } from "@/lib/agent/universe";
+import { trailingPe } from "@/lib/agent/thesis-research/valuation";
 import type { UniverseCheck } from "@/lib/agent/universe";
 import {
   getTickerHistory,
@@ -34,6 +35,13 @@ import { lastSessionsFrom, minutesIntoSession, sessionProgress } from "@/lib/mar
 
 /** News from the last three sessions, at most six items, each with its whole summary. */
 const NEWS_SESSIONS = 3;
+
+/** Market cap at the live price: the profile's shares outstanding (millions) times it; the profile's own figure, at its last price, without one. */
+function marketCapAt(profile: Record<string, unknown>, price: number | null): number | null {
+  const shares = typeof profile.shareOutstanding === "number" ? profile.shareOutstanding : null;
+  if (shares && price && price > 0) return shares * 1_000_000 * price;
+  return typeof profile.marketCapitalization === "number" ? profile.marketCapitalization * 1_000_000 : null;
+}
 const NEWS_MAX = 6;
 
 
@@ -61,7 +69,7 @@ export function todayVolumeRead(
 
 export const getStockData = defineTool({
   description:
-    "Get comprehensive data for a stock: price quote, company profile, key financials, analyst ratings, recent news, and the chart — a year of daily bars read into moving averages (20/50/150/200-day with slope), ATR, swing high/low, the current base and its pivot, recent gaps, volume vs average, relative strength vs SPY and the sector ETF, and a trend verdict. This is your primary research tool — includes everything you need for a single ticker.",
+    "Get comprehensive data for a stock: price quote, company profile, the P/E on the last four reported quarters, analyst ratings, recent news, and the chart — a year of daily bars read into moving averages (20/50/150/200-day with slope), ATR, swing high/low, the current base and its pivot, recent gaps, volume vs average, relative strength vs SPY and the sector ETF, and the trend checks. This is your primary research tool — includes everything you need for a single ticker.",
   schema: z.object({
     ticker: z.string().describe("Stock ticker symbol, e.g. AAPL"),
     include_technicals: z
@@ -127,11 +135,12 @@ export const getStockData = defineTool({
     // is gone (2026-09-08).
     const newsFromDay = lastSessionsFrom(NEWS_SESSIONS);
     const newsFrom = new Date(`${newsFromDay}T04:00:00Z`);
-    const [quoteResult, profileResult, financialsResult, newsResult, recsResult, priceTargetResult] =
+    const [quoteResult, profileResult, earningsResult, newsResult, recsResult, priceTargetResult] =
       await Promise.all([
         getLiveQuote(ticker, { caller: "other", creds: ctx.alpacaCreds }),
         finnhub(`/stock/profile2?symbol=${ticker}`, 2),
-        finnhub(`/stock/metric?symbol=${ticker}&metric=all`, 2),
+        // The reported quarters' EPS: the P/E on the last four, as the valuation lines read it (expert review 2.4).
+        finnhub(`/stock/earnings?symbol=${ticker}`, 2),
         finnhub(
           `/company-news?symbol=${ticker}&from=${newsFromDay}&to=${new Date().toISOString().slice(0, 10)}`,
           2,
@@ -144,14 +153,14 @@ export const getStockData = defineTool({
 
     const quote = quoteResult.quote;
     const profile = profileResult.data as Record<string, unknown> | null;
-    const financials = financialsResult.data as { metric?: Record<string, unknown> } | null;
+    const reported = Array.isArray(earningsResult.data) ? (earningsResult.data as Array<{ actual?: unknown; period?: unknown }>) : [];
     const news = newsResult.data;
     const recommendations = recsResult.data;
 
     const errors: string[] = [];
     if (quoteResult.error) errors.push(quoteResult.error);
     if (profileResult.error) errors.push(profileResult.error);
-    if (financialsResult.error) errors.push(financialsResult.error);
+    if (earningsResult.error) errors.push(earningsResult.error);
 
     // Whole summaries: an 80-character cut left the model a headline and half a clause.
     type RawNews = { headline: string; summary: string; source: string; url: string; datetime: number };
@@ -178,7 +187,7 @@ export const getStockData = defineTool({
     // quote is the price distances are measured from. Fail-open: no bars, no
     // chart block — never a reason the research call dies.
     let techData:
-      | (PriceStructure & {
+      | (Omit<PriceStructure, "verdict"> & {
           volumeFeed: "sip" | "iex";
           /**
            * Today's session so far — the chart above is completed sessions
@@ -231,8 +240,10 @@ export const getStockData = defineTool({
         const prevClose = quote?.pc ?? null;
         const ratio = todayBar && avg20 ? Math.round((todayBar.volume / avg20) * 100) / 100 : null;
         const progress = sessionProgress(new Date());
+        // The chart's numbers without its one-word verdict (expert review 2.4): the averages, base, swings and trend checks say it.
+        const { verdict: _verdict, ...chart } = structure;
         techData = {
-          ...structure,
+          ...chart,
           volumeFeed: own.feed,
           today: todayBar
             ? {
@@ -275,11 +286,14 @@ export const getStockData = defineTool({
       ? { price: quote.c, change: quote.d ?? 0, changePct: quote.dp ?? 0, high: quote.h, low: quote.l, open: quote.o, prevClose: quote.pc, asOf: priceReading.asOf, ageMinutes: priceReading.ageMinutes, live: priceReading.live }
       : null;
     const companyData = profile && profile.name
-      ? { name: profile.name as string, sector: (profile.finnhubIndustry as string) ?? "", marketCap: profile.marketCapitalization ? (profile.marketCapitalization as number) * 1_000_000 : null, exchange: (profile.exchange as string) ?? "", country: (profile.country as string) ?? "" }
+      ? { name: profile.name as string, sector: (profile.finnhubIndustry as string) ?? "", marketCap: marketCapAt(profile, quote?.c ?? null), exchange: (profile.exchange as string) ?? "", country: (profile.country as string) ?? "" }
       : null;
-    const financialsData = financials?.metric
-      ? { peRatio: financials.metric.peNormalizedAnnual as number | null, pbRatio: financials.metric.pbAnnual as number | null, high52w: financials.metric["52WeekHigh"] as number | null, low52w: financials.metric["52WeekLow"] as number | null, avgVolume10d: financials.metric["10DayAverageTradingVolume"] as number | null, beta: financials.metric.beta as number | null }
-      : null;
+    // One number per fact (expert review 2.4): the P/E at the live price on the last four reported quarters, as the valuation lines give it.
+    const quarterlyEps = [...reported]
+      .sort((a, b) => String(b.period ?? "").localeCompare(String(a.period ?? "")))
+      .map((q) => (typeof q.actual === "number" ? q.actual : NaN))
+      .filter((n) => Number.isFinite(n));
+    const financialsData = { peTrailing: trailingPe(quote?.c ?? null, quarterlyEps) };
     // The rating split from the same row as the targets; Finnhub's monthly trend only without one.
     const consensusData = street && street.buy + street.hold + street.sell > 0
       ? { buy: street.buy, hold: street.hold, sell: street.sell, strongBuy: 0, strongSell: 0 }
@@ -297,7 +311,7 @@ export const getStockData = defineTool({
     const metaParts: string[] = [];
     if (companyData?.sector) metaParts.push(companyData.sector);
     if (companyData?.marketCap) metaParts.push(fCompact(companyData.marketCap));
-    if (financialsData?.peRatio != null) metaParts.push(`P/E ${financialsData.peRatio.toFixed(1)}`);
+    if (financialsData.peTrailing != null) metaParts.push(`P/E ${financialsData.peTrailing.toFixed(1)} on the last four quarters`);
     if (consensusData) {
       const total = consensusData.strongBuy + consensusData.buy + consensusData.hold + consensusData.sell + consensusData.strongSell;
       if (total > 0) metaParts.push(`${Math.round((consensusData.strongBuy + consensusData.buy) / total * 100)}% Buy`);
@@ -305,8 +319,7 @@ export const getStockData = defineTool({
     if (metaParts.length > 0) sParts.push(metaParts.join(" · "));
     if (techData) {
       const techParts: string[] = [];
-      if (techData.verdict) techParts.push(techData.verdict);
-      if (techData.rsi14 != null) techParts.push(`RSI ${techData.rsi14.toFixed(1)}`);
+      if (techData.rsi14 != null) techParts.push(`RSI ${Math.round(techData.rsi14)}`);
       if (techParts.length > 0) sParts.push(techParts.join(", "));
     }
     if (recentNews.length > 0) sParts.push(`${recentNews.length} news`);
@@ -315,7 +328,6 @@ export const getStockData = defineTool({
     if (priceReading.warningShort) tickerSummaryParts.push(`⚠ ${priceReading.warningShort}`);
     if (companyData?.name) tickerSummaryParts.push(companyData.name);
     if (metaParts.length > 0) tickerSummaryParts.push(metaParts.join(" · "));
-    if (techData?.verdict) tickerSummaryParts.push(techData.verdict);
     // The chart numbers the agent was handed, on the row — the same object it
     // reads, so the row is proof of what it saw.
     if (techData) {
@@ -407,7 +419,7 @@ export const getStockData = defineTool({
           ? { provider: "Finnhub", title: `${ticker} Real-Time Quote`, url: "https://finnhub.io/docs/api/quote" }
           : { provider: "Alpaca", title: `${ticker} Real-Time Quote`, url: "https://docs.alpaca.markets/reference/stocksnapshots-1" },
         { provider: "Finnhub", title: `${ticker} Company Profile`, url: "https://finnhub.io/docs/api/company-profile2" },
-        { provider: "Finnhub", title: `${ticker} Key Financials`, url: "https://finnhub.io/docs/api/stock-basic-financials" },
+        { provider: "Finnhub", title: `${ticker} Reported Earnings`, url: "https://finnhub.io/docs/api/company-earnings" },
         ...(consensusData ? [{ provider: "Finnhub", title: `${ticker} Analyst Consensus`, url: "https://finnhub.io/docs/api/recommendation-trends" }] : []),
         ...(techData ? [{ provider: "Alpaca", title: `${ticker} One-Year Daily Bars`, url: "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/" }] : []),
       ],

@@ -109,8 +109,9 @@ describe("formatTickerHistory", () => {
     expect(out).toContain("include_history: true");
     expect(out).toContain("−$586 (-8.5%)");
     expect(out).toContain("RETIRED (SOLD) LONG");
-    expect(out).toContain("XENE reaches $80–$100");
-    expect(out).toMatch(/not on whether the event resolved well in the world/);
+    // The record only (expert review 2.4): the belief is on the stock's row, and no orders.
+    expect(out).not.toContain("XENE reaches $80–$100");
+    expect(out).not.toMatch(/Judge this name/);
   });
 
   it("surfaces a name we PASSED on but never traded — the case a position-derived list misses", () => {
@@ -129,7 +130,7 @@ describe("formatTickerHistory", () => {
       },
     })!;
     expect(out).toContain("LAST THESIS (th_2): PASSED");
-    expect(out).toContain("researched this name before without trading it");
+    expect(out).not.toContain("Say what is different now");
   });
 
   it("surfaces other seats on the account — a name is a name", () => {
@@ -156,12 +157,12 @@ describe("formatTickerHistory", () => {
     })!;
     expect(out).toContain("OTHER SEATS HAVE TRADED IT: Momentum Breakout 2026-04-09 −$675");
     expect(out).toContain("ANOTHER SEAT ON THIS ACCOUNT COVERS IT: Secular Compounder (HOLDING)");
-    // Another desk's mandate differs — evidence, not a verdict.
-    expect(out).toContain("evidence rather than a verdict");
+    // Their results as facts; the reading is the analyst's.
+    expect(out).not.toContain("evidence rather than a verdict");
     // Must not claim "we researched it without trading it" when other desks
     // demonstrably traded it — that reads as a contradiction.
     expect(out).not.toContain("without trading it");
-    expect(out).toContain("This seat has never traded it; other desks have");
+    expect(out).not.toContain("This seat has never traded it");
   });
 
   it("says plainly when we hold it right now", () => {

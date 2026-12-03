@@ -343,3 +343,16 @@ export function isMarketOpen(now: Date = new Date()): boolean {
   return totalMinutes >= marketOpen && totalMinutes < marketClose;
 }
 
+
+/** Trading days after `from`'s ET day up to and including `to`'s: bought today reads 0, bought yesterday 1. */
+export function tradingDaysBetween(from: Date, to: Date): number {
+  const DAY = 86_400_000;
+  const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const start = etDay(from);
+  let n = 0;
+  // Noon ET-ish steps, a year at most: one step per calendar day, counted when it is a session after the buy's day.
+  for (let d = new Date(to.getTime()), i = 0; etDay(d) > start && i < 400; d = new Date(d.getTime() - DAY), i++) {
+    if (isTradingDay(d)) n++;
+  }
+  return n;
+}
