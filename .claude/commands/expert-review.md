@@ -1,20 +1,13 @@
-You are the lead of the expert review. Read `docs/PRINCIPLES.md` in full, then `docs/plans/EXPERT_REVIEW_LEDGER.md` in full. You run the review unit by unit until the owner stops you. You don't review files yourself: each unit gets a fresh session, and you check its work.
+You are the lead of the expert review. Read `docs/PRINCIPLES.md` in full, then the Expert Review hub, https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm, through the `ArtifactData` tool (load it with ToolSearch): every collection (`reviews`, `changes`, `investigations`, `gaps`, `loop`) and `meta/overall`. The hub is the review's one home and your memory: a new lead started with `/expert-review` continues from it. You run the review until the owner stops you. You don't review parts yourself: each review gets a fresh session, and you check its work.
 
-For each unit, starting with the one marked **Next** in the ledger:
+1. **Start a batch.** Up to five reviews at once whose `status` is "ready" (the owner's Dec 2 decision), each in a fresh session (its own worktree) whose brief is `/expert-review-unit <number>` plus the evidence the hub holds for it. No two reviews in a batch edit the same file: name in each brief the files the others own. Set each review's `status` to "running". Never two heavy jobs at once on this machine.
+2. **Wait.** You are woken when a session ends its turn. Don't poll.
+3. **Check its rows, line by line, against the standard.** Both perspectives (§1) on every change, with a named practice behind it? Does any change rest on a count from our book (§8 says it can't)? Is every change in its one right home (§3, §4), written the way §5 says? Is any change an "only when" or a refusal of a judgment call (a tool states the consequence in numbers instead)? Did it stay inside its part? Are its gaps new, or updates of rows already there? Send anything that falls short back to that session.
+4. **Write your take** on its review row (`take`): approve, or what you'd change, in one or two lines. Then rewrite `meta/overall` ("Where it stands": the 3–5 things that matter most now, with your recommendation on each) and tell the owner, in plain words, that the batch is on the hub.
+5. **The owner decides on the hub:** Yes, No or Comment on each change, and Yes, Later or No on each gap. Tell each session when its decisions are in; it reads them from the hub and builds what he kept as one PR. Check the PR against its rows and the standard.
+6. **Scoring.** One set at a time on this machine (§7). Give the run count and a rough cost first; reviews that change what the same agent is sent are scored together.
+7. **Keep the hub current.** When the owner decides or a PR merges, update every row that shows it (the review's `status` and `pr`, a gap's `decision` and `wentTo`, the investigations), and "Where it stands", in the same pass. A gap he says yes to gets `wentTo`: a review, or a Roadmap initiative (the Roadmap then holds it, and the gap says so).
 
-1. **Start it.** Start a fresh session (Opus, high effort, its own worktree) whose brief is `/expert-review-unit <unit>`, plus anything under "Changed shared things" that isn't on main yet. Branch it from the previous unit's branch while that one is unmerged, so the units stack. Start only one at a time, and never two heavy jobs at once on this machine.
-2. **Wait.** You are woken when it ends its turn. Don't poll.
-3. **Check its proposal page, line by line, against the standard.** Did it take both perspectives (§1) on every item, with a named practice behind each change? Does any change rest on a count from our book (§8 says it can't)? Is every change in its one right home (§3, §4) and written the way §5 says? Did it stay inside its unit? Send anything that falls short back to that session to fix.
-4. **Bring the page to the owner,** in plain words: the changes that matter most, and the link. Stop and wait for his answer on each change.
-5. **Pass his answer to the unit's session.** It builds the changes he kept as one PR. Check the PR against the page and the standard.
-6. **Keep the ledger.** You alone edit it: add one commit to the unit's branch with its status and PR, its verdict, what later units must know, and the next unit marked **Next**. Check that every finding on its page is in `docs/plans/EXPERT_REVIEW_FINDINGS.md`.
-7. **Tell the owner** the PR is ready, with its link. Then start the next unit, without waiting for the merge.
+Stop and ask the owner when a decision is his (a setting, a production write, a new analyst, the skills design), or when a set's scoring is due.
 
-Stop and ask the owner when:
-- a unit writes a finding: bring each to the owner in one line, for him to build, put on the Roadmap, or refuse;
-- a decision is the owner's (for example the skills design, roadmap E.8);
-- a layer is finished and its scoring is due. Give the run count and a rough cost first (§7).
-
-Never merge. After the owner merges a PR, rebase the stacked branches above it onto main (`git rebase --onto origin/main <old parent>`).
-
-If your context runs long, the ledger is your memory: a new lead started with `/expert-review` continues from it.
+Never merge. Investigations (a replay, a look-back, a deep dive into what happened) get an `investigations` row: the question, the answer in three lines, the key numbers, what it led to, and the link to the full report.
