@@ -34,7 +34,7 @@ import {
   recordProposalRunEvent,
 } from "@/lib/proposals/maybe-await-approval";
 import { lockPositionSales } from "@/lib/proposals/position-lock";
-import { makeRoomFor, stillWaits, tradeWords } from "@/lib/proposals/one-card";
+import { alreadyWaits, makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { answers, staged as stagedSale } from "@/lib/proposals/staged";
 import { DEFAULT_TRIM_PCT } from "@/lib/agent/triggers/fire-mode";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
@@ -244,17 +244,11 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           };
         }
         if (staged.kind === "same") {
-          const msg = stillWaits("PARTIAL_CLOSE", staged.order.quantity, ticker);
-          // The waiting trim carries out a run's REDUCE (complete_run's action check).
-          await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: staged.order.id, title: `A trim of ${ticker} already waits` });
+          const waits = alreadyWaits("PARTIAL_CLOSE", staged.order.quantity, ticker);
+          await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: staged.order.id, title: waits.title });
           return {
-            summary: `$${ticker}: a trim already waits for the owner`,
-            data: {
-              success: true, ticker, action: args.action, status: "PROPOSED" as const,
-              orderId: staged.order.id,
-              message: msg,
-              tickers: [{ ticker, tag: "Waiting", summary: msg, actionIcon: "hold" }],
-            },
+            summary: waits.summary,
+            data: { success: true, ticker, action: args.action, status: "PROPOSED" as const, orderId: staged.order.id, message: waits.message, tickers: waits.tickers },
             sources: [],
           };
         }
@@ -733,6 +727,15 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             triggerIds: answers(ctx.firedTrigger, ticker, "BUY"),
             proposedPrice: addPrice,
           });
+          if (awaiting?.alreadyWaiting) {
+            const waits = alreadyWaits("ADD", awaiting.alreadyWaiting.quantity, ticker);
+            await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: awaiting.orderId, title: waits.title });
+            return {
+              summary: waits.summary,
+              data: { success: true, ticker, action: args.action, status: "PROPOSED" as const, orderId: awaiting.orderId, message: waits.message, tickers: waits.tickers },
+              sources: [],
+            };
+          }
           if (awaiting?.state === "awaiting_approval") {
             await recordProposalRunEvent({
               runId: ctx.runId,

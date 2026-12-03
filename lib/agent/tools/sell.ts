@@ -16,7 +16,7 @@ import {
   type DeclaredCloseReason,
 } from "@/lib/agent/triggers/enforce-close-reason";
 import { prisma } from "@/lib/prisma";
-import { stillWaits } from "@/lib/proposals/one-card";
+import { alreadyWaits } from "@/lib/proposals/one-card";
 import { getAccount } from "@/lib/alpaca";
 import { getStockQuote } from "@/lib/actions/finnhub.actions";
 import { recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
@@ -195,6 +195,16 @@ export const sell = defineTool({
       );
       const expiresAt = outcome.kind === "proposed" ? (outcome.proposal.expiresAt?.toISOString() ?? null) : null;
 
+      if (outcome.kind === "proposed" && outcome.alreadyWaiting) {
+        const waits = alreadyWaits("CLOSE", outcome.alreadyWaiting.quantity, ticker);
+        await recordProposalRunEvent({ runId: ctx.runId, type: "position_close_proposed", ticker, orderId: outcome.proposal.orderId, title: waits.title });
+        return {
+          summary: waits.summary,
+          data: { success: true, ticker, status: "PROPOSED" as const, orderId: outcome.proposal.orderId, message: waits.message, tickers: waits.tickers },
+          sources: [],
+        };
+      }
+
       // Trade-as-Proposal — when the Account requires approval for sells in this environment,
       // closeOpenPosition stages the close as Order(AWAITING_APPROVAL) and
       // returns kind:"proposed". Return a proposal-shaped tool envelope so
@@ -228,9 +238,7 @@ export const sell = defineTool({
             rationale: outcome.proposal.rationale,
             ...label,
             message: [
-              outcome.alreadyWaiting
-                ? stillWaits("CLOSE", outcome.alreadyWaiting.quantity, ticker)
-                : `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
+              `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
               ctx.runMode === "PRINCIPAL_CHAT" ? "" : "Your note on this stock, through write_note, is what the owner reads on the proposal.",
               enforced.auditNote,
             ].filter(Boolean).join(" "),

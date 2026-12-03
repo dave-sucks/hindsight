@@ -20,7 +20,7 @@ import { sendProposalPendingEmail } from "@/lib/emails/proposal-pending";
 import { sendProposalPendingPush } from "@/lib/notify/proposal-push";
 import { emitProposalPending } from "@/lib/proposals/proposal-events";
 import { staged } from "@/lib/proposals/staged";
-import { makeRoomFor, stillWaits, tradeWords } from "@/lib/proposals/one-card";
+import { makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { lockPositionRow } from "@/lib/proposals/position-lock";
 
 export type ProposalIntent = "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
@@ -353,9 +353,6 @@ export function awaitingApprovalEnvelope(opts: {
       : opts.intent === "CLOSE"
         ? "CLOSE"
         : "MODIFY";
-  // The same kind of trade already waited: the card is that one, at its own size.
-  const kept = opts.awaiting.alreadyWaiting;
-  if (kept) opts = { ...opts, shares: kept.quantity, estimatedCost: undefined };
   const cost = opts.estimatedCost ?? opts.shares * opts.estimatedPrice;
   const human =
     opts.intent === "OPEN"
@@ -371,9 +368,7 @@ export function awaitingApprovalEnvelope(opts: {
     positionId: opts.awaiting.positionId,
     expiresAt: opts.awaiting.expiresAt?.toISOString() ?? null,
     rationale: opts.awaiting.rationale,
-    message: kept
-      ? stillWaits(opts.intent, kept.quantity, opts.ticker)
-      : `Proposed ${human} ${opts.shares} ${opts.ticker} at ~$${opts.estimatedPrice.toFixed(2)}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
+    message: `Proposed ${human} ${opts.shares} ${opts.ticker} at ~$${opts.estimatedPrice.toFixed(2)}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
     items: [
       {
         kind: "proposal" as const,

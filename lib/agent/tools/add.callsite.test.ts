@@ -36,9 +36,12 @@ jest.mock("@/lib/alpaca", () => ({
   placeMarketOrder: jest.fn().mockResolvedValue({ id: "alp_1", status: "accepted" }),
 }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn().mockResolvedValue({}) }));
+const mockMaybeAwaitApproval = jest.fn();
+const mockRecordEvent = jest.fn();
 jest.mock("@/lib/proposals/maybe-await-approval", () => ({
   approvalRequired: jest.fn().mockResolvedValue(false),
-  maybeAwaitApproval: jest.fn().mockResolvedValue(null),
+  maybeAwaitApproval: (...a: unknown[]) => mockMaybeAwaitApproval(...a),
+  recordProposalRunEvent: (...a: unknown[]) => mockRecordEvent(...a),
   awaitingApprovalEnvelope: jest.fn().mockReturnValue({}),
   notifyProposalPending: jest.fn(),
   PROPOSAL_TTL_MS: 24 * 60 * 60 * 1000,
@@ -75,6 +78,8 @@ beforeEach(() => {
   mockOrderCreate.mockReset().mockImplementation(async ({ data }) => ({ id: "ord_1", ...data }));
   mockTransaction.mockReset().mockImplementation(async (fn) => (typeof fn === "function" ? fn({ position: { update: jest.fn() }, order: { update: jest.fn() }, positionEvent: { create: jest.fn() } }) : []));
   mockGetLatestPrice.mockReset().mockResolvedValue(18.0);
+  mockMaybeAwaitApproval.mockReset().mockResolvedValue(null);
+  mockRecordEvent.mockReset();
   mockLoadAccountRisk.mockReset().mockResolvedValue({ equity: 100_000, holdings: [], open: null, regime: null });
 });
 
@@ -112,5 +117,17 @@ describe("inside a run, the add is sized by the analyst's rules (DAV-317)", () =
     // The band here is $0–$50,000 by conviction MEDIUM; half of it, in shares at $18.
     expect(orderQty()).toBeGreaterThan(0);
     expect(orderQty()).not.toBe(277);
+  });
+});
+
+// One card per stock (lib/proposals/one-card.ts): an add already waits, so this one is not made, and nothing says one was.
+describe("an add while an add waits for the owner", () => {
+  it("says the card waits, at its own size, and the run's event says so too", async () => {
+    mockMaybeAwaitApproval.mockResolvedValue({ state: "awaiting_approval", orderId: "ord_waiting", positionId: "pos_smmt", expiresAt: null, rationale: null, alreadyWaiting: { quantity: 8 } });
+    const r = await tool("INTRADAY_TACTICAL").execute({ ticker: "SMMT", note: "Pressing the winner on the pullback into the rising 20-day, per the seat's add rule." });
+    expect(r.summary).toBe("$SMMT: an add already waits for the owner");
+    expect(r.data).toMatchObject({ status: "PROPOSED", orderId: "ord_waiting", message: "An add of 8 shares of $SMMT already waits for the owner. It stays as it is: no second card is made." });
+    expect(r.data.items).toBeUndefined();
+    expect(mockRecordEvent).toHaveBeenCalledWith(expect.objectContaining({ type: "position_modify_proposed", orderId: "ord_waiting", title: "An add of SMMT already waits" }));
   });
 });

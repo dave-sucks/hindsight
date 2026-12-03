@@ -45,7 +45,7 @@ import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { cashShortfall } from "@/lib/trading/manual-order-rules";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
-import { stillWaits } from "@/lib/proposals/one-card";
+import { alreadyWaits } from "@/lib/proposals/one-card";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
@@ -283,18 +283,10 @@ export const placeTrade = defineTool({
           where: { positionId: existingPosition.id, status: "AWAITING_APPROVAL" },
           select: { id: true, quantity: true },
         });
-        const msg = stillWaits("OPEN", waiting?.quantity ?? 0, ticker);
+        const waits = alreadyWaits("OPEN", waiting?.quantity ?? 0, ticker);
         return {
-          summary: `$${ticker}: a buy already waits for the owner`,
-          data: {
-            success: true,
-            ticker,
-            status: "PROPOSED" as const,
-            direction: args.direction,
-            orderId: waiting?.id ?? null,
-            message: msg,
-            tickers: [{ ticker, tag: "Waiting", summary: msg, actionIcon: "hold" }],
-          },
+          summary: waits.summary,
+          data: { success: true, ticker, status: "PROPOSED" as const, direction: args.direction, orderId: waiting?.id ?? null, message: waits.message, tickers: waits.tickers },
           sources: [],
         };
       }
@@ -700,6 +692,14 @@ export const placeTrade = defineTool({
           triggerIds: answers(ctx.firedTrigger, ticker, "BUY"),
           proposedPrice: args.entry_price,
         });
+        if (awaiting?.alreadyWaiting) {
+          const waits = alreadyWaits("OPEN", awaiting.alreadyWaiting.quantity, ticker);
+          return {
+            summary: waits.summary,
+            data: { success: true, ticker, status: "PROPOSED" as const, direction: args.direction, orderId: awaiting.orderId, message: waits.message, tickers: waits.tickers },
+            sources: [],
+          };
+        }
         if (awaiting?.state === "awaiting_approval") {
           return {
             summary: `Proposed: ${args.direction} ${finalShares} $${ticker}`,
