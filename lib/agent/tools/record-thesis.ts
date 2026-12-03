@@ -290,7 +290,7 @@ export const recordThesis = defineTool({
                   `You currently hold ${heldPosition.direction} ${heldPosition.quantity} shares of ${args.ticker}. PASS is for tickers you researched and decided NOT to trade — it is incompatible with holding the name. ` +
                   `If your conviction on this position has dropped, the correct tools are:\n` +
                   `  • write_note(thesis_id, note, verdict: "WEAKER", conviction: <a lower level>, conviction_rationale: "<why>") and edit_triggers(thesis_id, edit: [<the floor's id, a tighter value>]) — keep the position but reflect lower conviction, OR\n` +
-                  `  • sell(ticker, belief_survived: false) — exit the position; the thesis retires as broken.\n` +
+                  `  • sell(ticker) — exit the position; the next morning run looks at it once more and decides whether to watch it again.\n` +
                   `Find the active LONG/SHORT thesis_id via get_theses(tickers: ["${args.ticker}"]). Do NOT retry record_thesis on ${args.ticker} with direction PASS — it will reject again.`,
               },
               sources: [],

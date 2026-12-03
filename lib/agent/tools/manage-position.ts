@@ -237,7 +237,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             summary: `That part is the whole holding: sell with percent 100`,
             data: {
               success: false, ticker, action: args.action, status: "FAILED" as const,
-              message: "That percent would sell the whole holding. To sell it all, call sell with percent 100 and say belief_survived.",
+              message: "That percent would sell the whole holding. To sell it all, call sell with percent 100.",
               tickers: [{ ticker, tag: "Failed", summary: "Sell with percent 100 to sell it all", actionIcon: "failed" }],
             },
             sources: [],

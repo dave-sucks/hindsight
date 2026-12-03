@@ -38,8 +38,8 @@ describe("SMMT — the one look a sold stock gets", () => {
     expect(r.text).toContain("Sold today at $16.92 for +$1,158 (+17.9%) on a stop.");
   });
 
-  it("says nobody attested whether the belief survived", () => {
-    expect(r.text).toContain("Nobody said whether the belief survived the exit.");
+  it("says nothing of the belief: the analyst's words on the sale are in Activity", () => {
+    expect(r.text).not.toContain("belief");
   });
 
   it("names the catalyst it was bought for and still has ahead", () => {
@@ -47,7 +47,7 @@ describe("SMMT — the one look a sold stock gets", () => {
   });
 
   it("is the sale's facts alone; the answers are the just-sold skill's", () => {
-    expect(r.text).toBe("Sold today at $16.92 for +$1,158 (+17.9%) on a stop. Nobody said whether the belief survived the exit. Its catalyst is still ahead — 2026-11-14.");
+    expect(r.text).toBe("Sold today at $16.92 for +$1,158 (+17.9%) on a stop. Its catalyst is still ahead — 2026-11-14.");
     expect(situationText("SOLD_ONE_REVIEW", false)).toContain("watch it again with a buy");
     expect(situationText("SOLD_ONE_REVIEW", false)).toContain("or let it go.");
   });
@@ -76,18 +76,6 @@ describe("what clears it, and what never raises it", () => {
 });
 
 describe("the sale's facts, in the shapes they come in", () => {
-  it("an attested belief-survived exit says so", () => {
-    expect(soldReview({ ...SMMT, beliefSurvived: true })!.text).toContain(
-      "The closing agent said the belief survived the exit.",
-    );
-  });
-
-  it("a broken belief says that instead", () => {
-    expect(soldReview({ ...SMMT, beliefSurvived: false })!.text).toContain(
-      "The closing agent said the belief was broken.",
-    );
-  });
-
   it("a loss reads as a loss", () => {
     expect(
       soldReview({ ...SMMT, realizedPnl: -412.5, realizedPnlPct: -8.2 })!.text,
@@ -109,7 +97,7 @@ describe("the sale's facts, in the shapes they come in", () => {
       closeReason: null,
       catalystDate: null,
     })!;
-    expect(bare.text).toBe("Sold today. Nobody said whether the belief survived the exit.");
+    expect(bare.text).toBe("Sold today.");
   });
 
   it("yesterday and older read in days", () => {

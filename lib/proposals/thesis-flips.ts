@@ -29,7 +29,6 @@ import {
   applyTriggerOps,
   type TriggerOp,
 } from "@/lib/agent/triggers/ops";
-import { conditionsOf, fromPosition, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { autoStopOps, loadAutoStop } from "@/lib/trading/auto-stop";
 
@@ -214,64 +213,6 @@ export async function armHeldLadderOnFill(opts: {
 }
 
 /**
- * A take-profit close routes the paired thesis back to WATCHING for re-entry
- * (docs/plans/SCALE_INTO_WINNERS.md PR5) instead of terminal RETIRED. Signal =
- * closeReason "TARGET" — the canonical deliberate profit-take (agent/tactical
- * target-exits carry it, and so does an Auto-sell on a target trigger).
- * Exported for unit testing.
- *
- * NOTE: this is no longer the ONLY road back to WATCHING — see
- * {@link shouldRecycleToWatching}, which adds the belief-attested protective
- * exit (GAPS P1-35).
- */
-export function isProfitTakeReentry(closeReason: string): boolean {
-  return closeReason.trim().toUpperCase() === "TARGET";
-}
-
-/**
- * Does this close route the paired thesis back to WATCHING (re-entry radar)
- * rather than to terminal RETIRED(SOLD)? Two roads back — GAPS P1-35 /
- * docs/plans/SOLD_NAME_CONTINUITY.md §1:
- *
- *   1. **Profit-take** — closeReason "TARGET". Unchanged since PR5.
- *   2. **Belief-attested protective exit** — the closing agent explicitly
- *      attested that the thesis's belief SURVIVED the exit (we exited on
- *      price, not because the story broke). `beliefSurvived === true`.
- *
- * Why (2) exists: the old rule was inverted for the risk that actually
- * matters. A TARGET exit is a sale into strength — low "did we sell the dip?"
- * risk — and it recycled. A STOP/trailing exit is a sale into weakness — the
- * HIGHEST "did we sell the dip?" risk — and it went dark forever. Measured on
- * the live book 2026-08-16: 28 of 29 SOLD theses since June 1 went terminal
- * via a non-TARGET close. ARQT (+$845), VRDN (+$445), XENE (+$966) all
- * vanished off every radar on protective exits where the belief may well have
- * been intact. The Game Plan makes this worse, not better: trail
- * is *designed* to bank a give-back regardless of whether the thesis holds, so
- * a growing share of exits are "belief survived, we just protected the gain."
- *
- * Deliberately NOT a blunt "recycle every stop" rule: a genuinely broken
- * thesis should stay dead rather than clog the watchlist. The agent decides
- * (Layer 3 judgment), this function and the flip below provide the mechanism
- * (Layer 2). No attestation — Auto-sells,
- * manual UI closes, promotion force-closes — degrades to today's terminal
- * behavior, which is the safe default.
- *
- * An INVALIDATED-flavored close can never recycle even if something upstream
- * attested: "the setup broke structurally" and "the belief survived" are
- * contradictory, and the close tools collapse THESIS_INVALIDATED into MANUAL
- * before it reaches here, so we guard on the raw text too.
- */
-export function shouldRecycleToWatching(
-  closeReason: string,
-  beliefSurvived?: boolean | null,
-): boolean {
-  if (isProfitTakeReentry(closeReason)) return true;
-  if (beliefSurvived !== true) return false;
-  const normalized = closeReason.trim().toUpperCase();
-  return !normalized.includes("INVALID");
-}
-
-/**
  * Flip the ACTIVE thesis on (analystId, ticker) to CLOSED and write the
  * status-change audit row. The single shared chokepoint for "a position
  * truly closed → reflect it on the paired thesis," used by:
@@ -294,6 +235,11 @@ export function shouldRecycleToWatching(
  * but never re-thrown: a thesis-flip miss must not roll back a fill that
  * already happened. The next agent run recovers via get_theses.
  *
+ * Every sale retires the thesis as SOLD, whatever its label: the next morning
+ * run's Just sold look decides whether it is watched again (watch_again) or
+ * let go (lib/agent/sold-review.ts). Code never puts a sold stock back on
+ * watch itself.
+ *
  * P1-18: before this was wired into closeOpenPosition, a price-monitor
  * trailing-stop close on an approval-OFF book closed the Position but left
  * the paired thesis ACTIVE forever (an ACTIVE thesis with no position).
@@ -310,14 +256,6 @@ export async function closeThesisForPosition(opts: {
   runId?: string | null;
   /** Distinguishes "approved proposal" vs "direct fill" in the summary. */
   summaryContext?: string;
-  /**
-   * GAPS P1-35 — the closing agent's attestation that the thesis BELIEF
-   * survived this exit (we sold on price, not because the story broke). true
-   * recycles a protective exit back to WATCHING instead of terminal RETIRED.
-   * Undefined/null on every non-agent path (Auto-sells,
-   * manual UI closes) → terminal, i.e. unchanged behavior.
-   */
-  beliefSurvived?: boolean | null;
 }): Promise<void> {
   try {
     const activeThesis = await prisma.thesis.findFirst({
@@ -334,59 +272,11 @@ export async function closeThesisForPosition(opts: {
         researchRun: { agentConfigId: opts.analystId },
       },
       orderBy: { createdAt: "desc" },
-      select: { id: true, status: true, triggers: true },
+      select: { id: true, status: true },
     });
     if (!activeThesis) return;
 
     const ctxSuffix = opts.summaryContext ? ` ${opts.summaryContext}` : "";
-
-    // ── Re-entry radar (docs/plans/SCALE_INTO_WINNERS.md PR5) ──────────────
-    // A take-profit, or a sale whose closing agent attested the belief
-    // survived (P1-35), returns the stock to WATCHING rather than terminal
-    // RETIRED, so a run can buy it again on a reclaim. Only what needs a
-    // position comes off: a sale, a trim, an add, and any trigger measured
-    // from the buy (our entry, the high since we bought, days after the
-    // buy). Everything else stays as written, the owner's and the holding's
-    // review clock included, and nothing is written here.
-    if (shouldRecycleToWatching(opts.closeReason, opts.beliefSurvived)) {
-      const isProfitTake = isProfitTakeReentry(opts.closeReason);
-      const needsPosition = (t: Trigger) => {
-        const w = shapeOf(t.predicate);
-        return t.action === "EXIT" || t.action === "TRIM" || t.action === "ADD" ||
-          (w != null && conditionsOf(w).some((c) => fromPosition(c) || (c.watch === "from_date" && c.variable === "buy")));
-      };
-      // The stored list as it is, so a trigger this code can't parse isn't dropped by the rewrite.
-      const held = (Array.isArray(activeThesis.triggers) ? activeThesis.triggers : []) as unknown as Trigger[];
-      const removed = held.filter(needsPosition);
-      await prisma.thesis.update({
-        where: { id: activeThesis.id },
-        data: {
-          status: "WATCHING",
-          retiredReason: null,
-          closedAt: new Date(),
-          closeReason: opts.closeReason,
-          triggers: held.filter((t) => !needsPosition(t)) as unknown as object,
-        },
-      });
-      await writeThesisUpdate({
-        thesisId: activeThesis.id,
-        type: "CLOSED",
-        summary: isProfitTake
-          ? `Took profit on ${opts.ticker}${ctxSuffix} — ${opts.closeReason}; kept on watch for re-entry`
-          : `Closed ${opts.ticker}${ctxSuffix} — ${opts.closeReason}; belief intact, kept on watch for a reclaim`,
-        // The analyst's words on the sale, or none.
-        rationale: opts.rationale ?? undefined,
-        fieldChanges: {
-          status: { from: activeThesis.status, to: "WATCHING" },
-          ...(isProfitTake ? {} : { beliefSurvived: { from: null, to: true } }),
-          // Each trigger that came off, one Activity line each, as the fill names its ops.
-          ...(removed.length ? { triggerOps: { from: null, to: removed.map((t) => ({ op: "remove", id: t.id, text: `Removed: ${sentenceOf(t)}` })) } } : {}),
-        },
-        runId: opts.runId,
-        priceAtTime: opts.priceAtTime ?? null,
-      });
-      return;
-    }
 
     await prisma.thesis.update({
       where: { id: activeThesis.id },
@@ -433,12 +323,6 @@ export async function closeThesisOnApproval(opts: {
   closeReason: string;
   rationale: string | null;
   runId?: string | null;
-  /**
-   * P1-35 — read off `Order.closeBeliefSurvived`, the attestation the agent
-   * made when it PROPOSED this close. The approval can land days later, so
-   * the Order row is what carries the agent's judgment across the gap.
-   */
-  beliefSurvived?: boolean | null;
 }): Promise<void> {
   await closeThesisForPosition({
     analystId: opts.analystId,
@@ -448,6 +332,5 @@ export async function closeThesisOnApproval(opts: {
     rationale: opts.rationale,
     runId: opts.runId,
     summaryContext: "on approved proposal",
-    beliefSurvived: opts.beliefSurvived,
   });
 }

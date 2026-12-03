@@ -45,9 +45,9 @@ A proposal has no deadline (since Dec 1, 2026): it waits until you answer it, it
 The thesis moves when the broker accepts the order, not when the fill prints. With approval off, it moves when the fill is seen. A sale that fills only later, such as one sent with the Close button while the market is shut, moves it when the reconcile job sees the fill. So does a buy whose send came back uncertain (a timeout) but landed: the reconcile job makes it a holding at the fill.
 
 - **A buy** turns Watching into Holding. At the fill, the watch triggers come off and the floor goes on. The buy, the "Stop watching if below" and every trigger written from the playbook's watch triggers come off; a trigger written by hand stays. "Sell if below" goes on at the approved price, written as whoever chose it: the analyst's with its reason, or yours. A Trade ticket's upside price goes on as a price trigger. Nothing else is stamped, from the playbook, the fill price or the horizon: the playbook's other holding triggers are put on by [the run after the fill](#the-run-after-the-fill). With [stop when buying](../concepts/triggers.md) on, the sale floor then goes to that percent under the price when you approve, set to Auto-sell; an analyst's tighter floor stays above it as a review trigger set to Send to Agent, and a tighter floor you set, or typed on the Trade ticket, stays as it is. The buy was sized for the wider of the two stops. The reconcile job then stamps the buy price with what was paid, and moves that sale floor to the same percent under it.
-- **A sale** retires the thesis as sold. The exceptions are a profit-take, or one where the agent attested the belief survived: those return to Watching. Only the triggers that need a position come off (a sale, a trim, an add, and any trigger measured from the buy); the rest stay as written, your own and the review clock included, and nothing is added.
+- **A sale** retires the thesis as sold, whatever fired it, with its triggers as they were. The next morning run's Just sold look decides whether it is watched again (`watch_again` takes the sale lines off) or let go; code never puts it back on watch itself.
 
-When a protective trigger woke the run that sold, the sale is labelled stop or target, whatever the agent wrote. A wrong label would hide the sale from the rules that read it.
+A sale's label is what fired it: stop or target when a protective trigger woke the run that sold, else manual.
 
 ## The run after the fill
 
@@ -73,13 +73,13 @@ A sale waiting for you is yours to answer, so no agent proposes it again or argu
 `lib/inngest/functions/reconcile-orders.ts` (`applyFillByIntent`, `moveStopWhenBuyingToFill`, `moveStockOntoHolding`, `moveStockOffHolding`) and `lib/inngest/functions/proposal-expiry.ts`. Decline versus lapse: `lib/agent/declined-sale.ts` (`REJECTED` versus `EXPIRED`, seven-day window, protective sales only).
 
 #### Thesis flips
-`lib/proposals/thesis-flips.ts`: `promoteThesisOnApproval` and `armHeldLadderOnFill` for buys (the watch triggers off, the floor and stop when buying on), `closeThesisOnApproval` and `closeThesisForPosition` for sales, `shouldRecycleToWatching` for the way back to Watching. On paper with approval off, `place_trade` calls `armHeldLadderOnFill` after the fill.
+`lib/proposals/thesis-flips.ts`: `promoteThesisOnApproval` and `armHeldLadderOnFill` for buys (the watch triggers off, the floor and stop when buying on), `closeThesisOnApproval` and `closeThesisForPosition` for sales. On paper with approval off, `place_trade` calls `armHeldLadderOnFill` after the fill.
 
 #### After the buy
 `lib/proposals/after-buy.ts` sends `app/buy.filled` from every buy and add fill; [After the buy](../agents/after-the-buy.md) has the rest.
 
 #### Labels
-`enforceCloseReason` in `lib/agent/triggers/enforce-close-reason.ts`.
+A sale's label is what fired: the protective trigger's STOP or TARGET, else MANUAL (`lib/agent/tools/sell.ts`).
 
 #### Work list
 `hasPendingSaleProposal` in `lib/agent/needs-action.ts`; the waiting-buy rule is `buyWaiting` in `lib/agent/tools/update-thesis.ts`.

@@ -1,15 +1,13 @@
 /**
- * A sale back to watch takes the stock's Sell lines off in the same step, so
+ * A sold stock back on watch takes its Sell lines off in the same step, so
  * "Sell if exists only on a holding" is true in the data, not only in the
  * ladder that reads it (2026-11-16).
  *
  * ANET, as production stores it on 2026-11-16 (read-only): sold 2026-09-01
  * on a stop, RETIRED (SOLD), still carrying its two Sell lines (below $184.50,
- * and 4% off the high). Both ways back to watch:
- *   - the close path that keeps a stock WATCHING (closeThesisForPosition, a
- *     protective exit whose belief survived), on ANET as it stood held;
- *   - update_thesis change_status WATCHING on the sold row, through its real
- *     entry point.
+ * and 4% off the high). The way back to watch is update_thesis change_status
+ * WATCHING on the sold row, through its real entry point (a sale itself
+ * always retires the stock: thesis-flips.every-sale-retires.replay.test.ts).
  */
 import { prismaDouble, replayTool, thesisRow, REPLAY_ANALYST_ID, triggerSentences } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -26,19 +24,6 @@ const ANET = { id: ANET_ID, ticker: "ANET", direction: "LONG", horizon: "TARGET"
 const sales = (ts: unknown) => (ts as Trigger[]).filter((t) => t.action === "EXIT");
 
 describe("ANET back to watch: its Sell lines come off with the status", () => {
-  it("the close path that keeps it WATCHING (belief survived) leaves no Sell line", async () => {
-    const db = prismaDouble({ thesis: [thesisRow({ ...ANET, status: "HOLDING" })] });
-    expect(sales(TRIGGERS)).toHaveLength(2);
-    await jest.isolateModulesAsync(async () => {
-      jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-      const { closeThesisForPosition } = await import("@/lib/proposals/thesis-flips");
-      await closeThesisForPosition({ analystId: REPLAY_ANALYST_ID, ticker: "ANET", positionId: "p_anet", closeReason: "STOP", rationale: "Sold on the stop; the belief holds.", beliefSurvived: true });
-    });
-    const row = (db.store.thesis as Array<Record<string, unknown>>)[0];
-    expect(row.status).toBe("WATCHING");
-    expect(sales(row.triggers)).toEqual([]);
-  });
-
   it("update_thesis change_status WATCHING on the sold row takes both Sell lines off, each a line in Activity", async () => {
     const r = await replayTool("update-thesis", "updateThesis", {
       seed: { thesis: [thesisRow({ ...ANET, status: "RETIRED", retiredReason: "SOLD", closedAt: new Date("2026-09-01T17:48:11.563Z"), closeReason: "STOP" })] },
