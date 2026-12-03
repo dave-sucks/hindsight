@@ -385,7 +385,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     },
     sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{baseLow}", orHigher: { pctUnder: TRADE_STOP_MAX_PCT } } },
     // Its trim: a third at 20% above the pivot, in about 8 weeks (O'Neil).
-    expectation: { to: "{pivotExpected}", tradingDays: 40 },
+    expectation: { to: "{pivotExpected}", by: { tradingDays: 40 } },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: ["Closes back under the pivot", "Breakout-day volume below average"],
