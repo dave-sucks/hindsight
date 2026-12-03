@@ -218,20 +218,13 @@
      {
       "type": "function",
       "name": "place_trade",
-      "description": "Place a trade on Alpaca for a thesis, at the live price.",
+      "description": "Buys a stock we don't own yet, at the live price; long or short comes from its research. Sized by the risk to its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
       "parameters": {
        "$schema": "http://json-schema.org/draft-07/schema#",
        "type": "object",
        "properties": {
         "ticker": {
          "type": "string"
-        },
-        "direction": {
-         "type": "string",
-         "enum": [
-          "LONG",
-          "SHORT"
-         ]
         },
         "sell_if_below": {
          "description": "The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It sizes the buy (the risk ÷ the distance to it). Leave it out for the playbook's floor, which code prices from today's chart; name one, under structure on the chart and never a round number, when the playbook has none or you see a better one. The owner sees it on the proposal and can change it.",
@@ -250,7 +243,6 @@
        },
        "required": [
         "ticker",
-        "direction",
         "thesis_id"
        ],
        "additionalProperties": false
@@ -566,20 +558,13 @@
       {
        "type": "function",
        "name": "place_trade",
-       "description": "Place a trade on Alpaca for a thesis, at the live price.",
+       "description": "Buys a stock we don't own yet, at the live price; long or short comes from its research. Sized by the risk to its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
        "parameters": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
          "ticker": {
           "type": "string"
-         },
-         "direction": {
-          "type": "string",
-          "enum": [
-           "LONG",
-           "SHORT"
-          ]
          },
          "sell_if_below": {
           "description": "The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It sizes the buy (the risk ÷ the distance to it). Leave it out for the playbook's floor, which code prices from today's chart; name one, under structure on the chart and never a round number, when the playbook has none or you see a better one. The owner sees it on the proposal and can change it.",
@@ -598,7 +583,6 @@
         },
         "required": [
          "ticker",
-         "direction",
          "thesis_id"
         ],
         "additionalProperties": false

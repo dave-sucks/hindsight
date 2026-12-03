@@ -84,7 +84,14 @@ describe("triggersNow", () => {
     expect(close[1]).toMatch(/true at today's price: it fires at the 4:20 PM check if the stock closes past it\.$/);
   });
 
-  it("says nothing without a price", () => {
+  it("LLY 12-01: a line on the 50-day, with no chart numbers for a stock new to the book, says it can't be checked yet", () => {
+    const said = triggersNow({ ticker: "LLY", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", { watch: "price", is: "above", variable: "sma50" })], read: at(1000, { indicators: null }) });
+    expect(said[1]).toMatch(/can't be checked until the chart numbers load at 6:30 AM\.$/);
+    const plain = triggersNow({ ticker: "LLY", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", { watch: "price", is: "above", value: 900 })], read: at(1000, { indicators: null }) });
+    expect(plain[1]).not.toMatch(/chart numbers/);
+  });
+
+    it("says nothing without a price", () => {
     expect(triggersNow({ ticker: "AAA", status: "WATCHING", direction: "LONG", triggers: [], read: { ...at(1), latestQuote: undefined } })).toEqual([]);
   });
 });

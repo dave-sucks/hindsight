@@ -14,7 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { alreadyWaits } from "@/lib/proposals/one-card";
 import { getAccount } from "@/lib/alpaca";
 import { getStockQuote } from "@/lib/actions/finnhub.actions";
-import { recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
+import { AWAITING_WORDS, proposedLine, recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
 import { answers } from "@/lib/proposals/staged";
 import { changePosition } from "@/lib/agent/tools/manage-position";
 
@@ -82,10 +82,10 @@ export const sell = defineTool({
         });
         if (promotedThesis) {
           const msg =
-            `Cannot close ${ticker}: this thesis is PROMOTED (no open position to close — the paper position was force-closed when the analyst was promoted PAPER→LIVE). ` +
-            `Either call place_trade to re-enter live (place_trade auto-flips PROMOTED→ACTIVE), or call watch_again to defer re-entry until its buy trigger fires.`;
+            `We don't hold ${ticker} on this book: its paper position was closed when the analyst moved to live money. ` +
+            `To own it again, buy it (place_trade); to wait for its buy line, keep watching it (watch_again).`;
           return {
-            summary: `Cannot close $${ticker} — thesis is PROMOTED`,
+            summary: `Nothing to sell: $${ticker} — not held since the move to live`,
             data: {
               success: false,
               ticker,
@@ -138,6 +138,8 @@ export const sell = defineTool({
       }
 
       const quote = await getStockQuote(ticker).catch(() => null);
+      // Today's price: what the sale is worth now, and the gain from our cost (expert review 4.1). The card is priced the same.
+      const livePrice = quote?.c != null && quote.c > 0 ? quote.c : null;
       const { closeOpenPosition } = await import("@/lib/actions/closeTrade.actions");
       // The sale's reason is the analyst's notes or nothing.
       const agentAuditReason = args.note?.trim() || undefined;
@@ -150,7 +152,7 @@ export const sell = defineTool({
         ctx.runId,
         // A trigger run woken by this stock's sale: the proposal stays open while that trigger holds.
         // The Portfolio Manager's sale waits for the owner whatever the switches say.
-        { triggerIds: answers(ctx.firedTrigger, ticker, "SELL"), proposedPrice: quote?.c != null && quote.c > 0 ? quote.c : null, ...(ctx.runMode === "PORTFOLIO_MANAGER" ? { propose: true } : {}) },
+        { triggerIds: answers(ctx.firedTrigger, ticker, "SELL"), proposedPrice: livePrice, ...(ctx.runMode === "PORTFOLIO_MANAGER" ? { propose: true } : {}) },
       );
       const expiresAt = outcome.kind === "proposed" ? (outcome.proposal.expiresAt?.toISOString() ?? null) : null;
 
@@ -196,7 +198,8 @@ export const sell = defineTool({
             expiresAt,
             rationale: outcome.proposal.rationale,
             message: [
-              `Proposed close of ${position.direction} ${position.quantity} shares of ${ticker}. Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.`,
+              proposedLine({ intent: "CLOSE", direction: position.direction === "SHORT" ? "SHORT" : "LONG", ticker, shares: position.quantity, price: livePrice, avgCost: position.avgCost }),
+              AWAITING_WORDS,
               ctx.runMode === "PRINCIPAL_CHAT" ? "" : "Your note on this stock, through write_note, is what the owner reads on the proposal.",
             ].filter(Boolean).join(" "),
             items: [
@@ -207,8 +210,8 @@ export const sell = defineTool({
                 direction: position.direction as "LONG" | "SHORT",
                 action: "CLOSE" as const,
                 shares: position.quantity,
-                estimatedPrice: position.avgCost,
-                estimatedCost: position.quantity * position.avgCost,
+                estimatedPrice: livePrice ?? position.avgCost,
+                estimatedCost: position.quantity * (livePrice ?? position.avgCost),
                 expiresAt,
                 rationale: outcome.proposal.rationale,
               },

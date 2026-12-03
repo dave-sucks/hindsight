@@ -274,8 +274,8 @@ describe("place_trade — Guardrail 0: unresearched-seed direction gate (P1-24 B
 
     expect(result.data.success).toBe(false);
     expect(result.data.status).toBe("FAILED");
-    expect(String(result.data.message)).toMatch(/not committed to LONG\/SHORT/i);
-    expect(String(result.summary)).toMatch(/no committed direction/i);
+    expect(String(result.data.message)).toMatch(/has no research yet: send it to the Writer/i);
+    expect(String(result.summary)).toMatch(/no research yet/i);
     // CRITICAL: the unresearched seed must NEVER reach order submission.
     expect(mockPlaceMarketOrder).not.toHaveBeenCalled();
     expect(mockPositionCreate).not.toHaveBeenCalled();
@@ -323,9 +323,9 @@ describe("place_trade — Guardrail 0: unresearched-seed direction gate (P1-24 B
 
     expect(result.data.success).toBe(false);
     // The rejection is the sale guard, NOT the direction-commitment gate.
-    expect(String(result.summary)).not.toMatch(/no committed direction/i);
+    expect(String(result.summary)).not.toMatch(/no research yet/i);
     expect(String(result.data.message ?? "")).not.toMatch(
-      /not committed to LONG\/SHORT/i,
+      /has no research yet/i,
     );
     expect(String(result.summary)).toMatch(/the sale is past the price/i);
   });
@@ -698,7 +698,9 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
     expect(mockMaybeAwaitApproval.mock.calls[0][0].rationale).toBe("Closed above the pivot on 1.8× volume.");
     const lines = [
       "100 shares, $10,000, sized by risk: 1% of the $100,000 account at high conviction = $1,000 at risk, over $10.00 to the stop.",
-      "If every open stop hit after this buy, the account would lose 4.0% (the limit is 6%).",
+      "The position: 100 shares, $10,000, 10.0% of the account. Floor $90.00, 10.0% under the buy, set by the agent.",
+      "If every floor hit after this buy, the account would lose 4.0% ($4,000).",
+      "ABC has no playbook: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.",
       "Market risk-on: SPY above both averages, so full size.",
     ];
     const told = (result.data.sizing as string[]).join("\n");
@@ -820,7 +822,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     ).execute({ ...baseArgs, notional: 9000 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/^Sized by you: \$9,000\./);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/^The position: 300 shares, \$9,000\..* Sized by you: \$9,000\./);
   });
 
   it("in the principal chat, a number below the smallest trade is honored with the line — not refused", async () => {

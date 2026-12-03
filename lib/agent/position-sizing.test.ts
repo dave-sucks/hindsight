@@ -121,14 +121,18 @@ describe("sizeByRisk — shares from the stop distance (DAV-251)", () => {
     expect(r.line).toContain("capped at this analyst's largest trade. Risk alone said 500 shares ($50,000)");
   });
 
-  it("a wide stop is raised to the smallest trade, and the line says the risk is above target", () => {
+  it("a wide stop stays at the risk rule's size under the smallest trade, and the line says so (expert review 4.1)", () => {
     const r = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "LOW", entry: 100, stop: 60, band });
-    // $500 ÷ $40 = 12 shares ($1,200) → raised to $5,000.
-    expect(r.clampedBy).toBe("SMALLEST_TRADE");
-    expect(r.notional).toBe(5_000);
-    expect(r.riskPctOfEquity).toBeCloseTo(2, 5);
-    // Target was 1% × 0.5 (LOW) = 0.50%; the floor pushed it to 2%.
-    expect(r.line).toMatch(/loses \$2,000, 2\.00% of the account, above the 0\.50% this trade aims for/);
+    // $500 ÷ $40 = 12 shares ($1,200): under the $5,000 smallest trade, and it stays.
+    expect(r.clampedBy).toBeNull();
+    expect(r.underSmallest).toBe(true);
+    expect(r.shares).toBe(12);
+    expect(r.notional).toBe(1_200);
+    expect(r.riskDollars).toBe(480);
+    expect(r.line).toBe(
+      "12 shares, $1,200, sized by risk: 1% of the $100,000 account × 0.5 for low conviction = $500 at risk, over $40.00 to the stop. " +
+        "That is under this analyst's smallest trade ($5,000); the risk per trade decides the size.",
+    );
   });
 
   // No smallest trade here, so the halving isn't hidden by the floor clamp.
@@ -141,10 +145,15 @@ describe("sizeByRisk — shares from the stop distance (DAV-251)", () => {
     expect(binary.line).toContain("× 0.5 for an all-or-nothing event");
   });
 
-  it("a CAUTION market halves the size; RISK_OFF does not change the arithmetic", () => {
+  it("a cautious market and a risk-off one each halve the size, and the line names which (expert review 4.1)", () => {
     const on = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "HIGH", entry: 50, stop: 40, band: open, regime: "RISK_ON" });
     const caution = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "HIGH", entry: 50, stop: 40, band: open, regime: "CAUTION" });
+    const off = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "HIGH", entry: 50, stop: 40, band: open, regime: "RISK_OFF" });
     expect(caution.shares).toBe(on.shares / 2);
+    expect(off.shares).toBe(on.shares / 2);
+    expect(on.line).not.toContain("market");
+    expect(caution.line).toContain("× 0.5 for a cautious market");
+    expect(off.line).toContain("× 0.5 for a risk-off market");
   });
 
   it("shorts measure the stop above entry", () => {
@@ -171,8 +180,10 @@ describe("secondHalfSize — the compounder's second half", () => {
   it("is the $8,409.90 CEG's first buy cost", () => {
     expect(at()?.notional).toBe(8409.9);
   });
-  it("halves in a cautious market and into a binary event, and both together", () => {
+  it("halves in a cautious or risk-off market and into a binary event, and both together", () => {
     expect(at({ regime: "CAUTION" })?.notional).toBe(4204.95);
+    expect(at({ regime: "RISK_OFF" })?.notional).toBe(4204.95);
+    expect(at({ regime: "RISK_OFF" })?.line).toContain("× 0.5 for a risk-off market");
     expect(at({ binary: true })?.notional).toBe(4204.95);
     expect(at({ regime: "CAUTION", binary: true })?.notional).toBe(2102.48);
   });

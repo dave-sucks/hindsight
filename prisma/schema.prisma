@@ -48,6 +48,11 @@ model Account {
   requireApprovalSellsLive  Boolean @default(true)
   requireApprovalBuysPaper  Boolean @default(false)
   requireApprovalSellsPaper Boolean @default(false)
+  // Buys need a playbook (expert review 4.1, the owner's switch): on, every
+  // buy of a stock whose research names no playbook is refused, whoever
+  // places it (an agent, an Auto trigger, the owner's chat), with the move:
+  // send it to the Writer to pick one. Read by place_trade.
+  buysNeedPlaybook          Boolean @default(true)
 
   // ── Account-level standing triggers (the ACCOUNT level of the cascade) ──
   // Same `Trigger[]` shape as Thesis.triggers (lib/agent/triggers/types),

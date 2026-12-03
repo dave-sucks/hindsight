@@ -20,3 +20,34 @@ export function addShareCount(notional: number, livePrice: number | null | undef
 export function addPositionValue(quantity: number, price: number): number {
   return quantity * price;
 }
+
+/**
+ * The whole holding after an add (expert review 4.1): its new average cost at today's price, and what it loses
+ * at its floor against that cost, in dollars and as a share of the account. O'Neil and Minervini add only when
+ * the whole position can't turn into a loss; the agent can't check that without these numbers. A floor the
+ * price has passed is named as passed, with its price; no floor is named too.
+ */
+export function addWholeLine(p: {
+  ticker: string;
+  direction: "LONG" | "SHORT";
+  qty: number;
+  avgCost: number;
+  price: number;
+  floor: number | null;
+  equity: number | null;
+}): string {
+  const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
+  const short = p.direction === "SHORT";
+  const head = `After the add: ${p.qty} ${p.ticker} at an average $${p.avgCost.toFixed(2)}.`;
+  if (p.floor == null) return `${head} It has no floor: nothing sells the holding.`;
+  const passed = short ? p.floor <= p.price : p.floor >= p.price;
+  if (passed) {
+    return `${head} Its floor $${p.floor.toFixed(2)} is ${short ? "below" : "above"} today's $${p.price.toFixed(2)}: passed, so nothing sells the holding now.`;
+  }
+  const perShare = short ? p.floor - p.avgCost : p.avgCost - p.floor;
+  const dollars = Math.abs(perShare * p.qty);
+  const share = p.equity != null && p.equity > 0 ? `, ${((dollars / p.equity) * 100).toFixed(1)}% of the account` : "";
+  return perShare > 0
+    ? `${head} At its $${p.floor.toFixed(2)} floor the whole holding sells ${usd(dollars)} under its cost${share}.`
+    : `${head} At its $${p.floor.toFixed(2)} floor the whole holding still sells ${usd(dollars)} over its cost${share}.`;
+}

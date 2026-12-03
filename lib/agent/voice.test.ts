@@ -52,12 +52,12 @@ describe("the lines the app writes under a buy", () => {
     expect(plain(r.line)).toEqual([]);
   });
 
-  it("AGIO, 2026-10-05: raised to the smallest trade, the event halving named in words", () => {
+  it("AGIO, 2026-10-05: under the smallest trade, kept at the risk rule's size (expert review 4.1), the event halving named in words", () => {
     const r = sizeByRisk({ equity: 114_249, entry: 31.38, stop: 26, conviction: "MEDIUM", binary: true, band: { floor: 3_000, ceiling: 10_000, floorClampedByCeiling: false } } as never)!;
     expect(r.line).toBe(
-      "96 shares, $3,012, raised to this analyst's smallest trade. Risk alone said 79 shares ($2,479): " +
+      "79 shares, $2,479, sized by risk: " +
         "1% of the $114,249 account × 0.75 for medium conviction × 0.5 for an all-or-nothing event = $428 at risk, over $5.38 to the stop. " +
-        "At the stop this loses $516, 0.45% of the account, above the 0.38% this trade aims for because the stop is wide.",
+        "That is under this analyst's smallest trade ($3,000); the risk per trade decides the size.",
     );
     expect(plain(r.line)).toEqual([]);
   });
@@ -75,7 +75,7 @@ describe("the lines the app writes under a buy", () => {
       byIndustry: new Map(),
     };
     const line = heatLine(open, 114_480, 672.3);
-    expect(line).toBe("If every open stop hit after this buy, the account would lose 9.1%, over the 6% limit. Biggest: ASML $1,429, NVDA $1,268, GEV $1,117.");
+    expect(line).toBe("If every floor hit after this buy, the account would lose 9.1% ($10,418). Biggest: ASML $1,429, NVDA $1,268, GEV $1,117.");
     expect(plain(line)).toEqual([]);
   });
 

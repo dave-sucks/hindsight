@@ -15,6 +15,7 @@ export {
   accountRow,
   daysAgo,
   planTriggers,
+  heldFloor,
   triggerSentences,
   REPLAY_ACCOUNT_ID,
   REPLAY_ANALYST_ID,

@@ -16,7 +16,8 @@ const mockTransaction = jest.fn();
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     position: { findFirst: mockPositionFindFirst, count: jest.fn().mockResolvedValue(1) },
-    thesis: { findUnique: jest.fn().mockResolvedValue(null), update: jest.fn() },
+    // SMMT's research: its floor is its own trigger, "Sell if below $12" (expert review 4.1).
+    thesis: { findUnique: jest.fn().mockResolvedValue({ conviction: null, horizon: null, setupId: null, catalystDate: null, triggers: [{ id: "floor", action: "EXIT", source: "AGENT", predicate: { watch: "price", is: "below", value: 12 }, rationale: "The floor." }] }), update: jest.fn() },
     order: { create: mockOrderCreate, update: jest.fn().mockResolvedValue({}) },
     $transaction: mockTransaction,
     gateRejection: { create: jest.fn().mockResolvedValue({}) },
@@ -46,7 +47,7 @@ jest.mock("@/lib/proposals/maybe-await-approval", () => ({
   notifyProposalPending: jest.fn(),
   PROPOSAL_TTL_MS: 24 * 60 * 60 * 1000,
 }));
-jest.mock("@/lib/proposals/execute", () => ({ findRelatedThesisId: jest.fn().mockResolvedValue(null) }));
+jest.mock("@/lib/proposals/execute", () => ({ findRelatedThesisId: jest.fn().mockResolvedValue("thesis_smmt") }));
 const mockLoadAccountRisk = jest.fn();
 jest.mock("@/lib/agent/load-account-risk", () => ({ loadAccountRisk: (...a: unknown[]) => mockLoadAccountRisk(...a), industryOf: jest.fn().mockResolvedValue(null) }));
 jest.mock("@/lib/agent/thesis-updates", () => ({ writeThesisUpdate: jest.fn().mockResolvedValue("tu_1") }));

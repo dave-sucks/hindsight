@@ -61,7 +61,7 @@ It also reads the analyst's brief: your strategy, word for word, its rules on di
 It works the list one stock at a time and gives each one [look](../concepts/looks.md), with exactly one action. One `write_note` answers all of a stock's situations at once. Before any trade it calls `get_stock_data` for the news and a fresh quote, and before any note on a stock it searches the web once for that stock's latest news. The note leads with what happened to the stock and why, then what it means for your position ([what you read](../concepts/theses.md#what-you-read)).
 
 - **Sell or trim:** `sell`, all or part of the holding, as a proposal; the run's note on the stock is its reason. A sale you declined or let lapse, with the price still past the line, is proposed again with today's reasons, or the note says why the analyst holds.
-- **Buy or add:** `place_trade` or `add`. The size is worked out by risk, inside the analyst's band; the run never picks it.
+- **Buy or add:** `place_trade` or `add`. The size is worked out by risk, never over the analyst's largest trade; the run never picks it, and long or short comes from the stock's research. The reply starts with the position (shares, dollars, its share of the account, the floor and who set it) and, for an add, what the whole holding becomes. With your Buys need a playbook switch on, a buy on a stock with no playbook is refused until the Writer picks one.
 - **Redraw the triggers:** `edit_triggers`, one trigger at a time, by id, and the playbook they come from, each price a chart key or a line; the reply shows each of the stock's triggers against the price. It can raise a floor; it can never lower one on a stock we hold.
 - **End its look with a verdict:** every `write_note` carries one (stronger, unchanged, weaker or broken), and a change to conviction, outlook or the opinion rides in that same note; see [How a look works](../concepts/looks.md).
 - **Change the catalyst date:** `set_catalyst_date`.
@@ -72,7 +72,7 @@ It works the list one stock at a time and gives each one [look](../concepts/look
 - **Look back once:** a stock sold in the last two weeks is either watched again with a re-entry level or let go.
 - **Change nothing:** one sentence on what it checked and what would change its mind.
 
-The market's mood sets how hard it leans in. Risk-on is full size. Cautious (the S&P more than 1% under its 50-day) halves buys and holds off on breakouts, except at a turn up: a watch whose buy fires near its 52-week high and ahead of the S&P over the month is bought at that half size once the market turns up, since stocks that held up through the fall lead the way out. Risk-off (more than 1% under its 200-day) tells it to take only event-driven and mean-reversion buys. And idle cash is a decision: over a quarter of the account in cash, a watched stock at its buy and a risk-on market means the run acts or says why not.
+The market's mood sets how hard it leans in. Risk-on is full size. Cautious (the S&P more than 1% under its 50-day) halves buys and holds off on breakouts, except at a turn up: a watch whose buy fires near its 52-week high and ahead of the S&P over the month is bought at that half size once the market turns up, since stocks that held up through the fall lead the way out. Risk-off (more than 1% under its 200-day) halves buys too and tells it to take only event-driven and mean-reversion buys. And idle cash is a decision: over a quarter of the account in cash, a watched stock at its buy and a risk-on market means the run acts or says why not.
 
 ## What happens next
 

@@ -42,6 +42,8 @@ The switches cover every trade the app makes for you, a trigger's automatic sale
 
 Each account has its own switches and its own broker keys, and neither stands in for the other. A paper order goes out only on your paper keys, to the paper broker; a live order only on your live keys. If an account's keys can't be read the order is refused: it is never sent on other keys. A new buy always lands in its analyst's own account: if you promote or demote an analyst, a buy from a run opened before that, or a proposal made before it, is refused, and a new run proposes it in the right one. Turning a live switch off asks you to confirm first.
 
+The same section holds one more switch, **Buys need a playbook**, on by default. While it's on, an agent's buy on a stock whose research has no playbook is refused, and the agent is told to have the Writer pick one first. A playbook is what puts trims, adds and a time check on a holding after the buy; without one a stock has only its floor and the account's rules. Turn it off and such a buy goes through, with the reply saying what the stock goes without. See [Sizing and limits](../deep-dives/sizing-and-limits.md).
+
 Until it's approved, a proposal isn't a holding, and it isn't counted in your positions or your P&L.
 
 A trade's whole path, from the agent's call through the gate, the broker and the fill: [From proposal to fill](../deep-dives/proposal-to-fill.md).
@@ -65,7 +67,7 @@ A trade's whole path, from the agent's call through the gate, the broker and the
 An email (`lib/emails/proposal-pending.ts`) and a phone push through ntfy (`lib/notify/proposal-push.ts`).
 
 #### Settings
-`requireApprovalBuysLive` and `requireApprovalSellsLive` default on; the paper pair defaults off. The save takes only those four names (`setAccountApprovalToggle`).
+`requireApprovalBuysLive` and `requireApprovalSellsLive` default on; the paper pair defaults off. `buysNeedPlaybook` defaults on and covers both books. The save takes only those five names (`setAccountApprovalToggle`).
 
 #### Paper and Live
 A trade's book (the position's `environment`, or the run's for a new buy) picks both its switch and its keys. Every function that sends, closes or cancels an order takes that book, and `orderKeys` in `lib/alpaca.ts` refuses it unless the keys are that book's own, on that book's address; an order never falls back to the env keys. A saved key's address is always its slot's (`lib/actions/api-keys.actions.ts`). `place_trade` refuses a buy whose run's book is not its analyst's `tradingEnvironment`, or whose analyst is on another account, and `approveProposal` refuses a new buy whose position's book is not its analyst's (`WRONG_BOOK`).

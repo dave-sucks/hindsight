@@ -22,7 +22,9 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { prisma } from "@/lib/prisma";
 import { getAccount, getOrder, getLatestPrice, closePositionPartial, placeMarketOrder } from "@/lib/alpaca";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { addPositionValue, addShareCount } from "@/lib/agent/tools/add-sizing";
+import { addPositionValue, addShareCount, addWholeLine } from "@/lib/agent/tools/add-sizing";
+import { computeLadderHealth } from "@/lib/agent/ladder-health";
+import type { Trigger } from "@/lib/agent/triggers/types";
 import { loadAccountRisk } from "@/lib/agent/load-account-risk";
 import { isExcluded } from "@/lib/agent/universe";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
@@ -294,13 +296,15 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
               fillPrice: position.avgCost,
               partialPnl: 0,
               tickers: [],
+              // Today's price, as on the card; the gain from our cost (expert review 4.1).
               ...awaitingApprovalEnvelope({
                 awaiting,
                 ticker,
                 direction: position.direction as "LONG" | "SHORT",
                 intent: "PARTIAL_CLOSE",
                 shares: closeQty,
-                estimatedPrice: position.avgCost,
+                estimatedPrice: order.proposedPrice != null && order.proposedPrice > 0 ? order.proposedPrice : position.avgCost,
+                avgCost: position.avgCost,
               }),
             },
             sources: [],
@@ -591,19 +595,35 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         // conviction, and the line says why.
         let notional: number;
         let addSizingLine: string;
+        const direction = position.direction === "SHORT" ? "SHORT" : "LONG";
+        // The account (equity, the market) and the stock's research (conviction, its triggers), for the size and the reply.
+        const [accountRisk, convictionRow] = await Promise.all([
+          loadAccountRisk({ accountId: ctx.accountId, environment: position.environment as "PAPER" | "LIVE", creds }).catch(() => null),
+          auditThesisId
+            ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { conviction: true, horizon: true, setupId: true, catalystDate: true, triggers: true } }).catch(() => null)
+            : Promise.resolve(null),
+        ]);
+        // The floor is the stock's own: its tightest protective sale on its triggers, never Position.stopLoss,
+        // a copy saved at the buy that drifts (expert review 4.1). Working only while it is on the far side of the price.
+        const storedTriggers: unknown = convictionRow?.triggers;
+        const floor =
+          computeLadderHealth({
+            direction,
+            avgCost: position.avgCost,
+            currentPrice: sizingPrice,
+            peakPrice: position.peakPrice ?? null,
+            triggers: (Array.isArray(storedTriggers) ? storedTriggers : []) as unknown as Trigger[],
+            now: new Date(),
+          })?.floor?.price ?? null;
+        const floorWorks = floor != null && (direction === "SHORT" ? floor > sizingPrice : floor < sizingPrice);
         if (principalNotional != null) {
           notional = principalNotional;
           addSizingLine = `Sized by you: $${Math.round(notional).toLocaleString()}.`;
         } else {
           const band = positionBand({ minPositionSize: ctx.minPositionSize, maxPositionSize: ctx.maxPositionSize });
-          const [accountRisk, convictionRow, autoStop] = await Promise.all([
-            loadAccountRisk({ accountId: ctx.accountId, environment: position.environment as "PAPER" | "LIVE", creds }).catch(() => null),
-            auditThesisId ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { conviction: true, horizon: true, setupId: true, catalystDate: true } }).catch(() => null) : Promise.resolve(null),
-            analystId ? loadAutoStop(analystId) : Promise.resolve(null),
-          ]);
-          const direction = position.direction === "SHORT" ? "SHORT" : "LONG";
+          const autoStop = analystId ? await loadAutoStop(analystId) : null;
           // Stop when buying on: the wider of the floor in force and the setting's line, as a new buy.
-          const riskStop = position.stopLoss != null ? sizingStop({ entry: sizingPrice, stop: Number(position.stopLoss), direction, autoStop }) : null;
+          const riskStop = floorWorks && floor != null ? sizingStop({ entry: sizingPrice, stop: floor, direction, autoStop }) : null;
           const sized =
             accountRisk?.equity != null && riskStop != null
               ? sizeByRisk({
@@ -644,7 +664,11 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             notional = Math.max(1, entrySizeForConviction({ conviction: convictionRow?.conviction ?? null, band }) * ADD_RISK_FRACTION);
             addSizingLine =
               `Add sized from the analyst's band by conviction, halved ($${Math.round(notional).toLocaleString()}) — ` +
-              (accountRisk?.equity == null ? "account equity unavailable" : "no floor in force on the position") +
+              (accountRisk?.equity == null
+                ? "account equity unavailable"
+                : floor != null
+                  ? `its $${floor.toFixed(2)} floor is ${direction === "SHORT" ? "below" : "above"} today's $${sizingPrice.toFixed(2)}, passed`
+                  : "the holding has no floor") +
               ", so the risk rule couldn't run.";
           }
         }
@@ -691,6 +715,11 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         // The share count the approval path actually submits, so it is
         // sized at what the shares cost today.
         const approxQty = addShareCount(notional, addPrice, position.avgCost);
+        // The whole position after the add, at today's price (expert review 4.1): its new average cost, and what
+        // it loses at its floor, so the agent can see whether the add can turn the holding into a loss.
+        const afterQty = position.quantity + approxQty;
+        const afterAvg = afterQty > 0 ? (position.quantity * position.avgCost + approxQty * sizingPrice) / afterQty : position.avgCost;
+        const wholeLine = addWholeLine({ ticker, direction, qty: afterQty, avgCost: afterAvg, price: sizingPrice, floor, equity: accountRisk?.equity ?? null });
 
         // 1. DB tx — create PENDING order, do not mutate Position yet.
         const order = await prisma.order.create({
@@ -743,17 +772,17 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
               ticker,
               orderId: awaiting.orderId,
               title: `Proposed adding to ${ticker}`,
-              payload: { sizing: [addSizingLine] },
+              payload: { sizing: [addSizingLine, wholeLine] },
             });
             return {
               summary: `Add proposed: ${ticker} +$${notional}`,
               data: {
                 success: true, ticker, action: args.action, status: "PROPOSED" as const,
                 addedQty: approxQty,
-                newTotalQty: position.quantity + approxQty,
-                fillPrice: position.avgCost,
-                newAvgCost: position.avgCost,
-                sizing: [addSizingLine],
+                newTotalQty: afterQty,
+                fillPrice: sizingPrice,
+                newAvgCost: Math.round(afterAvg * 100) / 100,
+                sizing: [addSizingLine, wholeLine],
                 tickers: [],
                 ...awaitingApprovalEnvelope({
                   awaiting,
@@ -761,8 +790,10 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
                   direction: position.direction as "LONG" | "SHORT",
                   intent: "ADD",
                   shares: approxQty,
-                  estimatedPrice: position.avgCost,
+                  // Today's price, as on the card; the holding's gain from our cost (expert review 4.1).
+                  estimatedPrice: sizingPrice,
                   estimatedCost: notional,
+                  avgCost: position.avgCost,
                 }),
               },
               sources: [],
@@ -922,7 +953,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
                 type: "position_modified",
                 title: `Added to ${ticker}`,
                 message: `Added ${fillQty} shares at $${fillPrice!.toFixed(2)}. Now ${newTotalQty} shares @ avg $${newAvgCost.toFixed(2)}.`,
-                payload: { ticker, action: "add_to_position", addedQty: fillQty, newTotalQty, fillPrice, newAvgCost, sizing: [addSizingLine] } as object,
+                payload: { ticker, action: "add_to_position", addedQty: fillQty, newTotalQty, fillPrice, newAvgCost, sizing: [addSizingLine, wholeLine] } as object,
               },
             });
           }
@@ -949,7 +980,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           data: {
             success: true, ticker, action: args.action, status: "ADDED" as const,
             addedQty: fillQty, newTotalQty, fillPrice, newAvgCost,
-            sizing: [addSizingLine],
+            sizing: [addSizingLine, wholeLine],
             message: `Added ${fillQty} shares of ${ticker} at $${fillPrice.toFixed(2)}. Position is now ${newTotalQty} shares at avg cost $${newAvgCost.toFixed(2)}.`,
             tickers: [{ ticker, tag: "Added", summary: `+${fillQty} shares @ $${fillPrice.toFixed(2)}. ${newTotalQty} total.`, actionIcon: "buy" }],
           },

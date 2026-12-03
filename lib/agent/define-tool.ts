@@ -30,7 +30,10 @@ import {
   detectGateRejection,
   detailFromData,
   recordGateRejection,
+  refusedOpLine,
+  refusedTriggerOps,
   resolveGateRejections,
+  tickerFromArgs,
 } from "./gate-rejections";
 import type { AgentMode } from "./modes";
 
@@ -186,6 +189,19 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
                 summary: result.summary,
                 ctx,
               });
+              // Trigger edits refused beside ones that landed: each is recorded as its own refusal, after
+              // the landed call answered the earlier ones (expert review 4.1).
+              const ticker = tickerFromArgs(args, result.summary);
+              for (const op of refusedTriggerOps(result.data)) {
+                await recordGateRejection({
+                  tool: options.gateLog,
+                  gateCode: "trigger_op_refused",
+                  summary: `${ticker ? `$${ticker}: ` : ""}${refusedOpLine(op)}`,
+                  detail: op.reason || null,
+                  args,
+                  ctx,
+                });
+              }
             }
           }
 

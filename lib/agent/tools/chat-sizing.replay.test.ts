@@ -16,7 +16,7 @@
  * largest trade, which is also the default, so only a different number
  * shows which one is read.
  */
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers, heldFloor } from "@/lib/replay";
 import { analystToolSettings } from "@/lib/agent/tool-context";
 
 const ROW = {
@@ -46,19 +46,22 @@ describe("a scoped chat's new buy, sized by the rules", () => {
   });
   const buy = { ticker: "AAA", direction: "LONG", entry_price: 100, sell_if_below: 50, sell_reason: "Under the base.", thesis_id: "t_buy" };
 
-  it("is lifted to the analyst's smallest trade, $3,000", async () => {
+  // Expert review 4.1-5: the risk per trade decides the size; the smallest trade no longer lifts it, and the reply says it is under it.
+  it("stays at its risk size, $1,500, and says it is under the analyst's smallest trade, $3,000", async () => {
     const { refused, result, db } = await replayTool("place-trade", "placeTrade", { seed: seed(), ctx: chat, args: buy, quotes: { AAA: 100 } });
     expect(refused).toBe(false);
     expect(result.data?.status).toBe("PROPOSED");
     const order = (db.store.order as Array<Record<string, unknown>>)[0];
-    // 15 shares ($1,500) by risk at MEDIUM, lifted to the floor.
-    expect(Number(order.quantity) * 100).toBe(3000);
+    // 15 shares ($1,500) by risk at MEDIUM.
+    expect(Number(order.quantity) * 100).toBe(1500);
+    expect((result.data?.sizing as string[]).join(" ")).toContain("That is under this analyst's smallest trade ($3,000); the risk per trade decides the size.");
   });
 
-  it("without the smallest trade in the chat's settings, as before, the same buy came in under it", async () => {
+  it("without the smallest trade in the chat's settings, the same buy says nothing about it", async () => {
     const { result, db } = await replayTool("place-trade", "placeTrade", { seed: seed(), ctx: { ...chat, minPositionSize: undefined }, args: buy, quotes: { AAA: 100 } });
     expect(result.data?.status).toBe("PROPOSED");
-    expect(Number((db.store.order as Array<Record<string, unknown>>)[0].quantity) * 100).toBeLessThan(3000);
+    expect(Number((db.store.order as Array<Record<string, unknown>>)[0].quantity) * 100).toBe(1500);
+    expect((result.data?.sizing as string[]).join(" ")).not.toContain("smallest trade ($3,000)");
   });
 });
 
@@ -68,7 +71,7 @@ describe("a scoped chat's add, sized by the rules", () => {
   // $3,750, more than the $2,000 left under the analyst's $12,000.
   const seed = () => ({
     ...seedBase(),
-    thesis: [thesisRow({ id: "t_add", ticker: "AAA", status: "HOLDING", direction: "LONG", conviction: "MEDIUM", entryPrice: 100, targetPrice: 140, stopLoss: 90, analystId: REPLAY_ANALYST_ID })],
+    thesis: [thesisRow({ id: "t_add", ticker: "AAA", status: "HOLDING", direction: "LONG", conviction: "MEDIUM", entryPrice: 100, targetPrice: 140, stopLoss: 90, analystId: REPLAY_ANALYST_ID, triggers: [heldFloor(90)] })],
     position: [positionRow({ id: "p_add", symbol: "AAA", analystId: REPLAY_ANALYST_ID, quantity: 100, avgCost: 100, stopLoss: 90, targetPrice: 140, thesisId: "t_add" })],
   });
   const add = { ticker: "AAA", note: "Pressing the winner on the hold of the breakout, per the seat's add rule." };
