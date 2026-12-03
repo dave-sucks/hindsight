@@ -29,7 +29,22 @@ describe("priceExpectation", () => {
     expect(priceExpectation({ setup: getSetup("PEAD")!, from: 100, floor: 92, chart: chart(120) })).toBeNull();
   });
 
+  // Expert review 1.8: +20% from the buy by 7 days before the event, wrong under the floor.
+  it("the before-an-event playbook expects +20% from the buy by 7 days before the event date", () => {
+    const pre = getSetup("PRE_CATALYST")!;
+    const e = priceExpectation({ setup: pre, from: 50, floor: 42, chart: null, event: new Date("2027-02-28T00:00:00Z"), at: new Date("2026-12-21T15:00:00Z") });
+    expect(e).toMatchObject({ setupId: "PRE_CATALYST", from: 50, to: 60, floor: 42, by: "2027-02-21" });
+    expect(e!.tradingDays).toBe(tradingDaysBetween(new Date("2026-12-21T15:00:00Z"), new Date("2027-02-21T00:00:00Z")));
+  });
+
+  it("with no event date, or one already inside its deadline, it has none", () => {
+    const pre = getSetup("PRE_CATALYST")!;
+    expect(priceExpectation({ setup: pre, from: 50, floor: 42, chart: null, event: null })).toBeNull();
+    expect(priceExpectation({ setup: pre, from: 50, floor: 42, chart: null, event: new Date("2026-12-24T00:00:00Z"), at: new Date("2026-12-21T15:00:00Z") })).toBeNull();
+  });
+
   it("reads back what was saved, and nothing else", () => {
+    expect(parseExpectation({ setupId: "PRE_CATALYST", from: 50, to: 60, tradingDays: 40, by: "2027-02-21", floor: 42 })).toEqual({ setupId: "PRE_CATALYST", from: 50, to: 60, tradingDays: 40, by: "2027-02-21", floor: 42 });
     expect(parseExpectation({ setupId: "MA_PULLBACK", from: 1, to: 2, tradingDays: 10, floor: null })).toEqual({ setupId: "MA_PULLBACK", from: 1, to: 2, tradingDays: 10, floor: null });
     expect(parseExpectation({ to: 2 })).toBeNull();
     expect(parseExpectation(null)).toBeNull();
@@ -65,6 +80,18 @@ describe("the row's expectation line", () => {
       expectation: { setupId: "MA_PULLBACK", from: 105.42, to: 126.5, tradingDays: 10, floor: 94.61 },
     } as Row) as Row;
     expect(row.expectation).toBe("If bought at $105.42: to $126.50 (+20.0%) in about 10 trading days; wrong under $94.61. From today's $111.00: 14.0% of room against 14.8% to the floor, about 1 to 1.1.");
+  });
+
+  it("a deadline off the event date says the day", () => {
+    const row = rowForModel({
+      id: "t7", ticker: "APMD", status: "HOLDING", direction: "LONG", setupId: "PRE_CATALYST",
+      price: price(55),
+      position: { quantity: 40, avgCost: 50, openedAt: "2026-12-21T15:00:00.000Z" },
+      expectation: { setupId: "PRE_CATALYST", from: 50, to: 60, tradingDays: 40, by: "2027-02-21", floor: 42 },
+    } as Row) as Row;
+    expect(row.expectation).toMatch(/^Bought Dec 21 at \$50\.00 on Pre-catalyst run-up \(PDUFA and dated binaries\), to \$60\.00 \(\+20\.0%\) by Feb 21, 40 trading days from the buy; wrong under \$42\.00\. So far \+10\.0%, 50% of the move/);
+    const noBuy = rowForModel({ id: "t8", ticker: "PRAX", status: "WATCHING", direction: "LONG", setupId: "PRE_CATALYST", expectation: "no buy" } as Row) as Row;
+    expect(noBuy.expectation).toBe("Its playbook expects +20% from the buy by 7 days before the event; it has no buy line to measure from.");
   });
 
   it("a watch with no buy line says so; a stock whose playbook names no expectation says nothing", () => {

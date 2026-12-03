@@ -83,7 +83,8 @@ describe("COGT 09-28, the target taken out of the writer's real decision", () =>
     const row = r.db.store.thesis[0];
     expect(row).toMatchObject({ direction: "LONG", status: "WATCHING" });
     const said = triggerSentences(row).join(" | ");
-    expect(said).toMatch(/Buy if above \$36\.95/);
+    // Expert review 1.8: the before-an-event buy reads the live 20-day high (it was typed, $36.95 that day).
+    expect(said).toMatch(/Buy if above the 20-day high and within 70 to 21 days before the event date/);
     expect(said).toMatch(/Stop watching if below \$34\.91/);
     const actions = (row.triggers as Trigger[]).map((t) => t.action);
     expect(actions).toContain("ENTER");

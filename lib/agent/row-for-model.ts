@@ -21,7 +21,7 @@ import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
-import { getSetup, PLACEHOLDER_NAMES } from "@/lib/agent/knowledge/setups";
+import { expectedByWords, expectedToWords, getSetup } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
 
 /** The facts a row carries beside the thesis's own columns; the builder reads them, the model never sees them raw. */
@@ -372,7 +372,7 @@ function expectationLine(row: Row): string | null {
   const price = livePrice(row);
   if (e === "no buy") {
     const s = typeof row.setupId === "string" ? getSetup(row.setupId) : undefined;
-    return s?.expectation ? `Its playbook expects ${PLACEHOLDER_NAMES[s.expectation.to] ?? "a move"} in about ${s.expectation.tradingDays} trading days; it has no buy line to measure from.` : null;
+    return s?.expectation ? `Its playbook expects ${expectedToWords(s.expectation.to)} ${expectedByWords(s.expectation.by)}; it has no buy line to measure from.` : null;
   }
   const x = obj(e);
   if (!x) return null;
@@ -382,10 +382,12 @@ function expectationLine(row: Row): string | null {
   const floor = num(x.floor);
   const setup = typeof x.setupId === "string" ? getSetup(x.setupId) : undefined;
   if (from == null || days == null) return null;
+  // A deadline off the event date says the day (expert review 1.8); one in trading days says how many.
+  const by = typeof x.by === "string" ? `by ${shortDate(new Date(`${x.by}T12:00:00Z`))}, ${days} trading days from the buy` : `in about ${days} trading days`;
   const target = (base: number) =>
     to != null
-      ? `to ${money(to)} (${pct(((to - base) / base) * 100)}) in about ${days} trading days`
-      : `its playbook expects ${setup?.expectation ? (PLACEHOLDER_NAMES[setup.expectation.to] ?? "a move") : "a move"} in about ${days} trading days, and the chart had none above the buy`;
+      ? `to ${money(to)} (${pct(((to - base) / base) * 100)}) ${by}`
+      : `its playbook expects ${setup?.expectation ? expectedToWords(setup.expectation.to) : "a move"} ${by}, and the chart had none above the buy`;
   const wrong = floor != null ? `; wrong under ${money(floor)}` : "";
   if (row.status === "HOLDING") {
     const pos = obj(row.position);

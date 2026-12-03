@@ -43,8 +43,14 @@ export const COMPOUNDER_GIVEBACK_PCT = 15;
 
 /** Binary catalysts (PDUFA, readouts) risk this share of normal (DAV-245 ruling 2). */
 export const BINARY_RISK_MULTIPLIER = 0.5;
-/** …and a −50% gap on one may not cost more than this % of equity. */
+/** Held through a binary decision, a fall of HOLD_THROUGH_GAP_PCT may not cost more than this % of equity. */
 export const BINARY_MAX_GAP_LOSS_PCT = 0.5;
+/** The fall a position held through a yes-or-no decision is sized for: rejections fell a median 62% the next day (expert review 1.8, 40 FDA decisions 2022–25). */
+export const HOLD_THROUGH_GAP_PCT = 60;
+/** A run-up buy sells this many days before its event (the Before an event playbook's sale). */
+export const PRE_CATALYST_SELL_DAYS = 7;
+/** What a run-up buy expects by the sale: up this % from the buy (expert review 1.8: 17 of 33 buys reached it; the median best was +24%). */
+export const PRE_CATALYST_EXPECTED_PCT = 20;
 /** An episodic-pivot gap: at least this big at the open… */
 export const EP_GAP_MIN_PCT = 8;
 /** …on at least this multiple of average volume. */
@@ -100,6 +106,21 @@ export type SaleFloor =
  * An entry condition with holes: the condition shape (lib/agent/triggers/condition),
  * with a value allowed to be a `{placeholder}` the writer fills from the chart.
  */
+/** Where a buy should get to: a chart key priced at the buy, or a % above the buy. */
+export type ExpectedTo = Placeholder | { pct: number };
+/** By when: about N trading days from the buy, or N days before the stock's event date. */
+export type ExpectedBy = { tradingDays: number } | { daysBeforeEvent: number };
+
+/** An expectation's target in words: "the prior high", "+20% from the buy". */
+export function expectedToWords(to: ExpectedTo): string {
+  return typeof to === "string" ? (PLACEHOLDER_NAMES[to as keyof typeof PLACEHOLDER_NAMES] ?? "a move") : `+${to.pct}% from the buy`;
+}
+
+/** An expectation's deadline in words: "in about 10 trading days", "by 7 days before the event". */
+export function expectedByWords(by: ExpectedBy): string {
+  return "tradingDays" in by ? `in about ${by.tradingDays} trading days` : `by ${by.daysBeforeEvent} days before the event`;
+}
+
 export type TemplateCondition = Omit<Condition, "value"> & { value?: number | Placeholder };
 export type TemplatePredicate = TemplateCondition | { match: "all"; conditions: TemplateCondition[] };
 
@@ -145,7 +166,7 @@ export interface Setup {
    * playbook's review writes it; a stock on a playbook with none says nothing
    * about it (lib/agent/expectation.ts).
    */
-  expectation?: { to: Placeholder; tradingDays: number };
+  expectation?: { to: ExpectedTo; by: ExpectedBy };
   /** How an add is sized: half a new buy by risk (unset), or for the second half the dollars of the filled first buy (secondHalfSize). */
   addSize?: "SAME_AS_FIRST";
   /** Multiplies the risk-per-trade (1.0 normal; binary events 0.5). */
@@ -466,7 +487,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     },
     sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { atrUnderBuyAverage: true, maxPct: TRADE_STOP_MAX_PCT } },
     // Its trim and its 10-session review: back to the prior high the pullback came from.
-    expectation: { to: "{priorHigh}", tradingDays: 10 },
+    expectation: { to: "{priorHigh}", by: { tradingDays: 10 } },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: ["Closes below the 50-day on heavy volume", "The pullback comes on rising volume"],
@@ -523,30 +544,24 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     role: "ENTRY",
     horizons: ["CATALYST"],
     preconditions: [
-      `A dated event ${CATALYST_WINDOW_DAYS[0]}–${CATALYST_WINDOW_DAYS[1]} days out (the stock's event date). Not for an event under ${PRE_CATALYST_ENTRY_CUTOFF_DAYS} days away: by then the run-up happened or it didn't`,
+      // Expert review 1.8: a run-up exists because a binary lands on a known day.
+      "A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window (\"first half of 2027\"), an earnings report, a merger closing or an index change is not one",
       "A positive advisory-committee vote if one happened",
       "Cash runway past the decision",
       "Sub-$1B single-asset names: supplemental approvals and label expansions only",
     ],
     entry: {
-      entryVia: ["BASE_BREAKOUT"],
-      confirmation: [
-        "Bought only at a new high: out of its base, or over the 20-day high. Never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down",
-        "Never the day before the event",
-        `Never inside the last ${PRE_CATALYST_ENTRY_CUTOFF_DAYS} days before the date — by then the run-up either happened or did not`,
-        "A falling chart is never bought at the market: the level sits ABOVE the current price and the run-up has to start before we are in it",
-        // QB ruling 2026-09-26: BBIO, IBRX and CORT landed with no buy waiting for a Trend Template.
-        "No Trend Template: a stock drifting into its decision will not pass one",
-      ],
+      // What the buy line can't see; the window, the new high and the price above today's are the line itself.
+      confirmation: ["Nothing in the stock's own news since the watch was written that changes the odds of a yes", "No peer's decision on the same kind of drug went against it"],
       chaseLimitPct: CHASE_LIMIT_PCT,
     },
     sale: { maxPct: null, minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}" } },
+    expectation: { to: { pct: PRE_CATALYST_EXPECTED_PCT }, by: { daysBeforeEvent: PRE_CATALYST_SELL_DAYS } },
     riskMultiplier: BINARY_RISK_MULTIPLIER,
-    sizing: `Half the normal risk. If a −50% gap would cost more than ${BINARY_MAX_GAP_LOSS_PCT}% of equity, the position is too big.`,
+    sizing: `Half the normal risk for the run-up. Held through the decision, a ${HOLD_THROUGH_GAP_PCT}% fall may cost at most ${BINARY_MAX_GAP_LOSS_PCT}% of the account: about a quarter of a run-up position.`,
     failureSigns: ["Run-up stalls inside the window", "Negative read-across from a peer's decision"],
-    line: "A trade into a dated event: buy in the 70 days before it at half the normal risk, and sell 7 days before it unless we choose to hold through.",
-    summary:
-      "A dated decision. Trade the run-up (buy 6–8 weeks before, sell 1–2 before, never holding the coin flip) or hold through at a size that survives a −60% gap.",
+    line: `A trade into a dated decision: buy a new 20-day high ${CATALYST_WINDOW_DAYS[1]} to ${CATALYST_WINDOW_DAYS[0]} days before it at half the normal risk, and sell ${PRE_CATALYST_SELL_DAYS} days before it unless we choose to hold through.`,
+    summary: `A dated yes-or-no decision. Trade the run-up (buy ${CATALYST_WINDOW_DAYS[1]} to ${CATALYST_WINDOW_DAYS[0]} days before, sell ${PRE_CATALYST_SELL_DAYS} before, never holding the coin flip by accident) or hold through at a size that survives a ${HOLD_THROUGH_GAP_PCT}% fall.`,
   },
   {
     id: "INSIDER_CLUSTER",

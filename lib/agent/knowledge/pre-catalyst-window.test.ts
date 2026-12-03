@@ -41,11 +41,11 @@ describe("preCatalystWindowLine", () => {
     expect(preCatalystWindowLine(CORT, at("2026-12-18T14:00:00Z"))).toMatch(/^The event date on file \(Dec 17\) has passed\./);
   });
 
-  it("the setup's own text says the same window as the line — one number (QB ruling, 2026-09-29)", () => {
+  it("the setup's own text says the same window as the line — one number (QB ruling, 2026-09-29; expert review 1.8)", () => {
     const d8 = getSetup("PRE_CATALYST")!;
-    const text = [...d8.preconditions, ...d8.entry.confirmation].join(" ");
-    expect(text).toContain("21–70 days out");
-    expect(text).not.toMatch(/\b14\b/);
+    expect(d8.line).toContain("70 to 21 days before it");
+    expect(d8.summary).toContain("buy 70 to 21 days before, sell 7 before");
+    expect([d8.line, d8.summary, ...d8.preconditions, ...d8.entry.confirmation].join(" ")).not.toMatch(/\b14\b|6–8 weeks|1–2 before/);
   });
 
   it("an unnamed CATALYST stock lives by the window too; a named other setup and a stock with no date do not", () => {

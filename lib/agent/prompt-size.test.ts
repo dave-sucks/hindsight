@@ -197,7 +197,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +547, the same.
   // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
   // 2026-12-03: +244, expert review 1.8: edit_triggers' date measure takes a window's near end (settings.until), with its description.
-  tactical: 29_713,
+  // 2026-12-03: −122, expert review 1.8: get_catalyst_calendar leaves the sizing and the exit to the pre-catalyst playbook instead of repeating them.
+  tactical: 29_591,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -235,7 +236,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +371, the same, and place_trade's entry_rationale in plain words.
   // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
   // 2026-12-03: +244, expert review 1.8: edit_triggers' date measure takes a window's near end (settings.until), with its description.
-  principal: 48_162,
+  // 2026-12-03: −122, expert review 1.8: get_catalyst_calendar leaves the sizing and the exit to the pre-catalyst playbook instead of repeating them.
+  principal: 48_040,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

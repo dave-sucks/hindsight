@@ -175,8 +175,8 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
     expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${DATE_LINE}\n\n${TRIGGER_RUN_ASK}`)).toBe(true);
     expect(kickoff).not.toContain("buying window");
     // The window is the playbook's rule, sent whole in the instructions.
-    expect(system).toContain("A dated event 21–70 days out");
-    expect(system).toContain("Never inside the last 21 days before the date");
+    // Review 1.8: the window is on the buy's own line ("within 70 to 21 days before the event date").
+    expect(system).toContain("Buy if above the 20-day high and within 70 to 21 days before the event date");
   });
 
   it("the buy's reply carries the same line, the proposal's reason is the run's words alone, and it is still a proposal", async () => {

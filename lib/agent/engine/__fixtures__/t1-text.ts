@@ -144,6 +144,40 @@ export const BUY_SIDE_REVIEW: ReadonlyArray<readonly [string, string]> = [
   ],
 ];
 
+/** The before-an-event playbook's words before its review (1.8, 2026-12-03): the summary, who belongs and what confirms a buy. */
+export const BEFORE_EVENT_REVIEW: ReadonlyArray<readonly [string, string]> = [
+  [
+    "A dated decision. Trade the run-up (buy 6–8 weeks before, sell 1–2 before, never holding the coin flip) or hold through at a size that survives a −60% gap.",
+    "A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.",
+  ],
+  [
+    "A dated event 21–70 days out (the stock's event date). Not for an event under 21 days away: by then the run-up happened or it didn't;",
+    'A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window ("first half of 2027"), an earnings report, a merger closing or an index change is not one;',
+  ],
+  [
+    "Confirm a buy by: Bought only at a new high: out of its base, or over the 20-day high. Never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down; Never the day before the event; Never inside the last 21 days before the date — by then the run-up either happened or did not; A falling chart is never bought at the market: the level sits ABOVE the current price and the run-up has to start before we are in it; No Trend Template: a stock drifting into its decision will not pass one",
+    "Confirm a buy by: Nothing in the stock's own news since the watch was written that changes the odds of a yes; No peer's decision on the same kind of drug went against it",
+  ],
+];
+
+/** The before-an-event playbook's templates before review 1.8 (the near-50 buy is review 0.3's, added after). */
+const PRE_EVENT_BEFORE_18: Template[] = (() => {
+  const window = { watch: "from_date", is: "before", value: 70, variable: "event" };
+  const t = (x: Record<string, unknown>) => x as unknown as Template;
+  return [
+    t({ action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", value: 1.5 }, { watch: "price", is: "below", value: "{pivotChase}" }, window] }, rationale: "The base's pivot plus 0.1–0.3%, and at most 5% past it. Only when the stock passes the breakout's checks.", writtenOn: "WATCH" }),
+    t({ action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{high20}" }, window] }, rationale: "The 20-day high, above today's price (the reclaim).", writtenOn: "WATCH" }),
+    t({ action: "REVIEW", predicate: { watch: "repeat", value: 7 }, rationale: "Moves the reclaim to the latest 20-day high.", writtenOn: "WATCH" }),
+    t({ action: "REVIEW", predicate: { watch: "repeat", value: 7 }, rationale: "The watch's clock, kept on the holding.", writtenOn: "FILL" }),
+    t({ action: "STOP_WATCHING", predicate: { watch: "price", is: "below", value: "{swingLow}", settings: { close: true } }, rationale: "The last swing low.", writtenOn: "WATCH" }),
+    t({ action: "STOP_WATCHING", predicate: { watch: "from_date", is: "before", value: 21, variable: "event" }, rationale: "The window closed with no buy.", writtenOn: "WATCH" }),
+    t({ action: "EXIT", predicate: { watch: "price", is: "below", value: "{sellPrice}" }, rationale: "The last swing low that day, at least 1 ATR under the buy.", writtenOn: "PROPOSAL" }),
+    t({ action: "EXIT", predicate: { watch: "from_date", is: "before", value: 7, variable: "event" }, rationale: "The run-up sells before the decision. To hold through the event, the run answering the 10-day review removes this line and says why.", writtenOn: "FILL" }),
+    t({ action: "TRIM", trimPct: 50, predicate: { watch: "price", is: "above", value: "{priorHigh}" }, rationale: "The prior high. Only if the analyst believes it.", writtenOn: "PROPOSAL" }),
+  ];
+})();
+const beforeEventReview = (id: string, templates: Template[]): Template[] => (id === "PRE_CATALYST" ? PRE_EVENT_BEFORE_18 : templates);
+
 /** The before-an-event playbook's buy near the 50-day, dropped in review 0.3. */
 const NEAR_50_BEFORE_THE_EVENT: Template = {
   action: "ENTER",
@@ -207,7 +241,7 @@ function playbookLists(): Array<[string, string]> {
   for (const s of SETUPS) {
     for (const on of WRITTEN_ON) {
       for (const sep of ["\n  ", "\n"]) {
-        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, s.triggers).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
+        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, beforeEventReview(s.id, s.triggers)).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
         const is = playbookTriggerText(s.triggers, on).join(sep);
         if (was === is) continue;
         if (pairs.has(was) && pairs.get(was) !== is) throw new Error(`t1-text: one old list reads two ways now: ${was.slice(0, 120)}`);
@@ -218,4 +252,4 @@ function playbookLists(): Array<[string, string]> {
   return [...pairs];
 }
 
-export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...PULLBACK_REVIEW, ...BUY_SIDE_REVIEW, ...playbookLists()];
+export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...PULLBACK_REVIEW, ...BUY_SIDE_REVIEW, ...BEFORE_EVENT_REVIEW, ...playbookLists()];

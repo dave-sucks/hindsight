@@ -506,8 +506,9 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
     const block = catalyst.slice(catalyst.indexOf("PRE_CATALYST — "), catalyst.indexOf("BASE_BREAKOUT — "));
     // Review 0.3: before an event buys only at a new high, never near the 50-day.
     expect(block).not.toContain("Buy if within 2% of the 50-day average");
-    expect(block).toContain("W2 · Buy if above {high20} (the 20-day high)");
-    expect(block).not.toMatch(/Review 70 days before the event/);
+    // Review 1.8: one buy, the live 20-day high, in its window; one look when the window opens.
+    expect(block).toContain("W1 · Buy if above the 20-day high and within 70 to 21 days before the event date");
+    expect(block).toContain("W2 · Review 70 to 66 days before the event date");
     expect(block).not.toMatch(/While parked/);
   });
 
@@ -569,13 +570,12 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
 
   it("on a refresh on the same playbook, its watch triggers the stock lacks are listed by reference, with when each can first fire", () => {
     const missing = missingPlaybookTriggers(playbookTemplates(null, "PRE_CATALYST"), [clock, closes], dates);
-    // Review 0.3: before an event buys at a new high only (W1 the breakout, W2 the 20-day high); W4 is the swing-low Stop watching.
-    expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W4"]);
-    expect(missing[0].fires).toBe("can first fire Apr 21, 2027");
-    expect(missing[2].fires).toBeNull();
+    // Review 1.8: W1 the live 20-day high in its window, W2 the look when the window opens, W3 the swing-low Stop watching, W4 the look after the decision.
+    expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W3", "W4"]);
+    expect(missing.map((m) => m.fires)).toEqual(["can first fire Apr 21, 2027", "fires Apr 21, 2027", null, "fires Jul 1, 2027"]);
     const msg = tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [clock, closes], notWritten: [], dates, missing });
     expect(msg).toContain("Your playbook's watch triggers that aren't on the stock now:");
-    expect(msg).toMatch(/- W2 · Buy if above \{high20\}.*\(can first fire Apr 21, 2027\) — /);
+    expect(msg).toMatch(/- W1 · Buy if above the 20-day high and within 70 to 21 days before the event date \(can first fire Apr 21, 2027\) — /);
     expect(msg).not.toContain("50-day average");
     expect(msg).toContain("Put one back by its reference (W1, W2…) if the stock fits it again.");
   });

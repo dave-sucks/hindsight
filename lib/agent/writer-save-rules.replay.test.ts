@@ -134,22 +134,21 @@ describe("A. a watch the save would leave with nothing that can fire is refused"
 });
 
 describe("B and C. a new watch keeps its look-again beside the clock it was sent with", () => {
-  it("CORT, sent with a 30-day clock: the clock and the look-again the day after the FDA decision both stand; the playbook's 7-day clock is not written, and says so", () => {
+  // Expert review 1.8: the before-an-event playbook has no weekly clock, and its own watch triggers look again the day after the decision.
+  it("CORT, sent with a 30-day clock: the clock stands, and the day after the FDA decision is looked at once, by the playbook's own line", () => {
     const call = buildWriterSaveCall(args("CORT", { reviewCadenceDays: 30 }), pull(CORT_CHART), CORT, null, playbooks);
     const saved = said(call.toolArgs.triggers);
     expect(saved).toContain("Review every 30 days");
-    expect(saved).toContain("Review 1 day after the event date");
+    expect(saved.filter((t) => t === "Review 1 day after the event date")).toHaveLength(1);
     expect(saved).not.toContain("Review every 7 days");
     expect(call.toolArgs.catalyst_date).toBe("2026-12-17T00:00:00.000Z");
-    expect(call.notWritten).toContainEqual({ field: "triggers", why: "the playbook's Review every 7 days", reason: "a stock carries one trigger of a kind, and Review every 30 days stays" });
   });
 
-  it("CORT with no clock sent: the playbook's 7-day clock and the look-again both stand", () => {
+  it("CORT with no clock sent: no clock, and the look-again is the playbook's own line, said once", () => {
     const call = buildWriterSaveCall(args("CORT"), pull(CORT_CHART), CORT, null, playbooks);
     const saved = said(call.toolArgs.triggers);
-    expect(saved).toContain("Review every 7 days");
-    expect(saved).toContain("Review 1 day after the event date");
-    expect(call.notWritten.filter((n) => /one trigger of a kind/.test(n.reason))).toEqual([]);
+    expect(saved.some((t) => t.startsWith("Review every"))).toBe(false);
+    expect(saved.filter((t) => t === "Review 1 day after the event date")).toHaveLength(1);
   });
 
   it("a look-again on a refresh is its own trigger: the stock's review clock stays as it is", () => {

@@ -272,42 +272,34 @@ Entered through `BASE_BREAKOUT`, `MOMENTUM_FLAG`, `MA_PULLBACK`.
 
 `PRE_CATALYST` · playbook D8 · a buy pattern · horizons: catalyst · risk × 0.5
 
-A dated decision. Trade the run-up (buy 6–8 weeks before, sell 1–2 before, never holding the coin flip) or hold through at a size that survives a −60% gap.
+A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.
 
 **Before it applies:**
 
-- A dated event 21–70 days out (the stock's event date). Not for an event under 21 days away: by then the run-up happened or it didn't
+- A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window ("first half of 2027"), an earnings report, a merger closing or an index change is not one
 - A positive advisory-committee vote if one happened
 - Cash runway past the decision
 - Sub-$1B single-asset names: supplemental approvals and label expansions only
 
-Entered through `BASE_BREAKOUT`.
-
 **A buy is confirmed by:**
 
-- Bought only at a new high: out of its base, or over the 20-day high. Never near the 50-day: a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down
-- Never the day before the event
-- Never inside the last 21 days before the date — by then the run-up either happened or did not
-- A falling chart is never bought at the market: the level sits ABOVE the current price and the run-up has to start before we are in it
-- No Trend Template: a stock drifting into its decision will not pass one
+- Nothing in the stock's own news since the watch was written that changes the odds of a yes
+- No peer's decision on the same kind of drug went against it
 
 **Triggers on a watch:**
 
-- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase} and within 70 days before the event date. The base's pivot plus 0.1–0.3%, and at most 5% past it. Only when the stock passes the breakout's checks.
-- Buy if above {high20} and within 70 days before the event date. The 20-day high, above today's price (the reclaim).
-- Review every 7 days. Moves the reclaim to the latest 20-day high.
+- Buy if above the 20-day high and within 70 to 21 days before the event date. A new 20-day high, read live: the market has started pricing the event up.
+- Review 70 to 66 days before the event date. The buying window opens.
 - Stop watching if below {swingLow} · only on the close. The last swing low.
-- Stop watching 21 days before the event date. The window closed with no buy.
+- Review 1 day after the event date. The decision is out: an approval often starts the next trade.
 
 **Triggers with the buy:**
 
 - Sell if below {sellPrice}. The last swing low that day, at least 1 ATR under the buy.
-- Trim 50% if above {priorHigh}. The prior high. Only if the analyst believes it.
 
 **Triggers at the fill:**
 
-- Review every 7 days. The watch's clock, kept on the holding.
-- Sell 7 days before the event date. The run-up sells before the decision. To hold through the event, the run answering the 10-day review removes this line and says why.
+- Sell 7 days before the event date. Out before a no can halve the stock overnight. Holding through is the agent's call when it fires.
 
 **When it's failing:**
 
