@@ -82,10 +82,9 @@ describe("the lines the app writes under a buy", () => {
   it("Visa, 2026-10-05: the market line", () => {
     const snap = (close: number, s50: number, s200: number) =>
       ({ asOf: "2026-10-02", sma: { 20: null, 50: s50, 150: null, 200: s200 }, closes: [close] }) as unknown as IndicatorSnapshot;
-    // 91% of the stocks above their 50-day: 10 of 11.
-    const book = [...Array.from({ length: 10 }, () => snap(10, 9, 8)), snap(10, 11, 8)];
-    const r = computeRegime(snap(769.64, 763.7, 720.47), book)!;
-    expect(r.line).toBe("Market risk-on: SPY $769.64, above its 50-day ($763.70) and above its 200-day ($720.47), so full size. 91% of our stocks are above their 50-day.");
+    // The reading and how far SPY is from each average; a risk-on market changes no buy's size, so the line says nothing of it (expert review 2.3).
+    const r = computeRegime(snap(769.64, 763.7, 720.47))!;
+    expect(r.line).toBe("Market risk-on: SPY $769.64 is 0.8% over its 50-day ($763.70) and 6.8% over its 200-day ($720.47).");
     expect(plain(r.line)).toEqual([]);
   });
 });

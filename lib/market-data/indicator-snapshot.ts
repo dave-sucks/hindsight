@@ -55,6 +55,13 @@ export interface IndicatorSnapshot {
   volumeAvg20: number | null;
   /** Last SNAPSHOT_CLOSES completed closes, oldest first. */
   closes: number[];
+  /**
+   * The session date (YYYY-MM-DD) and volume of each of those closes, in the
+   * same order. Absent on snapshots written before they were kept (expert
+   * review 2.3: the market numbers read SPY's low and its best day from them).
+   */
+  dates?: string[];
+  volumes?: number[];
   /** Stock minus SPY return, percentage points. */
   rsVsSpy: { "1M": number | null; "3M": number | null; "6M": number | null };
   /** 3%+ UP gaps in the last 10 completed sessions. */
@@ -88,6 +95,8 @@ export function toIndicatorSnapshot(structure: PriceStructure, bars: DailyBar[])
     low52w: structure.range.low52w,
     volumeAvg20: avg != null ? Math.round(avg) : null,
     closes: bars.slice(-SNAPSHOT_CLOSES).map((b) => b.close),
+    dates: bars.slice(-SNAPSHOT_CLOSES).map((b) => b.date),
+    volumes: bars.slice(-SNAPSHOT_CLOSES).map((b) => b.volume),
     rsVsSpy: {
       "1M": structure.relativeStrength.vsSpy?.m1 ?? null,
       "3M": structure.relativeStrength.vsSpy?.m3 ?? null,

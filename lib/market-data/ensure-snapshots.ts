@@ -20,6 +20,7 @@ import { toIndicatorSnapshot, type IndicatorSnapshot } from "@/lib/market-data/i
 import { CHART_SESSIONS, getBenchmarkBars } from "@/lib/market-data/benchmark-bars";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { fetchOpenMarketBuys } from "@/lib/market-data/insider-cluster";
+import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
 
 /** Fills per evaluator pass — bounds one 5-minute tick's extra work (~1–2s each). */
 export const MAX_FILLS_PER_PASS = 8;
@@ -35,7 +36,8 @@ export async function computeAndStoreSnapshot(
   const snapshot = toIndicatorSnapshot(structure, bars);
   // Open-market insider buys for insider-buying (DAV-252). Fail-open: a
   // vendor miss leaves the field off and that kind reads false.
-  const buys = ticker === "SPY" ? null : await fetchOpenMarketBuys(ticker).catch(() => null);
+  // A fund has no insiders.
+  const buys = MARKET_FUNDS.includes(ticker) ? null : await fetchOpenMarketBuys(ticker).catch(() => null);
   if (buys) snapshot.insiderBuys = buys;
   await prisma.tickerIndicators.upsert({
     where: { ticker_asOf: { ticker, asOf: snapshot.asOf } },

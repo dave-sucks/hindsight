@@ -122,9 +122,11 @@ describe("the morning run", () => {
     expect(now["instructions:own"]).toBe(withReview02(withNewToolNames(`${steps}\n\n${regime}`)));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
-    for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["earnings_week", "earnings_this_week"], ["filings_week", "filings_this_week"]]) {
+    for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["earnings_week", "earnings_this_week"], ["filings_week", "filings_this_week"]]) {
       expect([is, now[`message:${is}`]]).toEqual([is, old[`message:${was}`]]);
     }
+    // Expert review 2.3: the 8 PM portfolio digest retold the live snapshot a day older; the morning run reads the snapshot alone.
+    expect(now["message:portfolio_digest"]).toBeUndefined();
     // Refused calls are no longer carried to a later run (2026-11-24).
     expect(now["message:refused_calls"]).toBeUndefined();
     const atBuy = (c.runInput.triggersMatchingNow ?? []).filter((t) => t.action === "ENTER").map((t) => t.ticker);

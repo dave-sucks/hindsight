@@ -112,7 +112,7 @@ describe("2026-09-28 08:00 ET — the market check the PEAD Specialist's run rea
     // On main: NEUTRAL, from VIXY's price read against VIX thresholds.
     expect(result.data).toMatchObject({ regime: "RISK_ON", regimeAsOf: "2026-09-25" });
     expect(result.summary).toContain(
-      "Market risk-on: SPY $771.35, above its 50-day ($761.57) and above its 200-day ($718.45), so full size (as of the 2026-09-25 close)",
+      "Market risk-on: SPY $771.35 is 1.3% over its 50-day ($761.57) and 7.4% over its 200-day ($718.45), as of the 2026-09-25 close",
     );
     // What was right that morning is unchanged.
     expect(result.summary).toContain("SPY $771.35 (+0.54%)");

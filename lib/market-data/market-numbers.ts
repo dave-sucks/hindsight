@@ -1,17 +1,21 @@
 /**
  * market-numbers.ts — the market's numbers, written by code: the S&P 500 and
  * the Nasdaq 100 (SPY, QQQ), the regime sizing uses (SPY against its 50- and
- * 200-day, lib/agent/regime.ts), the 11 sector funds best to worst, VIXY's
- * move (a fund of VIX futures: no plan we hold serves the VIX index), and the
- * book's stocks reporting in the next 14 days. get_market_context, every
- * agent's Market and portfolio block and the Market Reviewer's first message
- * read these numbers, so none of them can disagree. Numbers only, no view.
+ * 200-day, lib/agent/regime.ts), how SPY has traded since its lowest close of
+ * the last 20 sessions, the 11 sector funds best to worst on the day and how
+ * many are over their 50-day, VIXY's move (a fund of VIX futures: no plan we
+ * hold serves the VIX index), and the book's stocks reporting in the next 14
+ * days. get_market_context, every agent's Market and portfolio block and the
+ * Market Reviewer's first message read these numbers, so none of them can
+ * disagree. Numbers only, no view (expert review 2.3: the since-low and
+ * breadth lines are the facts a trader reads a turn and a broad market from).
  * Pure: the loader is load-market-numbers.ts.
  */
 import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
 import { readPrice, type PriceReading } from "@/lib/market-data/quote-age";
+import { sma } from "@/lib/market-data/price-structure";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
-import { computeRegime, type RegimeReading } from "@/lib/agent/regime";
+import { computeRegime, regimeLine, type RegimeReading } from "@/lib/agent/regime";
 import { EARNINGS_LOOKAHEAD_DAYS, type EarningsReport } from "@/lib/agent/triggers/earnings";
 
 export const INDEXES = [
@@ -25,6 +29,10 @@ export const SECTORS: Record<string, string> = {
 };
 /** Every symbol priced, in the one quotes call. */
 export const MARKET_SYMBOLS = [...INDEXES.map((i) => i.symbol), ...Object.keys(SECTORS), "VIXY"];
+/** The funds the 06:30 chart snapshot keeps for the market numbers (SPY for the regime and its low, the sector funds for breadth): never a stock of ours. */
+export const MARKET_FUNDS: readonly string[] = ["SPY", ...Object.keys(SECTORS)];
+/** The sessions SPY's low is looked for in. */
+export const LOW_LOOKBACK_SESSIONS = 20;
 
 export interface IndexNumbers {
   symbol: string;
@@ -46,16 +54,107 @@ export interface MarketNumbers {
   /** Sector funds that were priced, best to worst. */
   sectors: { symbol: string; changePct: number }[];
   vixy: { price: number; changePct: number | null } | null;
+  /** How SPY has traded since its lowest close of the last 20 sessions; null when its snapshot has no dates or volumes yet. */
+  sinceLow: SinceLow | null;
+  /** The sector funds over and under their 50-day, from the 06:30 snapshot; null when none was read. */
+  breadth: Breadth | null;
   /** Held and watched stocks reporting in the next 14 days, soonest first; null when the calendar couldn't be read; absent when no book was asked. */
   reporting?: { ticker: string; held: boolean; date: string; hour: string | null }[] | null;
   /** Why a symbol has no price, in the vendor's words. */
   errors: string[];
 }
 
+/** SPY since its lowest close of the last LOW_LOOKBACK_SESSIONS sessions, all as of the snapshot's last close. */
+export interface SinceLow {
+  low: { date: string; close: number };
+  /** The last close the snapshot holds. */
+  last: { date: string; close: number };
+  /** Sessions from the low to the last close; 0 when the last close is the low. */
+  sessions: number;
+  movePct: number;
+  /** The low's own day when it is the last close, else the best day since: its move and its volume against the 20 sessions before it. */
+  day: { date: string; changePct: number; volumeRatio: number | null } | null;
+  /** The 20-day average now, which side the last close is on, how many closes in a row on that side, and the last close on that side before the run (null when not in the sessions read). */
+  sma20: { value: number; above: boolean; run: number; runStart: string; before: string | null; read: number } | null;
+  high52w: number;
+}
+
+export interface Breadth {
+  asOf: string;
+  over: string[];
+  under: string[];
+}
+
+const pctOf = (a: number, b: number) => ((a - b) / b) * 100;
+
+/** How SPY has traded since its low, from its snapshot's dated closes and volumes. Null on a snapshot written before it kept them. */
+export function sinceLowOf(spy: IndicatorSnapshot | null): SinceLow | null {
+  const { closes, dates, volumes } = spy ?? {};
+  if (!spy || !closes || !dates || !volumes || closes.length < LOW_LOOKBACK_SESSIONS + 1 || dates.length !== closes.length || volumes.length !== closes.length) return null;
+  const last = closes.length - 1;
+  let lowAt = last;
+  for (let k = last; k > last - LOW_LOOKBACK_SESSIONS; k--) if (closes[k] < closes[lowAt]) lowAt = k;
+  const volumeRatio = (k: number) => {
+    const avg = k >= 20 ? sma(volumes.slice(k - 20, k), 20) : null;
+    return avg ? Math.round((volumes[k] / avg) * 10) / 10 : null;
+  };
+  const dayAt = (k: number) => ({ date: dates[k], changePct: pctOf(closes[k], closes[k - 1]), volumeRatio: volumeRatio(k) });
+  let day: SinceLow["day"] = lowAt === last ? dayAt(last) : null;
+  for (let k = lowAt + 1; k <= last; k++) if (!day || pctOf(closes[k], closes[k - 1]) > day.changePct) day = dayAt(k);
+
+  // The 20-day average at each close the snapshot can compute it for.
+  const avgAt = (k: number) => (k >= 19 ? sma(closes.slice(k - 19, k + 1), 20) : null);
+  const now20 = avgAt(last);
+  let sma20: SinceLow["sma20"] = null;
+  if (now20 != null) {
+    const side = (k: number) => closes[k] > (avgAt(k) as number);
+    const above = side(last);
+    let k = last;
+    while (k - 1 >= 19 && side(k - 1) === above) k--;
+    const runStart = k;
+    let before: string | null = null;
+    for (let j = runStart - 2; j >= 19; j--) {
+      if (side(j) === above) {
+        before = dates[j];
+        break;
+      }
+    }
+    sma20 = { value: now20, above, run: last - runStart + 1, runStart: dates[runStart], before, read: last - 19 + 1 };
+  }
+  return {
+    low: { date: dates[lowAt], close: closes[lowAt] },
+    last: { date: dates[last], close: closes[last] },
+    sessions: last - lowAt,
+    movePct: pctOf(closes[last], closes[lowAt]),
+    day,
+    sma20,
+    high52w: spy.high52w,
+  };
+}
+
+/** The sector funds over and under their 50-day, from their snapshots. Null when none was read. */
+export function breadthOf(funds: Map<string, IndicatorSnapshot> | null | undefined): Breadth | null {
+  if (!funds) return null;
+  const over: string[] = [];
+  const under: string[] = [];
+  let asOf = "";
+  for (const symbol of Object.keys(SECTORS)) {
+    const s = funds.get(symbol);
+    const close = s?.closes[s.closes.length - 1];
+    const s50 = s?.sma[50];
+    if (!s || close == null || s50 == null) continue;
+    (close > s50 ? over : under).push(symbol);
+    if (s.asOf > asOf) asOf = s.asOf;
+  }
+  return over.length + under.length ? { asOf, over, under } : null;
+}
+
 export function buildMarketNumbers(i: {
   now: Date;
   quotes: Record<string, LiveQuoteResult>;
   spy: IndicatorSnapshot | null;
+  /** The sector funds' 06:30 snapshots, by symbol; null or absent when they couldn't be read. */
+  funds?: Map<string, IndicatorSnapshot> | null;
   /** The calendar's next report per stock; null when it couldn't be read. */
   upcoming?: Map<string, EarningsReport> | null;
   book?: { held: string[]; watched: string[] } | null;
@@ -94,7 +193,17 @@ export function buildMarketNumbers(i: {
       : [...new Set([...book.held, ...book.watched])]
           .flatMap((t) => (upcoming.has(t) ? [{ ticker: t, held: book.held.includes(t), date: upcoming.get(t)!.reportDate, hour: upcoming.get(t)!.hour }] : []))
           .sort((a, b) => a.date.localeCompare(b.date) || a.ticker.localeCompare(b.ticker));
-  return { indexes, regime: computeRegime(i.spy, []), regimeAsOf: i.spy?.asOf ?? null, sectors, vixy, reporting, errors };
+  return {
+    indexes,
+    regime: computeRegime(i.spy),
+    regimeAsOf: i.spy?.asOf ?? null,
+    sinceLow: sinceLowOf(i.spy),
+    sectors,
+    breadth: breadthOf(i.funds),
+    vixy,
+    reporting,
+    errors,
+  };
 }
 
 const pct = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(2)}%`;
@@ -110,6 +219,53 @@ const etDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZ
 const whenOf = ({ reading: r }: IndexNumbers) =>
   r.live ? "live" : r.warning ? `not current (${r.ageMinutes ?? "?"} minutes old)` : r.asOf ? `at ${closeOf(etDay(r.asOf))}` : "of unknown age";
 const BELL: Record<string, string> = { bmo: " before the open", amc: " after the close" };
+const signedPct = (n: number, places = 1) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(places)}%`;
+const sessionsWord = (n: number) => `${n} session${n === 1 ? "" : "s"}`;
+/** "tech", "tech and energy", "tech, energy and utilities". */
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** How SPY has traded since its low, as one line without its "- ": the facts a trader reads a turn from, with no view. */
+export function sinceLowText(l: SinceLow): string {
+  const day = l.day;
+  const volume = (d: NonNullable<SinceLow["day"]>) => (d.volumeRatio != null ? `, on ${d.volumeRatio.toFixed(1)}× its 20-day average volume` : "");
+  const upDown = (n: number) => `${n >= 0 ? "up" : "down"} ${Math.abs(n).toFixed(1)}%`;
+  const parts: string[] = [];
+  if (l.sessions === 0) {
+    parts.push(
+      `The S&P since its low: ${closeOf(l.last.date)}, $${l.last.close.toFixed(2)}, was its lowest in ${LOW_LOOKBACK_SESSIONS} sessions` +
+        (day ? `, ${upDown(day.changePct)} on the day${volume(day)}` : "") +
+        ".",
+    );
+  } else {
+    parts.push(
+      `The S&P since its low: its lowest close in ${LOW_LOOKBACK_SESSIONS} sessions was $${l.low.close.toFixed(2)} on ${dayOf(l.low.date, "short")}, and it is ${upDown(l.movePct)} in ${sessionsWord(l.sessions)} since.`,
+    );
+    if (day) parts.push(`Best day since: ${signedPct(day.changePct)} on ${dayOf(day.date, "short")}${volume(day)}.`);
+  }
+  const a = l.sma20;
+  if (a) {
+    const side = a.above ? "above" : "under";
+    const avg = `its 20-day average ($${a.value.toFixed(2)})`;
+    if (a.run === 1) {
+      parts.push(`${dayOf(a.runStart, "short")} was its first close ${side} ${avg} ${a.before ? `since ${dayOf(a.before, "short")}` : `in the ${a.read} sessions read`}.`);
+    } else {
+      parts.push(`It has closed ${side} ${avg} for ${sessionsWord(a.run)}, since ${dayOf(a.runStart, "short")}.`);
+    }
+  }
+  const off = pctOf(l.last.close, l.high52w);
+  parts.push(off >= -0.05 ? `It closed at its 52-week high ($${l.high52w.toFixed(2)}).` : `It is ${Math.abs(off).toFixed(1)}% under its 52-week high ($${l.high52w.toFixed(2)}).`);
+  return parts.join(" ");
+}
+
+/** The sector funds over their 50-day, as one line without its "- ". */
+export function breadthText(b: Breadth): string {
+  const read = b.over.length + b.under.length;
+  const total = Object.keys(SECTORS).length;
+  const fewer = read < total ? `${b.over.length} of the ${read} read` : `${b.over.length} of ${total}`;
+  const named = (xs: string[]) => andList(xs.map((x) => SECTORS[x]));
+  const which = b.under.length === 0 ? "" : b.over.length === 0 ? "" : b.under.length <= b.over.length ? ` (${named(b.under)} under)` : ` (${named(b.over)} above)`;
+  return `Sector funds above their 50-day average: ${fewer}${which}, as of ${closeOf(b.asOf)}.`;
+}
 
 /** The numbers as lines, one fact a line, each opening with "- " so no line reads as a heading. */
 export function marketNumbersText(n: MarketNumbers): string {
@@ -124,11 +280,13 @@ export function marketNumbersText(n: MarketNumbers): string {
   const lines = [
     `- ${n.indexes.map(index).join(" · ")}${one && priced.length ? `, ${whenOf(priced[0])}` : ""}.`,
     n.regime
-      ? `- ${n.regime.line.replace(/\.$/, "")}${n.regimeAsOf ? ` (as of ${closeOf(n.regimeAsOf)})` : ""}.`
+      ? `- ${regimeLine(n.regime, n.regimeAsOf ? `as of ${closeOf(n.regimeAsOf)}` : null)}`
       : "- The regime is unavailable: no SPY reading in the daily indicator snapshot.",
+    n.sinceLow ? `- ${sinceLowText(n.sinceLow)}` : "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
     n.sectors.length
       ? `- Sectors on the day, best to worst${n.sectors.length < sectorCount ? ` (${n.sectors.length} of ${sectorCount} priced)` : ""}: ${n.sectors.map((s) => `${s.symbol} ${SECTORS[s.symbol]} ${pct(s.changePct)}`).join(", ")}.`
       : "- The sector funds couldn't be priced.",
+    n.breadth ? `- ${breadthText(n.breadth)}` : "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
     n.vixy?.changePct != null ? `- VIXY, a fund of VIX futures (not the VIX itself): ${pct(n.vixy.changePct)} on the day.` : "- VIXY's day move couldn't be read.",
   ];
   if (n.reporting === null) lines.push("- Report dates for our stocks couldn't be read for this request.");

@@ -38,6 +38,11 @@ describe("toIndicatorSnapshot", () => {
     expect(snap.closes[SNAPSHOT_CLOSES - 1]).toBe(bars[259].close);
   });
 
+  it("keeps each of those closes' date and volume, in the same order (the market numbers read SPY's low and best day from them)", () => {
+    expect(snap.dates).toEqual(bars.slice(-SNAPSHOT_CLOSES).map((b) => b.date));
+    expect(snap.volumes).toEqual(bars.slice(-SNAPSHOT_CLOSES).map((b) => b.volume));
+  });
+
   it("counts a gap's age from today: the gap on bar 257 is 3 sessions ago", () => {
     expect(snap.gaps).toHaveLength(1);
     expect(snap.gaps[0].sessionsAgo).toBe(3);

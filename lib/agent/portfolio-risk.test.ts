@@ -4,6 +4,7 @@
 
 import { heatLine, industryLine, openRisk } from "./portfolio-risk";
 import { computeRegime } from "./regime";
+import { regimeSizeMultiplier } from "./position-sizing";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 
 const holdings = [
@@ -58,27 +59,31 @@ describe("computeRegime", () => {
     }) as IndicatorSnapshot;
 
   it("RISK_ON above both averages", () => {
-    expect(computeRegime(snap(600, 580, 550), [])!.regime).toBe("RISK_ON");
+    expect(computeRegime(snap(600, 580, 550))!.regime).toBe("RISK_ON");
   });
   it("a hairline under the 50-day is still RISK_ON — the 1% buffer (SPY 09-10: 42¢ under)", () => {
-    expect(computeRegime(snap(757.83, 758.25, 713.71), [])!.regime).toBe("RISK_ON");
+    expect(computeRegime(snap(757.83, 758.25, 713.71))!.regime).toBe("RISK_ON");
   });
   it("CAUTION more than 1% under the 50-day, above the 200-day", () => {
-    const r = computeRegime(snap(570, 580, 550), [])!;
+    const r = computeRegime(snap(570, 580, 550))!;
     expect(r.regime).toBe("CAUTION");
-    expect(r.line).toContain("Market cautious: SPY $570.00, below its 50-day ($580.00) and above its 200-day ($550.00), so half size on new buys");
+    // The reading, how far SPY is from each average, and what the app does to a buy: no advice (expert review 2.3).
+    expect(r.line).toBe("Market cautious: SPY $570.00 is 1.7% under its 50-day ($580.00) and 3.6% over its 200-day ($550.00). New buys are half size.");
   });
   it("RISK_OFF more than 1% under the 200-day", () => {
-    expect(computeRegime(snap(540, 580, 550), [])!.regime).toBe("RISK_OFF");
-    expect(computeRegime(snap(546, 580, 550), [])!.regime).toBe("CAUTION");
+    expect(computeRegime(snap(540, 580, 550))!.regime).toBe("RISK_OFF");
+    expect(computeRegime(snap(546, 580, 550))!.regime).toBe("CAUTION");
   });
-  it("reports breadth and flags thin leadership in RISK_ON", () => {
-    const book = [snap(10, 9, 8), snap(10, 11, 8), snap(10, 12, 8)];
-    const r = computeRegime(snap(600, 580, 550), book)!;
-    expect(r.breadthPct).toBe(33);
-    expect(r.line).toContain("33% of our stocks are above their 50-day (under 60%: few are leading)");
+  it("says what the app does to a buy's size in each market, and nothing it doesn't", () => {
+    for (const [close, regime] of [[600, "RISK_ON"], [570, "CAUTION"], [540, "RISK_OFF"]] as const) {
+      const r = computeRegime(snap(close, 580, 550))!;
+      expect(r.regime).toBe(regime);
+      const mult = regimeSizeMultiplier(regime);
+      expect(r.size).toBe(mult === 1 ? null : mult === 0.5 ? "New buys are half size." : `New buys are ${Math.round(mult * 100)}% of their normal size.`);
+      expect(r.line).not.toMatch(/breakouts|event trades|mean-reversion|of our stocks/);
+    }
   });
   it("null without a SPY snapshot", () => {
-    expect(computeRegime(null, [])).toBeNull();
+    expect(computeRegime(null)).toBeNull();
   });
 });

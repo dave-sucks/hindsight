@@ -29,5 +29,6 @@ it("charts a paused analyst's held stock, not its watched one", async () => {
       },
     }).catch(() => undefined);
   });
-  expect(tickers).toEqual(["IOT", "MRVL", "SPY"]);
+  // SPY and the 11 sector funds ride along for the market numbers.
+  expect(tickers).toEqual(["IOT", "MRVL", "SPY", "XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"]);
 });

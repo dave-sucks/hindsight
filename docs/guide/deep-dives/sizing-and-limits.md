@@ -32,7 +32,7 @@ We read the market from SPY's last close against its 50-day and 200-day averages
 - **Risk-off:** SPY is more than 1% under its 200-day. Sizing does not change.
 - **Risk-on:** otherwise.
 
-The market is an input, never a gate. Every buy tells the agent the reading, and risk-off tells the agent that new buys fit only event trades and mean-reversion. Nothing refuses a buy because of it.
+The market is an input, never a gate. Every buy tells the agent the reading in numbers (how far SPY is from each average) and what it does to the buy's size; which setups fit which market is in the agent's instructions and playbooks, not in the reading. Nothing refuses a buy because of it.
 
 ## Slots
 

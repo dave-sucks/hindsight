@@ -27,17 +27,31 @@ The market's numbers, written by code, with no view: the same text opens every a
 
 ```
 - S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Wednesday's close, Nov 11.
-- Market risk-on: SPY $603.00, above its 50-day ($590.00) and above its 200-day ($560.00), so full size (as of Tuesday's close, Nov 10).
+- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10.
+- The S&P since its low: …
 - Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, … XLK tech −1.40%.
+- Sector funds above their 50-day average: …
 - VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.
 - Our stocks reporting in the next 14 days: MU (held) Tue, Nov 17 after the close.
 ```
 
+On a real day, Tuesday Dec 1, the regime and the two lines on the market's turn read:
+
+```
+- Market cautious: SPY $739.05 is 2.2% under its 50-day ($755.94) and 0.7% over its 200-day ($733.89), as of Tuesday's close, Dec 1. New buys are half size.
+- The S&P since its low: its lowest close in 20 sessions was $689.81 on Fri, Nov 20, and it is up 7.1% in 6 sessions since. Best day since: +4.7% on Mon, Nov 23, on 1.5× its 20-day average volume. Tue, Dec 1 was its first close above its 20-day average ($736.48) since Wed, Oct 28. It is 5.4% under its 52-week high ($781.62).
+- Sector funds above their 50-day average: 9 of 11 (tech and energy under), as of Tuesday's close, Dec 1.
+```
+
 - **Prices:** the app's one price: live in the session, the close outside it, and how old a price is when it isn't current.
-- **The regime:** the one that sizes every buy, SPY against its 50- and 200-day averages, from the 6:30 snapshot, so as of the last close.
+- **The regime:** the one that sizes every buy, SPY against its 50- and 200-day averages, from the 6:30 snapshot, so as of the last close. The line says how far SPY is from each average and what the app does to a new buy's size in this market (half size when cautious; nothing when it does nothing). It gives no advice: which setups work in which market is in each agent's instructions and playbooks.
+- **The S&P since its low:** from SPY's last 60 dated closes in the 6:30 snapshot. When the last close is the lowest of the last 20 sessions, the day's move and volume against its 20-day average. Otherwise how far it is up since that low and in how many sessions, its best day since and that day's volume, then whether it is over or under its 20-day average and since when. Then how far it is from its 52-week high.
+- **Breadth:** how many of the 11 sector funds closed over their 50-day average, from their own 6:30 snapshots, naming the fewer side. The book's own stocks are not counted: what we hold is not the market.
 - **VIXY** is a fund of VIX futures, reported by its day's move. No plan we hold serves the VIX index.
 - **Reports:** the held and watched stocks on the earnings calendar's next 14 days, the same call the trigger check makes. A calendar that can't be read says so, never "none".
-- About 850 characters on the live book, Nov 12; the report line grows with the stocks reporting. Anything that can't be read is named in its line, never left out.
+- About 1,300 characters on the live book; the report line grows with the stocks reporting. Anything that can't be read is named in its line, never left out.
+
+The market digest every other agent reads is the digest as it wrote it without its links: each `[words](link)` reads as the words. The links stay on the saved digest and on the home page's card.
 
 ## What it writes
 
@@ -76,6 +90,20 @@ The digest is on the home page, on the digest card's **Market** tab (the card op
 
 Its run page is read only: your first message, then one line with the searches it made and the tokens the call used (in and out), then the digest, then each note under a title ("Note on NVDA, AMD · high · weaker · flagged for review"). **Context** shows the request exactly as it was sent: the instructions, the first message (the market numbers its own section), and its one tool; the reply's shape is in the raw request.
 
+## Why
+
+**The market line is a fact, not advice.** The line used to end in advice: "breakouts fail most here" when cautious, "new buys only for event trades and mean-reversion" when risk-off. In the 42 morning runs from Nov 16 to Dec 2, every run quoted the market word in its own words and none quoted a point from the digest: the one line is what the agents act on. Advice in a fact reads as a rule, and the agents repeated it as one ("the rules explicitly say breakouts usually fail here"). An expert reads the numbers and decides, so the line gives the numbers (how far SPY is from each average) and what the app does to a buy, and the judgment stays in each agent's instructions and playbooks.
+
+**Two lines for the turn.** A trader looking for the bottom of a fall reads how the index has traded since its low (how far it has come back, on what volume, whether it has got back over its 20-day average) and how broad the move is. On Nov 20 three of the 11 sector funds were over their 50-day average; on Dec 1 nine were, while the regime still said cautious. The regime word alone can't show that. Breadth counts the sector funds, not the book's own stocks: a book that is half one bet says how the book is doing, not the market.
+
+**The digest without its links.** Links were 31% of the digest's characters and no agent can open one. The saved digest keeps them for you.
+
+**The morning run without the 8 PM digest.** The morning run already gets the portfolio snapshot, written fresh for its request, and the digest it was sent was the evening's view of the same account, a day old. The chat still gets it.
+
+## Decisions
+
+- **Dec 3, 2026 (expert review 2.3).** You said yes to all five changes: the market line states the numbers and the size, with no advice; the S&P since its low; the sector funds over their 50-day average (SPY's volume and the 11 sector funds join the 6:30 snapshot for them); the market digest without its links, for every agent that reads it; and the morning run no longer reads the 8 PM portfolio digest. You also said yes to a risk-off market halving a buy as a cautious one does (expert review 4.1, built in its own change); the market line's size sentence comes from the same function, so it reads right once that lands.
+
 ## Technical details
 
-`lib/inngest/functions/market-reviewer.ts` (the 9:00 job and the books it runs for), `lib/agent/market-reviewer/run.ts` (its run's arguments, `reviewerArgs`: the account as its subject and the stocks its notes may name, `reviewTickers`; its last output, `reviewerLastOutput`; the reply's shape; how its reply reads on the run page, `reviewThread`; its own save, `keepReview`: the `MarketDigest` row, one per book per day, then each note through `writeSharedNote`; which note is pinned (`notePin`); and `REVIEWER_RUN`, how the agent runner runs it: OpenAI's Responses API with its `web_search` tool and the reply's JSON schema, a 20,000-token budget, 600 seconds), its record `MARKET_REVIEWER` in `lib/agent/engine/agents/market-reviewer.ts` (its model, its context list and the reply's schema; `DIGEST_CHARS` is the digest's length, each section a sixth) and its instructions, one document, `market-reviewer.md`, the same on every run. Its context is read for the account by one loader per fact (`lib/agent/context/`: the market numbers, the portfolio, the book and its last output), and the agent engine (`buildAgentRequest`, `lib/agent/engine/build.ts`) builds its request and names each part for the run's Context panel, `lib/agent/shared-notes.ts` (how a note reads on a stock). The market numbers: `lib/market-data/load-market-numbers.ts` (one quotes call, SPY's snapshot row, the earnings calendar against the book) and `lib/market-data/market-numbers.ts` (the numbers and their text). The agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) opens the run, makes the call through the AI SDK, and keeps the request (`lib/agent/run-requests.ts`), the thread, the token use and the status.
+`lib/inngest/functions/market-reviewer.ts` (the 9:00 job and the books it runs for), `lib/agent/market-reviewer/run.ts` (its run's arguments, `reviewerArgs`: the account as its subject and the stocks its notes may name, `reviewTickers`; its last output, `reviewerLastOutput`; the reply's shape; how its reply reads on the run page, `reviewThread`; its own save, `keepReview`: the `MarketDigest` row, one per book per day, then each note through `writeSharedNote`; which note is pinned (`notePin`); and `REVIEWER_RUN`, how the agent runner runs it: OpenAI's Responses API with its `web_search` tool and the reply's JSON schema, a 20,000-token budget, 600 seconds), its record `MARKET_REVIEWER` in `lib/agent/engine/agents/market-reviewer.ts` (its model, its context list and the reply's schema; `DIGEST_CHARS` is the digest's length, each section a sixth) and its instructions, one document, `market-reviewer.md`, the same on every run. Its context is read for the account by one loader per fact (`lib/agent/context/`: the market numbers, the portfolio, the book and its last output), and the agent engine (`buildAgentRequest`, `lib/agent/engine/build.ts`) builds its request and names each part for the run's Context panel, `lib/agent/shared-notes.ts` (how a note reads on a stock). The market numbers: `lib/market-data/load-market-numbers.ts` (one quotes call, the 6:30 snapshot rows of SPY and the 11 sector funds, the earnings calendar against the book) and `lib/market-data/market-numbers.ts` (the numbers and their text; `sinceLowOf` and `breadthOf` for the two lines on the market's turn), `lib/agent/regime.ts` (the regime and its line, whose size sentence comes from `regimeSizeMultiplier`, `lib/agent/position-sizing.ts`), and `withoutLinks` in `lib/agent/portfolio-block.ts` (the digest as other agents read it). The agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) opens the run, makes the call through the AI SDK, and keeps the request (`lib/agent/run-requests.ts`), the thread, the token use and the status.
