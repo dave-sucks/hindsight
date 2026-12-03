@@ -648,7 +648,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
           if (t.invalid || t.toolName !== "submit_thesis") continue;
           const v = validateThesisDecision(t.input as never, { mode: w.mode, existingStatus: w.existingThesis?.status ?? null, currentPrice: null });
           if (v.ok) continue;
-          handBacks.set(t.toolCallId, { accepted: false, errors: v.errors, instruction: "Fix exactly these fields and call submit_thesis again. Do NOT rewrite the research note." });
+          handBacks.set(t.toolCallId, { accepted: false, errors: v.errors, instruction: "Fix these fields and call submit_thesis again; the research note stands as written." });
           handedBack.push({ errors: v.errors });
         }
       }

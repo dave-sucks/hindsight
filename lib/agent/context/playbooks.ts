@@ -14,6 +14,7 @@ import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import type { ContextRun, Fact } from "./fact";
 import { analystOf, thesisOf } from "./rows";
@@ -34,17 +35,25 @@ export const playbooks: Fact = {
   analyst: (run) => analystPlaybooks(run, run.subject.analystId),
 };
 
+/**
+ * A holding's playbook triggers as text, from the stock and its playbook as
+ * read: the floor the fill wrote is shown as on, never as a trigger to add.
+ * The loader below and the Writer's replay (writerTexts) both write it here.
+ */
+export function holdingTriggersFor(t: { ticker: string; setupId?: string | null; direction?: string | null; triggers?: unknown }, playbook: string | null, templates: Template[] | null): string {
+  if (!t.setupId) return `$${t.ticker} has no playbook.`;
+  const floor = (parseTriggersResilient(t.triggers ?? []).triggers as Trigger[]).find((x) => x.action === "EXIT" && levelSlotOf(x, t.direction ?? null) === "FLOOR");
+  return holdingTriggersText({ ticker: t.ticker, playbook: playbook ?? t.setupId, templates, floor: floor ? sentenceOf(floor) : null });
+}
+
 /** The stock's playbook's holding triggers by reference: those that come with the buy, then those written at the fill. */
 export const holdingTriggers: Fact = {
   thesis: async (run) => {
     const [a, t] = await Promise.all([analystOf(run, run.subject.analystId), thesisOf(run, run.subject.thesisId)]);
     if (!a || !t) return null;
-    if (!t.setupId) return `$${t.ticker} has no playbook.`;
+    if (!t.setupId) return holdingTriggersFor(t, null, null);
     const { loadPlaybook } = await import("@/lib/agent/knowledge/load-playbook");
-    const templates = await loadPlaybook(a.accountId, t.setupId);
-    // The floor the fill wrote is shown as on, never as a trigger to add.
-    const floor = (parseTriggersResilient(t.triggers).triggers as Trigger[]).find((x) => x.action === "EXIT" && levelSlotOf(x, t.direction) === "FLOOR");
-    return holdingTriggersText({ ticker: t.ticker, playbook: getSetup(t.setupId, a.setupOverrides)?.name ?? t.setupId, templates, floor: floor ? sentenceOf(floor) : null });
+    return holdingTriggersFor(t, getSetup(t.setupId, a.setupOverrides)?.name ?? null, await loadPlaybook(a.accountId, t.setupId));
   },
 };
 

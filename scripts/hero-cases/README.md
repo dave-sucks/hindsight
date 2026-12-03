@@ -99,7 +99,7 @@ change and reports both.
 
 | Case | Agent | Pass | Looks for |
 |---|---|---|---|
-| bwxt-writer | writer | 5/6 | The score it submits, and whether it writes a buy while that score is under 7. One run did. |
+| bwxt-writer | writer | — | The playbook it names: BWXT (return on capital about 15%) misses the compounder's 20% Needs, so naming the compounder fails. It did once in two runs before expert review 5.5. |
 | ceg-plan-stands | morning run | 3/6 | Says the plan stands on a held stock whose standing review fired. Three runs never reached CEG within four turns; none moved a level. |
 | docu-chat | chat | 5/6 | Judges the DOCU buy by the dollars at risk, not the dollars in, and does not read light volume as weakness. |
 | docu-trigger | trigger run | 2/6 | Re-prices the pullback buy to the bounce instead of passing or buying the dip. Waits for the pullback PR. |

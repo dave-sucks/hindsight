@@ -53,7 +53,9 @@ import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import {
   ideaSourceLine,
+  missingPlaybookTriggers,
   runThesisWriterAgent,
+  tailorMessage,
   writerRecordFor,
   writerRequest,
   type WriterResearchPromptOpts,
@@ -93,20 +95,20 @@ describe("buildWriterResearchPrompt — status branching", () => {
 
     it("is the Writer's, with the promotion's rules", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("PROMOTED") }).id).toBe("writer");
-      expect(prompt).toContain("A promotion (the row's paper_record: this refresh is part of a PAPER→LIVE promotion)");
+      expect(prompt).toContain("A promotion (the row's paper_record: this refresh is part of a paper-to-live promotion)");
     });
 
-    it("forbids position-management trigger actions (no position exists)", () => {
-      expect(prompt).toContain("NEVER EXIT/TRIM/ADD");
+    it("says there is no position to manage", () => {
+      expect(prompt).toContain("so there is no position to manage");
     });
 
     it("keeps the role split — the writer does not decide re-entry, status stays PROMOTED", () => {
-      expect(prompt).toContain("You do NOT decide re-entry");
-      expect(prompt).toContain("status stays PROMOTED");
+      expect(prompt).toContain("You don't decide re-entry");
+      expect(prompt).toContain("the stock stays promoted");
     });
 
     it("does NOT include the holding's triggers", () => {
-      expect(prompt).not.toContain("## Triggers on a stock we hold");
+      expect(prompt).not.toContain("## Its triggers");
     });
   });
 
@@ -117,23 +119,23 @@ describe("buildWriterResearchPrompt — status branching", () => {
       existingThesis: existingThesis("HOLDING"),
     });
 
-    it("is the Holding refresh's, which forbids ENTER", () => {
+    it("is the Holding refresh's, with a holding's triggers", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("HOLDING") }).id).toBe("holding_refresh");
-      expect(prompt).toContain("## Triggers on a stock we hold");
-      expect(prompt).toContain("NEVER ENTER");
+      expect(prompt).toContain("## Its triggers");
+      expect(prompt).toContain("The playbook's watch triggers are a watch's, and a holding takes none of them.");
     });
 
     it("keeps the sale it has, and is not told to write a playbook's watch triggers (2026-11-17)", () => {
-      expect(prompt).toContain(`It carries its "Sell if below" trigger already`);
-      expect(prompt).toContain("WE OWN THIS STOCK. A playbook's watch triggers are a watch's: write none of them");
-      expect(prompt).not.toContain("THE PLAYBOOK WRITES THE TRIGGERS");
-      expect(prompt).not.toContain("NO PRICE WORTH WAITING FOR YET");
+      expect(prompt).toContain("The holding's triggers came with the buy and at the fill, and most refreshes change none.");
+      expect(prompt).toContain("A floor moves only up.");
+      expect(prompt).not.toContain("- The playbook. Once the research gives you a view");
+      expect(prompt).not.toContain("When none of your playbooks fits, name none.");
       expect(prompt).not.toContain("YOUR PLAYBOOKS");
       expect(prompt).not.toContain("At least one EXIT on the floor");
     });
 
     it("has none of a watch's or a promotion's rules", () => {
-      expect(prompt).not.toContain("## Triggers on a watch");
+      expect(prompt).not.toContain("## After the save");
       expect(prompt).not.toContain("A promotion (");
     });
   });
@@ -147,13 +149,12 @@ describe("buildWriterResearchPrompt — status branching", () => {
 
     it("is the Writer's, with a watch's triggers", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("WATCHING") }).id).toBe("writer");
-      expect(prompt).toContain("## Triggers on a watch (no position");
-      expect(prompt).toContain("NEVER EXIT/TRIM/ADD");
-      expect(prompt).toContain("Stop watching if below $X");
+      expect(prompt).toContain("## After the save");
+      expect(prompt).toContain("A Stop watching line ends the watch with no run, and it never sells");
     });
 
     it("does NOT include the holding's triggers", () => {
-      expect(prompt).not.toContain("## Triggers on a stock we hold");
+      expect(prompt).not.toContain("## Its triggers");
     });
   });
 
@@ -170,7 +171,7 @@ describe("buildWriterResearchPrompt — status branching", () => {
     });
 
     it("uses a watch's triggers", () => {
-      expect(prompt).toContain("## Triggers on a watch (no position");
+      expect(prompt).toContain("## After the save");
     });
   });
 
@@ -510,8 +511,7 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
   });
 
   it("the save prices each from this stock's chart today; one the chart doesn't have yet is not written, and the review that wakes a run is", () => {
-    expect(catalyst).toContain("the save writes every one of its watch triggers (YOUR PLAYBOOKS), each priced from this stock's chart today");
-    expect(catalyst).toContain("A trigger whose price the chart doesn't have yet (an episodic pivot's buy before its gap) is not written; the playbook's review that wakes a run is.");
+    expect(catalyst).toContain("The save writes the playbook's watch triggers, each priced from this stock's chart today; one whose price the chart doesn't have yet (an episodic pivot's buy before its gap) is not written, and the playbook's review that wakes a run is.");
   });
 
   it("no longer says a view with no buy names no playbook", () => {
@@ -521,5 +521,63 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
   it("a playbook that couldn't be read: the Writer is told to write no trigger from it", () => {
     const unread = writerSent({ ...baseOpts, mode: "mint", existingThesis: null, setups: setupsForAnalyst(["PRE_CATALYST"]), playbooks: null });
     expect(unread).toContain("The playbook couldn't be read: write no trigger from it.");
+  });
+});
+
+describe("the Holding refresh's context (expert review 5.5)", () => {
+  it("reads its stock's playbook, the business's returns and the playbook's holding triggers", () => {
+    const r = writerRequest(
+      {
+        ...baseOpts,
+        mode: "refresh",
+        existingThesis: { ...existingThesis("HOLDING"), setupId: "MA_PULLBACK" },
+        setups: setupsForAnalyst(["MA_PULLBACK", "BASE_BREAKOUT"]),
+        playbooks: (id) => playbookTemplates(null, id),
+      },
+      { dataBlock: "DATA", quality: "THE RETURNS" },
+    );
+    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "quality", "holding_triggers"]));
+    // Its own playbook, not each of the analyst's.
+    expect(r.instructions).toContain("MA_PULLBACK — ");
+    expect(r.instructions).not.toContain("BASE_BREAKOUT — ");
+    expect(r.message).toContain("THE RETURNS");
+    expect(r.message).toContain("$NVDA's playbook:");
+  });
+
+  it("the Writer's own parts are as they were", () => {
+    const r = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA", quality: "THE RETURNS" });
+    const ids = r.parts.map((p) => p.id);
+    expect(ids).not.toContain("the_playbook");
+    expect(ids).not.toContain("holding_triggers");
+  });
+});
+
+describe("after the save: when each trigger can fire, and the playbook's triggers the stock lacks (expert review 5.5)", () => {
+  const dates = { now: new Date("2026-11-19T15:00:00Z"), event: new Date("2027-06-30T00:00:00Z") };
+  const window70 = { watch: "from_date", is: "before", value: 70, variable: "event" };
+  const buy = { id: "b1", action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: 52.25, settings: { close: true } }, window70] }, rationale: "The reclaim.", playbook: "WATCH" } as never;
+  const clock = { id: "c1", action: "REVIEW", predicate: { watch: "repeat", value: 7 }, rationale: "A weekly look.", playbook: "WATCH" } as never;
+  const closes = { id: "s1", action: "STOP_WATCHING", predicate: { watch: "from_date", is: "before", value: 21, variable: "event" }, rationale: "The window closed with no buy.", playbook: "WATCH" } as never;
+
+  it("SRRK, Nov 19: a dated buy says when it can first fire, a date alone when it fires, a clock nothing new", () => {
+    const msg = tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [buy, clock, closes], notWritten: [], dates });
+    expect(msg).toContain("(the playbook's; can first fire Apr 21, 2027) — The reclaim. [id b1]");
+    expect(msg).toContain("(the playbook's; fires Jun 9, 2027) — The window closed with no buy. [id s1]");
+    expect(msg).toContain("Review every 7 days (the playbook's) — A weekly look. [id c1]");
+  });
+
+  it("on a refresh on the same playbook, its watch triggers the stock lacks are listed by reference, with when each can first fire", () => {
+    const missing = missingPlaybookTriggers(playbookTemplates(null, "PRE_CATALYST"), [clock, closes], dates);
+    expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W3", "W5"]);
+    expect(missing[0].fires).toBe("can first fire Apr 21, 2027");
+    expect(missing[3].fires).toBeNull();
+    const msg = tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [clock, closes], notWritten: [], dates, missing });
+    expect(msg).toContain("Your playbook's watch triggers not on the stock now:");
+    expect(msg).toMatch(/- W2 · Buy if within 2% of the 50-day average .*\(can first fire Apr 21, 2027\) — /);
+    expect(msg).toContain("Put one back by its reference if the stock fits it again.");
+  });
+
+  it("says nothing of missing triggers when none are given", () => {
+    expect(tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [buy], notWritten: [] })).not.toContain("not on the stock now");
   });
 });
