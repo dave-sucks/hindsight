@@ -188,8 +188,36 @@ const NEAR_50_BEFORE_THE_EVENT: Template = {
 /** A playbook's templates before review 0.3: before an event bought near the 50-day as well, second in its list. */
 const beforeBuySideReview = (id: string, templates: Template[]): Template[] => (id === "PRE_CATALYST" ? [templates[0], NEAR_50_BEFORE_THE_EVENT, ...templates.slice(1)] : templates);
 
-/** The analyst's text with the pullback's summary as it reads since its review: the analyst's playbook line prints it. */
-export const withPullbackReview = (text: string) => PULLBACK_REVIEW.reduce((t, [was, is]) => t.split(was).join(is), text);
+/** The breakout's words before its review (unit 1.3, 2026-12-03): its name, who belongs, what confirms a buy, what failure looks like, and the summary. */
+export const BREAKOUT_REVIEW: ReadonlyArray<readonly [string, string]> = [
+  [
+    "Base breakout (VCP / cup-with-handle / flat base): A Stage 2 stock consolidates for 4–8+ weeks in a tightening range under a clear ceiling, then breaks out on heavy volume — sellers are exhausted and institutions are buying with size.",
+    "Base breakout: A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.",
+  ],
+  [
+    "A base of 20+ sessions, 15–25% deep at most, the last contraction tighter than the base (≤ 5–8%); Volume drying up into the pivot; Earnings at least 10 days away",
+    "A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base; The next report at least 10 trading days away",
+  ],
+  [
+    "Above the pivot and holding, not a poke that slips back; Volume ≥ 1.5× average on the breakout day; No more than 5% past the pivot; not more than 5% past the buy trigger's price",
+    "Above the pivot and holding, not a poke that slips back",
+  ],
+  ["Closes back below the pivot within days, on volume; Breakout-day volume below average; A breakout into earnings week", "Closes back under the pivot; Breakout-day volume below average"],
+];
+
+/** The breakout's holding triggers before its review: the floor's old words, half at the prior high or twice the risk, and the one-risk review. */
+const BREAKOUT_BEFORE: Template[] = [
+  { action: "EXIT", predicate: { watch: "price", is: "below", value: "{sellPrice}" }, rationale: "Under the last contraction's low, or the base's low if within 8% of the buy. At least 1 ATR under the buy, never more than 8%.", writtenOn: "PROPOSAL" },
+  { action: "TRIM", trimPct: 50, predicate: { watch: "price", is: "above", value: "{priorHighOrTwiceRisk}" }, rationale: "The prior high above the buy, else twice the risk above the buy.", writtenOn: "PROPOSAL" },
+  { action: "REVIEW", predicate: { watch: "from_date", is: "after", value: 28, variable: "buy" }, rationale: "20 sessions. No progress in 10–20 sessions is a failed breakout.", writtenOn: "FILL" },
+  { action: "REVIEW", predicate: { watch: "move", is: "above", value: "{riskPct}", variable: "entry" }, rationale: "One risk: (the buy price − the sell price) ÷ the buy price. Once it is up one risk, the run raises the sell price to the buy price.", writtenOn: "PROPOSAL" },
+];
+/** A playbook's templates before review 1.3: the breakout's watch triggers and clock as they are, then its old holding triggers. */
+const beforeBreakoutReview = (id: string, templates: Template[]): Template[] =>
+  id === "BASE_BREAKOUT" ? [...templates.filter((t) => t.writtenOn === "WATCH" || (t.writtenOn === "FILL" && t.predicate && (t.predicate as { watch?: string }).watch === "repeat")), ...BREAKOUT_BEFORE] : templates;
+
+/** The analyst's text with the pullback's and the breakout's summaries as they read since their reviews: the analyst's playbook line prints them. */
+export const withPullbackReview = (text: string) => [...PULLBACK_REVIEW, ...BREAKOUT_REVIEW].reduce((t, [was, is]) => t.split(was).join(is), text);
 const PULLBACK_BUY_BEFORE ="The average the stock's pullbacks held (or the 20-day), only while it is rising.";
 const PULLBACK_FLOOR_BEFORE = "The pullback's swing low, or 1 ATR under the average bought if that is higher; at least 1 ATR under the buy.";
 
@@ -241,7 +269,7 @@ function playbookLists(): Array<[string, string]> {
   for (const s of SETUPS) {
     for (const on of WRITTEN_ON) {
       for (const sep of ["\n  ", "\n"]) {
-        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, beforeEventReview(s.id, s.triggers)).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
+        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, beforeEventReview(s.id, beforeBreakoutReview(s.id, s.triggers))).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
         const is = playbookTriggerText(s.triggers, on).join(sep);
         if (was === is) continue;
         if (pairs.has(was) && pairs.get(was) !== is) throw new Error(`t1-text: one old list reads two ways now: ${was.slice(0, 120)}`);
@@ -252,4 +280,4 @@ function playbookLists(): Array<[string, string]> {
   return [...pairs];
 }
 
-export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...PULLBACK_REVIEW, ...BUY_SIDE_REVIEW, ...BEFORE_EVENT_REVIEW, ...playbookLists()];
+export const T1_TEXT: ReadonlyArray<readonly [string, string]> = [...SENTENCES, ...PLAIN_WORDS, ...INTRADAY_BUYS, ...PULLBACK_REVIEW, ...BUY_SIDE_REVIEW, ...BEFORE_EVENT_REVIEW, ...BREAKOUT_REVIEW, ...playbookLists()];

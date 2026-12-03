@@ -62,19 +62,18 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 
 | On a holding | How the level is picked | From |
 |---|---|---|
-| Sell if below $S | S: under the last contraction's low, or the base's low if within 8% of the buy. At least 1 ATR under the buy, never more than 8% | Proposal |
-| Trim 50% if above $H | H: the prior high above the buy, else twice (buy − S) above the buy (decided 1) | Proposal |
+| Sell if below $S | S: the base's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name (review 1.3) | Proposal |
+| Review if below $P on the close (Send to Agent) | P: the pivot. A close back under it is a failed breakout: sell it before the floor. A look, as the episodic pivot's gap middle: a stock holds one floor (review 1.3) | Proposal |
+| Trim 33% if above $E | E: 20% above the pivot, what the buy expects. A stock there within 3 weeks of the buy is a leader to hold 8 weeks (review 1.3) | Proposal |
 | Review 20 sessions after the buy | No progress in 10–20 sessions is a failed breakout | Template |
-| Review if above N% from our entry | N: (buy − S) ÷ buy. Once it is up one risk, the run raises "Sell if below" to the buy price | Proposal |
 | Review every 7 days | | Kept |
 
 *Can't be written:*
 
 - The Trend Template: the run answering the buy checks `chart.trendTemplate`.
-- Volume drying up into the pivot.
-- "Earnings at least 10 days away".
+- "The next report at least 10 trading days away".
 - A close under the 21-day EMA.
-- The 8-week rule.
+- The 8-week rule: the trim's reason carries it, and the run answering the trim decides.
 
 ### Pullback to a rising average (`MA_PULLBACK`): all three analysts
 

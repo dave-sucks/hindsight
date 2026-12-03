@@ -69,6 +69,7 @@ const CHANGED: Record<string, string> = {
   "chat.pinned_bare": HOW_A_LOOK_ENDS,
   "sample.chat": HOW_A_LOOK_ENDS,
   "sample.portfolio_manager": HOW_A_LOOK_ENDS,
+  "sample.discovery": "the base breakout's name and summary since its review (1.3, 2026-12-03), on the analyst's playbook line",
   "sample.portfolio_digest": "the evening summary reports each proposal's reason with no view of its own, is given the Portfolio Manager's write-up, and may search the web (2026-11-23)",
 };
 
@@ -83,8 +84,9 @@ describe("instructions are markdown files: a move, not an edit", () => {
     expect(Object.keys(NEW).every((n) => n in sent && !(n in GOLDEN.hashes))).toBe(true);
   });
 
-  it.each(Object.keys(GOLDEN.hashes).filter((n) => !CHANGED[n]))("%s is sent what main sent, character for character", (name) => {
-    expect(hash(withOldToolNames(sent[name]))).toBe((GOLDEN.hashes as Record<string, string>)[name]);
+  // Since the breakout's review (2026-12-03) every case has changed; one left unchanged must still be main's.
+  it("every case not named in CHANGED is sent what main sent, character for character", () => {
+    for (const name of Object.keys(GOLDEN.hashes).filter((n) => !CHANGED[n])) expect([name, hash(withOldToolNames(sent[name]))]).toEqual([name, (GOLDEN.hashes as Record<string, string>)[name]]);
   });
 
   it.each(Object.entries(CHANGED))("%s changed: %s", (name) => {

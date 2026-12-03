@@ -32,6 +32,8 @@ export const MIN_STOP_ATR = 1;
 export const BREAKOUT_VOLUME_RATIO = 1.5;
 /** Do not buy more than this far past the pivot / entry condition. */
 export const CHASE_LIMIT_PCT = 5;
+/** A breakout buy expects the stock this far above its pivot (O'Neil's 20–25%), its trim's price (expert review 1.3). */
+export const BREAKOUT_EXPECTED_PCT = 20;
 /** Sum of open risk if every stop hits, as % of equity (Elder). */
 export const PORTFOLIO_HEAT_PCT = 6;
 /** Most names held in one industry group. */
@@ -191,6 +193,7 @@ export interface Setup {
 export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{pivot}": "the pivot on the chart's Base line",
   "{pivotChase}": `the pivot × ${1 + CHASE_LIMIT_PCT / 100}, the most a buy chases`,
+  "{pivotExpected}": `the pivot × ${1 + BREAKOUT_EXPECTED_PCT / 100}, what a breakout buy expects`,
   "{flagHigh}": "the 20-day high on the chart's Range line",
   "{gapDayHigh}": "the high of the newest gap up on the chart's Gaps line",
   "{gapDayMid}": "the middle of that gap day (a hold above it on day 2 is the entry)",
@@ -207,13 +210,13 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{flagLow}": "the 20-day low on the chart's Range line",
   "{price}": "today's price",
   "{sellPrice}": "the sell price: the one named with the buy (place_trade's sell_if_below), on a stock we hold its Sell if below trigger",
-  "{riskPct}": "(the buy price − the sell price) ÷ the buy price, as a %",
 };
 
 /** Each `{placeholder}` by name, as a trigger's sentence says it. */
 export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
   "{pivot}": "the base's high",
   "{pivotChase}": `the chase limit (${CHASE_LIMIT_PCT}% above the base's high)`,
+  "{pivotExpected}": `${BREAKOUT_EXPECTED_PCT}% above the base's high`,
   "{flagHigh}": "the flag's high",
   "{gapDayHigh}": "the gap day's high",
   "{gapDayMid}": "the gap day's middle",
@@ -230,7 +233,6 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
   "{flagLow}": "the flag's low",
   "{price}": "today's price",
   "{sellPrice}": "the sell price",
-  "{riskPct}": "one risk",
 };
 
 // ── The catalog ───────────────────────────────────────────────────────────
@@ -367,35 +369,29 @@ const CATALOG: Omit<Setup, "triggers">[] = [
   {
     id: "BASE_BREAKOUT",
     code: "D1",
-    name: "Base breakout (VCP / cup-with-handle / flat base)",
+    name: "Base breakout",
     role: "ENTRY",
-    horizons: ["TRADE", "TARGET", "COMPOUNDER"],
+    horizons: ["TRADE", "TARGET"],
     preconditions: [
       trendTemplate,
-      "A base of 20+ sessions, 15–25% deep at most, the last contraction tighter than the base (≤ 5–8%)",
-      "Volume drying up into the pivot",
-      "Earnings at least 10 days away",
+      "A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base",
+      "The next report at least 10 trading days away",
       "A risk-on market: breakouts fail most in a cautious one",
     ],
     entry: {
-      confirmation: [
-        `Above the pivot and holding, not a poke that slips back`,
-        `Volume ≥ ${BREAKOUT_VOLUME_RATIO}× average on the breakout day`,
-        `No more than ${CHASE_LIMIT_PCT}% past the pivot`,
-      ],
-      chaseLimitPct: CHASE_LIMIT_PCT,
+      confirmation: ["Above the pivot and holding, not a poke that slips back"],
+      // The buy trigger says it ({pivotChase}): the volume and the 5% are not said twice.
+      chaseLimitPct: null,
     },
-    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{baseLow}", maxPct: 8 } },
+    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{baseLow}", orHigher: { pctUnder: TRADE_STOP_MAX_PCT } } },
+    // Its trim: a third at 20% above the pivot, in about 8 weeks (O'Neil).
+    expectation: { to: "{pivotExpected}", tradingDays: 40 },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
-    failureSigns: [
-      "Closes back below the pivot within days, on volume",
-      "Breakout-day volume below average",
-      "A breakout into earnings week",
-    ],
-    line: "A trade of weeks to months: buy the breakout from a tight base on heavy volume, sell at most 8% below the buy, and trim half at the next high.",
+    failureSigns: ["Closes back under the pivot", "Breakout-day volume below average"],
+    line: `A trade of weeks to months: buy the breakout from a tight base on heavy volume, sell on a close back under the pivot or at the floor (at most 8% below the buy), and trim a third at ${BREAKOUT_EXPECTED_PCT}% above the pivot.`,
     summary:
-      "A Stage 2 stock consolidates for 4–8+ weeks in a tightening range under a clear ceiling, then breaks out on heavy volume — sellers are exhausted and institutions are buying with size.",
+      `A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects ${BREAKOUT_EXPECTED_PCT}% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.`,
   },
   {
     id: "MOMENTUM_FLAG",

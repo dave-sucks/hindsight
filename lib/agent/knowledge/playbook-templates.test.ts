@@ -21,7 +21,7 @@ const SPEC = readFileSync("docs/plans/PLAYBOOK_TRIGGERS.md", "utf8");
 /** The letters each table names its chart levels by. */
 const LETTERS: Record<string, Record<string, string>> = {
   PRE_CATALYST: { "{pivot}": "$P", "{pivotChase}": "$C", "{high20}": "$H", "{swingLow}": "$L", "{sellPrice}": "$S", "{priorHigh}": "$H" },
-  BASE_BREAKOUT: { "{pivot}": "$P", "{pivotChase}": "$C", "{baseLow}": "$L", "{sellPrice}": "$S", "{priorHighOrTwiceRisk}": "$H", "{riskPct}": "N%" },
+  BASE_BREAKOUT: { "{pivot}": "$P", "{pivotChase}": "$C", "{pivotExpected}": "$E", "{baseLow}": "$L", "{sellPrice}": "$S" },
   MA_PULLBACK: { "{sellPrice}": "$S", "{priorHigh}": "$H" },
   PEAD: { "{reportDayMid}": "$M", "{reportDayLow}": "$L", "{sellPrice}": "$S" },
   EPISODIC_PIVOT: { "{gapDayHigh}": "$H", "{gapDayMid}": "$M", "{gapDayLow}": "$L", "{sellPrice}": "$L" },
@@ -88,9 +88,9 @@ describe("the seed is the spec's tables, row for row", () => {
       "Review every 7 days",
       "Stop watching if below {baseLow} · only on the close",
       "Sell if below {sellPrice}",
-      "Trim 50% if above {priorHighOrTwiceRisk}",
+      "Review if below {pivot} · only on the close",
+      "Trim 33% if above {pivotExpected}",
       "Review 28 days after the buy",
-      "Review if above {riskPct} from our entry",
     ]);
   });
 });
@@ -170,12 +170,12 @@ describe("the triggers that come with the buy, priced from the chart and the buy
         return "missing" in p ? `${r.ref}: no ${p.missing.join(", ")}` : `${r.ref}: ${sentenceOf(p.trigger as Trigger)}`;
       });
 
-  it("BASE_BREAKOUT with no prior high above the buy: the Trim at twice the risk above it, $427.42 on AAPL", () => {
-    expect(priced(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, AAPL)).toEqual(["H2: Trim 50% if above $427.42", "H3: Review if above 9.47% from our entry"]);
+  it("BASE_BREAKOUT: the sale on a close back under the pivot, and a third off at 20% above it (review 1.3)", () => {
+    expect(priced(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, { chart: FULL, buy: 106, sale: 97.52 })).toEqual(["H2: Review if below $105 · only on the close", "H3: Trim 33% if above $126"]);
   });
 
-  it("BASE_BREAKOUT with no chart: whether a prior high is above the buy is unknown, so the Trim has no number", () => {
-    expect(priced(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, { ...AAPL, chart: null })).toEqual(["H2: no {priorHighOrTwiceRisk}", "H3: Review if above 9.47% from our entry"]);
+  it("BASE_BREAKOUT with no chart: no pivot, so neither has a number", () => {
+    expect(priced(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, { ...AAPL, chart: null })).toEqual(["H2: no {pivot}", "H3: no {pivotExpected}"]);
   });
 
   it("MA_PULLBACK with no prior high above the buy: the Trim has no number", () => {

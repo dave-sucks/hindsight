@@ -77,7 +77,7 @@ describe("buildScorecard", () => {
   it("groups by setup × horizon × analyst × environment", () => {
     const b = rows.find((r) => r.setupId === "BASE_BREAKOUT")!;
     expect(b).toMatchObject({
-      setupName: "Base breakout (VCP / cup-with-handle / flat base)",
+      setupName: "Base breakout",
       trades: 2,
       wins: 1,
       winRatePct: 50,
@@ -106,7 +106,7 @@ describe("buildScorecard", () => {
 describe("scorecardLines", () => {
   it("one data line per setup, the prompt format", () => {
     expect(scorecardLines([trade({}), trade({ close: 92, peak: 104 })])).toEqual([
-      "Base breakout (VCP / cup-with-handle / flat base): 2 trades, 50% win, +0.5R, 10d held, 10.0pts given back from the peak.",
+      "Base breakout: 2 trades, 50% win, +0.5R, 10d held, 10.0pts given back from the peak.",
     ]);
   });
   it("says nothing with no trades", () => {
