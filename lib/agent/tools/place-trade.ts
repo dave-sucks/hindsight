@@ -11,6 +11,7 @@ import { getSetup, isBinaryBet, preCatalystWindowLine } from "@/lib/agent/knowle
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
+import { priceExpectation } from "@/lib/agent/expectation";
 import { PLAYBOOK_UNREAD, buyAverageOf, playbookFloor } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { buyTriggersLine } from "@/lib/agent/triggers/true-now";
@@ -517,6 +518,8 @@ export const placeTrade = defineTool({
         const bad = saleRuleProblem({ setup, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null });
         if (bad) return blocked(ticker, direction, "the sale breaks its playbook's rule", `Trade blocked: ${bad}. Then call place_trade again.`);
       }
+      // What the buy expects (expert review 2.4): its playbook's price, in its trading days, wrong under the floor, priced from today's chart and kept on the order.
+      const expectation = setup?.expectation && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker) }) : null;
       // Sized off the sale this call names; stop when buying on: off the wider of it and the setting's line.
       const riskStop = stop != null ? sizingStop({ entry: args.entry_price, stop, direction: direction, autoStop }) : null;
       const riskSized =
@@ -675,6 +678,7 @@ export const placeTrade = defineTool({
             // First-class thesis link (P1-33 Activity tab) — the proposal
             // audit trail reads from Order, keyed by this.
             thesisId: args.thesis_id,
+            ...(expectation ? { expectation: expectation as unknown as object } : {}),
             createdAt: placedAt,
           },
         });

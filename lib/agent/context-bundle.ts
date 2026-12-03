@@ -335,9 +335,6 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
         t.catalystDate ? `, catalyst was ${fmtDate(t.catalystDate)}` : ""
       }.`,
     );
-    if (t.coreBelief) {
-      parts.push(`What we believed: "${t.coreBelief.trim()}"`);
-    }
     // Only for a reader that has get_theses (the Writer has not).
     if (opts.lookup !== false) {
       parts.push(
@@ -361,27 +358,11 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
               t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "P&L unknown"
             }${t.returnPct != null ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)` : ""}`,
         )
-        .join("; ")}. Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why.`,
+        .join("; ")}.`,
     );
   }
 
-  // Closing instruction depends on WHOSE history this is. Saying "we
-  // researched it without trading it" directly after listing five trades
-  // by other desks reads as a contradiction.
-  if (h.trades.length || h.openPosition) {
-    parts.push(
-      "Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
-    );
-  } else if (h.otherSeatTrades.length) {
-    parts.push(
-      "This seat has never traded it; other desks have. Read their results above, then say what your mandate sees that theirs did not — or what has changed since.",
-    );
-  } else {
-    parts.push(
-      "We researched this name before without trading it. Say what is different now before reaching the same conclusion or a different one.",
-    );
-  }
-
+  // The record only (expert review 2.4): the belief is on the stock's row, and the house rules already ask every note to say what changed since the last one.
   return parts.join(" ");
 }
 

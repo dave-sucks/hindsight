@@ -138,6 +138,14 @@ export interface Setup {
    * `floor`: the floor's own words in code, which price the floor when a buy names none (playbookFloor); none when the words name no key.
    */
   sale: { maxPct: number | null; minAtr: number; floor?: SaleFloor };
+  /**
+   * What a buy on the playbook expects: the price it should reach (a chart key
+   * code prices at the buy, ../knowledge/playbooks.ts fillValue) and in about
+   * how many trading days. The buy's floor is where it is wrong. Unset until the
+   * playbook's review writes it; a stock on a playbook with none says nothing
+   * about it (lib/agent/expectation.ts).
+   */
+  expectation?: { to: Placeholder; tradingDays: number };
   /** How an add is sized: half a new buy by risk (unset), or for the second half the dollars of the filled first buy (secondHalfSize). */
   addSize?: "SAME_AS_FIRST";
   /** Multiplies the risk-per-trade (1.0 normal; binary events 0.5). */
@@ -457,6 +465,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       chaseLimitPct: CHASE_LIMIT_PCT,
     },
     sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { atrUnderBuyAverage: true, maxPct: TRADE_STOP_MAX_PCT } },
+    // Its trim and its 10-session review: back to the prior high the pullback came from.
+    expectation: { to: "{priorHigh}", tradingDays: 10 },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: ["Closes below the 50-day on heavy volume", "The pullback comes on rising volume"],

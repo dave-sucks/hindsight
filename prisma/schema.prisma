@@ -1036,6 +1036,11 @@ model Order {
   // The live price the run read when it proposed this trade; null on a
   // proposal made before 2026-11-14, and on an order that was never one.
   proposedPrice    Float?
+  // What a buy expected (expert review 2.4): { setupId, from, to, tradingDays,
+  // floor }, priced by code from the chart when the buy was proposed, from its
+  // playbook's expectation (lib/agent/expectation.ts). Null on a sale, on a buy
+  // whose playbook names no expectation, and on orders before 2026-12-04.
+  expectation      Json?
   // First-class link back to the thesis this order acts on (P1-33 Activity
   // tab). Populated at order-creation time on every write path from
   // 2026-08-18 on; null on older rows — readers keep the (analyst, ticker)

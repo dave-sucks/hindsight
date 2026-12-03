@@ -89,7 +89,8 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     expect(history).toContain("bought 2026-07-20 @ $318.81, sold 2026-08-31 @ $339.69 (held 42d)");
     expect(history).toContain("(+6.6%), exit STOP");
     expect(history).toContain("LAST THESIS (cmrof7ayc000s04juomotwdmh): RETIRED (DROPPED) LONG, conviction LOW, researched 2026-10-07");
-    expect(history).toContain('What we believed: "Relutrigine (PDUFA Dec 27, 2026)');
+    // The record only (expert review 2.4): no belief and no orders.
+    expect(history).not.toContain("What we believed");
     // The Writer has no get_theses; every other agent is still pointed at it.
     expect(history).not.toContain("get_theses");
     expect(String((await pullStockData("PRINCIPAL_CHAT")).result.data?.priorCoverage)).toContain('get_theses(tickers: ["PRAX"], status: ["RETIRED"], include_history: true)');

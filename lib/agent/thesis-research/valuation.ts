@@ -121,3 +121,11 @@ export function valuationLines(v: ValuationInput): string | null {
   }
   return lines.length ? lines.join("\n") : null;
 }
+
+/** The P/E at `price` on the last four reported quarters' EPS (newest first), as the valuation lines give it; null without four quarters or with a loss. */
+export function trailingPe(price: number | null, quarterlyEps: number[]): number | null {
+  const four = quarterlyEps.slice(0, 4);
+  if (price == null || four.length < 4) return null;
+  const eps = four.reduce((a, b) => a + b, 0);
+  return eps > 0 ? Math.round((price / eps) * 10) / 10 : null;
+}

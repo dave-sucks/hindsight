@@ -30,7 +30,9 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
-import { inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel } from "@/lib/agent/row-for-model";
+import { BUY_FACTS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel } from "@/lib/agent/row-for-model";
+import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
+import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
 import { lineContext, nextReports, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
@@ -45,6 +47,7 @@ import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-c
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
+import { getSetup } from "@/lib/agent/knowledge/setups";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
@@ -559,6 +562,21 @@ export const getTheses = defineTool({
       situations: situationsOf(t.id),
     }));
 
+    // A watch's expectation if bought at its buy line, from today's chart
+    // (expert review 2.4): only on a playbook that names one.
+    const watchExpect = new Map<string, Expectation | "no buy">();
+    await Promise.all(
+      fullTheses
+        .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.expectation)
+        .map(async (t) => {
+          const setup = getSetup(t.setupId!, setupOverrides)!;
+          const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
+          if (buy == null || !(buy > 0)) return void watchExpect.set(t.id, "no buy");
+          const e = watchExpectation({ setup, buy, chart: await loadFillChart(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null });
+          if (e) watchExpect.set(t.id, e);
+        }),
+    );
+
     const enriched = fullTheses.map((t) => {
       // Resolved ladder, not the stored column — see quietRows above.
       const triggerCount = (ladderByThesisId.get(t.id) ?? []).length;
@@ -632,7 +650,7 @@ export const getTheses = defineTool({
         // numbers the trigger check reads, and the rules the stock inherits
         // from the analyst and the account. Saved for the screen and the
         // run; rowForModel decides what the model reads of them.
-        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, starts.get(t.id) ?? null),
+        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, starts.get(t.id) ?? null, watchExpect.get(t.id) ?? null),
         // Wall Street's ratings, target range and EPS consensus (StreetConsensus).
         street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
         streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
@@ -880,7 +898,8 @@ function rowFacts(
   street: StreetFacts | null,
   floorTriggerId: string | null,
   watchStart: { at: Date; price: number } | null,
-): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number], unknown> {
+  watchExpect: Expectation | "no buy" | null = null,
+): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number], unknown> {
   const pos = load.positions.get(t.id);
   const snap = load.indicators.get(t.ticker.toUpperCase());
   const dayChange = load.dayChange[t.ticker];
@@ -915,7 +934,16 @@ function rowFacts(
     equity: t.status === "HOLDING" ? load.equity : null,
     // When the watch began and the price then (its first saved price).
     watchedSince: t.status !== "HOLDING" && watchStart ? { at: watchStart.at.toISOString(), price: watchStart.price } : null,
+    // What the buy expected (a holding: kept on the order that opened it), or a watch's if bought at its buy line (expert review 2.4).
+    expectation: t.status === "HOLDING" ? (load.expectations.get(t.id) ?? null) : watchExpect,
+    // Another thesis's trade waiting on the ticker, with the account it is weighed against.
+    waitingElsewhere: (load.otherCards.get(t.id) ?? []).map((c) => ({ ...c, createdAt: c.createdAt.toISOString(), equity: load.equity })),
+    // A waiting sale's first proposal since the last buy or add filled.
+    firstSale: (() => {
+      const f = load.firstSale.get(t.id);
+      return f ? { at: f.at.toISOString(), price: f.price, count: f.count } : null;
+    })(),
   };
 }
 
-export { LINE_FACTS, ROW_FACTS, rowForModel };
+export { BUY_FACTS, LINE_FACTS, ROW_FACTS, rowForModel };

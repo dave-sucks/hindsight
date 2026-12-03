@@ -21,6 +21,8 @@ import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
+import { getSetup, PLACEHOLDER_NAMES } from "@/lib/agent/knowledge/setups";
+import { tradingDaysBetween } from "@/lib/market-hours";
 
 /** The facts a row carries beside the thesis's own columns; the builder reads them, the model never sees them raw. */
 export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedTriggers"] as const;
@@ -32,6 +34,13 @@ export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedT
  * then leaves those words off.
  */
 export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity", "watchedSince"] as const;
+/**
+ * What the buy expected and what waits on the stock (expert review 2.4): the
+ * expectation, another thesis's trade waiting on the ticker, and a waiting
+ * sale's first proposal. A recorded case read before them has none, and its
+ * row leaves those lines off.
+ */
+export const BUY_FACTS = ["expectation", "waitingElsewhere", "firstSale"] as const;
 
 type Row = Record<string, unknown>;
 
@@ -72,6 +81,8 @@ const ET = { timeZone: "America/New_York" } as const;
 /** `MM-DD HH:MM ET`. */
 const etStamp = (d: Date) => `${d.toLocaleDateString("en-US", { ...ET, month: "2-digit", day: "2-digit" }).replace("/", "-")} ${d.toLocaleTimeString("en-GB", { ...ET, hour: "2-digit", minute: "2-digit", hour12: false })} ET`;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+/** `Nov 13 09:50 ET`. */
+const etDayTime = (d: Date) => `${d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" })} ${d.toLocaleTimeString("en-GB", { ...ET, hour: "2-digit", minute: "2-digit", hour12: false })} ET`;
 
 function stance(status: unknown): string {
   switch (status) {
@@ -282,14 +293,25 @@ function proposalLine(row: Row): string | null {
   if (props.length === 0) return null;
   const now = num(obj(row.price)?.current);
   const says = new Map([...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].map((t) => [t.id, t.says] as const));
+  const first = obj(row.firstSale);
   return props
     .map((p) => {
       const verb = p.side === "SELL" ? (p.intent === "PARTIAL_CLOSE" ? "trim" : "sell") : p.intent === "ADD" ? "add" : "buy";
       const placed = date(p.createdAt);
       const then = num(p.proposedPrice);
-      const parts = [`${verb} ${num(p.quantity) ?? "?"} sh`];
-      if (placed) parts.push(`placed ${etStamp(placed)}${then != null ? ` at ${money(then)}` : ""}`);
-      if (then != null && now != null && then > 0) parts.push(`${pct(((now - then) / then) * 100)} since`);
+      const qty = num(p.quantity);
+      let line = `${verb} ${qty ?? "?"} sh`;
+      if (placed) line += `, placed ${etDayTime(placed)}${then != null ? ` at ${money(then)}` : ""}`;
+      // The move since, and the dollars it made on these shares (expert review 2.4).
+      if (then != null && now != null && then > 0) line += `: ${sinceWords(then, now, qty)}`;
+      const parts = [line];
+      // A sale: since the first sale proposed on the holding after its last buy or add filled.
+      const firstAt = date(first?.at);
+      const firstPrice = num(first?.price);
+      if (p.side === "SELL" && first && firstAt && placed && firstAt.getTime() < placed.getTime()) {
+        const n = num(first.count);
+        parts.push(`first proposed ${shortDate(firstAt)}${firstPrice != null ? ` at ${money(firstPrice)}` : ""}${n != null ? `, ${n} sales proposed since` : ""}${firstPrice != null && now != null && firstPrice > 0 ? `: ${sinceWords(firstPrice, now, qty)}` : ""}`);
+      }
       const ids = list<string>(p.triggerIds).filter((x) => typeof x === "string");
       const fired = ids.map((id) => says.get(id)).filter((x): x is string => typeof x === "string" && x.length > 0);
       if (fired.length) parts.push(`made by "${fired.join('" and "')}", and open while that holds`);
@@ -297,9 +319,97 @@ function proposalLine(row: Row): string | null {
       const expires = date(p.expiresAt);
       if (expires) parts.push(`expires ${etStamp(expires)}`);
       const why = str(p.rationale);
-      return parts.join(", ") + (why ? `. Its reason: ${stripSourceTags(why)}` : "");
+      return parts.join("; ") + (why ? `. Its reason: ${stripSourceTags(why)}` : "");
     })
     .join("; ");
+}
+
+/** "-7.8% since, $417 less on these shares". */
+function sinceWords(then: number, now: number, qty: number | null): string {
+  const move = `${pct(((now - then) / then) * 100)} since`;
+  if (qty == null) return move;
+  const dollars = (now - then) * qty;
+  return `${move}, ${money0(Math.abs(dollars))} ${dollars < 0 ? "less" : "more"} on these shares`;
+}
+
+/** Another thesis's trade waiting on the ticker: whose, what, its size against the account, when and at what price, the move since, a buy's floor. */
+function waitingElsewhereLine(row: Row): string | null {
+  const cards = list<Row>(row.waitingElsewhere);
+  if (!cards.length) return null;
+  const now = num(obj(row.price)?.current);
+  return cards
+    .map((c) => {
+      const verb = c.side === "SELL" ? (c.intent === "PARTIAL_CLOSE" ? "trim" : "sale") : c.intent === "ADD" ? "add" : "buy";
+      const qty = num(c.quantity);
+      const then = num(c.proposedPrice);
+      const at = now ?? then;
+      const equity = num(c.equity);
+      const worth = qty != null && at != null ? qty * at : null;
+      const size = worth != null ? ` (${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""})` : "";
+      const placed = date(c.createdAt);
+      const floor = num(c.floor);
+      return [
+        `${str(c.analyst) ? `${c.analyst}'s` : "A"} ${verb} of ${qty ?? "?"} sh${size}`,
+        placed ? `placed ${etDayTime(placed)}${then != null ? ` at ${money(then)}` : ""}${then != null && now != null && then > 0 ? `, ${pct(((now - then) / then) * 100)} since` : ""}` : null,
+        floor != null ? `its floor ${money(floor)}` : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+    })
+    .join("; ");
+}
+
+const ratio = (room: number, risk: number) => (room >= risk ? `about ${(room / risk).toFixed(1).replace(/\.0$/, "")} to 1` : `about 1 to ${(risk / room).toFixed(1).replace(/\.0$/, "")}`);
+
+/**
+ * What the buy expected (a holding) or would expect (a watch), from its
+ * playbook (lib/agent/expectation.ts): where to, in about how many trading
+ * days, wrong under the floor; and how far along it is, or the room above
+ * against the risk below at today's price. Nothing on a playbook that names none.
+ */
+function expectationLine(row: Row): string | null {
+  const e = row.expectation;
+  const price = livePrice(row);
+  if (e === "no buy") {
+    const s = typeof row.setupId === "string" ? getSetup(row.setupId) : undefined;
+    return s?.expectation ? `Its playbook expects ${PLACEHOLDER_NAMES[s.expectation.to] ?? "a move"} in about ${s.expectation.tradingDays} trading days; it has no buy line to measure from.` : null;
+  }
+  const x = obj(e);
+  if (!x) return null;
+  const from = num(x.from);
+  const to = num(x.to);
+  const days = num(x.tradingDays);
+  const floor = num(x.floor);
+  const setup = typeof x.setupId === "string" ? getSetup(x.setupId) : undefined;
+  if (from == null || days == null) return null;
+  const target = (base: number) =>
+    to != null
+      ? `to ${money(to)} (${pct(((to - base) / base) * 100)}) in about ${days} trading days`
+      : `its playbook expects ${setup?.expectation ? (PLACEHOLDER_NAMES[setup.expectation.to] ?? "a move") : "a move"} in about ${days} trading days, and the chart had none above the buy`;
+  const wrong = floor != null ? `; wrong under ${money(floor)}` : "";
+  if (row.status === "HOLDING") {
+    const pos = obj(row.position);
+    const paid = num(pos?.avgCost) ?? from;
+    const opened = date(pos?.openedAt);
+    let line = `Bought${opened ? ` ${shortDate(opened)}` : ""} at ${money(paid)}${setup ? ` on ${setup.name}` : ""}, ${target(paid)}${wrong}.`;
+    if (price != null && paid > 0) {
+      const gain = ((price - paid) / paid) * 100;
+      const share = to != null && to > paid ? `, ${Math.round(((price - paid) / (to - paid)) * 100)}% of the move` : "";
+      const used = opened ? `, in ${tradingDaysBetween(opened, readAt(row))} of ${days} days` : "";
+      line += ` So far ${pct(gain)}${share}${used}.`;
+    }
+    return line;
+  }
+  let line = `If bought at ${money(from)}: ${target(from)}${wrong}.`;
+  if (price != null && price > 0) {
+    if (to == null) return line;
+    const room = ((to - price) / price) * 100;
+    if (room <= 0) return `${line} Today's ${money(price)} is past it.`;
+    const risk = floor != null ? ((price - floor) / price) * 100 : null;
+    line += ` From today's ${money(price)}: ${room.toFixed(1)}% of room`;
+    line += risk != null && risk > 0 ? ` against ${risk.toFixed(1)}% to the floor, ${ratio(room, risk)}.` : risk != null ? `, the price already under the floor.` : ".";
+  }
+  return line;
 }
 
 function priceLine(row: Row): string | null {
@@ -309,6 +419,12 @@ function priceLine(row: Row): string | null {
   const dp = num(p?.dayChangePct);
   const at = date(p?.asOf);
   return `${money(current)}${dp != null ? `, ${pct(dp)} today` : ""}${at ? ` (${etStamp(at)})` : ""}`;
+}
+
+/** The playbook by name, or that the stock has none. */
+function playbookName(row: Row): string {
+  const id = str(row.setupId);
+  return id ? (getSetup(id)?.name ?? id) : "no playbook";
 }
 
 /** "outlook bullish" on the stock's line, or that a stock with a view has not been rated yet; nothing on a stock with no view. */
@@ -396,7 +512,7 @@ const playbookLines = (row: Row) => strings(obj(row.setup)?.lines);
  * then its Activity and Wall Street's view.
  */
 export const ROW_FIELDS: readonly RowField[] = [
-  { key: "stock", what: "The ticker, held or watch, the direction, the playbook, the outlook and conviction", when: ALWAYS, read: (r) => [String(r.ticker), stance(r.status), str(r.direction) ?? "no view", str(r.setupId) ?? str(r.horizon), outlookWord(r), str(r.conviction) ? `conviction ${r.conviction}` : null].filter(Boolean).join(" · ") },
+  { key: "stock", what: "The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction", when: ALWAYS, read: (r) => [String(r.ticker), stance(r.status), str(r.direction)?.toLowerCase() ?? "no view", playbookName(r), outlookWord(r), str(r.conviction) ? `conviction ${r.conviction}` : null].filter(Boolean).join(" · ") },
   { key: "company", what: "What the company sells, to whom and how it makes money", when: "the read names the stock (by ticker or id) or asks for the research; one analyst's list leaves it off", offList: true, read: (r) => text(r.company) },
   { key: "id", what: "The thesis id a note or a trade names", when: ALWAYS, read: (r) => r.id },
   { key: "analyst", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
@@ -405,9 +521,11 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "watched", what: "When we started watching it, the price then, and the move since", when: "it is watched", read: (r) => watchedLine(r, livePrice(r)) },
   { key: "position", what: "The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
   { key: "floor", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
+  { key: "expectation", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", what: "How much of the account the floor would lose, over the 1.5 times the analyst's risk per trade a floor may risk, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and its floor risks too much, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
   { key: "triggers", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids, then the ones it inherits (on one analyst's list, an inherited rule that hasn't fired is said once above the rows)", when: ALWAYS, read: (r, a) => triggerLines(r, a) },
-  { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason", when: "one waits", read: (r) => proposalLine(r) },
+  { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it or its expiry, and its reason", when: "one waits", read: (r) => proposalLine(r) },
+  { key: "waiting_elsewhere", what: "A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "playbook_checks", what: "What its playbook checks, and on a watch the triggers that come with the buy", when: "its playbook is named", read: (r) => playbookLines(r) },
   { key: "setup", what: "Its playbook's name and failure signs, in one line", when: "its playbook has no checks to list", read: (r) => (playbookLines(r).length ? null : setupLine(r)) },
   { key: "buyBlockedByFull", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },

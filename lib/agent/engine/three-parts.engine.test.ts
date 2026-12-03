@@ -49,6 +49,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { dateLine } from "./engine";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
+import { getSetup } from "@/lib/agent/knowledge/setups";
 import { withReview55 } from "./__fixtures__/review-5-5-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
@@ -75,6 +76,13 @@ const MARKET_RULE = before("morning.quiet")["instructions:market_block_rule"];
 /** A row's stock line as it reads now for a stock with a view and no outlook yet: the words go before its conviction, or end the line. */
 const notRatedYet = (text: string) =>
   text.replace(/("stock": "[^"]* · (?:LONG|SHORT)(?: · (?!conviction )[^"·]+)*)( · conviction [A-Z]+)?"/g, (_m, head: string, conv = "") => `${head} · outlook not rated yet${conv}"`);
+
+/** Expert review 2.4: the stock's data has a plain heading, and the stock's line names its playbook in words (or that it has none), the direction in lower case. */
+const withReview24 = (text: string) =>
+  text
+    .replace("The GROUND-TRUTH DATA block in the first message is authoritative", "The stock's data in the first message is authoritative")
+    .replace("check each against the GROUND-TRUTH DATA.", "check each against the stock's data.")
+    .replace(/("stock": "[^"·]+ · [a-z]+ · )(LONG|SHORT)( · )([A-Z_]+)/g, (_m, head: string, dir: string, sep: string, id: string) => `${head}${dir.toLowerCase()}${sep}${getSetup(id)?.name ?? "no playbook"}`);
 
 /** A row with its research line before its KPIs, beside the opinion it dates (review 2.1, 2026-12-02). */
 const researchBeforeKpis = (text: string) => text.replace(/(\n(\s*)"kpis": \[[\s\S]*?\n\2\]),(\n\s*"research": "(?:[^"\\]|\\.)*")/, "$3,$1");
@@ -171,7 +179,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const notRead = a.autoTrade && ["market_digest", "portfolio", "portfolio_digest"].includes(is);
       // The stock's line says its outlook since 2026-11-20; these cases' stocks have none yet.
       // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23); it reads before the KPIs (2026-12-02).
-      const before = is === "the_stock" && old[`message:${was}`] !== undefined ? researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`]))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "") : old[`message:${was}`];
+      const before = is === "the_stock" && old[`message:${was}`] !== undefined ? withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "") : old[`message:${was}`];
       expect([is, now[`message:${is}`]]).toEqual([is, notRead ? undefined : before]);
     }
     // The message: the trigger and its price once, what else the check knows, then the ask.
@@ -219,11 +227,12 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withNewToolNames(old["instructions:playbooks"]));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
-    expect(now["instructions:research_rules"]).toBe(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))));
+    expect(now["instructions:research_rules"]).toBe(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts).
-    expect(now["instructions:own"]).toBe(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))));
+    expect(now["instructions:own"]).toBe(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))));
     expect(now["message:playbook_record"]).toBe(old["message:setup_record"]);
-    expect(now["message:stock_data"]).toBe(old["message:stock_data"]);
+    // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
+    expect(now["message:stock_data"]).toBe(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, ""));
     // The thesis now and a promotion are the stock's row; a recent sale is in the data's history.
     expect(now["message:the_stock"] != null).toBe(old["message:existing_thesis"] != null);
     // Its message is the sender's brief as the old message had it, then the ask.

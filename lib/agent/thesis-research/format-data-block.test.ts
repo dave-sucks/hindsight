@@ -130,7 +130,7 @@ describe("formatDataBlock — the valuation at today's price (blind test 2026-11
   const out = formatDataBlock({
     ...inputs(null),
     stockData: { ticker: "ACN", quote: { current: 247.7, changePercent: -1.1, marketCap: 247.7 * 590.74e6 } } as never,
-    earningsHistory: { history: [3.29, 3.8, 2.93, 3.94].map((actual, i) => ({ quarter: `Q${4 - i}`, reportedAt: null, revenue: { actual: null, estimate: null, surprisePct: null }, eps: { actual, estimate: actual, surprisePct: 0 }, outcome: "INLINE" as const })), beats: 0, misses: 0, beatRatePct: null },
+    earningsHistory: { history: [3.29, 3.8, 2.93, 3.94].map((actual, i) => ({ quarter: `Q${4 - i}`, reportedAt: null, revenue: { actual: null, estimate: null, surprisePct: null }, eps: { actual, estimate: actual, surprisePct: 0 }, outcome: "INLINE" as const })), beats: 0, misses: 0 },
     analystCoverage: { consensus: null, priceTargets: null, street: { epsFiscalYear: 14.68, epsNextQuarter: 3.9 } as never },
   });
   it("prints each multiple with what it divides by", () => {

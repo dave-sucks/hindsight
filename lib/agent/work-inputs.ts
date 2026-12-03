@@ -24,6 +24,8 @@ import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { floorWidthPct } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { notExpired } from "@/lib/proposals/position-lock";
+import { proposedPriceOf } from "@/lib/proposals/card-review";
+import { parseExpectation, type Expectation } from "@/lib/agent/expectation";
 import { computeLadderHealth, isLadderEditUpdate } from "@/lib/agent/ladder-health";
 import {
   declinedSaleWhere,
@@ -78,6 +80,27 @@ export interface PendingProposal {
   triggerIds: string[];
 }
 
+/** A trade waiting for the owner on the stock under another thesis: another analyst's, found by the ticker on the account as the one-trade-per-stock rule finds it (lib/proposals/one-card.ts). */
+export interface OtherCard {
+  analyst: string | null;
+  side: "BUY" | "SELL";
+  intent: string | null;
+  quantity: number;
+  createdAt: Date;
+  /** The price it was proposed at; on a card older than the saved price, the price then (proposedPriceOf). */
+  proposedPrice: number | null;
+  /** A buy's floor: the sell price its position was proposed with. */
+  floor: number | null;
+}
+
+/** A holding's waiting sale, against the first sale proposed on it since its last buy or add filled. */
+export interface FirstSale {
+  at: Date;
+  price: number | null;
+  /** Sales proposed on the holding since then, this one and the first included. */
+  count: number;
+}
+
 export interface WorkLoad {
   /** Each live thesis's work-flag input, the declined sale on it. */
   inputs: Map<string, NeedsActionInput>;
@@ -104,6 +127,12 @@ export interface WorkLoad {
   activityFailed: boolean;
   /** Each live stock's proposals, newest first: their steps join the stock's feed (lib/thesis/activity-feed.ts). */
   proposalHistory: Map<string, ProposalOrder[]>;
+  /** Per live thesis, the trades waiting on its ticker under another thesis (expert review 2.4). */
+  otherCards: Map<string, OtherCard[]>;
+  /** Per held thesis, what the buy that opened it expected (lib/agent/expectation.ts); none on a buy before it was kept. */
+  expectations: Map<string, Expectation>;
+  /** Per held thesis with a sale waiting, the first sale proposed since its last buy or add filled. */
+  firstSale: Map<string, FirstSale>;
 }
 
 const LIVE = new Set(["HOLDING", "WATCHING", "PROMOTED"]);
@@ -130,6 +159,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     inputs: new Map(), ladders: new Map(), livePrice: {}, priceAsOf: {}, dayChange: {}, dayVolume: {}, priceFetchFailed: false,
     indicators: new Map(), positions: new Map(), proposals: new Map(), unapprovedExitCount: new Map(), declines: new Map(), recentLow: new Map(),
     lastLadderEditAt: new Map(), equity: null, activityFailed: false, proposalHistory: new Map(),
+    otherCards: new Map(), expectations: new Map(), firstSale: new Map(),
   };
 
   // The live price, once, from the one place it comes from (live-quote): the
@@ -266,6 +296,74 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     } catch (err) {
       console.warn("[work-inputs] awaiting-approval lookup failed:", err);
     }
+
+    // The trades waiting on the same tickers under another thesis: another
+    // analyst's card, which the one-trade-per-stock rule would meet (expert review 2.4).
+    try {
+      const others = await prisma.order.findMany({
+        where: {
+          userId: ctx.userId, status: "AWAITING_APPROVAL", symbol: { in: Array.from(new Set(live.map((t) => t.ticker))) },
+          ...notExpired(now),
+          ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
+        },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, symbol: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, proposedPrice: true, position: { select: { stopLoss: true, analyst: { select: { name: true } } } } },
+      });
+      const prices = await proposedPriceOf(others, ctx.alpacaCreds);
+      for (const t of live) {
+        const cards = others
+          .filter((o) => o.symbol === t.ticker && o.thesisId !== t.id)
+          .map((o): OtherCard => ({
+            analyst: o.position?.analyst?.name ?? null,
+            side: o.side === "SELL" ? "SELL" : "BUY",
+            intent: o.intent ?? null,
+            quantity: Number(o.quantity),
+            createdAt: o.createdAt,
+            proposedPrice: prices.get(o.id) ?? null,
+            floor: o.side === "BUY" ? (o.position?.stopLoss ?? null) : null,
+          }));
+        if (cards.length) load.otherCards.set(t.id, cards);
+      }
+    } catch (err) {
+      console.warn("[work-inputs] other analysts' cards lookup failed:", err);
+    }
+
+    // A card older than the saved price (2026-11-14) takes the price then.
+    const legacy = Array.from(load.proposals.values()).flat().filter((p) => p.proposedPrice == null);
+    if (legacy.length) {
+      const prices = await proposedPriceOf(legacy, ctx.alpacaCreds);
+      for (const p of legacy) p.proposedPrice = prices.get(p.id) ?? null;
+    }
+  }
+
+  // A holding's buy: what it expected (kept on the order that opened it), and
+  // with a sale waiting, the first sale proposed since its last buy or add filled.
+  if (positions.size > 0) {
+    try {
+      const posIds = Array.from(new Set(Array.from(positions.values(), (p) => p.id)));
+      const orders = await prisma.order.findMany({
+        where: { positionId: { in: posIds } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, positionId: true, side: true, intent: true, status: true, createdAt: true, filledAt: true, proposedAt: true, proposedPrice: true, expectation: true },
+      });
+      for (const [thesisId, pos] of positions) {
+        const mine = orders.filter((o) => o.positionId === pos.id);
+        const opened = mine.find((o) => (o.intent === "OPEN" || (o.intent == null && o.side === "BUY")) && o.expectation != null);
+        const e = parseExpectation(opened?.expectation);
+        if (e) load.expectations.set(thesisId, e);
+        if (!(load.proposals.get(thesisId) ?? []).some((p) => p.side === "SELL")) continue;
+        // A sale proposed: one that waited for the owner (proposedAt, or a status only a proposal reaches).
+        const lastBuy = mine.filter((o) => o.status === "FILLED" && (o.intent === "OPEN" || o.intent === "ADD" || (o.intent == null && o.side === "BUY"))).at(-1);
+        const since = lastBuy?.filledAt ?? lastBuy?.createdAt ?? pos.openedAt;
+        const sales = mine.filter((o) => o.side === "SELL" && o.createdAt >= since && (o.proposedAt != null || ["AWAITING_APPROVAL", "REJECTED", "EXPIRED", "WITHDRAWN"].includes(o.status)));
+        const first = sales[0];
+        if (!first) continue;
+        const price = (await proposedPriceOf([first], ctx.alpacaCreds)).get(first.id) ?? null;
+        load.firstSale.set(thesisId, { at: first.createdAt, price, count: sales.length });
+      }
+    } catch (err) {
+      console.warn("[work-inputs] buy expectation / first sale lookup failed:", err);
+    }
   }
 
   // The last ladder edit per held stock, from one capped scan of
@@ -319,7 +417,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   );
 
   // The account's equity, when anything is held: a floor's loss is judged against it.
-  if (positions.size > 0) {
+  if (positions.size > 0 || load.otherCards.size > 0) {
     try {
       const env = ctx.runEnvironment ?? positionEnv;
       const creds = ctx.alpacaCreds ?? (env && ctx.userId ? await resolveAlpacaCredentials(ctx.userId, env) : null) ?? undefined;

@@ -75,15 +75,8 @@ interface StockDataShape {
     exchange: string;
     country: string;
   } | null;
-  financials?: {
-    peRatio: number | null;
-    pbRatio: number | null;
-    high52w: number | null;
-    low52w: number | null;
-    avgVolume10d: number | null;
-    beta: number | null;
-  } | null;
-  technicals?: (PriceStructure & { volumeFeed: "sip" | "iex" }) | null;
+  financials?: { peTrailing: number | null } | null;
+  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex" }) | null;
   news?: { headline: string; source: string; date: string; url: string }[];
   priceTargets?: {
     consensus?: number;
@@ -215,12 +208,9 @@ export async function pullThesisData(
           open: sd.quote.open ?? null,
           dayHigh: sd.quote.high ?? null,
           dayLow: sd.quote.low ?? null,
-          week52High: sd?.financials?.high52w ?? null,
-          week52Low: sd?.financials?.low52w ?? null,
-          // At today's price when the share count came back; Finnhub's own is at its last price.
+          // At today's price when the share count came back; the tool's own is at today's price too.
           marketCap:
             financials?.sharesOutstanding && sd.quote.price ? financials.sharesOutstanding * sd.quote.price : (sd?.company?.marketCap ?? null),
-          beta: sd?.financials?.beta ?? null,
         }
       : undefined,
     technicals: sd?.technicals ?? null,
@@ -299,7 +289,8 @@ export async function pullThesisData(
     rawDataBlock,
     pullErrors,
     currentPrice: sd?.quote?.price ?? sd?.technicals?.price ?? null,
-    priceStructure: sd?.technicals ?? null,
+    // The tool sends the chart without its one-word verdict (expert review 2.4); nothing the Writer prices reads it.
+    priceStructure: sd?.technicals ? { ...sd.technicals, verdict: null } : null,
     chart: {
       sma20: sd?.technicals?.sma.d20
         ? { value: sd.technicals.sma.d20.value, rising: sd.technicals.sma.d20.slope === "RISING" }

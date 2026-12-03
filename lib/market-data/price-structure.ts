@@ -559,7 +559,8 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
     lastClose: round2(lastClose),
     sma: { d20, d50, d150, d200 },
     ema: { d10: e10 != null ? round2(e10) : null, d21: e21 != null ? round2(e21) : null },
-    rsi14: rsi(closes),
+    // One RSI everywhere (expert review 2.4): the completed closes with the live price as today's, as the stock's row reads it (liveRsi).
+    rsi14: rsi(input.price && input.price > 0 && input.price !== lastClose ? [...closes, input.price] : closes),
     atr14: a14 != null ? { dollars: round2(a14), pct: round2((a14 / price) * 100) } : null,
     adr20Pct: adr != null ? round2(adr) : null,
     range: {

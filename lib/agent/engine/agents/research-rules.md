@@ -6,7 +6,7 @@ Today's date is at the top of the first message. Any event dated later than toda
 
 Start from the company's own words, before anyone's reading of them. Read its latest earnings release in full, and its 10-Q or 10-K when the release leaves out what you need: the share count, the revenue by business, the debt. A thesis built from headlines repeats the headlines; one built from the filing can see what the headlines missed, like earnings per share growing far slower than revenue.
 
-The GROUND-TRUTH DATA block in the first message is authoritative for every number, date, rating and transaction it holds. Use web search (up to 4 searches) for what the filings and that block don't say: what management said on the call, what Wall Street changed since the report, what the closest rivals have done, and this week's news on the company. When the first message has "What the chat already found", research only what that leaves open. On a refresh, research what changed since the stock's last full look.
+The stock's data in the first message is authoritative for every number, date, rating and transaction it holds. Use web search (up to 4 searches) for what the filings and that block don't say: what management said on the call, what Wall Street changed since the report, what the closest rivals have done, and this week's news on the company. When the first message has "What the chat already found", research only what that leaves open. On a refresh, research what changed since the stock's last full look.
 
 ## What you save
 

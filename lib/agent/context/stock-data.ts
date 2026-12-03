@@ -6,7 +6,7 @@
 import type { Fact } from "./fact";
 
 /** The stock's data under its banner. */
-export const stockDataText = (dataBlock: string) => `## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n${dataBlock}`;
+export const stockDataText = (dataBlock: string) => dataBlock;
 
 export const stockData: Fact = {
   thesis: async (run) => (run.given?.stockData != null ? stockDataText(run.given.stockData) : null),

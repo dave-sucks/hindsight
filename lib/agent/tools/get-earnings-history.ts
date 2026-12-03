@@ -78,7 +78,8 @@ export const getEarningsHistory = defineTool({
 
     // Join filed revenue to the Finnhub EPS row by period-end proximity.
     type Joined = {
-      quarter: string; // "Q1 2026" style label, derived from Finnhub period
+      quarter: string; // "quarter ended Oct 2026", from Finnhub's period
+      periodEnd: string;
       reportedAt: string | null;
       revenue: { actual: number | null; estimate: number | null; surprisePct: number | null };
       eps: { actual: number; estimate: number; surprisePct: number | null };
@@ -124,15 +125,14 @@ export const getEarningsHistory = defineTool({
       else if (epsOutcome === "INLINE" || revOutcome === "INLINE") combined = "INLINE";
       else combined = "UNK";
 
-      // Derive quarter label from period date (e.g. "2026-03-31" → "Q1 2026").
+      // The quarter by the month it ended ("2026-10-31" → "quarter ended Oct 2026"): a calendar-quarter label
+      // misnames a company's fiscal quarter (CSCO's fiscal Q1 2027, ended October, read "Q4 2026"; expert review 2.4).
       const d = new Date(er.period);
-      const month = d.getUTCMonth() + 1;
-      const year = d.getUTCFullYear();
-      const qNum = Math.min(4, Math.ceil(month / 3));
-      const quarter = `Q${qNum} ${year}`;
+      const quarter = `quarter ended ${d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", year: "numeric" })}`;
 
       return {
         quarter,
+        periodEnd: er.period,
         reportedAt: null,
         revenue: {
           actual: revActual,
@@ -150,8 +150,7 @@ export const getEarningsHistory = defineTool({
 
     const beats = history.filter((q) => q.outcome === "BEAT").length;
     const misses = history.filter((q) => q.outcome === "MISS").length;
-    const known = history.filter((q) => q.outcome !== "UNK").length;
-    const beatRatePct = known > 0 ? Math.round((beats / known) * 100) : null;
+    const inLine = history.filter((q) => q.outcome === "INLINE").length;
 
     const items: Array<
       | { kind: "generic"; text: string }
@@ -162,11 +161,10 @@ export const getEarningsHistory = defineTool({
       items.push({
         kind: "ticker",
         ticker: T,
-        tag:
-          beatRatePct != null ? `${beatRatePct}% beat (${beats}/${known})` : `${history.length}q`,
+        tag: `${history.length} reports`,
         text:
           history.length > 0
-            ? `${history[0].quarter} → ${history[history.length - 1].quarter}: ${beats} beats, ${misses} misses.`
+            ? `${history[history.length - 1].quarter} to ${history[0].quarter}: ${beats} beats, ${inLine} in line, ${misses} misses.`
             : "No earnings history.",
       });
     } else {
@@ -204,14 +202,14 @@ export const getEarningsHistory = defineTool({
     return {
       summary:
         history.length > 0
-          ? `$${T} earnings — ${beats} beats / ${misses} misses over ${history.length} quarters.`
+          ? `$${T} earnings — the last ${history.length} reports: ${beats} beats, ${inLine} in line, ${misses} misses.`
           : `$${T} earnings — no history (${errors.join("; ") || "empty"}).`,
       data: {
         ticker: T,
         history,
         beats,
+        inLine,
         misses,
-        beatRatePct,
         errors,
         items,
       },

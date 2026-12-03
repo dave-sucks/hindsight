@@ -35,7 +35,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 
 | Field | What it is |
 |---|---|
-| `stock` | The ticker, held or watch, the direction, the playbook, the outlook and conviction |
+| `stock` | The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction |
 | `id` | The thesis id a note or a trade names |
 | `price` | The price, the day's move and when it printed |
 | `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids, then the ones it inherits (on one analyst's list, an inherited rule that hasn't fired is said once above the rows) |
@@ -58,8 +58,10 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `watched` | When we started watching it, the price then, and the move since | it is watched |
 | `position` | The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is | it is held |
 | `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
+| `expectation` | What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price | its playbook names an expectation |
 | `floor_risk` | How much of the account the floor would lose, over the 1.5 times the analyst's risk per trade a floor may risk, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and its floor risks too much, or no floor of its own can still sell |
-| `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason | one waits |
+| `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it or its expiry, and its reason | one waits |
+| `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor | one waits |
 | `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
 | `setup` | Its playbook's name and failure signs, in one line | its playbook has no checks to list |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
