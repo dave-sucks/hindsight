@@ -41,7 +41,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-01: +31, conviction moves when the evidence changed how sure the analyst is, never against the verdict; the opinion is rewritten when the evidence or the price changed what the analyst would do.
   // 2026-12-01: +437, a trade the look proposes is part of its call: the opinion supports it, rewritten if the stored one doesn't.
   // 2026-12-01: +194, what you can do with a trade that waits for the owner: leave it, withdraw it, or replace it (one card per stock).
-  daily: 16_423,
+  // 2026-12-02: +339, expert review 0.2: at a turn up, a watch whose buy fires near its 52-week high and ahead of the S&P over the month is bought at the cautious market's half size, breakout or not.
+  daily: 16_762,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
