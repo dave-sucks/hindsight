@@ -17,12 +17,13 @@ import { situationText } from "@/lib/agent/situation-skills";
 import { MODES } from "@/lib/agent/modes";
 import { editTriggers } from "@/lib/agent/tools/edit-triggers";
 
-const HELD = "A stock we hold is sold first with sell, which retires the thesis itself.";
+const HELD = "A stock we hold is never dropped: it is sold.";
 const tool = (runMode: string) => editTriggers({ runId: "r", userId: "u", accountId: "a", runMode } as never) as unknown as { description: string };
 
 it("the trigger run stops watching a stock we watch (the owner's call, 2026-11-19), and sells a stock we hold", () => {
   const prompt = SAMPLE_PROMPTS.tactical();
-  expect(prompt.replace(/\s+/g, " ")).toContain("on a stock we watch, stop watching it (`stop_watching`), and its reason is your note.");
+  expect(prompt.replace(/\s+/g, " ")).toContain("stop watching it (`stop_watching`)");
+  expect(prompt.replace(/\s+/g, " ")).toContain("When you stop watching the stock, the reason you give for stopping is your note, and you write no other.");
   expect(prompt).not.toMatch(/change_status|INVALIDATED|ARCHIVED/);
   expect(prompt.replace(/\s+/g, " ")).toContain(HELD);
   // It can end a watch and can't reopen one; the morning run has both.
