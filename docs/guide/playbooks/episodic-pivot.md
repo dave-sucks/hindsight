@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`EPISODIC_PIVOT` · playbook D3 · a buy pattern · horizons: trade, target
+`EPISODIC_PIVOT` · playbook D3 · a buy pattern · horizons: trade, target · risk × 0.5
 
 A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
 
@@ -69,12 +69,12 @@ A neglected stock reprices on unexpected news with volume many times average; in
   - **The weekly look:** it says that two weeks with no buy means a base. It is on the watch only; a holding has nothing to re-price.
   - **The middle of the gap day:** the watch's look at a close under it is gone. It is a failure sign the run weighs at its looks, and the holding keeps its own look at the middle.
   - **Who belongs:** three lines replace five. "Ideally 10× volume" made no difference, and the universe already handles liquidity.
+  - **Half the risk (the owner's call).** A gap buy risks half the usual amount, the way a bet into an all-or-nothing event does, until 20 of our own gap buys show they beat the market. Then the owner restores it or deletes the playbook. A desk sizes a setup with no measured edge as a starter, and on the whole market this one's checkable rules made nothing. The buy's sizing line says "× 0.5 for a gap buy, until 20 of our own beat the market".
   - **Confirmation and failure:** the words now match the triggers. "Volume fades on day 2" went because day-2 volume is always lower than the gap day's.
 
 ## Open questions
 
-- **Half the risk until it shows an edge** (change 1.7-10). A desk sizes a setup with no measured edge as a starter. Whether gap buys risk half until 20 of our own beat the market is the owner's call on sizing.
-- **The edge is the news** (gap g-ep-edge). The rules alone lost on the whole market. Whether the agent's reading of the news adds the edge is what our own gap buys, scored against the case set, will show.
+- **The edge is the news** (gap g-ep-edge). The rules alone lost on the whole market. Whether the agent's reading of the news adds the edge is what our own gap buys, scored against the case set, will show; after 20 of them, the owner decides on full size or no playbook.
 - **PEAD Specialist's sale** (gap g-pead-giveback). It has no sale rules of its own, so its gap buys inherit the account's 6% give-back. That fired on days 1 to 3 on CELH, FSLR 2022, SMCI and HIMS, the playbook's best cases.
 - **No add** (gap g-leader-add). A gap that works has no add of its own yet.
 - **PEAD Specialist's text** still says not to chase day-of gaps. That edit is made in production with its own review's change (1.6).

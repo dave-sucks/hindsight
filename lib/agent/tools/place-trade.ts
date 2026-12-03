@@ -532,6 +532,7 @@ export const placeTrade = defineTool({
               stop: riskStop.stop,
               direction: direction,
               binary,
+              setup,
               regime: accountRisk.regime?.regime ?? null,
               band,
             })

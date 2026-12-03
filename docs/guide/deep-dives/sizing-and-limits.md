@@ -10,6 +10,7 @@ Each buy risks a share of the account. By default that is 1% of equity, set per 
 
 - **Conviction:** low 0.5, medium 0.75, high 1, strong 1.25.
 - **An all-or-nothing event:** half, for a bet into a dated event like a trial readout.
+- **A playbook still proving itself:** half, for a gap buy on the episodic pivot, until 20 of our own gap buys show they beat the market (the owner's call, Dec 3, 2026). The buy's sizing line says so. It never stacks with the event cut: the smaller one applies.
 - **A cautious or risk-off market:** half. See below.
 
 The shares are that risk divided by the distance from the entry to the floor. With $100,000, 1%, high conviction, a $50 entry and a $45 floor, the buy risks $1,000 over $5 a share: 200 shares, $10,000.
@@ -60,7 +61,7 @@ A holding's floor is its own: the tightest sale on its triggers that protects it
 <summary>Technical details</summary>
 
 #### Sizing
-`sizeByRisk` in `lib/agent/position-sizing.ts`: `DEFAULT_RISK_PCT` 1, `CONVICTION_RISK_MULTIPLIER`, `BINARY_RISK_MULTIPLIER` 0.5 (`lib/agent/knowledge/setups.ts`), `WEAK_MARKET_SIZE_MULTIPLIER` 0.5 (`regimeSizeMultiplier`: cautious or risk-off), `ADD_RISK_FRACTION` 0.5, and `secondHalfSize` for a playbook with `addSize: "SAME_AS_FIRST"` (`lib/agent/knowledge/setups.ts`). Limits come from `positionBand` (its ceiling is the lower of the largest trade and most in one stock) and `positionTotalCap` (`maxPositionTotal`, 0 means twice the largest trade). `RiskSizing.clampedBy` is `LARGEST_TRADE` or null; `underSmallest` marks a buy the risk rule sized under the smallest trade.
+`sizeByRisk` in `lib/agent/position-sizing.ts`: `DEFAULT_RISK_PCT` 1, `CONVICTION_RISK_MULTIPLIER`, `BINARY_RISK_MULTIPLIER` 0.5 (`lib/agent/knowledge/setups.ts`) and a playbook's `riskMultiplier` with its `riskWhy` (`buyRiskCut`, the one cut for what a buy is, read by the entry, the add and the second half), `WEAK_MARKET_SIZE_MULTIPLIER` 0.5 (`regimeSizeMultiplier`: cautious or risk-off), `ADD_RISK_FRACTION` 0.5, and `secondHalfSize` for a playbook with `addSize: "SAME_AS_FIRST"` (`lib/agent/knowledge/setups.ts`). Limits come from `positionBand` (its ceiling is the lower of the largest trade and most in one stock) and `positionTotalCap` (`maxPositionTotal`, 0 means twice the largest trade). `RiskSizing.clampedBy` is `LARGEST_TRADE` or null; `underSmallest` marks a buy the risk rule sized under the smallest trade.
 
 #### Callers
 `place-trade.ts` and `add.ts` build their schema with `schemaFor`, which drops `notional` unless the run mode is `PRINCIPAL_CHAT` (an add is sized by `changePosition` in `manage-position.ts`). `sizedByPrincipalLine` words the out-of-band note. `positionLine` and `noPlaybookLine` (`place-trade.ts`) are the buy's first lines; `addWholeLine` (`lib/agent/tools/add-sizing.ts`) is the add's. `proposedLine` (`lib/proposals/maybe-await-approval.ts`) words every proposal at today's price.

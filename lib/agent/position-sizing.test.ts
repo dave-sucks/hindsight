@@ -7,8 +7,8 @@
  * 1-share $922 LITE position against a $15,000 ceiling. Prose floors in
  * `analystPrompt` were Layer 3 doing Layer 1's job.
  */
-import { positionBand, positionTotalCap, DEFAULT_POSITION_CAP, secondHalfSize } from "./position-sizing";
-import { SETUPS } from "@/lib/agent/knowledge/setups";
+import { buyRiskCut, positionBand, positionTotalCap, DEFAULT_POSITION_CAP, secondHalfSize } from "./position-sizing";
+import { getSetup, SETUPS } from "@/lib/agent/knowledge/setups";
 
 describe("positionBand — smallest trade to largest trade", () => {
   it("floor and ceiling come straight from the two settings", () => {
@@ -143,6 +143,18 @@ describe("sizeByRisk — shares from the stop distance (DAV-251)", () => {
     const binary = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "HIGH", entry: 50, stop: 40, band: open, binary: true });
     expect(binary.shares).toBe(normal.shares / 2);
     expect(binary.line).toContain("× 0.5 for an all-or-nothing event");
+  });
+
+  it("a gap buy risks half until our own show an edge, and the line says why; a pre-catalyst buy is halved once (expert review 1.7-10)", () => {
+    const normal = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "HIGH", entry: 50, stop: 40, band: open });
+    const gap = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "HIGH", entry: 50, stop: 40, band: open, setup: getSetup("EPISODIC_PIVOT") });
+    expect(gap.shares).toBe(normal.shares / 2);
+    expect(gap.line).toContain("× 0.5 for a gap buy, until 20 of our own beat the market");
+    const event = sizeByRisk({ equity: 100_000, riskPct: 1, conviction: "HIGH", entry: 50, stop: 40, band: open, binary: true, setup: getSetup("PRE_CATALYST") });
+    expect(event.shares).toBe(normal.shares / 2);
+    expect(event.line).toContain("× 0.5 for an all-or-nothing event");
+    expect(buyRiskCut({ binary: true, setup: getSetup("EPISODIC_PIVOT") })).toEqual({ mult: 0.5, words: " × 0.5 for an all-or-nothing event" });
+    expect(buyRiskCut({ setup: getSetup("MA_PULLBACK") })).toEqual({ mult: 1, words: "" });
   });
 
   it("a cautious market and a risk-off one each halve the size, and the line names which (expert review 4.1)", () => {

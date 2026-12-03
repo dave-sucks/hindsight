@@ -192,6 +192,8 @@ export interface RiskSizingInput {
   direction?: "LONG" | "SHORT";
   /** A dated binary event (PDUFA, readout) — risk is halved. */
   binary?: boolean;
+  /** The stock's playbook: one the owner sized down (riskMultiplier with its riskWhy) is cut here (buyRiskCut). */
+  setup?: Pick<Setup, "riskMultiplier" | "riskWhy"> | null;
   regime?: Regime | null;
   band: PositionBand;
 }
@@ -242,7 +244,22 @@ export function sizingStop(input: {
 }
 
 /**
- * shares = (equity × riskPct × conviction × binary × regime) ÷ |entry − stop|,
+ * The one cut for what a buy is: a bet into an all-or-nothing event
+ * (BINARY_RISK_MULTIPLIER), or a playbook the owner sized down until it shows
+ * an edge (its riskMultiplier, with the riskWhy the line says). Never both: the
+ * smaller wins, so a pre-catalyst buy is halved once. The entry, the add and
+ * the second half all read it.
+ */
+export function buyRiskCut(p: { binary?: boolean; setup?: Pick<Setup, "riskMultiplier" | "riskWhy"> | null }): { mult: number; words: string } {
+  const binaryMult = p.binary ? BINARY_RISK_MULTIPLIER : 1;
+  const playbookMult = p.setup?.riskWhy && p.setup.riskMultiplier > 0 && p.setup.riskMultiplier < 1 ? p.setup.riskMultiplier : 1;
+  if (playbookMult < binaryMult) return { mult: playbookMult, words: ` × ${playbookMult} ${p.setup!.riskWhy}` };
+  if (p.binary) return { mult: BINARY_RISK_MULTIPLIER, words: ` × ${BINARY_RISK_MULTIPLIER} for an all-or-nothing event` };
+  return { mult: 1, words: "" };
+}
+
+/**
+ * shares = (equity × riskPct × conviction × cut × regime) ÷ |entry − stop|,
  * clamped inside the analyst's smallest / largest trade.
  *
  * Returns null when there is no usable stop distance (stop on the wrong side
@@ -263,10 +280,10 @@ export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
   const riskPct = input.riskPct != null && input.riskPct > 0 ? input.riskPct : DEFAULT_RISK_PCT;
   const conviction = (input.conviction ?? "MEDIUM").toUpperCase();
   const convictionMult = CONVICTION_RISK_MULTIPLIER[conviction] ?? CONVICTION_RISK_MULTIPLIER.MEDIUM;
-  const binaryMult = input.binary ? BINARY_RISK_MULTIPLIER : 1;
+  const cut = buyRiskCut(input);
   const regimeMult = regimeSizeMultiplier(input.regime);
 
-  const targetRisk = equity * (riskPct / 100) * convictionMult * binaryMult * regimeMult;
+  const targetRisk = equity * (riskPct / 100) * convictionMult * cut.mult * regimeMult;
   const formulaShares = Math.floor(targetRisk / perShare);
   const formulaNotional = formulaShares * entry;
 
@@ -288,7 +305,7 @@ export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
   const math =
     `${riskPct}% of the ${$(equity)} account` +
     (convictionMult === 1 ? ` at ${word} conviction` : ` × ${convictionMult} for ${word} conviction`) +
-    (input.binary ? ` × ${BINARY_RISK_MULTIPLIER} for an all-or-nothing event` : "") +
+    cut.words +
     regimeWords(input.regime) +
     ` = ${$(targetRisk)} at risk, over $${perShare.toFixed(2)} to the stop`;
   const atStop = `At the stop this loses ${$(riskDollars)}, ${riskPctOfEquity.toFixed(2)}% of the account`;
@@ -309,13 +326,14 @@ export function sizeByRisk(input: RiskSizingInput): RiskSizing | null {
 
 /**
  * The second half of a playbook that buys in two equal halves (`addSize: "SAME_AS_FIRST"`): the dollars of the
- * holding's filled OPEN order, halved as any buy is for a binary event or a cautious or risk-off market, and never over the
+ * holding's filled OPEN order, cut as any buy is (buyRiskCut) or in a cautious or risk-off market, and never over the
  * largest trade. `orders` are the holding's filled orders. Null once it has a filled add, or when the first buy
  * can't be read: that add takes the ordinary half-risk size.
  */
 export function secondHalfSize(p: {
   orders: Array<{ intent: string | null; filledQty: number | null; filledPrice: number | null }>;
   binary: boolean;
+  setup?: Pick<Setup, "riskMultiplier" | "riskWhy"> | null;
   regime: Regime | null;
   ceiling: number | null;
 }): { notional: number; line: string } | null {
@@ -323,12 +341,13 @@ export function secondHalfSize(p: {
   if (opens.length !== 1 || p.orders.some((o) => o.intent === "ADD")) return null;
   const first = (opens[0].filledQty ?? 0) * (opens[0].filledPrice ?? 0);
   if (!Number.isFinite(first) || !(first > 0)) return null;
-  const halved = first * (p.binary ? BINARY_RISK_MULTIPLIER : 1) * regimeSizeMultiplier(p.regime);
+  const cut = buyRiskCut(p);
+  const halved = first * cut.mult * regimeSizeMultiplier(p.regime);
   const capped = p.ceiling != null && halved > p.ceiling;
   const notional = Math.round((capped ? (p.ceiling as number) : halved) * 100) / 100;
   const line =
     `Add: ${$(notional)}, the second half, from the ${$(first)} the first half cost` +
-    (p.binary ? ` × ${BINARY_RISK_MULTIPLIER} for an all-or-nothing event` : "") +
+    cut.words +
     regimeWords(p.regime) +
     (capped ? ", capped at this analyst's largest trade" : "") +
     ".";

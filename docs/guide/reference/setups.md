@@ -86,7 +86,7 @@ A leader that already ran pulls back in an orderly way and surfs its rising shor
 
 ## Episodic pivot / earnings gap
 
-`EPISODIC_PIVOT` · playbook D3 · a buy pattern · horizons: trade, target
+`EPISODIC_PIVOT` · playbook D3 · a buy pattern · horizons: trade, target · risk × 0.5
 
 A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
 

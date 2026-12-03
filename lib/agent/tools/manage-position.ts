@@ -624,6 +624,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           const autoStop = analystId ? await loadAutoStop(analystId) : null;
           // Stop when buying on: the wider of the floor in force and the setting's line, as a new buy.
           const riskStop = floorWorks && floor != null ? sizingStop({ entry: sizingPrice, stop: floor, direction, autoStop }) : null;
+          const setup = convictionRow?.setupId ? getSetup(convictionRow.setupId) : undefined;
           const sized =
             accountRisk?.equity != null && riskStop != null
               ? sizeByRisk({
@@ -636,12 +637,12 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
                   // An add into a binary event is a buy into it: the same
                   // halving the entry took, from the same function.
                   binary: convictionRow ? isBinaryBet(convictionRow) : false,
+                  setup,
                   regime: accountRisk.regime?.regime ?? null,
                   band: { floor: 0, ceiling: band.ceiling, floorClampedByCeiling: false },
                 })
               : null;
           // A playbook that buys in two equal halves: the second is the dollars of the filled first buy.
-          const setup = convictionRow?.setupId ? getSetup(convictionRow.setupId) : undefined;
           const secondHalf =
             setup?.addSize === "SAME_AS_FIRST" && accountRisk
               ? secondHalfSize({
@@ -649,6 +650,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
                     .findMany({ where: { positionId: position.id, status: "FILLED", intent: { in: ["OPEN", "ADD"] } }, select: { intent: true, filledQty: true, filledPrice: true } })
                     .catch(() => []),
                   binary: isBinaryBet(convictionRow!),
+                  setup,
                   regime: accountRisk.regime?.regime ?? null,
                   ceiling: band.ceiling,
                 })

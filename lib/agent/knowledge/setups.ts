@@ -173,6 +173,8 @@ export interface Setup {
   addSize?: "SAME_AS_FIRST";
   /** Multiplies the risk-per-trade (1.0 normal; binary events 0.5). */
   riskMultiplier: number;
+  /** Why a playbook below 1 is cut, as the buy's sizing line says it ("for a gap buy, …"); the cut applies only with it (lib/agent/position-sizing.ts buyRiskCut). */
+  riskWhy?: string;
   sizing: string;
   failureSigns: string[];
   /** The playbook's paragraph, condensed. */
@@ -434,8 +436,10 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     },
     sale: { maxPct: null, minAtr: MIN_STOP_ATR, floor: { key: "{gapDayLow}" } },
     expectation: { to: { pct: 25 }, by: { tradingDays: 30 } },
-    riskMultiplier: 1,
-    sizing: "Sized by risk; a wide gap-day low means fewer shares.",
+    // The owner's call (expert review 1.7-10): half, until 20 of our own gap buys show they beat the market.
+    riskMultiplier: 0.5,
+    riskWhy: "for a gap buy, until 20 of our own beat the market",
+    sizing: "Sized by risk, at half the usual risk until 20 of our own gap buys beat the market; a wide gap-day low means fewer shares.",
     failureSigns: ["The gap fills", "A close under the gap day's middle", "Not above the buy 5 trading days after it"],
     line: "A trade of weeks after a big surprise: buy above the gap day's high, sell under its low, and take a third off after a week.",
     summary:
