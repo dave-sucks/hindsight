@@ -76,5 +76,5 @@ On the crash day, Nov 5, 2026 (the S&P down 4.4%), the heavy close fires at the 
 
 - **Adding to a winner.** A leader trader adds as it sets up again, above what they paid. No playbook writes that add yet (gap g-leader-add).
 - **A give-back in days' ranges.** A 20% give-back is one number for every leader; a give-back measured in the stock's own average daily range would fit a calm one and a wild one alike. That waits on unit 1.2.
-- **The base breakout's trim.** The base breakout takes part off at its target, which sells a leader early. Unit 1.3 decides it (gap g-breakout-trim-leader).
+- **The base breakout's trim.** Answered Dec 3, 2026 (expert review 1.3): the breakout takes a third at 20% above the pivot, and a stock that gets there within 3 weeks of the buy is held 8 weeks, so a leader is no longer trimmed early. See [the breakout playbook](breakout.md).
 - **MU and NVDA today.** Both were bought before this seat existed, by other analysts; whether either moves to Tech Leaders, and what happens to NVDA's sale waiting since Nov 13, is the owner's call (gap g-mu-nvda-now).

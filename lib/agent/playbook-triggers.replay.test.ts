@@ -14,12 +14,11 @@
  *      playbook's watch triggers come off, the trigger written by hand
  *      stays, and "Sell if below" goes on; nothing else (2026-11-19). Then
  *      After the buy puts the playbook's holding triggers on by reference,
- *      each priced from the chart and the fill: the Trim at the prior high
- *      above the buy, else twice the risk above it (the chart's last swing
- *      high, $351.73, is under the $359.50 fill: $427.84), the one-risk
- *      review, and the triggers written at the fill.
- *   4. Edit & Approve changes the sell price only; the Trim and the one-risk
- *      review read the price you approved.
+ *      each priced from the chart: the look sent to the agent on a close
+ *      back under the base's $355.38 pivot, a third off at 20% above it ($426.46), and the
+ *      triggers written at the fill (review 1.3, 2026-12-03).
+ *   4. Edit & Approve changes the sell price only; the pivot's look and the
+ *      Trim are the chart's, whatever the sell price.
  *
  * The AAPL call is the recorded one; the sell price and its reason are the
  * ones the run named that day, and the chart at the fill is the one its
@@ -42,7 +41,7 @@ const fx = raw as unknown as {
   aapl: {
     placeTrade: Record<string, unknown> & { entry_price: number; thesis_id: string };
     named: { stop_loss: number; stop_basis: string };
-    chart: { swings: { lastHigh: { price: number; date: string }; lastLow: { price: number } } };
+    chart: { swings: { lastHigh: { price: number; date: string }; lastLow: { price: number } }; base: { pivot: number; low: number } };
     thesis: { id: string; ticker: string; horizon: string; status: string; direction: string; conviction: string; setupId: string; triggers: Trigger[] };
   };
 };
@@ -51,20 +50,21 @@ const BUY = fx.aapl.placeTrade.entry_price; // $359.36
 const SALE = fx.aapl.named.stop_loss; // $325.33, the Nov 3 swing low
 /** What the buy filled at: After the buy prices the holding's triggers from it. */
 const FILL = 359.5;
-const RISK = Math.round((FILL - SALE) * 100) / 100; // $34.17
-const ONE_RISK = Math.round((RISK / FILL) * 10000) / 100; // 9.5%
-// The prior high ($351.73, Oct 23) is under the fill, so the Trim is twice the risk above it.
-const TRIM = Math.round((FILL + 2 * RISK) * 100) / 100; // $427.84
-const TRIM_REASON = "The prior high above the buy, else twice the risk above the buy.";
-/** BASE_BREAKOUT's one-risk review, as the fill writes it. */
-const ONE_RISK_REASON = "One risk: (the buy price − the sell price) ÷ the buy price. Once it is up one risk, the run raises the sell price to the buy price.";
+/** The base's pivot on the chart AAPL's get_stock_data read: $355.38. */
+const PIVOT = fx.aapl.chart.base.pivot;
+// A third off at 20% above the pivot, what the buy expects (review 1.3).
+const TRIM = Math.round(PIVOT * 1.2 * 100) / 100; // $426.46
+const TRIM_REASON = "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.";
+/** BASE_BREAKOUT's sale on a close back under the pivot, as After the buy writes it. */
+const PIVOT_SALE = `Review if below $${PIVOT} · only on the close`;
+const PIVOT_SALE_REASON = "A close back under the pivot is a failed breakout: sell it before the floor.";
 
-/** The chart at the fill (lib/proposals/fill-chart.ts): AAPL's, as its get_stock_data read it that day, unless a test sets its own prior high. */
-const aaplChart = (priorHigh?: number) => ({
+/** The chart at the fill (lib/proposals/fill-chart.ts): AAPL's, as its get_stock_data read it that day, unless a test sets its own pivot. */
+const aaplChart = (pivot?: number) => ({
   price: BUY,
-  swings: priorHigh == null ? fx.aapl.chart.swings : { ...fx.aapl.chart.swings, lastHigh: { price: priorHigh, date: "2026-11-12" } },
+  swings: fx.aapl.chart.swings,
   gaps: [],
-  base: null,
+  base: pivot == null ? fx.aapl.chart.base : { ...fx.aapl.chart.base, pivot },
   range: { high20: BUY, low20: SALE, high52w: BUY, low52w: 200, pctBelow52wHigh: 0, pctAbove52wLow: 80 },
 });
 let mockChart: unknown = aaplChart();
@@ -214,20 +214,20 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
     // The fill: written by hand on the watch (an agent's) stays; the sale goes on; the buy, the Stop watching trigger and the watch clock are gone.
     expect(triggerSentences(thesis()).sort()).toEqual(["Review if above $406.68", `Sell if below $${SALE}`].sort());
     expect(triggerFor(`Sell if below $${SALE}`)!.rationale).toBe(fx.aapl.named.stop_basis);
-    // After the buy: BASE_BREAKOUT's holding triggers by reference, priced from the chart and the $359.50 fill.
+    // After the buy: BASE_BREAKOUT's holding triggers by reference, priced from the chart.
     const r = await afterTheBuy();
     expect(r.refused).toBe(false);
     expect(triggerSentences(thesis()).sort()).toEqual(
-      ["Review if above $406.68", `Sell if below $${SALE}`, `Trim 50% if above $${TRIM}`, `Review if above ${ONE_RISK}% from our entry`, "Review every 7 days", "Review 28 days after the buy"].sort(),
+      ["Review if above $406.68", `Sell if below $${SALE}`, PIVOT_SALE, `Trim 33% if above $${TRIM}`, "Review every 7 days", "Review 28 days after the buy"].sort(),
     );
     expect(stockTriggers().map((t) => t.id)).not.toEqual(expect.arrayContaining(["clock-watch"]));
     expect(triggerFor("Review every 7 days")).toMatchObject({ playbook: "FILL" });
-    expect(triggerFor(`Review if above ${ONE_RISK}% from our entry`)).toMatchObject({ playbook: "PROPOSAL", rationale: ONE_RISK_REASON });
-    // AAPL's last swing high ($351.73) is under the fill, so the Trim is twice the $34.17 risk above it: $427.84.
-    expect(triggerFor(`Trim 50% if above $${TRIM}`)).toMatchObject({ action: "TRIM", trimPct: 50, playbook: "PROPOSAL", rationale: TRIM_REASON });
+    expect(triggerFor(PIVOT_SALE)).toMatchObject({ action: "REVIEW", fireMode: "ASK_NOW", playbook: "PROPOSAL", rationale: PIVOT_SALE_REASON });
+    // A third off at 20% above the $355.38 pivot: $426.46.
+    expect(triggerFor(`Trim 33% if above $${TRIM}`)).toMatchObject({ action: "TRIM", trimPct: 33, playbook: "PROPOSAL", rationale: TRIM_REASON });
   });
 
-  it("4. Edit & Approve changes the sell price only: yours goes on, and the Trim and the one-risk review read it", async () => {
+  it("4. Edit & Approve changes the sell price only: yours goes on, and the pivot sale and the Trim are the chart's", async () => {
     seed();
     const order = await propose();
     jest.useFakeTimers({ now: new Date("2026-11-13T15:00:00Z"), doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
@@ -235,9 +235,9 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
     jest.useRealTimers();
     expect(triggerFor("Sell if below $330")).toMatchObject({ action: "EXIT", source: "PRINCIPAL" });
     await afterTheBuy();
-    // One risk to the price you approved: ($359.50 − $330) ÷ $359.50; the Trim twice that risk above the fill.
-    expect(triggerFor(`Review if above ${Math.round(((FILL - 330) / FILL) * 10000) / 100}% from our entry`)).toMatchObject({ playbook: "PROPOSAL" });
-    expect(triggerFor(`Trim 50% if above $${(FILL + 2 * (FILL - 330)).toFixed(2)}`)).toMatchObject({ playbook: "PROPOSAL", rationale: TRIM_REASON });
+    // Neither reads the sell price: the pivot and 20% above it.
+    expect(triggerFor(PIVOT_SALE)).toMatchObject({ playbook: "PROPOSAL" });
+    expect(triggerFor(`Trim 33% if above $${TRIM}`)).toMatchObject({ playbook: "PROPOSAL", rationale: TRIM_REASON });
     expect(rows("position").find((p) => p.id === order.positionId)).toMatchObject({ stopLoss: 330 });
     expect(rows("position").find((p) => p.id === order.positionId)!.targetPrice ?? null).toBeNull();
   });
@@ -292,61 +292,57 @@ describe("AAPL 2026-11-13, fixed forward", () => {
     }
   });
 
-  it("a trim size the owner set on the playbook reaches the holding: with a prior high above the buy, After the buy puts the Trim at it, at the owner's size", async () => {
+  it("a trim size the owner set on the playbook reaches the holding: After the buy puts the Trim on at the owner's size", async () => {
     seed();
     // Settings → Playbook: the owner set BASE_BREAKOUT's Trim to 30%.
     const templates = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.map((t) => (t.action === "TRIM" ? { ...t, trimPct: 30 } : t));
     store = { ...store, account: [accountRow({ autoStopOnBuy: false, requireApprovalBuysPaper: true, setupOverrides: { BASE_BREAKOUT: { stopMaxPct: 10 } }, playbooks: { BASE_BREAKOUT: templates }, playbooksSeededAt: new Date("2026-11-10T00:00:00Z") })] };
-    mockChart = aaplChart(380);
-    try {
-      const order = await proposeWith({ ...fx.aapl.placeTrade, ...sale });
-      fillNow();
-      await approveAndFill(order);
-      jest.useRealTimers();
-      expect(stockTriggers().some((t) => t.action === "TRIM")).toBe(false);
-      await afterTheBuy(holdingRefs(templates));
-    } finally {
-      mockChart = aaplChart();
-    }
-    expect(triggerFor("Trim 30% if above $380")).toMatchObject({ action: "TRIM", trimPct: 30, playbook: "PROPOSAL", rationale: TRIM_REASON });
+    const order = await proposeWith({ ...fx.aapl.placeTrade, ...sale });
+    fillNow();
+    await approveAndFill(order);
+    jest.useRealTimers();
+    expect(stockTriggers().some((t) => t.action === "TRIM")).toBe(false);
+    await afterTheBuy(holdingRefs(templates));
+    expect(triggerFor(`Trim 30% if above $${TRIM}`)).toMatchObject({ action: "TRIM", trimPct: 30, playbook: "PROPOSAL", rationale: TRIM_REASON });
   });
 
   it("a playbook trigger never overwrites one the owner wrote: the fill writes none, and After the buy's Trim beside his is refused with why", async () => {
     seed();
-    // The owner wrote a Trim himself; the playbook's Trim, at the $380 prior high, would be one of the same kind.
+    // The owner wrote a Trim himself; the playbook's Trim, at 20% above the pivot, would be one of the same kind.
     const his: Trigger = { id: "owners-trim", action: "TRIM", trimPct: 25, predicate: { watch: "price", is: "above", value: 400 }, rationale: "My own trim.", source: "PRINCIPAL" };
     setTriggers([...stockTriggers(), his]);
-    mockChart = aaplChart(380);
-    let r!: Awaited<ReturnType<typeof afterTheBuy>>;
-    try {
-      const order = await proposeWith({ ...fx.aapl.placeTrade, ...sale });
-      fillNow();
-      await approveAndFill(order);
-      jest.useRealTimers();
-      expect(triggerFor("Trim 50% if above $380")).toBeUndefined();
-      r = await afterTheBuy();
-    } finally {
-      mockChart = aaplChart();
-    }
+    const order = await proposeWith({ ...fx.aapl.placeTrade, ...sale });
+    fillNow();
+    await approveAndFill(order);
+    jest.useRealTimers();
+    expect(triggerFor(`Trim 33% if above $${TRIM}`)).toBeUndefined();
+    const r = await afterTheBuy();
     expect(triggerFor("Trim 25% if above $400")).toMatchObject({ source: "PRINCIPAL" });
-    expect(triggerFor("Trim 50% if above $380")).toBeUndefined();
+    expect(triggerFor(`Trim 33% if above $${TRIM}`)).toBeUndefined();
     const ops = (r.result.data?.trigger_ops ?? []) as Array<{ ok: boolean; text: string; reason?: string }>;
-    expect(ops.find((o) => !o.ok && o.text.includes("Trim 50% if above $380"))?.reason).toBe(`The principal wrote Trim 25% if above $400 on $AAPL, and ${holdingRefs().find((ref) => ref === "H2")} would replace it: theirs stays. To change theirs, edit it by id with your reason.`);
+    const trimRef = playbookRefs(PLAYBOOK_TEMPLATES.BASE_BREAKOUT).find((x) => x.template.action === "TRIM")!.ref;
+    expect(ops.find((o) => !o.ok && o.text.includes(`Trim 33% if above $${TRIM}`))?.reason).toBe(`The principal wrote Trim 25% if above $400 on $AAPL, and ${trimRef} would replace it: theirs stays. To change theirs, edit it by id with your reason.`);
   });
 
-  it("after an add, the Trim's reference re-prices the playbook's Trim already on the stock, around the new average: the same trigger, a new number", async () => {
+  it("after an add, the Trim's reference re-prices the playbook's Trim already on the stock, from the chart's new pivot: the same trigger, a new number", async () => {
     seed();
     const order = await propose();
     fillNow();
     await approveAndFill(order);
     jest.useRealTimers();
     await afterTheBuy();
-    const before = triggerFor(`Trim 50% if above $${TRIM}`)!;
-    // An add moves the average to $370: twice the $44.67 risk to the $325.33 floor above it is $459.34.
+    const before = triggerFor(`Trim 33% if above $${TRIM}`)!;
+    // An add after a new base: the average moves to $370 and the chart's pivot to $380, so 20% above it is $456.
     store = { ...store, position: rows("position").map((p) => (p.symbol === T ? { ...p, avgCost: 370 } : p)) };
-    const r = await afterTheBuy([playbookRefs(PLAYBOOK_TEMPLATES.BASE_BREAKOUT).find((x) => x.template.action === "TRIM")!.ref]);
+    mockChart = aaplChart(380);
+    let r!: Awaited<ReturnType<typeof afterTheBuy>>;
+    try {
+      r = await afterTheBuy([playbookRefs(PLAYBOOK_TEMPLATES.BASE_BREAKOUT).find((x) => x.template.action === "TRIM")!.ref]);
+    } finally {
+      mockChart = aaplChart();
+    }
     expect(r.refused).toBe(false);
-    expect(triggerFor("Trim 50% if above $459.34")).toMatchObject({ id: before.id, action: "TRIM", playbook: "PROPOSAL" });
+    expect(triggerFor("Trim 33% if above $456")).toMatchObject({ id: before.id, action: "TRIM", playbook: "PROPOSAL" });
     expect(stockTriggers().filter((t) => t.action === "TRIM")).toHaveLength(1);
   });
 

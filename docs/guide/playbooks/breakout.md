@@ -1,0 +1,79 @@
+# Base breakout
+
+**A leader in a Stage 2 uptrend, bought the day it breaks out of a tight base on heavy volume.** It is a trade of weeks to months: it expects 20% above the pivot in about 8 weeks, takes a third off there, and is sold on a close back under the pivot or at the floor. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
+
+## The rules
+
+Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
+
+`BASE_BREAKOUT` · playbook D1 · a buy pattern · horizons: trade, target
+
+A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
+
+**Before it applies:**
+
+- Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
+- The next report at least 10 trading days away
+- A risk-on market: breakouts fail most in a cautious one
+
+**A buy is confirmed by:**
+
+- Above the pivot and holding, not a poke that slips back
+
+**Triggers on a watch:**
+
+- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase}. The base's pivot plus 0.1–0.3%, and at most 5% past it.
+- Review every 7 days. The base can extend and its pivot move.
+- Stop watching if below {baseLow} · only on the close. The base's low.
+
+**Triggers with the buy:**
+
+- Sell if below {sellPrice}. The base's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.
+- Review if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
+- Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
+
+**Triggers at the fill:**
+
+- Review every 7 days. The watch's clock, kept on the holding.
+- Review 28 days after the buy. 20 sessions. No progress in 10–20 sessions is a failed breakout.
+
+**When it's failing:**
+
+- Closes back under the pivot
+- Breakout-day volume below average
+
+## Why
+
+**Who belongs.** A stock that passes the Trend Template (Minervini: price above a rising 150- and 200-day, the 50-day above both, near its high and well off its low, ahead of the S&P), sitting in a base the chart shows: 20 or more sessions inside a 15% range, its last 10 sessions tighter than the base. O'Neil's and Minervini's bases tighten from left to right; the tight last stretch says the sellers are done. The next report is at least 10 trading days away (a breakout into earnings week is a coin flip), and the market is risk-on: breakouts fail most in a cautious market. The Writer reads the Trend Template's score and the Base line in the stock's chart block, and picks the playbook.
+
+**The three stocks on the playbook on Dec 3, 2026,** by its own test (all Secular Compounder watches, compounder horizon):
+
+| Stock | Trend Template | Base | Fits |
+|---|---|---|---|
+| TRV | 7/8 | last 10 sessions 5.8% | Yes; its buy is at $418 |
+| AAPL | 7/8 (behind the S&P) | 9.8% deep, last 10 sessions 5.3% | The base does; it carries no buy line |
+| GD | 5/8 | last 10 sessions 8.4% | No: its buy is a pullback to the 50-day, not a breakout |
+
+The Secular Compounder's review (1.0a) takes the playbook off that seat; each moves at its next rewrite.
+
+**A trade, not a compounder.** A breakout trader sells a breakout that falls back under its pivot and takes part at 20–25%. A compounder holder sits through both. Compounder accumulation has its own breakout buy with a compounder's sale rules, so a business held for years is written there, and this playbook's horizons are trade and target.
+
+**What a buy expects.** 20% above the pivot in about 40 trading days, wrong under the floor. O'Neil takes most breakout gains at 20–25% within about 8 weeks. On 137 chip and AI-hardware breakouts from 2023 to 2026, those that reached +20% took a median 25 trading days, 9 in 10 within 54. The stock's row shows how far along it is; nothing sells at that price.
+
+**Selling.**
+- **The pivot.** A breakout that closes back under its pivot has failed, and O'Neil and Minervini sell it before the stop. Of 96 replay breakouts that closed back under within 3 days, 75 later hit the floor and 5 reached +20%. A line comes with the buy: a close back under the pivot sends the stock to the agent at once, with the reason to sell it, and the agent decides. It is a look sent now, not a second "Sell if below": a stock holds one floor, and a second sale price would be read as moving it (the episodic pivot's gap middle works the same way).
+- **The floor.** The base's low, or 8% under the buy when the base is deeper (O'Neil's 7–8%), and at least one day's normal range under the buy. Until Dec 3 the floor was the base's low alone, refused past 8%: on 122 whole-market breakouts it sat a median 15% under the buy, so every one was refused and the agent typed a price. A tighter floor under the base's last tight stretch (Minervini's stop under the last contraction) is still the run's to name.
+- **The trim.** A third at 20% above the pivot, the price the buy expects (Kullamägi takes a third into strength). A stock that gets there within 3 weeks of the buy is a leader: O'Neil holds it 8 weeks, so the trim's reason tells the agent to leave it. The old trim, half at the nearest old high above the buy, came within 3 days on 33 of 71 chip-stock trims at a median +5%: MU's Nov 9, 2023 breakout at $73.57 sold half the next day at +1.6%, then reached +20% on Dec 22.
+- **No raise to the buy.** Breakouts often pull back to the pivot before they run (O'Neil), and a floor at the buy shakes them out. With the pivot sale in place, raising the floor to the buy at one risk cut the chip-stock breakouts from +0.83 to +0.61 risks a trade over six months.
+
+## Decisions
+
+- **Dec 3, 2026 (expert review 1.3, the owner's yes).** The breakout comes off the Catalyst Event PM's and Mergers and Index Events' playbooks (`scripts/expert-review-1-3-breakout-off-event-analysts.ts`). An event trader's edge is the dated event, and each one's strategy buys only inside an event window, whose buy is already a breakout; neither had used this playbook. Their other playbooks stay. With the Secular Compounder's review (1.0a) dropping it too, the breakout is Tech Leaders', whose sale rules suit a leader. It also keeps the account's 6% give-back off breakouts: on the chip-stock replay the account's sale rules cut the breakouts' average from +14.8% to +1.4%.
+- **Dec 3, 2026 (expert review 1.3).** What a buy expects: 20% above the pivot in about 40 trading days, wrong under the floor. The trim is a third there, not half at the nearest old high. A close back under the pivot sends the stock to the agent at once, to sell it (a look, since a stock holds one floor). The look that raised the floor to the buy at one risk is gone. The floor is the base's low or 8% under the buy, whichever is higher. The words name the base the chart shows, drop the cup, the contraction depth and "volume drying up" (no difference either way on the replay), say the chase and the volume once (in the buy trigger), and the horizons are trade and target. On a replay of 137 chip-stock breakouts over 120 sessions, these rules made +0.90 risks a trade against +0.57 today; on the whole market from September to December 2026 (the S&P down 3.7%), −0.25 against −0.22. On the Nov 5 sell-off (S&P −4.4%) the pivot line fired on 15 held replay buys, sold at an average −4.1% against −5.5% held, and 11 of the 15 hit the floor later; on the Nov 23 rally (S&P +4.7%) the new trim fired on CON, GCT and TFX, and the pivot line stayed silent.
+
+## Open questions
+
+- **Bases the chart doesn't see.** The chart's Base line finds sideways bases inside a 15% range; a cup or a deeper base with a tight handle is not on it. NVDA's May 2023 and MU's Nov 2023 breakouts had last stretches of 11.9% and 12.7%, looser than a tight base, and worked, so tightness stays a judgment at the buy, not a gate (gap g-chart-bases).
+- **A retest of the pivot.** A breakout that dips to the pivot and holds is the buy point a second time; whether the agent adds there is open (gap g-already-working).
+- **The market.** A breakout bought with the S&P above a rising 50-day hit its floor before +20% a little less often (80% against 86% on the whole market, 60% against 70% on the chip stocks). Modest, so the words say "a risk-on market" and the agent weighs it (gap g-breakout-market).

@@ -29,9 +29,9 @@ describe("the playbook's floor, when a buy names none: its words in code", () =>
     expect(at("COMPOUNDER_ACCUMULATION")).toEqual({ price: 353.79 });
   });
 
-  it("a breakout's base low 14.4% under the buy is past the 8% its words allow, on every horizon", () => {
-    const refused = { refused: "The playbook's floor {baseLow} at $341.52 is 14.4% under the buy, and its words allow at most 8%." };
-    expect(at("BASE_BREAKOUT")).toEqual(refused);
+  it("a breakout's base low 14.4% under the buy: the floor is 8% under the buy, the higher of the two (review 1.3)", () => {
+    // Until Dec 3, 2026 a base low past 8% was refused, and on 122 of 122 replay breakouts it was.
+    expect(at("BASE_BREAKOUT")).toEqual({ price: 367.03 });
   });
 
   it("the words' other level when it is higher: PEAD's 8% under the buy", () => {

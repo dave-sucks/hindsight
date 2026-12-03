@@ -6,25 +6,22 @@ This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit 
 
 A buy pattern carries its own buy condition. A screen only finds stocks; its buy comes from one of the buy patterns it names.
 
-## Base breakout (VCP / cup-with-handle / flat base)
+## Base breakout
 
-`BASE_BREAKOUT` · playbook D1 · a buy pattern · horizons: trade, target, compounder
+`BASE_BREAKOUT` · playbook D1 · a buy pattern · horizons: trade, target
 
-A Stage 2 stock consolidates for 4–8+ weeks in a tightening range under a clear ceiling, then breaks out on heavy volume — sellers are exhausted and institutions are buying with size.
+A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
 
 **Before it applies:**
 
 - Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
-- A base of 20+ sessions, 15–25% deep at most, the last contraction tighter than the base (≤ 5–8%)
-- Volume drying up into the pivot
-- Earnings at least 10 days away
+- A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
+- The next report at least 10 trading days away
 - A risk-on market: breakouts fail most in a cautious one
 
 **A buy is confirmed by:**
 
 - Above the pivot and holding, not a poke that slips back
-- Volume ≥ 1.5× average on the breakout day
-- No more than 5% past the pivot
 
 **Triggers on a watch:**
 
@@ -34,9 +31,9 @@ A Stage 2 stock consolidates for 4–8+ weeks in a tightening range under a clea
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. Under the last contraction's low, or the base's low if within 8% of the buy. At least 1 ATR under the buy, never more than 8%.
-- Trim 50% if above {priorHighOrTwiceRisk}. The prior high above the buy, else twice the risk above the buy.
-- Review if above {riskPct} from our entry. One risk: (the buy price − the sell price) ÷ the buy price. Once it is up one risk, the run raises the sell price to the buy price.
+- Sell if below {sellPrice}. The base's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.
+- Review if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
+- Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
 
 **Triggers at the fill:**
 
@@ -45,9 +42,8 @@ A Stage 2 stock consolidates for 4–8+ weeks in a tightening range under a clea
 
 **When it's failing:**
 
-- Closes back below the pivot within days, on volume
+- Closes back under the pivot
 - Breakout-day volume below average
-- A breakout into earnings week
 
 ## Momentum-leader flag
 

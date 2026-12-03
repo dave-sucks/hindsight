@@ -9,8 +9,8 @@
  * An Auto-buy names no sale: no one chose one, and a watch's line ends the watch, never sells. Since
  * 2026-11-19 it gets its playbook's floor, priced from the chart then and held to the playbook's floor
  * words (playbookFloor), each chart as a run read it that week (TRV's 10-21 trigger run, CORT's 10-22
- * morning run): CORT's swing low stands; TRV's base low is past the 8% a breakout's words allow, so it is
- * refused, and says so.
+ * morning run): CORT's swing low stands; TRV's base low is 14.4% under the buy, so its floor is 8% under the
+ * buy, the higher of the two (expert review 1.3; until 2026-12-03 it was refused).
  * IOT (PEAD Specialist, held 300 @ $42.695, LIVE): an Auto-trim.
  */
 import { replayTool, thesisRow, agentConfigRow, accountRow, positionRow, type Replay } from "@/lib/replay";
@@ -76,13 +76,13 @@ async function buy(stock: typeof TRV, analyst: typeof SECULAR, price: number, ex
 const orderOf = (r: Replay) => (r.db.store.order ?? [])[0] as Record<string, unknown> | undefined;
 
 describe("TRV: an Auto-buy on a base breakout", () => {
-  it("is refused: its base low, $341.52, is 14.4% under the buy, past the 8% its words allow, and the refusal is its Activity line", async () => {
+  it("gets its floor 8% under the buy, $367.03: its base low, $341.52, is 14.4% under, and the floor is the higher of the two", async () => {
     const r = await buy(TRV, SECULAR, 398.95, { payFromCash: 50_000 });
-    expect(r.refused).toBe(true);
-    expect(r.refusal?.message).toBe("Trade blocked: The playbook's floor {baseLow} at $341.52 is 14.4% under the buy, and its words allow at most 8%. Name the floor (sell_if_below) under structure on the chart, with its reason.");
-    expect(r.db.store.position ?? []).toHaveLength(0);
-    expect(r.db.store.order ?? []).toHaveLength(0);
-    expect(r.db.store.gateRejection?.[0]).toMatchObject({ tool: "place_trade", ticker: "TRV" });
+    expect(r.crashed).toBe(false);
+    expect(r.refused).toBe(false);
+    expect(r.result.data?.status).toBe("PROPOSED");
+    expect(orderOf(r)).toMatchObject({ status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: TRV.id });
+    expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03, stopReason: null });
   });
 });
 

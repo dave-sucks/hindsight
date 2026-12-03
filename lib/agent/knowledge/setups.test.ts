@@ -78,7 +78,7 @@ describe("the setup catalog", () => {
       return [`${s.id} ${f.key}${f.maxPct != null ? ` at most ${f.maxPct}%` : ""}${f.orHigher ? ` or ${JSON.stringify(f.orHigher)}` : ""}`];
     });
     expect(said).toEqual([
-      "BASE_BREAKOUT {baseLow} at most 8%",
+      'BASE_BREAKOUT {baseLow} or {"pctUnder":8}',
       "EPISODIC_PIVOT {gapDayLow}",
       'PEAD {reportDayLow} or {"pctUnder":8}',
       "MA_PULLBACK 1 ATR under the average at most 8%",

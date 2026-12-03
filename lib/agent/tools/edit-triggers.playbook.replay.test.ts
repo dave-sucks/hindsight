@@ -97,7 +97,7 @@ describe("a chart key in an agent's own trigger", () => {
 
   it("an unknown key is refused, naming the valid ones", async () => {
     const r = await edit({ add: [review("{gapHigh}")] });
-    expect(ops(r)[0].reason).toMatch(/^\{gapHigh\} isn't a key\. The keys are \{pivot\}, \{pivotChase\}, .*\{riskPct\}; or write the number\.$/);
+    expect(ops(r)[0].reason).toMatch(/^\{gapHigh\} isn't a key\. The keys are \{pivot\}, \{pivotChase\}, .*\{sellPrice\}; or write the number\.$/);
   });
 
   it("a live line stays a line: below the 50-day average is read at every check", async () => {

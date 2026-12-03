@@ -15,7 +15,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
@@ -171,6 +171,7 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
   const values: Record<string, number | null | undefined> = {
     "{pivot}": c?.base?.pivot,
     "{pivotChase}": c?.base ? c.base.pivot * (1 + CHASE_LIMIT_PCT / 100) : null,
+    "{pivotExpected}": c?.base ? c.base.pivot * (1 + BREAKOUT_EXPECTED_PCT / 100) : null,
     "{flagHigh}": c?.range.high20,
     "{gapDayHigh}": gapUp?.high,
     "{gapDayMid}": gapUp?.mid,
@@ -188,7 +189,6 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
     "{flagLow}": c?.range.low20,
     "{price}": c?.price,
     "{sellPrice}": at.sale,
-    "{riskPct}": at.sale != null && buy != null && buy > 0 ? ((buy - at.sale) / buy) * 100 : null,
   };
   const v = values[name];
   return v != null && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined;
@@ -196,15 +196,15 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
 
 /** Why a key has no number today, in a few words. */
 export function noNumberWhy(name: Placeholder, at: FillPrices): string {
-  if (["{sellPrice}", "{riskPct}", "{priorHigh}", "{priorHighOrTwiceRisk}", "{twiceRisk}"].includes(name) && at.buy == null) return "it is measured from our buy, and we don't own the stock";
+  if (["{sellPrice}", "{priorHigh}", "{priorHighOrTwiceRisk}", "{twiceRisk}"].includes(name) && at.buy == null) return "it is measured from our buy, and we don't own the stock";
   if (name === "{twiceRisk}") return "the stock has no sell price under the buy";
   if (!at.chart && name !== "{sellPrice}") return "the chart couldn't be read";
-  if (["{pivot}", "{pivotChase}", "{baseLow}"].includes(name)) return "the chart has no base";
+  if (["{pivot}", "{pivotChase}", "{pivotExpected}", "{baseLow}"].includes(name)) return "the chart has no base";
   if (name.startsWith("{gapDay")) return "the chart has no gap up of 3% or more in the last 10 sessions";
   if (name.startsWith("{reportDay")) return "the chart has no report day in the last 10 sessions: no report, its session hasn't closed yet, or the calendar couldn't be read";
   if (name === "{swingLow}") return "the chart has no confirmed swing low";
   if (name === "{priorHigh}" || name === "{priorHighOrTwiceRisk}") return "the chart has no swing high above our buy";
-  if (name === "{sellPrice}" || name === "{riskPct}") return "the stock has no sell price";
+  if (name === "{sellPrice}") return "the stock has no sell price";
   return "the chart has no number for it today";
 }
 
