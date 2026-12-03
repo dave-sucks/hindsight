@@ -320,6 +320,8 @@ export async function applyTriggerAdd(
   thesisId: string,
   input: TriggerAddInput,
   ctx: ThesisEditContext,
+  /** The owner's reason, said after the line (a reviewed change, as on a removal). */
+  reason?: string,
 ): Promise<TriggerAddResult> {
   const problem = addProblem(input.predicate, "THESIS");
   if (problem) throw new ThesisEditError("INVALID", problem);
@@ -329,7 +331,7 @@ export async function applyTriggerAdd(
     ctx,
     () => ({ op: "add", trigger: built }),
     (thesis) => ({
-      summary: `You added a trigger on ${thesis.ticker}: ${sentenceOf(input)}`,
+      summary: `You added a trigger on ${thesis.ticker}: ${sentenceOf(input)}${reason ? `. ${reason.trim()}` : ""}`,
     }),
   );
   const trigger = outcome.triggers.find((t) => t.id === outcome.id)!;
@@ -347,6 +349,8 @@ export async function applyTriggerReplace(
   triggerId: string,
   input: TriggerAddInput,
   ctx: ThesisEditContext,
+  /** The owner's reason, said after the line (a reviewed change, as on a removal). */
+  reason?: string,
 ): Promise<TriggerAddResult> {
   const problem = addProblem(input.predicate, "THESIS");
   if (problem) throw new ThesisEditError("INVALID", problem);
@@ -356,7 +360,7 @@ export async function applyTriggerReplace(
     ctx,
     () => ({ op: "replace", id: triggerId, trigger: built }),
     (thesis) => ({
-      summary: `You changed a trigger on ${thesis.ticker}: ${sentenceOf(input)}`,
+      summary: `You changed a trigger on ${thesis.ticker}: ${sentenceOf(input)}${reason ? `. ${reason.trim()}` : ""}`,
     }),
   );
   const trigger = outcome.triggers.find((t) => t.id === outcome.id)!;
