@@ -69,7 +69,7 @@ export interface ProposalCreatedSummary {
  */
 export type CloseOpenPositionOutcome =
   | (ClosedPositionResult & { kind: "closed" })
-  | { kind: "proposed"; proposal: ProposalCreatedSummary; /** A sale already waited, so it stays and none was made (one-card.ts): its shares. */ alreadyWaiting?: { quantity: number } };
+  | { kind: "proposed"; proposal: ProposalCreatedSummary; /** A sale already waited, so it stays and none was made (one-card.ts): its shares. */ alreadyWaiting?: { quantity: number; intent?: string | null; analyst?: string | null } };
 
 /** Who triggered the close — determines audit trail source label.
  *
@@ -232,7 +232,7 @@ export async function closeOpenPosition(
     const sales = await lockPositionSales(tx, positionId);
     if (sales.sentClose) return { kind: "under_way" as const, existing: sales.sentClose };
     if (needsApproval && sales.held > 0) {
-      const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId, intent: "CLOSE", replacement: tradeWords("CLOSE", sales.held), triggerIds: opts?.triggerIds, now: placedAt });
+      const room = await makeRoomFor(tx, { thesisId: auditThesisId, positionId, stock: { symbol: position.symbol, userId: position.userId, environment: position.environment }, intent: "CLOSE", replacement: tradeWords("CLOSE", sales.held), triggerIds: opts?.triggerIds, now: placedAt });
       if (room.same) return { kind: "under_way" as const, existing: { ...room.same, status: "AWAITING_APPROVAL" } };
     }
     const quantity = needsApproval ? sales.held : sales.sellable;
@@ -295,7 +295,7 @@ export async function closeOpenPosition(
           rationale: existing.rationale,
           idempotencyKey: existing.idempotencyKey ?? "",
         },
-        alreadyWaiting: { quantity: existing.quantity },
+        alreadyWaiting: { quantity: existing.quantity, intent: "intent" in existing ? existing.intent : null, analyst: "analyst" in existing ? (existing.analyst as string | null | undefined) : null },
       };
     }
     return {

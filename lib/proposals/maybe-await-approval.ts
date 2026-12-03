@@ -58,7 +58,7 @@ export interface AwaitingApprovalResult {
   expiresAt: Date | null;
   rationale: string | null;
   /** The same kind of trade already waited, so it stays and this one was not made (one-card.ts): its shares. */
-  alreadyWaiting?: { quantity: number };
+  alreadyWaiting?: { quantity: number; intent: string | null; analyst?: string | null };
 }
 
 /**
@@ -237,11 +237,13 @@ export async function maybeAwaitApproval(
   // unsent; a waiting trade of another kind is replaced by this one.
   const kept = await prisma.$transaction(async (tx) => {
     if (args.intent === "ADD") await lockPositionRow(tx, args.positionId);
-    const created = await tx.order.findUnique({ where: { id: args.orderId }, select: { thesisId: true, quantity: true } });
+    const created = await tx.order.findUnique({ where: { id: args.orderId }, select: { thesisId: true, quantity: true, symbol: true, userId: true, environment: true } });
     const room = await makeRoomFor(tx, {
       thesisId: created?.thesisId ?? null,
       // A buy's position is new: the stock's other cards are found by its thesis.
       positionId: args.intent === "ADD" ? args.positionId : null,
+      // Another analyst's card on the same stock counts too.
+      stock: created?.symbol ? { symbol: created.symbol, userId: created.userId, environment: created.environment } : null,
       intent: args.intent,
       replacement: tradeWords(args.intent, created?.quantity ?? 0),
       triggerIds: args.triggerIds,
@@ -279,7 +281,7 @@ export async function maybeAwaitApproval(
       positionId: kept.positionId,
       expiresAt: kept.expiresAt,
       rationale: kept.rationale,
-      alreadyWaiting: { quantity: kept.quantity },
+      alreadyWaiting: { quantity: kept.quantity, intent: kept.intent, analyst: kept.analyst },
     };
   }
 
