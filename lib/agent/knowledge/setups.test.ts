@@ -52,7 +52,7 @@ describe("the setup catalog", () => {
   // The floor a buy gets when it names none (playbookFloor) is its floor's words in code: the key they name, the
   // most % they allow, the other level they take when it is higher. Each is pinned to the words, and each condition
   // in words with a key is in code.
-  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/ };
+  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/, "{flagLow}": /flag's low/ };
   it("prices the floor only from its own words, and every condition in them is in code", () => {
     const said = SETUPS.flatMap((s) => {
       const words = s.triggers.find((t) => t.action === "EXIT" && JSON.stringify(t.predicate).includes("{sellPrice}"))?.rationale ?? "";
@@ -77,6 +77,7 @@ describe("the setup catalog", () => {
     });
     expect(said).toEqual([
       'BASE_BREAKOUT {baseLow} or {"pctUnder":8}',
+      'MOMENTUM_FLAG {flagLow} or {"pctUnder":8}',
       "EPISODIC_PIVOT {gapDayLow}",
       'PEAD {reportDayLow} or {"pctUnder":8}',
       "MA_PULLBACK 1 ATR under the average at most 8%",

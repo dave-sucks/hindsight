@@ -173,6 +173,7 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
     "{pivotChase}": c?.base ? c.base.pivot * (1 + CHASE_LIMIT_PCT / 100) : null,
     "{pivotExpected}": c?.base ? c.base.pivot * (1 + BREAKOUT_EXPECTED_PCT / 100) : null,
     "{flagHigh}": c?.range.high20,
+    "{flagHighChase}": c?.range.high20 != null ? c.range.high20 * (1 + CHASE_LIMIT_PCT / 100) : null,
     "{gapDayHigh}": gapUp?.high,
     "{gapDayMid}": gapUp?.mid,
     "{gapDayLow}": gapUp?.low,

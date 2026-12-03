@@ -48,7 +48,7 @@ numbers are written into no playbook and no agent's text.
 | Playbook | Expects | Who works this way |
 |---|---|---|
 | Base breakout | +20% from the pivot within 40 sessions; wrong under the base low, at most 8% under the buy | O'Neil, Minervini |
-| Momentum flag | +20% within 30 sessions; wrong under the buy day's low | Kullamägi |
+| Momentum flag | +20% from the buy within 30 sessions; wrong under the floor (the flag's low, at most 8% under the buy) | Kullamägi, Minervini |
 | Episodic pivot | +25% within 30 sessions; wrong under the gap day's low (confirmed by review 1.7, now the playbook's own) | Kullamägi, Bonde |
 | Drift after earnings | +10% within 60 sessions; wrong under the report day's low or 8% under the buy, whichever is higher | Bernard & Thomas |
 | Pullback | Back to the prior high, about +10%, within 20 sessions; wrong 1 ATR under the average | Minervini, O'Neil |

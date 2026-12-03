@@ -120,12 +120,21 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "REVIEW", predicate: afterBuy(60), rationale: "The business checkpoint.", writtenOn: "FILL" },
     { action: "ADD", predicate: { watch: "move", is: "above", value: 7, variable: "entry" }, rationale: "The second half.", writtenOn: "FILL" },
   ],
+  // Expert review 1.9a: no trim (most flags fail small and a few run for months); the account's and the analyst's give-back sells the run.
   MOMENTUM_FLAG: [
-    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{flagHigh}" }, { watch: "volume", value: 1.5 }] }, rationale: "The flag's high.", writtenOn: "WATCH" },
+    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{flagHigh}" }, { watch: "volume", value: 1.5 }, { watch: "price", is: "below", value: "{flagHighChase}" }] }, rationale: "The flag's high, and at most 5% past it.", writtenOn: "WATCH" },
     ...clock(7, "Re-checks the flag."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{flagLow}"), rationale: "The flag's low.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The buy day's low, at most one ADR under the buy.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(7), rationale: "No follow-through in 5 sessions is a failed flag.", writtenOn: "FILL" },
+    { action: "EXIT", predicate: sell, rationale: "The flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.", writtenOn: "PROPOSAL" },
+    // A stock holds one floor, so the flag's high is a look sent to the agent at once, as the breakout's pivot is.
+    { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{flagHigh}"), rationale: "A close back inside the flag is a failed flag: sell it before the floor.", writtenOn: "PROPOSAL" },
+    { action: "REVIEW", predicate: afterBuy(28), rationale: "20 sessions. A flag that has gone nowhere in a month has failed; one that is working is held for the run.", writtenOn: "FILL" },
+    {
+      action: "ADD",
+      predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }, afterBuy(14), { watch: "move", is: "above", value: 1, variable: "entry" }] },
+      rationale: "Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.",
+      writtenOn: "FILL",
+    },
   ],
   INSIDER_CLUSTER: [
     { action: "REVIEW", predicate: { watch: "insiders", value: 3, settings: { days: 30 } }, rationale: "A screen: the run writes the breakout's or pullback's triggers.", writtenOn: "WATCH" },
