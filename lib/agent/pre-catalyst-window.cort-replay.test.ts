@@ -19,6 +19,7 @@
  */
 import raw from "@/lib/agent/__fixtures__/cort-pre-catalyst-buy-2026-09-29.json";
 import { endedFailed } from "@/lib/replay/ended-failed";
+import { TRIGGER_RUN_ASK } from "@/lib/agent/engine/agents/trigger-run";
 import {
   replayTool,
   prismaDouble,
@@ -42,6 +43,9 @@ const fx = raw as unknown as {
 const LINE =
   "79 days to the event date (Dec 17), so the buying window opens in 9 days (Oct 8). " +
   "A run-up into the event buys 70 to 21 days before it.";
+
+/** What the trigger run's message says of the event (unit 5.4): the date alone; the window is its playbook's, in its instructions. */
+const DATE_LINE = "79 days to the event date (Dec 17).";
 
 /** What the evaluator put on the fire: the 50-day numbers behind "within 3%". */
 const FIRED_CONTEXT = "50-day $111.29; price $113.71 (+2.2% from it)";
@@ -96,10 +100,11 @@ async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** The trigger run's handler for CORT's fire; returns what it sent the model first. */
-async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise<string> {
+/** The trigger run's handler for CORT's fire; returns what it sent the model first, and its instructions. */
+async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise<{ kickoff: string; system: string }> {
   const db = prismaDouble(seed(extra) as never);
   const prompts: string[] = [];
+  const systems: string[] = [];
   await jest.isolateModulesAsync(async () => {
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
@@ -116,8 +121,9 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
     }));
     // The model is the edge: capture what it is told, answer nothing.
     jest.doMock("ai", () => ({
-      generateText: jest.fn(async (args: { prompt?: string }) => {
+      generateText: jest.fn(async (args: { prompt?: string; system?: string }) => {
         if (args.prompt) prompts.push(args.prompt);
+        if (args.system) systems.push(args.system);
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,
@@ -154,24 +160,23 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
     jest.dontMock(m);
   }
   if (prompts.length === 0) throw new Error("the trigger run never reached the model");
-  return prompts[0];
+  return { kickoff: prompts[0], system: systems[0] ?? "" };
 }
 
 /** The run's call, verbatim but for its sale: its stop_loss is today's sell_if_below with its reason (the old field is read by nothing). */
 const SENT = { ...fx.placeTrade, sell_if_below: fx.placeTrade.stop_loss, sell_reason: "Under the pullback's low." };
 
 describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
-  it("the trigger run is told the days to the event and where the setup's window is", async () => {
-    const kickoff = await at(fx.run.startedAt, triggerRunKickoff);
-    // On main this was production's kickoff, word for word.
-    const production = fx.kickoff[0].text;
-    const [, tail] = production.split(` ${FIRED_CONTEXT} `);
-    // 2026-10-28: the run is told to find out what is going on, not to validate the fire.
-    // 2026-11-18: the message from the trigger check says the trigger once, as the pill says it, with its price and id;
-    // the rest is production's, word for word, then the ask after a blank line.
-    const tailNow = tail.replace("Validate, decide, act if warranted, then close out via update_thesis.", "Find out what is going on with the company and the stock, decide, act if warranted, then write your review with write_note.");
-    expect(kickoff).toMatch(/\n\nTactical run on \$CORT\. "Buy if within 3% of the 50-day average" fired at \$[\d.]+ \(trigger [^)]+; declared action: ENTER\)\. /);
-    expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${LINE}\n\n${tailNow}`)).toBe(true);
+  it("the trigger run is told the days to the event, and its playbook says where the window is", async () => {
+    const { kickoff, system } = await at(fx.run.startedAt, triggerRunKickoff);
+    // 2026-11-18: the message from the trigger check says the trigger once, as the pill says it, with its price and id.
+    // Unit 5.4 (Dec 2): it says the fire, not "Tactical run" or a declared action; the event is its date alone, then the ask.
+    expect(kickoff).toMatch(/\n\nA trigger fired on \$CORT: "Buy if within 3% of the 50-day average" at \$[\d.]+ \(trigger [^)]+\)\. /);
+    expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${DATE_LINE}\n\n${TRIGGER_RUN_ASK}`)).toBe(true);
+    expect(kickoff).not.toContain("buying window");
+    // The window is the playbook's rule, sent whole in the instructions.
+    expect(system).toContain("A dated event 21–70 days out");
+    expect(system).toContain("Never inside the last 21 days before the date");
   });
 
   it("the buy's reply carries the same line, the proposal's reason is the run's words alone, and it is still a proposal", async () => {

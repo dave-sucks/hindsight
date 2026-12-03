@@ -16,7 +16,7 @@ import { MODES } from "@/lib/agent/modes";
 import type { AgentRecord } from "../types";
 
 /** The ask that ends the trigger run's message. */
-export const TRIGGER_RUN_ASK = "Find out what is going on with the company and the stock, decide, act if warranted, then write your review with write_note. You are running unattended — no human will respond. Every turn must call a tool; text-only turns terminate the run as FAILED.";
+export const TRIGGER_RUN_ASK = "Find out what is going on with the company and the stock today, decide, and write your note. No one answers during this run, so every turn calls a tool; a turn with only text ends the run.";
 
 export const TRIGGER_RUN: AgentRecord = {
   id: "trigger_run",
@@ -27,11 +27,13 @@ export const TRIGGER_RUN: AgentRecord = {
   subject: "thesis",
   model: MODES["tactical"].model,
   maxSteps: MODES["tactical"].maxSteps,
-  // The playbooks only on a review of a stock we watch (the run passes none otherwise); the stock's situations end the instructions.
+  // The stock's own playbook every time (each of its analyst's when it has none); the stock's situations end the instructions.
   instructions: ["the_analyst", "trigger-run.md", "the_playbook", "situations"],
   // The market numbers alone: the snapshot and the digests are the rest of the account (2026-11-18). The stock's
-  // position is on its row, the analyst's room in its text, and code sizes a buy.
-  context: ["market_numbers", "the_stock", "message"],
+  // position is on its row, the analyst's room in its text, and code sizes a buy. The playbook's holding triggers,
+  // so a fire on a holding is judged against the plan written for it: MU's add fire (Dec 1) saw only the watch
+  // half (unit 5.4).
+  context: ["market_numbers", "the_stock", "holding_triggers", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), at most one trade proposal, then complete_run.",
 };

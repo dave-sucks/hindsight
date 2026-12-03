@@ -56,8 +56,8 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText } from "@/lib/agent/context/quality";
 import { validateThesisDecision } from "@/lib/agent/thesis-research/decision";
-import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
-import { playbooksBlock, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { holdingTriggersText, playbooksBlock, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { bookReadText } from "@/lib/agent/context/the-book";
 import { cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
 import { toolsForModel } from "@/lib/agent/model";
@@ -279,18 +279,19 @@ async function tailorTurns(o: {
 function factsOf(kickoff: ModelMessage | undefined): string | null {
   if (!kickoff || kickoff.role !== "user") return null;
   const text = typeof kickoff.content === "string" ? kickoff.content : kickoff.content.map((p) => ("text" in p ? p.text : "")).join("\n\n");
-  const asks = [" Find out what is going on with the company", " Validate, decide"].map((a) => text.indexOf(a)).filter((i) => i > 0);
-  return asks.length ? text.slice(0, Math.min(...asks)) : text;
+  const asks = ["Find out what is going on with the company", "Validate, decide"].map((a) => text.indexOf(a)).filter((i) => i > 0);
+  return asks.length ? text.slice(0, Math.min(...asks)).replace(/\s+$/, "") : text;
 }
 
 /**
  * What a recorded kickoff knew beyond the trigger's sentence: after "Tactical
- * run on $T. <sentence>." (or the write-up's "...: set to Auto, so no
- * analyst decided. <the trade>"), a report's numbers, what fired with it, a
- * refused call. Today's message says the trigger itself, once.
+ * run on $T. <sentence>." or "A trigger fired on $T: <sentence> (trigger id)."
+ * (or the write-up's "...: set to Auto, so no analyst decided. <the trade>"),
+ * a report's numbers, what fired with it, a refused call. Today's message
+ * says the trigger itself, once.
  */
 function moreOf(facts: string, autoLine: string | null): string {
-  const after = facts.replace(/^(?:Tactical run on|Write-up on) \$[A-Z.]+\. /, "");
+  const after = facts.replace(/^(?:Tactical run on \$[A-Z.]+\. |Write-up on \$[A-Z.]+\. |A trigger fired on \$[A-Z.]+: )/, "");
   const auto = after.indexOf(": set to Auto, so no analyst decided.");
   if (auto >= 0) {
     const rest = after.slice(auto + ": set to Auto, so no analyst decided.".length);
@@ -405,12 +406,29 @@ function tacticalArgs(c: HeroCase): any {
     autoTrade: p.autoTrade ?? null,
     // The stock's own playbook in full, or each of its analyst's when it has none (lib/agent/context/playbooks.ts); the write-up reads none.
     playbooks: p.autoTrade ? null : stockPlaybook(saved, a.setupIds as string[] | undefined),
+    // Its playbook's holding triggers by reference (lib/agent/context/playbooks.ts, unit 5.4); the write-up reads none.
+    holdingTriggers: p.autoTrade ? null : stockHoldingTriggers(saved),
   };
+}
+
+/** The setup the saved row names, in any of the shapes a case was saved in. */
+function rowSetupId(row: Record<string, unknown>): string | null {
+  return (row.setup as { id?: string } | undefined)?.id ?? (typeof row.setup === "string" ? row.setup : null) ?? (row.setupId as string | undefined) ?? null;
+}
+
+/** The saved row's playbook's holding triggers, as the seed has them; its floor is the row's "Sell if below" line. */
+function stockHoldingTriggers(row: Record<string, unknown>): string {
+  const ticker = String(row.ticker);
+  const id = rowSetupId(row);
+  if (!id) return `$${ticker} has no playbook.`;
+  const lines = Array.isArray(row.triggers) ? (row.triggers as Array<{ says?: string }>) : [];
+  const floor = lines.find((t) => typeof t.says === "string" && /^Sell if below /.test(t.says))?.says ?? null;
+  return holdingTriggersText({ ticker, playbook: getSetup(id)?.name ?? id, templates: playbookTemplates(null, id), floor });
 }
 
 /** The saved row's playbook in full, as the account's seed has it; each of the analyst's when the row names none. */
 function stockPlaybook(row: Record<string, unknown>, analystSetups: string[] | undefined): string | null {
-  const id = (row.setup as { id?: string } | undefined)?.id ?? (typeof row.setup === "string" ? row.setup : null) ?? (row.setupId as string | undefined) ?? null;
+  const id = rowSetupId(row);
   const own = id ? setupsForAnalyst([id]) : [];
   return playbooksBlock(own.length ? own : setupsForAnalyst(analystSetups ?? []), (sid) => playbookTemplates(null, sid)) || null;
 }

@@ -64,6 +64,8 @@ interface TacticalPromptArgs {
   portfolioPieces?: PortfolioPiece[] | null;
   /** The stock's own playbook in full (lib/agent/context/playbooks.ts); each of the analyst's when it has none. Null: none. */
   playbooks?: string | null;
+  /** The stock's playbook's holding triggers by reference (lib/agent/context/playbooks.ts, holding_triggers). Null: none. */
+  holdingTriggers?: string | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -98,35 +100,26 @@ export function stockFromRead(
 type FireArgs = Pick<TacticalPromptArgs, "stock" | "trigger" | "position" | "fired" | "autoTrade">;
 
 /**
- * On a give-back off the high since we bought, the tracked high and the line:
- * part of the fire's message.
+ * On a give-back off the high since we bought, the tracked high and the line,
+ * as facts: part of the fire's message. That a high read off a chart is no
+ * reason to call the fire false is the sale skill's to say (unit 5.4).
  */
 function trailingPeakText(args: FireArgs): string {
   const { stock, trigger, position } = args;
   const auto = args.autoTrade ?? null;
-    // A give-back off the high since we bought. An Auto trade is made: there is no fire to check.
+  // A give-back off the high since we bought. An Auto trade is made: there is no fire to check.
   if (auto) return "";
   const w = shapeOf(trigger.predicate);
   if (!w || isGroup(w) || w.variable !== "peak" || w.value == null) return "";
   const pct = w.value;
   const isShort = stock.direction === "SHORT";
   const peak = position?.peakPrice ?? null;
-  const threshold =
-    peak != null ? peak * (isShort ? 1 + pct / 100 : 1 - pct / 100) : null;
-  return `
-  ⚠ THE PEAK IS AUTHORITATIVE — DO NOT RE-DERIVE IT.
-  This trigger measures give-back from the system's tracked ${isShort ? "low" : "high"}${
-  peak != null ? `: $${peak.toFixed(2)}` : ""
-  }, recorded every five minutes over the position's ENTIRE life.
-  ${
-  threshold != null
-    ? `The fire line is $${threshold.toFixed(2)} (${pct}% ${isShort ? "above the low" : "below the peak"}). Checking this fire means ONE arithmetic check: is the current price ${isShort ? "at or above" : "at or below"} $${threshold.toFixed(2)}?`
-    : `Checking this fire means one arithmetic check against that tracked watermark — if it is missing from this prompt, treat the evaluator's fire as correct rather than reconstructing a peak yourself.`
-  }
-  Any "recent high" you compute from a chart window has shorter memory than
-  the watermark, understates the give-back, and is NOT valid grounds to
-  declare a false alarm. Declining this exit requires new fundamental
-  evidence — not a different peak.`;
+  const move = isShort ? "The rise" : "The drop";
+  const extreme = isShort ? "lowest price since we sold short" : "highest price since we bought";
+  const watched = "checked every five minutes over the whole time we've held it";
+  if (peak == null) return `${move} is measured from the ${extreme}, ${watched}.`;
+  const line = peak * (isShort ? 1 + pct / 100 : 1 - pct / 100);
+  return `${move} is measured from $${peak.toFixed(2)}, the ${extreme}, ${watched}. The sale line is $${line.toFixed(2)}, ${pct}% ${isShort ? "over" : "under"} it.`;
 }
 
 /** The stock's row, under its heading: the read "the_stock", for every agent given the stock. */
@@ -147,21 +140,26 @@ export interface FireFacts {
 
 /**
  * The message from the trigger check: the fire, said once. The trigger's
- * sentence, its price, its id and its declared action (the instructions act
- * on it); its note is on the stock's row beside its id, so it is said here
- * only when the row couldn't be read. Then the ask.
+ * sentence (a trim's names its size), its price and its id; its note is on
+ * the stock's row beside its id, so it is said here only when the row
+ * couldn't be read. Then the ask. The post-trade write-up's head is its own
+ * (unit 5.6) and keeps the declared action.
  */
 export function fireMessage(args: FireArgs, facts: FireFacts): string {
   const { stock, trigger } = args;
   const price = args.fired?.price ?? null;
-  const by = trigger.source === "PRINCIPAL" ? ", which the principal wrote" : "";
   const note = !stock.row && writtenNote(trigger) ? ` Its note: "${writtenNote(trigger)}"` : "";
-  const action = trigger.action === "TRIM" ? `TRIM ${trimPctOf(trigger)}% of the position` : trigger.action;
-  const fired = `"${sentenceOf(trigger)}" fired${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}; declared action: ${action}).${note}`;
   const auto = args.autoTrade ?? null;
-  const head = auto
-    ? `Write-up on $${stock.ticker}. ${fired} It is set to Auto, so no analyst decided. ${auto.line}${facts.more}`
-    : `Tactical run on $${stock.ticker}. ${fired}${facts.more}`;
+  let head: string;
+  if (auto) {
+    const by = trigger.source === "PRINCIPAL" ? ", which the principal wrote" : "";
+    const action = trigger.action === "TRIM" ? `TRIM ${trimPctOf(trigger)}% of the position` : trigger.action;
+    const fired = `"${sentenceOf(trigger)}" fired${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}; declared action: ${action}).${note}`;
+    head = `Write-up on $${stock.ticker}. ${fired} It is set to Auto, so no analyst decided. ${auto.line}${facts.more}`;
+  } else {
+    const by = trigger.source === "PRINCIPAL" ? ", which the owner wrote" : "";
+    head = `A trigger fired on $${stock.ticker}: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}).${note}${facts.more}`;
+  }
   const peak = trailingPeakText(args).trim();
   return [head, ...(peak ? [peak] : []), auto ? WRITEUP_ASK : TRIGGER_RUN_ASK].join("\n\n");
 }
@@ -170,8 +168,8 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
  * The request when a trigger fires, from what a replay or a test has in
  * hand, written as the loaders write it (lib/agent/context/; a live fire's
  * are read for its thesis in tactical-run.ts): the trigger run's record, or
- * on an Auto trade the post-trade write-up's. Its context is the stock and
- * the market numbers; its message the fire.
+ * on an Auto trade the post-trade write-up's. Its context is the stock, its
+ * playbook's holding triggers and the market numbers; its message the fire.
  */
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
   return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
@@ -179,6 +177,7 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
     context: {
       the_analyst: analystBrief(args.analyst, args.capacity),
       the_playbook: args.playbooks || null,
+      holding_triggers: args.holdingTriggers ?? null,
       situations: situationsText(args.stock.ticker, args.situations),
       the_stock: stockRowText(args.stock),
     },

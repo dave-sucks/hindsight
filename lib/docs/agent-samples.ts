@@ -116,7 +116,12 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
   },
   trigger_run: {
     from: "a buy trigger firing on a watched stock",
-    build: () => ({ request: triggerRunRequest(triggerArgs(TRIGGER_CASES.buy_on_watch), { more: "" }, SAMPLE_NOW) }),
+    build: () => {
+      const c = TRIGGER_CASES.buy_on_watch;
+      // A watch has no floor yet; the playbook's holding triggers are what the buy would bring (unit 5.4).
+      const holdingTriggers = holdingTriggersText({ ticker: c.stock.ticker, playbook: "Base breakout", templates: PLAYBOOK_TEMPLATES.BASE_BREAKOUT, floor: null });
+      return { request: triggerRunRequest({ ...triggerArgs(c), holdingTriggers }, { more: "" }, SAMPLE_NOW) };
+    },
   },
   post_trade_writeup: {
     from: "an Auto sale on a holding",

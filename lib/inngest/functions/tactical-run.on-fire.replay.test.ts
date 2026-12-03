@@ -205,7 +205,7 @@ describe("the trigger run, by fire mode", () => {
     expect(r.closes).toHaveLength(0);
     expect(r.asked).toHaveLength(1);
     expect(r.asked[0].tools).toEqual(expect.arrayContaining(["sell"]));
-    expect(r.asked[0].system).toContain("## Decision framework");
+    expect(r.asked[0].system).toContain("A fired trigger is the plan you made with the research fresh.");
     expect(r.runs[0].parameters).not.toHaveProperty("autoTrade");
     // A default note ("Sell if below $395. You set this.") restates the trigger: the run isn't shown it.
     expect(r.asked[0].prompt).not.toContain("You set this.");
@@ -240,7 +240,7 @@ describe("what the run page opens with", () => {
 
   it("a trigger run (V's floor, Send to Agent): the fire's facts and the ask, none of the blocks the model read", async () => {
     const r = await fire({ thesisId: "v", triggerId: V_FLOOR.id, analystId: SECULAR, ticker: "V", action: "EXIT", firedPrice: 394.5 });
-    expect(r.opening).toBe(`Tactical run on $V. "Sell if below $395" fired at $394.50 (trigger ${V_FLOOR.id}; declared action: EXIT).\n\n${TRIGGER_RUN_ASK}`);
+    expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).\n\n${TRIGGER_RUN_ASK}`);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
     // The model still read every read: of the Market and portfolio reads, the market numbers alone (2026-11-18).
     for (const block of ["## Market and portfolio", "### Market numbers", "its row (get_theses)"]) expect(r.asked[0].prompt).toContain(block);

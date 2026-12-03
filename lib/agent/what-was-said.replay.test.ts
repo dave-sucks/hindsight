@@ -207,7 +207,7 @@ describe("the 09-14 trigger runs", () => {
     expect(context.split("\n")[1].startsWith("  Declined sell 30 shares by you, Sep 14, 11:43 AM: ")).toBe(true);
     expect(prompt).toContain(DECLINE_ENDS);
     expect(prompt).toContain("The principal's words outrank everything else about a stock.");
-    expect(prompt).toContain("When the row's `said` lists a note or a decline of the principal's");
+    expect(prompt).toContain("When the owner wrote on the stock or declined a trade since your last note");
     expect(prompt).not.toContain("RECENT THESIS ACTIVITY");
   });
 
@@ -256,7 +256,7 @@ describe("a trigger run with other reviews open (MU 09-28 10:45 ET)", () => {
     // The three reviews that fired since are not in the list; each is on its own trigger's line as fired.
     expect(context).not.toContain("Reports within 3 days");
     expect(prompt).toContain(
-      "When the row's `said` lists a note or a decline of the principal's since the last answer, your note answers what each asks inside the story of the stock, not as a list.",
+      "When the owner wrote on the stock or declined a trade since your last note, your note answers what each asks inside the story of the stock, not as a list.",
     );
   });
 });

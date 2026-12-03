@@ -56,7 +56,7 @@ import {
   loadLevelSources,
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
-import { preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
+import { eventDateLine } from "@/lib/agent/knowledge/setups";
 
 // ── Types ───────────────────────────────────────────────────────────────
 
@@ -641,10 +641,10 @@ export const tacticalRun = inngest.createFunction(
       const coFiredSuffix = fired.coFired?.length
         ? ` Also fired on the same pass: ${fired.coFired.map((c) => c.sentence).join("; ")} — one decision covers both.`
         : "";
-      // A pre-catalyst buy is told where the event date sits against the
-      // setup's buying window (DAV-338). Information for the decision,
-      // never a gate; the proposal carries the same line.
-      const windowLine = triggerTyped.action === "ENTER" ? preCatalystWindowLine(thesis) : null;
+      // A pre-catalyst buy is told the days to the event (DAV-338). The
+      // window is the playbook's rule, sent with the instructions; the
+      // proposal carries the full window line (unit 5.4).
+      const windowLine = triggerTyped.action === "ENTER" ? eventDateLine(thesis) : null;
       const windowSuffix = windowLine ? ` ${windowLine}` : "";
       // What the check knows beyond the trigger and its price: the message says the trigger once, then these.
       const more = auto ? `${contextSuffix}${coFiredSuffix}` : `${contextSuffix}${windowSuffix}${coFiredSuffix}`;
