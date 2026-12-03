@@ -205,7 +205,7 @@ describe("the 7:30 Market Reviewer", () => {
         "Holding (1):",
         "- MU · Secular Compounder · Micron compounds for years as high-bandwidth memory stays scarce.",
         "Watching (1):",
-        "- ASML · Secular Compounder · ASML compounds as High-NA EUV ramps.",
+        "- ASML · Secular Compounder · ASML compounds as High-NA EUV ramps. · no buy trigger",
         "",
         // What each thesis rests on (#1072): its KPIs, a stock at a time.
         "## What each thesis rests on",
