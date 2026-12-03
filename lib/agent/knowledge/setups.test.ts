@@ -21,12 +21,10 @@ import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 describe("the setup catalog", () => {
-  it("has the twelve playbook setups, D1–D12, once each", () => {
-    expect(SETUPS).toHaveLength(12);
-    expect(SETUPS.map((s) => s.code)).toEqual(
-      Array.from({ length: 12 }, (_, i) => `D${i + 1}`),
-    );
-    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(12);
+  it("has the eight playbook setups, each code once (D6, D7, D10 and D12 were deleted, expert review 1.9c–f)", () => {
+    expect(SETUPS).toHaveLength(8);
+    expect(SETUPS.map((s) => s.code)).toEqual(["D1", "D2", "D3", "D4", "D5", "D8", "D9", "D11"]);
+    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(8);
     expect(SETUPS.map((s) => s.id)).toEqual([...SETUP_IDS]);
   });
 
@@ -128,9 +126,9 @@ describe("the setup catalog", () => {
     expect(setupsForAnalyst(["GONE", "PRE_CATALYST"]).map((s) => s.id)).toEqual(["PRE_CATALYST"]);
   });
 
-  it("looks up case-insensitively and indexes all twelve", () => {
+  it("looks up case-insensitively and indexes all eight", () => {
     expect(getSetup("base_breakout")?.code).toBe("D1");
-    expect(setupIndex()).toHaveLength(12);
+    expect(setupIndex()).toHaveLength(8);
   });
 });
 
@@ -139,11 +137,11 @@ describe("read_knowledge_library — topic 'setup'", () => {
   const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
   const opts = { toolCallId: "t", messages: [] };
 
-  it("returns the index of twelve", async () => {
+  it("returns the index of eight", async () => {
     const r = await tool.execute({ topic: "setup" }, opts);
     expect(r.ok).toBe(true);
-    expect(r.data.count).toBe(12);
-    expect(r.summary).toMatch(/^12 playbooks:/);
+    expect(r.data.count).toBe(8);
+    expect(r.summary).toMatch(/^8 playbooks:/);
   });
 
   it("returns a full entry with readable content: the playbook's words, then its triggers", async () => {

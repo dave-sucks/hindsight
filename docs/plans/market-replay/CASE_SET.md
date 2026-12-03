@@ -52,7 +52,6 @@ numbers are written into no playbook and no agent's text.
 | Episodic pivot | +25% within 30 sessions; wrong under the gap day's low (confirmed by review 1.7, now the playbook's own) | Kullamägi, Bonde |
 | Drift after earnings | +10% within 60 sessions; wrong under the report day's low or 8% under the buy, whichever is higher | Bernard & Thomas |
 | Pullback | Back to the prior high, about +10%, within 20 sessions; wrong 1 ATR under the average | Minervini, O'Neil |
-| Oversold bounce | +4% within 5 sessions; wrong on a close under the 200-day | Connors |
 | Compounder | +15% within a year, ahead of the S&P; wrong at most 15% under the buy, or when the business breaks | Fisher, Terry Smith |
 | Before an event | +20% by 7 days before the event; wrong under the swing low | Event-driven biotech traders |
 
@@ -66,3 +65,6 @@ numbers are written into no playbook and no agent's text.
 - **Drift and event cases** (10 of 55) need their report or event dates before
   the replay can run them (gap g-case-events).
 - **The four 0.4 moments** keep 0.4's verdict; this set doesn't redo them.
+- **Deleted playbooks** (expert review 1.9c–f): MU's Nov 2, 2026 dip, once the
+  oversold bounce's, stays as a stay-away with no playbook: no kept playbook
+  buys a leader breaking down.

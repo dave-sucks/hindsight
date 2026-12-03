@@ -94,7 +94,6 @@ export const EXPECTATIONS: Partial<Record<SetupId, PlaybookExpectation>> = {
   EPISODIC_PIVOT: { gainPct: 25, sessions: 30, from: "buy", words: "+25% within 30 trading days; wrong under the gap day's low", who: "Kullamägi, Pradeep Bonde" },
   PEAD: { gainPct: 10, sessions: 60, from: "buy", words: "+10% within 60 sessions; wrong under the report day's low or 8% under the buy, whichever is higher", who: "Bernard & Thomas; drift traders" },
   MA_PULLBACK: { gainPct: 10, sessions: 20, from: "buy", words: "back to the prior high, about +10%, within 4 weeks; wrong 1 ATR under the average", who: "Minervini, O'Neil" },
-  RSI2_BOUNCE: { gainPct: 4, sessions: 5, from: "buy", words: "+4% within a week; wrong on a close under the 200-day", who: "Connors" },
   COMPOUNDER_ACCUMULATION: { gainPct: 15, sessions: 250, from: "buy", words: "+15% a year and ahead of the S&P; wrong under the floor, at most 15% under the buy, or when the business breaks", who: "Fisher, Terry Smith" },
   PRE_CATALYST: { gainPct: 20, sessions: null, from: "buy", words: "+20% into the event, sold 7 days before it; wrong under the swing low", who: "event-driven biotech traders" },
 };
@@ -520,14 +519,14 @@ export const CASES: ReplayCase[] = [
   },
   {
     id: "mu-2026-11-02-rsi2", ticker: "MU", date: "2026-11-02", boughtOn: "2026-11-02", price: 835.18,
-    move: "STAY_AWAY", market: "Nov 2026", playbook: "RSI2_BOUNCE",
-    why: "The oversold bounce in a leader breaking down with its sector. It touched +4% the next morning, then the replay's close-based sale lost 6% in two days: a bounce needs the trend intact.",
+    move: "STAY_AWAY", market: "Nov 2026", playbook: null,
+    why: "A 2-day oversold flush in a leader breaking down with its sector: no playbook buys it. It touched +4% the next morning, then the replay's close-based sale lost 6% in two days: a bounce needs the trend intact.",
     ours: null,
     source: "T2", link: "docs/plans/market-replay/peers_MU_NVDA_2023-01-03_2026-12-01.md",
     survivorBias: false, extended: false, contested: true, frozenBy04: false,
     chart: { close: 833.59, vs50: -14.4, vs200: 11.5, offHigh: -33.5, fifty: "falling" },
     after: { d5: -12.2, d20: -12.4, d60: null, d120: null, maxUp60: 4.3, maxDown60: -34.4, toDate: -8.6, spy20: -1.7, sessionsSince: 22 },
-    expectation: { playbook: "RSI2_BOUNCE", target: 868.59, by: 5, wrongBelow: 785.6, rewardPct: 4.0, riskPct: -5.9, rewardToRisk: 0.67, outcome: "reached", on: "2026-11-03" },
+    expectation: null,
   },
   {
     id: "msft-2026-11-12-sell", ticker: "MSFT", date: "2026-11-12", boughtOn: "2026-11-12", price: 522.36,

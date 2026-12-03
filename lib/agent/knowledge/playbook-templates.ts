@@ -127,22 +127,8 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "EXIT", predicate: sell, rationale: "The buy day's low, at most one ADR under the buy.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(7), rationale: "No follow-through in 5 sessions is a failed flag.", writtenOn: "FILL" },
   ],
-  RSI2_BOUNCE: [
-    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "sma200" }, { watch: "rsi", is: "below", value: 10, settings: { period: 2 } }] }, rationale: "A flush in an uptrend.", writtenOn: "WATCH" },
-    ...clock(7, "Re-checks the uptrend."),
-    { action: "STOP_WATCHING", predicate: { watch: "price", is: "below", variable: "sma200" }, rationale: "It reads during the day.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The flush's low.", writtenOn: "PROPOSAL" },
-    { action: "EXIT", predicate: { watch: "price", is: "below", variable: "sma200" }, rationale: "The uptrend is over.", writtenOn: "FILL" },
-    { action: "EXIT", predicate: { watch: "rsi", is: "above", value: 65, settings: { period: 2 } }, rationale: "The bounce is done.", writtenOn: "FILL" },
-    { action: "REVIEW", predicate: afterBuy(7), rationale: "5 sessions.", writtenOn: "FILL" },
-  ],
-  RS_52W_HIGH: [
-    { action: "REVIEW", predicate: { match: "all", conditions: [{ watch: "move", is: "near", value: 5, variable: "high52" }, { watch: "strength", value: 0, settings: { window: "3M" } }] }, rationale: "A screen: the run writes the breakout's, flag's or pullback's triggers.", writtenOn: "WATCH" },
-  ],
   INSIDER_CLUSTER: [
     { action: "REVIEW", predicate: { watch: "insiders", value: 3, settings: { days: 30 } }, rationale: "A screen: the run writes the breakout's or pullback's triggers.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The lowest insider purchase price, or 12% under the buy if that is higher.", writtenOn: "PROPOSAL" },
   ],
-  ESTIMATE_REVISION: [],
-  SECTOR_ROTATION: [],
 };

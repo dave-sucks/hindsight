@@ -155,17 +155,13 @@ The buy comes in two equal halves: the first sized so a sale at the floor costs 
 
 *Can't be written:* the quality tests and the named invalidation, which the reviews read; the 50-day's slope, which the run answering the buy checks (no measure reads an average's slope yet).
 
-## The other six (no analyst uses these today)
+## The others
 
 - **Momentum-leader flag** (`MOMENTUM_FLAG`):
   - *Watch:* Buy if above $F and above 1.5× normal volume (F: the flag's high) · Review every 7 days · Stop watching if below $L on the close (L: the flag's low).
   - *Holding:* Sell if below $S (S: the buy day's low, at most one ADR under the buy) · Review 5 sessions after the buy · Review every 7 days.
-- **Mean-reversion bounce, RSI-2** (`RSI2_BOUNCE`):
-  - *Watch:* Buy if above the 200-day average and below RSI 10 (2-day RSI) · Review every 7 days · Stop watching if below the 200-day average (it reads during the day).
-  - *Holding:* Sell if below $S (S: the flush's low) · Sell if below the 200-day average · Sell if above RSI 65 (2-day RSI) · Review 5 sessions after the buy · Review every 7 days.
-- **52-week-high momentum** (`RS_52W_HIGH`), a screen: a watch wake, "Review if within 5% of the 52-week high and above 0 points ahead of the S&P (3 months)", then the breakout's, flag's or pullback's lines.
 - **Insider cluster buying** (`INSIDER_CLUSTER`), a screen: a watch wake, "Review if at least 3 insiders buying in the last 30 days", then the breakout's or pullback's lines. Its "Sell if below $S" sits at the lowest insider purchase price, or 12% under the buy if that is higher.
-- **Estimate-revision momentum** (`ESTIMATE_REVISION`) and **sector rotation** (`SECTOR_ROTATION`), screens: no lines of their own.
+- The oversold bounce, near the 52-week high, estimate revisions and sector rotation were deleted (expert review 1.9c–f).
 
 ## 9.5, as PRs
 
