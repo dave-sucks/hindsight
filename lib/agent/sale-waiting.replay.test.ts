@@ -127,7 +127,7 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
     expect(quiet).toBeNull();
     expect(row?.situations).toEqual(["NEWS", "SALE_FIRED"]);
     expect(row?.needsAction).not.toMatchObject({ kind: "SALE_DECLINED" });
-    expect(modelRow?.proposal_waiting).toBe("sell 13 sh, placed 10-12 09:30 ET, expires 10-13 09:30 ET");
+    expect(modelRow?.proposal_waiting).toBe("sell 13 sh, placed Oct 12 09:30 ET; first proposed Sep 28, 5 sales proposed since; expires Oct 13 09:30 ET");
   });
 
   it("complete_run accepts the run at its first call: its one note answered the review and the sale", async () => {

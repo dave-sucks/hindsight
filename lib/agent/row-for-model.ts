@@ -317,7 +317,7 @@ function proposalLine(row: Row): string | null {
       if (fired.length) parts.push(`made by "${fired.join('" and "')}", and open while that holds`);
       else if (ids.length) parts.push("made by a trigger no longer on the stock");
       const expires = date(p.expiresAt);
-      if (expires) parts.push(`expires ${etStamp(expires)}`);
+      if (expires) parts.push(`expires ${etDayTime(expires)}`);
       const why = str(p.rationale);
       return parts.join("; ") + (why ? `. Its reason: ${stripSourceTags(why)}` : "");
     })

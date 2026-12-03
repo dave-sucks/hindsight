@@ -74,7 +74,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-02: +25, the same: the answer to the owner's words is again "what each asks ..., not as a list" (lost in the cold read).
   // 2026-12-02: +327, the sample's fired sale: its look says why we planned to sell there and holds only on evidence the stock should go well higher (expert review 3.2); the codes are named for what fired.
   // 2026-12-03: −4, the sample's fired sale, tightened to fit a flush-day line under the skill's cap: far under the floor on a flush, sell the first bounce (expert review 0.4).
-  tactical: 16_970,
+  // 2026-12-03: +5, expert review 2.4: the sample row's stock line names its direction and playbook in plain words.
+  tactical: 16_975,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -99,7 +100,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-30: +130, the same opinion rules, and the save reads plainly (no Step 2, no orchestrator).
   // 2026-12-02: −1,935, expert review 5.5: plain words, no rules code already enforces (a watch's actions, a trigger's shape, the save's refusals); a playbook chosen by what the stock is doing now; the triggers carry out the opinion.
   // 2026-12-02: +292, the same, read cold: no field or tool names, and what each trigger does said in words.
-  writer: 20_695,
+  // 2026-12-03: −16, expert review 2.4: the Writer checks each number against the stock's data (one number per fact, no verdict).
+  writer: 20_679,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -170,7 +172,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, sell has no belief_survived: every sale gets the Just sold look.
   // 2026-12-03: +560, expert review 4.1: place_trade says it buys a stock we don't own (long or short from its research, no direction field) and points to add; the trigger action field says what each action does and which stock it is for.
-  "research-run": 32_783,
+  // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
+  "research-run": 32_812,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -191,7 +194,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, the same.
   // 2026-12-03: +547, the same.
-  tactical: 29_440,
+  // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
+  tactical: 29_469,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -227,7 +231,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, the same.
   // 2026-12-03: +371, the same, and place_trade's entry_rationale in plain words.
-  principal: 47_889,
+  // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
+  principal: 47_918,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

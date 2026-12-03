@@ -96,7 +96,7 @@ describe("the short row", () => {
     expect(row.situations).toEqual(["SALE_FIRED: possible sell", "REVIEW_DUE: review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
-    expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; expires 10-08 10:40 ET");
+    expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; expires Oct 8 10:40 ET");
     expect(row.price).toBe("$40.51, -0.7% today (10-07 16:00 ET)");
     // The levels are the triggers: no plan line, no protection line.
     expect(row).not.toHaveProperty("plan");
