@@ -49,6 +49,7 @@ import {
   conditionsOf,
   isGroup,
   isLevel,
+  isWindowIn,
   levelOf,
   measureOf,
   settingDefs,
@@ -90,7 +91,7 @@ export type TriggerOp =
       value?: number;
       /** The old field the caller named (`level`, `pct`, `days`): the number must be that kind of number. */
       unit?: "level" | "pct" | "days";
-      /** On a two-condition (AND / OR) trigger: which condition's number, 0-based. */
+      /** On a trigger of several conditions: which condition's number, 0-based. Unnamed, the one with a number that isn't a window. */
       part?: number;
       action?: TriggerAction;
       fireMode?: FireMode;
@@ -325,7 +326,10 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const tw = shapeOf(target.predicate);
     if (!tw) return refuse("edit", op.id, `Edit trigger ${op.id}`, "This trigger's condition was removed; delete it and add a new one.");
     const group = isGroup(tw) ? tw : null;
-    const child = group && op.part != null ? group.conditions[op.part] : undefined;
+    // Unnamed, it is the one condition with a number that isn't a window: "within 70 days before the event" bounds the price beside it.
+    const own = group ? group.conditions.flatMap((c, i) => (!isGroup(c) && c.value != null && !isWindowIn(group, c) ? [i] : [])) : [];
+    const part = op.part ?? (own.length === 1 ? own[0] : undefined);
+    const child = group && part != null ? group.conditions[part] : undefined;
     if (op.part != null && (!child || isGroup(child))) {
       return refuse("edit", op.id, `Edit trigger ${op.id}`, `This trigger has no condition ${op.part + 1}.`);
     }
@@ -335,6 +339,9 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const name = slotForText ? SLOT_LABEL[slotForText] : nameOf(target, direction);
 
     const moves = !!(wanted && current && wanted.value !== current.value);
+    if (op.value !== undefined && group && !subject && own.length > 1) {
+      return refuse("edit", op.id, `Edit ${name}`, `This trigger has ${own.length} numbers and an edit can't tell which one moves — it is ${conditionSentence(tw)}. Remove it and add the trigger you mean.`);
+    }
     if (wanted) {
       if (!current || (op.unit && op.unit !== current.field)) {
         const what = op.unit ? `no editable \`${op.unit}\`` : "no number to change";
@@ -383,7 +390,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
         // Moving the number never changes when it fires (DAV-247 review).
         next = withBasisOf(subject, next);
       }
-      predicate = group ? { ...group, conditions: group.conditions.map((c, i) => (i === op.part ? next : c)) } : next;
+      predicate = group ? { ...group, conditions: group.conditions.map((c, i) => (i === part ? next : c)) } : next;
     }
     // ...unless the caller says when it fires: the edit's own `close`, or
     // the fill level's basis. It applies to a typed price or an average only.

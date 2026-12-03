@@ -116,9 +116,11 @@ fires is what Settings → Playbook shows. Nothing converts a count at the fill.
 **Two conditions.** The dialog takes a second condition and posts
 `{ match: "all", conditions: [a, b] }` — "earnings beat and down 3% on the day
 → review", the way the playbook writes it. A schedule can't be one of the two
-(it is a clock, not a condition). The popover edits either condition's number:
-the edit carries `part`, the condition's place, through `ops.ts` on a stock and
-the level actions on an account or analyst rule. Agents write `all` of up to
+(it is a clock, not a condition). The dialog saves the whole trigger. An
+agent's number edit (`edit_triggers`) moves the one condition with a number
+that isn't a window: a pre-catalyst buy's price, never its 70 days. A trigger
+with more than one such number (a breakout's pivot, volume and cap) is refused
+with the fix, remove it and add the one you mean (`ops.ts`). Agents write `all` of up to
 eight conditions, one level deep. There is no "or": either of two conditions
 is two triggers (the 2026-11-21 migration split the three stored "or" triggers:
 ACN's buy into three buys, the Catalyst Event PM's filing review into two, and
