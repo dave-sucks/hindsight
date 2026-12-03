@@ -384,6 +384,8 @@ export async function applyTriggerDelete(
    * bare, that line reads as the principal taking a sale off a stock.
    */
   why?: string,
+  /** The owner's reason, said after the line (a reviewed removal: scripts/expert-review-1-8-before-an-event.ts). */
+  reason?: string,
 ): Promise<TriggerDeleteResult> {
   const outcome = await runPrincipalOp(
     thesisId,
@@ -398,7 +400,7 @@ export async function applyTriggerDelete(
         };
       }
       return {
-        summary: `You removed a trigger on ${thesis.ticker}: ${what}`,
+        summary: `You removed a trigger on ${thesis.ticker}: ${what}${reason ? `. ${reason.trim()}` : ""}`,
       };
     },
   );
