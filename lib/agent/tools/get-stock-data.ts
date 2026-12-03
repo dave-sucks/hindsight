@@ -20,6 +20,7 @@ import {
   type PriceStructure,
 } from "@/lib/market-data/price-structure";
 import { getBenchmarkBars, CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
+import { latestReport } from "@/lib/market-data/earnings-calendar";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import type { NewsItem } from "@/lib/agent/tool-types";
@@ -213,13 +214,14 @@ export const getStockData = defineTool({
     let lastBar: { price: number; date: string } | null = null;
     if (doTechnicals) {
       const sectorEtf = sectorEtfFor((profile?.finnhubIndustry as string | undefined) ?? null);
-      const [own, spy, sector] = await Promise.all([
+      const [own, spy, sector, report] = await Promise.all([
         getDailyBars(ticker, CHART_SESSIONS, ctx.alpacaCreds).catch((err) => {
           console.warn(`[tool] get_stock_data: bars failed for ${ticker}:`, err instanceof Error ? err.message : err);
           return null;
         }),
         getBenchmarkBars("SPY", ctx.alpacaCreds).catch(() => undefined),
         sectorEtf ? getBenchmarkBars(sectorEtf, ctx.alpacaCreds).catch(() => undefined) : undefined,
+        latestReport(ticker).catch(() => null),
       ]);
       const tail = own?.bars.at(-1);
       if (tail) lastBar = { price: tail.close, date: tail.date };
@@ -230,6 +232,7 @@ export const getStockData = defineTool({
             spyBars: spy,
             sectorBars: sector,
             sectorEtf,
+            report: report ? { date: report.reportDate, hour: report.hour } : null,
           })
         : null;
       if (structure && own) {

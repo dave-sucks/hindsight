@@ -18,6 +18,8 @@ const chart = {
   price: 1126.52,
   base: null,
   gaps: [{ date: "2026-11-03", direction: "UP", pct: 3.0, low: 1100.53, mid: 1126.86, high: 1153.19 }],
+  // Read as SNDK's report day too (expert review 1.6: the drift's keys are the report day's).
+  reportDay: { reportDate: "2026-11-02", hour: "amc", date: "2026-11-03", pct: 3.5, openPct: 3.0, spyPct: -0.2, volumeRatio: 2.4, low: 1100.53, mid: 1126.86, high: 1153.19, sessionsAgo: 2 },
   range: { high20: 1733.28, low20: 1067.4, high52w: 2354.39, low52w: 183 },
   swings: { lastHigh: { price: 1909.48, date: "2026-09-22" }, lastLow: { price: 1659.02, date: "2026-09-28" } },
 } as never;

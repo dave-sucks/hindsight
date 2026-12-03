@@ -54,7 +54,7 @@ describe("the setup catalog", () => {
   // The floor a buy gets when it names none (playbookFloor) is its floor's words in code: the key they name, the
   // most % they allow, the other level they take when it is higher. Each is pinned to the words, and each condition
   // in words with a key is in code.
-  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/ };
+  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/ };
   it("prices the floor only from its own words, and every condition in them is in code", () => {
     const said = SETUPS.flatMap((s) => {
       const words = s.triggers.find((t) => t.action === "EXIT" && JSON.stringify(t.predicate).includes("{sellPrice}"))?.rationale ?? "";
@@ -80,7 +80,7 @@ describe("the setup catalog", () => {
     expect(said).toEqual([
       "BASE_BREAKOUT {baseLow} at most 8%",
       "EPISODIC_PIVOT {gapDayLow}",
-      'PEAD {gapDayLow} or {"pctUnder":8}',
+      'PEAD {reportDayLow} or {"pctUnder":8}',
       "MA_PULLBACK 1 ATR under the average at most 8%",
       "PRE_CATALYST {swingLow}",
       "COMPOUNDER_ACCUMULATION {swingLow} at most 15%",
@@ -149,10 +149,11 @@ describe("read_knowledge_library — topic 'setup'", () => {
     expect(r.data.found).toBe(true);
     const content = String(r.data.content);
     expect(content).toContain("Post-earnings drift (D4)");
-    expect(content).toContain("The playbook's watch triggers:\n- W1 · Buy if above {gapDayMid} (the gap day's middle) — The gap held: above the gap day's middle.");
+    expect(content).toContain("The playbook's watch triggers:\n- W1 · Buy if above {reportDayMid} (the report day's middle) — The report held: above the report day's middle.");
     // A holding's triggers are H1, H2…: those that come with the buy, then those written at the fill.
     expect(content).toContain("The triggers that come with the buy:\n- H1 · Sell if below {sellPrice} (the sell price) — ");
-    expect(content).toContain("- H4 · Review 60 days after the buy — Hold 30–60 days.");
+    // No trim and no look of its own after the buy (review 1.6): the floor, then the kept 7-day clock.
+    expect(content).not.toMatch(/Trim|Review 60 days after the buy/);
     expect(content).not.toContain('"predicate"');
     expect(content).not.toMatch(/^(Stop|Target|Trail|Time|  Condition):/m);
   });

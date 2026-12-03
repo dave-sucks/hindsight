@@ -72,22 +72,22 @@ async function check(db: PrismaDouble, at: Date, ticker: string, price: number, 
   return sent;
 }
 
-describe("1. PEAD: the buy is the gap holding, and it fires at the next check", () => {
-  const triggers = watchTriggers("PEAD", { "{gapDayMid}": 54.74, "{gapDayLow}": 51.53 });
+describe("1. PEAD: the buy is the report holding, and it fires at the next check", () => {
+  const triggers = watchTriggers("PEAD", { "{reportDayMid}": 54.74, "{reportDayLow}": 51.53 });
   const buy = triggers.find((t) => t.action === "ENTER")!;
   // Written on the gap day (day 1), so the 7-day clock isn't due.
   const aaoi = () => book({ id: AAOI, ticker: "AAOI", status: "WATCHING", direction: "LONG", createdAt: new Date("2026-11-11T16:00:00Z"), lastReviewedAt: new Date("2026-11-11T16:00:00Z") }, PEAD_ANALYST, triggers);
 
-  it("reads as the gap held", () => {
+  it("reads as the report held", () => {
     expect(sentenceOf(buy)).toBe("Buy if above $54.74");
-    expect(buy.rationale).toBe("The gap held: above the gap day's middle.");
+    expect(buy.rationale).toBe("The report held: above the report day's middle.");
   });
 
   it("already true at $56.20 at 11:30 ET: the five-minute check fires it", async () => {
     expect(await check(aaoi(), new Date("2026-11-11T16:30:00Z"), "AAOI", 56.2, 48.32)).toEqual([expect.objectContaining({ triggerId: buy.id, action: "ENTER", firedPrice: 56.2 })]);
   });
 
-  it("a close under the gap's middle ($52.85 on 11-12) is the gap not holding: nothing fires", async () => {
+  it("a close under the report day's middle ($52.85 on 11-12) is the report not holding: nothing fires", async () => {
     expect(await check(aaoi(), new Date("2026-11-12T21:20:05Z"), "AAOI", 52.85, 55.86)).toEqual([]);
   });
 });

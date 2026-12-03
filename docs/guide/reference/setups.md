@@ -134,14 +134,14 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 `PEAD` · playbook D4 · a buy pattern · horizons: target, trade
 
-A clean beat-and-raise the market under-reacts to drifts for weeks. This is the setup where the condition is already true on the day the plan is written.
+A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. The drift runs to the next report, about 60 trading days, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
 **Before it applies:**
 
 - Reported in the last 1–3 sessions
 - EPS surprise ≥ 5% and a revenue beat; guidance raised
 - The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet
-- Not already 10%+ past the gap
+- Not already 10%+ past the report day's middle
 - Never a beat the market sold: a beat that gaps down is a fade signal, not a buy
 
 **A buy is confirmed by:**
@@ -151,23 +151,21 @@ A clean beat-and-raise the market under-reacts to drifts for weeks. This is the 
 
 **Triggers on a watch:**
 
-- Buy if above {gapDayMid}. The gap held: above the gap day's middle.
+- Buy if above {reportDayMid}. The report held: above the report day's middle.
 - Review every 7 days. The first one after day 3 re-writes the stock on the pullback playbook or lets it go.
-- Stop watching if below {gapDayLow} · only on the close. The gap day's low.
+- Stop watching if below {reportDayLow} · only on the close. The report day's low.
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The gap day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.
-- Trim 50% if above {priorHighOrTwiceRisk}. The prior high above the buy, else twice the risk above the buy.
+- Sell if below {sellPrice}. The report day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.
 
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 60 days after the buy. Hold 30–60 days.
 
 **When it's failing:**
 
-- The gap-day low breaks
+- The report day's low breaks
 - A beat with flat or vague guidance
 - Revisions don't follow in the 1–10 days after the print
 

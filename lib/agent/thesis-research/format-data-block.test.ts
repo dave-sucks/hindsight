@@ -113,7 +113,7 @@ describe("formatDataBlock — the last report's date (HPE 2026-09-15)", () => {
   // tell that HPE's print was 13 days old and wrote it as a day-1–3 drift.
   it("says when the last report was and how many days ago", () => {
     const out = formatDataBlock({ ...inputs(null), lastReport: { date: "2026-09-02", daysAgo: 13 } });
-    expect(out).toContain("Last report: 2026-09-02, 13 days ago (the report day is 0 — a drift entry is days 1–3).");
+    expect(out).toContain("Last report: 2026-09-02, 13 days ago (a drift buys in the 1–3 sessions after the report day, the first session that traded it: the chart's Report day line).");
   });
   it("says none, or that the call failed — never a failure shown as none", () => {
     expect(formatDataBlock({ ...inputs(null), lastReport: null })).toContain("Last report: none on the calendar in the last 100 days.");

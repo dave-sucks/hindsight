@@ -33,6 +33,8 @@ import { chartFacts } from "@/lib/market-data/indicator-snapshot";
 import { BUY_FACTS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel } from "@/lib/agent/row-for-model";
 import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
+import { lastReportLines } from "@/lib/agent/last-report";
+import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
 import { lineContext, nextReports, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
@@ -562,6 +564,14 @@ export const getTheses = defineTool({
       situations: situationsOf(t.id),
     }));
 
+    // Each stock's chart now, read once in this call: a watch's expectation and a stock's last report both read it.
+    const charts = new Map<string, Promise<PriceStructure | null>>();
+    const chartOf = (ticker: string): Promise<PriceStructure | null> => {
+      const key = ticker.toUpperCase();
+      if (!charts.has(key)) charts.set(key, loadFillChart(key));
+      return charts.get(key)!;
+    };
+
     // A watch's expectation if bought at its buy line, from today's chart
     // (expert review 2.4): only on a playbook that names one.
     const watchExpect = new Map<string, Expectation | "no buy">();
@@ -572,10 +582,13 @@ export const getTheses = defineTool({
           const setup = getSetup(t.setupId!, setupOverrides)!;
           const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
           if (buy == null || !(buy > 0)) return void watchExpect.set(t.id, "no buy");
-          const e = watchExpectation({ setup, buy, chart: await loadFillChart(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, event: t.catalystDate ? new Date(t.catalystDate) : null });
+          const e = watchExpectation({ setup, buy, chart: await chartOf(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, event: t.catalystDate ? new Date(t.catalystDate) : null });
           if (e) watchExpect.set(t.id, e);
         }),
     );
+
+    // A stock that reported in the last 10 trading days: its numbers and how the report day traded (expert review 1.6).
+    const lastReports = await lastReportLines(fullTheses.map((t) => t.ticker), resolverNow, chartOf);
 
     const enriched = fullTheses.map((t) => {
       // Resolved ladder, not the stored column — see quietRows above.
@@ -599,6 +612,7 @@ export const getTheses = defineTool({
         // Every situation the stock is in, the lead's first.
         situations: situationsOf(t.id),
         situationText: situationTextOf(t.id),
+        lastReport: lastReports.get(t.ticker.toUpperCase()) ?? null,
         // Conviction Expression v4 — read-time resolved envelope. The
         // agent reads `resolved.actionability` first to filter actionable
         // rows; `triggerDetail` shows trigger state vs current price;

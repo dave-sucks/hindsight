@@ -66,6 +66,21 @@ export async function fetchCalendarRows(opts: {
   return rows.map(normalize).filter((r): r is EarningsReport => r != null);
 }
 
+/** How far back a stock's latest report is looked for: one quarter and some. */
+export const LATEST_REPORT_LOOKBACK_DAYS = 100;
+
+/**
+ * A stock's latest report (one with its EPS posted) in the last
+ * LATEST_REPORT_LOOKBACK_DAYS, from the symbol's own calendar; null when none.
+ * The one read of it: the Writer's "Last report" line and the chart's report
+ * day (the drift's keys) read the same call, so it is fetched once in a run.
+ */
+export async function latestReport(symbol: string, now = new Date()): Promise<EarningsReport | null> {
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const rows = await fetchCalendarRows({ symbol, from: day(new Date(now.getTime() - LATEST_REPORT_LOOKBACK_DAYS * 86_400_000)), to: day(now) });
+  return rows.filter((r) => r.epsActual != null).sort((a, b) => b.reportDate.localeCompare(a.reportDate))[0] ?? null;
+}
+
 // ── The day view ────────────────────────────────────────────────────────────
 
 /**

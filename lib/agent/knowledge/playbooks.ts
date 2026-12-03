@@ -175,12 +175,15 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
     "{gapDayHigh}": gapUp?.high,
     "{gapDayMid}": gapUp?.mid,
     "{gapDayLow}": gapUp?.low,
+    "{reportDayMid}": c?.reportDay?.mid,
+    "{reportDayLow}": c?.reportDay?.low,
     "{swingLow}": c?.swings.lastLow?.price,
     "{high20}": c?.range.high20,
     "{baseLow}": c?.base?.low,
     "{priorHigh}": above,
     // With no chart, whether a prior high is above the buy is unknown: no number.
     "{priorHighOrTwiceRisk}": !c || buy == null ? null : above ?? (at.sale != null && at.sale < buy ? buy + 2 * (buy - at.sale) : null),
+    "{twiceRisk}": buy != null && at.sale != null && at.sale < buy ? buy + 2 * (buy - at.sale) : null,
     "{low52}": c?.range.low52w,
     "{flagLow}": c?.range.low20,
     "{price}": c?.price,
@@ -193,10 +196,12 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
 
 /** Why a key has no number today, in a few words. */
 export function noNumberWhy(name: Placeholder, at: FillPrices): string {
-  if (["{sellPrice}", "{riskPct}", "{priorHigh}", "{priorHighOrTwiceRisk}"].includes(name) && at.buy == null) return "it is measured from our buy, and we don't own the stock";
+  if (["{sellPrice}", "{riskPct}", "{priorHigh}", "{priorHighOrTwiceRisk}", "{twiceRisk}"].includes(name) && at.buy == null) return "it is measured from our buy, and we don't own the stock";
+  if (name === "{twiceRisk}") return "the stock has no sell price under the buy";
   if (!at.chart && name !== "{sellPrice}") return "the chart couldn't be read";
   if (["{pivot}", "{pivotChase}", "{baseLow}"].includes(name)) return "the chart has no base";
   if (name.startsWith("{gapDay")) return "the chart has no gap up of 3% or more in the last 10 sessions";
+  if (name.startsWith("{reportDay")) return "the chart has no report day in the last 10 sessions: no report, its session hasn't closed yet, or the calendar couldn't be read";
   if (name === "{swingLow}") return "the chart has no confirmed swing low";
   if (name === "{priorHigh}" || name === "{priorHighOrTwiceRisk}") return "the chart has no swing high above our buy";
   if (name === "{sellPrice}" || name === "{riskPct}") return "the stock has no sell price";

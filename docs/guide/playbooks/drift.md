@@ -1,0 +1,84 @@
+# Drift after earnings
+
+**A report the market took hard and higher, on heavy volume, bought in the days after while the stock holds above the report day's middle.** It is a trade of about 60 trading days, to the next report, with the floor at the report day's low. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
+
+## The rules
+
+Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
+
+`PEAD` · playbook D4 · a buy pattern · horizons: target, trade
+
+A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. The drift runs to the next report, about 60 trading days, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
+
+**Before it applies:**
+
+- Reported in the last 1–3 sessions
+- EPS surprise ≥ 5% and a revenue beat; guidance raised
+- The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet
+- Not already 10%+ past the report day's middle
+- Never a beat the market sold: a beat that gaps down is a fade signal, not a buy
+
+**A buy is confirmed by:**
+
+- The report day closed up, beat the S&P and traded at least 2× its volume
+- Surprise and guidance confirmed from the release or transcript
+
+**Triggers on a watch:**
+
+- Buy if above {reportDayMid}. The report held: above the report day's middle.
+- Review every 7 days. The first one after day 3 re-writes the stock on the pullback playbook or lets it go.
+- Stop watching if below {reportDayLow} · only on the close. The report day's low.
+
+**Triggers with the buy:**
+
+- Sell if below {sellPrice}. The report day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.
+
+**Triggers at the fill:**
+
+- Review every 7 days. The watch's clock, kept on the holding.
+
+**When it's failing:**
+
+- The report day's low breaks
+- A beat with flat or vague guidance
+- Revisions don't follow in the 1–10 days after the print
+
+## Why
+
+**What the drift is now.** Bernard and Thomas found stocks keep moving the way a surprise pushed them for about 60 trading days, up to the next report. Chan, Jegadeesh and Lakonishok found the surprise, the price's reaction and estimate revisions each predict the next six to twelve months. Since about 2005 the drift from the surprise alone has faded in large stocks (Martineau 2022); what is left follows the price's reaction (Brandt and others 2008). So the playbook's edge is the size of the market's reaction on heavy volume, and the beat is a test, not the ranking.
+
+**The whole market, 2023 to Dec 3, 2026.** 22,356 report days on US stocks over $2B that trade $20M a day; 4,420 passed the test (a 5%+ beat, a report day that closed up, beat the S&P and traded 2× its volume), and 3,905 were bought above the report day's middle on days 1–3. Today's listings only, so stocks that later delisted are missing.
+
+| What | Result |
+|---|---|
+| Best move in 60 trading days | median +12.4% (a quarter under +5.6%, a quarter over +23.1%) |
+| Before the floor, in 60 days | +10%: 39% · twice the risk: 34% · the floor first: 58% |
+| Held 60 days or to the day before the next report | +2.1% a buy on average, +0.27 times the risk |
+| By the report day's move | up 0–5%: +0.18 · 5–10%: +0.19 · 10–20%: +0.36 · 20%+: +0.55 times the risk |
+| A beat the market sold (closed down on 2× volume) | +0.16 times the risk |
+| Price test passed, beat under 5% | +0.14 times the risk |
+| By year | 2023 +0.51 · 2024 +0.39 · 2025 +0.22 · 2026 −0.09 times the risk |
+
+**Who belongs.** The test is the market's verdict on the report: the report day (the first session that traded it: the report's date when it came before the open, the next session when it came after the close) closed up, beat the S&P and traded twice its volume, judged once it has closed. The bigger that day's move, the stronger the drift: a 20% day is the best of the setup, not too late. Seven stocks were put on the drift in the fall of 2026; four failed its own test (FIVE, report day −1.3%; KEYS, −7.1% against the S&P's −3.6%; AIR; JBL), all named drift before their report day closed. FIVE was bought at $248.05 and sold at $219.94. Each stock's row now says its last report and how its report day traded.
+
+**Buying.** Above the report day's middle, on days 1–3, not more than 10% past it. The numbers are the report day's, gap or no gap: a third of the stocks that pass opened up less than 3%, and a later market-wide jump is not the report (on Nov 23, 2026 the S&P opened +5% and KEYS +8.6%). Waiting 1, 3 or 5 days, or chasing less, made no difference on the whole market.
+
+**The floor and the size.** The report day's low, or 8% under the buy when that is higher, at least one day's range under the buy (Kullamägi and Bonde stop at the low of the earnings day; O'Neil's 7–8%). The buy is sized by risk to it. The report day's low alone did about as well (+0.27 against +0.30 times the risk); the 8% cap keeps the biggest reactions, whose low sits a median 10.5% under the buy, at a size worth holding.
+
+**What a buy expects.** Twice its risk above the buy in about 60 trading days, wrong under the floor. The drift scales with the report day's move (best move in 60 days: a median 11%, 14% and 22% for report days up 0–10%, 10–20% and 20%+), and so does the floor's distance, so twice the risk is reached about as often whatever the size (35–40%), where a flat +10% is reached 33% to 57%.
+
+**Selling.** No trim and no give-back of the playbook's own: the drift pays through its few big winners while most buys end at the floor. Holding returned +0.27 times the risk; trimming half at the prior high or twice the risk, +0.18; the account's 6% give-back, +0.01 (a 20% one, +0.23). The drift runs to the next report, a median 61 trading days after the buy, and the account's look before a report is the moment. A holding up at least its risk may be held through it, since part of the drift comes at the next reports (Bernard and Thomas 1990): holding through beat selling before in every band (up one to three times the risk: +2.6 against +2.0). One that isn't is sold before: 17% of next reports opened under the floor, and without a cushion the worst cost four times the risk (O'Neil holds through a report only with a cushion).
+
+**Adding.** None of its own. A second strong report is a new drift, decided at the look after it.
+
+## Decisions
+
+- **Dec 3, 2026 (expert review 1.6).** The keys are the report day's, not the newest 3% gap. The buy expects twice its risk in about 60 trading days. No trim; no 60-day look of its own (it came at about 42 trading days); the drift runs to the next report, held through it only with a cushion of the risk. The playbook says its edge is the size of the reaction. Each stock's row and the Writer's chart say the report day. PEAD Specialist's text loses the lines the playbook owns or contradicts (with 1.7: "already gapped 10%+", "don't chase day-of gap ups", "don't hold into the next print", "exit on a reversal candle", "revisions up within 72 hours"); its sizing paragraph waits for its own review (1.0c). Replayed on the Nov 20 fall (S&P −3.6%) and the Nov 23 bounce (+4.7%): PANW's numbers are the same either way (low $350.52, middle $360.26; its buy line crossed Nov 20 and the close under its low ended the watch); KEYS had no numbers until the Nov 23 market gap gave it that day's, and now has its report day's (low $260.41, middle $272.98), which failed the test; AS's numbers stay its Nov 17 report's instead of moving to its Nov 23 open. No drift holding was on the book, so the trim and the review change fired nothing either way.
+
+## Open questions
+
+- **The account's 6% give-back.** It reaches every holding and takes the drift from +0.27 to +0.01 times the risk. A 20% give-back on PEAD Specialist's Triggers tab, as Tech Leaders has, waits for the owner.
+- **Is the edge still there?** Held 60 days, 2026's drift buys made −0.09 times the risk; the drift's next 60 days (+5.0%) did no better than any reporting stock bought a month later (+6.2%). Report days up 10% or more still did better. The nightly replay scores it once its cases carry report dates; if 2026 holds, the drift narrows to those days.
+- **The wake.** For a report after the close, the report triggers count from the announcement, so no trigger wakes an agent when the report day closes. PEAD Specialist runs Monday, Wednesday and Friday.
+- **Revisions.** "Revisions don't follow" is a failure sign no agent can check: no agent has estimate revisions.
+- **Does breaking the setup end the watch?** Yes: a close under the report day's low is the market's verdict on the report. PANW closed under it on the Nov 20 fall and is up 32% since; that is the cost of the rule in a market-wide fall.

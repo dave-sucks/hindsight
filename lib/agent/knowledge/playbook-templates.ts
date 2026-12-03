@@ -80,12 +80,12 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "REVIEW", predicate: afterBuy(14), rationale: "10 sessions to reclaim the prior high.", writtenOn: "FILL" },
   ],
   PEAD: [
-    { action: "ENTER", predicate: above("{gapDayMid}"), rationale: "The gap held: above the gap day's middle.", writtenOn: "WATCH" },
+    // Expert review 1.6: priced from the report day (the first session that traded the report), gap or no gap. No trim and no
+    // look of its own after the buy: the drift pays through its few big winners and runs to the next report, where the account's look comes.
+    { action: "ENTER", predicate: above("{reportDayMid}"), rationale: "The report held: above the report day's middle.", writtenOn: "WATCH" },
     ...clock(7, "The first one after day 3 re-writes the stock on the pullback playbook or lets it go."),
-    { action: "STOP_WATCHING", predicate: onClose("below", "{gapDayLow}"), rationale: "The gap day's low.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The gap day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
-    trimAtHigh("The prior high above the buy, else twice the risk above the buy.", "{priorHighOrTwiceRisk}"),
-    { action: "REVIEW", predicate: afterBuy(60), rationale: "Hold 30–60 days.", writtenOn: "FILL" },
+    { action: "STOP_WATCHING", predicate: onClose("below", "{reportDayLow}"), rationale: "The report day's low.", writtenOn: "WATCH" },
+    { action: "EXIT", predicate: sell, rationale: "The report day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
   ],
   EPISODIC_PIVOT: [
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below.", writtenOn: "WATCH" },
