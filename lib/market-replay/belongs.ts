@@ -5,12 +5,14 @@
  * judgment (a Writer's call) and the replay says it wasn't checked. Pure.
  */
 import { EP_GAP_MIN_PCT, EP_GAP_MIN_VOLUME_RATIO, type SetupId, type Setup } from "@/lib/agent/knowledge/setups";
-import type { PriceStructure } from "@/lib/market-data/price-structure";
+import { M3, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import type { Quality } from "@/lib/market-data/business-quality";
 
 /** What a check reads: the chart through the last completed session, and the filed statements' numbers as of that morning. */
 export interface BelongsFacts {
   chart: PriceStructure;
+  /** The completed sessions the chart was drawn from, oldest first; a check that needs them fails without them. */
+  bars?: DailyBar[];
   /** Undefined when the playbook reads none; null when none are filed by that day. */
   quality?: Quality | null;
 }
@@ -26,13 +28,46 @@ interface Check {
 /** Five fiscal years, as the compounder's lines say. */
 const FIVE = 5;
 
+/** The last leg: the last close over the lowest low of the last 3 months (63 sessions), as a %. */
+export function legPct(bars: DailyBar[] | undefined): number | null {
+  if (!bars || bars.length < M3) return null;
+  const low = Math.min(...bars.slice(-M3).map((b) => b.low));
+  return low > 0 ? (bars[bars.length - 1].close / low - 1) * 100 : null;
+}
+
+/**
+ * The flag: sessions since the 20-day high (1 = it was the last session) and how far the
+ * lowest low since then sits under it, as a % (the high over that low).
+ */
+export function flagPause(bars: DailyBar[] | undefined): { sessionsOff: number; depthPct: number } | null {
+  if (!bars || bars.length < 20) return null;
+  const last20 = bars.slice(-20);
+  let k = 0;
+  for (let j = 1; j < last20.length; j++) if (last20[j].high > last20[k].high) k = j;
+  const low = Math.min(...last20.slice(k).map((b) => b.low));
+  return { sessionsOff: last20.length - k, depthPct: (last20[k].high / low - 1) * 100 };
+}
+
 export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   MA_PULLBACK: [
     { need: 0, says: "Trend Template passes", pass: (f) => f.chart.trendTemplate?.pass === true },
     { need: 1, says: "Never a stock under a falling 200-day average", pass: (f) => !(f.chart.sma.d200?.slope === "FALLING" && f.chart.price < f.chart.sma.d200.value) },
   ],
   BASE_BREAKOUT: [{ need: 0, says: "Trend Template passes", pass: (f) => f.chart.trendTemplate?.pass === true }],
-  MOMENTUM_FLAG: [{ need: 3, says: "An average daily range of 3", pass: (f) => (f.chart.adr20Pct ?? 0) >= 3 }],
+  // Expert review 1.9a: every line but the report's, which no replay data holds.
+  MOMENTUM_FLAG: [
+    { need: 0, says: "Its last leg rose 30% or more", pass: (f) => (legPct(f.bars) ?? 0) >= 30 },
+    { need: 1, says: "Above its 50- and 200-day averages", pass: (f) => f.chart.sma.d50 != null && f.chart.sma.d200 != null && f.chart.price > f.chart.sma.d50.value && f.chart.price > f.chart.sma.d200.value },
+    {
+      need: 2,
+      says: "Paused at least 3 sessions off its 20-day high, and no more than 25% under it",
+      pass: (f) => {
+        const p = flagPause(f.bars);
+        return p != null && p.sessionsOff >= 3 && p.depthPct <= 25;
+      },
+    },
+    { need: 3, says: "An average daily range of 3", pass: (f) => (f.chart.adr20Pct ?? 0) >= 3 },
+  ],
   // The chart's gaps are the last 10 sessions'.
   EPISODIC_PIVOT: [
     { need: 1, says: "Gap ≥ 8%", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },

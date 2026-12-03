@@ -26,6 +26,32 @@ describe("the who-belongs checks", () => {
     expect(belongsLines(setup).notChecked).toHaveLength(2);
   });
 
+  it("the flag needs the leg, the averages, the pause and the daily range from the chart, and leaves the report to judgment (review 1.9a)", () => {
+    const setup = getSetup("MOMENTUM_FLAG")!;
+    // Flat at $100, then rising to a $140 high, then `off` sessions drifting under it: 70 sessions in all.
+    const bars = (off: number, dip = 130) => [
+      ...Array.from({ length: 10 }, (_, i) => ({ date: `f${i}`, open: 100, high: 101, low: 99, close: 100, volume: 1 })),
+      ...Array.from({ length: 60 - off }, (_, i) => {
+        const c = 100 + (40 * (i + 1)) / (60 - off);
+        return { date: `d${i}`, open: c, high: c, low: c - 1, close: c, volume: 1 };
+      }),
+      ...Array.from({ length: off }, (_, i) => ({ date: `p${i}`, open: dip + 2, high: dip + 3, low: dip, close: dip + 2, volume: 1 })),
+    ];
+    const chart = (o: { price?: number; d50?: number; d200?: number; adr?: number } = {}) =>
+      ({ price: o.price ?? 132, sma: { d50: { value: o.d50 ?? 120 }, d200: { value: o.d200 ?? 100 } }, adr20Pct: o.adr ?? 4 }) as unknown as PriceStructure;
+    expect(belongs(setup, { chart: chart(), bars: bars(5) })).toBe(true);
+    // The high was the last session but one: not yet a pause.
+    expect(belongs(setup, { chart: chart(), bars: bars(1) })).toBe(false);
+    // 40% under the high: a break, not a flag.
+    expect(belongs(setup, { chart: chart(), bars: bars(5, 100) })).toBe(false);
+    expect(belongs(setup, { chart: chart({ d200: 140 }), bars: bars(5) })).toBe(false);
+    expect(belongs(setup, { chart: chart({ adr: 2.9 }), bars: bars(5) })).toBe(false);
+    // A leg of 20%: nothing under $110 in the last 3 months.
+    expect(belongs(setup, { chart: chart(), bars: bars(5).map((b) => ({ ...b, low: Math.max(b.low, 110) })) })).toBe(false);
+    expect(belongs(setup, { chart: chart() })).toBe(false);
+    expect(belongsLines(setup).notChecked).toEqual([setup.preconditions[4]]);
+  });
+
   it("the compounder needs five filed years: 20% average return, none under 15%, cash 80% of income, margin within 5 points", () => {
     const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
     const chart = {} as PriceStructure;

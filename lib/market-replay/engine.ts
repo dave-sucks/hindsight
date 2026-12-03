@@ -54,8 +54,8 @@ export interface ReplayInput {
   spy: DailyBar[];
   /** Is the stock in the universe on the morning of `day`; `i` is that day's index in its bars, so it reads bars before i. */
   inUniverse: (ticker: string, i: number, day: string) => boolean;
-  /** The playbook's who-belongs test on the morning of `day`, on the chart through the last session. */
-  belongs: (ticker: string, chart: PriceStructure, day: string) => boolean;
+  /** The playbook's who-belongs test on the morning of `day`, on the chart through the last session and the sessions it was drawn from. */
+  belongs: (ticker: string, chart: PriceStructure, day: string, bars: DailyBar[]) => boolean;
   rules?: ReplayRules | null;
   /** Dollars in the first buy; a return is the same at any size. */
   notional?: number;
@@ -311,7 +311,7 @@ export function replayMarket(input: ReplayInput): ReplayResult {
       const d: Day = { day, bar: bars[i], prevClose: hist[hist.length - 1].close, snap: toIndicatorSnapshot(chart, hist) };
 
       if (!st.watch && !st.holding) {
-        if (!input.belongs(ticker, chart, day)) continue;
+        if (!input.belongs(ticker, chart, day, hist)) continue;
         const at = etAt(day, 9, 0);
         st.watch = { createdAt: at, lastReviewedAt: at, triggers: priceWatch(chart) };
         result.watchesWritten++;
@@ -355,7 +355,7 @@ export function replayMarket(input: ReplayInput): ReplayResult {
       t.lastFiredAt = step.at.toISOString();
       if (t.action === "REVIEW") {
         // The watch's clock: the who-belongs test again, and its triggers priced again.
-        if (!input.belongs(ticker, chart, d.day)) {
+        if (!input.belongs(ticker, chart, d.day, hist)) {
           st.watch = undefined;
           endWatch(ticker, d.day, "failed its test at a review");
           return;
