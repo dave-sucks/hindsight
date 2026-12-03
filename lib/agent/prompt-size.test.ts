@@ -93,7 +93,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-24: +3,969, the thesis fields: the research rules say what to read first (the earnings release and the filing) and how each field of the one save is written; How you write says how the opinion is written; Reading a stock; a PASS sends one KPI line or more, what would change its mind.
   // 2026-11-24: +266, a missed KPI and a valuation, in the house rules.
   // 2026-11-30: +130, the same opinion rules, and the save reads plainly (no Step 2, no orchestrator).
-  writer: 22_338,
+  // 2026-12-02: −1,935, expert review 5.5: plain words, no rules code already enforces (a watch's actions, a trigger's shape, the save's refusals); a playbook chosen by what the stock is doing now; the triggers carry out the opinion.
+  // 2026-12-02: +292, the same, read cold: no field or tool names, and what each trigger does said in words.
+  writer: 20_695,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.

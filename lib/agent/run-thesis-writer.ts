@@ -42,6 +42,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { AnalystCapacity } from "@/lib/agent/capacity";
 import { setupRecordText } from "@/lib/agent/context/playbook-record";
 import { stockDataText } from "@/lib/agent/context/stock-data";
+import { holdingTriggersFor } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
@@ -90,7 +91,8 @@ import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { TRUE_NOW, trueNowIds } from "@/lib/agent/triggers/true-now";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
-import { PLAYBOOK_UNREAD, playbookWatchTriggers } from "@/lib/agent/knowledge/playbooks";
+import { PLAYBOOK_UNREAD, playbookRefs, playbookWatchTriggers, templateSentence } from "@/lib/agent/knowledge/playbooks";
+import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 
 // ── Phase budgets ───────────────────────────────────────────────────────
 // V1's inner synthesis abort was 180s against an observed 187-192s EVERY
@@ -348,8 +350,8 @@ export interface WriterResearchPromptOpts {
   analyst: BriefAnalyst;
   ticker: string;
   mode: "mint" | "refresh";
-  /** On a refresh, the thesis as it stands: its status picks the agent (writerRecordFor). */
-  existingThesis: Pick<WriterExistingThesis, "status"> | null;
+  /** On a refresh, the thesis as it stands: its status picks the agent (writerRecordFor); a holding's playbook and triggers are read for the Holding refresh. */
+  existingThesis: (Pick<WriterExistingThesis, "status"> & Partial<Pick<WriterExistingThesis, "setupId" | "direction" | "triggers">>) | null;
   /** On a refresh, the stock as every run reads it (get_theses's short row); null when it couldn't be read. */
   stockRow?: Record<string, unknown> | null;
   reason: string;
@@ -432,11 +434,19 @@ function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string
 function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }) {
   const T = opts.ticker.toUpperCase();
   const refreshing = opts.mode === "refresh" && opts.existingThesis != null;
+  const setups = opts.setups ?? [];
+  const setupId = refreshing ? (opts.existingThesis?.setupId ?? null) : null;
+  const own = setupId ? setups.filter((s) => s.id === setupId) : [];
   return {
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),
       // Each of the analyst's playbooks, which it picks the stock's from (lib/agent/context/playbooks.ts).
-      playbooks: playbooksBlock(opts.setups ?? [], opts.playbooks ?? null) || null,
+      playbooks: playbooksBlock(setups, opts.playbooks ?? null) || null,
+      // The stock's own playbook (each of the analyst's when it has none), and a holding's triggers from it by reference: the Holding refresh's.
+      the_playbook: playbooksBlock(own.length ? own : setups, opts.playbooks ?? null) || null,
+      holding_triggers: refreshing
+        ? holdingTriggersFor({ ticker: T, ...opts.existingThesis }, own[0]?.name ?? null, setupId && opts.playbooks ? opts.playbooks(setupId) : null)
+        : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       playbook_record: setupRecordText(opts.setupRecord),
       stock_data: first ? stockDataText(first.dataBlock) : null,
@@ -1333,7 +1343,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: v.errors,
-          instruction: "Fix exactly these fields and call submit_thesis again. Do NOT rewrite the research note.",
+          instruction: "Fix these fields and save again; your research note stands as written.",
         };
       }
       const saved = await opts.check(v.decision!);
@@ -1346,7 +1356,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: [`The save refused this decision — ${saved.error}`],
-          instruction: "Fix exactly what the save refused and call submit_thesis again. Do NOT rewrite the research note.",
+          instruction: "Fix what the save refused and save again; your research note stands as written.",
         };
       }
       // Past the hand-backs, the thesis saves without what was refused: accepted
@@ -1356,7 +1366,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: [`Nothing in this decision can be saved as it stands — ${kept.error}`],
-          instruction: "This refuses the whole decision, not one field. Fix it and call submit_thesis again. Do NOT rewrite the research note.",
+          instruction: "This refuses the whole decision, not one field. Fix it and save again; your research note stands as written.",
         };
       }
       opts.onAccept(kept.decision);
@@ -1365,8 +1375,8 @@ export function makeSubmitThesisTool(opts: {
         accepted: true,
         ...(without.length ? { saved_without: without.map((x) => `${x.why} — ${x.reason}`) } : {}),
         instruction: without.length
-          ? "Decision accepted and recorded without the items in saved_without; each is written on the stock. STOP — do not write anything further."
-          : "Decision accepted and recorded. STOP — do not write anything further.",
+          ? "Saved, except the items listed with this reply; each is noted on the stock. The stock's triggers come to you next."
+          : "Saved. The stock's triggers come to you next.",
       };
     },
   });
@@ -1402,17 +1412,68 @@ export function nothingCanFire(ticker: string, direction: string): string {
   return `$${ticker} is a ${direction} with no buy, no trigger and no review, so it can never come back: nothing on it can fire. Add what you are waiting for with edit_triggers: a review at the price you'd look again ({watch:"price", is:"below", value}) or a short review schedule ({watch:"repeat", value: days}), with your reason.`;
 }
 
-/** What the Writer reads after its save: the decision it sent, the stock's triggers as saved, and what wasn't written. */
-export function tailorMessage(o: { ticker: string; decision: unknown; status: string; direction: string | null; triggers: Trigger[]; notWritten: DroppedItem[]; trueNow?: ReadonlySet<string> }): string {
+/** A playbook watch trigger the stock doesn't carry, as the Writer reads it after a refresh on the same playbook. */
+export interface MissingPlaybookTrigger {
+  ref: string;
+  sentence: string;
+  rationale: string;
+  /** When it could first fire if put back ("can first fire Nov 26, 2026"), when its condition has a date. */
+  fires?: string | null;
+}
+
+/**
+ * The stock's playbook's watch triggers it doesn't carry now (by slot, as the
+ * save matches them), each by its reference and, with a date in it, when it
+ * could first fire. BBIO, Nov 25: its event moved to Feb 4 and the window buys
+ * taken off before stayed off, and the refresh never saw them.
+ */
+export function missingPlaybookTriggers(templates: Template[] | null, on: Trigger[], when: { now: Date; event: Date | null }): MissingPlaybookTrigger[] {
+  if (!templates) return [];
+  const taken = new Set(on.map((t) => triggerSlot(t)));
+  return playbookRefs(templates)
+    .filter((r) => r.template.writtenOn === "WATCH" && !taken.has(triggerSlot(r.template as unknown as Trigger)))
+    .map(({ ref, template }) => {
+      const fires = firstFireDate(template.predicate, when);
+      return { ref, sentence: templateSentence(template), rationale: template.rationale ?? "", fires: fires ? fireDateLabel(fires) : null };
+    });
+}
+
+/** What the Writer reads after its save: the decision it sent, the stock's triggers as saved with when each dated one can fire, what wasn't written, and on a refresh its playbook's triggers the stock lacks. */
+export function tailorMessage(o: {
+  ticker: string;
+  decision: unknown;
+  status: string;
+  direction: string | null;
+  triggers: Trigger[];
+  notWritten: DroppedItem[];
+  trueNow?: ReadonlySet<string>;
+  /** The stock's event date and our buy, for when a dated trigger can first fire (fire-date.ts). */
+  dates?: { now: Date; event: Date | null; boughtAt?: Date | null };
+  missing?: MissingPlaybookTrigger[];
+}): string {
   const directional = o.direction === "LONG" || o.direction === "SHORT";
-  // A line that holds today is named, so the Writer keeps it or takes it off with its reason (ETN 11-19, true-now.ts).
-  const line = (t: Trigger) => `- ${sentenceOf(t)}${t.playbook === "WATCH" ? " (the playbook's)" : ""}${o.trueNow?.has(t.id) ? ` (${TRUE_NOW})` : ""} — ${t.rationale} [id ${t.id}]`;
+  // A line that holds today is named, so the Writer keeps it or takes it off with its reason (ETN 11-19, true-now.ts);
+  // a dated one says when it can first fire (SRRK 11-19: its buys opened Apr 21, 2027).
+  const line = (t: Trigger) => {
+    const fires = o.dates ? firstFireDate(t.predicate, o.dates) : null;
+    const notes = [t.playbook === "WATCH" ? "the playbook's" : null, o.trueNow?.has(t.id) ? TRUE_NOW : null, fires ? fireDateLabel(fires) : null].filter(Boolean);
+    return `- ${sentenceOf(t)}${notes.length ? ` (${notes.join("; ")})` : ""} — ${t.rationale} [id ${t.id}]`;
+  };
+  const missing = o.missing ?? [];
   return [
     `You submitted this decision:\n${JSON.stringify(o.decision)}`,
     "",
     `Saved. $${o.ticker}'s triggers now:`,
     ...(o.triggers.length ? o.triggers.map(line) : ["(none)"]),
     ...(o.notWritten.length ? ["Not written:", ...o.notWritten.map((n) => `- ${n.why}: ${n.reason}`)] : []),
+    ...(missing.length
+      ? [
+          "",
+          "Your playbook's watch triggers that aren't on the stock now:",
+          ...missing.map((m) => `- ${m.ref} · ${m.sentence}${m.fires ? ` (${m.fires})` : ""} — ${m.rationale}`),
+          "Put one back by its reference (W1, W2…) if the stock fits it again.",
+        ]
+      : []),
     "",
     !o.triggers.length && o.status !== "HOLDING" && directional
       ? nothingCanFire(o.ticker, o.direction!)
@@ -1434,15 +1495,23 @@ async function writerTailorPhase(input: {
   thesisId: string;
   decision: ValidatedThesisDecision;
   notWritten: DroppedItem[];
+  /** On a watch refreshed on the same playbook, that playbook's templates: the save wrote none of them. */
+  samePlaybook?: Template[] | null;
 }): Promise<ModelMessage[]> {
   const { args, research, thesisId } = input;
-  const read = () => prisma.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, status: true, direction: true, triggers: true } });
+  const read = () => prisma.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, status: true, direction: true, triggers: true, catalystDate: true } });
   const row = await read();
   if (!row || !research.systemPrompt || !["WATCHING", "HOLDING", "PROMOTED"].includes(row.status)) return [];
   const { notes: _notes, dropped: _dropped, ...sent } = input.decision;
   void _notes;
   void _dropped;
   const triggers = parseTriggersResilient(row.triggers).triggers as Trigger[];
+  // When each dated trigger can first fire: counted from the event date, or from our buy on a holding.
+  const opened =
+    row.status === "HOLDING" && input.ctx.analystId
+      ? await prisma.position.findFirst({ where: { analystId: input.ctx.analystId, symbol: row.ticker, status: "OPEN" }, select: { openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
+      : null;
+  const dates = { now: new Date(), event: row.catalystDate ?? null, boughtAt: opened?.openedAt ?? null };
   const tools = { edit_triggers: (createResearchTools({ ...input.ctx, runStock: { ticker: row.ticker, thesisId, triggerId: "" } }) as ToolSet).edit_triggers };
   const modeConfig = MODES["thesis-writer"];
   const model = modelFor(modeConfig.model, { runId: args.childRunId, call: "Tailor triggers", source: "thesis-writer", parts: research.requestParts, agent: research.requestAgent });
@@ -1459,6 +1528,8 @@ async function writerTailorPhase(input: {
         triggers,
         notWritten: input.notWritten,
         trueNow: await trueNowIds(thesisId, { userId: input.ctx.userId, analystId: input.ctx.analystId, alpacaCreds: input.ctx.alpacaCreds }, triggers),
+        dates,
+        missing: input.samePlaybook ? missingPlaybookTriggers(input.samePlaybook, triggers, dates) : [],
       }),
     },
   ];
@@ -1594,7 +1665,9 @@ export async function writerPersistPhase(
           : persistError ?? "unknown",
         { ticker: T, thesisId, mode: args.mode },
       );
-      if (thesisId && !saveExisting?.keep) tailored = await writerTailorPhase({ args, research, ctx, thesisId, decision: d, notWritten });
+      // A watch refreshed on the same playbook had none of its playbook's triggers written: it sees the ones it lacks.
+      const samePlaybook = saveExisting?.status === "WATCHING" && !!saveExisting.setupId && saveExisting.setupId === d.setup_id ? (playbooks?.(saveExisting.setupId) ?? null) : null;
+      if (thesisId && !saveExisting?.keep) tailored = await writerTailorPhase({ args, research, ctx, thesisId, decision: d, notWritten, samePlaybook });
     }
   } catch (err) {
     persistError = err instanceof Error ? err.message : String(err);

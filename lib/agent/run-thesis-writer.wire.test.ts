@@ -8,6 +8,12 @@
  * call moved onto the agent runner: the body is the same, byte for byte. The
  * one change is in what the run keeps: the call is named "Main", as every
  * runner call is, where the loop named it "Research".
+ *
+ * Rewritten for expert review 5.5: the Writer's and the Holding refresh's new
+ * words, and the Holding refresh's new facts (its playbook, the business's
+ * returns, its playbook's holding triggers). The held stock now carries its
+ * ticker and playbook, as every real holding does, so the golden shows the
+ * one playbook and its holding triggers rather than every playbook.
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
@@ -40,7 +46,9 @@ jest.mock("@/lib/prisma", () => ({
       findFirst: async () => null,
       findUnique: async () => ({
         id: "thesis_mu",
+        ticker: "MU",
         status: "HOLDING",
+        setupId: "PEAD",
         direction: "LONG",
         horizon: "SWING",
         coreBelief: "Memory prices keep rising into 2027.",
@@ -63,6 +71,7 @@ jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: a
 jest.mock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: async () => ({}) }));
 jest.mock("@/lib/agent/knowledge/load-playbook", () => ({
   loadPlaybooks: async () => (setupId: string) => jest.requireActual("@/lib/agent/knowledge/playbooks").playbookTemplates(null, setupId),
+  loadPlaybook: async (_account: string, setupId: string) => jest.requireActual("@/lib/agent/knowledge/playbooks").playbookTemplates(null, setupId),
 }));
 jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadScorecardLines: async () => ["PEAD: 4 trades, 2 won."] }));
 // The business's returns: two filed fiscal years, so the block is the same on every run.

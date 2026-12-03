@@ -46,6 +46,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { dateLine } from "./engine";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
+import { withReview55 } from "./__fixtures__/review-5-5-text";
 import { withSaidLine } from "./__fixtures__/said-line-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { readFileSync } from "fs";
@@ -212,7 +213,8 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withNewToolNames(old["instructions:playbooks"]));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))));
-    expect(now["instructions:own"]).toBe(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))));
+    // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts).
+    expect(now["instructions:own"]).toBe(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))));
     expect(now["message:playbook_record"]).toBe(old["message:setup_record"]);
     expect(now["message:stock_data"]).toBe(old["message:stock_data"]);
     // The thesis now and a promotion are the stock's row; a recent sale is in the data's history.

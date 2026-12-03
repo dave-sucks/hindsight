@@ -158,7 +158,7 @@ describe("a line that holds today is named to the Writer before it acts", () => 
   it("the triggers the Writer reads after its save name it too", () => {
     const etn = stamped(stampFor(ETN, ETN_CHART, playbooks).add).map((t) => ({ ...t, playbook: "WATCH" as const }));
     const msg = tailorMessage({ ticker: "ETN", decision: {}, status: "WATCHING", direction: "LONG", triggers: etn, notWritten: [], trueNow: new Set(["stamp-1"]) });
-    expect(msg).toContain("- Buy if above the 50-day average and above the 200-day average (the playbook's) (true today: fires at the next check) — ");
+    expect(msg).toContain("- Buy if above the 50-day average and above the 200-day average (the playbook's; true today: fires at the next check) — ");
     expect(msg.match(/true today/g)).toHaveLength(1);
   });
 });
