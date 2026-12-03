@@ -75,11 +75,10 @@ describe("planManualOrder — buys", () => {
     expect(planManualOrder(bare, { side: "BUY", shares: 3, reviewedPrice: 900 }, m(900))).toEqual({ ok: true, intent: "OPEN", shares: 3 });
   });
 
-  it("opens with a stop below and a target above the price", () => {
+  it("opens with a stop below the price", () => {
     const ok = { side: "BUY" as const, shares: 3, reviewedPrice: 900, stopLoss: 800 };
     expect(planManualOrder(watched, ok, m(900))).toEqual({ ok: true, intent: "OPEN", shares: 3 });
     expect(planManualOrder(watched, { ...ok, stopLoss: 950 }, m(900))).toMatchObject({ ok: false });
-    expect(planManualOrder(watched, { ...ok, targetPrice: 890 }, m(900))).toMatchObject({ ok: false });
     expect(planManualOrder(watched, { ...ok, stopLoss: null }, m(900))).toMatchObject({ ok: true });
     expect(planManualOrder(watched, { ...ok, stopLoss: -5 }, m(900))).toMatchObject({ ok: false });
   });

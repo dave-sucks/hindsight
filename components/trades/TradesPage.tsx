@@ -283,7 +283,7 @@ export default function TradesPage({
               </TableHead>
               <TableHead className="text-right">Qty</TableHead>
               <TableHead className="text-right">Total Value</TableHead>
-              <TableHead className="w-28">Target</TableHead>
+              <TableHead className="w-28">Levels</TableHead>
               <TableHead>Placed</TableHead>
               {/* Action overlay column — zero width, no bg. The buttons in
                   each body row float over the right edge on hover, so this
@@ -476,9 +476,10 @@ export default function TradesPage({
                     ${totalValue.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                   </TableCell>
 
-                  {/* Target — PriceGauge tick-bar (same design as the
-                      ThesisSheet). Summarizes entry / stop / target /
-                      current-price in one glance. Hover reveals the
+                  {/* Levels — PriceGauge tick-bar (same design as the
+                      ThesisSheet). Summarizes stop / entry / current price
+                      in one glance (no saved target: an upside line is a
+                      trigger, expert review 2.4). Hover reveals the
                       three price labels so users can read exact numbers
                       without clicking into the trade detail page. */}
                   <TableCell>
@@ -488,7 +489,6 @@ export default function TradesPage({
                           <div className="cursor-default">
                             <PriceGauge
                               entry={trade.entryPrice}
-                              target={trade.targetPrice}
                               stop={trade.stopPrice}
                               current={trade.currentPrice}
                               direction={trade.direction === 'LONG' ? 'LONG' : 'SHORT'}
@@ -509,7 +509,6 @@ export default function TradesPage({
                             { label: 'Stop', value: trade.stopPrice, marker: 'bg-negative' },
                             { label: 'Entry', value: trade.entryPrice, marker: 'bg-muted-foreground' },
                             { label: 'Current', value: trade.currentPrice, marker: 'border border-current rotate-45 rounded-[1px]' },
-                            { label: 'Target', value: trade.targetPrice, marker: 'bg-positive' },
                           ]
                             .sort((a, b) => a.value - b.value)
                             .map((lvl) => (

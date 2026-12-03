@@ -43,7 +43,6 @@ export async function GET(
           accountId: true,
           analystId: true,
           direction: true,
-          targetPrice: true,
           stopLoss: true,
           avgCost: true,
         },
@@ -84,7 +83,6 @@ export async function GET(
     quantity: order.quantity,
     status: order.status,
     direction: order.position.direction,
-    targetPrice: order.position.targetPrice,
     stopLoss: order.position.stopLoss,
     estimatedPrice: order.position.avgCost,
     // For the reject dialog's inline trigger editor.

@@ -39,7 +39,6 @@ export interface ManualOrderInput {
   /** The price on the review screen — the order is refused if the market has moved off it. */
   reviewedPrice: number;
   /** A new holding only. */
-  targetPrice?: number | null;
   stopLoss?: number | null;
 }
 
@@ -118,16 +117,12 @@ export function planManualOrder(
     return { ok: true, intent: "ADD", shares };
   }
 
-  // A new holding: a level given becomes a sell trigger on the fill, so it
-  // sits on the right side of the price; one left out is the analyst's to set.
-  const { targetPrice, stopLoss } = input;
+  // A new holding: a floor given becomes a sell trigger on the fill, so it
+  // sits under the price; one left out is the analyst's to set.
+  const { stopLoss } = input;
   if (stopLoss != null && (!Number.isFinite(stopLoss) || stopLoss <= 0)) return { ok: false, error: "The stop isn't a price." };
-  if (targetPrice != null && (!Number.isFinite(targetPrice) || targetPrice <= 0)) return { ok: false, error: "The target isn't a price." };
   if (stopLoss != null && stopLoss >= livePrice) {
     return { ok: false, error: `The stop ($${stopLoss.toFixed(2)}) has to be below the price ($${livePrice.toFixed(2)}).` };
-  }
-  if (targetPrice != null && targetPrice <= livePrice) {
-    return { ok: false, error: `The target ($${targetPrice.toFixed(2)}) has to be above the price ($${livePrice.toFixed(2)}).` };
   }
   return { ok: true, intent: "OPEN", shares };
 }

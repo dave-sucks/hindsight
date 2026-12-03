@@ -71,7 +71,7 @@ describe("armHeldLadderOnFill", () => {
       catalystDate: null, triggers: [floor],
     });
 
-    await armHeldLadderOnFill({ ...BASE, targetPrice: null, stopLoss: null });
+    await armHeldLadderOnFill({ ...BASE, stopLoss: null });
 
     const data = thesisUpdate.mock.calls[0][0].data;
     expect(data.status).toBe("HOLDING");
@@ -169,7 +169,7 @@ describe("armHeldLadderOnFill — the analyst's ladder survives the fill (DAV-23
 
   it("keeps the analyst's target and reviews, drops the buy rung, stamps no sell rules", async () => {
     thesisFindFirst.mockResolvedValue(asml);
-    await armHeldLadderOnFill({ ...BASE, ticker: "ASML", fillPrice: 1716.09, targetPrice: 2800, stopLoss: 1580 });
+    await armHeldLadderOnFill({ ...BASE, ticker: "ASML", fillPrice: 1716.09, stopLoss: 1580 });
 
     const data = thesisUpdate.mock.calls[0][0].data;
     const ids = (data.triggers as Array<{ id: string; action: string; predicate: { kind: string } }>).map((t) => t.id);
@@ -183,7 +183,7 @@ describe("armHeldLadderOnFill — the analyst's ladder survives the fill (DAV-23
     const triggers = data.triggers as Array<{ action: string; predicate: unknown }>;
     expect(triggers.some((t) => shapeName(t.predicate) === "move:below:peak")).toBe(false);
     expect(triggers.some((t) => t.action === "ADD")).toBe(false);
-    // The order's sale and upside line are triggers on the stock, at the order's prices.
+    // The analyst's upside line stays as it was; the order's sale is a trigger at the order's price.
     const at = (id: string) => (data.triggers as Array<{ id: string; predicate: { value?: number } }>).find((t) => t.id === id)?.predicate.value;
     expect(at("target")).toBe(2800);
     expect(at("floor")).toBe(1580);
@@ -194,7 +194,7 @@ describe("armHeldLadderOnFill — the analyst's ladder survives the fill (DAV-23
     // set the floor and target, add what is missing. Nothing on the row is
     // thrown away for having come from a template.
     thesisFindFirst.mockResolvedValue(asml);
-    await armHeldLadderOnFill({ ...BASE, ticker: "ASML", fillPrice: 1716.09, targetPrice: 2800, stopLoss: 1580 });
+    await armHeldLadderOnFill({ ...BASE, ticker: "ASML", fillPrice: 1716.09, stopLoss: 1580 });
     const ids = (thesisUpdate.mock.calls[0][0].data.triggers as Array<{ id: string }>).map((t) => t.id);
     expect(ids).toContain("watch-tmpl");
   });
@@ -207,7 +207,7 @@ describe("armHeldLadderOnFill — the analyst's ladder survives the fill (DAV-23
         { id: "my-trail", action: "EXIT", source: "AGENT", predicate: { watch: "move", is: "below", value: 6, variable: "peak" }, rationale: "tight trail" },
       ],
     });
-    await armHeldLadderOnFill({ ...BASE, ticker: "ASML", fillPrice: 1716.09, targetPrice: 2800, stopLoss: 1580 });
+    await armHeldLadderOnFill({ ...BASE, ticker: "ASML", fillPrice: 1716.09, stopLoss: 1580 });
     const triggers = thesisUpdate.mock.calls[0][0].data.triggers as Array<{ id: string; action: string; predicate: unknown }>;
     const trails = triggers.filter((t) => shapeName(t.predicate) === "move:below:peak" && t.action === "EXIT");
     expect(trails).toEqual([expect.objectContaining({ id: "my-trail", predicate: { watch: "move", is: "below", value: 6, variable: "peak" } })]);

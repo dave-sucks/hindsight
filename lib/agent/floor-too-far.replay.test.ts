@@ -213,7 +213,6 @@ describe("CEG 2026-08-13 — the fill at $280.33 with June's $220 floor", () => 
           analystId: REPLAY_ANALYST_ID,
           ticker: "CEG",
           fillPrice: fill.filledPrice,
-          targetPrice: 360,
           stopLoss: 220,
           positionId: fx.position.id as string,
           via: "approved proposal",

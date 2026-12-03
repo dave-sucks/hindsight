@@ -109,12 +109,10 @@ export interface TradeCardData {
 
   /** For BUY: the executed/proposed entry price. For SELL: the original entry price (anchor for gain calc). */
   entryPrice: number;
-  /** For SELL: the realized/proposed exit price. For BUY: omit (use targetPrice instead). */
+  /** For SELL: the realized/proposed exit price. For BUY: omit. */
   exitPrice?: number;
   /** Live mid quote — shown on the right of the stock row. Defaults to entry/exit when omitted. */
   currentPrice?: number | null;
-  /** Unused on the card: the house sets no target of its own. */
-  targetPrice?: number | null;
   /** For BUY only — the order's own sell price, the "Sell if below" row. */
   stopLoss?: number | null;
 

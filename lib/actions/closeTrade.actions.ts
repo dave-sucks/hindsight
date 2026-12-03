@@ -93,12 +93,8 @@ function buildCloseReason(
   symbol: string,
   closePrice: number,
   stopLoss: number | null,
-  targetPrice: number | null,
 ): string {
   if (source === "price_monitor") {
-    if (reason === "TARGET" && targetPrice) {
-      return `Target price of $${targetPrice.toFixed(2)} was reached. ${symbol} closed at $${closePrice.toFixed(2)} by an Auto-sell.`;
-    }
     if (reason === "STOP" && stopLoss) {
       return `Stop loss at $${stopLoss.toFixed(2)} was hit. ${symbol} closed at $${closePrice.toFixed(2)} by an Auto-sell.`;
     }
@@ -511,7 +507,7 @@ export async function closeOpenPosition(
 
     const generatedReason =
       auditReason ??
-      buildCloseReason(source, reason, position.symbol, closePrice, position.stopLoss, position.targetPrice);
+      buildCloseReason(source, reason, position.symbol, closePrice, position.stopLoss);
     await tx.positionManagementAction.create({
       data: {
         positionId,

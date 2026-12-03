@@ -1010,7 +1010,6 @@ export const placeTrade = defineTool({
         analystId,
         ticker,
         fillPrice,
-        targetPrice: null,
         stopLoss: stop,
         stopReason: args.sell_reason,
         positionId: position.id,

@@ -7,7 +7,8 @@
  *   $850 on the row and the order, a review at $878 above it, target $1,500.
  *   The two buy triggers are rebuilt from the fill's own Activity line.
  *   IOT (PEAD Specialist, TARGET), the 10-15 approval at $42.21: no floor on
- *   the row; the ticket named $39.80 and a $47 target.
+ *   the row; the ticket named $39.80 (and a $47 target, which the ticket no
+ *   longer has: expert review 2.4).
  *   TRV (Secular Compounder, COMPOUNDER), the Trade-button buy waiting on
  *   10-22 at $398.95: the watched row's $382.40 floor (4.1% under) and $431.50
  *   target. The row's earnings and date reviews are left out; they don't bear
@@ -74,10 +75,10 @@ const ROWS: Record<Stock, { horizon: string; setupId: string; triggers: Array<Re
 
 type Stock = "MU" | "IOT" | "TRV";
 type Setting = { on: boolean; pct: number };
-const ORDER: Record<Stock, { entryPrice: number; targetPrice: number; stopLoss: number }> = {
-  MU: { entryPrice: 906.33, targetPrice: 1500, stopLoss: 850 },
-  IOT: { entryPrice: 42.21, targetPrice: 47, stopLoss: 39.8 },
-  TRV: { entryPrice: 398.95, targetPrice: 431.5, stopLoss: 382.4 },
+const ORDER: Record<Stock, { entryPrice: number; stopLoss: number }> = {
+  MU: { entryPrice: 906.33, stopLoss: 850 },
+  IOT: { entryPrice: 42.21, stopLoss: 39.8 },
+  TRV: { entryPrice: 398.95, stopLoss: 382.4 },
 };
 
 /** The approval of `stock`'s buy with `setting` stored; `stop` replaces the ticket's floor; `rows` edits the row's triggers. */
@@ -92,7 +93,7 @@ async function approve(
     account: [accountRow({ autoStopOnBuy: setting.account.on, autoStopPct: setting.account.pct, setupOverrides: {} })],
     agentConfig: [agentConfigRow({ autoStopOnBuy: null, autoStopPct: null, ...setting.analyst })],
     thesis: [thesisRow({ id: `thesis_${stock}`, ticker: stock, status: "WATCHING", horizon: row.horizon, setupId: row.setupId, triggers: opts.rows ? opts.rows(row.triggers) : row.triggers })],
-    position: [positionRow({ id: `position_${stock}`, symbol: stock, status: "PENDING_APPROVAL", avgCost: order.entryPrice, stopLoss: order.stopLoss, targetPrice: order.targetPrice })],
+    position: [positionRow({ id: `position_${stock}`, symbol: stock, status: "PENDING_APPROVAL", avgCost: order.entryPrice, stopLoss: order.stopLoss })],
   });
   await promoteThesisOnApproval({ analystId: REPLAY_ANALYST_ID, ticker: stock, positionId: `position_${stock}`, ...order });
 }
@@ -194,7 +195,7 @@ describe("which setting is in force, and off", () => {
     await approve("IOT", { account: OFF });
     expect(floors()).toEqual([expect.objectContaining({ predicate: { watch: "price", is: "below", value: 39.8 }})]);
     expect(reviewLines()).toEqual([]);
-    expect(activity()).toEqual(["Stop set: $39.80", "Upside set: $47"]);
+    expect(activity()).toEqual(["Stop set: $39.80"]);
   });
 
   it("off: TRV's buy comes off, its $382.40 sale line is the holding's sale line, and nothing is stamped from the fill price or the playbook", async () => {

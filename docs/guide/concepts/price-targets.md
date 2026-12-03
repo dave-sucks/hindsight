@@ -26,7 +26,7 @@ A rule can watch them. The Street's average, high and low are [trigger](triggers
 
 ## Why
 
-A target the house computed to clear a ratio was a number nobody believed, and it was quoted three times on every row an agent read. A plan written in boxes beside the triggers was a second copy that could disagree with them. The buy and the floor are the analyst's conviction in two triggers; the Street is evidence; the upside, where there is one, is a rule to look again.
+A target the house computed to clear a ratio was a number nobody believed, and it was quoted three times on every row an agent read. A plan written in boxes beside the triggers was a second copy that could disagree with them. The buy and the floor are the analyst's conviction in two triggers; the Street is evidence; the upside, where there is one, is a rule to look again. The Trade ticket's target box was the last place to type a target of our own; it is gone (expert review 2.4), and nothing reads or writes the position's old target column, which a later change drops.
 
 ## Technical details
 

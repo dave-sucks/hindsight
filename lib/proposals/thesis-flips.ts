@@ -46,8 +46,6 @@ export async function promoteThesisOnApproval(opts: {
   ticker: string;
   positionId: string;
   entryPrice: number;
-  /** Null: the order named none (a buy placed by hand) — the thesis keeps its own. */
-  targetPrice: number | null;
   stopLoss: number | null;
   /** The stop was typed on the Trade ticket: the floor it writes is the owner's. */
   stopIsOwners?: boolean;
@@ -60,7 +58,6 @@ export async function promoteThesisOnApproval(opts: {
     analystId: opts.analystId,
     ticker: opts.ticker,
     fillPrice: opts.entryPrice,
-    targetPrice: opts.targetPrice,
     stopLoss: opts.stopLoss,
     stopIsOwners: opts.stopIsOwners,
     stopReason: opts.stopReason,
@@ -89,8 +86,8 @@ export async function promoteThesisOnApproval(opts: {
  *     trigger written by hand stays
  *   - writes "Sell if below $X" at the approved sell price (the order's
  *     stopLoss): the analyst's, with its reason, from the proposal; yours
- *     from the Trade ticket. A watch trigger never becomes the sale. The
- *     Trade ticket's upside price (targetPrice) goes on as a price trigger
+ *     from the Trade ticket. A watch trigger never becomes the sale. An
+ *     upside line is a trigger the analyst or you add (expert review 2.4)
  *   - with "stop when buying" on, puts the sale floor that % under the buy
  *     price; a tighter analyst floor stays as a review line (lib/trading/auto-stop.ts)
  *   - flips WATCHING → HOLDING and writes the STATUS_CHANGED audit row,
@@ -107,8 +104,7 @@ export async function armHeldLadderOnFill(opts: {
   ticker: string;
   /** The fill, or on an approval the price then (the fill corrects it). Stop when buying measures from it. */
   fillPrice: number;
-  /** Null leaves the thesis's own target / floor trigger as it is. */
-  targetPrice: number | null;
+  /** Null leaves the thesis's own floor trigger as it is. */
   stopLoss: number | null;
   /** The stop was typed on the Trade ticket: the floor it writes is the owner's. */
   stopIsOwners?: boolean;
@@ -148,7 +144,6 @@ export async function armHeldLadderOnFill(opts: {
         [
           ...stored.filter(watchTriggers).map((t) => ({ op: "remove" as const, id: t.id })),
           ...(chooser ? [] : floorOp),
-          ...(opts.targetPrice != null ? [{ op: "level" as const, slot: "TARGET" as const, price: opts.targetPrice }] : []),
         ],
       ],
       ["AGENT", chooser === "AGENT" ? floorOp : []],

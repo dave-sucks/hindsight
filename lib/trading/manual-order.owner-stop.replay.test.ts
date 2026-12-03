@@ -75,7 +75,7 @@ const tradeTicket = (stopLoss: number | null) =>
       environment: "LIVE",
       ticker: "TRV",
       analystId: REPLAY_ANALYST_ID,
-      order: { side: "BUY", shares: 25, reviewedPrice: PRICE, stopLoss, targetPrice: 431.5 },
+      order: { side: "BUY", shares: 25, reviewedPrice: PRICE, stopLoss },
     });
     if (!r.ok) throw new Error(r.error);
     expect(r).toMatchObject({ ok: true, intent: "OPEN" });

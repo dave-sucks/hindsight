@@ -68,7 +68,6 @@ function renderSample(kind: PreviewKind): string {
         avgCost: 875.4,
         currentPrice: 881.12,
         stopLoss: 840,
-        targetPrice: 950,
         analystName: "AI Infrastructure Analyst",
         thesisSummary:
           "AI compute demand remains structural — recent guide-raise reaffirms our long bias through the next earnings cycle.",
@@ -107,7 +106,6 @@ function renderSample(kind: PreviewKind): string {
         estimatedPrice: 102.84,
         estimatedCost: 38 * 102.84,
         currentPrice: 102.84,
-        targetPrice: 118,
         stopLoss: 95.5,
         expiresAt,
         rationale:

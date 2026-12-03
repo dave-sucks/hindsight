@@ -291,7 +291,7 @@ async function moveStockOntoHolding(order: PendingOrderRow, fillPrice: number): 
   try {
     const position = await prisma.position.findUnique({
       where: { id: order.positionId },
-      select: { status: true, analystId: true, symbol: true, stopLoss: true, stopReason: true, targetPrice: true },
+      select: { status: true, analystId: true, symbol: true, stopLoss: true, stopReason: true },
     });
     if (!position || position.status !== "OPEN" || !position.analystId) return;
     const held = await prisma.thesis.count({
@@ -302,7 +302,6 @@ async function moveStockOntoHolding(order: PendingOrderRow, fillPrice: number): 
       analystId: position.analystId,
       ticker: position.symbol,
       fillPrice,
-      targetPrice: position.targetPrice ?? null,
       stopLoss: position.stopLoss ?? null,
       // The Trade ticket's sale is yours, as its approval writes it.
       stopIsOwners: order.rationale === MANUAL_RATIONALE,

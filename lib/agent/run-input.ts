@@ -52,7 +52,6 @@ export interface RunInput {
       currentPrice: number;
       unrealizedPnl: number;
       unrealizedPnlPct: number;
-      targetPrice: number | null;
       stopLoss: number | null;
       exitStrategy: string;
       daysHeld: number;
@@ -179,7 +178,7 @@ export async function buildRunInput(
   // 1. Open positions
   let openPositions: Array<{
     id: string; symbol: string; direction: string; quantity: number;
-    avgCost: number; targetPrice: number | null; stopLoss: number | null;
+    avgCost: number; stopLoss: number | null;
     exitStrategy: string; openedAt: Date;
   }> = [];
   try {
@@ -187,7 +186,7 @@ export async function buildRunInput(
       where: { analystId, userId, status: "OPEN" },
       select: {
         id: true, symbol: true, direction: true, quantity: true,
-        avgCost: true, targetPrice: true, stopLoss: true,
+        avgCost: true, stopLoss: true,
         exitStrategy: true, openedAt: true,
       },
     });
@@ -285,7 +284,6 @@ export async function buildRunInput(
       currentPrice,
       unrealizedPnl: Math.round(unrealizedPnl * 100) / 100,
       unrealizedPnlPct: Math.round(unrealizedPnlPct * 100) / 100,
-      targetPrice: p.targetPrice ? Number(p.targetPrice) : null,
       stopLoss: p.stopLoss ? Number(p.stopLoss) : null,
       exitStrategy: p.exitStrategy,
       daysHeld,

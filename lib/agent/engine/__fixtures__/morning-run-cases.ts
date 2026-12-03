@@ -20,7 +20,7 @@ const quiet = {
   filings: { recent: [] },
 };
 
-const position = (symbol: string) => ({ symbol, direction: "LONG", quantity: 10, avgCost: 100, currentPrice: 110, unrealizedPnl: 100, unrealizedPnlPct: 10, targetPrice: null, stopLoss: null, exitStrategy: "", daysHeld: 20, activeThesisId: null, activeThesisSummary: null });
+const position = (symbol: string) => ({ symbol, direction: "LONG", quantity: 10, avgCost: 100, currentPrice: 110, unrealizedPnl: 100, unrealizedPnlPct: 10, stopLoss: null, exitStrategy: "", daysHeld: 20, activeThesisId: null, activeThesisSummary: null });
 
 export const MORNING_PIECES: PortfolioPiece[] = [
   { id: "market_numbers", text: "### Market numbers (as of Wed, Nov 18, 8:02 AM ET)\n- S&P 500 (SPY) $600.00 −0.50%." },

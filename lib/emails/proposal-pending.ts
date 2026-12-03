@@ -44,8 +44,7 @@ export interface ProposalPendingData {
    * Defaults to true.
    */
   exitPriceKnown?: boolean;
-  /** Proposed target / stop on OPEN / ADD. */
-  targetPrice?: number | null;
+  /** Proposed stop on OPEN / ADD. */
   stopLoss?: number | null;
   /** Null on a trigger's proposal: open while its trigger holds (lib/proposals/trigger-proposals.ts). */
   expiresAt: Date | null;
@@ -90,7 +89,6 @@ export function proposalPendingHtml(d: ProposalPendingData): string {
     entryPrice,
     exitPrice,
     currentPrice: d.currentPrice ?? d.estimatedPrice,
-    targetPrice: d.targetPrice ?? null,
     stopLoss: d.stopLoss ?? null,
     marketValue: d.estimatedCost,
     realizedPnl,
