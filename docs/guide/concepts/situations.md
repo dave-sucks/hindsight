@@ -69,13 +69,13 @@ Each one's code, what it means and the exact text an agent is sent are in the [S
 
 A trigger is a decision made in advance, while calm, with the research fresh. The look that follows a fire checks only what the trigger could not know: what is new today. It does not re-decide the case.
 
-- **A sale or trim.** The look asks what the line was for (a floor under the buy, a give-back from the high, a broken trend, a profit taken at a level, the days before an event), whether the price is still past it, and what is new today that makes the stock worth more than when the line was written, such as a bid for the company. A walk down the reasons we own it is not asked for: the line was written knowing them, and a look that re-reads them talks itself out of the sale the line already decided.
+- **A sale or trim.** The look asks why we planned to sell at this price (what the trigger guards: a floor under the buy, a give-back from the high, a broken trend, a profit taken at a price, getting out before an event; and why that price sells: the risk from here isn't worth it, the business is worth that, or the money has a better use), whether the price is still past it, and whether anything new today says the stock should go well above what we expected when we set the trigger, such as a bid for the company. A walk down the reasons we own it is not asked for: the trigger was written knowing them, and a look that re-reads them talks itself out of the sale the trigger already decided.
 - **A buy.** The look asks what is new on the company, whether the playbook's buy confirmed, whether the price holds, whether a report comes before the trade can build a cushion, and whether the buy was passed on before. The market and conviction set the size (`lib/agent/position-sizing.ts` already halves a buy in a cautious market), not whether to buy.
 - **An add.** The look asks whether the position is up, why the stock moved, and where the floor goes under the bigger position. Wall Street's target is not one of the questions.
 
 ## Decisions
 
-- **The line is the decision.** A sale goes ahead unless something new about the business says to hold; a different reading of the price is not a reason (expert review 3.2, 2026-12-02).
+- **The trigger is the decision.** The agent proposes the sale or trim and says why we planned to sell at that price. It holds only on new evidence that the stock should go well above what we expected when we set the trigger. "Nothing in the business broke" is no reason to hold: we knew that when we set it (expert review 3.2, your yes on 2026-12-02).
 - **How long the trade is meant to last decides a report and an add.** A trade meant for weeks skips the two weeks before a report, adds only on a gain, reads a bounce inside a fall as no strength, and raises the floor after an add so the whole position can't turn into a loss. One meant for years doesn't wait on a report, may add on a fall while the case holds (never into a stock under its falling 200-day), and keeps its floor where its playbook puts it.
 - **After a decline, the agent names the recent low as the price it would sell at; only you move a floor down.** A sale you let lapse is not a decline: it is no longer named in the skill or here.
 - **Volume is left out only while the day is young.** Volume so far is not a day's volume before mid-session; after it, the playbook's volume check counts.
@@ -84,7 +84,6 @@ A trigger is a decision made in advance, while calm, with the research fresh. Th
 
 ## Open questions
 
-- Whether the sale skill names "nothing in the business has broken" as no reason to hold, outright. It is with you.
 - A playbook text that calls a give-back "never an automatic sale" disagrees with the sale skill; the playbook's own review decides it.
 - The trigger run's instructions still carry rules about a fired trigger (the next gain checkpoint after an add, a sale cut to a trim on news) that belong in these skills; the trigger run's review moves them.
 
