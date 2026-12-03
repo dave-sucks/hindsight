@@ -237,7 +237,7 @@ A later layer quotes an earlier one; it never re-edits it. A unit that finds an 
 3. The account's rules that reach these stocks (the trail, the report looks): does any of them fight the playbook?
 4. What each agent is sent about it: the Writer's block, a row's checks, the holding triggers.
 
-Each playbook also asks what it would have found on the whole market, not only on our book: run its test and its buy over the last three months where the data allows, and name the best stocks it would have caught and what we did with them.
+Each playbook also asks what it would have found on the whole market, not only on our book: run its test and its buy over the last three months where the data allows, and name the best stocks it would have caught and what we did with them. `scripts/market-replay.ts` does this with no model calls: every pick, its base rates, and the best ten marked held, watched, passed or never seen.
 
 **What an analyst unit reviews together.** Each analyst is a unit of its own, reviewed the same way:
 1. Its strategy text against §4: the seven parts, about 1,500 characters, nothing a playbook, setting or rule owns.
