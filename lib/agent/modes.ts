@@ -288,7 +288,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     maxDuration: 800,
   },
   // ── Principal Chat (operator co-pilot) ─────────────────────────────────
-  // The user's right hand. Same operational map as the daily-run agent,
+  // The owner's advisor (chat.md, expert review 5.2). Same operational map as the daily-run agent,
   // but talks at the portfolio level by default. When scoped to an
   // analyst (via /chat?analyst=<id> → body.analystId), the route creates
   // a ResearchRun(mode="PRINCIPAL_CHAT", agentConfigId=<id>) so every

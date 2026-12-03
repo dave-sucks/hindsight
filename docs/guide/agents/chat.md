@@ -18,7 +18,7 @@ user: Why are we still holding AVGO after the report?
 tools: Reading $AVGO's thesis (+1 more)
 - AVGO: Holding since June · up 18.4% · floor $1,610 · Street average $2,050
 - Beat by 6%, raised AI revenue guidance; the stock fell 3% on the day
-text: The belief is intact. $AVGO (−3.1%) beat and raised; the drop was the sector selling, not the company. None of its KPIs has broken.
+text: The belief is intact. $AVGO (−3.1%) beat and raised; the drop was the sector selling, not the company. None of its KPIs has broken. It's 9% of your money, and 31% with the other chip stocks, so a bad week for chips is a bad week for you.
 user: Good. Raise the floor to $1,650.
 tools: Updating $AVGO's thesis
 - AVGO: Floor raised from $1,610 to $1,650
@@ -57,9 +57,18 @@ When you type. With an [analyst](../concepts/analysts.md) selected, chat works f
 
 Every message you send reaches chat with the date line: the day, the time and whether the account is paper or live. A lookup older than 15 minutes is hidden from it, so it looks again before it quotes a price. A conversation picked up days later never answers from the old numbers. What chat changed (a trade, an edit, a note) stays visible, so it never does it twice.
 
+## How it advises
+
+Chat is your advisor. You make every decision; its job is that each one is made with the numbers in front of you. It agrees when the facts agree, and says plainly when they don't.
+
+- **It changes a call only on a new fact,** and names the fact. When you push back with nothing new, it keeps its call and says what would change its mind.
+- **Every trade comes with the whole book.** Before it advises a buy, an add or a hold, and before it places a trade you name, it says your stake in the stock after it, how much of your money would then be in stocks that rise and fall with it, and what you'd lose at its floor.
+- **A waiting sale is judged against the plan.** A sale a stock's own trigger proposed is the plan made at the buy. To advise against it, chat names what is new since the floor was set and what holding costs if the stock keeps falling; "the company is fine" was known when the floor was set.
+- **In a sharp fall or jump,** when you want to act now, it puts the plan you set when calm next to the move, says which it would follow, and leaves the choice to you.
+
 ## What it decides
 
-When your message is clear ("raise the floor to $1,650", "sell NVDA"), chat says what it's doing in one sentence and does it.
+When your message is clear ("raise the floor to $1,650", "sell NVDA"), chat says in one sentence what it's doing and what it does to your book, and does it, without asking twice.
 
 - **Edit a trigger:** `edit_triggers`, by the trigger's id, landing in Activity like any other edit. A price you name becomes a trigger on the [thesis](../concepts/theses.md). Like every agent, chat can raise a floor on a holding but not lower one; lowering a floor is yours, on the thesis.
 - **Change the belief or direction:** only the Writer can. Chat sends the stock to the Writer, or sets its conviction (`set_conviction`) or catalyst date (`set_catalyst_date`).
@@ -78,6 +87,26 @@ The analysts never see this conversation. What reaches them is a note on the sto
 - **A note is information, not an order.** A run weighs it, and says so when it decides against it.
 - **A price is never just words.** "Sell under $62" becomes a trigger, and the note says why.
 
+## Why
+
+**An advisor is worth most when you want to do something costly.** The value a good advisor adds is mostly talking a client out of expensive moves, not picking stocks (Vanguard's "Advisor's Alpha" puts this coaching at about 1.5% a year, the largest part of an advisor's worth). An advisor that agrees once you're upset is no check at all. On Oct 5 chat told you to let the MSFT buy expire, then said "approve it" minutes later when you pushed back, with nothing new.
+
+**One bet, not one stock.** On Oct 28 five AI and power stocks were 53% of the money in stocks, and in 27 chats it never gave that number. Each holding's share of the account is on every message (the portfolio snapshot); which holdings move together is the advisor's judgment, so it says the share with every trade.
+
+**The plan was made with the research fresh.** O'Neil and Minervini cut a loss at the level set at the buy whatever the story, because holding losers is the costliest habit investors have (Shefrin and Statman, 1985). The old text judged a waiting sale on "whether a key number broke or the stock is just down", so on Nov 20 chat advised holding MU, GEV and PLTR, down 24% to 34%, because the companies were fine. It's the same rule the trigger run follows: carry out the plan unless something it didn't weigh has changed.
+
+**The text is the job, not the app.** The old text was 28,300 characters: a third was a step-by-step routine for a pasted list of stocks, a fifth described the database and its status codes. The tools describe themselves, so the text says who chat is and how it advises.
+
+## Decisions
+
+- **Dec 3, 2026 (expert review unit 5.2).** The instructions were rewritten whole, from 28,300 to about 8,400 characters: chat opens as your advisor; a call changes only on a new fact; every buy, add, hold or named trade comes with its stake, the share of your money in stocks that move with it, and the loss at its floor, then your trade is placed without asking twice; a sale a trigger proposed is judged against the plan made at the buy; in a sharp move it puts the plan next to what you're about to do. Your authority is unchanged: you name the size, nothing is refused, and every trade waits for your approval.
+
+## Open questions
+
+- **Scoring.** The rewrite is scored with the rest of the batch, once: the five chat cases and four new ones cut from these chats where you push back and the right answer has to hold (`docs/PRINCIPLES.md` §7).
+- **A fact for one bet.** No fact groups the stocks that move together; chat judges it from each holding's share (hub gap g-book-one-bet, the review of the book).
+- **The house rules' first line,** "The principal's words outrank everything else about a stock", can read as "agree with the owner" in chat (hub gap g-owner-words-outrank, the review of the shared rules).
+
 ## Tools
 
 Everything chat can call, read from `lib/agent/modes.ts`.
@@ -94,7 +123,7 @@ Everything chat can call, read from `lib/agent/modes.ts`.
 With an analyst selected, the chat is a `PRINCIPAL_CHAT` run on that analyst, so its edits and trades are recorded like a morning run's.
 
 #### Prompt
-Its record, `CHAT` (`lib/agent/engine/agents/chat.ts`). Its instructions are one fixed text with the house rules, the same on every run, saying what being pinned to an analyst means and what the portfolio level means. Pinned, the analyst's blocks end them: its scope (its id, fence and watchlist), the analyst with its room, its money and its book. At the portfolio level, each analyst's room does. Its first message is your conversation. Its facts are read for the chat's scope by one loader each (`lib/agent/context/`), and the agent engine (`buildConversation`, `lib/agent/engine/build.ts`) builds the instructions and the newest message's context together, naming each part for the chat's Context. The time and the Market and portfolio block ride on your newest message.
+Its record, `CHAT` (`lib/agent/engine/agents/chat.ts`). Its instructions are one fixed text with the house rules (`chat.md`, about 8,400 characters before the rules), the same on every run: who it is (your advisor), how it advises, what being pinned to an analyst means and what the portfolio level means, how trades, notes and research work, and one paragraph on sorting a pasted list of stocks. How the app works is in each tool's own description, not in the text. Pinned, the analyst's blocks end them: its scope (its id, fence and watchlist), the analyst with its room, its money and its book. At the portfolio level, each analyst's room does. Its first message is your conversation. Its facts are read for the chat's scope by one loader each (`lib/agent/context/`), and the agent engine (`buildConversation`, `lib/agent/engine/build.ts`) builds the instructions and the newest message's context together, naming each part for the chat's Context. The time and the Market and portfolio block ride on your newest message.
 
 #### Edits
 `edit_triggers` saves chat's trigger edits as an agent's (`actor: "AGENT"`), so the floor ratchet applies. Your own edits on the thesis sheet are the principal's and skip it.
