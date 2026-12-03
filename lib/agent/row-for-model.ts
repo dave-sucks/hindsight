@@ -534,6 +534,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "heldThroughFloor", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => r.heldThroughFloor },
   { key: "repeat", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },
   { key: "catalyst", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },
+  { key: "last_report", what: "Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high", when: "it reported in the last 10 trading days", read: (r) => str(r.lastReport) },
   { key: "chart", what: "This morning's averages (the 50-day's direction), range, how far the price is from the 52-week high, RSI, the ATR in dollars and as a % of the price, strength against the S&P and volume", when: ALWAYS, read: (r) => chartLine(r) },
   { key: "belief", what: "The belief", when: ALWAYS, read: (r) => text(r.coreBelief) },
   { key: "opinion", what: "The analyst's full view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r) => text(r.outlookReason) },

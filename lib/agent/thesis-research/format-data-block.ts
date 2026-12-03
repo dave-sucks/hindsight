@@ -10,7 +10,7 @@
  * thesis-writer pipeline (run-thesis-writer.ts Phase P).
  */
 
-import type { PriceStructure } from "@/lib/market-data/price-structure";
+import type { PriceStructure, ReportDay } from "@/lib/market-data/price-structure";
 import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus";
 import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
 
@@ -360,6 +360,9 @@ function buildPriceStructure(s: StockDataInput): string {
         : "none"),
   );
 
+  // The report day (expert review 1.6): the drift's buy line, floor and watch end are its numbers.
+  if (t.reportDay !== undefined) lines.push(`Report day — ${t.reportDay ? reportDayText(t.reportDay) : "none in the last 10 sessions"}`);
+
   const rs = (label: string, x: { m1: number | null; m3: number | null; m6: number | null }) =>
     `${label}: 1M ${x.m1 != null ? sp(x.m1) : "—"} · 3M ${x.m3 != null ? sp(x.m3) : "—"} · 6M ${x.m6 != null ? sp(x.m6) : "—"}`;
   const rsBits: string[] = [];
@@ -508,6 +511,20 @@ function buildFinancials(f: FinancialsInput | null): string {
   return lines.join("\n");
 }
 
+/**
+ * The report day in one line: the session that traded the report, its move
+ * against the S&P's, its volume against normal, and its low, middle and high.
+ */
+export function reportDayText(r: ReportDay): string {
+  const $ = (n: number) => `$${n.toFixed(2)}`;
+  const sp = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}`;
+  const when = r.hour === "amc" ? `after the close on ${r.reportDate}` : r.hour === "bmo" ? `before the open on ${r.reportDate}` : `on ${r.reportDate}`;
+  const spy = r.spyPct != null ? ` against the S&P's ${sp(r.spyPct)}%` : "";
+  const vol = r.volumeRatio != null ? `, ${r.volumeRatio.toFixed(1)}× its 20-day volume` : "";
+  const ago = r.sessionsAgo === 0 ? "the last session" : `${r.sessionsAgo} session${r.sessionsAgo === 1 ? "" : "s"} ago`;
+  return `${r.date} (the report came ${when}; ${ago}): closed ${sp(r.pct)}%${spy}, opened ${sp(r.openPct)}%${vol}; low ${$(r.low)} · middle ${$(r.mid)} · high ${$(r.high)}`;
+}
+
 function buildEarnings(
   e: EarningsHistoryInput | null,
   lastReport?: { date: string; daysAgo: number } | { failed: true } | null,
@@ -519,7 +536,7 @@ function buildEarnings(
         ? "Last report: none on the calendar in the last 100 days."
         : "failed" in lastReport
           ? "Last report: unknown — the calendar call failed, so the day count since the report is not available."
-          : `Last report: ${lastReport.date}, ${lastReport.daysAgo} day${lastReport.daysAgo === 1 ? "" : "s"} ago (the report day is 0 — a drift entry is days 1–3).`,
+          : `Last report: ${lastReport.date}, ${lastReport.daysAgo} day${lastReport.daysAgo === 1 ? "" : "s"} ago (a drift buys in the 1–3 sessions after the report day, the first session that traded it: the chart's Report day line).`,
     );
   }
   if (!e) return [...lines, "(earnings history unavailable)"].join("\n");

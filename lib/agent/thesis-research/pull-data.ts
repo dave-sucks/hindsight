@@ -10,7 +10,7 @@
 
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { describeCluster, fetchOpenMarketBuys, insiderCluster } from "@/lib/market-data/insider-cluster";
-import { fetchCalendarRows } from "@/lib/market-data/earnings-calendar";
+import { fetchCalendarRows, latestReport } from "@/lib/market-data/earnings-calendar";
 import { searchCatalystEvents } from "@/lib/market-data/catalyst-calendar";
 import { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
 import { daysUntilReport } from "@/lib/agent/triggers/earnings";
@@ -227,18 +227,8 @@ export async function pullThesisData(
   // tell whether a drift window is open (HPE 2026-09-15 was written as PEAD
   // 13 days after the print). Counted the way the after-earnings trigger
   // counts it, so the check and the trigger agree.
-  const lastReport = await fetchCalendarRows({
-    symbol: T,
-    from: new Date(pulledAt.getTime() - 100 * 86_400_000).toISOString().slice(0, 10),
-    to: pulledAt.toISOString().slice(0, 10),
-  })
-    .then((rows) => {
-      const reported = rows
-        .filter((r) => r.epsActual != null)
-        .sort((a, b) => b.reportDate.localeCompare(a.reportDate));
-      const r = reported[0];
-      return r ? { date: r.reportDate, daysAgo: -daysUntilReport(r, pulledAt) } : null;
-    })
+  const lastReport = await latestReport(T, pulledAt)
+    .then((r) => (r ? { date: r.reportDate, daysAgo: -daysUntilReport(r, pulledAt) } : null))
     .catch((): { failed: true } => ({ failed: true }));
 
   // The next report's EPS estimate on the reported quarters' own basis (the

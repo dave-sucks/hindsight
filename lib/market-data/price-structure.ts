@@ -77,6 +77,35 @@ export interface Gap {
   high: number;
 }
 
+/**
+ * The report day: the first session that traded a report (the report's own
+ * date when it came before the open, the next session when it came after the
+ * close), once that session has closed. The drift playbook's buy line, floor
+ * and watch end are its numbers (expert review 1.6), whether or not it opened
+ * with a gap.
+ */
+export interface ReportDay {
+  /** The report's own date, as the earnings calendar has it. */
+  reportDate: string;
+  /** "bmo" before the open, "amc" after the close; null when the calendar doesn't say. */
+  hour: "bmo" | "amc" | null;
+  /** The session that traded it. */
+  date: string;
+  /** Its close against the close before, percent. */
+  pct: number;
+  /** Its open against the close before, percent. */
+  openPct: number;
+  /** The S&P's close-to-close that day, percent; null without the S&P's bars. */
+  spyPct: number | null;
+  /** Its volume ÷ the 20 sessions before it. */
+  volumeRatio: number | null;
+  low: number;
+  mid: number;
+  high: number;
+  /** Completed sessions since it (0 = it is the last bar). */
+  sessionsAgo: number;
+}
+
 export interface RelativeReturns {
   /** Stock return minus benchmark return, percentage points. */
   m1: number | null;
@@ -150,6 +179,8 @@ export interface PriceStructure {
   };
   /** Gaps ≥ GAP_MIN_PCT in the last GAP_LOOKBACK sessions, newest first. */
   gaps: Gap[];
+  /** The last report's session, when it closed inside the last REPORT_DAY_LOOKBACK sessions; null when none or no report was given. */
+  reportDay?: ReportDay | null;
   relativeStrength: {
     vsSpy: RelativeReturns | null;
     vsSector: (RelativeReturns & { etf: string }) | null;
@@ -185,6 +216,8 @@ export const BASE_RECENT_END_BARS = 5;
 export const LAST_CONTRACTION_BARS = 10;
 export const GAP_MIN_PCT = 3;
 export const GAP_LOOKBACK = 10;
+/** A report day older than this many sessions is no longer on the chart (the drift buys on days 1–3). */
+export const REPORT_DAY_LOOKBACK = 10;
 /** Sessions per month for return windows. */
 export const M1 = 21;
 export const M3 = 63;
@@ -366,6 +399,52 @@ export function recentGaps(bars: DailyBar[]): Gap[] {
   return out;
 }
 
+/** One session's volume ÷ the 20 before it (at least 10 of them). */
+function volumeRatioAt(bars: DailyBar[], i: number): number | null {
+  const prior = bars.slice(Math.max(0, i - 20), i).map((b) => b.volume);
+  const avg = prior.length >= 10 ? prior.reduce((s, v) => s + v, 0) / prior.length : null;
+  return avg && avg > 0 ? bars[i].volume / avg : null;
+}
+
+/**
+ * The session that traded a report, once it has closed. Before the open: the
+ * report's date; after the close: the next session; not said: whichever of the
+ * two traded the heavier volume against its normal. Null when that session
+ * isn't a completed bar yet, or is more than REPORT_DAY_LOOKBACK sessions back.
+ */
+export function reportDayOf(bars: DailyBar[], report: { date: string; hour?: string | null }, spyBars?: DailyBar[]): ReportDay | null {
+  const first = bars.findIndex((b) => b.date >= report.date);
+  if (first < 1) return null;
+  const hour = report.hour === "bmo" || report.hour === "amc" ? report.hour : null;
+  let i = first;
+  if (bars[first].date === report.date) {
+    if (hour === "amc") i = first + 1;
+    else if (hour == null && first + 1 < bars.length && (volumeRatioAt(bars, first + 1) ?? 0) > (volumeRatioAt(bars, first) ?? 0)) i = first + 1;
+  }
+  if (i >= bars.length) return null;
+  const sessionsAgo = bars.length - 1 - i;
+  if (sessionsAgo >= REPORT_DAY_LOOKBACK) return null;
+  const b = bars[i];
+  const pc = bars[i - 1].close;
+  if (!(pc > 0)) return null;
+  const s = spyBars?.findIndex((x) => x.date === b.date) ?? -1;
+  const spyPct = spyBars && s >= 1 && spyBars[s - 1].close > 0 ? round2(pctChange(spyBars[s - 1].close, spyBars[s].close)) : null;
+  const vr = volumeRatioAt(bars, i);
+  return {
+    reportDate: report.date,
+    hour,
+    date: b.date,
+    pct: round2(pctChange(pc, b.close)),
+    openPct: round2(pctChange(pc, b.open)),
+    spyPct,
+    volumeRatio: vr != null ? round2(vr) : null,
+    low: round2(b.low),
+    mid: round2((b.high + b.low) / 2),
+    high: round2(b.high),
+    sessionsAgo,
+  };
+}
+
 function windowReturn(closes: number[], n: number): number | null {
   if (closes.length <= n) return null;
   const from = closes[closes.length - 1 - n];
@@ -503,6 +582,8 @@ export interface PriceStructureInput {
   spyBars?: DailyBar[];
   sectorBars?: DailyBar[];
   sectorEtf?: string | null;
+  /** The stock's last report (the calendar's date and hour), for its report day; omitted, the chart has none. */
+  report?: { date: string; hour?: string | null } | null;
 }
 
 /** Below this many bars there is no chart worth reading. */
@@ -580,6 +661,7 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
       upDownRatio20: downVol > 0 ? round2(upVol / downVol) : null,
     },
     gaps: recentGaps(bars),
+    reportDay: input.report ? reportDayOf(bars, input.report, input.spyBars) : null,
     relativeStrength: {
       vsSpy,
       vsSector: vsSectorRaw && input.sectorEtf ? { etf: input.sectorEtf, ...vsSectorRaw } : null,

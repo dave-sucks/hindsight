@@ -174,7 +174,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +560, expert review 4.1: place_trade says it buys a stock we don't own (long or short from its research, no direction field) and points to add; the trigger action field says what each action does and which stock it is for.
   // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
   // 2026-12-03: +244 each, expert review 1.8: edit_triggers' date measure takes a window's near end (settings.until), with its description.
-  "research-run": 33_056,
+  // 2026-12-03: +45 each, expert review 1.6: the drift's new keys ({reportDayMid}, {reportDayLow}, {twiceRisk}) in edit_triggers.
+  "research-run": 33_101,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -198,7 +199,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
   // 2026-12-03: +244, expert review 1.8: edit_triggers' date measure takes a window's near end (settings.until), with its description.
   // 2026-12-03: −122, expert review 1.8: get_catalyst_calendar leaves the sizing and the exit to the pre-catalyst playbook instead of repeating them.
-  tactical: 29_591,
+  // 2026-12-03: +45, expert review 1.6: the drift's new keys.
+  tactical: 29_636,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.

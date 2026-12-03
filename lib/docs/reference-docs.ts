@@ -126,7 +126,7 @@ export function playbookRulesMarkdown(id: string): string {
 }
 
 /** Each playbook page and the playbook it draws its rules from. */
-export const PLAYBOOK_PAGES: Readonly<Record<string, string>> = { compounder: "COMPOUNDER_ACCUMULATION", pullback: "MA_PULLBACK", "momentum-flag": "MOMENTUM_FLAG", "before-an-event": "PRE_CATALYST" };
+export const PLAYBOOK_PAGES: Readonly<Record<string, string>> = { compounder: "COMPOUNDER_ACCUMULATION", pullback: "MA_PULLBACK", "momentum-flag": "MOMENTUM_FLAG", "before-an-event": "PRE_CATALYST", drift: "PEAD" };
 
 /** A playbook page with its rules section rebuilt from the code. */
 export function withPlaybookRules(page: string, id: string): string {

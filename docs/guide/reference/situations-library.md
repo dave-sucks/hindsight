@@ -68,6 +68,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `heldThroughFloor` | The owner declined its sale or let it lapse: how often, their words, the low since | it is held, that happened in the last 7 days and the price is still past the floor |
 | `repeat` | That the same trigger has fired again with nothing changed since | it has |
 | `catalyst` | Its event date | its thesis has one, or its playbook needs one and it is missing |
+| `last_report` | Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high | it reported in the last 10 trading days |
 | `supersededBy` | The newer thesis that replaced it | one did |
 | `paper_record` | Its record on paper: days held, the gain, the reviews | it was promoted to live |
 

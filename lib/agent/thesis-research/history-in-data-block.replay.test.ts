@@ -71,7 +71,7 @@ async function pullWith(stockReply: unknown): Promise<ThesisPullResult> {
     jest.doMock("@/lib/agent/tools/get-peers-with-metrics", () => ({ getPeersWithMetrics: () => none }));
     jest.doMock("@/lib/agent/tools/get-sec-filings", () => ({ getSecFilings: () => none }));
     jest.doMock("@/lib/market-data/insider-cluster", () => ({ ...jest.requireActual("@/lib/market-data/insider-cluster"), fetchOpenMarketBuys: async () => null }));
-    jest.doMock("@/lib/market-data/earnings-calendar", () => ({ fetchCalendarRows: async () => [] }));
+    jest.doMock("@/lib/market-data/earnings-calendar", () => ({ fetchCalendarRows: async () => [], latestReport: async () => null }));
     jest.doMock("@/lib/market-data/catalyst-calendar", () => ({ searchCatalystEvents: async () => ({ events: [], error: null }) }));
     const { pullThesisData } = await import("@/lib/agent/thesis-research/pull-data");
     pull = await pullThesisData("PRAX", {} as never);

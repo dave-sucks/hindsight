@@ -99,21 +99,21 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 | On a watch | How the level is picked |
 |---|---|
 | None before the report | The account's "Review if earnings beat" wakes a run at the first open after the report |
-| Buy if above $M | M: the middle of the newest gap up (the gap held); never a gap down. Written on days 1–3 after a report with EPS 5%+ over, a revenue beat and guidance raised, on a report day that closed above the close before the report, beat the S&P that day and traded 2×+ its 20-day volume, judged once that day has closed; not already 10% past the gap; already true then, so it fires at the next check |
+| Buy if above $M | M: the middle of the report day, the first session that traded the report, gap or no gap (expert review 1.6). Written on days 1–3 after a report with EPS 5%+ over, a revenue beat and guidance raised, on a report day that closed above the close before the report, beat the S&P that day and traded 2×+ its 20-day volume, judged once that day has closed; not already 10% past the report day's middle; already true then, so it fires at the next check |
 | Review every 7 days | The first one after day 3 re-writes the stock on the pullback playbook or lets it go |
-| Stop watching if below $L on the close | L: the gap day's low |
+| Stop watching if below $L on the close | L: the report day's low |
 
 | On a holding | How the level is picked | From |
 |---|---|---|
-| Sell if below $S | S: the gap day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy | Proposal |
-| Trim 50% if above $H | H: the prior high above the buy, else twice (buy − S) above the buy (decided 1) | Proposal |
-| Review 60 days after the buy | Hold 30–60 days | Template |
+| Sell if below $S | S: the report day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy | Proposal |
 | Review every 7 days | | Kept |
+
+No trim and no look of its own after the buy (expert review 1.6): the drift pays through its few big winners and runs to the next report, about 60 trading days, where the account's look before a report comes. The buy expects twice its risk above the buy in about 60 trading days.
 
 *Can't be written:*
 
 - A wake on the session after the report.
-- "Out before the next print" as a sale, because an earnings condition only takes a review.
+- "Out before the next print" as a sale, because an earnings condition only takes a review. The playbook's words say it: held through with a cushion of the risk, else sold before.
 - Estimate revisions.
 
 ### Episodic pivot (`EPISODIC_PIVOT`): PEAD Specialist

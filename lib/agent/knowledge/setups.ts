@@ -61,7 +61,7 @@ export const PEAD_MIN_SURPRISE_PCT = 5;
 export const PEAD_ENTRY_WINDOW: [number, number] = [1, 3];
 /** PEAD: reaction-day volume vs the 20-day average. */
 export const PEAD_REACTION_VOLUME_RATIO = 2;
-/** PEAD: past this much above the gap, most of the edge is gone. */
+/** PEAD: a buy more than this far past its buy line (the report day's middle) is a chase. */
 export const PEAD_MAX_RUN_PAST_GAP_PCT = 10;
 /** Pullback: price within this % of the 20/50-day arms the entry. */
 export const PULLBACK_NEAR_SMA_PCT = 2;
@@ -195,11 +195,14 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{gapDayHigh}": "the high of the newest gap up on the chart's Gaps line",
   "{gapDayMid}": "the middle of that gap day (a hold above it on day 2 is the entry)",
   "{gapDayLow}": "the low of that gap day, the market's own line",
+  "{reportDayMid}": "the middle of the report day (the first session that traded the last report) on the chart's Report day line",
+  "{reportDayLow}": "the low of the report day, the market's own line on the report",
   "{swingLow}": "the last swing low on the chart's Swings line",
   "{high20}": "the 20-day high on the chart's Range line",
   "{baseLow}": "the low on the chart's Base line",
   "{priorHigh}": "the last swing high on the chart's Swings line, when it is above the buy",
   "{priorHighOrTwiceRisk}": "the last swing high when it is above the buy, else the buy price + 2 × (the buy price − the sell price)",
+  "{twiceRisk}": "the buy price + 2 × (the buy price − the sell price)",
   "{low52}": "the 52-week low on the chart's Range line",
   "{flagLow}": "the 20-day low on the chart's Range line",
   "{price}": "today's price",
@@ -215,11 +218,14 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
   "{gapDayHigh}": "the gap day's high",
   "{gapDayMid}": "the gap day's middle",
   "{gapDayLow}": "the gap day's low",
+  "{reportDayMid}": "the report day's middle",
+  "{reportDayLow}": "the report day's low",
   "{swingLow}": "the last swing low",
   "{high20}": "the 20-day high",
   "{baseLow}": "the base's low",
   "{priorHigh}": "the prior high",
   "{priorHighOrTwiceRisk}": "the prior high, else twice the risk above the buy",
+  "{twiceRisk}": "twice the risk above the buy",
   "{low52}": "the 52-week low",
   "{flagLow}": "the flag's low",
   "{price}": "today's price",
@@ -449,7 +455,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       `Reported in the last ${PEAD_ENTRY_WINDOW[0]}–${PEAD_ENTRY_WINDOW[1]} sessions`,
       `EPS surprise ≥ ${PEAD_MIN_SURPRISE_PCT}% and a revenue beat; guidance raised`,
       `The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least ${PEAD_REACTION_VOLUME_RATIO}× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet`,
-      `Not already ${PEAD_MAX_RUN_PAST_GAP_PCT}%+ past the gap`,
+      `Not already ${PEAD_MAX_RUN_PAST_GAP_PCT}%+ past the report day's middle`,
       "Never a beat the market sold: a beat that gaps down is a fade signal, not a buy",
     ],
     entry: {
@@ -457,17 +463,19 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       chaseLimitPct: PEAD_MAX_RUN_PAST_GAP_PCT,
       windowDays: PEAD_ENTRY_WINDOW,
     },
-    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{gapDayLow}", orHigher: { pctUnder: 8 } } },
+    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{reportDayLow}", orHigher: { pctUnder: 8 } } },
+    // Expert review 1.6: the drift scales with the report day's move, and so does the floor's distance, so twice the risk is reached about as often (35–40%) whatever the size.
+    expectation: { to: "{twiceRisk}", by: { tradingDays: 60 } },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: [
-      "The gap-day low breaks",
+      "The report day's low breaks",
       "A beat with flat or vague guidance",
       "Revisions don't follow in the 1–10 days after the print",
     ],
-    line: "A trade of weeks after a strong report: buy while the stock holds the report's jump, sell under that day's low or 8% below the buy, trim half at the next high, and hold 30 to 60 days.",
+    line: "A trade of weeks after a strong report: buy while the stock holds above the report day's middle, sell under that day's low or 8% below the buy, and hold to the next report, through it only with a cushion.",
     summary:
-      "A clean beat-and-raise the market under-reacts to drifts for weeks. This is the setup where the condition is already true on the day the plan is written.",
+      "A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. The drift runs to the next report, about 60 trading days, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.",
   },
   {
     id: "MA_PULLBACK",

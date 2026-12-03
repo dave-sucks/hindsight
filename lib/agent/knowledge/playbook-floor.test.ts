@@ -35,12 +35,13 @@ describe("the playbook's floor, when a buy names none: its words in code", () =>
   });
 
   it("the words' other level when it is higher: PEAD's 8% under the buy", () => {
-    // The gap day's low $368.63 against 8% under the buy: $367.03 at $398.95, $377.20 at $410. TRV's 10-16 gap was
-    // down, which no PEAD buy reads (review 0.3): the same gap, up.
-    const up = { ...TRV, gaps: [{ ...TRV.gaps[0], direction: "UP", pct: 3.62 }] } as unknown as PriceStructure;
-    expect(at("PEAD", { chart: up })).toEqual({ price: 368.63 });
-    expect(at("PEAD", { chart: up, entry: 410 })).toEqual({ price: 377.2 });
-    expect(at("PEAD")).toEqual({ refused: "The playbook's floor is {gapDayLow} (the gap day's low), and the chart has no gap up of 3% or more in the last 10 sessions." });
+    // The report day's low $368.63 against 8% under the buy: $367.03 at $398.95, $377.20 at $410. The floor is the
+    // report day's (review 1.6), gap or no gap: TRV's 10-16 session, read as the session that traded a report.
+    const g = TRV.gaps[0];
+    const reported = { ...TRV, reportDay: { reportDate: "2026-10-16", hour: "bmo", date: g.date, pct: 2, openPct: g.pct, spyPct: 0.5, volumeRatio: g.volumeRatio, low: g.low, mid: g.mid, high: g.high, sessionsAgo: 3 } } as unknown as PriceStructure;
+    expect(at("PEAD", { chart: reported })).toEqual({ price: 368.63 });
+    expect(at("PEAD", { chart: reported, entry: 410 })).toEqual({ price: 377.2 });
+    expect(at("PEAD")).toEqual({ refused: "The playbook's floor is {reportDayLow} (the report day's low), and the chart has no report day in the last 10 sessions: no report, its session hasn't closed yet, or the calendar couldn't be read." });
   });
 
   it("a pullback's floor is one ATR under the average its buy names, or under the buy when that is lower, at most 8% under the buy", () => {

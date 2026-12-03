@@ -1,17 +1,24 @@
 /**
  * fill-chart.ts — the stock's chart now, as get_stock_data reads it
- * (lib/market-data/price-structure.ts on a year of daily bars), for pricing a
- * playbook trigger or a chart key (edit_triggers). Null when the bars can't
- * be read: a trigger that needs a number from it is then refused, with why.
+ * (lib/market-data/price-structure.ts on a year of daily bars, with the S&P's
+ * and the stock's latest report for its report day), for pricing a playbook
+ * trigger or a chart key (edit_triggers). Null when the bars can't be read: a
+ * trigger that needs a number from it is then refused, with why. A report or
+ * S&P read that fails leaves the chart without a report day, never without a chart.
  */
 import { getDailyBars } from "@/lib/alpaca";
-import { CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
+import { CHART_SESSIONS, getBenchmarkBars } from "@/lib/market-data/benchmark-bars";
+import { latestReport } from "@/lib/market-data/earnings-calendar";
 import { computePriceStructure, type PriceStructure } from "@/lib/market-data/price-structure";
 
 export async function loadFillChart(ticker: string): Promise<PriceStructure | null> {
   try {
-    const { bars } = await getDailyBars(ticker, CHART_SESSIONS);
-    return computePriceStructure({ bars });
+    const [{ bars }, spyBars, report] = await Promise.all([
+      getDailyBars(ticker, CHART_SESSIONS),
+      getBenchmarkBars("SPY").catch(() => undefined),
+      latestReport(ticker).catch(() => null),
+    ]);
+    return computePriceStructure({ bars, spyBars, report: report ? { date: report.reportDate, hour: report.hour } : null });
   } catch (err) {
     console.warn(`[fill-chart] ${ticker}: the chart couldn't be read: ${err instanceof Error ? err.message : err}`);
     return null;
