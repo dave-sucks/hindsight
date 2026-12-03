@@ -27,6 +27,8 @@ interface Reader {
   readsReport?(c: Condition): boolean;
   /** Holds only on an event it hasn't fired for (a filing, a report): each new one fires, whatever its fired state. */
   oncePerEvent?(c: Condition): boolean;
+  /** When a window before the event opens, as YYYY-MM-DD (a measure that counts days to the event). */
+  opens?(c: Condition, eventDate: Date): string | null;
 }
 
 const DAY = 86_400_000;
@@ -38,6 +40,16 @@ const MOVE_FROM: Readonly<Partial<Record<string, (ctx: EvaluationContext) => num
   close_5d: (ctx) => (ctx.indicators && ctx.latestQuote ? movePctOverSessions(ctx.indicators, ctx.latestQuote.price, 5) : null),
   close_20d: (ctx) => (ctx.indicators && ctx.latestQuote ? movePctOverSessions(ctx.indicators, ctx.latestQuote.price, 20) : null),
 };
+
+/** When a window before the event opens (an "and" with "within N days before the event"), as YYYY-MM-DD; null with no window or no date. */
+export function windowOpens(w: When, eventDate: Date | null | undefined): string | null {
+  if (!eventDate || !isGroup(w)) return null;
+  for (const c of w.conditions) {
+    const opens = READERS[c.watch]?.opens?.(c, eventDate);
+    if (opens) return opens;
+  }
+  return null;
+}
 
 const isLong = (ctx: EvaluationContext) => ctx.thesis.direction !== "SHORT";
 const setting = (c: Condition, key: string) => c.settings?.[key];
@@ -204,6 +216,8 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
   },
 
   from_date: {
+    opens: (c, eventDate) =>
+      c.variable === "event" && c.is === "before" && c.value != null ? new Date(eventDate.getTime() - c.value * DAY).toISOString().slice(0, 10) : null,
     holds: (c, ctx) => {
       if (c.value == null) return false;
       if (c.variable === "buy") {

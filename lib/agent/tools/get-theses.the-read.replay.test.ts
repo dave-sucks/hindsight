@@ -112,10 +112,11 @@ describe("get_theses — the read", () => {
     // The quiet split stays on: the held stock with nothing due is one line, not a row.
     const full = (model.theses as Array<{ stock: string }>).map((t) => t.stock.split(" · ")[0]);
     // Every stock is a line of the stock table, held first; the quiet one is nowhere else.
-    const lines = (model.stocks as string[]).slice(2);
+    const lines = (model.stocks as string[]).slice(1).filter((l) => !l.startsWith("Stock | ") && !/^(Held|Watching) \(\d+\)$/.test(l));
     expect(full).toEqual(["SYK"]);
     expect(lines.map((l) => l.split(" | ")[0]).sort()).toEqual(["CEG", "SYK"]);
-    expect(lines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| held \| — \| \$280\.00 \| /);
+    expect((model.stocks as string[])[1]).toMatch(/^Held \(\d+\)$/);
+    expect(lines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| — \| \S+ \| \$280\.00 \| /);
     expect(model.quiet_theses).toBeUndefined();
   });
 

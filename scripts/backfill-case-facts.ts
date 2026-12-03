@@ -26,6 +26,10 @@
  *   inheritedTriggers today's analyst and account rules, resolved against the
  *                     thesis's stored triggers today, each with its level.
  *                     The rules keep no history.
+ *   lines, hasBuy,    each price trigger's line then, priced by the trigger
+ *   floorId, equity   check's reader off that snapshot and position; whether
+ *                     a buy trigger is on the ladder; the holding's floor
+ *                     (ladder-health); the account, where the read had one.
  *   situations        computeNeedsAction and situationsFor over the inputs as
  *                     of then: the activity's types and timestamps, the
  *                     declined sales, the fires, the price. The research's
@@ -51,8 +55,10 @@ import { ACTIVITY_SELECT, stockContextFor } from "@/lib/agent/stock-context-for"
 import type { ActivityRow } from "@/lib/agent/stock-context";
 import { declinedSaleWhere, declinedSaleWork, foldDeclines, isSystemicRejection, type DeclineRow } from "@/lib/agent/declined-sale";
 import { computeLadderHealth } from "@/lib/agent/ladder-health";
-import { ROW_FACTS } from "@/lib/agent/tools/get-theses";
+import { LINE_FACTS, ROW_FACTS } from "@/lib/agent/tools/get-theses";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { lineStates } from "@/lib/agent/triggers/distance";
+import { shapeOf } from "@/lib/agent/triggers/condition";
 
 const DAY = 86_400_000;
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -241,12 +247,19 @@ async function backfill(name: string, dryRun: boolean): Promise<void> {
       console.warn(`  ${ticker} at ${at.toISOString()}: recorded lead ${recordedLead ?? "none"}, recomputed ${needs[0]?.kind ?? "none"}; situations ${situations.join(",") || "none"}`);
     }
 
-    const facts: Record<(typeof ROW_FACTS)[number], unknown> = { position, proposals: awaiting, price: priceFact, chart, inheritedTriggers };
+    // Each price line as the check's reader prices it then; the floor; the account, where the read weighed one.
+    const lineX = { latestQuote: price != null && price > 0 ? { price, changePct: dp ?? Number.NaN } : undefined, indicators: snap, street: null, position, thesis: { direction } };
+    const lines = Object.fromEntries(ladder.flatMap((r) => { const w = shapeOf(r.predicate); const l = w ? lineStates(w, lineX) : []; return l.length ? [[r.id, l] as const] : []; }));
+    const floorId = held ? (computeLadderHealth({ direction, avgCost: position?.avgCost ?? null, currentPrice: price, peakPrice: position?.peakPrice ?? null, triggers: ladder, lastLadderEditAt: null, now: at })?.floor?.triggerId ?? null) : null;
+    const facts: Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number], unknown> = {
+      position, proposals: awaiting, price: priceFact, chart, inheritedTriggers,
+      lines, hasBuy: ladder.some((r) => r.action === "ENTER"), floorId, equity: held ? num(floorRisk?.equity) : null,
+    };
     Object.assign(row, facts, { situations });
     filled++;
   }
 
-  const note = `Back-filled ${TODAY} (step 8): ${ROW_FACTS.join(", ")} and situations on every recorded get_theses full row, as of each row's resolved.resolvedAt; today's inherited rules against today's stored triggers; the chart absent where no snapshot existed by then${chartless.length ? ` (${Array.from(new Set(chartless)).join(", ")})` : ""}. context and principalDirective are as recorded.`;
+  const note = `Back-filled ${TODAY} (step 8, expert review 2.1): ${[...ROW_FACTS, ...LINE_FACTS].join(", ")} and situations on every recorded get_theses full row, as of each row's resolved.resolvedAt; today's inherited rules against today's stored triggers; the chart absent where no snapshot existed by then${chartless.length ? ` (${Array.from(new Set(chartless)).join(", ")})` : ""}. context and principalDirective are as recorded.`;
   c.source = { ...(c.source ?? {}), notes: [...((c.source?.notes as string[] | undefined) ?? []).filter((n) => !n.startsWith("Back-filled ")), note] };
   // The file's own style: three of the recorded cases escape every
   // non-ASCII character as \uXXXX, the rest keep them. Kept as found, so

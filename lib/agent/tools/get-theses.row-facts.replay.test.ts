@@ -95,7 +95,7 @@ describe("get_theses — the facts on the saved row", () => {
   });
 
   it("the model's row is the short row written from them, never the raw facts", async () => {
-    const { mod, modelRow } = await read();
+    const { mod, model, modelRow } = await read();
     // The raw facts never reach the model; three of their names are now lines of words.
     for (const k of ["proposals", "inheritedTriggers"]) expect(modelRow).not.toHaveProperty(k);
     for (const k of ["position", "price"]) expect(typeof modelRow[k]).toBe("string");
@@ -104,24 +104,27 @@ describe("get_theses — the facts on the saved row", () => {
     const named = (await read({ tickers: ["AAA"] })).modelRow;
     expect(typeof named.chart).toBe("string");
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
-    expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), \$910; opened \d\d-\d\d; high since we bought \$112\.00$/);
+    expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
     expect(modelRow.proposal_waiting).toMatch(/^add 10 sh, placed \d\d-\d\d \d\d:\d\d ET at \$95\.00, -4\.2% since, expires \d\d-\d\d \d\d:\d\d ET\. Its reason: Adding on the reclaim of the 50-day\.$/);
     expect(modelRow.price).toMatch(/^\$91\.00, \+0\.0% today \(\d\d-\d\d \d\d:\d\d ET\)$/);
-    expect(named.chart).toMatch(/^as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · 20d range \$80\.00–\$90\.00 · 52w high \$95\.00 · ATR \$2\.15 · vs the S&P 1M \+3\.2% \/ 3M -1\.1% · 20d avg volume 1\.2M · 5d \+4\.0% · 20d \+13\.8%$/);
+    expect(named.chart).toMatch(/^as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · 20d range \$80\.00–\$90\.00 · 52w high \$95\.00 \(-4\.2%\) · ATR \$2\.15 \(2\.4% of the price\) · vs the S&P 1M \+3\.2% \/ 3M -1\.1% · 20d avg volume 1\.2M · 5d \+4\.0% · 20d \+13\.8%$/);
     const triggers = modelRow.triggers as string[];
-    expect(triggers).toHaveLength(3);
-    expect(triggers[0]).toMatch(/^Sell if below \$95.* \[id floor-aaa\]$/);
+    expect(triggers).toHaveLength(2);
+    // The floor with where the price is against it, priced by the trigger check's reader.
+    expect(triggers[0]).toMatch(/^Sell if below \$95.* · met now, the price 4\.2% under it .*\[id floor-aaa\]$/);
     // AAA holds nothing of its own but the floor, and its row says so.
     expect(triggers[1]).toBe("No holding trigger besides the floor.");
-    // The analyst's clock has not fired on this stock: no id, nothing a run could name to edit or remove.
-    expect(triggers[2]).toBe("Review every 7 days · inherited");
+    // The analyst's clock has not fired on this stock: on the analyst's list it is said once above the rows, with no id.
+    expect(model.inherited).toEqual(["Every holding also inherits: Review every 7 days."]);
+    // A read by name keeps it on the row: nothing a run could name to edit or remove.
+    expect((named.triggers as string[]).at(-1)).toBe("Review every 7 days · inherited");
   });
 
   it("a quiet stock is a line of the stock table and no row", async () => {
     const { model, screen } = await read();
     expect((screen.quiet_theses as Array<{ ticker: string }>).map((q) => q.ticker)).toEqual(["BBB"]);
-    expect((model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| watch \| — \| \$33\.00 \| /);
+    expect((model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| — \| \S+ \| \$33\.00 \| /);
     expect(model.quiet_theses).toBeUndefined();
   });
 });

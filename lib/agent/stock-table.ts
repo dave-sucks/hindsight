@@ -1,6 +1,6 @@
 /**
- * The stock table: every stock we hold and watch, one row each, the same
- * columns for every reader. The morning run gets its analyst's stocks
+ * The stock table: every stock we hold and watch, one row each, in two
+ * groups (Held, Watching) with their own columns, the same for every reader. The morning run gets its analyst's stocks
  * (get_theses), the Portfolio Manager the account's (the `stock_table` fact),
  * and the app draws the same rows column for column
  * (components/domain/stock-table.tsx). Pure: no database, safe in the browser.
@@ -11,32 +11,48 @@ export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
   id?: string;
   ticker: string;
-  /** held, watch or promoted. */
+  /** held, watch or promoted: which group the stock is in (a promoted stock is in Watching). */
   status: string;
   /** The stock's analyst; null on one analyst's own read. */
   analyst: string | null;
   /** The situations the stock is in, lead first, each as its tag: the decision on the table, then why (`situationTags`). */
   situations: string[];
+  /** The playbook it was written on; null when none is named. */
+  playbook: string | null;
   price: number | null;
   /** The price against the close of the session before it, in %. */
   dayPct: number | null;
   /** Volume so far ÷ the normal volume by this time of day (the note says how far in); after the close, the day's ÷ its 20-session average. */
   volume: number | null;
   move5dPct: number | null;
-  move20dPct: number | null;
-  /** The stock's month against the S&P's, in points. */
+  /** The stock's month and three months against the S&P's, in points. */
   vsSpy1M: number | null;
+  vsSpy3M: number | null;
   /** The price against its 50-day average, in %. */
   vs50dPct: number | null;
   /** The price against its 52-week high, in %. */
   offHighPct: number | null;
+  /** A watch's nearest buy: its line in dollars and how far the price is from it (lib/agent/triggers/distance.ts); "none" with no buy trigger. */
+  buy: string | null;
+  /** A watch's move since the watch began, in %, and how many days ago that was. */
+  sinceWatchPct: number | null;
+  watchDays: number | null;
+  /** A holding's share of the account, in %. */
+  weightPct: number | null;
+  /** Days since the buy. */
+  heldDays: number | null;
   /** A holding's price against what we paid, in %. */
   sinceBuyPct: number | null;
+  /** A holding's floor: its line in dollars and how far the price is from it; "none" with no floor. */
+  floor: string | null;
+  /** A holding's price against its high since we bought, in %. */
+  offPeakPct: number | null;
   /** The analyst's outlook: bullish, neutral or bearish; "not rated" on a stock with a view and no outlook yet. */
   outlook: string | null;
   conviction: string | null;
-  /** The next earnings report, YYYY-MM-DD, when it is within the calendar's reach. */
+  /** The next earnings report, YYYY-MM-DD, when the calendar has it, and the days to it. */
   nextReport: string | null;
+  reportDays: number | null;
   /** A trade on it that waits for the owner: "sell 300". */
   waiting: string | null;
 }
@@ -53,39 +69,78 @@ export interface StockColumn {
   key: keyof StockTableRow;
   label: string;
   kind: StockColumnKind;
-}
-
-/** The columns, in order. Analyst is left off one analyst's own read (`columnsOf`). */
-export const STOCK_TABLE_COLUMNS: readonly StockColumn[] = [
-  { key: "ticker", label: "Stock", kind: "text" },
-  { key: "status", label: "Status", kind: "text" },
-  { key: "analyst", label: "Analyst", kind: "text" },
-  { key: "situations", label: "Situation", kind: "text" },
-  { key: "price", label: "Price", kind: "money" },
-  { key: "dayPct", label: "Day", kind: "pct" },
-  { key: "volume", label: "Volume", kind: "times" },
-  { key: "move5dPct", label: "5-day", kind: "pct" },
-  { key: "move20dPct", label: "1-month", kind: "pct" },
-  { key: "vsSpy1M", label: "vs S&P, 1-month", kind: "pct" },
-  { key: "vs50dPct", label: "vs 50-day", kind: "pct" },
-  { key: "offHighPct", label: "Off 52w high", kind: "pct" },
-  { key: "sinceBuyPct", label: "Since buy", kind: "pct" },
-  { key: "outlook", label: "Outlook", kind: "text" },
-  { key: "conviction", label: "Conviction", kind: "text" },
-  { key: "nextReport", label: "Next report", kind: "text" },
-  { key: "waiting", label: "Waiting for you", kind: "text" },
-];
-
-/** The columns a table shows: Analyst only when a row names one. */
-export function columnsOf(table: StockTable): StockColumn[] {
-  const named = table.rows.some((r) => r.analyst);
-  return STOCK_TABLE_COLUMNS.filter((c) => c.key !== "analyst" || named);
+  /** A cell that reads more than its own number ("+24.6% · 65d"); null is a dash. */
+  cell?: (row: StockTableRow) => string | null;
 }
 
 const NONE = "—";
+const signedPct = (v: number) => `${v >= 0 ? "+" : "-"}${Math.abs(v).toFixed(1)}%`;
+const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+
+const STOCK: StockColumn = { key: "ticker", label: "Stock", kind: "text" };
+const ANALYST: StockColumn = { key: "analyst", label: "Analyst", kind: "text" };
+const SITUATION: StockColumn = { key: "situations", label: "Situation", kind: "text" };
+const PLAYBOOK: StockColumn = { key: "playbook", label: "Playbook", kind: "text", cell: (r) => r.playbook ?? "none" };
+const PRICE: StockColumn = { key: "price", label: "Price", kind: "money" };
+const DAY: StockColumn = { key: "dayPct", label: "Day", kind: "pct" };
+const VOLUME: StockColumn = { key: "volume", label: "Volume", kind: "times" };
+const VS_SPY_1M: StockColumn = { key: "vsSpy1M", label: "vs S&P, 1-month", kind: "pct" };
+const VS_SPY_3M: StockColumn = { key: "vsSpy3M", label: "vs S&P, 3-month", kind: "pct" };
+const VS_50D: StockColumn = { key: "vs50dPct", label: "vs 50-day", kind: "pct" };
+const OUTLOOK: StockColumn = { key: "outlook", label: "Outlook", kind: "text" };
+const CONVICTION: StockColumn = { key: "conviction", label: "Conviction", kind: "text" };
+const NEXT_REPORT: StockColumn = {
+  key: "nextReport",
+  label: "Next report",
+  kind: "text",
+  cell: (r) => (r.nextReport ? `${shortDay(r.nextReport)}${r.reportDays != null ? ` · ${r.reportDays}d` : ""}` : null),
+};
+const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "text" };
+
+/** A watch's columns, in order: where its buy is and what it has done since we started watching. */
+export const WATCH_COLUMNS: readonly StockColumn[] = [
+  STOCK, ANALYST, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
+  { key: "buy", label: "Buy", kind: "text" },
+  { key: "sinceWatchPct", label: "Since watch", kind: "pct", cell: (r) => (r.sinceWatchPct == null ? null : `${signedPct(r.sinceWatchPct)}${r.watchDays != null ? ` · ${r.watchDays}d` : ""}`) },
+  { key: "move5dPct", label: "5-day", kind: "pct" },
+  VS_SPY_1M, VS_SPY_3M, VS_50D,
+  { key: "offHighPct", label: "Off 52w high", kind: "pct" },
+  OUTLOOK, CONVICTION, NEXT_REPORT, WAITING,
+];
+
+/** A holding's columns, in order: its size, its age, its gain and where its floor is. */
+export const HELD_COLUMNS: readonly StockColumn[] = [
+  STOCK, ANALYST, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
+  { key: "weightPct", label: "Weight", kind: "pct", cell: (r) => (r.weightPct == null ? null : `${r.weightPct.toFixed(1)}%`) },
+  { key: "heldDays", label: "Held", kind: "text", cell: (r) => (r.heldDays == null ? null : `${r.heldDays}d`) },
+  { key: "sinceBuyPct", label: "Since buy", kind: "pct" },
+  { key: "floor", label: "Floor", kind: "text" },
+  { key: "offPeakPct", label: "Off high since buy", kind: "pct" },
+  VS_SPY_1M, VS_SPY_3M, VS_50D,
+  OUTLOOK, CONVICTION, NEXT_REPORT, WAITING,
+];
+
+export interface StockGroup {
+  label: "Held" | "Watching";
+  columns: StockColumn[];
+  rows: StockTableRow[];
+}
+
+/** The table's two groups, Held then Watching, each with its own columns; a group with no stock is left out. Analyst only when a row names one. */
+export function groupsOf(table: StockTable): StockGroup[] {
+  const named = table.rows.some((r) => r.analyst);
+  const cols = (c: readonly StockColumn[]) => c.filter((x) => x.key !== "analyst" || named);
+  const held = table.rows.filter((r) => r.status === "held");
+  const watching = table.rows.filter((r) => r.status !== "held");
+  return [
+    ...(held.length ? [{ label: "Held" as const, columns: cols(HELD_COLUMNS), rows: held }] : []),
+    ...(watching.length ? [{ label: "Watching" as const, columns: cols(WATCH_COLUMNS), rows: watching }] : []),
+  ];
+}
 
 /** One cell as text: the same words for the agent and the screen. */
 export function stockCell(row: StockTableRow, col: StockColumn): string {
+  if (col.cell) return col.cell(row) ?? NONE;
   const v = row[col.key];
   if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) return NONE;
   if (Array.isArray(v)) return v.join(", ");
@@ -94,7 +149,7 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
     case "money":
       return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     case "pct":
-      return `${v >= 0 ? "+" : "-"}${Math.abs(v).toFixed(1)}%`;
+      return signedPct(v);
     case "times":
       return `${v.toFixed(1)}x`;
     default:
@@ -130,16 +185,20 @@ export function stockTableNote(table: StockTable): string {
   const progress = table.asOf && at ? sessionProgress(new Date(table.asOf)) : null;
   const soFar = progress && progress.minutes < progress.total ? progress : null;
   return [
-    `Every stock we hold and watch, one row each: held stocks first, each group by the day's move.`,
+    `Every stock we hold and watch, one row each, in two groups with their own columns: Held, then Watching (a promoted stock is in Watching); each group by the day's move.`,
     soFar
       ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
       : `Prices${at ? ` as of ${at}` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`,
     `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock.`,
+    `Buy and Floor: the trigger's line in dollars today, and how far the price has to move to reach it; met is the price there now. Buy is the nearest buy trigger; none is a watch with no buy trigger.`,
+    `Since watch and Held: the move since we started watching and the days since; the days since the buy. Weight: the holding's share of the account.`,
   ].join(" ");
 }
 
-/** The table as the agent reads it: the note, the column names, then a line a stock. */
+/** The table as the agent reads it: the note, then each group's name and count, its column names and a line a stock. */
 export function stockTableLines(table: StockTable): string[] {
-  const cols = columnsOf(table);
-  return [stockTableNote(table), cols.map((c) => c.label).join(" | "), ...table.rows.map((r) => cols.map((c) => stockCell(r, c)).join(" | "))];
+  return [
+    stockTableNote(table),
+    ...groupsOf(table).flatMap((g) => [`${g.label} (${g.rows.length})`, g.columns.map((c) => c.label).join(" | "), ...g.rows.map((r) => g.columns.map((c) => stockCell(r, c)).join(" | "))]),
+  ];
 }

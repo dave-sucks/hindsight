@@ -80,7 +80,7 @@ One rule holds over all of them: no agent can lower a floor on a stock we hold. 
 
 ## Who writes and reads each part
 
-Each part has its writers, and each agent gets what its job needs. An agent that covers many stocks reads the **stock table**: one line a stock, the same columns for every reader (the price and its moves, against the S&P, the outlook, the conviction, the next report, a trade waiting), the morning run's cut to its analyst and the Portfolio Manager's the whole account (`lib/agent/stock-table.ts`). A stock in a situation, or one an agent asks for by name, comes as its **row**, the same fields for every agent and every situation (`ROW_FIELDS`, `lib/agent/row-for-model.ts`): the company, the belief, the opinion, the KPIs, the conviction's reason, the triggers, the Activity, the position, the price, the chart and Wall Street's view. The bull and bear cases come when a read asks for the research. The portfolio snapshot, which most agents get, shows each holding's opinion by its first paragraph.
+Each part has its writers, and each agent gets what its job needs. An agent that covers many stocks reads the **stock table** (`lib/agent/stock-table.ts`): the morning run's cut to its analyst and the Portfolio Manager's the whole account, in two groups, Held then Watching, each with its own columns. A held line has its weight in the account, the days held, the gain since the buy, the floor in dollars and how far the price is from it, and how far it is off its high since we bought. A watch line has the nearest buy in dollars and how far the price is from it, and the move since the watch began. Both have the situation, the playbook, the price and its moves, against the S&P over one and three months, the outlook, the conviction, the next report with the days to it, and a trade waiting. A stock in a situation, or one an agent asks for by name, comes as its **row**, the same fields for every agent and every situation (`ROW_FIELDS`, `lib/agent/row-for-model.ts`): the numbers first (the price, the position, the floor, the triggers, a trade waiting, the playbook's checks, the chart), then the case (the belief, the opinion beside the date and price it was written at, the KPIs, the conviction's reason), the Activity and Wall Street's view. The company comes on a read by name or with the research. The bull and bear cases come when a read asks for the research. The portfolio snapshot, which most agents get, shows each holding's opinion by its first paragraph.
 
 | Part | Written by | When | Read by |
 |---|---|---|---|
@@ -110,6 +110,32 @@ Agent by agent:
 - **You:** any trigger on the thesis sheet, a yes or no on every proposal, and notes through chat, which the next run answers first.
 
 How a save lands or is refused, field by field: [Saving a thesis](../deep-dives/saving-a-thesis.md).
+
+## The read: where each line is today
+
+A trigger is a sentence, but a trader reads it as a price: where the buy is, where the floor is, how far each is from here. So every price trigger on a row says its dollars today and the move the price needs to reach it ("Buy if within 2% of the 50-day average · today $98.82–$102.86, 8.8% under the price"), and the table's Buy and Floor columns say the same in a cell ("$102.86 · -8.8%"). One place works the line out, the one the trigger check and the edit_triggers reply read (`lib/agent/triggers/distance.ts`), so the distance an agent reads is the one the check fires on. Nothing is stored: the buy and the floor are still triggers, read fresh each time.
+
+### Why
+
+Read by an expert trader in review 2.1 (Dec 2): the old read gave every stock the same columns whether we owned it or not, so a watch carried a "since buy" it couldn't have and a holding carried no weight, floor or days held. Every trigger was a sentence with no dollars, so "within 2% of the 50-day" had to be worked out from the chart line by the agent, and a floor's distance was nowhere. An inherited rule that had never fired was repeated on every row; the company description, which doesn't change, was on every row of a run's list; and the floor's risk line ended in advice that belongs to the floor-to-fix skill, not in a fact.
+
+### Decisions
+
+Dave approved these on Dec 2 (review 2.1, Batch 1):
+- Two groups, Held and Watching, each with only its own columns; a playbook column on both.
+- Watches: the nearest buy in dollars and its distance; the move since the watch began and how long ago. A watch with no buy trigger says so, on its row and in the book.
+- Holdings: weight in the account, days held, the floor in dollars and its distance, and how far the price is off its high since we bought.
+- Against the S&P over three months as well as one; the plain one-month move is dropped. The next report shows whenever it is known, with the days to it.
+- Every price trigger on a row says its dollars today and its distance. The chart line adds how far the price is from the 52-week high, the ATR as a % of the price, and whether the 50-day is rising.
+- On one analyst's list, an inherited rule that hasn't fired on a stock is said once above the rows (`inherited`), and the company is left off; a read by name keeps both on the row.
+- The row puts the numbers first, then the case. "Set by the agent" is dropped from triggers; "set by you" stays.
+- The floor's risk line states its numbers; what to do about it is in the floor-to-fix skill.
+
+### Open questions
+
+- **The sort.** Watches by distance to the buy and holdings by weight is held: it could nudge agents toward whichever buy is nearest. The table keeps its order (held first, then by the day's move) until Dave decides.
+- **The recorded cases.** The scored cases were saved without the triggers' prices, so they show no distances until `scripts/backfill-case-facts.ts` is run on them (it also refreshes each case's inherited rules to today's).
+- **The 50-day's direction** comes from the 6:30 snapshot, which keeps it from the first snapshot after this change.
 
 ## How it ends
 
@@ -156,7 +182,7 @@ The buy turns WATCHING into HOLDING as soon as the broker accepts it (on approva
 `protectiveRatchetViolations` in `lib/agent/triggers/ratchet.ts` refuses any agent edit that lowers or loosens a protective level on a stock we hold.
 
 #### Levels
-The buy, floor and upside levels are triggers, edited by id; there are no level fields on any save and no level columns on the stock. Every surface shows the triggers themselves, as their sentences; rows and cards show none. What we paid is the position's `avgCost`.
+The buy, floor and upside levels are triggers, edited by id; there are no level fields on any save and no level columns on the stock. Every surface shows the triggers themselves, as their sentences; the stock table's Buy and Floor cells and a row's trigger lines price them today where the check and the edit_triggers reply price them (`lineState` on `lineToday`, `lib/agent/triggers/distance.ts`, with the words), and nothing stores the result. What we paid is the position's `avgCost`.
 
 #### Reference
 `docs/THESIS_ARCHITECTURE.md` · `lib/agent/triggers/ops.ts`

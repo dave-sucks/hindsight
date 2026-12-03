@@ -86,13 +86,13 @@ export interface FrameworkData {
 }
 
 /** What a stock's line of the stock table carries (lib/agent/stock-table.ts), by the sheet field it comes from. */
-export const LINE_KEYS = ["stock", "analyst", "price", "proposal_waiting"] as const;
+export const LINE_KEYS = ["stock", "analyst", "price", "floor", "proposal_waiting"] as const;
 /** What the Writer's prompt carries of the existing thesis (lib/agent/run-thesis-writer.ts). */
 export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "conviction_rationale", "triggers"] as const;
 
 /** The page's CRWD row as its line of the stock table, under the column names (pinned to the builder by lib/docs/read-cases.test.ts). */
 export const EXAMPLE_LINE =
-  "Stock | Status | Situation | Price | Day | Volume | 5-day | 1-month | vs S&P, 1-month | vs 50-day | Off 52w high | Since buy | Outlook | Conviction | Next report | Waiting for you\nCRWD | held | — | $418.20 | +6.8% | 1.8x | +3.1% | +7.9% | +4.0% | +7.8% | -0.7% | +3.5% | bullish | medium | — | sell 14";
+  "Stock | Situation | Playbook | Price | Day | Volume | Weight | Held | Since buy | Floor | Off high since buy | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Outlook | Conviction | Next report | Waiting for you\nCRWD | — | PEAD | $418.20 | +6.8% | 1.8x | 5.2% | 1d | +3.5% | $384.00 · -8.2% | -0.5% | +4.0% | +9.0% | +7.8% | bullish | medium | — | sell 14";
 
 /**
  * A thesis as the sheet shows it, field by field, in the sheet's order. Each
@@ -121,7 +121,7 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "chart", label: "Chart numbers", value: "20d $402 · 50d $388 · 200d $351 · RSI 64 · vs the S&P +9% over 3M", keys: ["chart"] },
   { id: "situations", label: "Situations", value: "ADD_OR_WINNER: Possible add · up 10% on the day · REVIEW_DUE: Review · every 30 days · fired again, 3rd day", keys: ["situations", "repeat"] },
   { id: "triggers", label: "The plan: every trigger, as a sentence", value: "Sell if below $384 on the close · Review if above 10% from our entry · Review if above the Street's average target · Review if within 5 days before earnings · Review every 30 days", keys: ["triggers"] },
-  { id: "floor_risk", label: "Floor risk and flags", value: "At the $384 floor, 14 shares lose $281, 0.3% of the account", keys: ["floor_risk", "buyBlockedByFull", "heldThroughFloor", "supersededBy"] },
+  { id: "floor_risk", label: "The floor, its risk and flags", value: "$384, 8.2% under the price; at it the position loses $281 from cost, 0.3% of the account", keys: ["floor", "floor_risk", "buyBlockedByFull", "heldThroughFloor", "supersededBy"] },
   { id: "belief", label: "Core thesis", value: "The platform keeps taking share as security budgets consolidate; what has to stay true is net new ARR above $200M a quarter.", keys: ["belief"] },
   { id: "said", label: "Activity: the last 3 reviews, the news, your notes", value: "Review by its analyst, Oct 16, 9:31 AM at $418.20: stronger. The beat held and the floor was raised to $384…", keys: ["said"] },
   { id: "street", label: "The Street", value: "23 buy / 7 hold / 0 sell · targets $380–$520, avg $451, from $432 a month ago · next-quarter EPS $1.04, 6 up / 1 down · room to the Street average is 1.0× the floor's distance from the price", keys: ["street"] },

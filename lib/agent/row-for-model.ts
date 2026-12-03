@@ -20,9 +20,18 @@ import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
+import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
 
 /** The facts a row carries beside the thesis's own columns; the builder reads them, the model never sees them raw. */
 export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedTriggers"] as const;
+/**
+ * Where the stock's lines are (expert review 2.1, 2.2): each price trigger's
+ * line today, whether a buy trigger is on the ladder, the holding's floor and
+ * the account. The live read always carries them; a recorded case read before
+ * them has none until scripts/backfill-case-facts.ts fills them, and its row
+ * then leaves those words off.
+ */
+export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity"] as const;
 
 type Row = Record<string, unknown>;
 
@@ -30,6 +39,12 @@ type Row = Record<string, unknown>;
 export interface RowAsk {
   research?: boolean;
   history?: boolean;
+  /**
+   * One analyst's whole list (the morning run's read), not stocks asked for
+   * by name: the company is left to a read by ticker, and the rules every
+   * stock inherits that haven't fired are said once above the rows.
+   */
+  list?: boolean;
 }
 
 /** The screen's citations and markdown bold, off a text the model reads. */
@@ -56,8 +71,6 @@ const pct = (n: number, places = 1) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFix
 const ET = { timeZone: "America/New_York" } as const;
 /** `MM-DD HH:MM ET`. */
 const etStamp = (d: Date) => `${d.toLocaleDateString("en-US", { ...ET, month: "2-digit", day: "2-digit" }).replace("/", "-")} ${d.toLocaleTimeString("en-GB", { ...ET, hour: "2-digit", minute: "2-digit", hour12: false })} ET`;
-/** `MM-DD`, Eastern. */
-const etDay = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "2-digit", day: "2-digit" }).replace("/", "-");
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 function stance(status: unknown): string {
@@ -113,7 +126,6 @@ function whoSet(t: TriggerLine): string | null {
   const at = date(t.ownerSetAt);
   switch (t.setBy) {
     case "PRINCIPAL": return at ? `set by you ${at.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" })}${t.was ? `, was ${t.was}` : ""}` : "set by hand";
-    case "AGENT": return "set by the agent";
     case "DEFAULT": return "a default rule";
     default: return null;
   }
@@ -129,27 +141,69 @@ function whoSet(t: TriggerLine): string | null {
  * that has not fired carries no id: it is not the stock's to edit or remove
  * (PBH 09-23, no rules of its own, two runs named the account's for removal).
  */
-function triggerLines(row: Row): string[] {
+function triggerLines(row: Row, ask: RowAsk = {}): string[] {
   const note = (t: TriggerLine) => {
     const written = writtenNote({ rationale: t.rationale, source: t.setBy });
     return written ? `"${stripSourceTags(written)}"` : null;
   };
+  // Where each line is today and how far the price is from it (the trigger check's reader, priced in get_theses).
+  const lines = obj(row.lines) ?? {};
+  const where = (t: TriggerLine) => {
+    const ls = list<LineState>(t.id ? lines[t.id] : null);
+    return ls.length ? ls.map(lineWords).join("; ") : null;
+  };
   const own = list<TriggerLine>(row.triggers).map((t) => {
     const fired = date(t.lastFiredAt);
-    return [t.says ?? "", fired ? `fired ${etStamp(fired)}` : null, whoSet(t), note(t)]
+    return [t.says ?? "", where(t), fired ? `fired ${etStamp(fired)}` : null, whoSet(t), note(t)]
       .filter(Boolean)
       .join(" · ") + ` [id ${t.id}]`;
   });
-  const inherited = list<TriggerLine>(row.inheritedTriggers).map((t) => {
+  const inherited = list<TriggerLine>(row.inheritedTriggers).flatMap((t) => {
     const fired = date(t.lastFiredAt);
-    return [t.says ?? "", "inherited", fired ? `fired ${etStamp(fired)}` : null, fired ? note(t) : null]
-      .filter(Boolean)
-      .join(" · ") + (fired ? ` [id ${t.id}]` : "");
+    // On one analyst's list, a rule every stock inherits that hasn't fired is said once above the rows.
+    if (ask.list && !fired) return [];
+    return [
+      [t.says ?? "", where(t), "inherited", fired ? `fired ${etStamp(fired)}` : null, fired ? note(t) : null]
+        .filter(Boolean)
+        .join(" · ") + (fired ? ` [id ${t.id}]` : ""),
+    ];
   });
-  // A holding with nothing of its own beyond the floor, said as a fact.
-  const bare = row.status !== "HOLDING" || row.beyondTheFloor !== 0 ? [] : own.length ? ["No holding trigger besides the floor."] : ["No trigger of its own."];
+  // A holding with nothing of its own beyond the floor, and a watch with no buy, said as facts.
+  const bare =
+    row.status === "HOLDING"
+      ? row.beyondTheFloor !== 0
+        ? []
+        : own.length
+          ? ["No holding trigger besides the floor."]
+          : ["No trigger of its own."]
+      : row.hasBuy === false
+        ? ["No buy trigger."]
+        : [];
   return [...own, ...bare, ...inherited];
 }
+
+/** The rules every stock of one status inherits and that haven't fired, by sentence, once: the list says them above its rows. */
+export function inheritedOnce(rows: Row[]): string[] {
+  const said = (status: string) => [
+    ...new Set(
+      rows
+        .filter((r) => (status === "HOLDING" ? r.status === "HOLDING" : r.status !== "HOLDING"))
+        .flatMap((r) => list<TriggerLine>(r.inheritedTriggers).filter((t) => !date(t.lastFiredAt)).map((t) => t.says ?? ""))
+        .filter(Boolean),
+    ),
+  ];
+  const held = said("HOLDING");
+  const watched = said("WATCHING");
+  return [
+    ...(held.length ? [`Every holding also inherits: ${held.join("; ")}.`] : []),
+    ...(watched.length ? [`Every watch also inherits: ${watched.join("; ")}.`] : []),
+  ];
+}
+
+const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
+/** The read's own time: when the row was resolved, else when its price printed. A recorded row replays the same. */
+const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
+const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86_400_000));
 
 function positionLine(row: Row, price: number | null): string | null {
   const pos = obj(row.position);
@@ -159,11 +213,53 @@ function positionLine(row: Row, price: number | null): string | null {
   if (qty == null || avg == null) return null;
   const opened = date(pos.openedAt);
   const peak = num(pos.peakPrice);
+  const equity = num(row.equity);
   const parts = [`${qty} sh at ${money(avg)}`];
-  if (price != null) parts[0] += ` → ${money(price)} (${pct(((price - avg) / avg) * 100)}), ${money0(qty * price)}`;
-  if (opened) parts.push(`opened ${etDay(opened)}`);
-  if (peak != null) parts.push(`high since we bought ${money(peak)}`);
+  if (price != null) {
+    const worth = qty * price;
+    parts[0] += ` → ${money(price)} (${pct(((price - avg) / avg) * 100)}), worth ${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""}`;
+  }
+  if (opened) {
+    const n = daysSince(opened, readAt(row));
+    parts.push(`bought ${shortDate(opened)}, ${n} day${n === 1 ? "" : "s"} ago`);
+  }
+  if (peak != null) {
+    const high = price != null ? Math.max(peak, price) : peak;
+    const off = price != null ? ((high - price) / high) * 100 : null;
+    parts.push(`high since we bought ${money(high)}${off != null ? (off < 0.05 ? ", the price at it" : `, now ${off.toFixed(1)}% under it`) : ""}`);
+  }
   return parts.join("; ");
+}
+
+/**
+ * A holding's floor: the tightest protective sale on its ladder, its line in
+ * dollars today, who set it, how far the price is from it, and what the
+ * position loses (or keeps) from what we paid if it fires, against the account.
+ */
+function floorLine(row: Row): string | null {
+  // A row read before the floor was a fact (a recorded case) says nothing; null is a holding with no floor.
+  if (row.status !== "HOLDING" || row.floorId === undefined) return null;
+  const id = str(row.floorId);
+  if (!id) return "None: no sale trigger protects this holding.";
+  const t = [...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].find((x) => x.id === id);
+  const line = list<LineState>(obj(row.lines)?.[id])[0];
+  if (!t || !line) return t?.says ?? null;
+  const pos = obj(row.position);
+  const qty = num(pos?.quantity);
+  const avg = num(pos?.avgCost);
+  const equity = num(row.equity);
+  const who = t.level && t.level !== "THESIS" ? "inherited" : whoSet(t);
+  const away = line.met
+    ? `the price ${line.pastPct != null ? `${Math.abs(line.pastPct).toFixed(1)}% under it` : "past it"}`
+    : `${Math.abs(line.toLinePct).toFixed(1)}% ${line.toLinePct < 0 ? "below" : "above"} the price`;
+  let atIt = "";
+  if (qty != null && avg != null) {
+    const short = row.direction === "SHORT";
+    const result = (short ? avg - line.low : line.low - avg) * qty;
+    const share = equity != null && equity > 0 ? `, ${((Math.abs(result) / equity) * 100).toFixed(1)}% of the account` : "";
+    atIt = `; at it the position ${result < 0 ? "loses" : "keeps"} ${money0(Math.abs(result))} ${result < 0 ? "from cost" : "of gain"}${share}`;
+  }
+  return `${money(line.low)}${who ? `, ${who}` : ""}: ${away}${atIt}.`;
 }
 
 /**
@@ -225,19 +321,26 @@ function setupLine(row: Row): string | null {
 }
 
 
+const SLOPE_WORD: Readonly<Record<string, string>> = { RISING: "rising", FLAT: "flat", FALLING: "falling" };
+
 function chartLine(row: Row): string | null {
   const c = obj(row.chart) as Record<string, number | string | null> | null;
   if (!c) return null;
   const n = (k: string) => num(c[k]);
+  const price = livePrice(row);
   const rs = [n("rsVsSpy1M") != null ? `1M ${pct(n("rsVsSpy1M")!)}` : null, n("rsVsSpy3M") != null ? `3M ${pct(n("rsVsSpy3M")!)}` : null].filter(Boolean);
+  const slope = str(c.sma50Slope) ? SLOPE_WORD[c.sma50Slope as string] : null;
+  const high = n("high52w");
+  const fromHigh = high != null && price != null && high > 0 ? ((price - high) / high) * 100 : null;
+  const atr = n("atr14");
   const parts = [
     n("sma20") != null ? `20d ${money(n("sma20")!)}` : null,
-    n("sma50") != null ? `50d ${money(n("sma50")!)}` : null,
+    n("sma50") != null ? `50d ${money(n("sma50")!)}${slope ? `, ${slope}` : ""}` : null,
     n("sma200") != null ? `200d ${money(n("sma200")!)}` : null,
     n("rsi14") != null ? `RSI ${n("rsi14")} (14-day, from the closes and the live price)` : null,
     n("low20") != null && n("high20") != null ? `20d range ${money(n("low20")!)}–${money(n("high20")!)}` : null,
-    n("high52w") != null ? `52w high ${money(n("high52w")!)}` : null,
-    n("atr14") != null ? `ATR ${money(n("atr14")!)}` : null,
+    high != null ? `52w high ${money(high)}${fromHigh != null ? ` (${pct(fromHigh)}${fromHigh >= 0 ? ", a new high" : ""})` : ""}` : null,
+    atr != null ? `ATR ${money(atr)}${price != null && price > 0 ? ` (${((atr / price) * 100).toFixed(1)}% of the price)` : ""}` : null,
     rs.length ? `vs the S&P ${rs.join(" / ")}` : null,
     n("volumeAvg20") != null ? `20d avg volume ${n("volumeAvg20")! >= 1e6 ? `${(n("volumeAvg20")! / 1e6).toFixed(1)}M` : `${Math.round(n("volumeAvg20")! / 1e3)}K`}` : null,
     n("move5dPct") != null ? `5d ${pct(n("move5dPct")!)}` : null,
@@ -263,8 +366,10 @@ export interface RowField {
   /** When it is included: always, a fact about the stock, or what the read asked for. */
   when: string;
   /** Set on a field that comes only when the read asks for it. */
-  ask?: keyof RowAsk;
-  read: (row: Row) => unknown;
+  ask?: "research" | "history";
+  /** Left off one analyst's list (`RowAsk.list`); on a read by name. */
+  offList?: true;
+  read: (row: Row, ask: RowAsk) => unknown;
 }
 
 const ALWAYS = "always";
@@ -273,36 +378,44 @@ const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.reso
 const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets).map((b) => b?.text));
 const playbookLines = (row: Row) => strings(obj(row.setup)?.lines);
 
-/** The row, field by field, in reading order. */
+/**
+ * The row, field by field, in reading order: who it is (the company under
+ * the stock line on a read by name); the numbers (the
+ * price, the position and its floor, the triggers with where each line is
+ * today, a trade waiting, the chart); then the case (the belief, the opinion
+ * beside when and at what price it was written, the KPIs, the conviction);
+ * then its Activity and Wall Street's view.
+ */
 export const ROW_FIELDS: readonly RowField[] = [
   { key: "stock", what: "The ticker, held or watch, the direction, the playbook, the outlook and conviction", when: ALWAYS, read: (r) => [String(r.ticker), stance(r.status), str(r.direction) ?? "no view", str(r.setupId) ?? str(r.horizon), outlookWord(r), str(r.conviction) ? `conviction ${r.conviction}` : null].filter(Boolean).join(" · ") },
-  { key: "company", what: "What the company sells, to whom and how it makes money", when: ALWAYS, read: (r) => text(r.company) },
+  { key: "company", what: "What the company sells, to whom and how it makes money", when: "the read names the stock (by ticker or id) or asks for the research; one analyst's list leaves it off", offList: true, read: (r) => text(r.company) },
   { key: "id", what: "The thesis id a note or a trade names", when: ALWAYS, read: (r) => r.id },
   { key: "analyst", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
   { key: "situations", what: "Each situation it is in: its code, then its tag (the decision on the table, then why)", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => { const said = str(obj(r.situationText)?.[c]) ?? SITUATIONS[c]?.name; return said ? `${c}: ${said}` : c; }) },
-  { key: "said", what: "Its Activity: the last 3 reviews, 3 news notes, 3 of the owner's notes and the owner's last decline, from the last 45 days", when: ALWAYS, read: (r) => str(r.context) },
-  { key: "position", what: "The shares, what we paid, the gain, when it was bought and the high since", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
-  { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason", when: "one waits", read: (r) => proposalLine(r) },
   { key: "price", what: "The price, the day's move and when it printed", when: ALWAYS, read: (r) => priceLine(r) },
-  { key: "floor_risk", what: "How far the floor lags the gain, or how much of the account it would lose", when: "it is held and its floor is out of line with its gain", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
-  { key: "triggers", what: "Every trigger as its sentence, the stock's own with their ids, then the ones it inherits", when: ALWAYS, read: (r) => triggerLines(r) },
-  { key: "belief", what: "The belief", when: ALWAYS, read: (r) => text(r.coreBelief) },
-  { key: "opinion", what: "The analyst's full view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r) => text(r.outlookReason) },
-  { key: "kpis", what: "The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read", when: ALWAYS, read: (r) => strings(r.kpis) },
-  { key: "bull_case", what: "The bull case", when: "the read asks for the research", ask: "research", read: (r) => bullets(r.bullCase) },
-  { key: "bear_case", what: "The bear case", when: "the read asks for the research", ask: "research", read: (r) => bullets(r.bearCase) },
-  { key: "conviction_rationale", what: "Why the conviction is what it is", when: ALWAYS, read: (r) => text(r.convictionRationale) },
+  { key: "position", what: "The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
+  { key: "floor", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
+  { key: "floor_risk", what: "How much of the account the floor would lose, over the 1.5% a floor may risk, and the structure between it and the price", when: "it is held and its floor is out of line with its gain", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
+  { key: "triggers", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids, then the ones it inherits (on one analyst's list, an inherited rule that hasn't fired is said once above the rows)", when: ALWAYS, read: (r, a) => triggerLines(r, a) },
+  { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move since, the trigger that made it or its expiry, and its reason", when: "one waits", read: (r) => proposalLine(r) },
   { key: "playbook_checks", what: "What its playbook checks, and on a watch the triggers that come with the buy", when: "its playbook is named", read: (r) => playbookLines(r) },
   { key: "setup", what: "Its playbook's name and failure signs, in one line", when: "its playbook has no checks to list", read: (r) => (playbookLines(r).length ? null : setupLine(r)) },
   { key: "buyBlockedByFull", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "heldThroughFloor", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => r.heldThroughFloor },
-  { key: "supersededBy", what: "The newer thesis that replaced it", when: "one did", read: (r) => obj(r.resolved)?.supersededBy },
-  { key: "chart", what: "This morning's averages, range, RSI, strength against the S&P and volume", when: ALWAYS, read: (r) => chartLine(r) },
-  { key: "street", what: "Wall Street's ratings, target range and EPS consensus", when: ALWAYS, read: (r) => streetLine(r) },
-  { key: "research", what: "When the research was written and at what price", when: ALWAYS, read: (r) => researchLine(r) },
-  { key: "catalyst", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },
   { key: "repeat", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },
+  { key: "catalyst", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },
+  { key: "chart", what: "This morning's averages (the 50-day's direction), range, how far the price is from the 52-week high, RSI, the ATR in dollars and as a % of the price, strength against the S&P and volume", when: ALWAYS, read: (r) => chartLine(r) },
+  { key: "belief", what: "The belief", when: ALWAYS, read: (r) => text(r.coreBelief) },
+  { key: "opinion", what: "The analyst's full view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r) => text(r.outlookReason) },
+  { key: "research", what: "When the research was written and at what price", when: ALWAYS, read: (r) => researchLine(r) },
+  { key: "kpis", what: "The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read", when: ALWAYS, read: (r) => strings(r.kpis) },
+  { key: "conviction_rationale", what: "Why the conviction is what it is", when: ALWAYS, read: (r) => text(r.convictionRationale) },
+  { key: "bull_case", what: "The bull case", when: "the read asks for the research", ask: "research", read: (r) => bullets(r.bullCase) },
+  { key: "bear_case", what: "The bear case", when: "the read asks for the research", ask: "research", read: (r) => bullets(r.bearCase) },
+  { key: "supersededBy", what: "The newer thesis that replaced it", when: "one did", read: (r) => obj(r.resolved)?.supersededBy },
   { key: "paper_record", what: "Its record on paper: days held, the gain, the reviews", when: "it was promoted to live", read: (r) => paperRecord(r) },
+  { key: "said", what: "Its Activity: the last 3 reviews, 3 news notes, 3 of the owner's notes and the owner's last decline, from the last 45 days", when: ALWAYS, read: (r) => str(r.context) },
+  { key: "street", what: "Wall Street's ratings, target range and EPS consensus", when: ALWAYS, read: (r) => streetLine(r) },
   { key: "history", what: "The raw Activity log", when: "the read asks for the history", ask: "history", read: (r) => list(r.history) },
 ];
 
@@ -313,7 +426,8 @@ export function rowForModel(row: Row, ask: RowAsk = {}): Row {
   const out: Row = {};
   for (const f of ROW_FIELDS) {
     if (f.ask && !ask[f.ask]) continue;
-    const v = f.read(row);
+    if (f.offList && ask.list && !ask.research) continue;
+    const v = f.read(row, ask);
     if (!empty(v)) out[f.key] = v;
   }
   return out;

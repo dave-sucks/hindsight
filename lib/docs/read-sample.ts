@@ -57,7 +57,7 @@ export const CRWD_ROW: Row = {
   position: { quantity: 14, avgCost: 404.1, openedAt: "2026-10-15T14:31:00.000Z", peakPrice: 420.5 },
   proposals: [{ side: "SELL", intent: "CLOSE", quantity: 14, createdAt: "2026-10-16T13:31:00.000Z", expiresAt: "2026-10-17T13:31:00.000Z", proposedPrice: 416.8, triggerIds: [], rationale: "Up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day." }],
   price: { current: 418.2, dayChangePct: 6.8, asOf: "2026-10-16T15:40:00.000Z" },
-  chart: { asOf: "2026-10-15", sma20: 402, sma50: 388, sma200: 351, rsi14: 64, low20: 371, high20: 421, high52w: 421, atr14: 9.8, rsVsSpy1M: 4, rsVsSpy3M: 9, volumeAvg20: 4_200_000, move5dPct: 3.1, move20dPct: 7.9 },
+  chart: { asOf: "2026-10-15", sma20: 402, sma50: 388, sma50Slope: "RISING", sma200: 351, rsi14: 64, low20: 371, high20: 421, high52w: 421, atr14: 9.8, rsVsSpy1M: 4, rsVsSpy3M: 9, volumeAvg20: 4_200_000, move5dPct: 3.1, move20dPct: 7.9 },
   street: { ticker: "CRWD", asOf: "2026-10-16", targetLow: 380, targetAvg: 451, targetHigh: 520, analysts: 30, buy: 23, hold: 7, sell: 0, epsNextQuarter: 1.04, epsNextQuarterUp: 6, epsNextQuarterDown: 1 },
   streetMonthAgo: { targetAvg: 432 },
   resolved: {
@@ -72,6 +72,14 @@ export const CRWD_ROW: Row = {
     T("t_clock", "Review every 30 days", { setBy: "DEFAULT" }),
   ],
   inheritedTriggers: [{ id: "a_trail", says: "Sell if below 6% from the high since we bought", level: "ACCOUNT" }],
+  // Each price line today, as the trigger check prices it (lib/agent/triggers/distance.ts `lineState`).
+  lines: {
+    t_floor: [{ low: 384, high: 384, fires: "below", typed: true, met: false, toLinePct: -8.18, pastPct: null }],
+    t_gain: [{ low: 444.51, high: 444.51, fires: "above", typed: false, met: false, toLinePct: 6.29, pastPct: null }],
+    a_trail: [{ low: 395.27, high: 395.27, fires: "below", typed: false, met: false, toLinePct: -5.48, pastPct: null }],
+  },
+  floorId: "t_floor",
+  equity: 112_000,
   history: [
     { id: "u_2", type: "TRIGGER_FIRED", summary: "Trigger: Review if above 10% from our entry", timestamp: "2026-10-16T14:30:00.000Z" },
     { id: "u_1", type: "REVIEWED", summary: "Review: the beat held and the floor was raised to $384.", timestamp: "2026-10-13T12:05:00.000Z" },
@@ -80,8 +88,9 @@ export const CRWD_ROW: Row = {
 
 /** The same stock as its line of the stock table. */
 const CRWD_LINE: StockTableRow = {
-  ticker: "CRWD", status: "held", analyst: null, situations: [], price: 418.2, dayPct: 6.8, volume: 1.8, move5dPct: 3.1, move20dPct: 7.9,
-  vsSpy1M: 4, vs50dPct: 7.8, offHighPct: -0.7, sinceBuyPct: 3.5, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, waiting: "sell 14",
+  ticker: "CRWD", status: "held", analyst: null, situations: [], playbook: "PEAD", price: 418.2, dayPct: 6.8, volume: 1.8, move5dPct: 3.1,
+  vsSpy1M: 4, vsSpy3M: 9, vs50dPct: 7.8, offHighPct: -0.7, buy: null, sinceWatchPct: null, watchDays: null, weightPct: 5.2, heldDays: 1,
+  sinceBuyPct: 3.5, floor: "$384.00 · -8.2%", offPeakPct: -0.5, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: "sell 14",
 };
 
 /** One read as the model gets it, as text: the one line as is; a row as `key: value` lines, a list's items joined. */
@@ -95,8 +104,8 @@ function asText(read: string | Row): string {
 /** Each read as the model gets it, built from the one CRWD row: its line of the stock table, its row, and its row with the research and the history. The Writer's case is its own prompt block and is not built here. */
 export function buildReadSamples(): { line: string; row: string; full: string } {
   return {
-    // The stock's line of the stock table, under the table's column names.
-    line: stockTableLines({ asOf: null, rows: [CRWD_LINE] }).slice(1).join("\n"),
+    // The stock's line of the stock table, under its group's name and column names.
+    line: stockTableLines({ asOf: null, rows: [CRWD_LINE] }).slice(2).join("\n"),
     row: asText(rowForModel(CRWD_ROW)),
     full: asText(rowForModel(CRWD_ROW, { research: true, history: true })),
   };

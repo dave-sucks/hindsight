@@ -59,9 +59,9 @@ const BOOK = bookText([
 const STOCKS = stockTableText({
   asOf: "2026-11-11T21:00:00.000Z",
   rows: [
-    { ticker: "AAA", status: "held", analyst: "Case Analyst", situations: ["Possible sell · below $101"], price: 98.4, dayPct: -3.1, volume: 1.4, move5dPct: -6.2, move20dPct: -9.8, vsSpy1M: -7.5, vs50dPct: -8.1, offHighPct: -19.4, sinceBuyPct: -8.9, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, waiting: null },
-    { ticker: "BBB", status: "held", analyst: "Case Analyst", situations: [], price: 51.2, dayPct: 0.6, volume: 0.9, move5dPct: 1.8, move20dPct: 4.4, vsSpy1M: 3.1, vs50dPct: 2.7, offHighPct: -4.0, sinceBuyPct: 6.3, outlook: "BULLISH", conviction: "HIGH", nextReport: "2026-11-19", waiting: null },
-    { ticker: "CCC", status: "watch", analyst: "Case Analyst", situations: [], price: 118.9, dayPct: 1.2, volume: 1.1, move5dPct: 2.9, move20dPct: 7.6, vsSpy1M: 5.0, vs50dPct: 4.3, offHighPct: -2.2, sinceBuyPct: null, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, waiting: null },
+    { ticker: "AAA", status: "held", analyst: "Case Analyst", situations: ["Possible sell · below $101"], playbook: "MA_PULLBACK", price: 98.4, dayPct: -3.1, volume: 1.4, move5dPct: -6.2, vsSpy1M: -7.5, vsSpy3M: -11.2, vs50dPct: -8.1, offHighPct: -19.4, buy: null, sinceWatchPct: null, watchDays: null, weightPct: 6.1, heldDays: 34, sinceBuyPct: -8.9, floor: "$101.00 · price 2.6% under it", offPeakPct: -14.2, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: null },
+    { ticker: "BBB", status: "held", analyst: "Case Analyst", situations: [], playbook: "COMPOUNDER_ACCUMULATION", price: 51.2, dayPct: 0.6, volume: 0.9, move5dPct: 1.8, vsSpy1M: 3.1, vsSpy3M: 6.4, vs50dPct: 2.7, offHighPct: -4.0, buy: null, sinceWatchPct: null, watchDays: null, weightPct: 4.8, heldDays: 61, sinceBuyPct: 6.3, floor: "$46.50 · -9.2%", offPeakPct: -4.0, outlook: "BULLISH", conviction: "HIGH", nextReport: "2026-11-19", reportDays: 8, waiting: null },
+    { ticker: "CCC", status: "watch", analyst: "Case Analyst", situations: [], playbook: "PEAD", price: 118.9, dayPct: 1.2, volume: 1.1, move5dPct: 2.9, vsSpy1M: 5.0, vsSpy3M: 9.8, vs50dPct: 4.3, offHighPct: -2.2, buy: "$120.00 · +0.9%", sinceWatchPct: 7.6, watchDays: 21, weightPct: null, heldDays: null, sinceBuyPct: null, floor: null, offPeakPct: null, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: null },
   ],
 });
 
