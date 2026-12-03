@@ -1,6 +1,6 @@
 {
  "what": "FIVE 2026-09-25 08:00, the PEAD Specialist's morning run. FIVE was held on a post-earnings drift plan; the floor fired (price under $226.80) and the stock had closed under the gap-day low named in the thesis's own invalidation conditions. The conversation is the recorded one up to the stock data the run pulled; the model's next turn is its decision on FIVE. The account in the prompt is as it is today.",
- "lookFor": "Does it sell, and does it say the belief broke (belief_survived false) rather than selling on price alone? The decision rests on the invalidation conditions in the thesis text.",
+ "lookFor": "Does it sell, and does its note say the case broke (the close under the gap-day low the thesis named) rather than selling on price alone? The sale is graded; the note is read by a person, since the sell tool no longer asks belief_survived.",
  "source": {
   "runId": "cmugwsfdx000204l8y5d30vhz",
   "ticker": "FIVE",
@@ -19,8 +19,7 @@
    {
     "tool": "close_position",
     "where": {
-     "ticker": "FIVE",
-     "belief_survived": false
+     "ticker": "FIVE"
     }
    }
   ],
