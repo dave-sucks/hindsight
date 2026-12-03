@@ -49,40 +49,41 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 `MOMENTUM_FLAG` · playbook D2 · a buy pattern · horizons: trade
 
-A leader that already ran pulls back in an orderly way and surfs its rising short averages; the next leg starts when the range expands upward.
+A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
 **Before it applies:**
 
-- Already moved 30–100%+ in 1–3 months (top 1–2% by 1/3/6-month return)
-- An average daily range of 3–5% or more
-- Orderly pullback: higher lows, tightening range, riding the rising 10/20-day
-- Dollar volume enough to fill the seat's size
+- Its last leg rose 30% or more in about 3 months
+- Above its 50- and 200-day averages
+- Paused at least 3 sessions off its 20-day high, and no more than 25% under it
+- An average daily range of 3% or more
+- The next report at least 10 trading days away
 
 **A buy is confirmed by:**
 
-- Range expands upward out of the flag
-- Volume ≥ 1.5× the 20-day average volume on the day it clears
-- Price above the 10- and 20-day
+- Clears the flag's high on a day the range widens upward, and holds
 
 **Triggers on a watch:**
 
-- Buy if above {flagHigh} and above 1.5× normal volume. The flag's high.
+- Buy if above {flagHigh} and above 1.5× normal volume and below {flagHighChase}. The flag's high, and at most 5% past it.
 - Review every 7 days. Re-checks the flag.
 - Stop watching if below {flagLow} · only on the close. The flag's low.
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The buy day's low, at most one ADR under the buy.
+- Sell if below {sellPrice}. The flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.
+- Review if below {flagHigh} · only on the close. A close back inside the flag is a failed flag: sell it before the floor.
 
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 7 days after the buy. No follow-through in 5 sessions is a failed flag.
+- Review 28 days after the buy. 20 sessions. A flag that has gone nowhere in a month has failed; one that is working is held for the run.
+- Add if above the 20-day high and above 1.5× normal volume and 14 days after the buy and above 1% from our entry. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
 
 **When it's failing:**
 
-- No follow-through in 3–5 days
 - Closes back inside the flag
+- Gone nowhere a month after the buy
 
 ## Episodic pivot / earnings gap
 

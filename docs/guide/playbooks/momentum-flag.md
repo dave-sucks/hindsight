@@ -1,6 +1,6 @@
 # Momentum-leader flag
 
-**A leader that already ran hard, bought the day it breaks out of a tight, orderly pullback on volume, with the floor under that day's low.** It is how the firm buys the leaders of a new technology cycle while they run, and the Tech Leaders analyst holds them for the run, not the first pop. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
+**A leader that already ran hard, bought the day it clears a short, shallow pause on heavy volume, and held for the run.** It is how the firm buys the leaders of a new technology cycle while they run, and the Tech Leaders analyst holds them for the run, not the first pop. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
 
 ## The rules
 
@@ -8,50 +8,57 @@ Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); 
 
 `MOMENTUM_FLAG` · playbook D2 · a buy pattern · horizons: trade
 
-A leader that already ran pulls back in an orderly way and surfs its rising short averages; the next leg starts when the range expands upward.
+A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
 **Before it applies:**
 
-- Already moved 30–100%+ in 1–3 months (top 1–2% by 1/3/6-month return)
-- An average daily range of 3–5% or more
-- Orderly pullback: higher lows, tightening range, riding the rising 10/20-day
-- Dollar volume enough to fill the seat's size
+- Its last leg rose 30% or more in about 3 months
+- Above its 50- and 200-day averages
+- Paused at least 3 sessions off its 20-day high, and no more than 25% under it
+- An average daily range of 3% or more
+- The next report at least 10 trading days away
 
 **A buy is confirmed by:**
 
-- Range expands upward out of the flag
-- Volume ≥ 1.5× the 20-day average volume on the day it clears
-- Price above the 10- and 20-day
+- Clears the flag's high on a day the range widens upward, and holds
 
 **Triggers on a watch:**
 
-- Buy if above {flagHigh} and above 1.5× normal volume. The flag's high.
+- Buy if above {flagHigh} and above 1.5× normal volume and below {flagHighChase}. The flag's high, and at most 5% past it.
 - Review every 7 days. Re-checks the flag.
 - Stop watching if below {flagLow} · only on the close. The flag's low.
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The buy day's low, at most one ADR under the buy.
+- Sell if below {sellPrice}. The flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.
+- Review if below {flagHigh} · only on the close. A close back inside the flag is a failed flag: sell it before the floor.
 
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 7 days after the buy. No follow-through in 5 sessions is a failed flag.
+- Review 28 days after the buy. 20 sessions. A flag that has gone nowhere in a month has failed; one that is working is held for the run.
+- Add if above the 20-day high and above 1.5× normal volume and 14 days after the buy and above 1% from our entry. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
 
 **When it's failing:**
 
-- No follow-through in 3–5 days
 - Closes back inside the flag
+- Gone nowhere a month after the buy
 
 ## Why
 
-**Who belongs.** The top one or two percent of the market by its 1-, 3- and 6-month return: a stock that already moved 30–100% or more in a few months, with a wide daily range (3–5% or more), now pulling back in an orderly way, with higher lows and a tightening range, riding its rising 10- and 20-day averages. Kullamägi trades this flag; it is the continuation of O'Neil's and Minervini's leaders. The next leg starts when the range expands upward out of the flag on heavy volume. Most flags fail small and a few run for months, so the money is in the few: the catalog's peers lost 8% on the median trade and made 23% on the average one.
+**Who belongs.** A leader in the middle of a run: its last leg rose 30% or more in about 3 months, it is above its 50- and 200-day averages, it has paused at least 3 sessions off its 20-day high without falling more than 25% under it, it moves 3% or more a day, and its next report is at least 10 trading days away. Kullamägi trades this flag; it is the continuation of O'Neil's and Minervini's leaders. Each line is a fact the chart shows, so the agent and the market replay test the same thing. The old test asked for a rank in the market's top 1–2%, which no agent sees, and kept nothing out under its 200-day or days from a report: ENPH in April 2023 passed it and fell 17% through the floor on its report; under the five lines it fails three.
+
+**What a buy expects.** +20% from the buy within 30 trading days, wrong under the floor. On the whole market from 2023 to Dec 2026, 1,077 flag buys passed the five lines: 27% reached +20% before the 8% floor within 30 sessions, a median 13 sessions in. Most flags fail small and a few run for months: on the Tech Leaders analyst's rules the median buy lost its 8% and the average made +3.3%. So the money is in the few, and the flag takes no trim: a third off at +20% or after a week cut the average from +3.3% to about +2.4%.
 
 **The stocks it would have found.** A replay of our own playbooks over the market found this flag in NVDA at $19.19 in January 2023 and in MU near $106 in June 2025, the two leaders of the AI hardware cycle, early. It also found that our sell rules sold both within days. The buy was right; the sale was built for a short trade.
 
 **Who holds it.** The Tech Leaders analyst (once the Quality Leaders seat, renamed by expert review 1.0i): AI hardware and the next cycle's leaders, $2B and up. Its playbooks, in order: the base breakout, this flag, the episodic pivot, and the pullback to a rising average. A leader is bought out of whichever pattern it shows; it is sold the same way whichever one bought it.
 
-**Selling a leader.** The playbook's floor is under the buy day's low, at most one day's range under the buy: a breakout that falls back through the day it broke out has failed. A leader that works is sold by its analyst's two rules, on its Triggers tab, which every stock it holds inherits:
+**The buy and the floor.** The buy is the flag's high on 1.5 times normal volume, and no more than 5% past it: the 107 buys that opened more than 5% past the flag made +0.2% on average, against +3.8% for those inside it. The floor is the flag's low or 8% under the buy, whichever is higher, and at least one ATR under it, priced from the chart. A floor one day's range under the buy did no better than 8%, and the buy day's low can't be known on a check every 5 minutes. A close back under the flag's high is sent to the agent at once: a close back inside the flag is a failed flag, and selling it there took the median loss from 8% to about 2%, for a small cost to the average (+4.1% to +3.8%).
+
+**After the buy.** The look 20 sessions after the buy asks whether a flag that has gone nowhere in a month has failed; one that is working is held for the run. The old look 5 sessions in read as "sell it": the 222 buys not up by day 5 made +0.5% held and lost 3.0% sold then. On the holding's next new 20-day high, on 1.5 times normal volume, 10 or more sessions after the buy and while above it, the agent adds half again (326 such adds averaged +4.9%); the floor stays where the buy put it, because raising it to the buy cut the first buys' average. When a report is near, a holding up at least its risk (8%) may be held through it and one that isn't is sold before it, the drift's rule: held through with that cushion, 222 holdings made +30.5% against +23.3% sold the close before.
+
+**Selling a leader.** A leader that works is sold by its analyst's two rules, on its Triggers tab, which every stock it holds inherits:
 
 - "Sell if below 20% from the high since we bought and above 1% from our entry", sent to the analyst. A leader gives back 20% or more in its normal pullbacks; it shares the account's 6% give-back's slot, so it replaces that line on this analyst's stocks, as the Secular Compounder's 15% does. It only fires while the stock is still up on the buy, so it locks in a gain and never adds a loss.
 - "Sell if below the 50-day average · only on the close and above 1.5× normal volume", sent to the analyst. Big funds leaving a leader show as a heavy close under its 50-day (O'Neil's sell signal); a light close under it is a leader undercutting the line and reclaiming it.
@@ -66,15 +73,19 @@ Stop when buying is 8% on this analyst: every buy gets a hard sale 8% under it, 
 | MU, Jun 5, 2025, $106 | Sold Nov 20, 2025, $201, +90% | +13% |
 | MU, May 5, 2026, $640 | Sold Jul 7, 2026, $938, +47% | +20% in 5 sessions |
 
-On the crash day, Nov 5, 2026 (the S&P down 4.4%), the heavy close fires at the 16:20 close pass on MU ($656 against a 50-day of $966, on 3.0 times normal volume) and NVDA ($181 against $220, on 2.6 times): both come to the analyst. On the rally, Nov 23 (the S&P up 4.7%, MU up 19%, NVDA up 31.5%), no leader sale fires; the account's review at 8% up does.
+On the 21 flag holdings the replay held on the crash day, Nov 5, 2026, the heavy close sells 3, the give-back 2, a close back inside the flag 1, the add fires on 1 and 14 are held. On the rally, Nov 23, 13 are held, 1 hits its floor and no add or look fires. Among the book's own leaders on the crash day, the heavy close fires at the 16:20 close pass on MU ($656 against a 50-day of $966, on 3.0 times normal volume) and NVDA ($181 against $220, on 2.6 times): both come to the analyst. On the rally, Nov 23 (the S&P up 4.7%, MU up 19%, NVDA up 31.5%), no leader sale fires; the account's review at 8% up does.
 
 ## Decisions
 
 - **Dec 3, 2026 (expert review 1.0i, the MU test).** The flag stays, words only: its one-liner no longer calls it "a trade of days to weeks", its summary no longer says no analyst runs it, and the review 7 days after the buy says why ("No follow-through in 5 sessions is a failed flag"). The test, the buy and the floor are unchanged. Quality Leaders becomes Tech Leaders: these four playbooks, the 52-week-high and sector-rotation screens off (they find stocks, they don't buy them), a $2B floor on size instead of $5B, the two sale rules above on its Triggers tab, and Stop when buying at 8%. The analyst settings are written by `scripts/expert-review-1-0i-tech-leaders.ts` after the owner merges. Momentum Breakout, paused and unused, is the owner's to delete.
 
+- **Dec 3, 2026 (expert review 1.9a).** Keep, with fixes. Who belongs is five lines the chart checks; a buy expects +20% within 30 trading days; the buy stops 5% past the flag's high; the floor is the flag's low or 8% under the buy, priced by code like the breakout's, so a buy that names no floor is no longer refused; a close back inside the flag goes to the agent at once; the look after the buy moves from 5 sessions to 20; an add of half on the holding's next new high; a holding is kept through a report only with a cushion of its risk; no trim, held for the run. The market replay checks the five lines (its own PR).
+
 ## Open questions
 
-- **Adding to a winner.** A leader trader adds as it sets up again, above what they paid. No playbook writes that add yet (gap g-leader-add).
+- **Adding to a winner.** Answered for the flag Dec 3, 2026 (expert review 1.9a): an add of half on the holding's next new high. The breakout and the pullback don't add yet (gap g-leader-add).
+- **An add only within N days of the buy.** The date measure counts days after the buy but can't say "within N days of it" (gap g-within-days-of-buy).
+- **A gap through the floor.** CRDO passed every line in February 2023 and gapped 40% through its floor on a customer warning. No rule catches that; only the size does.
 - **A give-back in days' ranges.** A 20% give-back is one number for every leader; a give-back measured in the stock's own average daily range would fit a calm one and a wild one alike. That waits on unit 1.2.
 - **The base breakout's trim.** Answered Dec 3, 2026 (expert review 1.3): the breakout takes a third at 20% above the pivot, and a stock that gets there within 3 weeks of the buy is held 8 weeks, so a leader is no longer trimmed early. See [the breakout playbook](breakout.md).
 - **MU and NVDA today.** Both were bought before this seat existed, by other analysts; whether either moves to Tech Leaders, and what happens to NVDA's sale waiting since Nov 13, is the owner's call (gap g-mu-nvda-now).

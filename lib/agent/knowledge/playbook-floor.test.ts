@@ -64,8 +64,13 @@ describe("the playbook's floor, when a buy names none: its words in code", () =>
     expect(at("PRE_CATALYST", { entry: 350 })).toEqual({ refused: "The playbook's floor {swingLow} is $353.79, not under the $350.00 buy." });
   });
 
+  it("a flag's floor is the flag's low or 8% under the buy, whichever is higher (expert review 1.9a)", () => {
+    // TRV's 20-day low is far under its $398.95 buy, so the floor is 8% under it.
+    expect(at("MOMENTUM_FLAG")).toEqual({ price: 367.03 });
+  });
+
   it("refused when its words name no key, or the chart has no number for it", () => {
-    expect(at("MOMENTUM_FLAG")).toEqual({ refused: "The playbook's floor names no chart key." });
+    expect(at("INSIDER_CLUSTER")).toEqual({ refused: "The playbook's floor names no chart key." });
     expect(at("EPISODIC_PIVOT", { chart: { ...TRV, gaps: [] } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor is {gapDayLow} (the gap day's low), and the chart has no gap up of 3% or more in the last 10 sessions." });
     expect(at("BASE_BREAKOUT", { chart: null })).toEqual({ refused: "The playbook's floor is {baseLow} (the base's low), and the chart couldn't be read." });
   });

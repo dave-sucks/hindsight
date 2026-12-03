@@ -29,8 +29,12 @@ describe("priceExpectation", () => {
     expect(priceExpectation({ setup: getSetup("EPISODIC_PIVOT")!, from: 85.99, floor: 77.1, chart: null })).toEqual({ setupId: "EPISODIC_PIVOT", from: 85.99, to: 107.49, tradingDays: 30, floor: 77.1 });
   });
 
+  it("the flag playbook expects +20% from the buy in 30 trading days, whatever the chart (review 1.9a)", () => {
+    expect(priceExpectation({ setup: getSetup("MOMENTUM_FLAG")!, from: 100, floor: 92, chart: null })).toEqual({ setupId: "MOMENTUM_FLAG", from: 100, to: 120, tradingDays: 30, floor: 92 });
+  });
+
   it("a playbook that names no expectation has none", () => {
-    expect(priceExpectation({ setup: getSetup("MOMENTUM_FLAG")!, from: 100, floor: 92, chart: chart(120) })).toBeNull();
+    expect(priceExpectation({ setup: getSetup("INSIDER_CLUSTER")!, from: 100, floor: 88, chart: chart(120) })).toBeNull();
   });
 
   // Expert review 1.8: +20% from the buy by 7 days before the event, wrong under the floor.

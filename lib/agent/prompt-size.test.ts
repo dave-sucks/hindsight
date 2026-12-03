@@ -177,7 +177,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +45 each, expert review 1.6: the drift's new keys ({reportDayMid}, {reportDayLow}, {twiceRisk}) in edit_triggers.
   // 2026-12-03: +6 each, expert review 1.3: the chart keys edit_triggers lists name {pivotExpected} (20% above the pivot) and no longer {riskPct}.
   // 2026-12-03: −66, expert review 1.9c–f: four playbooks deleted, so the playbook ids the tools take are eight.
-  "research-run": 33_041,
+  // 2026-12-03: +17 each, expert review 1.9a: the chart keys edit_triggers lists name {flagHighChase} (5% above the flag's high).
+  "research-run": 33_058,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -204,7 +205,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +45, expert review 1.6: the drift's new keys.
   // 2026-12-03: +6, expert review 1.3: the same.
   // 2026-12-03: −66, expert review 1.9c–f: four playbooks deleted, so the playbook ids the tools take are eight.
-  tactical: 29_576,
+  // 2026-12-03: +17, expert review 1.9a: the same.
+  tactical: 29_593,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.

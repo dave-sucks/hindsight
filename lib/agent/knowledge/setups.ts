@@ -34,6 +34,8 @@ export const BREAKOUT_VOLUME_RATIO = 1.5;
 export const CHASE_LIMIT_PCT = 5;
 /** A breakout buy expects the stock this far above its pivot (O'Neil's 20–25%), its trim's price (expert review 1.3). */
 export const BREAKOUT_EXPECTED_PCT = 20;
+/** A flag buy expects the stock this far above the buy within 30 trading days (expert review 1.9a). */
+export const FLAG_EXPECTED_PCT = 20;
 /** Sum of open risk if every stop hits, as % of equity (Elder). */
 export const PORTFOLIO_HEAT_PCT = 6;
 /** Most names held in one industry group. */
@@ -197,6 +199,7 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{pivotChase}": `the pivot × ${1 + CHASE_LIMIT_PCT / 100}, the most a buy chases`,
   "{pivotExpected}": `the pivot × ${1 + BREAKOUT_EXPECTED_PCT / 100}, what a breakout buy expects`,
   "{flagHigh}": "the 20-day high on the chart's Range line",
+  "{flagHighChase}": `the flag's high × ${1 + CHASE_LIMIT_PCT / 100}, the most a buy chases`,
   "{gapDayHigh}": "the high of the newest gap up on the chart's Gaps line",
   "{gapDayMid}": "the middle of that gap day",
   "{gapDayLow}": "the low of that gap day, the market's own line",
@@ -220,6 +223,7 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
   "{pivotChase}": `the chase limit (${CHASE_LIMIT_PCT}% above the base's high)`,
   "{pivotExpected}": `${BREAKOUT_EXPECTED_PCT}% above the base's high`,
   "{flagHigh}": "the flag's high",
+  "{flagHighChase}": `the chase limit (${CHASE_LIMIT_PCT}% above the flag's high)`,
   "{gapDayHigh}": "the gap day's high",
   "{gapDayMid}": "the gap day's middle",
   "{gapDayLow}": "the gap day's low",
@@ -397,23 +401,28 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     name: "Momentum-leader flag",
     role: "ENTRY",
     horizons: ["TRADE"],
+    // Expert review 1.9a: five facts the chart can check (Kullamägi's flag, Minervini's leader).
     preconditions: [
-      "Already moved 30–100%+ in 1–3 months (top 1–2% by 1/3/6-month return)",
-      "An average daily range of 3–5% or more",
-      "Orderly pullback: higher lows, tightening range, riding the rising 10/20-day",
-      "Dollar volume enough to fill the seat's size",
+      "Its last leg rose 30% or more in about 3 months",
+      "Above its 50- and 200-day averages",
+      "Paused at least 3 sessions off its 20-day high, and no more than 25% under it",
+      "An average daily range of 3% or more",
+      "The next report at least 10 trading days away",
     ],
     entry: {
-      confirmation: ["Range expands upward out of the flag", `Volume ≥ ${BREAKOUT_VOLUME_RATIO}× the 20-day average volume on the day it clears`, "Price above the 10- and 20-day"],
-      chaseLimitPct: CHASE_LIMIT_PCT,
+      confirmation: ["Clears the flag's high on a day the range widens upward, and holds"],
+      // The buy trigger says it ({flagHighChase}): the volume and the 5% are not said twice.
+      chaseLimitPct: null,
     },
-    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR },
+    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{flagLow}", orHigher: { pctUnder: TRADE_STOP_MAX_PCT } } },
+    // Expert review 1.9a: 27% of 1,077 flag buys (2023–2026) reached +20% before the floor within 30 sessions, a median 13 sessions in.
+    expectation: { to: { pct: FLAG_EXPECTED_PCT }, by: { tradingDays: 30 } },
     riskMultiplier: 1,
-    sizing: "Sized by risk; 0.25–1% of account at risk.",
-    failureSigns: ["No follow-through in 3–5 days", "Closes back inside the flag"],
-    line: "Buy a leader breaking out of a tight flag on volume, with the floor under the buy day's low.",
+    sizing: "Sized by risk.",
+    failureSigns: ["Closes back inside the flag", "Gone nowhere a month after the buy"],
+    line: "A trade of weeks to months: buy a leader clearing its flag's high on heavy volume, at most 5% past it; sell on a close back inside the flag or at the floor (the flag's low, at most 8% below the buy); no trim, and an add of half on its next new high.",
     summary:
-      "A leader that already ran pulls back in an orderly way and surfs its rising short averages; the next leg starts when the range expands upward.",
+      `A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects ${FLAG_EXPECTED_PCT}% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.`,
   },
   {
     id: "EPISODIC_PIVOT",

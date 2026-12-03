@@ -134,8 +134,8 @@ describe("an Auto-buy whose floor can't be priced is refused, and the refusal is
     expect(r.db.store.gateRejection?.[0]).toMatchObject({ tool: "place_trade", ticker: "TRV" });
   });
 
-  it("TRV on a playbook whose floor words name no key (a flag's buy-day low)", async () => {
-    const r = await buy({ ...TRV, setupId: "MOMENTUM_FLAG" }, SECULAR, 398.95, { payFromCash: 50_000 });
+  it("TRV on a playbook whose floor words name no key (insider buying's lowest purchase price)", async () => {
+    const r = await buy({ ...TRV, setupId: "INSIDER_CLUSTER" }, SECULAR, 398.95, { payFromCash: 50_000 });
     expect(r.refusal?.message).toMatch(/^Trade blocked: The playbook's floor names no chart key\. Name the floor \(sell_if_below\)/);
     expect(r.db.store.order ?? []).toHaveLength(0);
   });
