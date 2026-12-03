@@ -35,8 +35,7 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   MOMENTUM_FLAG: [{ need: 1, says: "An average daily range of 3", pass: (f) => (f.chart.adr20Pct ?? 0) >= 3 }],
   // The chart's gaps are the last 10 sessions'.
   EPISODIC_PIVOT: [
-    { need: 1, says: "Gap ≥ 8%", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT) },
-    { need: 2, says: "Volume ≥ 3×", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },
+    { need: 1, says: "Gap ≥ 8%", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },
   ],
   RSI2_BOUNCE: [{ need: 0, says: "Price above the 200-day", pass: (f) => f.chart.sma.d200 != null && f.chart.price > f.chart.sma.d200.value }],
   COMPOUNDER_ACCUMULATION: [

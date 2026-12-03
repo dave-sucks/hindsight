@@ -28,12 +28,11 @@ const playbooks = (id: string) => playbookTemplates(null, id);
 const said = (ts: Array<Record<string, unknown>>) => ts.map((t) => sentenceOf(triggerInputSchema.parse(t) as unknown as Trigger));
 
 describe("a new watch gets every one of its playbook's watch triggers, priced from the chart", () => {
-  it("EPISODIC_PIVOT: the gap review, the buy at the gap day's high, the review at its middle, the clock and Stop watching at its low", () => {
+  it("EPISODIC_PIVOT: the gap review, the buy at the gap day's high, the clock and Stop watching at its low", () => {
     const w = writerPlaybookWrites({ direction: "LONG", setup_id: "EPISODIC_PIVOT" }, pull, null, playbooks);
     expect(said(w.add)).toEqual([
       "Review if above 8% gap up and above 3× normal volume",
       "Buy if above $1153.19",
-      "Review if below $1126.86 · only on the close",
       "Review every 7 days",
       "Stop watching if below $1100.53 · only on the close",
     ]);

@@ -86,28 +86,25 @@ A leader that already ran pulls back in an orderly way and surfs its rising shor
 
 ## Episodic pivot / earnings gap
 
-`EPISODIC_PIVOT` · playbook D3 · a buy pattern · horizons: trade, target
+`EPISODIC_PIVOT` · playbook D3 · a buy pattern · horizons: trade, target · risk × 0.5
 
 A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
 
 **Before it applies:**
 
-- Neglected before the news: flat or down for 3–6 months, not already up 30%+ in 3 months
-- Gap ≥ 8% at the open on a real catalyst (blow-out earnings, approval, contract)
-- Volume ≥ 3× average (ideally 10×)
-- Growth numbers mid-double-digit or better; liquidity floor met
+- Not up 30% or more in the 3 months before the news
+- Gap ≥ 8% at the open on at least 3× normal volume
+- News that changes next year's numbers: a report with sales up 15% or more from a year earlier and guidance raised, an approval, or a contract large against sales; never an offer to buy the company
 
 **A buy is confirmed by:**
 
-- The gap holds (on day 2, above the gap-day midpoint)
-- Volume stays heavy
+- It trades above the gap day's high within 10 trading days, without a close under the gap day's low
 
 **Triggers on a watch:**
 
 - Review if above 8% gap up and above 3× normal volume. The run reads the news and writes the triggers below.
-- Buy if above {gapDayHigh}. The gap day's high; on a day-2 hold above the gap day's middle, today's price.
-- Review if below {gapDayMid} · only on the close. The gap day's middle.
-- Review every 7 days. Moves the levels to the finished gap day.
+- Buy if above {gapDayHigh}. The gap day's high.
+- Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on the base breakout or the momentum flag, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
 
 **Triggers with the buy:**
@@ -117,14 +114,14 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Triggers at the fill:**
 
-- Review every 7 days. The watch's clock, kept on the holding.
-- Review 7 days after the buy. 5 sessions. After 3–5 sessions of progress, the run takes a partial.
+- Review 7 days after the buy. 5 trading days. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
+- Trim 33% if 7 days after the buy and above 1% from our entry. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
 
 **When it's failing:**
 
 - The gap fills
-- Closes below the gap-day midpoint
-- Volume fades on day 2
+- A close under the gap day's middle
+- Not above the buy 5 trading days after it
 
 ## Post-earnings drift
 

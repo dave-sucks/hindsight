@@ -120,19 +120,18 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 | On a watch | How the level is picked |
 |---|---|
 | Review if above 8% gap up and above 3× normal volume | Send to Agent: the run reads the news and writes the lines below |
-| Buy if above $H | H: the gap day's high; on a day-2 hold above the gap day's middle, today's price |
-| Review if below $M on the close | M: the gap day's middle. Send to Agent |
-| Review every 7 days | Moves the levels to the finished gap day |
+| Buy if above $H | H: the gap day's high (decided in review 1.7: one buy, no second entry on a day-2 hold) |
+| Review every 7 days | The first look moves the levels to the finished gap day; two weeks with no buy and the gap has become a base, re-written on the base breakout or the momentum flag, or let go |
 | Stop watching if below $L on the close | L: the gap day's low |
 
 | On a holding | How the level is picked | From |
 |---|---|---|
 | Sell if below $L | L: the gap day's low, at least 1 ATR under the buy | Proposal |
-| Review if below $M on the close | | Kept |
-| Review 5 sessions after the buy | After 3–5 sessions of progress, the run takes a partial | Template |
-| Review every 7 days | | Kept |
+| Review if below $M on the close | M: the gap day's middle. Send to Agent | Proposal |
+| Review 5 sessions after the buy | A gap buy not above the buy by now has failed more often than not | Template |
+| Trim 33% if 5 sessions after the buy and above 1% from our entry | A third off once the gap has worked; then the floor moves up to the buy | Template |
 
-*Can't be written:* "neglected before the news", which is research, and a 10-day average.
+*Can't be written:* "not up 30% in the 3 months before the news" and the news itself, which are research.
 
 ### Compounder accumulation (`COMPOUNDER_ACCUMULATION`): Secular Compounder
 

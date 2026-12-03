@@ -51,7 +51,7 @@ describe("a playbook trigger by its reference", () => {
     const r = await edit({ add: [{ playbook_trigger: "W2" }] });
     expect(r.refused).toBe(false);
     expect(triggerSentences(stored(r))).toEqual(["Buy if above $1153.19"]);
-    expect((stored(r).triggers as Trigger[])[0]).toMatchObject({ action: "ENTER", playbook: "WATCH", rationale: "The gap day's high; on a day-2 hold above the gap day's middle, today's price." });
+    expect((stored(r).triggers as Trigger[])[0]).toMatchObject({ action: "ENTER", playbook: "WATCH", rationale: "The gap day's high." });
     // One Activity line, as every edit.
     const lines = r.db.store.thesisUpdate.flatMap((u) => ((u.fieldChanges as { triggerOps?: { to: Array<{ text: string }> } })?.triggerOps?.to ?? []).map((o) => o.text));
     expect(lines).toEqual(["Added: Buy if above $1153.19"]);
@@ -59,7 +59,7 @@ describe("a playbook trigger by its reference", () => {
 
   it("a reference the playbook doesn't have is refused with its references", async () => {
     const r = await edit({ add: [{ playbook_trigger: "W9" }] });
-    expect(ops(r)[0].reason).toMatch(/has no W9: its triggers are W1, W2, W3, W4, W5, H1, H2, H3/);
+    expect(ops(r)[0].reason).toMatch(/has no W9: its triggers are W1, W2, W3, W4, H1, H2, H3, H4/);
     expect(stored(r).triggers).toEqual([]);
   });
 

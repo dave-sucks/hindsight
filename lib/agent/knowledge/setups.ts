@@ -162,17 +162,19 @@ export interface Setup {
    */
   sale: { maxPct: number | null; minAtr: number; floor?: SaleFloor };
   /**
-   * What a buy on the playbook expects: the price it should reach (a chart key
-   * code prices at the buy, ../knowledge/playbooks.ts fillValue) and in about
-   * how many trading days. The buy's floor is where it is wrong. Unset until the
-   * playbook's review writes it; a stock on a playbook with none says nothing
-   * about it (lib/agent/expectation.ts).
+   * What a buy on the playbook expects: the price it should reach, either a
+   * chart key code prices at the buy (../knowledge/playbooks.ts fillValue) or a
+   * % above the buy, and by when (ExpectedTo, ExpectedBy). The buy's floor is
+   * where it is wrong. Unset until the playbook's review writes it; a
+   * stock on a playbook with none says nothing about it (lib/agent/expectation.ts).
    */
   expectation?: { to: ExpectedTo; by: ExpectedBy };
   /** How an add is sized: half a new buy by risk (unset), or for the second half the dollars of the filled first buy (secondHalfSize). */
   addSize?: "SAME_AS_FIRST";
   /** Multiplies the risk-per-trade (1.0 normal; binary events 0.5). */
   riskMultiplier: number;
+  /** Why a playbook below 1 is cut, as the buy's sizing line says it ("for a gap buy, …"); the cut applies only with it (lib/agent/position-sizing.ts buyRiskCut). */
+  riskWhy?: string;
   sizing: string;
   failureSigns: string[];
   /** The playbook's paragraph, condensed. */
@@ -196,7 +198,7 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{pivotExpected}": `the pivot × ${1 + BREAKOUT_EXPECTED_PCT / 100}, what a breakout buy expects`,
   "{flagHigh}": "the 20-day high on the chart's Range line",
   "{gapDayHigh}": "the high of the newest gap up on the chart's Gaps line",
-  "{gapDayMid}": "the middle of that gap day (a hold above it on day 2 is the entry)",
+  "{gapDayMid}": "the middle of that gap day",
   "{gapDayLow}": "the low of that gap day, the market's own line",
   "{reportDayMid}": "the middle of the report day (the first session that traded the last report) on the chart's Report day line",
   "{reportDayLow}": "the low of the report day, the market's own line on the report",
@@ -424,20 +426,22 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     role: "ENTRY",
     horizons: ["TRADE", "TARGET"],
     preconditions: [
-      "Neglected before the news: flat or down for 3–6 months, not already up 30%+ in 3 months",
-      `Gap ≥ ${EP_GAP_MIN_PCT}% at the open on a real catalyst (blow-out earnings, approval, contract)`,
-      `Volume ≥ ${EP_GAP_MIN_VOLUME_RATIO}× average (ideally 10×)`,
-      "Growth numbers mid-double-digit or better; liquidity floor met",
+      "Not up 30% or more in the 3 months before the news",
+      `Gap ≥ ${EP_GAP_MIN_PCT}% at the open on at least ${EP_GAP_MIN_VOLUME_RATIO}× normal volume`,
+      "News that changes next year's numbers: a report with sales up 15% or more from a year earlier and guidance raised, an approval, or a contract large against sales; never an offer to buy the company",
     ],
     entry: {
-      confirmation: ["The gap holds (on day 2, above the gap-day midpoint)", "Volume stays heavy"],
+      confirmation: ["It trades above the gap day's high within 10 trading days, without a close under the gap day's low"],
       chaseLimitPct: CHASE_LIMIT_PCT,
     },
     sale: { maxPct: null, minAtr: MIN_STOP_ATR, floor: { key: "{gapDayLow}" } },
-    riskMultiplier: 1,
-    sizing: "Sized by risk; a wide gap-day low means fewer shares.",
-    failureSigns: ["The gap fills", "Closes below the gap-day midpoint", "Volume fades on day 2"],
-    line: "A trade of days to months after a big surprise: buy above the surprise day's high, and sell under that day's low.",
+    expectation: { to: { pct: 25 }, by: { tradingDays: 30 } },
+    // The owner's call (expert review 1.7-10): half, until 20 of our own gap buys show they beat the market.
+    riskMultiplier: 0.5,
+    riskWhy: "for a gap buy, until 20 of our own beat the market",
+    sizing: "Sized by risk, at half the usual risk until 20 of our own gap buys beat the market; a wide gap-day low means fewer shares.",
+    failureSigns: ["The gap fills", "A close under the gap day's middle", "Not above the buy 5 trading days after it"],
+    line: "A trade of weeks after a big surprise: buy above the gap day's high, sell under its low, and take a third off after a week.",
     summary:
       "A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.",
   },

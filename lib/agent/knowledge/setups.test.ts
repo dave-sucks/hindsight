@@ -117,7 +117,9 @@ describe("the setup catalog", () => {
 
   it("binary catalysts risk half (DAV-245 ruling 2)", () => {
     expect(getSetup("PRE_CATALYST")?.riskMultiplier).toBe(0.5);
-    for (const s of SETUPS.filter((x) => x.id !== "PRE_CATALYST")) expect(s.riskMultiplier).toBe(1);
+    // The gap playbook is half until our own gap buys show an edge (the owner's call, expert review 1.7-10).
+    expect(getSetup("EPISODIC_PIVOT")?.riskMultiplier).toBe(0.5);
+    for (const s of SETUPS.filter((x) => x.id !== "PRE_CATALYST" && x.id !== "EPISODIC_PIVOT")) expect(s.riskMultiplier).toBe(1);
   });
 
   it("an analyst's setups are its own setting, in its order; none chosen = the whole catalog; an unknown id is ignored (DAV-280)", () => {
