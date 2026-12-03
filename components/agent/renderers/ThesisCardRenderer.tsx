@@ -343,20 +343,11 @@ function collectWriteTheses(
           ? (display.direction as "LONG" | "SHORT")
           : null,
       reasoning_summary: display.reasoning_summary as string | undefined,
-      thesis_bullets: (display.thesis_bullets as string[]) ?? [],
-      risk_flags: (display.risk_flags as string[]) ?? [],
       triggers: Array.isArray(data.triggers) ? (data.triggers as string[]) : undefined,
       paid: typeof data.paid === "number" ? data.paid : null,
       hold_duration: display.hold_duration as string | undefined,
       signal_types: (display.signal_types as string[]) ?? [],
       company_name: display.company_name as string | null | undefined,
-      exchange: display.exchange as string | null | undefined,
-      // 2026-05-23: record_thesis arg renamed `fundamentals` →
-      // `stock_fundamentals` (the V2 narrative section claimed the
-      // `fundamentals` name). Fall back to the old key for historical
-      // RunMessages that pre-date the rename.
-      fundamentals: (display.stock_fundamentals ??
-        display.fundamentals) as ThesisCardData["fundamentals"],
       status: (data.status as ThesisCardData["status"]) ?? "WATCHING",
     });
   }

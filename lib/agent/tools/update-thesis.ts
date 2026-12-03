@@ -139,7 +139,6 @@ const updateSchema = z.object({
     .enum(["INVALIDATED", "ARCHIVED", "WATCHING"])
     .optional()
     .describe(`${STATUS_RETIRE}${STATUS_WATCH}${STATUS_OWNED} A researched decline is direction: "PASS".`),
-  research_data: F.research_data.optional(),
 
   // ── The review's verdict, and the line it answers: on the audit row only ──
   verdict: F.verdict.optional(),
@@ -179,10 +178,6 @@ type UpdatePatch = Partial<{
   closedAt: Date | null;
   closeReason: string | null;
   promotedAt: Date | null;
-  // THESIS_RESEARCH_V2 Phase 1 — refresh path persistence.
-  // PR-9: researchSections blob dropped; researchUpdatedAt is declared
-  // higher up in this same type (stamped when any V2 section lands).
-  researchData: string;
 }>;
 
 /**
@@ -308,7 +303,7 @@ const FIELD_COLUMNS: Array<[keyof UpdateArgs, string]> = [
   ["direction", "direction"], ["core_belief", "coreBelief"], ["company", "company"], ["kpis", "kpis"],
   ["outlook", "outlook"], ["opinion", "outlookReason"], ["conviction", "conviction"],
   ["conviction_rationale", "convictionRationale"], ["horizon", "horizon"], ["setup_id", "setupId"],
-  ["bull_case", "bullCase"], ["bear_case", "bearCase"], ["research_data", "researchData"],
+  ["bull_case", "bullCase"], ["bear_case", "bearCase"],
 ];
 /** Every field a hand edit can have set, with its column (the fields compared above). */
 const HAND_FIELDS: Array<[keyof UpdateArgs, string]> = [...FIELD_COLUMNS, ["catalyst_date", "catalystDate"]];
@@ -432,9 +427,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       // Diffed by the fieldChanges builder — a terminal transition writes
       // retiredReason, and the audit row should carry the from/to.
       retiredReason: true,
-      // Diffed (compacted) so a degraded research_data-only refresh still
-      // records that the research payload changed.
-      researchData: true,
       // direction is read by the shape gate below.
       direction: true,
       researchRun: { select: { agentConfigId: true } },
@@ -966,24 +958,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   // account -> analyst -> thesis like every other level. An agent that
   // wants this name looked at more often edits that trigger; it does not
   // type a date. Every surface derives the due date at read time (DAV-221).
-  // THESIS_RESEARCH_V2 refresh-path research persistence. PR-9: the
-  // `research_sections` blob is gone — parsed sections land on the 9
-  // first-class JSONB columns above (which also stamp researchUpdatedAt
-  // via the V2-section-supplied check). `research_data` (the raw markdown
-  // structured-data block) is still passthrough-persisted here for the
-  // card's data tab + audit.
-  if (
-    typeof args.research_data === "string" &&
-    args.research_data.length > 0
-  ) {
-    patch.researchData = args.research_data;
-    // researchUpdatedAt was already stamped above when any V2 section
-    // arrived; stamp here too as a fallback when only research_data lands
-    // without sections (degraded synthesis path).
-    if (patch.researchUpdatedAt === undefined) {
-      patch.researchUpdatedAt = new Date();
-    }
-  }
   // ── Apply the trigger ops ────────────────────────────────────────────
   // Rules run per op on the resulting list (one trigger per bucket, the
   // ratchet on a held stock, a rationale on an agent's level change); a
@@ -1333,7 +1307,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
     "company",
     "bullCase",
     "bearCase",
-    "researchData",
     // Belief
     "coreBelief",
     "kpis",
@@ -1355,7 +1328,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   const BULKY_DIFF_KEYS = [
     "bullCase",
     "bearCase",
-    "researchData",
   ] as const;
   const prevSnapshot = Object.fromEntries(
     diffFields.map((f) => [f, (existing as Record<string, unknown>)[f]]),
@@ -1408,12 +1380,10 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
     const isUnknownArgError =
       errMsg.includes("Unknown arg") ||
       errMsg.includes("Unknown argument") ||
-      (errMsg.includes("researchData") && errMsg.includes("does not exist")) ||
       (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
       (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
       (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
     const hasV2Field =
-      "researchData" in patch ||
       "researchUpdatedAt" in patch ||
       "bullCase" in patch ||
       "bearCase" in patch;
@@ -1422,13 +1392,11 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
         `[tool] update_thesis V2 FALLBACK for ${existing.ticker}: stripping V2 research columns. Prisma client appears out of sync. Full error: ${errMsg}`,
       );
       const {
-        researchData: _rdata,
         researchUpdatedAt: _rupdated,
         bullCase: _bcase,
         bearCase: _xcase,
         ...fallbackPatch
       } = patch;
-      void _rdata;
       void _rupdated;
       void _bcase;
       void _xcase;
@@ -1462,11 +1430,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
     fieldChanges.kpis
   ) {
     summaryParts.push("rationale updated");
-  }
-  if (
-    fieldChanges.researchData
-  ) {
-    summaryParts.push("research refreshed");
   }
   const verb = updateType === "REVIEWED" ? "Reviewed" : "Updated";
   const summary =

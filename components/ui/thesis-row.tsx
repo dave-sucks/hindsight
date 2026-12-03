@@ -60,13 +60,6 @@ export interface ThesisRowData {
   decision?: string | null;
   sourcesUsed?: unknown;
   /**
-   * Legacy bullet/risk strings rendered as Bullish/Bearish View in the
-   * sheet. Renamed + retyped to bullCase/bearCase in PR-9; passed through
-   * here so the sheet can render them on open without a /triggers fetch.
-   */
-  thesisBullets?: string[];
-  riskFlags?: string[];
-  /**
    * Lifecycle status — drives the row's leading badge (Watching / Active /
    * Closed / Invalidated / Archived / Superseded / Promoted). When the
    * direction is PASS we render "Pass" instead regardless of status; PASS
@@ -398,8 +391,6 @@ export function ThesisRow({ thesis: t, showTicker = true }: ThesisRowProps) {
         ticker={t.ticker}
         direction={t.direction === "LONG" || t.direction === "SHORT" ? t.direction : null}
         reasoning_summary={t.reasoningSummary}
-        thesis_bullets={t.thesisBullets}
-        risk_flags={t.riskFlags}
         hold_duration={
           t.horizon ? holdDurationFromHorizon(t.horizon) : t.holdDuration
         }

@@ -556,8 +556,8 @@ ARCHIVED transitions write `type='STATUS_CHANGED'` (not a dedicated ARCHIVED typ
 
 ### `record_thesis` — mints new theses
 
-Required: ticker, direction, confidence_score, reasoning_summary, thesis_bullets, risk_flags, signal_types. Plus per-direction:
-- **LONG/SHORT**: horizon, entry/target/stop satisfying shape, **core_belief**, **≥2 key_assumptions**, **≥2 invalidation_conditions**, provenance
+No agent calls it: the Writer's save and `pass_on_stock` run it in code, and each says where the idea came from (`source_kind` WEB_SEARCH or OUTSIDE_IDEA, with `source_rationale`). The status comes from the direction: LONG/SHORT lands WATCHING, PASS lands PASSED. Required: ticker, direction, reasoning_summary. Plus per-direction:
+- **LONG/SHORT**: horizon, **core_belief**, **kpis**, conviction with its rationale
 - **PASS**: reasoning_summary + ≥1 invalidation_condition (the flip-criteria for a future encounter). Triggers[] rejected at write.
 
 **Agents cannot mint `direction='PENDING'`** — the tool rejects with instructions pointing at `update_thesis` (for promoting an existing PENDING seed) or LONG/SHORT/PASS (for net-new coverage). PENDING is reserved for non-agent server actions (`addWatchlistItem`, `createAnalystFromConfig`, editor analyst-update).
@@ -566,7 +566,7 @@ Horizon-conditional requireds:
 - **horizon=CATALYST** → catalyst_date REQUIRED
 - **horizon=TRADE** → max_hold_days REQUIRED (no silent default)
 
-Gates (in order): shape · belief · provenance · no-PASS-on-held · researched-before · ROUTED_SIGNAL validation · legal-pair · same-direction reject (redirects to update_thesis) · DAY-only cross-analyst overlap · ENTER-trigger guard (LONG/SHORT WATCHING only).
+Gates (in order): shape · belief · no-PASS-on-held · researched-before · ROUTED_SIGNAL validation · legal-pair · same-direction reject (redirects to update_thesis) · DAY-only cross-analyst overlap · ENTER-trigger guard (LONG/SHORT WATCHING only).
 
 `parent_thesis_id` chains direction flips. Tool transactionally marks the parent SUPERSEDED (or INVALIDATED if the new thesis is PASS) and writes the audit row.
 

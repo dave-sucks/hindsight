@@ -47,13 +47,6 @@ interface ThesisWriteRequestedPayload {
   parentRunId?: string | null;
   /** The stock's last thesis, passed or retired, when a refresh was sent as new research on it. */
   parentThesisId?: string | null;
-  /**
-   * Layer-1 clamp: when true, record_thesis downgrades any
-   * LONG/SHORT/ACTIVE mint request to LONG/SHORT/WATCHING. Set by
-   * dispatch_thesis_research for chat-dispatched mints so chat
-   * exploration doesn't accidentally produce trade-eligible coverage.
-   */
-  forceWatchingMint?: boolean;
   /** The Portfolio Manager's brief on a stock nobody covered: the new watch's first Activity line. */
   sentBrief?: string | null;
   /**
@@ -112,7 +105,6 @@ export const thesisWriter = inngest.createFunction(
       ideaSource: payload.ideaSource ?? null,
       parentRunId: payload.parentRunId ?? null,
       parentThesisId: payload.parentThesisId ?? null,
-      forceWatchingMint: payload.forceWatchingMint === true,
       promotionContext: payload.promotionContext ?? null,
       sentBrief: payload.sentBrief ?? null,
       reviewCadenceDays: payload.reviewCadenceDays ?? null,

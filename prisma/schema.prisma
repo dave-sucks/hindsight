@@ -341,13 +341,12 @@ model Thesis {
   // "INVALIDATED" | "REPLACED". Null for non-retired rows. See STATUS_TAXONOMY.md.
   retiredReason String?
 
-  // Thesis Research V2 — deep-research artifact written by the thesis-writer
-  // agent. `researchData` is the raw structured-data block (~3-5KB) the
-  // synthesis consumed; kept for audit/debug. `researchUpdatedAt` is the
-  // staleness gate. The per-section narrative content is stored in the 9
-  // flat columns below — PR-9 flattened the `researchSections` blob into
-  // first-class columns. See docs/plans/THESIS_CLEANUP.md §1.3.
-  researchData      Json?
+  // Thesis Research V2 — `researchUpdatedAt` is the staleness gate. The
+  // per-section narrative content is stored in the flat columns below —
+  // PR-9 flattened the `researchSections` blob into first-class columns.
+  // See docs/plans/THESIS_CLEANUP.md §1.3. (The raw `researchData` block
+  // left the schema 2026-12-03: nothing had written or read it since the
+  // Writer stopped sending it; a second PR drops the column.)
   researchUpdatedAt DateTime?
 
   // ── Narrative dossier (PR-9 — flat schema) ──────────────────────────

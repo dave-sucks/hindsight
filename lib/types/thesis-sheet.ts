@@ -239,10 +239,9 @@ export interface ThesisDossier {
   /** When the research writer last wrote this up, and the stock's price in its own pull (lib/thesis/written-up.ts). Null when no writer run saved it. */
   writtenUp: { at: string; price: number | null } | null;
   // Provenance: where the thesis came from + the analyst's one-line
-  // rationale + the Signal rows that informed it.
+  // rationale.
   sourceKind: string | null;
   sourceRationale: string | null;
-  sourceSignalIds: string[];
   // Direction-flip chain pointer. When non-null, this thesis supersedes
   // an earlier thesis on the same ticker; renders as a "Replaces #abc"
   // chip near the StatusPill.

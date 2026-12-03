@@ -63,7 +63,6 @@ export function thesisRow(over: ThesisRowOverrides = {}): Row {
     catalystsAndEvents: null,
     analystConsensus: null,
     insiderTechnical: null,
-    researchData: null,
     triggers: [],
     triggerState: {},
     // A thesis with a view has been rated (a row with none says so itself: outlook: null).

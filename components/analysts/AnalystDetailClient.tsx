@@ -92,8 +92,6 @@ function thesisCardToRowData(
     status: t.status,
     reasoningSummary: t.reasoning_summary ?? "",
     companyName: t.company_name ?? null,
-    thesisBullets: t.thesis_bullets,
-    riskFlags: t.risk_flags,
     createdAt: t.created_at ?? null,
     agentWatchDays: t.agent_watch_days ?? null,
     candles,

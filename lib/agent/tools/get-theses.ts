@@ -46,11 +46,7 @@ import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
-import {
-  getThesisBearCaseBullets,
-  getThesisBullCaseBullets,
-  opinionSummary,
-} from "@/lib/agent/thesis-narrative";
+import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
 import type { Horizon } from "@/lib/agent/horizon-policy";
 import { isManagerRun, managerPick, managerReadSchema } from "@/lib/agent/portfolio-manager/limits";
@@ -318,7 +314,6 @@ export const getTheses = defineTool({
         triggerState: true,
         catalystDate: true,
         lastReviewedAt: true,
-        sourceSignalIds: true,
         sourceKind: true,
         // Conviction Expression v4 — writer-side fields (read into the
         // agent's context + the resolver's actionability decision tree).
@@ -654,16 +649,12 @@ export const getTheses = defineTool({
         // direction=null and is identified by status=PASSED).
         direction: t.direction as "LONG" | "SHORT" | null,
         reasoning_summary: opinionSummary(t),
-        thesis_bullets: getThesisBullCaseBullets(t),
-        risk_flags: getThesisBearCaseBullets(t),
         // The stock's own triggers, each as its sentence, and what we paid on a holding.
         triggers: t.triggers.map((x) => x.says),
         paid: t.status === "HOLDING" ? (load.positions.get(t.id)?.avgCost ?? null) : null,
         hold_duration: undefined,
         signal_types: [],
         company_name: null,
-        exchange: null,
-        fundamentals: null,
         status: t.status as
           | "HOLDING"
           | "WATCHING"

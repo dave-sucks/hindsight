@@ -1,8 +1,9 @@
 /**
  * writer-only-fields.test.ts — step 5 of docs/plans/AGENT_ARCHITECTURE.md,
  * part 1: the research sections only the writer's save fills are on no
- * agent's thesis tool (record_thesis and, since 2026-11-18, the one-job tools
- * that replaced update_thesis for agents), and the writer keeps them.
+ * agent's thesis tool (since 2026-11-18, the one-job tools that replaced
+ * update_thesis for agents), and the writer keeps them. record_thesis is on
+ * no agent's list at all: the writer's save and pass_on_stock run it in code.
  *
  * The writer saves by running its arguments through the tool's own schema
  * (run-thesis-writer.ts, executeThroughSchema), and a schema without a field
@@ -16,6 +17,8 @@ import { zodSchema } from "ai";
 import { createResearchTools } from "@/lib/agent/tools";
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
+import { MODES } from "@/lib/agent/modes";
+import { AGENTS } from "@/lib/agent/engine/agents";
 
 const SECTIONS = ["bull_case", "bear_case", "recent_catalysts", "fundamentals", "latest_earnings", "catalysts_and_events", "analyst_consensus", "insider_technical", "research_data"];
 
@@ -30,11 +33,15 @@ function fields(runMode: string, tool: string): string[] {
 
 describe("writer-only research fields", () => {
   for (const runMode of ["MORNING_PLAN", "INTRADAY_TACTICAL", "PRINCIPAL_CHAT", "DISCOVERY"]) {
-    it(`${runMode}: the agent thesis tools and record_thesis carry none of them`, () => {
+    it(`${runMode}: the agent thesis tools carry none of them`, () => {
       for (const t of AGENT_THESIS_TOOLS) expect(fields(runMode, t).filter((f) => SECTIONS.includes(f))).toEqual([]);
-      expect(fields(runMode, "record_thesis").filter((f) => [...SECTIONS, "snapshot", "thesis_bullets", "risk_flags"].includes(f))).toEqual([]);
     });
   }
+
+  it("record_thesis is on no agent's list: every mode names its tools, and none names it", () => {
+    for (const [mode, m] of Object.entries(MODES)) expect([mode, m.toolAllowlist?.includes("record_thesis")]).toEqual([mode, false]);
+    for (const a of AGENTS) expect([a.id, a.tools.includes("record_thesis")]).toEqual([a.id, false]);
+  });
 
   it("an agent keeps the fields it uses: the triggers on edit_triggers; the claim and the view are the writer's alone", () => {
     for (const mode of ["MORNING_PLAN", "PRINCIPAL_CHAT"]) {
@@ -43,8 +50,6 @@ describe("writer-only research fields", () => {
       // The claim is the writer's (2026-11-18: the chat's last use was one seed commit, 2026-10-02).
       for (const t of AGENT_THESIS_TOOLS) for (const f of ["core_belief", "direction", "snapshot", "scoring", "variant_view", "price_at_time", "horizon"]) expect(fields(mode, t)).not.toContain(f);
     }
-    const r = fields("PRINCIPAL_CHAT", "record_thesis");
-    for (const f of ["ticker", "direction", "reasoning_summary", "triggers", "stock_fundamentals", "core_belief"]) expect(r).toContain(f);
   });
 
   it("the writer's save keeps a research section; an agent's schema would drop it", () => {

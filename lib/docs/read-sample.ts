@@ -49,7 +49,6 @@ export const CRWD_ROW: Row = {
   catalystsAndEvents: "The Q3 report on December 2; Fal.Con in September.",
   analystConsensus: "23 buy, 7 hold, 0 sell; the average target $451.",
   insiderTechnical: "Insider selling under 10b5-1 plans; the stock above every average.",
-  researchData: "Market cap $105B; forward P/E 90×.",
   researchWritten: { on: "2026-10-05", price: 397.8, daysAgo: 11 },
   context: "WHAT'S BEEN SAID ON $CRWD\nToday · Trigger: Review if above 10% from our entry\nThis week · Review: the beat held and the floor was raised to $384.",
   situations: ["ADD_FIRED", "REVIEW_DUE"],

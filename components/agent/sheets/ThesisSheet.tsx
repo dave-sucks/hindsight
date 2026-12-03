@@ -69,17 +69,6 @@ import { cn } from "@/lib/utils";
 
 // ─── Types (canonical definitions — re-exported from thesis-card.tsx) ─────────
 
-export type FundamentalsData = {
-  market_cap?: number;
-  pe_ratio?: number;
-  beta?: number;
-  avg_volume?: number;
-  high_52w?: number;
-  low_52w?: number;
-  sector?: string;
-  analyst_consensus?: { buy: number; hold: number; sell: number };
-};
-
 export type ThesisCardData = {
   /**
    * Persisted Thesis row id. Optional because agent runs render the card
@@ -92,8 +81,6 @@ export type ThesisCardData = {
   // and is identified by status=PASSED, not by the direction column.
   direction: "LONG" | "SHORT" | null;
   reasoning_summary?: string;
-  thesis_bullets?: string[];
-  risk_flags?: string[];
   /** The stock's own triggers, each as its sentence (what a save hands back). */
   triggers?: string[];
   /** What we paid, on a holding. */
@@ -103,8 +90,6 @@ export type ThesisCardData = {
   sources?: SourceChipData[];
   pass_reason?: string;
   company_name?: string | null;
-  exchange?: string | null;
-  fundamentals?: FundamentalsData | null;
   // P1-24: PASSED is the researched-declined status (a pass now stores
   // direction=null). Threaded so the sheet's isPass keys on status.
   status?: "HOLDING" | "RETIRED" | "WATCHING" | "PROMOTED" | "PASSED";

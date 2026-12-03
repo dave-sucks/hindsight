@@ -159,12 +159,6 @@ export interface RunThesisWriterArgs {
   parentThesisId?: string | null;
   /** Keep the thesis's levels and fill only the empty ones, as a chat-started refresh does (a buy placed by hand). */
   keepLevels?: boolean;
-  /**
-   * Layer-1 clamp passthrough: forwarded into the persist ctx so
-   * record_thesis downgrades any LONG/SHORT/ACTIVE mint to WATCHING.
-   * Set by chat-dispatched mints; defaults to false otherwise.
-   */
-  forceWatchingMint?: boolean;
   /** The brief of the run that sent a stock nobody covered (the Portfolio Manager's): the new thesis's first Activity line, under that run. */
   sentBrief?: string | null;
   /**
@@ -336,7 +330,6 @@ async function buildWriterToolCtx(
     maxPositionSize: Number(analyst.maxPositionSize),
     maxPositionTotal: Number(analyst.maxPositionTotal),
     alpacaCreds,
-    forceWatchingMint: args.forceWatchingMint === true,
     groupId: (phase: string) => phase,
     calledTickers: new Map([[T, new Set(["get_stock_data"])]]),
   };
@@ -997,11 +990,8 @@ export function buildWriterSaveCall(
       toolArgs: {
         ticker: T,
         company_name: pull?.companyName ?? undefined,
-        exchange: pull?.exchange ?? undefined,
+        // The status comes from the direction inside record_thesis: WATCHING, or PASSED on a PASS.
         direction: d.direction,
-        // Writer mints are always entry-gated coverage; PASS derives its
-        // own terminal state inside record_thesis.
-        status: d.direction === "PASS" ? undefined : "WATCHING",
         reasoning_summary: rationale,
         setup_id: d.direction === "PASS" ? undefined : d.setup_id,
         // The price the research was done at; record_thesis reads it when its own quote fails.
