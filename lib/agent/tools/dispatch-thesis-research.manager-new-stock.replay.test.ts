@@ -46,7 +46,7 @@ describe("the Portfolio Manager's send on a stock no analyst holds or watches", 
     expect(writer).toMatchObject({ agentConfigId: SECULAR, parentRunId: PM_RUN, environment: "LIVE" });
     expect(writer.parameters).toMatchObject({ ticker: "COST", mode: "mint", existingThesisId: null, reason: BRIEF });
     expect(events).toHaveLength(1);
-    expect(events[0].data).toMatchObject({ ticker: "COST", analystId: SECULAR, mode: "mint", forceWatchingMint: true, sentBrief: BRIEF, parentRunId: PM_RUN });
+    expect(events[0].data).toMatchObject({ ticker: "COST", analystId: SECULAR, mode: "mint", sentBrief: BRIEF, parentRunId: PM_RUN });
   });
 
   it("naming no analyst, it is refused with this book's analysts that are on, by name, and no Writer starts", async () => {

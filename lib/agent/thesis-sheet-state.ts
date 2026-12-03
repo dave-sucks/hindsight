@@ -39,7 +39,6 @@ export const thesisSheetStateSelect = {
   researchUpdatedAt: true,
   sourceKind: true,
   sourceRationale: true,
-  sourceSignalIds: true,
   parentThesisId: true,
   // Conviction Expression v4
   outlook: true,

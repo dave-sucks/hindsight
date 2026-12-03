@@ -1,20 +1,14 @@
 /**
- * record-thesis-keep-in-view.test.ts — PASS + status:"WATCHING", the
- * "researched, no view to commit yet, keep the name in view" mint.
+ * record-thesis-keep-in-view.test.ts — a PASS is terminal: it lands PASSED
+ * with no triggers, whatever else the call carried.
  *
- * Stored as direction null / status WATCHING, with whatever triggers the
- * caller sent and no clock unless one was asked for. These tests pin the
- * storage shape, the already-covered redirect, and that terminal PASS is
- * unchanged.
- *
- * DAV-209 (2026-09-08): the two shape gates that used to live here are
- * gone. Zero triggers is legal (a pinned name, kept visible by the
- * watchlist screen), and so is any trigger action — there is no separate
- * kind of row with its own rules.
+ * The "PASS with status WATCHING" mint that kept a name in view with no view
+ * is gone (2026-12-03): nothing sent it (the Writer's save sends no status on
+ * a PASS, pass_on_stock sends none), and record_thesis no longer takes a
+ * status. A name kept in view with no view is a seed, which the app makes.
  */
 
 const mockPositionFindFirst = jest.fn().mockResolvedValue(null);
-const mockAnalystSignalRouteFindMany = jest.fn().mockResolvedValue([]);
 const mockThesisCount = jest.fn().mockResolvedValue(0);
 const mockThesisFindFirst = jest.fn().mockResolvedValue(null);
 const mockThesisUpdateFindFirst = jest.fn().mockResolvedValue(null);
@@ -31,7 +25,6 @@ const mockThesisUpdate = jest.fn().mockResolvedValue({});
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     position: { findFirst: mockPositionFindFirst },
-    analystSignalRoute: { findMany: mockAnalystSignalRouteFindMany },
     thesis: {
       count: mockThesisCount,
       findFirst: mockThesisFindFirst,
@@ -47,13 +40,12 @@ jest.mock("@/lib/prisma", () => ({
 }));
 
 import { recordThesis } from "./record-thesis";
-import { isFilingRule, shapeName } from "@/lib/agent/triggers/condition/__fixtures__/shape-name";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 function makeCtx(overrides: Partial<ToolContext> = {}): ToolContext {
   return {
-    runId: "run_test_soft",
+    runId: "run_test_pass",
     userId: "user_1",
     accountId: "account_1",
     analystId: "analyst_1",
@@ -62,23 +54,20 @@ function makeCtx(overrides: Partial<ToolContext> = {}): ToolContext {
   };
 }
 
-const priceWake = (level: number, id = "wake-price"): Record<string, unknown> => ({
-  id,
+const priceWake = (level: number): Record<string, unknown> => ({
+  id: "wake-price",
   predicate: { watch: "price", is: "below", value: level },
   action: "REVIEW",
-  rationale: `Interesting again if it comes in to $${level}.`,
+  rationale: "Interesting again on a pullback.",
 });
 
-function keepInViewArgs(overrides: Record<string, unknown> = {}) {
+function passArgs(overrides: Record<string, unknown> = {}) {
   return {
     ticker: "TOST",
     direction: "PASS",
-    status: "WATCHING",
-    reasoning_summary:
-      "Strong convergence in the low-attention cohort, but out of dispatch slots this run. Keeping eyes on it for a pullback.",
+    reasoning_summary: "Strong convergence in the low-attention cohort, but out of dispatch slots this run.",
     source_kind: "WEB_SEARCH",
     source_rationale: "Discovery batch, capacity overflow.",
-    triggers: [priceWake(24)],
     ...overrides,
   };
 }
@@ -90,11 +79,7 @@ async function run(args: Record<string, unknown>): Promise<any> {
   return tool.execute(args);
 }
 
-function createdRow(): {
-  direction: unknown;
-  status: unknown;
-  triggers: Trigger[];
-} {
+function createdRow(): { direction: unknown; status: unknown; triggers: Trigger[] } {
   expect(mockThesisCreate).toHaveBeenCalled();
   return mockThesisCreate.mock.calls[0][0].data;
 }
@@ -105,121 +90,27 @@ beforeEach(() => {
   mockThesisFindFirst.mockResolvedValue(null);
 });
 
-describe("record_thesis — PASS + WATCHING keeps the name in view", () => {
-  it("mints direction null / status WATCHING with the wake triggers, unpriced, no clock", async () => {
-    const result = await run(keepInViewArgs());
-    expect(result.ok).toBe(true);
-
-    const row = createdRow();
-    expect(row.direction).toBeNull();
-    expect(row.status).toBe("WATCHING");
-    // Unpriced: no buy, sale or Stop watching line at a price (nothing stores a level).
-    expect(row).not.toHaveProperty("entryPrice");
-
-    const kinds = row.triggers.map((t) => `${t.action}:${shapeName(t.predicate)}`);
-    expect(kinds).toEqual(["REVIEW:price:below"]);
-    // No clock stamped — none was asked for, so the name costs no attention.
-    expect(
-      row.triggers.some((t) => shapeName(t.predicate) === "repeat"),
-    ).toBe(false);
-  });
-
-  it("accepts zero triggers — a pinned name is legal (DAV-209)", async () => {
-    // FLIPPED 2026-09-08. This used to reject with "what brings this back
-    // to me?". Nothing brings it back, and that is allowed: the name sits
-    // on the watchlist screen until a person picks it up.
-    const result = await run(keepInViewArgs({ triggers: [] }));
-    expect(result.ok).toBe(true);
-    const row = createdRow();
-    expect(row.status).toBe("WATCHING");
-    expect(row.direction).toBeNull();
-    expect(row.triggers).toEqual([]);
-  });
-
-  it("accepts price levels — attention and levels are independent (2026-09-01)", async () => {
-    // Was pinned the other way: any quiet watch carrying entry/target/stop
-    // was rejected on the "plan ⇒ cadence ⇒ not quiet" invariant. The
-    // principal deleted that invariant — price levels cost nothing
-    // standing, so "watch it at $203 and don't review it weekly" is an
-    // ordinary state. update_thesis already allowed it; rejecting it at
-    // mint only forced a name to be born wrong and fixed on a second call.
-    const result = await run(
-      keepInViewArgs({
-        ticker: "CRM",
-        entry_price: 203,
-        current_price: 195,
-        triggers: [priceWake(203)],
-      }),
-    );
-    expect(result.ok).toBe(true);
-    const row = createdRow();
-    // Still no clock — a level on the row does not put it on a schedule.
-    expect(
-      row.triggers.some((t) => shapeName(t.predicate) === "repeat"),
-    ).toBe(false);
-    // And CRITICALLY: the price does NOT become an armed buy. There is no
-    // committed view on this row — an ENTER here would let the evaluator
-    // propose a purchase off a thesis that says "we are not buying this."
-    // The level wakes a decision instead.
-    expect(row.triggers.some((t) => t.action === "ENTER")).toBe(false);
-    expect(row.triggers.every((t) => t.action === "REVIEW")).toBe(true);
-  });
-
-  it("allows an explicit clock — a name kept in view may still be on a schedule", async () => {
-    const result = await run(
-      keepInViewArgs({
-        triggers: [
-          {
-            id: "own-clock",
-            predicate: { watch: "repeat", value: 30 },
-            action: "REVIEW",
-            rationale: "Look monthly whether the cohort has moved.",
-          },
-        ],
-      }),
-    );
-    expect(result.ok).toBe(true);
-    const row = createdRow();
-    expect(row.triggers.map((t) => shapeName(t.predicate))).toEqual(["repeat"]);
-  });
-
-  it("redirects to update_thesis when the name is already covered", async () => {
-    mockThesisFindFirst.mockImplementation(
-      (query: { where?: { status?: unknown } }) => {
-        const s = query?.where?.status as { in?: string[] } | string | undefined;
-        if (typeof s === "object" && s?.in?.includes("WATCHING")) {
-          return Promise.resolve({
-            id: "thesis_existing",
-            direction: "LONG",
-            status: "WATCHING",
-          });
-        }
-        return Promise.resolve(null);
-      },
-    );
-    const result = await run(keepInViewArgs());
-    expect(result.data.status).toBe("USE_UPDATE_THESIS");
-    expect(result.data.existing_thesis_id).toBe("thesis_existing");
-    expect(result.data.note).toContain("set that coverage down");
-    expect(mockThesisCreate).not.toHaveBeenCalled();
-  });
-
-  it("terminal PASS is unchanged: triggers still rejected, no status field needed", async () => {
-    const result = await run(
-      keepInViewArgs({ status: undefined, triggers: [priceWake(24)] }),
-    );
+describe("record_thesis — a PASS is terminal", () => {
+  it("a PASS with triggers is refused, and nothing is written", async () => {
+    const result = await run(passArgs({ triggers: [priceWake(24)] }));
     expect(result.data.status).toBe("FAILED");
-    expect(result.data.note).toContain("keep the name in view");
+    expect(result.data.note).toContain("terminal at write");
+    expect(result.data.note).not.toContain("status:");
     expect(mockThesisCreate).not.toHaveBeenCalled();
   });
 
-  it("terminal PASS without triggers still lands PASSED", async () => {
-    const result = await run(
-      keepInViewArgs({ status: undefined, triggers: undefined }),
-    );
+  it("a PASS without triggers lands PASSED, with no direction and no triggers", async () => {
+    const result = await run(passArgs());
     expect(result.ok).toBe(true);
     const row = createdRow();
     expect(row.status).toBe("PASSED");
+    expect(row.direction).toBeNull();
     expect(row.triggers).toEqual([]);
+  });
+
+  it("a status sent with a PASS changes nothing: the save takes none", async () => {
+    const result = await run(passArgs({ status: "WATCHING" }));
+    expect(result.ok).toBe(true);
+    expect(createdRow().status).toBe("PASSED");
   });
 });
