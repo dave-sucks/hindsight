@@ -283,7 +283,7 @@ names are:
 |---|---|---|
 | **`DO_IT`** | Auto-sell / Auto-buy / Auto-add / Auto-trim | The trade, with no agent deciding; the same trigger run then writes it up with no trade tools, and its note becomes the trade's reason (`lib/proposals/auto-writeup.ts`). A sale closes the position (`closeOpenPosition`); a trim sells its `trimPct` (default 50) through `manage_position`; a buy goes through `place_trade` on a watched stock, an add through `manage_position` on a held one. Not offered on a review. |
 | **`ASK_NOW`** | Send to Agent | `app/thesis.trigger.fired` → a trigger run (the tactical run) starts now and decides. |
-| **`NEXT_MORNING`** | Flag for Review | The `TRIGGER_FIRED` row is written and no run starts; the next morning run answers it. Not offered on a sale or a trim: a sale that waits until tomorrow morning isn't a stop. |
+| **`NEXT_MORNING`** | Flag for Review | The `TRIGGER_FIRED` row is written and no run starts; the next morning run answers it. A review's only: a trade that waits until tomorrow morning isn't the trade its level was for. |
 
 **One default.** Unset (a template, an agent that names none), a review is
 Flag for Review and everything else is Send to Agent. Auto is only ever chosen:
@@ -293,10 +293,13 @@ stored trigger names one; the migration `20261022130000_on_fire_every_trigger`
 wrote each existing trigger with the mode it already behaved as. A value a read
 doesn't know is read as the default (Send to Agent for a sale).
 
-**Never Flag for Review on a sale or a trim** (`fireModeProblem`, run by every
-write path, for every author): "A sale can't wait for the morning. Choose
-Auto-sell or Send to Agent." (a trim: "Choose Send to Agent."). None was stored
-when this shipped (2026-11-14), so nothing was migrated.
+**Flag for Review is a review's** (`fireModeProblem`, run by every write path,
+for every author). A trade says who decides (Auto or Send to Agent); a review
+says when (Send to Agent now, or Flag for Review the next morning). A buy, add,
+trim or sale set to it is refused: "A trade can't wait for the morning: Flag
+for Review is a review's. Choose Auto or Send to Agent, or make it a Review to
+look at it in the morning." Sales and trims were refused from 2026-11-14, buys
+and adds from 2026-12-03; none was stored either time, so nothing was migrated.
 
 **Who may set Auto** (`fireModeProblem`, run by every write path):
 

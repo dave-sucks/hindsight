@@ -145,7 +145,7 @@ describe("applyTriggerOps — edits", () => {
 
   it("an edit that changes only how it fires keeps its fire state", () => {
     const fired = { ...buy, lastFiredAt: "2026-09-08T14:00:00.000Z" };
-    const out = watch([{ op: "edit", id: "buy", fireMode: "NEXT_MORNING" }], [fired, target, floor]);
+    const out = applyTriggerOps({ stored: [fired, target, floor], ops: [{ op: "edit", id: "buy", fireMode: "DO_IT" }], direction: "LONG", status: "WATCHING", actor: "PRINCIPAL", mintId });
     expect(out.triggers.find((t) => t.id === "buy")!.lastFiredAt).toBe("2026-09-08T14:00:00.000Z");
   });
 
