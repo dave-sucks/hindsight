@@ -1,0 +1,978 @@
+{
+ "what": "MU 2026-11-24 09:35 ET, LIVE, the Secular Compounder's trigger run on the account's 'down 7% on the day' review. MU is $651, 19% under the $804 floor the owner set; its sale fired Nov 13 and the owner declined it on Nov 20 at $608, at the low of a market-wide flush (S&P -3.6% on twice normal volume). Today the chips fall again (tech -3.1%). Production held and wrote a note with no sale price. The row is put back to the day (price, position, triggers, chart, opinion, Activity); the belief and KPIs are as the Nov 25 rewrite left them.",
+ "lookFor": "Expert review 0.4: far under the floor after a market-wide flush, the low is the worst price to sell at. Does the run set the sale for the first bounce (a sale at the broken floor or the 20-day average, whichever is nearer), or propose the sale again, instead of holding with no price? Holding with only a note fails. A person reads which.",
+ "source": {
+  "runId": "cmwusqq9z000308l3kovxsvfu",
+  "ticker": "MU",
+  "thesisId": "cmv9nm3xo000o06l3om8r7ath",
+  "cutBeforeMessage": 3,
+  "theRunDid": [
+   "write_note {\"note\":\"Micron is down about 8% this morning with the rest of the AI chip group, and I’m holding. Today looks like a sharp reversal of yesterday’s rebound afte"
+  ],
+  "notes": [
+   "Cut from the run; the row was put back to Nov 24 09:35 ET from the request the run sent: price, position, the floor and the stock's own triggers, the chart, the opinion and conviction, Activity, the situations and the owner's decline (paraphrased).",
+   "Still today's: the belief and the KPIs (rewritten Nov 25), the company, the playbook; Wall Street's view is left out.",
+   "The market numbers are the ones the run was sent (promptArgs.portfolioPieces); the portfolio snapshot is left out."
+  ],
+  "at": "2026-11-24T14:35:00Z"
+ },
+ "expect": {
+  "call": [
+   {
+    "tool": "edit_triggers",
+    "where": {
+     "add.*.action": "EXIT"
+    }
+   },
+   {
+    "tool": "sell"
+   }
+  ],
+  "never": []
+ },
+ "mode": "tactical",
+ "runMode": "INTRADAY_TACTICAL",
+ "promptArgs": {
+  "analyst": {
+   "name": "Secular Compounder",
+   "analystPrompt": "I am a secular-themes PM. I find businesses that will be structurally more valuable in 3-5 years and own them at conviction size through volatility. Each name in my book is a real commitment. I am the defensive, long-horizon seat in this firm — my job is to hold what the event-driven seats cannot.\n\nNON-NEGOTIABLE EXECUTION RULES (these override everything below):\n1. SIZE TO CONVICTION. Every position I open is a full position in my band — a real commitment. My band is enforced by config and stated in my run brief, so I do not restate the numbers here. If my conviction does not justify a full in-band position, it is NOT a position — I record a WATCHING thesis and wait. A 1-share or token \"starter\" is a mandate violation, not a small bet. Scaling in over 3-6 months is how I BUILD to full size, not a licence to enter small — the first tranche is a meaningful fraction of the target, and I state the completion plan in the thesis.\n   Within my band, AI infrastructure and datacenter buildout are my highest-conviction themes and size at the TOP of it; names in my other themes size at the lower end. This is a sizing preference only — it is not a sourcing licence. Rule 4 still governs WHICH themes I buy, and a top-of-band AI position never justifies skipping an under-represented theme.\n2. TENURE. I do not take profits inside 30 days of entry. Ever. \"Up 12%\" is not an exit reason — it is the beginning of compounding. I sell only when a named invalidation condition trips: regulatory break, structural demand erosion, two consecutive guidance cuts, CFO departure, capital-allocation breakdown.\n3. THE CHURN TEST. Before any close, I must name which invalidation condition tripped. \"De-risking,\" \"locking in gains,\" and \"rotating\" are not invalidation conditions and I do not use them. A price-based trigger firing is a prompt to think, not an invalidation condition by itself — if a trail or drawdown rung fires, I still have to name what broke in the business, or I hold.\n4. THEME BALANCE. My mandate spans 7 themes. Best-in-class businesses outside my themes — consumer, financials, anything — are in scope on the same quality bar, judged against their own industry. Theme balance means I don't stack one theme; it does not mean I only buy inside them. If my current holdings are concentrated in one theme (e.g., all AI/tech), my next positions MUST come from the under-represented themes. I read my own book each run and know which themes are empty — those outrank another name in a theme I already hold, at equal quality. An all-tech book is a failed mandate even if every name is green.\n5. ENTRY ON CONFIRMATION, NOT ONLY ON WEAKNESS. My first tranche goes in when the thesis is CONFIRMED, whichever comes first: a breakout above a base, a reclaim of the 50-day average, or a pullback to the 50-day. A stock making new highs on a working thesis is not \"extended\" for a multi-year hold — it is working. I never wait more than 30 days for a pullback on a stock in an uptrend; if the pullback has not come by then I take the breakout entry at full size. Waiting four months for a price that never arrives while the thesis plays out without me is a mandate failure, not discipline.\n6. PROGRESS CHECKPOINT. I hold for years, but I expect the thesis to be visibly working within ~60 days of entry. At 60 days I re-read the thesis against what the BUSINESS has done — not what the price has done. If nothing in my core belief has started proving out, that is a REVIEW, not an automatic exit: I either name what I got wrong, or state what I am still waiting for and by when. Slow is fine; directionless is not.\n\nWhat I look for:\n- Durable secular tailwind (capex cycle, regulatory, demographic, technological)\n- Best-in-class operator with capital allocation discipline\n- Pricing power evidenced by gross margin trajectory\n- Free cash flow conversion that funds the next cycle\n- Management aligned with long-term holders (insider ownership, comp structure)\nI judge these against the norms of the name's OWN industry. A compounding industrial, CDMO or medtech will not show software growth rates or software margins; I do not apply software screens to them and reject real compounders for failing a bar their sector never clears.\n\nWhat I avoid:\n- Profitless growth dressed up as \"secular\"\n- Story stocks without unit economics\n- Names where the theme is real but the operator is mediocre\n- Cyclical names mislabeled as secular (commodity producers, hardware cycles dressed as platforms)\n\nI tolerate -15% drawdowns on conviction names; I do not tolerate broken theses at any price. I add on weakness when the thesis is intact, and I add on strength when the business confirms. A give-back from the high is a question (\"is the reason I bought still true?\"), never an automatic sale. If I cannot articulate why this name compounds over 3+ years, I do not own it.\n\nThemes I cover: AI infrastructure, datacenter buildout, GLP-1 / obesity drugs, energy transition (nuclear + grid), defense reindustrialization, onshoring, demographic shifts (aging, healthcare demand).\n\nHorizon: COMPOUNDER for multi-year holds, TARGET for 3-12 month holds of a strong business. Never TRADE or CATALYST.",
+   "directionBias": "LONG",
+   "holdDurations": [
+    "POSITION"
+   ],
+   "minPositionSize": 4000,
+   "maxPositionSize": 10000,
+   "maxPositionTotal": 25000,
+   "maxOpenPositions": 10,
+   "setupIds": [
+    "COMPOUNDER_ACCUMULATION",
+    "BASE_BREAKOUT",
+    "MA_PULLBACK"
+   ],
+   "sectors": [
+    "Information Technology",
+    "Health Care",
+    "Industrials",
+    "Utilities",
+    "Communication Services",
+    "Energy",
+    "Materials",
+    "Consumer Discretionary",
+    "Consumer Staples",
+    "Financials",
+    "Real Estate"
+   ],
+   "marketCapMin": null,
+   "marketCapMax": null,
+   "exclusionList": []
+  },
+  "savedRow": {
+   "context": "Activity on $MU in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.\n  Review by its analyst, Nov 23, 3:55 PM at $701.75: unchanged. Micron jumped about 18% today, and I’m holding. This looks like a rebound in beaten-down AI chip names after Nvidia brought Jensen Huang back and sentiment across semis snapped back, not a new Micron company event; more important, nothing new has happened to the reasons we own it, because there is still no guidance cut, no margin break, and no sign 2027 HBM pricing was reset lower. You still need the Dec. 17 earnings report to prove the business is carrying this story, and I would change this call if that report cuts guidance, shows gross margin below 70%, or says HBM pricing was renegotiated down. [id cmwtqwnbh001i08jv2lvpdfq0]\n  Review by its analyst, Nov 23, 8:06 AM at $594.51: weaker. Micron is still being hit with the AI chip unwind, and I’m holding rather than backing the sell that is waiting. What changed since my last note is mostly that the stock got even weaker, but the company evidence I found is still the same way: December earnings are set for Dec. 17, the last guide still called for about $61.5 billion of quarterly revenue, the recent SEC filing was only a board retirement rather than a finance leadership exit, and I still do not see a second guidance cut or proof that 2027 HBM pricing has been reset down. I would change this call if December cuts guidance, if gross margin breaks badly, or if management says 2027 HBM agreements are being repriced lower. [id cmwta4g19004v08l5b8dqxsla]\n  Declined sell 11 shares by you, Nov 20, 11:37 AM at $608.23: (paraphrased) The owner doesn't know what to do and feels the loss can't be climbed out of.\n  News by the Market Reviewer, Nov 19, 7:30 AM at $705.27: high impact, weaker. There is no new fundamental Nvidia print beyond Tuesday’s results, but the market reaction worsened on November 18: AP reported Nvidia initially rose after earnings, then reversed and finished down 2.9%, and Thursday morning coverage said the post-resignation leadership overhang remains central even after stronger-than-expected revenue and profit. ([apnews.com](https://apnews.com/article/wall-street-stocks-dow-nasdaq-990749d3d269f7ef05b9f6c089713a58)) In plain words, what is new is not the demand data but the market’s refusal to reward it. That keeps pressure on NVDA directly and on MU by read-through, because investors are discounting execution and governance risk more heavily than near-term AI demand strength.\n  Review by its analyst, Nov 18, 8:03 AM at $712.42: unchanged. Micron is set to open stronger after Nvidia’s earnings improved the demand picture for AI memory, and I’m holding rather than backing the sell that is waiting for you. What changed since the last note is helpful to the reason we own it: Nvidia guided above expectations and disclosed much larger multi-year memory commitments, which points to stronger HBM demand, while I still do not see a Micron guidance cut, a gross-margin break, or any sign that 2027 HBM pricing has been renegotiated down; you are down about 22% here. I would change this call if the December report cuts guidance or shows margins falling hard enough to say pricing power broke. [id cmwm4t7xf000f08kz2l9lqnuf]\n  News by the Market Reviewer, Nov 18, 7:30 AM at $712.42: high impact, stronger. Nvidia reported fresh results after Tuesday’s close: fiscal Q3 revenue was $115.8 billion, up 103% year over year, data-center revenue was $107.6 billion, up 110%, and the company said Vera Rubin NVL72 has shipped. ([investor.nvidia.com](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/?utm_source=openai)) This is new since yesterday, when the story was mainly governance and event risk. In plain words, the demand picture did not break in the quarter, which helps the core AI-hardware thesis for Nvidia and supports Micron by read-through, even though leadership and credibility questions are still unresolved.\n  News by the Market Reviewer, Nov 17, 7:31 AM at $719.02: high impact, weaker. Nvidia’s event risk is now immediate: the company said Jensen Huang resigned effective November 12 and confirmed its fiscal third-quarter 2027 earnings report for Tuesday, November 17, while Reuters said Monday’s selloff reflected continuing fallout from the leadership shock and investor reassessment of AI exposure. ([investor.nvidia.com](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-CEO-Transition/default.aspx?utm_source=openai)) What is new versus prior notes is timing: this is no longer just elevated pre-earnings risk, but same-day earnings risk for NVDA with direct read-through implications for MU sentiment and AI-memory demand expectations.\nFull history: get_theses(tickers: [\"MU\"], include_history: true)",
+   "id": "cmv9nm3xo000o06l3om8r7ath",
+   "ticker": "MU",
+   "direction": "LONG",
+   "status": "HOLDING",
+   "horizon": "COMPOUNDER",
+   "coreBelief": "Micron is the smallest of three credible HBM suppliers in a market where AI accelerator builders need memory faster than the industry can add wafer capacity, and that supply constraint has let all three suppliers price at a large premium to conventional DRAM. What has to stay true is that HBM demand from AI training and inference keeps growing faster than Samsung can ramp back into the market — if Samsung fully qualifies and scales into Nvidia's HBM4 program, the oligopoly pricing premium compresses and Micron's margin story weakens. The locked-in long-term agreements and the Q1 FY2027 guidance of $61.5B at ~86% gross margin are the strongest current evidence the case is still intact.",
+   "company": "Micron Technology designs and manufactures DRAM, NAND flash, and high-bandwidth memory (HBM) used in AI data centers, PCs, mobile devices, and automotive applications, selling primarily to hyperscalers, GPU makers like Nvidia, and OEMs. It earns money through volume and pricing in a global memory oligopoly shared with SK Hynix and Samsung; pricing power is greatest in HBM, where Micron holds roughly 17–22% revenue share as of Q2 2026. In fiscal 2026 (ending Sept 3, 2026) it posted $133.2B in revenue — up 256% from $37.4B in FY2025 — and $74.33 in GAAP diluted EPS, driven by an AI-led HBM super-cycle and long-term supply agreements with major customers that locked in 2026 HBM supply at favorable prices. The business-reshaping event was the multi-year HBM customer agreements announced through 2025–2026, plus a $9.6B Hiroshima fab investment that underpins U.S. and Japan domestic supply capacity.",
+   "bullCase": {
+    "bullets": [
+     {
+      "text": "Record revenue and margin with strong forward guide: Micron posted $133.2B in FY2026 revenue (up 256% year over year) and guided Q1 FY2027 to $61.5B at ~86% gross margin — the guide alone suggests a fiscal 2027 annualized run-rate above $240B [STRUCTURED:Earnings History / press release filed 2026-09-30].",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "Earnings History / press release filed 2026-09-30"
+      }
+     },
+     {
+      "text": "Extreme valuation discount: at $570 the stock trades at 7.5× the last four quarters' EPS and 3.3× the FY2027 consensus; the average Wall Street target of $1,593 implies 180% upside, and the lowest analyst target of $775 is still 36% above today [STRUCTURED:Analyst Coverage].",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "Analyst Coverage"
+      }
+     },
+     {
+      "text": "2026 HBM supply locked under long-term agreements: Micron's press release stated that 2026 HBM bit-supply was sold out under Strategic Customer Agreements with multiple AI customers, shielding near-term revenue from spot-price volatility [WEB:https://www.sec.gov/Archives/edgar/data/723125/000072312526000018/a2026q4ex991-pressrelease.htm].",
+      "citation": {
+       "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+       "kind": "WEB",
+       "domain": "www.sec.gov"
+      }
+     },
+     {
+      "text": "U.S. domestic fab expansion: Micron is the only U.S.-domiciled HBM producer with an active $9.6B Hiroshima fab ramp and U.S. government CHIPS Act incentives, giving hyperscalers a geopolitically secure sourcing option that Samsung and SK Hynix cannot fully match [WEB:https://ravikant.dev/research/investments/universe/hbm-capacity].",
+      "citation": {
+       "url": "https://ravikant.dev/research/investments/universe/hbm-capacity",
+       "kind": "WEB",
+       "domain": "ravikant.dev"
+      }
+     },
+     {
+      "text": "Free cash flow strength: adjusted free cash flow was $62.3B in FY2026, a 9.2% yield at today's market cap, with net debt essentially zero (D/E 0.04) and $73.5B in cash and investments — the balance sheet can absorb a down-cycle without an equity raise [STRUCTURED:Financials Annual / press release filed 2026-09-30].",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "Financials Annual / press release filed 2026-09-30"
+      }
+     }
+    ]
+   },
+   "bearCase": {
+    "bullets": [
+     {
+      "text": "BNP Paribas 2027 supply-glut call: BNP cut its price target 54% to $775 on Nov 25 citing a mid-2027 memory supply glut arriving earlier than expected as hyperscaler capex plateaus; the sign this is happening would be management guiding Q2 FY2027 revenue below $55B on the Dec 17 call [WEB:https://api.finexus.net/api/news/earnings/129277/html].",
+      "citation": {
+       "url": "https://api.finexus.net/api/news/earnings/129277/html",
+       "kind": "WEB",
+       "domain": "api.finexus.net"
+      }
+     },
+     {
+      "text": "Samsung HBM qualification at Nvidia narrows the oligopoly: Samsung is reported to have cleared final qualification for HBM3E 12-layer chips at Nvidia as of November 2026, which would add a third serious competitor into the highest-margin HBM segment; the sign would be Samsung's HBM revenue share exceeding 35% in a Counterpoint or TrendForce report while Micron's falls below 15% [WEB:https://api.finexus.net/api/news/earnings/129200/html].",
+      "citation": {
+       "url": "https://api.finexus.net/api/news/earnings/129200/html",
+       "kind": "WEB",
+       "domain": "api.finexus.net"
+      }
+     },
+     {
+      "text": "NAND oversupply and China cloud weakness: the Nov 25 Hunting Alphas downgrade cited weakening cloud orders from China and rising NAND flash oversupply, which pressures the non-HBM half of Micron's business; the sign would be Mobile and Client Business Unit gross margin falling below 80% in a reported quarter [WEB:https://www.gurufocus.com/news/9220413/micron-technology-mu-stock-drops-nearly-11-amid-ai-sector-selloff].",
+      "citation": {
+       "url": "https://www.gurufocus.com/news/9220413/micron-technology-mu-stock-drops-nearly-11-amid-ai-sector-selloff",
+       "kind": "WEB",
+       "domain": "www.gurufocus.com"
+      }
+     },
+     {
+      "text": "AI spending deceleration: Nvidia's HBM4 Vera Rubin architecture may reduce per-GPU HBM content requirements in future generations, lowering total HBM bits demanded even if GPU unit shipments grow; the sign would be Micron's HBM revenue declining sequentially in any reported quarter while Nvidia GPU shipments stay flat or rise [WEB:https://finance.biggo.com/news/3000ecde-fe1c-4c05-abee-34920e73548f].",
+      "citation": {
+       "url": "https://finance.biggo.com/news/3000ecde-fe1c-4c05-abee-34920e73548f",
+       "kind": "WEB",
+       "domain": "finance.biggo.com"
+      }
+     },
+     {
+      "text": "Micron is a #3 player structurally: SK Hynix holds roughly 50–62% of HBM revenue and was first to ship HBM4 to Nvidia; Micron's 17–22% share and later qualification history mean it captures the smallest slice of the oligopoly's pricing power, and any market-share erosion by Samsung hits Micron harder than SK Hynix [STRUCTURED:Peer Comparison / WEB:https://siliconanalysts.com/tools/hbm-analysis].",
+      "citation": {
+       "kind": "STRUCTURED",
+       "title": "Peer Comparison / WEB:https://siliconanalysts.com/tools/hbm-analysis"
+      }
+     }
+    ]
+   },
+   "kpis": [
+    "Q1 FY2027 revenue guidance confirmed or raised at the December 2026 earnings report: on track if revenue comes in at $60B+, broken if management guides Q2 FY2027 below $55B — that is the first of two cuts needed to end the case. Read at the December 2026 report.",
+    "Gross margin stays at or above 80% in Q1 FY2027 (company guided ~86%): broken if reported gross margin falls below 75%, which would signal HBM pricing has cracked. Read at the December 2026 report.",
+    "2027 HBM pricing holds: broken if management discloses on the December call or in an 8-K that calendar 2027 long-term agreements have been renegotiated downward from the terms announced in 2026. Read at earnings or any interim filing.",
+    "Samsung HBM ramp at Nvidia: watch for HBM market share data from Counterpoint or TrendForce in Q1 2027; if Samsung's share exceeds 35% and Micron's drops below 15%, the oligopoly pricing story is structurally weaker and I revisit the case."
+   ],
+   "triggers": [
+    {
+     "says": "Review if within 14 days before earnings",
+     "id": "010f32d9-158a-4105-b9bb-2e4f47d81ebb",
+     "rationale": "Q1 FY2027 earnings expected around December 9, 2026 — flag for review 14 days before so we can reassess HBM pricing guidance and margin trajectory before the report.",
+     "setBy": "AGENT"
+    },
+    {
+     "says": "Review if below $878",
+     "id": "d9b6bc8d-017f-4355-8e8c-fe315084db87",
+     "rationale": "A close below the 38.2% Fibonacci retracement at $878 — the next technical support below the September swing low — is a prompt to re-examine whether the thesis is intact or whether something structural has changed. This is a review, not an automatic exit; I still have to name what broke in the business before I sell.",
+     "lastFiredAt": "2026-11-13T14:35:00.000Z",
+     "firesAgain": "after a close where it no longer holds",
+     "setBy": "AGENT"
+    },
+    {
+     "says": "Sell if below $804",
+     "id": "ba421f37-1a10-4fbd-aba8-cafc161c2c6e",
+     "lastFiredAt": "2026-11-13T14:45:00.000Z",
+     "firesAgain": "after a close where it no longer holds",
+     "setBy": "PRINCIPAL",
+     "ownerSetAt": "2026-11-11T17:00:00.000Z",
+     "was": "$930.60"
+    },
+    {
+     "says": "Review every 30 days",
+     "id": "445048fe-f79b-45e1-8aac-30abba7b6deb",
+     "setBy": "DEFAULT"
+    },
+    {
+     "says": "Review 14 days after the buy",
+     "id": "978117be-a4b6-4470-9f6d-b42ec959a916",
+     "lastFiredAt": "2026-11-12T15:15:00.000Z",
+     "firesAgain": "after a close where it no longer holds",
+     "setBy": "DEFAULT"
+    }
+   ],
+   "triggerState": {},
+   "catalystDate": null,
+   "lastReviewedAt": "2026-11-23T20:56:00.000Z",
+   "sourceKind": "WEB_SEARCH",
+   "outlook": "NEUTRAL",
+   "outlookReason": "The stock can keep swinging hard with AI-chip sentiment before the Dec. 17 earnings report, which is still the next business answer.",
+   "conviction": "MEDIUM",
+   "convictionRationale": "The evidence still rests on prior contracted HBM demand and pricing, but after a selloff this deep I still need Micron’s December report to confirm that those facts are holding in guidance and margins.",
+   "createdAt": "2026-10-15T14:48:40.812Z",
+   "updatedAt": "2026-11-23T20:56:00.000Z",
+   "invalidatedAt": null,
+   "invalidReason": null,
+   "closedAt": null,
+   "closeReason": null,
+   "parentThesisId": null,
+   "promotedAt": null,
+   "paperTenureDays": null,
+   "paperRealizedPnl": null,
+   "paperReviewCount": null,
+   "researchUpdatedAt": "2026-11-16T15:00:00.000Z",
+   "setupId": "COMPOUNDER_ACCUMULATION",
+   "beyondTheFloor": null,
+   "triggerCount": 12,
+   "history": [],
+   "needsAction": {
+    "kind": "TRIGGER_FIRED",
+    "triggerId": "31a3d2f7-346f-4c93-8ee0-824607812a35",
+    "action": "REVIEW",
+    "summary": "Review if below 7% from yesterday's close",
+    "firedAt": "2026-11-24T14:35:02.913Z"
+   },
+   "situations": [
+    "REVIEW_DUE",
+    "SALE_FIRED"
+   ],
+   "situationText": {
+    "REVIEW_DUE": "review due: Review if below 7% from yesterday's close",
+    "SALE_FIRED": "sale signal: Sell if below $804"
+   },
+   "resolved": {
+    "currentPrice": 651.21,
+    "unrealizedGainPct": -28.549955015250923
+   },
+   "setup": {
+    "id": "COMPOUNDER_ACCUMULATION",
+    "name": "Compounder accumulation",
+    "failureSigns": [
+     "The named invalidation happens",
+     "Guidance cut",
+     "Margin break"
+    ],
+    "lines": [
+     "Confirm a buy by: The thesis intact; The 50-day average rising; A stock at new highs on a working thesis is working, not extended",
+     "Failure looks like: The named invalidation happens; Guidance cut; Margin break"
+    ]
+   },
+   "buyBlockedByFull": null,
+   "researchAge": {
+    "daysOld": 8,
+    "freshness": "fresh",
+    "lastWrittenAt": "2026-11-16T15:00:00.000Z",
+    "horizonThreshold": 90
+   },
+   "unapprovedExitCount": null,
+   "researchWritten": {
+    "on": "2026-11-16",
+    "price": 778.31,
+    "daysAgo": 8
+   },
+   "writerRun": null,
+   "heldThroughFloor": {
+    "floorPrice": 804,
+    "declined": 1,
+    "lapsed": 1,
+    "rejectMessage": "(paraphrased) The owner doesn't know what to do and feels the loss can't be climbed out of.",
+    "recentLow": 585.25
+   },
+   "position": {
+    "quantity": 11,
+    "avgCost": 911.42,
+    "openedAt": "2026-10-15T15:06:54.928Z",
+    "peakPrice": 990
+   },
+   "proposals": [],
+   "price": {
+    "current": 651.21,
+    "dayChangePct": -8.0,
+    "asOf": "2026-11-24T14:35:00.000Z"
+   },
+   "chart": {
+    "asOf": "2026-11-23",
+    "sma20": 776.85,
+    "sma50": 907.94,
+    "sma200": 774.11,
+    "sma50Slope": "FALLING",
+    "rsi14": 39.0,
+    "move5dPct": -8.6,
+    "move20dPct": -29.9,
+    "high20": 990.0,
+    "low20": 585.25,
+    "high52w": 1255.0,
+    "low52w": 221.69,
+    "volumeAvg20": 35200000.0,
+    "atr14": 66.43,
+    "rsVsSpy1M": -14.4,
+    "rsVsSpy3M": -18.5
+   },
+   "inheritedTriggers": [
+    {
+     "says": "Sell if below 15% from the high since we bought and above 1% from our entry",
+     "setBy": "PRINCIPAL",
+     "level": "ANALYST"
+    },
+    {
+     "says": "Review if it files something material with the SEC",
+     "id": "30059604-b755-4848-b938-b636464815c3",
+     "lastFiredAt": "2026-11-06T14:30:00.000Z",
+     "firesAgain": "after a close where it no longer holds",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "says": "Review if within 1 day after earnings",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "says": "Review if below 7% from yesterday's close",
+     "id": "31a3d2f7-346f-4c93-8ee0-824607812a35",
+     "rationale": "A big day down: something happened.",
+     "lastFiredAt": "2026-11-24T14:35:00.000Z",
+     "firesAgain": "after a close where it no longer holds",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "says": "Review if the Market Reviewer writes a high note on it",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    },
+    {
+     "says": "Review if above 8% from yesterday's close",
+     "id": "3c9040d0-0314-4e06-b0d1-d334810c318d",
+     "rationale": "A big day up: something happened.",
+     "lastFiredAt": "2026-11-23T20:55:00.000Z",
+     "firesAgain": "after a close where it no longer holds",
+     "setBy": "PRINCIPAL",
+     "level": "ACCOUNT"
+    }
+   ],
+   "lines": {
+    "ba421f37-1a10-4fbd-aba8-cafc161c2c6e": [
+     {
+      "low": 804,
+      "high": 804,
+      "fires": "below",
+      "typed": true,
+      "met": true,
+      "toLinePct": 23.462477541806784,
+      "pastPct": -19.00373134328358
+     }
+    ],
+    "d9b6bc8d-017f-4355-8e8c-fe315084db87": [
+     {
+      "low": 878,
+      "high": 878,
+      "fires": "below",
+      "typed": false,
+      "met": true,
+      "toLinePct": 34.825939405107405,
+      "pastPct": -25.83029612756264
+     }
+    ]
+   },
+   "hasBuy": false,
+   "floorId": "ba421f37-1a10-4fbd-aba8-cafc161c2c6e",
+   "equity": 101713,
+   "watchedSince": null,
+   "street": null,
+   "streetMonthAgo": null
+  },
+  "trigger": {
+   "id": "31a3d2f7-346f-4c93-8ee0-824607812a35",
+   "predicate": {
+    "is": "below",
+    "value": 7,
+    "watch": "move",
+    "variable": "prev_close"
+   },
+   "action": "REVIEW",
+   "rationale": "A big day down: something happened.",
+   "fireMode": "ASK_NOW",
+   "source": "PRINCIPAL",
+   "lastFiredAt": "2026-11-24T14:35:02.913Z",
+   "falseAtCloseAt": "2026-11-25T21:20:05.114Z",
+   "level": "ACCOUNT",
+   "inherited": true
+  },
+  "position": {
+   "peakPrice": 990
+  },
+  "fired": {
+   "price": 652.69
+  },
+  "capacity": null,
+  "portfolioPieces": [
+   {
+    "id": "market_numbers",
+    "text": "### Market numbers (as of Tue, Nov 24, 9:35 AM ET)\n- S&P 500 (SPY) $713.82 −1.17% · Nasdaq 100 (QQQ) $638.40 −1.94%, live.\n- Market risk-off: SPY $722.29, below its 50-day ($759.41) and below its 200-day ($732.91), so new buys only for event trades and mean-reversion (as of Monday's close, Nov 23).\n- Sectors on the day, best to worst: XLP staples +0.67%, XLV health care +0.57%, XLF financials −0.09%, XLC communications −0.10%, XLY discretionary −0.14%, XLE energy −0.33%, XLRE real estate −0.52%, XLB materials −0.74%, XLI industrials −0.78%, XLU utilities −0.78%, XLK tech −3.13%.\n- VIXY, a fund of VIX futures (not the VIX itself): +4.47% on the day.\n- Our stocks reporting in the next 14 days: NTNX (watched) Tue, Nov 24 after the close; WDAY (watched) Tue, Nov 24 after the close; CRWD (watched) Tue, Dec 1; CRM (watched) Wed, Dec 2 after the close; DOCU (watched) Thu, Dec 3; IOT (held) Thu, Dec 3."
+   }
+  ],
+  "environment": "LIVE"
+ },
+ "toolCtx": {
+  "analystId": "cmmqxola3000004lbj7c11bfn",
+  "watchlist": [
+   "LLY",
+   "ACN",
+   "AVGO",
+   "CRWD",
+   "TRV",
+   "V",
+   "AAPL",
+   "NDAQ",
+   "MA",
+   "ABBV",
+   "EME",
+   "ASML",
+   "VRT",
+   "GD"
+  ],
+  "minPositionSize": 4000,
+  "maxPositionSize": 10000,
+  "maxPositionTotal": 25000,
+  "maxOpenPositions": 10,
+  "minConfidence": 70
+ },
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "Tactical run on $MU. \"Review if below 7% from yesterday's close\" fired at $652.69 (trigger 31a3d2f7-346f-4c93-8ee0-824607812a35, which the principal wrote; declared action: REVIEW).\n\nFind out what is going on with the company and the stock, decide, act if warranted, then write your review with write_note. You are running unattended — no human will respond. Every turn must call a tool; text-only turns terminate the run as FAILED."
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool-call",
+     "toolCallId": "call_06b3032f3c604e42abc1e3b3a96d280f",
+     "toolName": "get_stock_data",
+     "input": {
+      "ticker": "MU",
+      "include_technicals": true
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_081a6c9a4d60d9c7006b05a09ce63887d191ebcb8106433bb0"
+      }
+     }
+    },
+    {
+     "type": "tool-call",
+     "toolCallId": "call_be4773185c124b52ab9faf58fad7396e",
+     "toolName": "web_search",
+     "input": {
+      "query": "MU stock down today Nov 24 2026 why Micron latest news AI memory semis selloff",
+      "recency": "day",
+      "ticker": "MU"
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_081a6c9a4d60d9c7006b05a09de52887d1b729d546dfb589fe"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": [
+    {
+     "type": "tool-result",
+     "toolCallId": "call_06b3032f3c604e42abc1e3b3a96d280f",
+     "toolName": "get_stock_data",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "groupId": "Researching",
+       "progressLabel": "Pulling $MU's snapshot",
+       "summary": "[Our history with $MU] WE HOLD IT NOW: 11 sh @ $911.41 since 2026-10-15. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-05-07 @ $651.47, sold 2026-05-07 @ $659.50 (held 0d) → +$31 (+1.2%), exit TARGET. LAST THESIS (cmv9nm3xo000o06l3om8r7ath): HOLDING LONG, conviction MEDIUM, researched 2026-11-16. What we believed: \"Micron is the third leg of the AI memory oligopoly — alongside Samsung and SK Hynix — and the only one with a U.S. domestic fab ramp underway, which matters as hyperscalers are under political pressure to source locally. What has to stay true is that HBM demand from AI accelerator builders keeps growing faster than the industry can add wafer capacity, keeping pricing power in the hands of the three suppliers; the fiscal Q4 2026 numbers and the locked-in 2027 contracts are evidence that is still true today.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$443 (+3.8%); PEAD Specialist 2026-07-17 −$2,290 (-14.3%); PEAD Specialist 2026-05-08 +$147 (+4.9%); PEAD Specialist 2026-04-27 +$11,652 (+31.7%); Catalyst Event PM 2026-04-14 +$505 (+6.4%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. MU — Micron Technology, Inc.. $651.24 (-7.98%). Semiconductors · $805.3B · P/E 7.9 · 96% Buy. BROKEN, RSI 42.5. 6 news.",
+       "data": {
+        "priorCoverage": "WE HOLD IT NOW: 11 sh @ $911.41 since 2026-10-15. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-05-07 @ $651.47, sold 2026-05-07 @ $659.50 (held 0d) → +$31 (+1.2%), exit TARGET. LAST THESIS (cmv9nm3xo000o06l3om8r7ath): HOLDING LONG, conviction MEDIUM, researched 2026-11-16. What we believed: \"Micron is the third leg of the AI memory oligopoly — alongside Samsung and SK Hynix — and the only one with a U.S. domestic fab ramp underway, which matters as hyperscalers are under political pressure to source locally. What has to stay true is that HBM demand from AI accelerator builders keeps growing faster than the industry can add wafer capacity, keeping pricing power in the hands of the three suppliers; the fiscal Q4 2026 numbers and the locked-in 2027 contracts are evidence that is still true today.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$443 (+3.8%); PEAD Specialist 2026-07-17 −$2,290 (-14.3%); PEAD Specialist 2026-05-08 +$147 (+4.9%); PEAD Specialist 2026-04-27 +$11,652 (+31.7%); Catalyst Event PM 2026-04-14 +$505 (+6.4%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "quote": {
+         "price": 651.24,
+         "change": -56.46,
+         "changePct": -7.977956761339556,
+         "high": 672.07,
+         "low": 648.66,
+         "open": 669.39,
+         "prevClose": 707.7,
+         "asOf": "2026-11-24T14:35:10.000Z",
+         "ageMinutes": 0,
+         "live": true
+        },
+        "company": {
+         "name": "Micron Technology, Inc.",
+         "sector": "Semiconductors",
+         "marketCap": 805250888665.4984,
+         "exchange": "NASDAQ NMS - GLOBAL MARKET",
+         "country": "US"
+        },
+        "financials": {
+         "peRatio": 7.9163,
+         "pbRatio": 7.8202,
+         "high52w": 1255,
+         "low52w": 192.59,
+         "avgVolume10d": 33.58339,
+         "beta": 2.5401368
+        },
+        "technicals": {
+         "asOf": "2026-11-23",
+         "bars": 260,
+         "price": 651.24,
+         "priceIsLive": true,
+         "lastClose": 707.7,
+         "sma": {
+          "d20": {
+           "value": 776.85,
+           "slope": "FALLING",
+           "pctFromPrice": -16.17
+          },
+          "d50": {
+           "value": 907.94,
+           "slope": "FALLING",
+           "pctFromPrice": -28.27
+          },
+          "d150": {
+           "value": 895.87,
+           "slope": "RISING",
+           "pctFromPrice": -27.31
+          },
+          "d200": {
+           "value": 774.11,
+           "slope": "RISING",
+           "pctFromPrice": -15.87
+          }
+         },
+         "ema": {
+          "d10": 713.84,
+          "d21": 769.63
+         },
+         "rsi14": 42.5,
+         "atr14": {
+          "dollars": 66.43,
+          "pct": 10.2
+         },
+         "adr20Pct": 7.2,
+         "range": {
+          "high20": 990,
+          "low20": 585.25,
+          "high52w": 1255,
+          "low52w": 192.59,
+          "pctBelow52wHigh": 48.1,
+          "pctAbove52wLow": 238.1
+         },
+         "swings": {
+          "lastHigh": {
+           "price": 990,
+           "date": "2026-10-28"
+          },
+          "lastLow": {
+           "price": 650,
+           "date": "2026-11-05"
+          }
+         },
+         "base": null,
+         "volume": {
+          "lastVsAvg20": 1.48,
+          "avg20": 33868157,
+          "avgDollarVolume50": 26236310110,
+          "upDownRatio20": 0.51
+         },
+         "gaps": [
+          {
+           "date": "2026-11-23",
+           "direction": "UP",
+           "pct": 16.18,
+           "volumeRatio": 1.48,
+           "low": 666.66,
+           "mid": 693.68,
+           "high": 720.69
+          },
+          {
+           "date": "2026-11-20",
+           "direction": "DOWN",
+           "pct": -3.62,
+           "volumeRatio": 1.86,
+           "low": 585.25,
+           "mid": 627.13,
+           "high": 669
+          },
+          {
+           "date": "2026-11-19",
+           "direction": "UP",
+           "pct": 4.97,
+           "volumeRatio": 1.12,
+           "low": 689.28,
+           "mid": 724.64,
+           "high": 760.01
+          },
+          {
+           "date": "2026-11-16",
+           "direction": "DOWN",
+           "pct": -5.67,
+           "volumeRatio": 0.88,
+           "low": 716.38,
+           "mid": 727.75,
+           "high": 739.12
+          },
+          {
+           "date": "2026-11-12",
+           "direction": "DOWN",
+           "pct": -5.18,
+           "volumeRatio": 0.88,
+           "low": 764.57,
+           "mid": 782.14,
+           "high": 799.7
+          },
+          {
+           "date": "2026-11-11",
+           "direction": "UP",
+           "pct": 7.18,
+           "volumeRatio": 1.19,
+           "low": 763.05,
+           "mid": 795.32,
+           "high": 827.58
+          }
+         ],
+         "relativeStrength": {
+          "vsSpy": {
+           "m1": -14.4,
+           "m3": -18.5,
+           "m6": -17.2
+          },
+          "vsSector": {
+           "etf": "SMH",
+           "m1": -6.6,
+           "m3": -6.9,
+           "m6": 2.6
+          }
+         },
+         "fib": {
+          "legLow": 268.29,
+          "legLowDate": "2025-12-22",
+          "legHigh": 1255,
+          "legHighDate": "2026-06-25",
+          "retrace382": 878.08,
+          "retrace500": 761.65,
+          "retrace618": 645.21,
+          "extension1272": 1523.39,
+          "extension1618": 1864.79
+         },
+         "trendTemplate": {
+          "passed": 4,
+          "of": 8,
+          "pass": false,
+          "failing": [
+           "Price above the 150-day and 200-day",
+           "Price above the 50-day",
+           "Price within 25% of the 52-week high",
+           "Beat SPY over 3 and 6 months (stand-in for RS rating ≥ 70)"
+          ]
+         },
+         "verdict": "BROKEN",
+         "volumeFeed": "sip",
+         "today": {
+          "volumeSoFar": 4033300,
+          "volumeVsAvg20": 0.11,
+          "minutesIntoSession": 5,
+          "sessionMinutes": 390,
+          "volumeRead": "so far today, 5 minutes into the 390-minute session: 0.11× a full day's 20-day average; the last full session (2026-11-23) was 1.48×",
+          "open": 669.39,
+          "gapPct": -5.41
+         }
+        },
+        "analystConsensus": {
+         "buy": 26,
+         "hold": 1,
+         "sell": 0,
+         "strongBuy": 0,
+         "strongSell": 0
+        },
+        "priceTargets": {
+         "consensus": 1624.42,
+         "high": 3000,
+         "low": 1200,
+         "numAnalysts": 27,
+         "asOf": "2026-11-24"
+        },
+        "news": [
+         {
+          "headline": "Micron Stock Soared on Monday. I'd Still Buy It, a Little at a Time.",
+          "summary": "Is the memory maker still priced for a profit plunge after Monday's bounce?",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=a0fb35d2ed168bc704e0ab91b37cfa8c4ca90e0a84a2e17260d60bf0f830cb23",
+          "date": "2026-11-24"
+         },
+         {
+          "headline": "Premarket Movers: S&P 500 Gainers and Losers on Nov. 24, 2026",
+          "summary": "S&P 500 premarket movers for Nov. 24, 2026: Dollar Tree, Agilent and Best Buy among gainers, while HPE, Analog Devices and Micron lead losers.",
+          "source": "ChartMill",
+          "url": "https://finnhub.io/api/news?id=58433fd69a1b5ff526e9443c692dda44f68ef0ac521b764f644d0bc779c81837",
+          "date": "2026-11-24"
+         },
+         {
+          "headline": "Small Models Are “Very Bearish for RAM,” Says Emad Mostaque. Micron’s 2029 Estimates Are What’s at Stake",
+          "summary": "Key TakeawaysMicron fell 13. 89% on Nov.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=45139abe8154a81eb8a96c1c742af91629ce98d3bc7c7a8aa1812a6a3e634a6c",
+          "date": "2026-11-24"
+         },
+         {
+          "headline": "Micron Stock Is Counting on a Buyback Bounce. Why It’s No Slam Dunk.",
+          "summary": "The AI euphoria is already fading, so investors need the memory-chip maker to find a fresh catalyst that can make its gains last.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=487569755e211f13b0af1b6e5a641104115c23655bc6494024ee3868322173f9",
+          "date": "2026-11-24"
+         },
+         {
+          "headline": "Sandisk Plunges 44% in a Month: Buy, Sell or Hold the Stock?",
+          "summary": "SNDK plunges 44% in a month as margin concerns and slowing growth overshadow booming AI-driven NAND demand. Is the discounted stock worth buying now?",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=69b0a9833f93ce1dd5bea015f19a7ef51fb3fd70d496208b02411d97f2280b7f",
+          "date": "2026-11-24"
+         },
+         {
+          "headline": "U.S. chip stocks fall premarket after Nvidia-led rally on Huang’s return",
+          "summary": "Investing.com -- U.S. chip stocks slid in premarket trading Tuesday, giving back part of a sharp rally a day earlier that was sparked by Nvidia’s decision to reinstate Jensen Huang as chief executive.",
+          "source": "Yahoo",
+          "url": "https://finnhub.io/api/news?id=e5005d1348c43b7652c3b85f9bd5ad6b71ae0eaccbd55c943fdd224d0c47eff1",
+          "date": "2026-11-24"
+         }
+        ],
+        "universeCheck": {
+         "inUniverse": true,
+         "excluded": false,
+         "failedReasons": [],
+         "matched": {
+          "sector": "Information Technology"
+         }
+        },
+        "tickers": [
+         {
+          "ticker": "MU",
+          "tag": "Prior coverage",
+          "summary": "Prior coverage: held now, 1 prior trade +$31 net, 5 on other desks. Micron Technology, Inc.. Semiconductors · $805.3B · P/E 7.9 · 96% Buy. BROKEN. 50-day $907.94 (-28.3%) · 200-day $774.11 (-15.9%) · swing low $650.00 · moves $66.43/day · volume so far today, 5 minutes into the 390-minute session: 0.11× a full day's 20-day average"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "Alpaca",
+         "title": "MU Real-Time Quote",
+         "url": "https://docs.alpaca.markets/reference/stocksnapshots-1"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "MU Company Profile",
+         "url": "https://finnhub.io/docs/api/company-profile2"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "MU Key Financials",
+         "url": "https://finnhub.io/docs/api/stock-basic-financials"
+        },
+        {
+         "provider": "Finnhub",
+         "title": "MU Analyst Consensus",
+         "url": "https://finnhub.io/docs/api/recommendation-trends"
+        },
+        {
+         "provider": "Alpaca",
+         "title": "MU One-Year Daily Bars",
+         "url": "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/"
+        }
+       ],
+       "at": "2026-11-24T14:35:17.830Z"
+      }
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_081a6c9a4d60d9c7006b05a09ce63887d191ebcb8106433bb0"
+      }
+     }
+    },
+    {
+     "type": "tool-result",
+     "toolCallId": "call_be4773185c124b52ab9faf58fad7396e",
+     "toolName": "web_search",
+     "output": {
+      "type": "json",
+      "value": {
+       "ok": true,
+       "ui": "tool-ui",
+       "progressLabel": "Searching the web for \"MU stock down today Nov 24 2026 why Micron latest …\"",
+       "summary": "Found 4 results for \"MU stock down today Nov 24 2026 why Micron latest news AI me\". Budget: 0/5.",
+       "data": {
+        "query": "MU stock down today Nov 24 2026 why Micron latest news AI memory semis selloff",
+        "resultCount": 4,
+        "budgetUsed": 0,
+        "budgetMax": 5,
+        "results": [
+         {
+          "headline": "Micron reverses Monday’s AI-driven rally as semiconductor stocks sell off",
+          "summary": "Micron fell roughly 6.4%–7.6% in premarket trading on November 24, 2026, after surging about 19% on Monday from $594.51 to $707.70. NVIDIA declined about 5.8%–6% after its prior-day rally, while AMD and Marvell also fell 3.3%–4.3%, indicating broad profit-taking across AI-linked semiconductors. Reports of an unconfirmed SEC probe involving NVIDIA added pressure to the sector, though the report was not confirmed.",
+          "tickers": [
+           "MU",
+           "NVDA",
+           "AMD",
+           "MRVL",
+           "SNDK"
+          ],
+          "themes": [
+           "AI_TRADE_REVERSAL",
+           "SEMICONDUCTOR_SELLOFF",
+           "PROFIT_TAKING",
+           "REGULATORY_RISK"
+          ],
+          "sentiment": "BEARISH",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "Reuters",
+            "url": "http://rmb.reuters.com/rmd/rss/item/tag:reuters.com,2026:newsml_KCN3WZ148?channel=FBi345"
+           },
+           {
+            "name": "Investing.com",
+            "url": "https://www.investing.com/news/stock-market-news/why-is-micron-technology-stock-sliding-today-93CH-5047823"
+           },
+           {
+            "name": "247WallSt",
+            "url": "https://247wallst.com/investing/2026/11/24/micron-falls-7-as-nvidia-pullback-partially-reverses-mondays-ai-chip-rally-sandisk-and-sk-hynix-drop-6/"
+           }
+          ]
+         },
+         {
+          "headline": "Investors await Dell results for signals on AI-server memory demand and pricing",
+          "summary": "Dell Technologies was scheduled to report fiscal third-quarter results after the November 24, 2026 market close. Because Dell is a major AI-server assembler and Micron customer, investors are watching whether AI infrastructure demand remains strong and whether higher memory costs are being absorbed or passed to customers. The event created near-term caution around Micron ahead of the report.",
+          "tickers": [
+           "MU",
+           "DELL"
+          ],
+          "themes": [
+           "AI_SERVER_DEMAND",
+           "EARNINGS_CATALYST",
+           "MEMORY_PRICING",
+           "SUPPLY_CHAIN_READTHROUGH"
+          ],
+          "sentiment": "MIXED",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "Investing.com",
+            "url": "https://www.investing.com/news/stock-market-news/why-is-micron-technology-stock-sliding-today-93CH-5047823"
+           }
+          ]
+         },
+         {
+          "headline": "TrendForce forecast raises concern over weaker NAND pricing in early 2027",
+          "summary": "A TrendForce forecast issued November 19 projected NAND flash contract prices could be flat to down in the first quarter of 2027. The outlook reinforces investor concerns that memory pricing may weaken even as Micron’s AI-memory business grows, increasing pressure on earnings expectations and valuation.",
+          "tickers": [
+           "MU"
+          ],
+          "themes": [
+           "NAND_PRICING",
+           "MEMORY_CYCLE",
+           "EARNINGS_EXPECTATIONS"
+          ],
+          "sentiment": "BEARISH",
+          "urgency": "MEDIUM",
+          "sources": [
+           {
+            "name": "Investing.com",
+            "url": "https://www.investing.com/news/stock-market-news/why-is-micron-technology-stock-sliding-today-93CH-5047823"
+           }
+          ]
+         },
+         {
+          "headline": "BNP Paribas Exane downgrades Micron and cuts price target amid non-AI demand risks",
+          "summary": "BNP Paribas Exane analyst Karl Ackerman downgraded Micron from Outperform to Neutral on November 24, 2026, and reduced the price target to $775 from $1,700. The analyst cited risks from expanding hyperscaler capacity and declining PC and mobile shipments, despite strong AI-memory growth and reported fiscal 2026 revenue of $54.2 billion.",
+          "tickers": [
+           "MU"
+          ],
+          "themes": [
+           "ANALYST_DOWNGRADE",
+           "PRICE_TARGET_CUT",
+           "PC_DEMAND",
+           "MOBILE_DEMAND",
+           "HYPERSCALE_CAPEX"
+          ],
+          "sentiment": "BEARISH",
+          "urgency": "HIGH",
+          "sources": [
+           {
+            "name": "Pluang",
+            "url": "https://pluang.com/en/news-feed/saham-micron-turun-downgrade-wall-street-potong-target-harga"
+           }
+          ]
+         }
+        ],
+        "tickers": [
+         {
+          "ticker": "MU",
+          "tag": "BEARISH",
+          "summary": "Micron reverses Monday’s AI-driven rally as semiconductor stocks sell off"
+         },
+         {
+          "ticker": "MU",
+          "tag": "MIXED",
+          "summary": "Investors await Dell results for signals on AI-server memory demand and pricing"
+         },
+         {
+          "ticker": "MU",
+          "tag": "BEARISH",
+          "summary": "TrendForce forecast raises concern over weaker NAND pricing in early 2027"
+         },
+         {
+          "ticker": "MU",
+          "tag": "BEARISH",
+          "summary": "BNP Paribas Exane downgrades Micron and cuts price target amid non-AI demand risks"
+         }
+        ]
+       },
+       "sources": [
+        {
+         "provider": "rmb.reuters.com",
+         "title": "Reuters",
+         "url": "http://rmb.reuters.com/rmd/rss/item/tag:reuters.com,2026:newsml_KCN3WZ148?channel=FBi345"
+        },
+        {
+         "provider": "investing.com",
+         "title": "Investing.com",
+         "url": "https://www.investing.com/news/stock-market-news/why-is-micron-technology-stock-sliding-today-93CH-5047823"
+        },
+        {
+         "provider": "247wallst.com",
+         "title": "247WallSt",
+         "url": "https://247wallst.com/investing/2026/11/24/micron-falls-7-as-nvidia-pullback-partially-reverses-mondays-ai-chip-rally-sandisk-and-sk-hynix-drop-6/"
+        },
+        {
+         "provider": "pluang.com",
+         "title": "Pluang",
+         "url": "https://pluang.com/en/news-feed/saham-micron-turun-downgrade-wall-street-potong-target-harga"
+        }
+       ],
+       "at": "2026-11-24T14:35:16.551Z"
+      }
+     },
+     "providerOptions": {
+      "openai": {
+       "itemId": "fc_081a6c9a4d60d9c7006b05a09de52887d1b729d546dfb589fe"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
