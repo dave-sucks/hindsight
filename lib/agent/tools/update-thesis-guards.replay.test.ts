@@ -14,6 +14,7 @@
  */
 import fixture from "@/lib/agent/__fixtures__/close-out-restated-2026-10-08.json";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow, REPLAY_RUN_ID, type Row, triggerSentences } from "@/lib/replay";
+import { BUY_ON_A_HOLDING } from "@/lib/agent/triggers/condition/actions";
 
 type Refused = Array<{ field: string; reason: string }>;
 const refusedOf = (r: { result: { data?: Record<string, unknown> } }) => (r.result.data?.refused_fields as Refused | undefined) ?? [];
@@ -119,11 +120,15 @@ describe("the ladder check refuses a call's trigger changes together", () => {
   const review = { predicate: { watch: "repeat", value: 14 }, action: "REVIEW", rationale: "Look at this every 14 days." };
   const buy = { predicate: { watch: "price", is: "above", value: 106 }, action: "ENTER", rationale: "Buy the breakout above $106." };
 
-  it("a buy on a stock we own and a review added with it: both refused, the triggers unchanged, the note lands", async () => {
+  // Expert review 4.1-13: a "Buy if" on a holding is refused on its own, with the fix, before the ladder check; the rest lands.
+  it("a buy on a stock we own is refused with the fix; the review added with it and the note land", async () => {
     const r = await replay({ add_triggers: [buy, review] });
-    expect(refusedOf(r)).toEqual([expect.objectContaining({ field: "triggers", reason: expect.stringContaining("To take them all off") })]);
-    expect(opsOf(r).every((o) => !o.ok)).toBe(true);
-    expect(triggerSentences(r.db.store.thesis[0])).toEqual(["Review if above $130", "Sell if below $90"]);
-    expect(written(r.db)).toEqual([expect.objectContaining({ type: "REVIEWED", rationale: "Pressing the winner after the base formed." })]);
+    expect(refusedOf(r)).toEqual([]);
+    expect(opsOf(r)).toEqual([
+      expect.objectContaining({ op: "add", ok: false, reason: BUY_ON_A_HOLDING }),
+      expect.objectContaining({ op: "add", ok: true, text: "Added: Review every 14 days" }),
+    ]);
+    expect(triggerSentences(r.db.store.thesis[0])).toEqual(["Review if above $130", "Sell if below $90", "Review every 14 days"]);
+    expect(written(r.db)).toEqual([expect.objectContaining({ type: "UPDATED", rationale: "Pressing the winner after the base formed." })]);
   });
 });

@@ -172,10 +172,8 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
 
 export const placeTrade = defineTool({
   description:
-    "Buys a stock we don't own yet, at the live price, for its research (long or short comes from the research). " +
-    "It is sized by the risk to the sell price that comes with it (sell_if_below, or the playbook's floor priced from today's chart), " +
-    "and the reply gives the position's share of the account and how far under the buy the floor is. " +
-    "With the approval switch on, the buy waits for the owner. To buy more of a stock we own, add to it.",
+    "Buys a stock we don't own yet, at the live price; long or short comes from its research. " +
+    "Sized by the risk to its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
   schema: placeTradeSchema,
   // A run's model never sees a size field. The analyst's rules size the
   // buy; there is one way to size a buy (DAV-317).

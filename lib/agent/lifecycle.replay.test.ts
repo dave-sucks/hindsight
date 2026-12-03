@@ -193,7 +193,10 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(position.targetPrice ?? null).toBeNull();
     // Sized by risk to the sale: $1,000 at risk over the $3.49 a share between the buy ($52.10) and the sale ($48.61).
     expect(position.quantity).toBe(286);
-    expect((r.result.data?.sizing as string[])[0]).toContain("over $3.49 to the stop");
+    // The reply opens with the position in the account's terms (expert review 4.1), then the risk math.
+    const sizing = r.result.data?.sizing as string[];
+    expect(sizing[0]).toBe("The position: 286 shares, $14,901, 14.9% of the account. Floor $48.61, 6.7% under the buy, set by the agent, not the playbook.");
+    expect(sizing.join(" ")).toContain("over $3.49 to the stop");
     // The thesis is still a watch until the fill.
     expect(thesisOf().status).toBe("WATCHING");
   });

@@ -46,19 +46,22 @@ describe("a scoped chat's new buy, sized by the rules", () => {
   });
   const buy = { ticker: "AAA", direction: "LONG", entry_price: 100, sell_if_below: 50, sell_reason: "Under the base.", thesis_id: "t_buy" };
 
-  it("is lifted to the analyst's smallest trade, $3,000", async () => {
+  // Expert review 4.1-5: the risk per trade decides the size; the smallest trade no longer lifts it, and the reply says it is under it.
+  it("stays at its risk size, $1,500, and says it is under the analyst's smallest trade, $3,000", async () => {
     const { refused, result, db } = await replayTool("place-trade", "placeTrade", { seed: seed(), ctx: chat, args: buy, quotes: { AAA: 100 } });
     expect(refused).toBe(false);
     expect(result.data?.status).toBe("PROPOSED");
     const order = (db.store.order as Array<Record<string, unknown>>)[0];
-    // 15 shares ($1,500) by risk at MEDIUM, lifted to the floor.
-    expect(Number(order.quantity) * 100).toBe(3000);
+    // 15 shares ($1,500) by risk at MEDIUM.
+    expect(Number(order.quantity) * 100).toBe(1500);
+    expect((result.data?.sizing as string[]).join(" ")).toContain("That is under this analyst's smallest trade ($3,000); the risk per trade decides the size.");
   });
 
-  it("without the smallest trade in the chat's settings, as before, the same buy came in under it", async () => {
+  it("without the smallest trade in the chat's settings, the same buy says nothing about it", async () => {
     const { result, db } = await replayTool("place-trade", "placeTrade", { seed: seed(), ctx: { ...chat, minPositionSize: undefined }, args: buy, quotes: { AAA: 100 } });
     expect(result.data?.status).toBe("PROPOSED");
-    expect(Number((db.store.order as Array<Record<string, unknown>>)[0].quantity) * 100).toBeLessThan(3000);
+    expect(Number((db.store.order as Array<Record<string, unknown>>)[0].quantity) * 100).toBe(1500);
+    expect((result.data?.sizing as string[]).join(" ")).not.toContain("smallest trade ($3,000)");
   });
 });
 

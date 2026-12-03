@@ -42,7 +42,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-01: +437, a trade the look proposes is part of its call: the opinion supports it, rewritten if the stored one doesn't.
   // 2026-12-01: +194, what you can do with a trade that waits for the owner: leave it, withdraw it, or replace it (one card per stock).
   // 2026-12-02: +339, expert review 0.2: at a turn up, a watch whose buy fires near its 52-week high and ahead of the S&P over the month is bought at the cautious market's half size, breakout or not.
-  daily: 16_762,
+  // 2026-12-03: +19, expert review 4.1: a risk-off market halves place_trade's size too; open risk is said with no cap.
+  daily: 16_781,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -166,7 +167,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +269, the same text in plain words (the fire-mode, reason and add descriptions, the tool description).
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, sell has no belief_survived: every sale gets the Just sold look.
-  "research-run": 32_223,
+  // 2026-12-03: +560, expert review 4.1: place_trade says it buys a stock we don't own (long or short from its research, no direction field) and points to add; the trigger action field says what each action does and which stock it is for.
+  "research-run": 32_783,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -186,7 +188,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +269, the same.
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, the same.
-  tactical: 28_893,
+  // 2026-12-03: +547, the same.
+  tactical: 29_440,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -221,7 +224,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-02: +269, the same.
   // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, the same.
-  principal: 47_518,
+  // 2026-12-03: +371, the same, and place_trade's entry_rationale in plain words.
+  principal: 47_889,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

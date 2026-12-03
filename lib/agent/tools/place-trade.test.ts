@@ -822,7 +822,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     ).execute({ ...baseArgs, notional: 9000 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/^Sized by you: \$9,000\./);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/^The position: 300 shares, \$9,000\..* Sized by you: \$9,000\./);
   });
 
   it("in the principal chat, a number below the smallest trade is honored with the line — not refused", async () => {

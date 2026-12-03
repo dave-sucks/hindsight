@@ -218,7 +218,7 @@
      {
       "type": "function",
       "name": "place_trade",
-      "description": "Buys a stock we don't own yet, at the live price, for its research (long or short comes from the research). It is sized by the risk to the sell price that comes with it (sell_if_below, or the playbook's floor priced from today's chart), and the reply gives the position's share of the account and how far under the buy the floor is. With the approval switch on, the buy waits for the owner. To buy more of a stock we own, add to it.",
+      "description": "Buys a stock we don't own yet, at the live price; long or short comes from its research. Sized by the risk to its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
       "parameters": {
        "$schema": "http://json-schema.org/draft-07/schema#",
        "type": "object",
@@ -558,7 +558,7 @@
       {
        "type": "function",
        "name": "place_trade",
-       "description": "Buys a stock we don't own yet, at the live price, for its research (long or short comes from the research). It is sized by the risk to the sell price that comes with it (sell_if_below, or the playbook's floor priced from today's chart), and the reply gives the position's share of the account and how far under the buy the floor is. With the approval switch on, the buy waits for the owner. To buy more of a stock we own, add to it.",
+       "description": "Buys a stock we don't own yet, at the live price; long or short comes from its research. Sized by the risk to its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
        "parameters": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",

@@ -52,6 +52,7 @@ import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { withReview55 } from "./__fixtures__/review-5-5-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
+import { withReview41 } from "./__fixtures__/review-4-1-text";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { TRIGGER_RUN_ASK } from "./agents/trigger-run";
@@ -120,7 +121,8 @@ describe("the morning run", () => {
       // Every stock is a line of the stock table (lib/agent/stock-table.ts).
       .replace("the one-line entries in `quiet_theses` are not today's work", "the `stocks` table lists every stock you cover, a line each, and a line is not today's work");
     // Expert review 0.2: a turn up buys the watches that lead it (./__fixtures__/review-0-2-text.ts).
-    expect(now["instructions:own"]).toBe(withReview02(withNewToolNames(`${steps}\n\n${regime}`)));
+    // Expert review 4.1: risk-off halves a buy too; open risk with no cap (./__fixtures__/review-4-1-text.ts).
+    expect(now["instructions:own"]).toBe(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["earnings_week", "earnings_this_week"], ["filings_week", "filings_this_week"]]) {

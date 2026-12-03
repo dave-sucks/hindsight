@@ -112,7 +112,13 @@ beforeEach(() => {
 /** VST as a holding: its sale, its upside review and its clock. A buy can't sit on a stock we own. */
 const HELD_SALE = { id: FLOOR, predicate: { watch: "price", is: "below", value: 132 }, action: "EXIT", rationale: "Sell if below $132.", source: "AGENT"};
 const held = () => ({ ...vst(), status: "HOLDING", triggers: vst().triggers.filter((t) => t.id !== BUY && t.id !== FLOOR).concat([HELD_SALE]) });
-const ADD_A_BUY = { add_triggers: [{ predicate: { watch: "price", is: "above", value: 170 }, action: "ENTER", rationale: "Buy the reclaim of $170." }] };
+/**
+ * A holding still carrying its old buy (the guard's production case: a refresh that left a watch's buy on a held
+ * stock). A new "Buy if" on a holding is refused on its own before the ladder check (expert review 4.1-13), so the
+ * whole-call refusal is reached through the stored list.
+ */
+const heldWithOldBuy = () => ({ ...held(), triggers: [...held().triggers, vst().triggers.find((t) => t.id === BUY)!] });
+const ADD_A_REVIEW = { add_triggers: [{ predicate: { watch: "repeat", value: 7 }, action: "REVIEW", rationale: "Look every week." }] };
 
 describe("update_thesis — a refused call claims no change (DAV-258)", () => {
   it("VST 09-11: removing only the buy lands now — the floor that stays is a Stop watching line, which needs no buy", async () => {
@@ -121,9 +127,9 @@ describe("update_thesis — a refused call claims no change (DAV-258)", () => {
     expect((result.data?.trigger_ops as TriggerOpResult[]).every((o) => o.ok)).toBe(true);
   });
 
-  it("a call the ladder check refuses (a buy added to a stock we own) is refused whole, and every op says it did not land", async () => {
-    mockThesisFindUnique.mockResolvedValue(held());
-    const result = await run({ remove_trigger_ids: [CADENCE], ...ADD_A_BUY });
+  it("a call the ladder check refuses (a stock we own still carrying a buy) is refused whole, and every op says it did not land", async () => {
+    mockThesisFindUnique.mockResolvedValue(heldWithOldBuy());
+    const result = await run({ remove_trigger_ids: [CADENCE], ...ADD_A_REVIEW });
     // The trigger changes are refused together; the note lands as a review.
     expect(result.data?.ok).toBe(true);
     expect(result.data?.refused_fields).toEqual([expect.objectContaining({ field: "triggers", reason: expect.stringContaining("To take them all off") })]);
@@ -139,8 +145,8 @@ describe("update_thesis — a refused call claims no change (DAV-258)", () => {
   });
 
   it("the refusal names the exact set-down call, and following it lands", async () => {
-    mockThesisFindUnique.mockResolvedValue(held());
-    const refused = await run({ remove_trigger_ids: [CADENCE], ...ADD_A_BUY });
+    mockThesisFindUnique.mockResolvedValue(heldWithOldBuy());
+    const refused = await run({ remove_trigger_ids: [CADENCE], ...ADD_A_REVIEW });
     const message = String((refused.data?.refused_fields as Array<{ field: string; reason: string }>).find((f) => f.field === "triggers")?.reason);
     expect(message).toContain("To take them all off");
     // The price lines by id, the sale among them — not the review cadence, which survives a set-down.

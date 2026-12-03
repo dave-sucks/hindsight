@@ -41,7 +41,7 @@ describe("sell refuses what it should, through its real execute", () => {
       args: { ticker: "AAA", note: "Cleaning up." },
       quotes: { AAA: 101 },
     });
-    expect(result.summary).toContain("PROMOTED");
+    expect(result.summary).toBe("Nothing to sell: $AAA — not held since the move to live");
   });
 });
 

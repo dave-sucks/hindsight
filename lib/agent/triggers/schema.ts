@@ -194,7 +194,7 @@ export const triggerActionSchema = z.enum(["REVIEW", "EXIT", "ENTER", "ADD", "TR
  * fired as an add on Dec 1.
  */
 export const TRIGGER_ACTION_WORDS =
-  "What happens when it fires. ENTER (Buy if) proposes a buy, on a stock we only watch. ADD (Add if) proposes buying more, TRIM (Trim if) proposes selling part, and EXIT (Sell if) proposes selling it all, each on a stock we hold. REVIEW asks an agent for a look, with no trade. STOP_WATCHING ends the watch and never sells, on a stock we only watch. A line meant to bring a look first, before any trade, is a REVIEW.";
+  "On a watch: ENTER (Buy if) proposes a buy; STOP_WATCHING ends the watch, never selling. On a holding: ADD (Add if) buys more, TRIM (Trim if) sells part, EXIT (Sell if) sells it all. REVIEW asks for a look, no trade: a line meant to bring a look before any trade is a REVIEW.";
 /** Every stored action: a stock's, and the account's own on a market trigger (./market). */
 const storedActionSchema = z.enum([...triggerActionSchema.options, "RUN_PORTFOLIO_MANAGER"]);
 
