@@ -20,6 +20,7 @@ import { shapeOf } from "./valid";
 import type { Condition, Watch, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { num } from "./words";
+import { untilOf } from "./measures/schedule";
 
 interface Reader {
   holds(c: Condition, ctx: EvaluationContext): boolean;
@@ -228,7 +229,9 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
       const event = ctx.thesis.catalystDate;
       if (c.variable !== "event" || !event) return false;
       const daysUntil = (event.getTime() - ctx.now.getTime()) / DAY;
-      return c.is === "before" ? daysUntil >= 0 && daysUntil <= c.value : -daysUntil >= c.value;
+      // A near end shuts the window that many days before the day: "70 to 21 days before" is false at 21.
+      const until = untilOf(c) ?? 0;
+      return c.is === "before" ? daysUntil >= 0 && daysUntil <= c.value && (until === 0 || daysUntil > until) : -daysUntil >= c.value;
     },
   },
 };

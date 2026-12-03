@@ -14,6 +14,7 @@
  */
 import { isTradingDay } from "@/lib/market-hours";
 import { conditionsOf, shapeOf } from "./condition";
+import { untilOf } from "./condition/measures/schedule";
 
 const DAY = 86_400_000;
 /** The last check of a session: the 16:20 ET close pass. */
@@ -47,8 +48,8 @@ export function firstFireDate(predicate: unknown, at: { now: Date; event: Date |
     }
     if (c.variable !== "event" || !at.event) return null;
     if (c.is === "before") {
-      // A window before the event shuts on the day: past it, it never fires again.
-      if (at.event.getTime() < at.now.getTime()) return null;
+      // A window before the event shuts on the day, or at its near end ("70 to 21 days before"): past it, it never fires again.
+      if (at.event.getTime() - (untilOf(c) ?? 0) * DAY < at.now.getTime()) return null;
       opens = Math.max(opens, at.event.getTime() - c.value * DAY);
     } else opens = Math.max(opens, at.event.getTime() + c.value * DAY);
   }

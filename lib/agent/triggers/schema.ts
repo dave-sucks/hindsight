@@ -158,7 +158,9 @@ function measureBranch(m: MeasureDef, keys = false, noTypedPrices = false) {
         ? typeof sample === "boolean"
           ? z.boolean().describe(`true: ${d.options.find((o) => o.value === true)?.label.toLowerCase()}.`)
           : z.literal(d.options.map((o) => o.value) as [string | number, ...(string | number)[]])
-        : z.number();
+        : d.label
+          ? z.number().describe(`${d.label}.`)
+          : z.number();
       fields[d.key] = typed.optional();
     }
     shape.settings = z.object(fields).optional();

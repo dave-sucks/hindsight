@@ -1,4 +1,4 @@
-import { STOCK_MEASURES, TRIGGER_TYPES, conditionsOf, measureOf, triggerText } from "@/lib/agent/triggers/condition";
+import { STOCK_MEASURES, TRIGGER_TYPES, conditionsOf, isWindowIn, measureOf, triggerText } from "@/lib/agent/triggers/condition";
 import { triggerSchema } from "@/lib/agent/triggers/schema";
 import { TRIGGER_TYPE_DOCS } from "./trigger-examples";
 
@@ -22,7 +22,8 @@ describe("the Triggers page examples", () => {
     for (const e of all) {
       const parsed = triggerSchema.safeParse({ predicate: e.when, action: e.action, rationale: e.why });
       expect(parsed.success).toBe(true);
-      for (const c of conditionsOf(e.when)) {
+      // A window before the event takes the action of the condition beside it.
+      for (const c of conditionsOf(e.when).filter((c) => !isWindowIn(e.when, c))) {
         const allowed = measureOf(c).actions;
         if (allowed) expect(allowed).toContain(e.action);
       }
