@@ -56,7 +56,6 @@ import {
   type TriggerOpResult,
 } from "@/lib/agent/triggers/ops";
 import { isPlanLevelOnList, levelSlotOf } from "@/lib/agent/triggers/price-levels";
-import { levelOf, shapeOf } from "@/lib/agent/triggers/condition";
 import {
   writeThesisUpdate,
   diffThesisFields,
@@ -226,9 +225,6 @@ function dryRunPassed(ticker: string, triggerOps: TriggerOpResult[], refusedFiel
     sources: [],
   };
 }
-
-/** The trigger run's door: its save has no price field and no status change. */
-const isTriggerRun = (ctx: { runMode?: string }) => ctx.runMode === "INTRADAY_TACTICAL";
 
 /** The morning run's door: its save has no price field; it reads the quote. */
 const isMorningRun = (ctx: { runMode?: string }) => ctx.runMode === "MORNING_PLAN";
@@ -575,37 +571,6 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       })
       .catch(() => null);
     if (fire?.priceAtTime != null && Number(fire.priceAtTime) > 0) resolvedPriceAtTime = Number(fire.priceAtTime);
-  }
-  // A buy level's SIDE (pullback below the price, breakout above it) is
-  // read off the price. When this call places or moves one and there is
-  // no price at all — no price_at_time, quote failed — refuse rather than
-  // guess. The guess was always "breakout" (the CRM shape: "buy the
-  // pullback to $203" stored as "buy above $203" against a $258 price).
-  if (resolvedPriceAtTime == null) {
-    const enterIds = new Set(
-      (parseTriggersResilient(existing.triggers).triggers as Trigger[])
-        .filter((t) => t.action === "ENTER")
-        .map((t) => t.id),
-    );
-    const buyEdit = (e: NonNullable<UpdateArgs["edit_triggers"]>[number]) =>
-      editNumber(e).value != null && (e.action === "ENTER" || enterIds.has(e.id));
-    // A refusal names only fields this door has: the trigger run's, the
-    // morning run's and the chat's saves have no price field.
-    const noPrice = isTriggerRun(ctx)
-      ? `The quote for ${existing.ticker} failed and the fire carries no price, so whether the buy level is a pullback (below the price) ` +
-        `or a breakout (above it) can't be read; the side is never guessed. Leave the buy as it is; the next run can move it.`
-      : isMorningRun(ctx)
-        ? `The quote for ${existing.ticker} failed, so whether the buy level is a pullback (below the price) ` +
-          `or a breakout (above it) can't be read; the side is never guessed. Leave the buy as it is; the next run can move it.`
-        : ctx.runMode === "PRINCIPAL_CHAT"
-          ? `The quote for ${existing.ticker} failed, so whether the buy level is a pullback (below the price) ` +
-            `or a breakout (above it) can't be read; the side is never guessed. Leave the buy as it is and send it again once get_stock_data has a live price.`
-          : `The quote for ${existing.ticker} failed and no price_at_time was passed, so whether the buy level is a pullback (below the price) ` +
-            `or a breakout (above it) can't be read; the side is never guessed. Send it again with price_at_time from get_stock_data.`;
-    for (const e of (args.edit_triggers ?? []).filter(buyEdit)) {
-      opResults.push({ op: "edit", id: e.id, ok: false, text: `Edit trigger ${e.id}`, reason: noPrice });
-    }
-    if (args.edit_triggers?.some(buyEdit)) args = { ...args, edit_triggers: args.edit_triggers.filter((e) => !buyEdit(e)) };
   }
   if (
     ctx.analystId &&
@@ -1066,10 +1031,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
         actor: "AGENT",
         // Only the owner's chat may make a buy, add or trim Auto.
         ownersWord: ctx.runMode === "PRINCIPAL_CHAT",
-        // The tape decides which side a re-levelled buy trigger compares on.
-        // Without it every re-level was a breakout: the CRM shape, where the
-        // analyst wrote "buy the pullback to $203" and the row stored
-        // "buy above $203" against a $258 tape.
+        // The live price, for the refusals' distances; it never picks a trigger's side.
         currentPrice: resolvedPriceAtTime,
         mintId: () => randomUUID(),
       });

@@ -147,18 +147,14 @@ describe("refuse the field, land the call", () => {
     }
   });
 
-  it.each([
-    ["MORNING_PLAN", "Leave the buy as it is; the next run can move it."],
-    // The chat's save has no price field since step 12, part 2: its words never name one.
-    ["PRINCIPAL_CHAT", "Leave the buy as it is and send it again once get_stock_data has a live price."],
-  ])("no live price on a watch (%s): the buy's move is refused by id in that door's words, the note lands", async (runMode, words) => {
+  it.each(["MORNING_PLAN", "PRINCIPAL_CHAT"])("no live price on a watch (%s): the buy moves on its own side and the note lands", async (runMode) => {
     const buy = { id: "buy", action: "ENTER", source: "AGENT", predicate: { watch: "price", is: "below", value: 1750 }, rationale: "Buy the pullback to $1,750." };
     const watch = asml({ status: "WATCHING", triggers: [buy] });
     const r = await replay(closeOut({ price_at_time: undefined, entry_price: undefined, trigger_id: undefined, edit_triggers: [{ id: "buy", value: 1700, rationale: "Lower, at the base." }] }), { thesis: watch, quotes: {}, ctx: { runMode } });
     expect(r.refused).toBe(false);
-    expect(opsOf(r)).toEqual([expect.objectContaining({ id: "buy", ok: false, reason: expect.stringContaining(words) })]);
-    expect(String(opsOf(r)[0].reason)).not.toContain("price_at_time");
-    expect(written(r.db)).toHaveLength(1);
+    expect(opsOf(r)).toEqual([expect.objectContaining({ id: "buy", ok: true })]);
+    const moved = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { is: string; value: number } }>).find((t) => t.id === "buy");
+    expect(moved?.predicate).toMatchObject({ is: "below", value: 1700 });
   });
 
   it("an upside line raised past the price on a watch lands with the floor raised beside it (there is no target of ours to guard)", async () => {

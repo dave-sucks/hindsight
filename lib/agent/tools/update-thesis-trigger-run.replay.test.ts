@@ -117,18 +117,17 @@ describe("the price the trigger run's trigger edit reads for itself", () => {
   const CHART = { price: 94, base: null, gaps: [], range: { high20: 96, low20: 88, high52w: 150, low52w: 60, pctBelow52wHigh: 37, pctAbove52wLow: 57 }, swings: { lastHigh: null, lastLow: null } };
   const chart = { "@/lib/proposals/fill-chart": () => ({ loadFillChart: async () => CHART }) };
 
-  it("no quote: the fire's own price reads the buy's side, and the move lands", async () => {
+  it("no quote: the buy keeps its side as it moves to the chart's price", async () => {
     const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()], thesisUpdate: [fire(94)] }, args: moveTheBuy, ctx: tactical("t_w", "buy", "AAA"), quotes: {}, mocks: chart });
     expect(r.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "buy", ok: true })]);
     const buy = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { is: string; value: number } }>).find((t) => t.id === "buy");
-    expect(buy?.predicate).toMatchObject({ is: "above", value: 96 });
+    expect(buy?.predicate).toMatchObject({ is: "below", value: 96 });
   });
 
-  it("no quote and no fire price: the buy move is refused by name, without naming a field this tool lacks; nothing landed, so no line", async () => {
+  it("no quote and no fire price: the buy still moves on its own side", async () => {
     const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()], thesisUpdate: [fire(null)] }, args: moveTheBuy, ctx: tactical("t_w", "buy", "AAA"), quotes: {}, mocks: chart });
-    const ops = r.result.data?.trigger_ops as Array<{ id: string; ok: boolean; reason?: string }>;
-    expect(ops).toEqual([expect.objectContaining({ id: "buy", ok: false })]);
-    expect(ops[0].reason).not.toContain("price_at_time");
-    expect(written(r.db)).toHaveLength(0);
+    expect(r.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "buy", ok: true })]);
+    const buy = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { is: string; value: number } }>).find((t) => t.id === "buy");
+    expect(buy?.predicate).toMatchObject({ is: "below", value: 96 });
   });
 });

@@ -133,20 +133,20 @@ describe("the price a typed buy move reads for itself (the owner's chat)", () =>
     });
   const moveTheBuy = { thesis_id: "t_w", edit: [{ id: "buy", level: 96, rationale: "Reclaim of the $96 shelf." }] };
 
-  it("with a quote, the buy's side is read off it and the move lands", async () => {
+  it("with a quote, the buy keeps its side as it moves, and the reply says it is true now", async () => {
     const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: chat, quotes: { AAA: 94 } });
     expect(r.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "buy", ok: true })]);
+    expect(r.result.data?.now).toEqual(expect.arrayContaining([expect.stringMatching(/^Buy if below \$96: .*already true: it fires at the next trigger check/)]));
     const buy = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { is: string; value: number } }>).find((t) => t.id === "buy");
-    expect(buy?.predicate).toMatchObject({ is: "above", value: 96 });
+    expect(buy?.predicate).toMatchObject({ is: "below", value: 96 });
   });
 
-  it("no quote: the buy move is refused by name, without naming a field this tool lacks; nothing landed, so no line", async () => {
+  it("no quote: the buy still moves on its own side; with no price, nothing is said of now", async () => {
     const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: chat, quotes: {} });
-    const ops = r.result.data?.trigger_ops as Array<{ id: string; ok: boolean; reason?: string }>;
-    expect(ops).toEqual([expect.objectContaining({ id: "buy", ok: false })]);
-    expect(ops[0].reason).not.toContain("price_at_time");
-    expect(ops[0].reason).toContain("Leave the buy as it is");
-    expect(written(r.db)).toHaveLength(0);
+    expect(r.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "buy", ok: true })]);
+    expect(r.result.data?.now).toBeUndefined();
+    const buy = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { is: string; value: number } }>).find((t) => t.id === "buy");
+    expect(buy?.predicate).toMatchObject({ is: "below", value: 96 });
   });
 
   it("the morning run's typed move is refused with the key fix, and the buy stays (review 4.2, call D)", async () => {
