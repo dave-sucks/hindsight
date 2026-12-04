@@ -99,7 +99,7 @@ export function ActivityDays({ items }: { items: AccountActivityLine[] }) {
 
 // One row per kind: its badge. The server names each line by its stored
 // fields (lib/thesis/account-activity.ts); a proposal and an attempt carry
-// their own label ("Sell proposed", "Held, not sold"), and these are the fallback.
+// their own label ("Proposed selling", "Held, not sold"), and these are the fallback.
 const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: string }> = {
   proposed:           { label: 'Proposal',         dotClass: 'bg-muted-foreground/40' },
   declined:           { label: 'Declined',         dotClass: 'bg-muted-foreground/40' },

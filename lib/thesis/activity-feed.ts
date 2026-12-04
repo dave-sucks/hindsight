@@ -51,6 +51,8 @@ export interface FeedItem {
   answersAt: Date | null;
   /** On a Proposed step, the run's note it carries: the saved line a later note can answer. */
   noteId: string | null;
+  /** On a step that carries a run's note, what the note changed (its outlook, conviction, opinion), for the screen's line under the title. */
+  noteChanges?: unknown;
 }
 
 /** A saved Activity line, as the loaders select it (a test's row may carry no id or summary). */
@@ -231,7 +233,7 @@ export function activityFeed(args: { updates: StoredLine[]; orders: ProposalOrde
     const note = withdrawal ?? (s.type === "PROPOSAL_PROPOSED" || s.type === "ORDER_FILLED" ? noteFor.get(oid) : undefined);
     if (note) {
       const { rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime, verdict, answersUpdateId, answersAt } = note;
-      return { ...s, ...(withdrawal ? { timestamp: note.timestamp } : {}), rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime: s.priceAtTime ?? priceAtTime, verdict, answersUpdateId, answersAt, noteId: note.id };
+      return { ...s, ...(withdrawal ? { timestamp: note.timestamp } : {}), rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime: s.priceAtTime ?? priceAtTime, verdict, answersUpdateId, answersAt, noteId: note.id, noteChanges: note.fieldChanges };
     }
     const price = priceFor.get(`${oid}:${s.type}`);
     return price != null ? { ...s, priceAtTime: price } : s;
@@ -258,11 +260,64 @@ export function hasWrittenParagraph(item: Pick<FeedItem, "type" | "rationale" | 
  * (the owner's choice, 2026-11-04: the view shows the helpful notes, not every
  * line). The agents' read is `activityRead` (lib/agent/stock-context.ts), untouched by this.
  */
-export function notedItems(feed: FeedItem[]): FeedItem[] {
+export function notedItems<T extends FeedItem>(feed: T[]): T[] {
   return feed.filter(hasWrittenParagraph).slice(0, NOTED_ITEMS);
 }
 
-/** The feed item as the sheet's JSON carries it (timestamps as ISO strings). */
-export function serializeFeedItem(item: FeedItem) {
+/** A line as the screen draws it: a look carries the lines folded into it (`foldLooks`). */
+export type ScreenItem = FeedItem & { folded?: FeedItem[] };
+
+/** A line the screen folds into its run's look: a fire, or an edit saved with no paragraph of its own. */
+function foldsIntoLook(i: FeedItem): boolean {
+  return !i.verdict && !hasWrittenParagraph(i) && (i.type === "TRIGGER_FIRED" || i.type === "UPDATED" || i.type === "REVIEWED");
+}
+
+/**
+ * One item per look, on the screen (the owner's design, 2026-12-03). A look
+ * is the line a run ended its look with: its verdict and note, on a review or
+ * on the proposal, fill or withdrawal that carries the note. The run's other
+ * lines on the stock, its trigger's fire and its trigger edits, have no
+ * paragraph of their own and go inside it, so the look reads as one item;
+ * each run's newest look takes them. A fire that started no run (Flag for
+ * Review) goes inside the next look that answered its trigger, unless the
+ * trigger fired again first. A fire no look followed keeps its own line. The
+ * agents' read (lib/agent/stock-context.ts) is not folded.
+ */
+export function foldLooks(feed: FeedItem[]): ScreenItem[] {
+  const isLook = (i: FeedItem) => i.verdict != null && i.type !== "TRIGGER_FIRED";
+  const lookOf = new Map<string, string>();
+  for (const i of feed) if (i.runId && isLook(i) && !lookOf.has(i.runId)) lookOf.set(i.runId, i.id);
+  const hostOf = (j: number): string | undefined => {
+    const i = feed[j];
+    if (!foldsIntoLook(i)) return undefined;
+    const ofRun = i.runId ? lookOf.get(i.runId) : undefined;
+    if (ofRun) return ofRun === i.id ? undefined : ofRun;
+    if (i.type !== "TRIGGER_FIRED" || i.runId || !i.triggerId) return undefined;
+    // Newest first: the lines above it are later. The nearest look on its trigger answered it; a later fire of it owns the next.
+    for (let k = j - 1; k >= 0; k--) {
+      const later = feed[k];
+      if (later.triggerId !== i.triggerId) continue;
+      if (later.type === "TRIGGER_FIRED") return undefined;
+      if (isLook(later)) return later.id;
+    }
+    return undefined;
+  };
+  const inside = new Map<string, FeedItem[]>();
+  const kept: FeedItem[] = [];
+  feed.forEach((i, j) => {
+    const look = hostOf(j);
+    if (look) inside.set(look, [...(inside.get(look) ?? []), i]);
+    else kept.push(i);
+  });
+  return kept.map((i) => (inside.has(i.id) ? { ...i, folded: inside.get(i.id) } : i));
+}
+
+/** The feed item as the sheet's JSON carries it (timestamps as ISO strings), with the lines folded into it. */
+export function serializeFeedItem(item: ScreenItem): ReturnType<typeof serializeLine> & { folded?: ReturnType<typeof serializeLine>[] } {
+  const { folded, ...line } = item;
+  return folded ? { ...serializeLine(line), folded: folded.map(serializeLine) } : serializeLine(line);
+}
+
+function serializeLine(item: FeedItem) {
   return { ...item, timestamp: item.timestamp.toISOString(), fieldChanges: (item.fieldChanges ?? null) as Record<string, { from: unknown; to: unknown }> | null };
 }

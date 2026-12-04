@@ -17,7 +17,7 @@ import {
   fireTitle,
   titleSegments,
   triggerPhrase,
-  updatedSecondary,
+  movedParts,
   dotFor,
   eventKind,
   ladderChangeLines,
@@ -126,11 +126,8 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           },
         }),
       ),
-    ).toEqual({
-      primary: "Buy proposed",
-      secondary: "10 shares — awaiting your review",
-    });
-    // Decided proposal's anchor row: no "awaiting" clause.
+    ).toEqual({ primary: "Proposed buying", secondary: "10 shares" });
+    // Amber on the rail says it waits; the title reads the same once it's answered.
     expect(
       titleSegments(
         row({
@@ -138,7 +135,15 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "Sell proposed", secondary: "75 shares" });
+    ).toEqual({ primary: "Proposed selling", secondary: "75 shares" });
+    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("ADD", 5) })).primary).toBe("Proposed adding");
+    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("PARTIAL_CLOSE", 5) })).primary).toBe("Proposed trimming");
+  });
+
+  it("a proposal that carries a look takes its verdict on the thesis (CRWD, Dec 3)", () => {
+    expect(
+      titleSegments(row({ type: "PROPOSAL_PROPOSED", verdict: "STRONGER", fieldChanges: { proposal: { to: { intent: "OPEN", quantity: 14, status: "AWAITING_APPROVAL" } } } })),
+    ).toEqual({ primary: "Proposed buying", secondary: "14 shares · Thesis stronger" });
   });
 });
 
@@ -182,38 +187,45 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
   const review = (triggerId: string | null, extra: Record<string, unknown> = {}) => row({ type: "REVIEWED", summary: "Reviewed thesis — no changes", triggerId, ...extra });
 
   it("earnings: before the report, after the result (a beat and a drop in one rule counts as the result)", () => {
-    expect(reviewTitle(review("ceg-before"), triggers)).toEqual({ primary: "Pre-earnings review", secondary: "" });
-    expect(reviewTitle(review("msft-beat"), triggers)).toEqual({ primary: "Post-earnings review", secondary: "" });
-    expect(reviewTitle(review("iot-beat-drop"), triggers)).toEqual({ primary: "Post-earnings review", secondary: "" });
-    expect(reviewTitle(review("x"), [{ id: "x", action: "REVIEW", predicate: { watch: "report", is: "after", value: 1 } }])).toEqual({ primary: "Post-earnings review", secondary: "" });
+    expect(reviewTitle(review("ceg-before"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Before earnings" });
+    expect(reviewTitle(review("msft-beat"), triggers)).toEqual({ primary: "Reviewed", secondary: "· After earnings" });
+    expect(reviewTitle(review("iot-beat-drop"), triggers)).toEqual({ primary: "Reviewed", secondary: "· After earnings" });
+    expect(reviewTitle(review("x"), [{ id: "x", action: "REVIEW", predicate: { watch: "report", is: "after", value: 1 } }])).toEqual({ primary: "Reviewed", secondary: "· After earnings" });
   });
 
-  it("the clock, a date after the buy, a filing", () => {
-    expect(reviewTitle(review("msft-30d"), triggers)).toEqual({ primary: "Scheduled review", secondary: "" });
-    expect(reviewTitle(review("wst-60d"), triggers)).toEqual({ primary: "Checkpoint review", secondary: "" });
-    expect(reviewTitle(review("acct-filing"), triggers)).toEqual({ primary: "Filing review", secondary: "" });
+  it("the clock, a date after the buy, a filing, the news", () => {
+    expect(reviewTitle(review("msft-30d"), triggers)).toEqual({ primary: "Reviewed", secondary: "· On schedule" });
+    expect(reviewTitle(review("wst-60d"), triggers)).toEqual({ primary: "Reviewed", secondary: "· 60 days after the buy" });
+    expect(reviewTitle(review("acct-filing"), triggers)).toEqual({ primary: "Reviewed", secondary: "· New filing" });
+    expect(reviewTitle(review("x"), [{ id: "x", action: "REVIEW", predicate: { watch: "note" } }])).toEqual({ primary: "Reviewed", secondary: "· News" });
   });
 
-  it("a review trigger on a price or chart line: Review with the trigger's own condition", () => {
-    expect(reviewTitle(review("sma200"), triggers)).toEqual({ primary: "Review", secondary: "below the 200-day average" });
-    expect(reviewTitle(review("abbv-close"), triggers)).toEqual({ primary: "Review", secondary: "below $283.43 · only on the close" });
+  it("a review trigger on a price or chart line: the trigger's own condition", () => {
+    expect(reviewTitle(review("sma200"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Below the 200-day average" });
+    expect(reviewTitle(review("abbv-close"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Below $283.43 · only on the close" });
   });
 
-  it("a review after a sale line fired: Sale review with that line's condition (GEV's trail, IOT's sale line, today)", () => {
-    expect(reviewTitle(review("acct-trail"), triggers)).toEqual({ primary: "Sale review", secondary: "below 6% from the high since we bought" });
-    expect(reviewTitle(review("iot-sale"), triggers)).toEqual({ primary: "Sale review", secondary: "below $42.70" });
-    expect(reviewTitle(review("acct-trail", { verdict: "WEAKER" }), triggers)).toEqual({ primary: "Sale review", secondary: "below 6% from the high since we bought · weaker" });
+  it("a review after a sale line fired says the sale line whole (GEV's trail, IOT's sale line)", () => {
+    expect(reviewTitle(review("acct-trail"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if below 6% from the high since we bought" });
+    expect(reviewTitle(review("iot-sale"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if below $42.70" });
   });
 
-  it("no trigger, a trigger since removed, or no list to look in: Review", () => {
-    expect(reviewTitle(review(null), triggers)).toEqual({ primary: "Review", secondary: "" });
-    expect(reviewTitle(review("8e790d37-gone"), triggers)).toEqual({ primary: "Review", secondary: "" });
-    expect(reviewTitle(review("ceg-before"))).toEqual({ primary: "Review", secondary: "" });
+  it("no trigger, a trigger since removed, or no list to look in: Reviewed", () => {
+    expect(reviewTitle(review(null), triggers)).toEqual({ primary: "Reviewed", secondary: null });
+    expect(reviewTitle(review("8e790d37-gone"), triggers)).toEqual({ primary: "Reviewed", secondary: null });
+    expect(reviewTitle(review("ceg-before"))).toEqual({ primary: "Reviewed", secondary: null });
   });
 
-  it("the verdict's word follows the title", () => {
-    expect(reviewTitle(review("ceg-before", { verdict: "WEAKER" }), triggers)).toEqual({ primary: "Pre-earnings review", secondary: "· weaker" });
-    expect(reviewTitle(review("sma200", { verdict: "UNCHANGED" }), triggers)).toEqual({ primary: "Review", secondary: "below the 200-day average · unchanged" });
+  it("the verdict says what it judges: the thesis", () => {
+    expect(reviewTitle(review("ceg-before", { verdict: "WEAKER" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Before earnings · Thesis weaker" });
+    expect(reviewTitle(review("sma200", { verdict: "UNCHANGED" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Below the 200-day average · Thesis unchanged" });
+    expect(reviewTitle(review("acct-trail", { verdict: "BROKEN" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if below 6% from the high since we bought · Thesis broken" });
+    expect(reviewTitle(review(null, { verdict: "STRONGER" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Thesis stronger" });
+  });
+
+  it("a look whose own line kept no trigger is titled from the fire folded into it", () => {
+    const fire = row({ id: "f1", type: "TRIGGER_FIRED", triggerAction: "REVIEW", triggerCondition: { watch: "move", is: "above", value: 8, variable: "prev_close" } });
+    expect(reviewTitle(review(null, { verdict: "STRONGER", folded: [fire] }))).toEqual({ primary: "Reviewed", secondary: "· Above 8% from yesterday's close · Thesis stronger" });
   });
 });
 
@@ -232,7 +244,7 @@ describe("titleSegments — the rest of the grammar", () => {
     });
   });
 
-  it("Reviewed — no changes, regardless of the stored cadence prose", () => {
+  it("Reviewed, regardless of the stored cadence prose", () => {
     expect(
       titleSegments(
         row({
@@ -240,24 +252,19 @@ describe("titleSegments — the rest of the grammar", () => {
           summary: "Reviewed HPE thesis — no changes (next review in 7d)",
         }),
       ),
-    ).toEqual({ primary: "Reviewed", secondary: "no changes" });
+    ).toEqual({ primary: "Reviewed", secondary: null });
   });
 
-  it("Updated carries the compact change list; principal edits say so", () => {
-    expect(
-      titleSegments(
-        row({
-          type: "UPDATED",
-          fieldChanges: {
-            targetPrice: { from: 80, to: 95 },
-            stopLoss: { from: 54, to: 62 },
-          },
-        }),
-      ),
-    ).toEqual({
-      primary: "Updated",
-      secondary: "upside $80.00 → $95.00, floor $54.00 → $62.00",
+  it("Updated is the title; what changed is the line under it; principal edits say so", () => {
+    const edit = row({
+      type: "UPDATED",
+      fieldChanges: {
+        targetPrice: { from: 80, to: 95 },
+        stopLoss: { from: 54, to: 62 },
+      },
     });
+    expect(titleSegments(edit)).toEqual({ primary: "Updated", secondary: null });
+    expect(movedParts(edit)).toEqual(["Upside line now $95.00", "Floor now $62.00"]);
     expect(
       titleSegments(
         row({ type: "UPDATED", rationale: "[USER] Added a trigger" }),
@@ -312,18 +319,42 @@ describe("triggerPhrase", () => {
   });
 });
 
-describe("updatedSecondary", () => {
-  it("null on pre-fix empty diffs (title stays clean)", () => {
-    expect(updatedSecondary(row({ fieldChanges: {} }))).toBeNull();
-    expect(updatedSecondary(row({ fieldChanges: null }))).toBeNull();
+describe("movedParts — the line under a title says what a look or an edit changed", () => {
+  it("nothing on pre-fix empty diffs, and nothing when the opinion was kept", () => {
+    expect(movedParts(row({ fieldChanges: {} }))).toEqual([]);
+    expect(movedParts(row({ fieldChanges: null }))).toEqual([]);
+    expect(movedParts(row({ verdict: "UNCHANGED", fieldChanges: {} }))).toEqual([]);
   });
 
-  it("says 'research refreshed' when only research sections moved", () => {
+  it("says 'Research refreshed' when only research sections moved", () => {
+    expect(movedParts(row({ fieldChanges: { snapshot: { from: "a", to: "b" } } }))).toEqual(["Research refreshed"]);
+  });
+
+  it("the outlook and conviction as they are now, then the opinion they explain", () => {
     expect(
-      updatedSecondary(
-        row({ fieldChanges: { snapshot: { from: "a", to: "b" } } }),
-      ),
-    ).toBe("research refreshed");
+      movedParts(row({ fieldChanges: { outlook: { from: "NEUTRAL", to: "BULLISH" }, conviction: { from: "LOW", to: "MEDIUM" }, outlookReason: { from: "a", to: "b" }, convictionRationale: { from: "a", to: "b" } } })),
+    ).toEqual(["Outlook now Bullish", "Conviction now Medium", "Opinion updated"]);
+    expect(movedParts(row({ fieldChanges: { outlookReason: { from: "a", to: "b" } } }))).toEqual(["Opinion updated"]);
+    expect(movedParts(row({ fieldChanges: { outlook: { from: "BULLISH", to: null } } }))).toEqual(["Outlook now not rated"]);
+  });
+
+  it("CRWD, Dec 3: a look with its run's three trigger edits folded in counts every op once", () => {
+    const edit = (id: string, ops: string[]) => row({ id, fieldChanges: { noNote: { from: null, to: true }, triggerOps: { from: null, to: ops.map((text) => ({ op: "add", text })) } } });
+    const look = row({
+      id: "look",
+      verdict: "STRONGER",
+      runId: "run-1",
+      fieldChanges: { outlookReason: { from: "a", to: "b" } },
+      folded: [edit("e1", ["Buy if above the 20-day high", "Stop watching if below $380"]), edit("e2", ["Review every 7 days"]), edit("e3", ["Review if earnings beat 5% or more"])],
+    });
+    expect(movedParts(look)).toEqual(["Opinion updated", "4 triggers changed"]);
+    expect(toRow({ kind: "event", row: look }).chips.map((c) => c.text)).toEqual(["Buy if above the 20-day high", "Stop watching if below $380", "Review every 7 days", "Review if earnings beat 5% or more"]);
+  });
+
+  it("a proposal reads what the note it carries changed", () => {
+    const proposed = row({ type: "PROPOSAL_PROPOSED", verdict: "STRONGER", fieldChanges: proposalFc("OPEN", 14), noteChanges: { outlook: { from: "NEUTRAL", to: "BULLISH" }, outlookReason: { from: "a", to: "b" } } });
+    expect(toRow({ kind: "event", row: proposed }).moved).toBe("Outlook now Bullish · Opinion updated");
+    expect(toRow({ kind: "event", row: row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("OPEN", 14) }) }).moved).toBeNull();
   });
 });
 
@@ -484,7 +515,7 @@ describe("ladderChangeLines — the chips are the ops the caller sent (DAV-242)"
     expect(ladderChangeLines(row({ fieldChanges: { triggers: { from: 11, to: 14 } } }))).toEqual([]);
   });
 
-  it("each change prints once: the op as a chip, everything else in the clause", () => {
+  it("each change prints once: the op as a chip, everything else on the line under the title", () => {
     const u = row({
       fieldChanges: {
         triggerOps: { from: null, to: [{ op: "edit", id: "buy", text: "Entry $183 → $190" }] },
@@ -495,7 +526,7 @@ describe("ladderChangeLines — the chips are the ops the caller sent (DAV-242)"
     // The op renders as a chip under the title; naming it here too printed
     // the same change twice — visible on CEG as "Edited by you Stop $220 →
     // $248" above a chip reading "Stop $220 → $248".
-    expect(updatedSecondary(u)).toBe("conviction MEDIUM → HIGH");
+    expect(movedParts(u)).toEqual(["Conviction now High", "1 trigger changed"]);
     expect(ladderChangeLines(u).map((o) => o.text)).toEqual([
       "Entry $183 → $190",
     ]);
@@ -547,7 +578,7 @@ describe("toRow — one shape for every item", () => {
     }
   });
 
-  it("never repeats scalar edits below a title that already names them", () => {
+  it("a scalar edit is said once, on the line under the title, never as a chip", () => {
     const updated = toRow({
       kind: "event",
       row: row({
@@ -556,8 +587,9 @@ describe("toRow — one shape for every item", () => {
         rationale: "Target heal.",
       }),
     });
-    expect(updated.title.secondary).toBe("upside $120.00 → $130.00");
-    expect(updated.chips).toEqual([]); // the duplicate sub-row is gone
+    expect(updated.title).toEqual({ primary: "Updated", secondary: null });
+    expect(updated.moved).toBe("Upside line now $130.00");
+    expect(updated.chips).toEqual([]);
   });
 
   it("ladder edits become typed changes (add / remove / edit)", () => {
@@ -604,7 +636,7 @@ describe("toRow — one shape for every item", () => {
     });
     expect(folded.fold).toBe(true);
     expect(folded.when).toBe("Aug 14");
-    expect(folded.title.secondary).toBe("no changes ×2");
+    expect(folded.title).toEqual({ primary: "Reviewed", secondary: "×2" });
   });
 
   // A row with its own write-up is never "the same row twice".
@@ -729,6 +761,7 @@ function baseRow() {
     type: "UPDATED",
     dot: "default" as const,
     title: { primary: "Updated", secondary: null },
+    moved: null,
     chips: [],
     price: null,
     description: null as string | null,
@@ -786,30 +819,34 @@ describe("what a call asked for and did not get", () => {
     ]);
   });
 
-  it("sits under the row, and the review is still a plain review", () => {
+  it("sits under the row, said on the line under the title, and the review is still a look", () => {
     const reviewed = row({ type: "REVIEWED", fieldChanges: notApplied });
-    expect(toRow({ kind: "event", row: reviewed }).chips).toEqual([{ kind: "not-applied", text: "Not applied: back to watching — the position is still open" }]);
-    expect(isPlainReview(reviewed)).toBe(true);
+    const r = toRow({ kind: "event", row: reviewed });
+    expect(r.chips).toEqual([{ kind: "not-applied", text: "Not applied: back to watching — the position is still open" }]);
+    expect(r.moved).toBe("1 not applied");
+    expect(isLook(reviewed)).toBe(true);
   });
 });
 
 // ── The owner's row design, 2026-10-30 ───────────────────────────────────────
 
-import { isPlainReview, withPriceChanges } from "./thesis-timeline-utils";
+import { isLook, withPriceChanges } from "./thesis-timeline-utils";
 
-describe("a plain review is titled Review; everything that happened keeps its own title", () => {
-  it("a review, or an update that changed nothing, is plain", () => {
-    expect(isPlainReview(row({ type: "REVIEWED", rationale: "Holding." }))).toBe(true);
-    expect(isPlainReview(row({ type: "UPDATED", fieldChanges: {}, rationale: "Holding." }))).toBe(true);
+describe("a look is titled Reviewed; everything else that happened keeps its own title", () => {
+  it("a review, an update that changed nothing, or any run's line with a verdict is a look", () => {
+    expect(isLook(row({ type: "REVIEWED", rationale: "Holding." }))).toBe(true);
+    expect(isLook(row({ type: "UPDATED", fieldChanges: {}, rationale: "Holding." }))).toBe(true);
+    // CRWD, Dec 3: the look that moved the outlook is still a look, and says what it moved under its title.
+    expect(isLook(row({ type: "UPDATED", verdict: "STRONGER", fieldChanges: { outlook: { from: "NEUTRAL", to: "BULLISH" } }, rationale: "Broke out." }))).toBe(true);
   });
 
-  it("a plan change, a fire, a proposal, your edit and your note are not", () => {
-    expect(isPlainReview(row({ type: "UPDATED", fieldChanges: { triggerOps: { to: [{ op: "edit", text: "Stop $220 → $248" }] } } }))).toBe(false);
-    expect(isPlainReview(row({ type: "UPDATED", fieldChanges: { targetPrice: { from: 80, to: 95 } } }))).toBe(false);
-    expect(isPlainReview(row({ type: "TRIGGER_FIRED", summary: "Sell if below $868" }))).toBe(false);
-    expect(isPlainReview(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("CLOSE", 9) }))).toBe(false);
-    expect(isPlainReview(row({ type: "UPDATED", fieldChanges: { source: { to: "USER" }, triggerOps: { to: [{ op: "remove", text: "Removed: Review if above $52" }] } } }))).toBe(false);
-    expect(isPlainReview(row({ type: "NOTE", rationale: "Holding into the report." }))).toBe(false);
+  it("a plan change with no verdict, a fire, a proposal, your edit and your note are not", () => {
+    expect(isLook(row({ type: "UPDATED", fieldChanges: { triggerOps: { to: [{ op: "edit", text: "Stop $220 → $248" }] } } }))).toBe(false);
+    expect(isLook(row({ type: "UPDATED", fieldChanges: { targetPrice: { from: 80, to: 95 } } }))).toBe(false);
+    expect(isLook(row({ type: "TRIGGER_FIRED", summary: "Sell if below $868" }))).toBe(false);
+    expect(isLook(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("CLOSE", 9) }))).toBe(false);
+    expect(isLook(row({ type: "UPDATED", fieldChanges: { source: { to: "USER" }, triggerOps: { to: [{ op: "remove", text: "Removed: Review if above $52" }] } } }))).toBe(false);
+    expect(isLook(row({ type: "NOTE", rationale: "Holding into the report." }))).toBe(false);
   });
 });
 
@@ -866,18 +903,18 @@ describe("reviewTitle — the rule kept on the line (2026-11-03)", () => {
   const LIST = [{ id: "r1", action: "REVIEW", predicate: { watch: "price", is: "below", value: 42.7 } }];
   it("a line that kept its rule is titled from it, even after the rule left the stock's list", () => {
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone", triggerAction: "REVIEW", triggerCondition: { watch: "report", is: "before", value: 5 } }), LIST))
-      .toEqual({ primary: "Pre-earnings review", secondary: "" });
+      .toEqual({ primary: "Reviewed", secondary: "· Before earnings" });
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone", triggerAction: "EXIT", triggerCondition: { watch: "price", is: "below", value: 42.7 }, verdict: "UNCHANGED" }), LIST))
-      .toEqual({ primary: "Sale review", secondary: "below $42.70 · unchanged" });
+      .toEqual({ primary: "Reviewed", secondary: "· Sell if below $42.70 · Thesis unchanged" });
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone", triggerAction: "REVIEW", triggerCondition: { watch: "repeat", value: 7 } }), LIST))
-      .toEqual({ primary: "Scheduled review", secondary: "" });
+      .toEqual({ primary: "Reviewed", secondary: "· On schedule" });
   });
   it("the kept rule beats the live list, which may have been edited since", () => {
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "r1", triggerAction: "REVIEW", triggerCondition: { watch: "from_date", is: "after", value: 60, variable: "buy" } }), LIST))
-      .toEqual({ primary: "Checkpoint review", secondary: "" });
+      .toEqual({ primary: "Reviewed", secondary: "· 60 days after the buy" });
   });
-  it("an older line with nothing kept still looks its rule up by id; one since removed is Review", () => {
-    expect(reviewTitle(row({ type: "REVIEWED", triggerId: "r1" }), LIST)).toEqual({ primary: "Review", secondary: "below $42.70" });
-    expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone" }), LIST)).toEqual({ primary: "Review", secondary: "" });
+  it("an older line with nothing kept still looks its rule up by id; one since removed is Reviewed alone", () => {
+    expect(reviewTitle(row({ type: "REVIEWED", triggerId: "r1" }), LIST)).toEqual({ primary: "Reviewed", secondary: "· Below $42.70" });
+    expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone" }), LIST)).toEqual({ primary: "Reviewed", secondary: null });
   });
 });

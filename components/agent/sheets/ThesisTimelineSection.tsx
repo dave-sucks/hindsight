@@ -36,7 +36,7 @@ import { AiEditingIcon } from "@hugeicons/core-free-icons";
 import { NOTED_ITEMS } from "@/lib/thesis/activity-feed";
 import { PriceChange } from "@/components/ui/price-change";
 import { SourceCitation } from "@/components/ai-elements/inline-citation";
-import { NoteSignal } from "@/components/domain/note-signal";
+import { FlameIcon } from "@/components/ui/flame-icon";
 import { citedSegments, isSourceLink } from "@/lib/citations";
 import {
   buildTimeline,
@@ -45,8 +45,9 @@ import {
   proposalSpanSegments,
   dropRepeatedProse,
   toRow,
-  isPlainReview,
+  isLook,
   reviewTitle,
+  lookTriggerText,
   fireTitle,
   eventKind,
   withPriceChanges,
@@ -212,14 +213,19 @@ function assembleRows(updates: TimelineUpdate[], filter: TimelineFilter, open: S
       return { ...r, description: r.description ? `${r.description} ${sourced}` : sourced };
     }),
   );
-  // A plain review (a run looked and left the plan alone) is titled "Review";
-  // everything that happened keeps its own title. Every row has a title line,
-  // so the paragraph always sits under it, never beside the price and the actions.
+  // A look is titled "Reviewed", why and its verdict; everything else that
+  // happened keeps its own title. A proposal or a trade that carries a look
+  // says the trigger whole at the head of the line under its title. Every row
+  // has a title line, so the paragraph always sits under it, never beside the
+  // price and the actions.
   const titled = rows.map((r, i) => {
     const item = items[i];
     if (item.kind !== "event") return r;
-    if (isPlainReview(item.row)) return { ...r, title: reviewTitle(item.row, triggers) };
-    return eventKind(item.row) === "fired" ? { ...r, title: fireTitle(item.row, triggers) } : r;
+    const u = item.row;
+    if (isLook(u)) return { ...r, title: reviewTitle(u, triggers) };
+    if (eventKind(u) === "fired") return { ...r, title: fireTitle(u, triggers) };
+    const trigger = u.verdict != null || u.folded ? lookTriggerText(u, triggers) : null;
+    return trigger ? { ...r, moved: [trigger, r.moved].filter(Boolean).join(" · ") } : r;
   });
   return { rows: titled, spans: proposalSpanSegments(items), labels };
 }
@@ -419,16 +425,17 @@ function withCitations(text: string): ReactNode {
 
 /**
  * One row, drawn one way (the owner's design, 2026-10-30):
- *   - line one, always a title: what happened (a fire, a proposal, a trade,
- *     your edit, your note, a plan change), or "Review" for a run that
- *     looked and left the plan alone; a row with no paragraph under it is
- *     drawn light, in the paragraph's colour, so the rows with words stand out;
+ *   - line one, always a title: what happened, why and the verdict ("Reviewed
+ *     · Above 8% from yesterday's close · Thesis stronger", "Proposed buying
+ *     14 shares · Thesis stronger", "News · Thesis weaker");
+ *   - under it, quieter, what it changed, only when something did ("Outlook
+ *     now Bullish · Opinion updated · 3 triggers changed");
  *   - the right of line one: the price then, with its move from the row
  *     before it in the page header's arrow and colours, at the timestamp's
  *     size; on hover the time, the run link and the expand control take its
  *     place (the period labels carry the time the rest of the way);
- *   - under it, the paragraph, two lines until opened;
- *   - opened: the whole paragraph, then what changed (the trigger chips).
+ *   - then the paragraph, two lines until opened;
+ *   - opened: the whole paragraph, then which triggers changed (the chips).
  */
 function Row({
   row,
@@ -470,13 +477,12 @@ function Row({
             {row.title.primary ? (
               <span className="font-semibold">{row.title.primary} </span>
             ) : null}
-            {row.title.secondary}
-            {row.signal ? (
-              <>
-                {" · "}
-                <NoteSignal impact={row.signal.impact} effect={row.signal.effect} className="align-baseline" />
-              </>
+            {row.hot ? (
+              <span className="inline-flex align-baseline pr-1">
+                <FlameIcon className="size-3" />
+              </span>
             ) : null}
+            {row.title.secondary}
             {row.title.outcome ? (
               <span className="font-semibold"> {row.title.outcome}</span>
             ) : null}
@@ -521,6 +527,9 @@ function Row({
             </span>
           </span>
         </div>
+
+        {/* What it changed, quieter than the title: "Outlook now Bullish · Opinion updated · 3 triggers changed". */}
+        {row.moved ? <p className="text-xs text-muted-foreground leading-snug pt-0.5">{row.moved}</p> : null}
 
         {showDescription ? (
           <p
