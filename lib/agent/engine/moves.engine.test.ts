@@ -106,16 +106,16 @@ describe("the instruction files", () => {
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });
 
-  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too", () => {
+  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, and the two runs that buy how a buy's stop is weighed", () => {
     const imports = Object.fromEntries(AGENTS.map((r) => [r.id, importsOf(ownFile(r)!)]));
     expect(imports).toEqual({
       portfolio_manager: ["rules.md"],
       writer: ["rules.md", "research-rules.md"],
       holding_refresh: ["rules.md", "research-rules.md"],
-      trigger_run: ["how-a-look-ends.md", "rules.md"],
+      trigger_run: ["buying.md", "how-a-look-ends.md", "rules.md"],
       post_trade_writeup: ["rules.md"],
       after_buy: ["rules.md"],
-      morning_run: ["how-a-look-ends.md", "rules.md"],
+      morning_run: ["buying.md", "how-a-look-ends.md", "rules.md"],
       chat: ["rules.md"],
       market_reviewer: [],
       portfolio_digest: [],
