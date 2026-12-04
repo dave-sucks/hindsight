@@ -27,8 +27,9 @@ const WRITEUP_WINDOW_MS = 20 * 60 * 1000;
 
 /**
  * Puts the run's notes on the proposals it made: every order of the analyst's
- * created since the run started whose stock the run then wrote a note on
- * (an update_thesis row of this run, after the order). The note replaces
+ * created since the run started whose stock the run wrote a note on (its
+ * latest note row of this run, written before or after the order: the order
+ * they were typed in means nothing, expert review 4.5-3). The note replaces
  * whatever the trade tool wrote, and the note row is stamped with the order.
  * Returns the orders that got their note. Safe to run twice.
  */
@@ -41,7 +42,7 @@ export async function putNotesOnRunProposals(args: { runId: string; analystId: s
   for (const o of orders) {
     if (args.analystId && o.position?.analystId && o.position.analystId !== args.analystId) continue;
     const note = await prisma.thesisUpdate.findFirst({
-      where: { runId: args.runId, thesisId: o.thesisId!, type: { in: ["UPDATED", "REVIEWED"] }, timestamp: { gte: o.createdAt }, rationale: { not: null } },
+      where: { runId: args.runId, thesisId: o.thesisId!, type: { in: ["UPDATED", "REVIEWED"] }, rationale: { not: null } },
       orderBy: { timestamp: "desc" },
       select: { id: true, rationale: true },
     });

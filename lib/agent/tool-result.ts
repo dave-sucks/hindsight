@@ -10,8 +10,6 @@
  *                      and renders them as ToolProgress rows. ~90% of tools
  *                      route here. No per-tool custom renderers.
  *   "thesis-card"    → ThesisCardRenderer — renders the full ThesisCard
- *   "run-summary"    → RunSummaryRenderer — renders the ranked-picks table
- *                      (DecisionSummaryCard) with exposure breakdown
  *   "config-preview" → ConfigPreviewRenderer — builder/editor diff view
  *   "ask-question"   → AskQuestionRenderer — interactive QuickReply flow
  *
@@ -24,7 +22,6 @@
 export type ToolUI =
   | "tool-ui"          // ToolUIRenderer: ToolProgress with data.items[] + sources
   | "thesis-card"      // ThesisCardRenderer
-  | "run-summary"      // RunSummaryRenderer (DecisionSummaryCard)
   | "config-preview"   // ConfigPreviewRenderer (analyst builder/editor)
   | "ask-question"     // AskQuestionRenderer
   // Podcast feature — analog of config-preview for the podcast builder.
@@ -210,7 +207,6 @@ function inferLegacyGroupId(toolName: string): string | undefined {
 
 function inferLegacyUI(toolName: string): ToolUI {
   if (toolName === "record_thesis" || toolName === "show_thesis") return "thesis-card";
-  if (toolName === "record_run_summary" || toolName === "summarize_run") return "run-summary";
   if (toolName === "suggest_config") return "config-preview";
   if (toolName === "suggest_podcast_config") return "podcast-config-preview";
   if (toolName === "write_segment_transcript") return "transcript-card";
@@ -222,13 +218,13 @@ function inferLegacyUI(toolName: string): ToolUI {
  * Remap a ui string persisted by an older tool implementation to the
  * current collapsed ToolUI union. Replayed DB rows can carry strings like
  * "generic" / "ticker" / "ticker-list" / "source" / "morning-brief" /
- * "decision-summary" — all of those now render through the single
- * ToolUIRenderer.
+ * "decision-summary", and an old run's "run-summary" (the run summary form,
+ * deleted in expert review 4.5-5) — all of those now render through the
+ * single ToolUIRenderer.
  */
 function remapLegacyUi(ui: string): ToolUI {
   switch (ui) {
     case "thesis-card":
-    case "run-summary":
     case "config-preview":
     case "ask-question":
     case "podcast-config-preview":
@@ -237,7 +233,7 @@ function remapLegacyUi(ui: string): ToolUI {
       return ui;
     default:
       // generic | ticker | ticker-list | source | morning-brief
-      // | decision-summary | anything-else → unified tool UI
+      // | decision-summary | run-summary | anything-else → unified tool UI
       return "tool-ui";
   }
 }

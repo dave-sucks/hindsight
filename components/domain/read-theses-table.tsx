@@ -1,14 +1,12 @@
 "use client";
 
 /**
- * ReadThesesTable — render get_theses results in the same row table
- * shape as DecisionSummaryCard (the run summary table). Status-led
- * (Holding / Watching / Closed / Invalidated) instead of action-led
- * (Hold / Sold / Watch / Pass), because get_theses is a READ — the
- * "what's it doing right now" question, not "what did the agent do."
+ * ReadThesesTable — render get_theses results as a row table. Status-led
+ * (Holding / Watching / Closed / Invalidated), because get_theses is a
+ * READ — the "what's it doing right now" question.
  *
- * Row layout matches DecisionSummaryCard exactly: logo, ticker chip,
- * status badge with dot, summary text right-aligned. The hover card
+ * Each row: logo, ticker chip, status badge with dot, summary text
+ * right-aligned. The hover card
  * promotes the same data into a wider preview.
  */
 

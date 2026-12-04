@@ -35,5 +35,5 @@ export const TRIGGER_RUN: AgentRecord = {
   // position is on its row, the analyst's room in its text, and code sizes a buy.
   context: ["market_numbers", "the_stock", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
-  output: "One write_note on the stock (the reason on any trade it proposed), at most one trade proposal, then complete_run.",
+  output: "One write_note on the stock (the reason on any trade it proposed), and at most one trade proposal.",
 };

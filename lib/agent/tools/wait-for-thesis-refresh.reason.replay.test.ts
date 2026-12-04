@@ -5,22 +5,27 @@
  * died in the writer and CORT timed out. The chat had said "all five
  * dispatched" and moved on, and wait_for_thesis_refresh — the only tool that
  * could have told it — said "refresh FAILED" with no reason, and described
- * itself as a refresh-only tool. Rows are the real IBRX and CORT child runs.
+ * itself as a refresh-only tool. Rows are the real IBRX and CORT child runs,
+ * with the ending and reason a run has kept since the run endings (#1230):
+ * the reply gives the run's own words, the ones its run page shows, and a
+ * run still going reads "still working" (expert review 4.5-7).
  */
 import { replayTool, REPLAY_RUN_ID } from "@/lib/replay";
 
 const ibrx = {
   id: "cmugfung5000504jtclq53vki", mode: "THESIS_WRITER", status: "FAILED", parentRunId: REPLAY_RUN_ID,
+  endReason: "missing_output", endNote: "It ended without saving a thesis: submit_thesis never passed validation (1 attempt).",
   parameters: { ticker: "IBRX", mode: "mint", agentSteps: 1, submitAttempts: 1, error: "submit_thesis never passed validation (1 attempt)" },
 };
 const cort = {
   id: "cmugfuqks000604jtv9qm1ja3", mode: "THESIS_WRITER", status: "FAILED", parentRunId: REPLAY_RUN_ID,
+  endReason: "timeout", endNote: null,
   parameters: { ticker: "CORT", mode: "mint", agentSteps: 0, error: "The operation was aborted due to timeout" },
 };
-const running = { id: "child_running", mode: "THESIS_WRITER", status: "RUNNING", parentRunId: REPLAY_RUN_ID, parameters: { ticker: "BBIO", mode: "mint" } };
+const running = { id: "child_running", mode: "THESIS_WRITER", status: "RUNNING", startedAt: new Date(), parentRunId: REPLAY_RUN_ID, parameters: { ticker: "BBIO", mode: "mint" } };
 
 describe("wait_for_thesis_refresh with timeout_seconds: 0 — a status check, with the reason", () => {
-  it("IBRX: FAILED, and the writer's own reason is in the summary and the data", async () => {
+  it("IBRX: FAILED, with how the run ended and its reason, in the summary and the data", async () => {
     // The tool reports the CHILD's failure in the refusal shape (status
     // FAILED), so the harness reads it as refused; that is the report, not
     // a gate on this call. Assert the report.
@@ -28,28 +33,38 @@ describe("wait_for_thesis_refresh with timeout_seconds: 0 — a status check, wi
       seed: { researchRun: [ibrx] },
       args: { child_run_id: ibrx.id, timeout_seconds: 0 },
     });
-    expect(result.summary).toBe("Writer FAILED for IBRX: submit_thesis never passed validation (1 attempt)");
+    expect(result.summary).toBe("Writer FAILED for IBRX: Ended without its output: It ended without saving a thesis: submit_thesis never passed validation (1 attempt).");
     expect(result.data?.status).toBe("FAILED");
-    expect(result.data?.reason).toBe("submit_thesis never passed validation (1 attempt)");
+    expect(result.data?.reason).toBe("Ended without its output: It ended without saving a thesis: submit_thesis never passed validation (1 attempt).");
   });
 
-  it("CORT: the timeout is named as the reason", async () => {
+  it("CORT: the timeout is named as its ending", async () => {
     const { result } = await replayTool("wait-for-thesis-refresh", "waitForThesisRefresh", {
       seed: { researchRun: [cort] },
       args: { child_run_id: cort.id, timeout_seconds: 0 },
     });
-    expect(result.data?.reason).toBe("The operation was aborted due to timeout");
+    expect(result.data?.reason).toBe("Timed out");
   });
 
-  it("a run with no recorded error falls back to its run_failed event", async () => {
+  it("a run from before reasons were kept says it has none, instead of guessing one from its log", async () => {
     const { result } = await replayTool("wait-for-thesis-refresh", "waitForThesisRefresh", {
       seed: {
-        researchRun: [{ ...ibrx, id: "child_x", parameters: { ticker: "DYN", mode: "mint" } }],
+        researchRun: [{ ...ibrx, id: "child_x", endReason: null, endNote: null, parameters: { ticker: "DYN", mode: "mint" } }],
         runEvent: [{ id: "e1", runId: "child_x", type: "run_failed", title: "Thesis-writer did not produce a thesis", message: "persist phase failed: boom", createdAt: new Date() }],
       },
       args: { child_run_id: "child_x", timeout_seconds: 0 },
     });
-    expect(result.data?.reason).toBe("persist phase failed: boom");
+    expect(result.data?.reason).toBe("Failed, with no reason saved");
+  });
+
+  it("a run left open past its limit reads as timed out, the way its run page shows it", async () => {
+    const stale = { ...running, id: "child_stale", startedAt: new Date(Date.now() - 20 * 60 * 1000) };
+    const { result } = await replayTool("wait-for-thesis-refresh", "waitForThesisRefresh", {
+      seed: { researchRun: [stale] },
+      args: { child_run_id: stale.id, timeout_seconds: 0 },
+    });
+    expect(result.data?.status).toBe("FAILED");
+    expect(String(result.data?.reason)).toMatch(/^Timed out: Still open 15 minutes/);
   });
 
   it("still running: answers at once instead of waiting", async () => {
@@ -59,8 +74,9 @@ describe("wait_for_thesis_refresh with timeout_seconds: 0 — a status check, wi
       args: { child_run_id: running.id, timeout_seconds: 0 },
     });
     expect(Date.now() - t0).toBeLessThan(1500);
-    expect(result.data?.status).toBe("TIMEOUT");
-    expect(String(result.data?.note)).toContain("still RUNNING");
+    expect(result.data?.status).toBe("STILL_WORKING");
+    expect(result.summary).toContain("still working (running)");
+    expect(String(result.data?.note)).toContain("still working (running)");
   });
 
   it("still waiting in the Writer job's queue: says it hasn't started", async () => {
@@ -69,8 +85,8 @@ describe("wait_for_thesis_refresh with timeout_seconds: 0 — a status check, wi
       seed: { researchRun: [waiting] },
       args: { child_run_id: waiting.id, timeout_seconds: 0 },
     });
-    expect(result.data?.status).toBe("TIMEOUT");
-    expect(result.summary).toContain("still waiting to start");
-    expect(String(result.data?.note)).toContain("still waiting to start");
+    expect(result.data?.status).toBe("STILL_WORKING");
+    expect(result.summary).toContain("still working (waiting to start)");
+    expect(String(result.data?.note)).toContain("waiting to start");
   });
 });

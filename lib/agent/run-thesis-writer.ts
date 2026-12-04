@@ -1304,8 +1304,7 @@ export function makeSubmitThesisTool(opts: {
   let kpisNamed = false;
   return tool({
     description:
-      "Submit your final thesis decision. Call ONCE after the research note is fully written. " +
-      "If the result lists validation errors, fix exactly those fields and call again. " +
+      "Hand in the finished thesis once its note is written. If the reply names problems, fix those fields and hand it in again. " +
       "After the save, the stock's triggers come back to you for edit_triggers: add your own there (a review after the next report, say), and change or remove any, each with a reason.",
     // NOT strict, on purpose. Anthropic's strict mode compiles the schema
     // into a grammar and refuses one with more than 24 optional parameters

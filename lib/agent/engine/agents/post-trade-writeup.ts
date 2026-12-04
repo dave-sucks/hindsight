@@ -30,5 +30,5 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   instructions: ["the_analyst", "post-trade-writeup.md"],
   context: ["market_numbers", "the_stock", "message"],
   tools: (MODES["tactical"].toolAllowlist ?? []).filter((name) => !NOT_ITS_TOOLS.has(name)),
-  output: "One write_note on the stock, which becomes the reason on the trade, then complete_run.",
+  output: "One write_note on the stock, which becomes the reason on the trade.",
 };

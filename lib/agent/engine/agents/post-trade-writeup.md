@@ -12,8 +12,7 @@ When the stock's data has no live price, the price the trigger fired at is the l
 
 1. Read the stock's data: the live price and the company's news.
 2. One web search: why the stock is moving, and the latest on the company. When the trigger watched a report or a filing, read that first.
-3. Write one note with write_note. It becomes the reason the owner reads on the trade.
-4. Then complete the run.
+3. Write one note with write_note. It becomes the reason the owner reads on the trade, and the run ends with it.
 
 Every assistant turn before the run ends must call a tool.
 

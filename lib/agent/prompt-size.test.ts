@@ -51,7 +51,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +1,402, g-audit-deep-line and g-audit-too-volatile: buying.md, when the stop doesn't fit the buy (wait, pass, or buy half; withdraw a waiting buy first, trim a sent one).
   // 2026-12-04: +969, expert review 5.1: the house rules open with the owner's decisions final and views weighed; a trigger is a decision made ahead of time; Reading a stock names the playbook and the strategy; the opinion's rules move to opinion-rules.md, read through how a look ends, with how conviction is earned.
   // 2026-12-04: +48, expert review 4.4: get_stock_data has no news; the stock's news is the web search before its note.
-  daily: 26_973,
+  // 2026-12-04: +202, expert review 4.5: no run summary; complete_run checks the work list, then the run ends with a few plain lines; a trade already waiting that a look keeps makes the opinion agree with it.
+  daily: 27_175,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -91,7 +92,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +1,402, the same buying.md.
   // 2026-12-04: −2, expert review 1.2-3: the sample's fired trigger reads in the new words.
   // 2026-12-04: +969, expert review 5.1: the same.
-  tactical: 20_459,
+  // 2026-12-04: −14, expert review 4.5: no "trade first" and no complete_run (the run ends with its note); the same clause on a kept trade.
+  tactical: 20_445,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -124,7 +126,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −20, the sample's bare analyst has no money settings: its brief says "not set" where the $5,000 fallback stood.
   // 2026-12-04: −132, expert review 1.2-7: research rules no longer teach a trigger on the earnings result (the measure is gone).
   // 2026-12-04: +339, expert review 5.1: the same house rules; the research rules import the opinion's rules and how conviction is earned, and lose the Street-target hurdle, "a beat alone is never a buy" and the report-trigger syntax.
-  writer: 21_591,
+  // 2026-12-04: −20, expert review 4.5: the writing rules no longer name the run summary's lines.
+  writer: 21_571,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -147,7 +150,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +81, g-sizing-ways: the brief's trade size and most in one stock; place_trade buys the trade size, in full unless half is picked.
   // 2026-12-04: −1,537, expert review 5.1: the opinion's rules leave the house rules (chat writes no opinion); the house rules' new lines.
   // 2026-12-04: −41, expert review 4.4: the record is the stock's Activity (list_runs, read_run and read_accuracy_reports are gone); news is the web search, before a declined sale too.
-  chat: 20_113,
+  // 2026-12-04: −20, expert review 4.5: the same.
+  chat: 20_093,
 };
 
 /**
@@ -217,7 +221,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −505, expert review 1.2: the RSI and earnings-result measures leave the conditions; a % move can wait for the close; days after the buy are trading days with a far end; the words a trader says.
   // 2026-12-04: −45 each, expert review 5.1-5: the opinion field no longer points at a section of the instructions.
   // 2026-12-04: +969, expert review 4.4: get_earnings_data gives each report's move; get_stock_data (a fresh quote before a trade, or a stock with no row) and get_theses say what the row already carries; the market context and the catalyst calendar say what they lack.
-  "research-run": 36_168,
+  // 2026-12-04: −2,748, expert review 4.5: record_run_summary is deleted; complete_run says it checks the work list; the wait tool says "still working" and how a Writer ended.
+  "research-run": 33_420,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -256,7 +261,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −505, expert review 1.2: the same.
   // 2026-12-04: −45, the same.
   // 2026-12-04: +482, expert review 4.4: the same.
-  tactical: 31_558,
+  // 2026-12-04: −123, expert review 4.5: complete_run leaves the trigger run; the wait tool's words.
+  tactical: 31_435,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -308,7 +314,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −500, expert review 1.2: the same.
   // 2026-12-04: −45, the same.
   // 2026-12-04: −1,098, expert review 4.4: the same, and list_runs, read_run and read_accuracy_reports leave the chat.
-  principal: 48_762,
+  // 2026-12-04: +60, expert review 4.5: the wait tool's words.
+  principal: 48_822,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

@@ -118,7 +118,7 @@ describe("the morning run", () => {
     // The run page opens with its message alone (the snapshot couldn't be read here, so the kickoff says the cash): the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
     expect((JSON.parse(thread.content)[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("")).toBe(
-      "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions. Every turn must call a tool; text-only turns terminate the run as FAILED. End with complete_run.\n\nThe portfolio snapshot couldn't be read: cash is $0.",
+      "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions. Every turn must call a tool until complete_run passes; then end with a few plain lines on what you did.\n\nThe portfolio snapshot couldn't be read: cash is $0.",
     );
   });
 });

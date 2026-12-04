@@ -557,7 +557,7 @@ const SHOWN: Record<string, string[]> = {
   submit_thesis: ["rationale"],
 };
 
-/** What one run wrote that the owner reads: the shown fields, each trigger's note, the summary lines. */
+/** What one run wrote that the owner reads: the shown fields, each trigger's note. */
 function writtenBy(calls: Call[]): Array<{ tool: string; field: string; text: string }> {
   const out: Array<{ tool: string; field: string; text: string }> = [];
   for (const c of calls) {
@@ -567,9 +567,6 @@ function writtenBy(calls: Call[]): Array<{ tool: string; field: string; text: st
       for (const t of Array.isArray(a[f]) ? (a[f] as Array<Record<string, unknown>>) : []) {
         if (typeof t?.rationale === "string") out.push({ tool: c.toolName, field: `${f}.rationale`, text: t.rationale });
       }
-    }
-    if (c.toolName === "record_run_summary" && Array.isArray(a.ranked_picks)) {
-      for (const p of a.ranked_picks as Array<Record<string, unknown>>) if (typeof p?.reasoning === "string") out.push({ tool: c.toolName, field: "ranked_picks.reasoning", text: p.reasoning });
     }
   }
   return out;

@@ -42,7 +42,6 @@ import { placeTrade } from "./place-trade";
 import { sell } from "./sell";
 import { withdrawTrade } from "./withdraw-trade";
 import { add } from "./add";
-import { recordRunSummary } from "./record-run-summary";
 import { completeRun } from "./complete-run";
 import { getPortfolioContext } from "./get-portfolio-context";
 import { readKnowledgeLibrary } from "./read-knowledge-library";
@@ -140,7 +139,6 @@ export function createResearchTools(ctx: ToolCtx) {
     withdraw_trade: withdrawTrade(newCtx),
     add: add(newCtx),
     get_portfolio_context: getPortfolioContext(newCtx),
-    record_run_summary: recordRunSummary(newCtx),
     complete_run: completeRun(newCtx),
     read_knowledge_library: readKnowledgeLibrary(newCtx),
     ask_question: askQuestion(newCtx),
@@ -190,7 +188,6 @@ export { sell } from "./sell";
 export { withdrawTrade } from "./withdraw-trade";
 export { add } from "./add";
 export { getPortfolioContext } from "./get-portfolio-context";
-export { recordRunSummary } from "./record-run-summary";
 export { completeRun } from "./complete-run";
 export { readKnowledgeLibrary } from "./read-knowledge-library";
 export { askQuestion } from "./ask-question";
