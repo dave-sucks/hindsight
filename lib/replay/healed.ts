@@ -1,6 +1,6 @@
 /**
  * Stored triggers as the Dec 4, 2026 heal leaves them
- * (the migration `prisma/migrations/20261204200000_trigger_measures_1_2`): a trigger that
+ * (the migration `prisma/migrations/20261204210000_trigger_measures_1_2`): a trigger that
  * watches RSI or an earnings result, alone or inside an "and", comes off
  * (expert review 1.2-6 and 1.2-7). A replay of a row stored before then
  * seeds it this way, the shape production holds once the heal has run.
