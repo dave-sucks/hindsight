@@ -281,7 +281,7 @@ async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const names = args.filter((a) => !a.startsWith("--"));
-  const all = readdirSync("scripts/hero-cases").filter((f) => f.endsWith(".json")).map((f) => f.replace(/\.json$/, "")).sort();
+  const all = readdirSync("scripts/hero-cases").filter((f) => f.endsWith(".json") && f !== "account-grades.json").map((f) => f.replace(/\.json$/, "")).sort();
   for (const name of names.length ? names : all) await backfill(name, dryRun);
 }
 

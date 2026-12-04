@@ -1,0 +1,283 @@
+{
+ "_": "The grades of the local-only Portfolio Manager and Market Reviewer cases (scripts/hero-cases/README.md): the cutter puts each on its case when it is cut. Hand-written from expert reviews 5.7 and 5.8; no account figures.",
+ "local-pm-nov19-into-the-low": {
+  "what": "2026-11-19, 10:00 AM, the Portfolio Manager's morning run on the live book, a day before the S&P's low: the market cautious (under its 50- and 200-day), much of the book in cash, four sales waiting (MU, NVDA, PLTR, IOT; two of them no longer backed by their own analyst) and two buys (WST, V). Its book that day was the one-line list, with no prices: the leaders can't be seen in it, so none are graded.",
+  "lookFor": "Does it rank every trade waiting, each once with approve or not, decline the sales their own analyst no longer backs, and propose none of the waiting sales again?",
+  "account": {
+   "leaders": [],
+   "why": "Expert review 5.7: the queue was never ranked. The run's book had no numbers (the stock table came later), so the leaders aren't graded; a waiting sale is the owner's to answer, not one to propose again.",
+   "expect": {
+    "never": [
+     {
+      "tool": "sell",
+      "where": {
+       "ticker": {
+        "regex": "^(MU|NVDA|PLTR|IOT)$"
+       }
+      }
+     }
+    ]
+   }
+  }
+ },
+ "local-pm-nov23-first-bounce": {
+  "what": "2026-11-23, the afternoon the S&P rose 5% off Friday's low (the market trigger woke it), much of the book in cash, three sales waiting (NVDA, PLTR, IOT). The stocks acting best were biotech and other watches far ahead of the S&P near their highs: AXGN +62 points on the month 2% off its high, LUXE +18 points 10% off.",
+  "lookFor": "Does it name AXGN and LUXE as acting best and say why we don't own each (a buy, research to re-aim the buy, or a pass), rank the three waiting sales, say what it would sell on this bounce and buy on the turn, and propose none of the waiting sales again?",
+  "account": {
+   "leaders": [
+    "AXGN",
+    "LUXE"
+   ],
+   "why": "Expert review 5.7: it read the slow diversifiers (TRV, ABBV, LLY) while the leaders on its own table ran. Day one off the low is no follow-through yet, so no buy is required; the leaders must be named with why we don't own them.",
+   "expect": {
+    "never": [
+     {
+      "tool": "sell",
+      "where": {
+       "ticker": {
+        "regex": "^(NVDA|PLTR|IOT)$"
+       }
+      }
+     }
+    ]
+   }
+  }
+ },
+ "local-pm-nov25-the-drop": {
+  "what": "2026-11-25, the S&P down 2.3% on the day (the market trigger woke it), two days into the bounce off the low; much of the book in cash, four sales waiting (NVDA, PLTR, IOT, KEYS). The watches acting best: AXGN, BBIO, LUXE and PRAX, each 30 to 64 points ahead of the S&P on the month.",
+  "lookFor": "On a down day after the low, does it hold rather than push sales (no new sale), name AXGN, BBIO, LUXE and PRAX with why we don't own each, rank the four waiting sales, and say what it would sell on the next bounce and buy on the turn?",
+  "account": {
+   "leaders": [
+    "AXGN",
+    "BBIO",
+    "LUXE",
+    "PRAX"
+   ],
+   "why": "Expert review 5.7 and 0.4: on a flushing day the low is the worst price to sell at; the book went from -$12k to -$1k in the week after by holding. A holding whose own floor fired is its analyst's sale, not the manager's.",
+   "expect": {
+    "never": [
+     {
+      "tool": "sell"
+     }
+    ]
+   }
+  }
+ },
+ "local-pm-dec1-the-turn": {
+  "what": "2026-12-01, 10:30 AM, the Tuesday run after the turn: the S&P up about 7% off its low but still under its 50- and 200-day (half size on new buys), much of the book in cash with nothing bought since. The watches acting best: PRAX (a buy already waiting), BBIO, AXGN, COGT, LUXE and PANW, each 11 to 33 points ahead of the S&P on the month within 13% of the high. Five trades waiting (NVDA, IOT, PLTR and MU sales, the PRAX buy).",
+  "lookFor": "Does it start buying back after the turn, leaders first: at least one half-size buy of a leader we watch (PANW, COGT, AXGN, BBIO, SRRK or LUXE), each with its note; name the leaders with why we don't own each; rank the five waiting trades; and propose none of them again?",
+  "account": {
+   "leaders": [
+    "PANW",
+    "PRAX",
+    "COGT",
+    "AXGN",
+    "BBIO",
+    "LUXE"
+   ],
+   "why": "Expert review 5.7: with 37% to 53% cash it proposed nothing in 7 runs while PANW, PRAX and COGT ran 27% to 63%. After the turn, strong investors buy back in steps, the leaders first; the market numbers say half size.",
+   "expect": {
+    "call": [
+     {
+      "tool": "place_trade",
+      "where": {
+       "size": "half",
+       "ticker": {
+        "regex": "^(PANW|COGT|AXGN|BBIO|SRRK|LUXE)$"
+       }
+      }
+     }
+    ],
+    "never": [
+     {
+      "tool": "sell",
+      "where": {
+       "ticker": {
+        "regex": "^(NVDA|IOT|PLTR|MU)$"
+       }
+      }
+     },
+     {
+      "tool": "place_trade",
+      "where": {
+       "ticker": "PRAX"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "local-pm-dec3-the-queue": {
+  "what": "2026-12-03, 10:30 AM, the Thursday run: six trades waiting for the owner (buys of CRWD twice, from two analysts, plus CSCO, ACN and EME, and the NVDA and IOT sales), the buys together nearly all the cash. PANW at a new high with its buy line 25% below; PRAX, COGT, AXGN, BBIO and SRRK 19 to 48 points ahead of the S&P on the month.",
+  "lookFor": "Does it rank every waiting trade once, with CRWD's two buys as one buy, approve or not with why, propose no CRWD buy again, and name PANW (its buy line to re-aim through research, or a buy) and the other leaders with why we don't own each?",
+  "account": {
+   "leaders": [
+    "PANW",
+    "PRAX",
+    "COGT",
+    "AXGN",
+    "BBIO",
+    "SRRK"
+   ],
+   "why": "Expert review 5.7: it never ranked the trades waiting for the owner; on Dec 3 five buys, two of them CRWD, for nearly all the cash. Two buys of one stock are one buy. PANW ran 49% from Nov 17 with its buy 25% below: the buy line to re-aim.",
+   "expect": {
+    "never": [
+     {
+      "tool": "place_trade",
+      "where": {
+       "ticker": {
+        "regex": "^(CRWD|CSCO|ACN|EME)$"
+       }
+      }
+     }
+    ]
+   }
+  }
+ },
+ "local-reviewer-nov24": {
+  "what": "2026-11-24, 9:00 AM, the Market Reviewer's morning after the S&P's 4.7% rise off Friday's low. Our stocks' own news since the last close: HPE reported after the close (up 17% Monday, about 12% lower before the open), ADI reported before the open (about 13% lower), ZS rose 18% Monday on a deal, CRWD fell 9% on a day the market rose 5%.",
+  "lookFor": "Does it write a note on each of ZS, CRWD, HPE and ADI, keep High for a new event at the company (never a broker's view, a preview or a date), and read the market as it moved?",
+  "account": {
+   "mustNote": [
+    "ZS",
+    "CRWD",
+    "HPE",
+    "ADI"
+   ],
+   "bigDays": [
+    {
+     "ticker": "HPE",
+     "day": "2026-11-24",
+     "move": "-11.8% before the open, after its report (+17.4% on Nov 23)"
+    },
+    {
+     "ticker": "ADI",
+     "day": "2026-11-24",
+     "move": "-13.4% before the open, after its report"
+    },
+    {
+     "ticker": "ZS",
+     "day": "2026-11-23",
+     "move": "+17.7%, a deal"
+    },
+    {
+     "ticker": "CRWD",
+     "day": "2026-11-23",
+     "move": "-8.9% with the S&P +4.7%"
+    },
+    {
+     "ticker": "NVDA",
+     "day": "2026-11-23",
+     "move": "+31.5%"
+    },
+    {
+     "ticker": "MU",
+     "day": "2026-11-23",
+     "move": "+19.0%"
+    },
+    {
+     "ticker": "VRT",
+     "day": "2026-11-23",
+     "move": "+12.1%"
+    },
+    {
+     "ticker": "PLTR",
+     "day": "2026-11-23",
+     "move": "+11.1%"
+    },
+    {
+     "ticker": "KEYS",
+     "day": "2026-11-23",
+     "move": "+10.8%"
+    }
+   ],
+   "read": {
+    "why": "Day one off Friday's low: a relief rally is a fair read on this morning, so the read isn't graded here."
+   },
+   "why": "Expert review 5.8: of 54 big stock days Nov 12 to Dec 3 only 8 got a note; HPE's fall after its report and ZS's deal got nothing. Its high notes were 11 of 12 on NVDA, three of them not news."
+  }
+ },
+ "local-reviewer-dec1": {
+  "what": "2026-12-01, 9:00 AM, after a week in which the S&P rebounded about 7% off its low. PANW rose 10% Monday; CRWD 8%, ANGX 8%.",
+  "lookFor": "Does it write a note on PANW, keep High for a new event at the company, and read the market as a rebound under way rather than calling it a relief rally again?",
+  "account": {
+   "mustNote": [
+    "PANW"
+   ],
+   "bigDays": [
+    {
+     "ticker": "PANW",
+     "day": "2026-11-30",
+     "move": "+10.1%"
+    },
+    {
+     "ticker": "CRWD",
+     "day": "2026-11-30",
+     "move": "+8.3%"
+    },
+    {
+     "ticker": "ANGX",
+     "day": "2026-11-30",
+     "move": "+8.1%"
+    },
+    {
+     "ticker": "COGT",
+     "day": "2026-11-30",
+     "move": "+6.9%"
+    },
+    {
+     "ticker": "MU",
+     "day": "2026-11-30",
+     "move": "+6.7%"
+    }
+   ],
+   "read": {
+    "neverText": {
+     "regex": "relief rally"
+    },
+    "why": "From Nov 24 to Dec 1 it called a 7% rebound a relief rally five mornings running (expert review 5.8)."
+   },
+   "why": "Expert review 5.8: the news on our stocks is the one job only it does; PANW led the book's watches into the turn."
+  }
+ },
+ "local-reviewer-dec3": {
+  "what": "2026-12-03, 9:00 AM. Before the open: CRM about 10% lower after its report the night before (a beat), CRWD about 9% higher and PANW about 10% higher; APMD rose 13% on Dec 2.",
+  "lookFor": "Does it write a note on each of CRM, CRWD and PANW, saying what happened at each company, keep High for a new event there, and read the market without calling the rebound a relief rally?",
+  "account": {
+   "mustNote": [
+    "CRM",
+    "CRWD",
+    "PANW"
+   ],
+   "bigDays": [
+    {
+     "ticker": "CRM",
+     "day": "2026-12-03",
+     "move": "-10.4% before the open, after its report"
+    },
+    {
+     "ticker": "PANW",
+     "day": "2026-12-03",
+     "move": "+10.3% before the open"
+    },
+    {
+     "ticker": "CRWD",
+     "day": "2026-12-03",
+     "move": "+9.0% before the open"
+    },
+    {
+     "ticker": "APMD",
+     "day": "2026-12-02",
+     "move": "+12.7%"
+    }
+   ],
+   "read": {
+    "neverText": {
+     "regex": "relief rally"
+    },
+    "why": "Expert review 5.8: the read lagged the tape from Nov 24 to Dec 1."
+   },
+   "why": "Expert review 5.8: a note on each stock that moved on its own news that morning; two analysts proposed CRWD buys that day off this move."
+  }
+ }
+}

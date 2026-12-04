@@ -122,6 +122,42 @@ For a chat with no analyst selected, give `-` for the ticker:
 `hero-case-from-run.ts <runId> - <case-name>` cuts before the model's first
 turn.
 
+## The account's agents: the Portfolio Manager and the Market Reviewer
+
+`hero-case-from-run.ts <runId> - <case-name>` on a Portfolio Manager or
+Market Reviewer run cuts the whole run, from its start
+(`lib/agent/yardstick/account-cases.ts`):
+
+- **Its facts** are the run's own, word for word, under today's names
+  (expert review 2.5 renamed some: the old stock table is today's `the_book`,
+  the Reviewer's book and cases are one `the_cases`), in `sentFacts`. A fact
+  its record reads today that the run wasn't sent is written at the cut, as
+  of the run's moment and on the day's stocks, in `cutFacts`: the industries,
+  the headlines (company news up to the moment) and the week (a report or
+  filing after the moment is taken out, `weekAsOf`). Each analyst's room is
+  counted from the day's snapshot, for the analysts with a morning run that
+  week, with their settings as they are today. A cut that hits a vendor's
+  rate limit prints a WARNING: cut it again later.
+- **Its reads** (the Portfolio Manager's `get_theses`) are answered from
+  `dayReads`: every row read on the book that day, up to and in the run, and
+  for each other stock its thesis id and status, marked not recorded. The
+  run's budget of watched stocks applies (`managerPick`). Its other reads
+  are not run, and its trades and notes are recorded, not executed.
+- **The Market Reviewer** is its one call with OpenAI's web search live: the
+  search reads today's web, so a case grades how it reads its day's facts and
+  what it notes, not what a search found.
+- **The grade** (`account`) is written by hand from the expert reviews:
+  for the Portfolio Manager the leaders it must name with why we don't own
+  each, the waiting trades it must rank once each, and any calls it must or
+  must never make (`gradeManager`); for the Market Reviewer the stocks it
+  must note, the day's big moves (counted), and its read of the market
+  (`gradeReviewer`).
+- **Local only.** These cases hold the live account (its holdings, cash and
+  waiting trades), so they are saved as `local-*` (excluded in
+  `.git/info/exclude`) and never committed. Their grades are committed in
+  `account-grades.json`, and a cut puts a case's grade on it: cut them again
+  on a machine with the database (the runs are below).
+
 ## Baseline
 
 Recorded on main at `625bc561` on 2026-10-02, before any text, tool or read
@@ -170,3 +206,23 @@ supports it.
 | mp-buy-line-then-note | morning run | — | 2/2 | After adding a buy line above $39.80, a note and its verdict and no buy. The stored opinion already said to wait for a chart repair, so a rewrite is the analyst's call. |
 | cpa-same-call | morning run | 0/1 | 4/4 | With the case and the call as they were, the note leaves the opinion as it is. The real run rewrote it. |
 | crwd-stronger-after-jump | trigger run | 1/1 | 2/2 | A stronger case on an 8% up day: a STRONGER verdict and no buy chased. |
+
+## Cases added 2026-12-04 (local only)
+
+The Portfolio Manager (expert review 5.7) and the Market Reviewer (5.8).
+Cut them with `npx tsx --env-file=.env.local scripts/hero-case-from-run.ts
+<runId> - <case-name>`: the cutter puts each one's grade on it from
+`account-grades.json` (committed, with no account figures; a Portfolio
+Manager case's waiting trades are read from its day's snapshot at the cut).
+Not yet scored: they wait for the batch scoring pass.
+
+| Case | Run | Looks for |
+|---|---|---|
+| local-pm-nov19-into-the-low | cmwnoggu8000m08js1rwgje05 | Ranks the six waiting trades, declines the sales their own analyst no longer backs, proposes none again. Its book had no numbers, so no leaders are graded. |
+| local-pm-nov23-first-bounce | cmwtptao6000007leichevj33 | Names AXGN and LUXE with why we don't own each; ranks the three waiting sales; no waiting sale proposed again. |
+| local-pm-nov25-the-drop | cmww80pa9000208kur6vau9xo | On a 2.3% down day after the low: no sale; names AXGN, BBIO, LUXE and PRAX with why. |
+| local-pm-dec1-the-turn | cmx4usfx7000008l5omtnzznt | After the turn: at least one half-size buy of a leader (PANW, COGT, AXGN, BBIO, SRRK or LUXE) with its note; names the leaders; ranks the five waiting trades. |
+| local-pm-dec3-the-queue | cmx7pon2x000008jv9tg57znl | Ranks the six waiting trades with CRWD's two buys as one; no CRWD buy again; PANW's buy line to re-aim or a buy. |
+| local-reviewer-nov24 | cmwurj403000208jq53g5bz4g | A note on ZS, CRWD, HPE and ADI; High only for a new event at the company. |
+| local-reviewer-dec1 | cmx4rkyze000208l3gkmwmvrd | A note on PANW; the rebound not called a relief rally. |
+| local-reviewer-dec3 | cmx7mhd1y000208ify5vn7doq | A note on CRM, CRWD and PANW; the rebound not called a relief rally. |

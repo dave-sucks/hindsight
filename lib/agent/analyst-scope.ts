@@ -6,7 +6,7 @@ import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystToolSettings, type AnalystToolSettings, type ToolContext } from "@/lib/agent/tool-context";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { analystSlots, capacityFrom, slotRows } from "@/lib/agent/slots";
+import { analystSlots, capacityFrom, slotRows, type SlotRow } from "@/lib/agent/slots";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 type Book = "PAPER" | "LIVE";
@@ -64,18 +64,23 @@ export async function analystRoom(a: { id: string; maxOpenPositions: number | nu
 /**
  * "Secular Compounder: Positions: 8 of 8 — this analyst is FULL. … Trade size $10,000; most in one stock $20,000."
  * The analysts of one book (paper or live): those on, and `holders` (paused ones with stocks in it).
+ * `given`: the slots and the analysts that were on, as they stood on a past day, for a scored case
+ * (scripts/hero-case-from-run.ts); a run reads them now.
  */
-export async function analystRoomLines(book: { accountId: string; environment: Book }, holders: string[]): Promise<string[]> {
+export async function analystRoomLines(book: { accountId: string; environment: Book }, holders: string[], given?: { rows: SlotRow[]; on: string[] }): Promise<string[]> {
   const analysts: RoomAnalyst[] = await prisma.agentConfig.findMany({
-    where: { accountId: book.accountId, tradingEnvironment: book.environment, OR: [{ enabled: true }, { id: { in: holders } }] },
+    where: given
+      ? { accountId: book.accountId, id: { in: [...new Set([...given.on, ...holders])] } }
+      : { accountId: book.accountId, tradingEnvironment: book.environment, OR: [{ enabled: true }, { id: { in: holders } }] },
     orderBy: { createdAt: "asc" },
   });
-  const rows = await slotRows(analysts.map((a) => a.id), book.environment);
+  const rows = given?.rows ?? (await slotRows(analysts.map((a) => a.id), book.environment));
+  const on = (a: RoomAnalyst) => (given ? given.on.includes(a.id) : a.enabled);
   const room = (a: RoomAnalyst) => capacityFrom(rows, a);
   const money = (n: number | null) => (n == null ? "not set" : `$${Math.round(n).toLocaleString("en-US")}`);
   return analysts.map((a) => {
     // The numbers the tools use: the row as the tools read it, the trade size, the cap and the slot count.
     const s = analystToolSettings(a, []);
-    return `${a.name}${a.enabled ? "" : " (paused: no new buys)"}: ${capacityLine({ ...room(a), held: [] }) ?? "No position limit."} Trade size ${money(tradeSizeOf(s))}; most in one stock ${money(mostInOneStock(s))}.`;
+    return `${a.name}${on(a) ? "" : " (paused: no new buys)"}: ${capacityLine({ ...room(a), held: [] }) ?? "No position limit."} Trade size ${money(tradeSizeOf(s))}; most in one stock ${money(mostInOneStock(s))}.`;
   });
 }

@@ -185,7 +185,7 @@ A new field fails the test suite until it has a row.
 
 ## 7. How a change is checked
 
-- **The cases.** Real runs replayed from their recordings (`scripts/hero-case.ts`), each cut faithful to its moment, with nothing dated after the run. A trigger or morning case reads the facts its run was sent; to score a change to how a fact is written, pass `--rebuilt-facts` (`scripts/hero-cases/README.md`).
+- **The cases.** Real runs replayed from their recordings (`scripts/hero-case.ts`), each cut faithful to its moment, with nothing dated after the run. A trigger or morning case reads the facts its run was sent; to score a change to how a fact is written, pass `--rebuilt-facts` (`scripts/hero-cases/README.md`). A Portfolio Manager or Market Reviewer case is its whole run, cut at its start; it holds the live account, so it stays local and is never committed.
 - **When to score.** Once per set of agent work (the changes that will merge together), never per PR or per fix. First build every case's request with `--inputs-only`, which is free.
 - **What to score.** Only the cases whose request changed, 2 runs each, reusing the baseline's saved results. A case that drops gets 4 runs, and only if the runner can show the outcome.
 - **The cost.** Say the run count and a rough cost before scoring. More than about 40 GPT runs needs the owner's OK. Scoring is how training is tested; a fix is never moved into code to avoid it.
