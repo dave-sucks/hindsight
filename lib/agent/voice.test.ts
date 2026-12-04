@@ -44,9 +44,9 @@ describe("every agent's text carries the rules, once", () => {
 describe("the lines the app writes under a buy", () => {
   it("a full buy, a half buy and an add say their dollars and where they came from, in plain words (g-sizing-ways)", () => {
     const lines = [
-      sizeBuy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "full", price: 368.9 }).line,
-      sizeBuy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "half", price: 31.38 }).line,
-      sizeBuy({ tradeSize: 10_000, maxPositionTotal: 8_000, size: "full", price: 368.9 }).line,
+      (sizeBuy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "full", price: 368.9 }) as { line: string }).line,
+      (sizeBuy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "half", price: 31.38 }) as { line: string }).line,
+      (sizeBuy({ tradeSize: 10_000, maxPositionTotal: 8_000, size: "full", price: 368.9 }) as { line: string }).line,
       (sizeAdd({ tradeSize: 10_000, maxPositionTotal: 20_000, heldValue: 17_000, price: 50 }) as { line: string }).line,
     ];
     expect(lines).toEqual([

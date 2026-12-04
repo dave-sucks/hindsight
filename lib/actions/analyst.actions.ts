@@ -678,8 +678,8 @@ export async function updateAnalystField(
   });
   if (!stored) throw new Error("Analyst not found");
 
-  // The same normalizer as Create and Apply. It can move a second money
-  // setting to fit the one just set (lib/analyst-settings.ts).
+  // The same normalizer as Create and Apply (lib/analyst-settings.ts). A money
+  // setting under $100 is refused with its reason; the form checks it first.
   const data = normalizeAnalystPatch(stored, { [field]: value });
   if (Object.keys(data).length > 0) {
     await prisma.agentConfig.update({ where: { id }, data });

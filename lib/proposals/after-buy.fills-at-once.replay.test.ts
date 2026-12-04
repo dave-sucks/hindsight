@@ -62,7 +62,8 @@ const brokerAndSends = (qty: number) => ({
 });
 const replayed = () => replaySends.mock.calls.map(([e]) => e as { name: string; data: { orderId: string } }).filter((e) => e.name === BUY_FILLED);
 const PAPER_WATCH = { thesis: [thesisRow({ id: THESIS, ticker: "PANW", status: "WATCHING", direction: "LONG", setupId: null, analystId: PEAD, triggers: [EARNINGS_REVIEW] } as Partial<Row>)], agentConfig: [agentConfigRow({ id: PEAD, name: "PEAD Specialist", autoStopOnBuy: null, autoStopPct: null })], account: [account()] };
-const PAPER_RUN = { runMode: "INTRADAY_TACTICAL", analystId: PEAD, runEnvironment: "PAPER", runStock: { ticker: "PANW", thesisId: THESIS, triggerId: "" } };
+// The trigger run's tools carry the analyst's two settings (tactical-run.ts).
+const PAPER_RUN = { runMode: "INTRADAY_TACTICAL", analystId: PEAD, runEnvironment: "PAPER", runStock: { ticker: "PANW", thesisId: THESIS, triggerId: "" }, tradeSize: 8000, maxPositionTotal: 16000 };
 
 describe("a buy or an add filled at once, approvals off (PAPER)", () => {
   beforeEach(() => replaySends.mockClear());
@@ -71,7 +72,7 @@ describe("a buy or an add filled at once, approvals off (PAPER)", () => {
     const r = await replayTool("place-trade", "placeTrade", {
       seed: PAPER_WATCH,
       args: { ticker: "PANW", direction: "LONG", sell_if_below: 339.92, sell_reason: SALE_REASON, thesis_id: THESIS, entry_rationale: NOTE },
-      ctx: { runMode: "PRINCIPAL_CHAT", analystId: PEAD, runEnvironment: "PAPER" },
+      ctx: { runMode: "PRINCIPAL_CHAT", analystId: PEAD, runEnvironment: "PAPER", tradeSize: 8000, maxPositionTotal: 16000 },
       quotes: { PANW: 359.42 },
       mocks: brokerAndSends(8),
     });

@@ -136,10 +136,8 @@ async function loadLanes(opts: {
   const lanes = new Map<string, TradeLane>();
   for (const p of positions) {
     if (lanes.has(p.analystId)) continue; // one holding per analyst; the oldest
-    const cap = mostInOneStock({
-      tradeSize: p.analyst.tradeSize,
-      maxPositionTotal: p.analyst.maxPositionTotal,
-    });
+    // The holding's analyst's own setting (every position has an analyst, and every analyst the setting).
+    const cap = mostInOneStock({ maxPositionTotal: p.analyst.maxPositionTotal }) ?? Number(p.analyst.maxPositionTotal);
     const sentAdds = p.orders.filter((o) => o.intent === "ADD").reduce((n, o) => n + o.quantity, 0);
     const sentSale = p.orders.find((o) => o.intent === "CLOSE" || o.intent === "PARTIAL_CLOSE");
     lanes.set(p.analystId, {

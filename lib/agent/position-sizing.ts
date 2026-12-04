@@ -17,15 +17,13 @@
  */
 
 import type { Setup } from "@/lib/agent/knowledge/setups";
-import { PORTFOLIO_HEAT_PCT, MAX_NAMES_PER_INDUSTRY } from "@/lib/agent/knowledge/setups";
 
-export { PORTFOLIO_HEAT_PCT, MAX_NAMES_PER_INDUSTRY };
-
-/** The trade size when an analyst has none (a context with no analyst): the old fallback cap. */
-export const DEFAULT_TRADE_SIZE = 5000;
-
-/** The smallest trade size a save keeps: under it a fat-fingered 0 would make every buy a few dollars. */
+/** The least a save accepts for either setting; under it is refused with the reason, never raised. */
 export const MIN_TRADE_SIZE = 100;
+
+/** The reply when no analyst's trade size reaches the tool: no number from code stands in for it. */
+export const NO_TRADE_SIZE =
+  "No analyst's trade size reaches this trade (the stock has no analyst, or its analyst's settings were not passed): the owner names the dollars in the chat, or the stock goes to an analyst first.";
 
 /** A buy's size, the agent's choice: the analyst's trade size, or half of it. */
 export const BUY_SIZES = ["full", "half"] as const;
@@ -44,18 +42,18 @@ export interface SizeSettings {
 const positive = (n: number | null | undefined): number | null => (n != null && Number.isFinite(n) && n > 0 ? n : null);
 const $ = (n: number) => `$${Math.round(n).toLocaleString()}`;
 
-/** The analyst's trade size, or the fallback when none is set. */
-export function tradeSizeOf(s: SizeSettings): number {
-  return positive(s.tradeSize) ?? DEFAULT_TRADE_SIZE;
+/** The analyst's trade size, or null when none reaches here. Nothing stands in for it. */
+export function tradeSizeOf(s: SizeSettings): number | null {
+  return positive(s.tradeSize);
 }
 
 /**
- * The most this analyst may hold in one stock. Every analyst has one (the
- * migration of Dec 4, 2026 wrote it where it was 0); a context with none reads
- * the trade size, so it leaves no room to add rather than inventing a multiple.
+ * The most this analyst may hold in one stock, or null when none reaches
+ * here. Every analyst has one (the migration of Dec 4, 2026 wrote it where it
+ * was 0); with none, code applies no cap of its own.
  */
-export function mostInOneStock(s: SizeSettings): number {
-  return positive(s.maxPositionTotal) ?? tradeSizeOf(s);
+export function mostInOneStock(s: SizeSettings): number | null {
+  return positive(s.maxPositionTotal);
 }
 
 export interface BuySizing {
@@ -72,11 +70,12 @@ export interface BuySizing {
  * Shares are what the dollars buy at the price (the order itself is sent in
  * dollars).
  */
-export function sizeBuy(p: SizeSettings & { size: BuySize; price: number }): BuySizing {
+export function sizeBuy(p: SizeSettings & { size: BuySize; price: number }): BuySizing | { refused: string } {
   const trade = tradeSizeOf(p);
+  if (trade == null) return { refused: NO_TRADE_SIZE };
   const wanted = trade * SHARE_OF_TRADE[p.size];
   const most = mostInOneStock(p);
-  const capped = wanted > most;
+  const capped = most != null && wanted > most;
   const notional = Math.round((capped ? most : wanted) * 100) / 100;
   const shares = p.price > 0 ? Math.max(1, Math.floor(notional / p.price)) : 1;
   const which = p.size === "full" ? "A full buy" : "A half buy";
@@ -97,8 +96,10 @@ export type AddSizing = { notional: number; line: string } | { refused: string }
  */
 export function sizeAdd(p: SizeSettings & { heldValue: number; price: number }): AddSizing {
   const trade = tradeSizeOf(p);
+  if (trade == null) return { refused: NO_TRADE_SIZE };
   const half = trade * SHARE_OF_TRADE.half;
   const most = mostInOneStock(p);
+  if (most == null) return { notional: half, line: `Add: ${$(half)}, half this analyst's ${$(trade)} trade size.` };
   const room = Math.max(0, most - p.heldValue);
   if (room < half && room < p.price) {
     return {
@@ -118,7 +119,7 @@ export function sizeAdd(p: SizeSettings & { heldValue: number; price: number }):
 /** "Sized by you: $12,000, above the analyst's trade size ($10,000)." The owner's own number is honored as given. */
 export function sizedByOwnerLine(notional: number, s: SizeSettings): string {
   const trade = tradeSizeOf(s);
-  if (notional > trade) return `Sized by you: ${$(notional)}, above the analyst's trade size (${$(trade)}).`;
+  if (trade != null && notional > trade) return `Sized by you: ${$(notional)}, above the analyst's trade size (${$(trade)}).`;
   return `Sized by you: ${$(notional)}.`;
 }
 

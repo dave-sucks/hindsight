@@ -4,7 +4,7 @@
  * half of it. Nothing is sized from the stop, by conviction or by the market.
  * Each old text, then the new.
  */
-import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
+import { sizingLines } from "@/lib/agent/analyst-brief";
 
 export const SIZING_MORNING: ReadonlyArray<readonly [string, string]> = [
   [
@@ -44,8 +44,6 @@ export const withSizingMorning = (text: string) => apply(SIZING_MORNING, text);
 export const withSizingResearch = (text: string) => apply(SIZING_RESEARCH, text);
 export const withSizingManager = (text: string) => apply(SIZING_MANAGER, text);
 
-const $ = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-
 /**
  * The analyst's brief: its band and most in one stock (0 read as twice the
  * largest trade) become its trade size and most in one stock, adds included.
@@ -58,6 +56,6 @@ export function withTradeSize(text: string, analyst: object): string {
   if (!band.test(text)) throw new Error("the brief has no sizing lines");
   return text.replace(
     band,
-    `- Trade size: ${$(tradeSizeOf(sizes))} a full buy, half of it a half buy; an add is half\n- Most in one stock: ${$(mostInOneStock(sizes))}, adds included`,
+    sizingLines(sizes).join("\n"),
   );
 }

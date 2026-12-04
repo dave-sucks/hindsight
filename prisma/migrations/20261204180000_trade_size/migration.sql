@@ -9,7 +9,6 @@ ALTER TABLE "AgentConfig" RENAME COLUMN "maxPositionSize" TO "tradeSize";
 -- Most in one stock: 0 meant twice the largest trade, read live. Written out,
 -- so the value on the screen is the value that binds.
 UPDATE "AgentConfig" SET "maxPositionTotal" = 2 * "tradeSize" WHERE "maxPositionTotal" <= 0;
-UPDATE "AgentConfig" SET "maxPositionTotal" = "tradeSize" WHERE "maxPositionTotal" < "tradeSize";
 ALTER TABLE "AgentConfig" ALTER COLUMN "maxPositionTotal" SET DEFAULT 16000;
 
 -- Smallest trade goes: a buy is the trade size or half of it.

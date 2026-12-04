@@ -544,6 +544,7 @@ export const placeTrade = defineTool({
         sizingNotes.push(sizedByOwnerLine(principalNotional, sizeSettings));
       } else {
         const sized = sizeBuy({ ...sizeSettings, size: args.size ?? "full", price: args.entry_price });
+        if ("refused" in sized) return blocked(ticker, direction, "no trade size", sized.refused);
         resolvedShares = sized.shares;
         resolvedNotional = sized.notional;
         sizingNotes.push(sized.line);

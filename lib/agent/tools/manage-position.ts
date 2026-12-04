@@ -619,7 +619,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           const sized = sizeAdd({ ...sizeSettings, heldValue: currentValue, price: sizingPrice });
           if ("refused" in sized) {
             return {
-              summary: `Add would exceed the most this analyst may hold in one stock`,
+              summary: `Add refused: $${ticker}`,
               data: {
                 success: false, ticker, action: args.action, status: "FAILED" as const,
                 message: sized.refused,
@@ -633,7 +633,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         }
 
         // ── Most in one stock binds the owner's own number too ─────
-        if (currentValue + notional > totalCap + 0.005) {
+        if (totalCap != null && currentValue + notional > totalCap + 0.005) {
           return {
             summary: `Add would exceed the most this analyst may hold in one stock`,
             data: {

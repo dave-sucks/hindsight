@@ -107,7 +107,9 @@ function makeCtx(overrides: Partial<ToolContext> = {}): ToolContext {
     analystId: "analyst_1",
     groupId: (phase: string) => phase,
     maxOpenPositions: null,
-    tradeSize: null,
+    // Every door passes the analyst's two settings (analystToolSettings); a test that means "none" says so.
+    tradeSize: 5000,
+    maxPositionTotal: 30000,
     runEnvironment: "PAPER",
     ...overrides,
   } as ToolContext;
@@ -812,6 +814,25 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
 
     expect(result.data.status).toBe("PROPOSED");
     expect((result.data.sizing as string[]).join(" ")).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
+  });
+
+  it("with no analyst's trade size, a run's buy is refused: no number from code stands in", async () => {
+    primeGate();
+
+    const result = await makeTool(makeCtx({ tradeSize: undefined, maxPositionTotal: undefined })).execute({ ...baseArgs, size: "full" });
+
+    expect(result.data.status).toBe("FAILED");
+    expect(result.data.message).toContain("the owner names the dollars in the chat");
+    expect(mockMaybeAwaitApproval).not.toHaveBeenCalled();
+  });
+
+  it("with no analyst's trade size, the owner's chat names the dollars and the buy goes through", async () => {
+    primeGate();
+
+    const result = await makeTool(makeCtx({ runMode: "PRINCIPAL_CHAT", tradeSize: undefined, maxPositionTotal: undefined })).execute({ ...baseArgs, notional: 6000 });
+
+    expect(result.data.status).toBe("PROPOSED");
+    expect((result.data.sizing as string[]).join(" ")).toContain("Sized by you: $6,000.");
   });
 
   it("inside a run, a half buy is half the analyst's trade size", async () => {

@@ -11,7 +11,9 @@ Each analyst has two money settings, on its Settings screen:
 - **Trade size:** what a new buy spends. $8,000 for a new analyst.
 - **Most in one stock:** the most the analyst may hold in one stock, adds included. $16,000 for a new analyst.
 
-A save keeps most in one stock at or above the trade size: lowering it below the trade size lowers the trade size with it, and raising the trade size above it raises it.
+Each is saved as you type it. One under $100 is refused, with the reason shown on the form; nothing raises it. The two are not tied: with most in one stock under the trade size, both stay as typed, a full buy is capped at most in one stock, and the form and every buy's reply say so.
+
+With no analyst's trade size (a stock with no analyst, bought from the unpinned chat or by the Portfolio Manager), a buy or an add is refused: no number from code stands in. Your chat can name the dollars instead.
 
 ## Full or half
 
@@ -65,7 +67,7 @@ A holding's floor is its own: the tightest sale on its triggers that protects it
 <summary>Technical details</summary>
 
 #### Sizing
-`lib/agent/position-sizing.ts`: `sizeBuy` (`BUY_SIZES`, full or half of `tradeSizeOf`, capped by `mostInOneStock`) and `sizeAdd` (half the trade size, trimmed to the room left; it refuses when no share fits). `mostInOneStock` is `maxPositionTotal`, else the trade size: there is no hidden multiple. `DEFAULT_TRADE_SIZE` ($5,000) applies only to a context with no analyst settings; every run and the chat pass the analyst's (`analystToolSettings`, `lib/agent/tool-context.ts`). New analysts start at `NEW_ANALYST_NUMBERS` and `NEW_ANALYST_DEFAULTS` (`lib/analyst-settings.ts`); every save goes through `moneyFields` in `normalizeAnalystPatch`.
+`lib/agent/position-sizing.ts`: `sizeBuy` (`BUY_SIZES`, full or half of `tradeSizeOf`, capped by `mostInOneStock`) and `sizeAdd` (half the trade size, trimmed to the room left; it refuses when no share fits). `tradeSizeOf` and `mostInOneStock` return the setting or null: no fallback number. With no trade size `sizeBuy` and `sizeAdd` refuse with `NO_TRADE_SIZE`; with no most in one stock, code caps nothing of its own. Every run and the chat pass the analyst's settings (`analystToolSettings`, `lib/agent/tool-context.ts`). New analysts start at `NEW_ANALYST_NUMBERS` and `NEW_ANALYST_DEFAULTS` (`lib/analyst-settings.ts`); every save goes through `moneyFields` in `normalizeAnalystPatch`, which refuses a value `moneyProblem` names (under `MIN_TRADE_SIZE`, $100) and writes the rest as typed; the Settings form shows the same reason.
 
 `AgentConfig.riskPct` sizes nothing. It is read only by the floor-risk check (`lib/agent/floor-risk.ts`, the "Floor to fix" situation), until that check is reviewed (hub gap g-floor-risk-flag).
 

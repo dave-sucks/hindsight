@@ -76,9 +76,9 @@ describe("a scoped chat's add, sized by the analyst's settings", () => {
     expect(JSON.stringify(result.data)).toContain("Add: $2,000, the room left under the most this analyst may hold in one stock ($12,000); half the $8,000 trade size would be $4,000.");
   });
 
-  it("without the most in one stock in the chat's settings, the cap is the trade size, never a hidden multiple: no room for the add", async () => {
-    const { refused, result } = await replayTool("add", "add", { seed: seed(), ctx: { ...chat, maxPositionTotal: undefined }, args: add, quotes: { AAA: 100 } });
-    expect(refused || result.data?.status === "FAILED").toBe(true);
-    expect(JSON.stringify(result.data ?? {})).toContain("no room for another share");
+  it("without the most in one stock in the chat's settings, code caps nothing of its own: the add is the plain half", async () => {
+    const { refused, db } = await replayTool("add", "add", { seed: seed(), ctx: { ...chat, maxPositionTotal: undefined }, args: add, quotes: { AAA: 100 } });
+    expect(refused).toBe(false);
+    expect(addDollars(db)).toBe(4000);
   });
 });

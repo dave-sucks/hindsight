@@ -34,10 +34,6 @@ export const CHASE_LIMIT_PCT = 5;
 export const BREAKOUT_EXPECTED_PCT = 20;
 /** A flag buy expects the stock this far above the buy within 30 trading days (expert review 1.9a). */
 export const FLAG_EXPECTED_PCT = 20;
-/** Sum of open risk if every stop hits, as % of equity (Elder). */
-export const PORTFOLIO_HEAT_PCT = 6;
-/** Most names held in one industry group. */
-export const MAX_NAMES_PER_INDUSTRY = 2;
 /** A compounder that is still up on the buy and gives back this much from its high is a sale (the Secular Compounder's rule). */
 export const COMPOUNDER_GIVEBACK_PCT = 15;
 

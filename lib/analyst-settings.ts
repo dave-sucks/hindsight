@@ -83,41 +83,44 @@ function capBound(v: unknown): bigint | null | undefined {
   return n == null || n <= 0 || n >= CAP_SENTINEL ? null : BigInt(Math.round(n));
 }
 
+const MONEY_LABEL = { tradeSize: "Trade size", maxPositionTotal: "Most in one stock" } as const;
+export type MoneyField = keyof typeof MONEY_LABEL;
+
 /**
- * The two money settings, kept in order: a trade size of at least $100, and
- * most in one stock at least the trade size (a full buy would otherwise be
- * capped below its own size, and no add would fit). When the two disagree,
- * the one just changed stands and the other moves to fit it.
+ * Why a money setting can't be saved, or null when it can: a dollar amount of
+ * at least $100 (a fat-fingered 0 would make every buy a few dollars). The
+ * form shows the reason; nothing is raised, lowered or moved to fit.
  */
-function moneyFields(stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, number> {
-  const was = { trade: num(stored.tradeSize) ?? 0, total: num(stored.maxPositionTotal) ?? 0 };
-  // A value no column can hold is not sent: a trade size or a most in one
-  // stock under $100 (a fat-fingered 0 would make every buy a few dollars).
-  const atLeast = (v: number | undefined, floor: number) => (v !== undefined && v >= floor ? v : undefined);
-  const sent = {
-    trade: atLeast(num(patch.tradeSize), MIN_TRADE_SIZE),
-    total: atLeast(num(patch.maxPositionTotal), MIN_TRADE_SIZE),
-  };
-  if (sent.trade === undefined && sent.total === undefined) return {};
-  const changed = (k: keyof typeof was) => sent[k] !== undefined && sent[k] !== was[k];
+export function moneyProblem(field: MoneyField, value: unknown): string | null {
+  const n = num(value);
+  if (n === undefined || n < MIN_TRADE_SIZE) return `${MONEY_LABEL[field]} must be a dollar amount of at least $${MIN_TRADE_SIZE}.`;
+  return null;
+}
 
-  let trade = Math.max(MIN_TRADE_SIZE, sent.trade ?? was.trade);
-  let total = sent.total ?? was.total;
-  if (changed("total") && !changed("trade") && total < trade) trade = Math.max(MIN_TRADE_SIZE, total);
-  if (total < trade) total = trade;
-
+/**
+ * The two money settings, as the owner typed them. A value under $100 is
+ * refused with its reason (moneyProblem), never raised. The two are not tied:
+ * most in one stock under the trade size stays as typed, and a full buy is
+ * capped at it (sizeBuy says so on every buy, and the form says so too).
+ */
+function moneyFields(patch: Record<string, unknown>): Record<string, number> {
   const out: Record<string, number> = {};
-  if (sent.trade !== undefined || trade !== was.trade) out.tradeSize = trade;
-  if (sent.total !== undefined || total !== was.total) out.maxPositionTotal = total;
+  for (const field of ["tradeSize", "maxPositionTotal"] as const) {
+    if (patch[field] === undefined) continue;
+    const problem = moneyProblem(field, patch[field]);
+    if (problem) throw new Error(problem);
+    out[field] = num(patch[field])!;
+  }
   return out;
 }
 
 /**
  * One change to an analyst, as the columns to write. A field left undefined
  * keeps its value; null clears a market-cap bound. A value the column can't
- * hold is dropped, not refused, and the rest of the change lands.
+ * hold is dropped, not refused, and the rest of the change lands; a money
+ * setting under $100 is refused with its reason (moneyProblem), and nothing lands.
  */
-export function normalizeAnalystPatch(stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, unknown> {
+export function normalizeAnalystPatch(_stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const has = (k: string) => patch[k] !== undefined;
 
@@ -143,7 +146,7 @@ export function normalizeAnalystPatch(stored: StoredAnalyst, patch: Record<strin
 
   const slots = num(patch.maxOpenPositions);
   if (slots !== undefined) out.maxOpenPositions = Math.min(20, Math.max(1, Math.round(slots)));
-  Object.assign(out, moneyFields(stored, patch));
+  Object.assign(out, moneyFields(patch));
 
   if (Array.isArray(patch.runDaysOfWeek)) {
     // ISO weekdays, Mon–Fri. Empty is allowed: the cron reads it as every weekday.

@@ -65,6 +65,16 @@ function amount(v: unknown): number | undefined {
 
 const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
 
+/** The brief's two money lines, the settings as stored; one not set says so, and no number stands in. */
+export function sizingLines(sizes: { tradeSize?: number | null; maxPositionTotal?: number | null }): string[] {
+  const trade = tradeSizeOf(sizes);
+  const most = mostInOneStock(sizes);
+  return [
+    trade != null ? `- Trade size: ${dollars(trade)} a full buy, half of it a half buy; an add is half` : "- Trade size: not set; a buy needs the owner to name its dollars",
+    most != null ? `- Most in one stock: ${dollars(most)}, adds included` : "- Most in one stock: not set",
+  ];
+}
+
 function directionLabel(bias: string | null | undefined): string {
   if (!bias || bias === "BOTH") return "Long & Short";
   if (bias === "LONG_ONLY") return "LONG only";
@@ -111,8 +121,7 @@ export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | nul
   const rules = [
     `- Direction: ${directionLabel(analyst.directionBias)}`,
     `- Hold style: ${analyst.holdDurations?.length ? analyst.holdDurations.join(", ") : "SWING"}`,
-    `- Trade size: ${dollars(tradeSizeOf(sizes))} a full buy, half of it a half buy; an add is half`,
-    `- Most in one stock: ${dollars(mostInOneStock(sizes))}, adds included`,
+    ...sizingLines(sizes),
     `- Max open positions: ${analyst.maxOpenPositions ?? 5}`,
     ...fenceLines(analyst).map((l) => `- ${l}`),
   ];

@@ -5,7 +5,7 @@
  * an add is half the trade size. Nothing is sized from the stop.
  */
 import {
-  DEFAULT_TRADE_SIZE,
+  NO_TRADE_SIZE,
   mostInOneStock,
   sizeAdd,
   sizeBuy,
@@ -14,17 +14,31 @@ import {
 } from "./position-sizing";
 import { SETUPS } from "@/lib/agent/knowledge/setups";
 
+/** A buy that sized: the tests below all have a trade size. */
+const buy = (p: Parameters<typeof sizeBuy>[0]) => {
+  const s = sizeBuy(p);
+  if ("refused" in s) throw new Error(s.refused);
+  return s;
+};
+
 describe("the two settings", () => {
-  it("the trade size is the setting; none set reads the fallback", () => {
+  it("each is the owner's setting, or not set: no number from code stands in", () => {
     expect(tradeSizeOf({ tradeSize: 10_000 })).toBe(10_000);
-    expect(tradeSizeOf({})).toBe(DEFAULT_TRADE_SIZE);
-    expect(tradeSizeOf({ tradeSize: 0 })).toBe(DEFAULT_TRADE_SIZE);
+    expect(tradeSizeOf({})).toBeNull();
+    expect(tradeSizeOf({ tradeSize: 0 })).toBeNull();
+    expect(mostInOneStock({ tradeSize: 10_000, maxPositionTotal: 20_000 })).toBe(20_000);
+    expect(mostInOneStock({ tradeSize: 10_000 })).toBeNull();
   });
 
-  it("most in one stock is the setting; none set reads the trade size, never a hidden multiple", () => {
-    expect(mostInOneStock({ tradeSize: 10_000, maxPositionTotal: 20_000 })).toBe(20_000);
-    expect(mostInOneStock({ tradeSize: 10_000, maxPositionTotal: 0 })).toBe(10_000);
-    expect(mostInOneStock({ tradeSize: 10_000 })).toBe(10_000);
+  it("a buy or an add with no trade size is refused, saying the owner names the dollars", () => {
+    expect(sizeBuy({ size: "full", price: 50 })).toEqual({ refused: NO_TRADE_SIZE });
+    expect(sizeAdd({ heldValue: 5_000, price: 50 })).toEqual({ refused: NO_TRADE_SIZE });
+    expect(NO_TRADE_SIZE).toContain("the owner names the dollars");
+  });
+
+  it("with no most in one stock, code caps nothing of its own", () => {
+    expect(buy({ tradeSize: 10_000, size: "full", price: 50 }).capped).toBe(false);
+    expect(sizeAdd({ tradeSize: 10_000, heldValue: 50_000, price: 50 })).toEqual({ notional: 5_000, line: "Add: $5,000, half this analyst's $10,000 trade size." });
   });
 });
 
@@ -32,7 +46,7 @@ describe("sizeBuy: a full or half buy of the trade size", () => {
   const settings = { tradeSize: 10_000, maxPositionTotal: 20_000 };
 
   it("a full buy spends the trade size", () => {
-    const s = sizeBuy({ ...settings, size: "full", price: 50 });
+    const s = buy({ ...settings, size: "full", price: 50 });
     expect(s.notional).toBe(10_000);
     expect(s.shares).toBe(200);
     expect(s.capped).toBe(false);
@@ -40,7 +54,7 @@ describe("sizeBuy: a full or half buy of the trade size", () => {
   });
 
   it("a half buy spends half of it, and says so", () => {
-    const s = sizeBuy({ ...settings, size: "half", price: 50 });
+    const s = buy({ ...settings, size: "half", price: 50 });
     expect(s.notional).toBe(5_000);
     expect(s.shares).toBe(100);
     expect(s.line).toBe("A half buy: $5,000, half this analyst's $10,000 trade size, about 100 shares.");
@@ -48,20 +62,20 @@ describe("sizeBuy: a full or half buy of the trade size", () => {
 
   it("the stop sizes nothing: PRAX's 4-shares-by-risk and 9-by-smallest-trade become one number", () => {
     // PRAX, Dec 3: the loss math said 4 shares, the smallest trade made it 9. Now the size is the trade size.
-    const s = sizeBuy({ tradeSize: 8_000, maxPositionTotal: 16_000, size: "half", price: 92 });
+    const s = buy({ tradeSize: 8_000, maxPositionTotal: 16_000, size: "half", price: 92 });
     expect(s.notional).toBe(4_000);
     expect(s.shares).toBe(43);
   });
 
   it("never over most in one stock, and the line says what capped it", () => {
-    const s = sizeBuy({ tradeSize: 10_000, maxPositionTotal: 8_000, size: "full", price: 100 });
+    const s = buy({ tradeSize: 10_000, maxPositionTotal: 8_000, size: "full", price: 100 });
     expect(s.notional).toBe(8_000);
     expect(s.capped).toBe(true);
     expect(s.line).toContain("capped at the most this analyst may hold in one stock, $8,000");
   });
 
   it("a share dearer than the buy still counts one share; the order itself is sent in dollars", () => {
-    const s = sizeBuy({ tradeSize: 1_000, maxPositionTotal: 2_000, size: "half", price: 900 });
+    const s = buy({ tradeSize: 1_000, maxPositionTotal: 2_000, size: "half", price: 900 });
     expect(s.notional).toBe(500);
     expect(s.shares).toBe(1);
   });
@@ -88,7 +102,7 @@ describe("sizeAdd: half the trade size, inside most in one stock", () => {
   });
 
   it("a compounder's half buy and its add make the trade size: its two halves", () => {
-    const first = sizeBuy({ ...settings, size: "half", price: 100 });
+    const first = buy({ ...settings, size: "half", price: 100 });
     const add = sizeAdd({ ...settings, heldValue: first.notional, price: 100 });
     expect(first.notional + ("notional" in add ? add.notional : 0)).toBe(10_000);
   });

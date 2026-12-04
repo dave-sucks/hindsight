@@ -74,10 +74,10 @@ export async function analystRoom(a: { id: string; maxOpenPositions: number | nu
 export async function analystRoomLines(accountId: string, holders: string[]): Promise<string[]> {
   const analysts: RoomAnalyst[] = await prisma.agentConfig.findMany({ where: { accountId, OR: [{ enabled: true }, { id: { in: holders } }] }, orderBy: { createdAt: "asc" } });
   const room = await slotsOf(analysts.map((a) => a.id));
-  const $ = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+  const money = (n: number | null) => (n == null ? "not set" : `$${Math.round(n).toLocaleString("en-US")}`);
   return analysts.map((a) => {
     // The numbers the tools use: the row as the tools read it, the trade size, the cap and the slot count.
     const s = analystToolSettings(a, []);
-    return `${a.name}${a.enabled ? "" : " (paused: no new buys)"}: ${capacityLine({ ...room(a), held: [] }) ?? "No position limit."} Trade size ${$(tradeSizeOf(s))}; most in one stock ${$(mostInOneStock(s))}.`;
+    return `${a.name}${a.enabled ? "" : " (paused: no new buys)"}: ${capacityLine({ ...room(a), held: [] }) ?? "No position limit."} Trade size ${money(tradeSizeOf(s))}; most in one stock ${money(mostInOneStock(s))}.`;
   });
 }

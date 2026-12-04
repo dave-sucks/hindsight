@@ -127,8 +127,8 @@ describe("the Catalyst Event PM's brief", () => {
     expect(none).not.toContain("BASE_BREAKOUT");
   });
 
-  it("an unset analyst reads with the trade size place_trade would spend for it", () => {
-    expect(analystBrief({})).toContain("## Analyst: Research Analyst\n\nRules:\n- Direction: Long & Short\n- Hold style: SWING\n- Trade size: $5,000 a full buy, half of it a half buy; an add is half\n- Most in one stock: $5,000, adds included");
+  it("an unset analyst says its money settings are not set: no number from code stands in", () => {
+    expect(analystBrief({})).toContain("## Analyst: Research Analyst\n\nRules:\n- Direction: Long & Short\n- Hold style: SWING\n- Trade size: not set; a buy needs the owner to name its dollars\n- Most in one stock: not set");
   });
 });
 

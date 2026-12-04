@@ -76,20 +76,20 @@ describe("a new analyst starts from one set of defaults", () => {
   });
 });
 
-describe("the money settings stay in order, at every door", () => {
-  it("a trade size under $100 (a fat-fingered 0) or a negative most in one stock is dropped: $8,000 and $16,000 stay", async () => {
-    for (const [field, value] of [["tradeSize", 0], ["tradeSize", 50], ["maxPositionTotal", -1], ["maxPositionTotal", 0]] as const) {
-      await updateAnalystField(CATALYST.id, field, value);
+describe("the money settings are saved as typed, at every door", () => {
+  it("a trade size or most in one stock under $100 (a fat-fingered 0, a negative) is refused with its reason, and nothing is written", async () => {
+    for (const [field, value, label] of [["tradeSize", 0, "Trade size"], ["tradeSize", 50, "Trade size"], ["maxPositionTotal", -1, "Most in one stock"], ["maxPositionTotal", 0, "Most in one stock"]] as const) {
+      await expect(updateAnalystField(CATALYST.id, field, value)).rejects.toThrow(`${label} must be a dollar amount of at least $100.`);
       expect({ field, value, wrote: update.mock.calls.length }).toEqual({ field, value, wrote: 0 });
     }
   });
 
-  it("raising the trade size above most in one stock raises most in one stock with it", async () => {
-    expect(await settings(CATALYST, "tradeSize", 20000)).toEqual({ tradeSize: 20000, maxPositionTotal: 20000 });
+  it("raising the trade size above most in one stock leaves most in one stock as it is: a full buy is capped at it", async () => {
+    expect(await settings(CATALYST, "tradeSize", 20000)).toEqual({ tradeSize: 20000 });
   });
 
-  it("lowering most in one stock below the trade size lowers the trade size to it", async () => {
-    expect(await settings(CATALYST, "maxPositionTotal", 5000)).toEqual({ maxPositionTotal: 5000, tradeSize: 5000 });
+  it("lowering most in one stock below the trade size leaves the trade size as it is", async () => {
+    expect(await settings(CATALYST, "maxPositionTotal", 5000)).toEqual({ maxPositionTotal: 5000 });
   });
 });
 

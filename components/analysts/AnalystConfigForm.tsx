@@ -56,6 +56,7 @@ import { Section } from "@/components/analysts/config-section";
 import { AutoStopSetting } from "@/components/settings/AutoStopSetting";
 import { SECTORS } from "@/lib/universe/canonical";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
+import { moneyProblem, type MoneyField } from "@/lib/analyst-settings";
 import { setupIndex } from "@/lib/agent/knowledge/setups";
 
 // ─── Form value shape ────────────────────────────────────────────────────────
@@ -387,6 +388,14 @@ function SettingsTab({
   values: FormValues;
   onChange: FormChangeHandler;
 }) {
+  // A money setting under $100 is not saved: its reason shows here, and the value is never raised to fit.
+  const [moneyErrors, setMoneyErrors] = useState<Partial<Record<MoneyField, string>>>({});
+  const saveMoney = (field: MoneyField, raw: string, was: number | undefined) => {
+    const problem = moneyProblem(field, raw);
+    setMoneyErrors((prev) => ({ ...prev, [field]: problem ?? undefined }));
+    const n = parseFloat(raw);
+    if (!problem && n !== was) onChange(field, n);
+  };
   return (
     <div className="flex flex-col">
       {/* Trading rules ─────────────────────────────────────────── */}
@@ -508,15 +517,10 @@ function SettingsTab({
           <Input
             type="number"
             defaultValue={values.tradeSize}
-            min={0}
+            min={100}
             step={100}
             className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
-            onBlur={(e) => {
-              const n = parseFloat(e.target.value);
-              if (!isNaN(n) && n !== values.tradeSize) {
-                onChange("tradeSize", Math.max(100, n));
-              }
-            }}
+            onBlur={(e) => saveMoney("tradeSize", e.target.value, values.tradeSize)}
           />
 
           <RowLabel
@@ -526,21 +530,19 @@ function SettingsTab({
           <Input
             type="number"
             defaultValue={values.maxPositionTotal}
-            min={0}
+            min={100}
             step={100}
             className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
-            onBlur={(e) => {
-              const n = parseFloat(e.target.value);
-              if (!isNaN(n) && n !== values.maxPositionTotal) {
-                onChange("maxPositionTotal", Math.max(0, n));
-              }
-            }}
+            onBlur={(e) => saveMoney("maxPositionTotal", e.target.value, values.maxPositionTotal)}
           />
 
         </div>
 
         {/* What the two numbers mean in practice, resolved by the same
             helpers the tools use so the sentence can't drift from a buy. */}
+        {Object.values(moneyErrors).filter(Boolean).map((error) => (
+          <p key={error} className="text-xs text-destructive">{error}</p>
+        ))}
         {values.tradeSize > 0 && (
           <SizingNote tradeSize={values.tradeSize} maxPositionTotal={values.maxPositionTotal} />
         )}
@@ -713,14 +715,27 @@ function SetupsControl({
 // (lib/agent/position-sizing.ts), so what the owner reads is what a buy spends.
 function SizingNote({ tradeSize, maxPositionTotal }: { tradeSize: number; maxPositionTotal?: number }) {
   const trade = tradeSizeOf({ tradeSize });
-  const most = mostInOneStock({ tradeSize, maxPositionTotal });
+  const most = mostInOneStock({ maxPositionTotal });
+  if (trade == null) return null;
   const fmt = (n: number) => `$${Math.round(n).toLocaleString()}`;
+  const cap = (n: number) => (most == null ? n : Math.min(n, most));
   return (
     <p className="text-xs text-muted-foreground">
-      A full buy spends <span className="tabular-nums text-foreground">{fmt(Math.min(trade, most))}</span>, a half buy{" "}
-      <span className="tabular-nums text-foreground">{fmt(Math.min(trade / 2, most))}</span>, and an add{" "}
-      <span className="tabular-nums text-foreground">{fmt(trade / 2)}</span> until the stock holds{" "}
-      <span className="tabular-nums text-foreground">{fmt(most)}</span>.
+      A full buy spends <span className="tabular-nums text-foreground">{fmt(cap(trade))}</span>, a half buy{" "}
+      <span className="tabular-nums text-foreground">{fmt(cap(trade / 2))}</span>, and an add{" "}
+      <span className="tabular-nums text-foreground">{fmt(trade / 2)}</span>
+      {most != null && (
+        <>
+          {" "}until the stock holds <span className="tabular-nums text-foreground">{fmt(most)}</span>
+        </>
+      )}
+      .
+      {most != null && most < trade && (
+        <>
+          {" "}Most in one stock is under the trade size, so a full buy will be capped at{" "}
+          <span className="tabular-nums text-foreground">{fmt(most)}</span>.
+        </>
+      )}
     </p>
   );
 }
