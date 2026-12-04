@@ -129,10 +129,12 @@ describe("what the skills say", () => {
       "1. What did the stock do since your last note that set off nothing?",
       "5. What is coming, and is a trigger waiting for it",
       "propose the sale the playbook planned; hold only on new evidence.",
-      "Working: raise the floor and add only where the playbook's rules do.",
+      "Working: raise the floor or add where the playbook's rules say.",
+      "Slipping, nothing broken: say what you wait for.",
       "Would you buy it today? If not, say what holds it.",
       "No closer to its buy than weeks ago, nothing coming: say whether it still earns its place, or stop watching.",
       "A price look that brings the same answer twice is misplaced: move it or take it off.",
+      "Its month against the S&P and its sector",
       "no change is an answer",
     ]) expect([words, review.includes(words)]).toEqual([words, true]);
     // A report or a filing is a thing to read here, never the look's kind: those looks go to their own skills.
