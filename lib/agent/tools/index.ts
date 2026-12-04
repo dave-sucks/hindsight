@@ -128,8 +128,9 @@ export function createResearchTools(
   },
 ) {
   // In-run tool-call tracker — shared across all tool instances in this
-  // run. get_stock_data populates TICKER → {"get_stock_data", ...};
-  // record_thesis gates against this to enforce "researched before thesis."
+  // run. get_stock_data populates TICKER → {"get_stock_data", ...}.
+  // Nothing reads it since record_thesis's researched-first check went
+  // (expert review 4.3-8).
   // Seeded from prior turns of the same run when the caller supplies them.
   const calledTickers = new Map<string, Set<string>>();
   for (const t of opts?.researchedTickers ?? []) {
