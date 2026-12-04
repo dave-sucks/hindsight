@@ -26,14 +26,16 @@
  * - a podcast segment: its loop finishing.
  *
  * A run that stops without ending (its process was killed) is ended by one
- * rule, `endStaleRuns`: past every run's time limit, it timed out. If it
- * does report later, its own ending replaces that guess.
+ * rule, `endStaleRuns`, which the 5-minute job runs (end-stale-runs.ts):
+ * past every run's time limit, it timed out. If it does report later, its
+ * own ending replaces that guess. A page never ends a run: it reads one
+ * left open as timed out (`leftOpen`, lib/runs/ending.ts).
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { END_REASON_LABEL, type EndReason } from "@/lib/runs/ending";
+import { END_REASON_LABEL, STALE_AFTER_MS, STALE_NOTE, type EndReason } from "@/lib/runs/ending";
 
-export { END_REASON_LABEL, type EndReason };
+export { END_REASON_LABEL, STALE_AFTER_MS, type EndReason };
 
 /** How a run ended: completed, or failed with a reason and one line. */
 export type RunEnding = { failed: null } | { failed: EndReason; note: string };
@@ -146,15 +148,6 @@ export async function endRun(runId: string, ending: RunEnding): Promise<boolean>
   }
   return true;
 }
-
-/**
- * How long a run can be open before it has stopped without ending. Every
- * call stops at 800 seconds (the functions' limit on Vercel), so a run still
- * open 15 minutes after it started was killed before it could end itself.
- */
-export const STALE_AFTER_MS = 15 * 60 * 1000;
-
-const STALE_NOTE = "Still open 15 minutes after it started, past every run's time limit: the job running it stopped before it could end it.";
 
 /** The ending `endStaleRuns` writes. */
 export const STALE_ENDING: RunEnding = { failed: "timeout", note: STALE_NOTE };

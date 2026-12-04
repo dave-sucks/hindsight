@@ -7,8 +7,7 @@ import type { UIMessage } from "ai";
 import type { TranscriptRowData } from "@/components/ui/transcript-row";
 import { ACCOUNT_RUN_NAMES, READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
 import { loadRunRequests } from "@/lib/agent/run-requests";
-import { failedEnding } from "@/lib/runs/ending";
-import { endStaleRuns, STALE_ENDING } from "@/lib/agent/run-end";
+import { failedEnding, leftOpen } from "@/lib/runs/ending";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -62,18 +61,14 @@ export default async function RunPage({
       ? (run.parameters as Record<string, unknown>)
       : {};
 
-  // A run still open past every run's time limit stopped without ending
-  // (lib/agent/run-end.ts): it timed out, and the page doesn't start a
-  // second agent on it.
-  if (run.status === "RUNNING" && (await endStaleRuns({ id: run.id })) > 0) {
-    run.status = "FAILED";
-    run.endReason = STALE_ENDING.failed;
-    run.endNote = STALE_ENDING.failed !== null ? STALE_ENDING.note : null;
-  }
+  // A run still open past every run's time limit stopped without ending: the
+  // page reads it as timed out and never starts a second agent on it. The
+  // 5-minute job writes that ending (end-stale-runs.ts); a page only reads.
+  const open = leftOpen(run);
 
   // Parse persisted messages for completed/failed runs
   let persistedMessages: UIMessage[] | null = null;
-  if ((run.status === "COMPLETE" || run.status === "FAILED") && run.messages.length > 0) {
+  if ((run.status === "COMPLETE" || run.status === "FAILED" || open) && run.messages.length > 0) {
     try {
       const raw = JSON.parse(run.messages[0].content);
       if (Array.isArray(raw) && raw.length > 0) {
@@ -84,7 +79,7 @@ export default async function RunPage({
     }
   }
 
-  const isLive = run.status === "RUNNING";
+  const isLive = run.status === "RUNNING" && !open;
   const hasReplay = persistedMessages !== null;
 
   // Tactical runs (mode=INTRADAY_TACTICAL) execute server-side via the

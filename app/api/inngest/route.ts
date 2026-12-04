@@ -23,6 +23,7 @@ import { thesisWriter } from "@/lib/inngest/functions/thesis-writer";
 // and writes a PROPOSAL_EXPIRED ThesisUpdate so the agent reads it next
 // run. See docs/plans/TRADE_AS_PROPOSAL.md.
 import { proposalExpiry } from "@/lib/inngest/functions/proposal-expiry";
+import { endStaleRunsJob } from "@/lib/inngest/functions/end-stale-runs";
 // Daily Portfolio Digest (EOD, 8 PM ET Mon-Fri) — one account-level digest per
 // trading day across all run types + analysts. ADDITIVE: nothing consumes the
 // rows yet (agent rewire is a separate reviewed PR). See
@@ -111,6 +112,8 @@ export const { GET, POST, PUT } = serve({
     thesisWriter,
     // Trade-as-Proposal — sweep AWAITING_APPROVAL Orders past their
     // expiresAt. See lib/inngest/functions/proposal-expiry.ts.
+    // Every 5 min, around the clock: a run left open past every run's time limit timed out (lib/agent/run-end.ts).
+    endStaleRunsJob,
     proposalExpiry,
     // Daily Portfolio Digest — EOD account-level brief (Feature A backend).
     portfolioDigest,

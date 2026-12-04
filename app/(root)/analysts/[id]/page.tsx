@@ -7,7 +7,7 @@ import { getWatchlistItems } from "@/lib/actions/watchlist.actions";
 import { getLatestPrices } from "@/lib/alpaca";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getAccountId } from "@/lib/auth/account";
-import { endStaleRuns } from "@/lib/agent/run-end";
+import { STALE_AFTER_MS } from "@/lib/runs/ending";
 import { fetchRunCardRuns } from "@/lib/actions/run-cards";
 import { RunCard } from "@/components/runs/RunCard";
 import AnalystDetailClient from "@/components/analysts/AnalystDetailClient";
@@ -28,9 +28,6 @@ export default async function AnalystDetailPage({
   const userId = user?.id ?? "";
   const accountId = userId ? await getAccountId(userId) : null;
 
-  // A run of this analyst's still open past every run's time limit stopped
-  // without ending: it timed out (lib/agent/run-end.ts).
-  if (accountId) await endStaleRuns({ accountId, agentConfigId: id });
 
   const [detail, runningCount, watchlistItems, alpacaCreds, theses, runRows] = await Promise.all([
     getAnalystDetail(id).catch((err) => {
@@ -39,7 +36,8 @@ export default async function AnalystDetailPage({
     }),
     accountId
       ? prisma.researchRun.count({
-          where: { accountId, agentConfigId: id, status: "RUNNING" },
+          // A run still open past every run's time limit isn't running: it stopped (lib/runs/ending.ts).
+          where: { accountId, agentConfigId: id, status: "RUNNING", startedAt: { gte: new Date(Date.now() - STALE_AFTER_MS) } },
         }).catch(() => 0)
       : Promise.resolve(0),
     getWatchlistItems(id).catch(() => []),

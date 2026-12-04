@@ -33,6 +33,7 @@ import { analystScope } from "@/lib/agent/analyst-scope";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { COMPLETED, closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { bookCardInThread, withBookCardFirst } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
@@ -812,6 +813,8 @@ export async function POST(
       // run the moment the suggest tool fires.
       stopWhen: [
         stepCountIs(modeConfig.maxSteps),
+        // The morning run stops on the same refused call a third time, on the Run button as at 10 AM (morning-research.ts).
+        ...(agentMode === "research-run" ? [repeatRefusalGuard.stopWhen] : []),
         hasToolCall("ask_question"),
         ...(modeConfig.hasSuggestConfig ? [hasToolCall("suggest_config")] : []),
         ...(agentMode === "podcast-builder" || agentMode === "podcast-editor"
@@ -903,7 +906,11 @@ export async function POST(
             // its close-out, complete_run passing its checks. A follow-up on
             // a run that already ended changes nothing.
             const ending = runsTheRun
-              ? endingOf({ hitStepLimit: hitStepLimit(steps, modeConfig.maxSteps), missing: await closeOutMissing(runId, steps) })
+              ? endingOf({
+                  repeatRefusal: repeatRefusalStop(steps as never),
+                  hitStepLimit: hitStepLimit(steps, modeConfig.maxSteps),
+                  missing: await closeOutMissing(runId, steps),
+                })
               : COMPLETED;
             const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
             if (runsTheRun && (await endRun(runId, ending))) console.log(`[agent/${agentMode}] Run ${runId} ended ${finalStatus}${ending.failed ? ` (${ending.failed})` : ""}.`);

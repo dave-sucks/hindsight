@@ -5,7 +5,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import { COMPLETED, endingOf, hitStepLimit, isTimeout, refusedCloseOut } from "./run-end";
-import { failedEnding } from "@/lib/runs/ending";
+import { failedEnding, leftOpen, STALE_AFTER_MS, STALE_NOTE } from "@/lib/runs/ending";
 
 describe("endingOf: the one rule, in order", () => {
   it("a run that left what it owes completed", () => {
@@ -86,5 +86,16 @@ describe("failedEnding: what the run page and the Runs list say", () => {
   it("a completed run, or a failed one from before reasons were kept, has none", () => {
     expect(failedEnding({ status: "COMPLETE", endReason: null, endNote: null })).toBeNull();
     expect(failedEnding({ status: "FAILED", endReason: null, endNote: null })).toBeNull();
+  });
+
+  it("a run still open past every run's time limit reads as timed out, before the job writes it: a page only reads", () => {
+    const now = Date.parse("2026-12-04T15:30:00Z");
+    const open = { status: "RUNNING", startedAt: new Date(now - STALE_AFTER_MS - 1000), endReason: null, endNote: null };
+    const young = { ...open, startedAt: new Date(now - STALE_AFTER_MS + 1000) };
+    expect(leftOpen(open, now)).toBe(true);
+    expect(failedEnding(open, now)).toEqual({ title: "Timed out", note: STALE_NOTE });
+    expect(leftOpen(young, now)).toBe(false);
+    expect(failedEnding(young, now)).toBeNull();
+    expect(leftOpen({ ...open, status: "COMPLETE" }, now)).toBe(false);
   });
 });

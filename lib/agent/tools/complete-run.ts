@@ -1,8 +1,9 @@
 /**
  * complete_run — migrated to defineTool().
  *
- * STAGE 6 — final tool call. Marks the run COMPLETE and writes the
- * briefing_generated RunEvent. The per-analyst AnalystBriefing write is
+ * STAGE 6 — final tool call: the run's close-out. Its checks pass, then it
+ * writes "Run complete" (run_complete), which the runner reads when it ends
+ * the run (endRun, lib/agent/run-end.ts); it never writes the status. The per-analyst AnalystBriefing write is
  * DEPRECATED (docs/plans/PORTFOLIO_DIGEST.md); continuity now comes from
  * the account-level PortfolioDigest. briefingStatus stays "skipped".
  */
@@ -23,7 +24,7 @@ import {
 
 export const completeRun = defineTool({
   description:
-    "Mark the run complete. This is your final tool call. No arguments needed.",
+    "Close out the run. This is your final tool call. No arguments needed.",
   schema: z.object({}),
   ui: "tool-ui" as const,
   gateLog: "complete_run",
@@ -279,7 +280,6 @@ export const completeRun = defineTool({
 type PreflightFailure = {
   kind:
     | "no_run_summary"
-    | "run_already_failed"
     | "declared_action_unbacked"
     | "unaddressed_theses";
   shortReason: string;
@@ -336,29 +336,10 @@ async function runCompleteRunPreflight(
     }
   }
 
-  // 2) Did an upstream gate already mark this run FAILED?
-  //    Surface the failure reason in-conversation so the agent knows.
-  const currentRun = await prisma.researchRun.findUnique({
-    where: { id: runId },
-    select: { status: true },
-  });
-  if (currentRun?.status === "FAILED") {
-    const failEvent = await prisma.runEvent.findFirst({
-      where: { runId, type: "run_failed" },
-      orderBy: { createdAt: "desc" },
-      select: { title: true, message: true },
-    });
-    return {
-      kind: "run_already_failed",
-      shortReason: failEvent?.title ?? "run is FAILED",
-      message:
-        "complete_run refused: this run was marked FAILED by an earlier gate. " +
-        `Reason: ${failEvent?.message ?? "(no failure event recorded)"} ` +
-        "Address the issue (call the tool you narrated, or revise record_run_summary), then complete_run again.",
-    };
-  }
+  // A run's status is its runner's to write when it stops, so nothing here
+  // reads it: the checks are the run's work, not its status.
 
-  // 3) Declared actions with no trade behind them (DAV-309; the check moved
+  // 2) Declared actions with no trade behind them (DAV-309; the check moved
   //    here from record_run_summary in P0-12
   //    on 2026-05-23). Look at the MOST RECENT run_summary event's
   //    ranked picks. A stock we HOLD that the run marked EXIT / REDUCE / ADD
@@ -375,7 +356,7 @@ async function runCompleteRunPreflight(
     if (actionFailure) return actionFailure;
   }
 
-  // 4) A run owes an answer on exactly the stocks its read listed as work:
+  // 3) A run owes an answer on exactly the stocks its read listed as work:
   //    get_theses' facts (loadStockFacts) and rule (listsTheStock), nothing of its own.
   // A trigger or writer run is about one stock, so only that stock is in scope.
   const single = runMode === "INTRADAY_TACTICAL" || runMode === "THESIS_WRITER";

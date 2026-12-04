@@ -2,7 +2,7 @@ import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
-import { closeOutMissing, endRun, endStaleRuns, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { bookCardInThread } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
@@ -618,12 +618,8 @@ export const morningResearch = inngest.createFunction(
       }
     }
 
-    // ── Step 3: this batch's runs that never ended ────────────────────────
-    // A step killed mid-run leaves its run open; past every run's time limit
-    // it timed out (endStaleRuns, lib/agent/run-end.ts).
-    await step.run("sweep-stale-runs", () =>
-      endStaleRuns({ source: "AGENT", agentConfigId: { in: scheduledConfigs.map((c) => c.id) } }),
-    );
+    // A step killed mid-run leaves its run open: the 5-minute job ends it
+    // (end-stale-runs.ts).
 
     return { ran: scheduledConfigs.length, totalTradesPlaced };
   }
