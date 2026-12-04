@@ -48,7 +48,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: +14, gap g-heavy-close-up-day: the pullback's heavy close under the 50-day sells on a down day.
   // 2026-12-04: −10, the owner: a stop he declined the sale of stays, and only he lowers one (no "working" floor).
   // 2026-12-04: +213, g-sizing-ways: the brief's trade size and most in one stock, and the agent picks a full or half buy (the market halves nothing).
-  daily: 23_401,
+  // 2026-12-04: +1,072, g-audit-deep-line and g-audit-too-volatile: buying.md, when the stop doesn't fit the buy (wait, pass, or buy half).
+  daily: 24_473,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -85,7 +86,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −133, the owner: after he declines the sale the stop stays; the agent raises it or proposes the sale again, never lowers it.
   // 2026-12-04: +58, g-sizing-ways: the brief's trade size and most in one stock; the buy-fired skill's full or half.
   // 2026-12-04: −20, the sample's bare analyst has no money settings: its brief says "not set" where the $5,000 fallback stood.
-  tactical: 16_867,
+  // 2026-12-04: +1,072, the same buying.md.
+  tactical: 17_939,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
