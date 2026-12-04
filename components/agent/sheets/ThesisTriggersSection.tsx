@@ -32,7 +32,6 @@ export type {
   ResearchTextSection,
   ResearchBullet,
   ResearchBulletSection,
-  ThesisResearchSections,
 } from "@/lib/types/thesis-sheet";
 import type { Trigger, ThesisDossier } from "@/lib/types/thesis-sheet";
 

@@ -27,15 +27,9 @@ export const thesisSheetStateSelect = {
   coreBelief: true,
   kpis: true,
   fullResearch: true,
-  // V2 flat-schema narrative columns (PR-9)
-  recentCatalysts: true,
-  fundamentals: true,
-  latestEarnings: true,
-  catalystsAndEvents: true,
+  // The bull and bear cases (PR-9 flat schema)
   bullCase: true,
   bearCase: true,
-  analystConsensus: true,
-  insiderTechnical: true,
   researchUpdatedAt: true,
   sourceKind: true,
   sourceRationale: true,

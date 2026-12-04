@@ -57,12 +57,6 @@ export function thesisRow(over: ThesisRowOverrides = {}): Row {
     kpis: ["kpi one: on track at 10%+, broken under 5%, read at each report", "kpi two: on track at 20%+, broken under 15%, read at each report"],
     bullCase: { bullets: [{ text: "bull" }], citations: [] },
     bearCase: { bullets: [{ text: "bear" }], citations: [] },
-    recentCatalysts: null,
-    fundamentals: null,
-    latestEarnings: null,
-    catalystsAndEvents: null,
-    analystConsensus: null,
-    insiderTechnical: null,
     triggers: [],
     triggerState: {},
     // A thesis with a view has been rated (a row with none says so itself: outlook: null).
