@@ -195,35 +195,12 @@ export const recordThesis = defineTool({
         }
       }
 
-      // Researched-before-thesis gate. Every record_thesis call MUST have
-      // a matching get_stock_data call for the same ticker earlier in the
-      // run. Without this gate, the agent could narrate a thesis on a
-      // ticker it never looked at — we saw this on Apr 24 runs where the
-      // agent wrote LONG theses on held tickers after only pulling live
-      // snapshots on unrelated discovery names.
-      //
-      // Exception: if ctx.calledTickers is undefined (older call paths that
-      // don't initialize the tracker, e.g. builder/editor modes), fall
-      // through without gating. The research-run path always sets it.
-      if (ctx.calledTickers) {
-        const tickerKey = args.ticker.toUpperCase();
-        const callsForTicker = ctx.calledTickers.get(tickerKey);
-        const researched = callsForTicker?.has("get_stock_data") ?? false;
-        if (!researched) {
-          console.warn(
-            `[record-thesis] Analyst=${ctx.analystId} ticker=${args.ticker} REJECTED — get_stock_data was not called for this ticker in this run.`
-          );
-          return {
-            summary: `Thesis rejected for ${args.ticker}: no get_stock_data call in this run.`,
-            data: {
-              thesis_id: null,
-              status: "FAILED" as const,
-              note: `Every thesis must be grounded in live research. Call get_stock_data for ${args.ticker} first, then retry record_thesis. A thesis without an underlying data pull is not valid — the tool's UI cards, fence check, and downstream analytics all depend on it.`,
-            },
-            sources: [],
-          };
-        }
-      }
+      // No "researched first" check. It refused a save whose ticker had no
+      // get_stock_data call earlier in the run, but the save needs nothing from
+      // that call: it reads its own quote below. In practice it refused one
+      // save, a pass in chat (expert review 4.3-8: GPS, INTU, ESTC, ROST on
+      // Nov 19); the tracker it read went with it. A tool refuses only what
+      // is impossible or what an owner's setting forbids.
 
       const inferredSourceKind = args.source_kind ?? "WEB_SEARCH";
       const provenanceNudge: string | null = null;

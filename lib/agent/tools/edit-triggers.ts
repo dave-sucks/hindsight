@@ -36,6 +36,7 @@ import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { editNumber } from "@/lib/agent/triggers/schema";
 import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
 import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
+import { triggersNowFor, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 
 /** One of the stock's playbook triggers, by its reference as the playbook lists it. */
@@ -291,6 +292,8 @@ export const editTriggers = defineTool({
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
   ui: "thesis-card" as const,
   gateLog: "edit_triggers",
+  // The card is the chat's screen's; the agent reads the reply and the triggers against the price (expert review 4.3-1).
+  forModel: withoutCard,
   progressLabel: () => "Editing triggers",
   execute: async (args, ctx) => {
     if (!args.add?.length && !args.edit?.length && !args.remove?.length && args.setup_id === undefined) {
@@ -322,7 +325,12 @@ export const editTriggers = defineTool({
     const ops = refused.length ? { trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] } : {};
     // The stock's triggers against the price, as the save left them: every run reads the same facts.
     const now = data.ok === false ? null : await readNow(args.thesis_id, ctx, [], "all").catch(() => null);
-    const said = now ? triggersNow({ ticker: now.ticker, status: now.status, direction: now.direction, triggers: now.stored, read: now.read }) : [];
+    // With no price, the bare sentences: the agent's copy has no card to fall back on (thesis-reply.ts).
+    const said = now
+      ? triggersNow({ ticker: now.ticker, status: now.status, direction: now.direction, triggers: now.stored, read: now.read })
+      : data.ok === false
+        ? []
+        : await triggersNowFor(args.thesis_id, ctx);
     // The line the owner reads names each refused edit beside what landed (expert review 4.1: MU, Dec 1, the floor cut
     // to $650 was refused and the line named only the review that landed).
     const refusedLines = data.ok === false ? [] : refusedTriggerOps({ trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] }).map(refusedOpLine);

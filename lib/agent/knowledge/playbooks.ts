@@ -14,6 +14,7 @@ import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
+import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
 import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
@@ -338,4 +339,31 @@ export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStru
   const pct = ((p.entry - price) / p.entry) * 100;
   if (price < level) return { price, note: `The stop is $${price.toFixed(2)}, ${pct.toFixed(1)}% under the buy: the playbook's line ${name} at $${level.toFixed(2)} is within ${p.setup.sale.minAtr} ATR of the buy, so the stop sits ${p.setup.sale.minAtr} ATR under the buy, inside this analyst's ${p.widestPct}% widest stop.` };
   return { price, note: `The stop is the playbook's line ${name}, $${price.toFixed(2)}, ${pct.toFixed(1)}% under the buy, inside this analyst's ${p.widestPct}% widest stop.` };
+}
+
+/** A playbook watch trigger the stock doesn't carry, as the Writer reads it after a refresh on the same playbook. */
+export interface MissingPlaybookTrigger {
+  ref: string;
+  sentence: string;
+  rationale: string;
+  /** When it could first fire if put back ("can first fire Nov 26, 2026"), when its condition has a date. */
+  fires?: string | null;
+}
+
+/**
+ * The stock's playbook's watch triggers it doesn't carry now (by slot, as the
+ * save matches them), each by its reference and, with a date in it, when it
+ * could first fire. BBIO, Nov 25: its event moved to Feb 4 and the window buys
+ * taken off before stayed off, and the refresh never saw them. The Writer
+ * reads it after a refresh, and set_catalyst_date's answer names it (4.3-6).
+ */
+export function missingPlaybookTriggers(templates: Template[] | null, on: Trigger[], when: { now: Date; event: Date | null }): MissingPlaybookTrigger[] {
+  if (!templates) return [];
+  const taken = new Set(on.map((t) => triggerSlot(t)));
+  return playbookRefs(templates)
+    .filter((r) => r.template.writtenOn === "WATCH" && !taken.has(triggerSlot(r.template as unknown as Trigger)))
+    .map(({ ref, template }) => {
+      const fires = firstFireDate(template.predicate, when);
+      return { ref, sentence: templateSentence(template), rationale: template.rationale ?? "", fires: fires ? fireDateLabel(fires) : null };
+    });
 }

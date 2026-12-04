@@ -2,7 +2,7 @@
  * write_note — a note on a stock, one tool for every agent. In a run it is the
  * analyst's note and the review's verdict, saved through `saveThesis`
  * (update-thesis.ts): after a trade the run proposed, it is the proposal's
- * reason (lib/proposals/auto-writeup.ts). In the chat it is the principal's
+ * reason (lib/proposals/auto-writeup.ts). In the chat it is the owner's
  * note (docs/plans/AGENT_CONTEXT.md §3.1). DOCU 2026-09-30: why the starter was small and what would change
  * their mind were settled in an unscoped chat and reached nobody. Works
  * unscoped once the stock or analyst is checked as this user's. Information
@@ -17,6 +17,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { writeNote, NOTE_CHARS } from "@/lib/agent/notes";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
+import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { reviewProblem } from "@/lib/agent/thesis-review";
 import { isManagerRun } from "@/lib/agent/portfolio-manager/limits";
@@ -51,7 +52,7 @@ const schema = z.object({
   opinion: F.opinion.optional(),
   answers_update_id: F.answers_update_id.optional(),
   trigger_id: z.string().optional().describe("The fired trigger this note answers, by id, when more than one fired."),
-  // The chat's: the principal's note to several stocks, one analyst or the account.
+  // The chat's: the owner's note to several stocks, one analyst or the account.
   tickers: z.array(z.string()).optional().describe("For one note to two or more stocks: their tickers."),
   analyst_id: z.string().optional().describe("For a note every run of one analyst reads at the top."),
   whole_account: z.boolean().optional().describe("For a note every run reads at the top."),
@@ -74,7 +75,7 @@ const isChat = (ctx: { runMode?: string }) => ctx.runMode === "PRINCIPAL_CHAT";
 
 /** Each caller's fields: a run's note has a thesis; a trigger run's thesis and trigger are code's; the Portfolio Manager's note has no verdict. */
 function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?: boolean }) {
-  if (isChat(ctx)) return schema.pick(THE_CHATS).extend({ note: z.string().min(10).max(Math.max(NOTE_CHARS, SHARED_NOTE_CHARS)).describe("The note, in the principal's words.") });
+  if (isChat(ctx)) return schema.pick(THE_CHATS).extend({ note: z.string().min(10).max(Math.max(NOTE_CHARS, SHARED_NOTE_CHARS)).describe("The note, in the owner's words.") });
   const thesis_id = z.string().describe("The stock's thesis id.");
   if (!isLook(ctx)) return schema.pick(A_RUNS).extend({ thesis_id });
   // A look ends with its verdict: a note sent without one comes back with what to send (reviewProblem), not a schema error.
@@ -86,12 +87,14 @@ export const writeNoteTool = defineTool({
   description: "Writes your note on a stock: one line in its Activity that the owner and the next run on it read, ending a review with your verdict.",
   descriptionFor: (ctx) =>
     isChat(ctx)
-      ? "Writes the principal's note: their reasoning, what they are waiting for, what would change their mind, in their words. On one stock (thesis_id), or once to several stocks (tickers), one analyst or the whole account, where every stock it covers reads it. Information only — a price, size or condition they agreed to is a trigger (edit_triggers) or a trade, never text in a note. Only after they said yes on the question card, or asked for the note by name. The analyst reads their newest notes first on every review."
+      ? "Writes the owner's note: their reasoning, what they are waiting for, what would change their mind, in their words. On one stock (thesis_id), or once to several stocks (tickers), one analyst or the whole account, where every stock it covers reads it. Information only — a price, size or condition they agreed to is a trigger (edit_triggers) or a trade, never text in a note. Only after they said yes on the question card, or asked for the note by name. The analyst reads their newest notes first on every review."
       : isLook(ctx)
         ? "Ends your look at a stock: one note in its Activity that the owner and the next run read, with your verdict on the thesis. If the evidence changed how confident you are, or what you expect of the stock, send the new conviction or outlook with its reason in this same call."
         : "Writes your note on a stock: one line in its Activity that the owner and the next run on it read.",
   schema,
   schemaFor,
+  // The card is the chat's screen's; the agent reads what was saved and the stock's triggers against the price (expert review 4.3-1).
+  forModel: withoutCard,
   // A trigger run notes its own stock and the trigger that fired (tactical-run.ts).
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId, trigger_id: ctx.runStock.triggerId } : null),
   ui: "tool-ui" as const,
@@ -130,8 +133,9 @@ export const writeNoteTool = defineTool({
           trigger_id: args.trigger_id,
         },
         ctx,
+        { noteAnswer: true },
       );
-      return { ...saved, ui: "thesis-card" as const };
+      return { ...(await withTriggersNow(saved, args.thesis_id, ctx)), ui: "thesis-card" as const };
     }
     const tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
 

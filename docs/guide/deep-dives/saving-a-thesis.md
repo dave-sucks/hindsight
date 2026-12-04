@@ -51,7 +51,11 @@ Every refusal is recorded. The agent reads it once, as the tool's answer with wh
 
 An agent that sends the same refused call a third time is stopped, and the run closes as failed with the reason named; nothing more is said to it before then. Morning runs, [trigger](../agents/trigger-runs.md) runs and the other scheduled agents have this guard; the chat does not.
 
-Status changes follow one table. An agent can drop a stock it watches (`stop_watching`, retired as dropped) or put a sold one back on watch (`watch_again`). It can't mark a stock held or sold: those follow the order.
+Status changes follow one table. An agent can drop a stock it watches (`stop_watching`, retired as dropped) or put a sold one back on watch (`watch_again`). It can't mark a stock held or sold: those follow the order. Stopping a watch closes the stock, so its reason is the stock's closing note, written in full: no note follows it (NTNX and CRM each lost a fuller note written after, expert review 4.3). Watching a sold stock again takes off every line that needs a position: a sale, a trim, an add, and a line counted from our buy or our cost, each a line in Activity, the same lines `edit_triggers` refuses on a watch.
+
+## What the agent reads back
+
+The chat's screen draws the stock card; the agent's copy of the answer has none. A save that leaves a live stock ends with its triggers against today's price, the list `edit_triggers` gives: each line's distance, which already hold, and "No buy" or "No working floor" when that is so. A note's answer says what was saved: "Note saved on NVDA: verdict WEAKER; conviction stays medium; outlook bullish to neutral" (it read "Reviewed NVDA thesis: no changes" before, expert review 4.3). Setting an event date answers with each line that counts from it and the day it can first fire, and on a watch the playbook's lines the stock lacks. An event date is a day the company or a regulator set (an FDA decision, a vote, a readout), never the next earnings report, which the report lines read from the calendar. A note's "answers this line" takes an Activity line's id, never a trigger's.
 
 <details>
 <summary>Technical details</summary>
@@ -76,6 +80,9 @@ Status changes follow one table. An agent can drop a stock it watches (`stop_wat
 
 #### Refusals
 `GateRejection` in `prisma/schema.prisma`, written by `recordGateRejection` and closed by `resolveGateRejections` (`lib/agent/gate-rejections.ts`). Shown by `loadAttempts` in `lib/thesis/account-activity.server.ts`; recorded on the run by `recordOpenRefusalsEvent` (an `action_blocked` event no screen shows yet); a closed stock's refusal is `terminal_status` in `lib/agent/thesis-transitions.ts`. The repeat guard is `lib/agent/repeat-refusal.ts` (stop at 3), wired into `morning-research.ts`, `tactical-run.ts` and the agent runner (`lib/agent/engine/run.ts`).
+
+#### Replies
+`withoutCard` and `withTriggersNow` in `lib/agent/tools/thesis-reply.ts` (the list is `triggersNow`, `lib/agent/triggers/true-now.ts`); the note's line is `noteSavedLine` in `update-thesis.ts`; the event date's lines are `eventDateLines` in `lib/agent/tools/set-catalyst-date.ts`, over `firstFireDate` (`lib/agent/triggers/fire-date.ts`) and `missingPlaybookTriggers` (`lib/agent/knowledge/playbooks.ts`). `record_thesis` (behind `pass_on_stock` and the Writer's save) no longer refuses a stock whose quote wasn't pulled earlier in the run: it reads its own quote.
 
 #### Status table
 `lib/agent/thesis-transitions.ts`: `checkStatusTransition`, `checkTerminateWithoutClose`, `checkWatchingOptOut`.

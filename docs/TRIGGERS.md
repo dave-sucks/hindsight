@@ -95,7 +95,7 @@ evaluation, so the gate rejects it up front, with the list of measures.
 | `repeat` | The review clock: N days since the last actual review (`lastReviewedAt`), repeating: it fires when due, and the review it asks for starts the next period (that day's close finds it false). | `value` (days) |
 | `from_date` | N days after the buy (false until held — the playbook's time limits: "sell 20 days after the buy if still held"), or N days before or after the thesis's own `catalystDate` (the FDA decision, the deal close) — read off the thesis, never typed into the trigger. After the buy, or after the event, it stays true, so it fires once; before the event it is a window, and a close past the event makes it ready for the next one. Inside an "and", a count before the event is a window on the other condition (`window` on the entry): it may join one, reads "within N days before the event date", and lets the trigger buy ("Buy if above $H and within 70 days before the event date", the pre-catalyst buys). A window can also shut before the day: `settings.until` is its near end ("within 70 to 21 days before the event date" holds only while the event is 70 days away or fewer and more than 21). Alone it can't buy. | `value` (days), `variable` buy / event, `settings.until` (days) |
 
-**What a review's look is about** is the measure's (`wakes` on its catalog entry, read by `wakesOf` in `lib/agent/situations.ts`): `report` before → a report coming, `report` after and `surprise` → a report out, `filing` → a filing, `note`, `volume`, `gap` and a `move` above or below → news or a big move; a report or filing in the same trigger takes the place of news. Any other review is a review. A Sell, Trim, Buy or Add fire is its trade's look whatever it watches.
+**What a review's look is about** is the measure's (`wakes` on its catalog entry, read by `wakesOf` in `lib/agent/situations.ts`): `report` before → a report coming, `report` after and `surprise` → a report out, `filing` → a filing, `note`, `volume`, `gap`, a `move` above or below, and a `from_date` count after the event date (the day after an FDA decision, expert review 3.4) → news or a big move; a `from_date` count before the event (a window opening) or after the buy stays a review; a report or filing in the same trigger takes the place of news. Any other review is a review. A Sell, Trim, Buy or Add fire is its trade's look whatever it watches.
 
 **A trail is one number.** Its line is the give-back % off the tracked high,
 computed in ONE function, `lib/agent/triggers/trail.ts` → `trailFireLevel`,
@@ -559,7 +559,9 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   add (g-sizing-ways). An add to a holding never moves the lines.
 - **A sale** retires the thesis as sold with its triggers as they were; the
   next morning run's Just sold look watches it again (`watch_again`, which
-  takes the sale lines off) or lets it go. Code never puts a sold stock back
+  takes off every line that needs a position: a sale, a trim, an add, and a
+  line counted from our buy or our cost, as it does for a promoted stock not
+  bought; expert review 4.3) or lets it go. Code never puts a sold stock back
   on watch itself.
 - **Stop watching:** a STOP_WATCHING line on a stock we only watch, fired on
   its saved timing (§7), retires the thesis as dropped with one Activity line

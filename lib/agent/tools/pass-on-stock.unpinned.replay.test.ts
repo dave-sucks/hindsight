@@ -27,7 +27,7 @@ const pass = (args: Record<string, unknown>) =>
   replayTool("pass-on-stock", "passOnStock", {
     seed: { agentConfig: [agentConfigRow({ name: "PEAD Specialist", tradingEnvironment: "LIVE" })] },
     // Unpinned: the Master Chat's run has no analyst.
-    ctx: { runMode: "PRINCIPAL_CHAT", analystId: undefined, calledTickers: new Map([["P", new Set(["get_stock_data"])]]) },
+    ctx: { runMode: "PRINCIPAL_CHAT", analystId: undefined },
     args,
     quotes: { P: 112.51 },
     mocks: { "@/lib/actions/api-keys.actions": () => ({ resolveAlpacaCredentials: async () => null }) },

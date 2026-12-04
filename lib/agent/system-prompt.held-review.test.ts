@@ -47,12 +47,12 @@ const review = situationText("REVIEW_DUE", true);
 
 describe("answering a review: its skill, which the read carries with the stock", () => {
   it("asks what changed since the last note, and for the verdict", () => {
-    expect(review).toContain("1. What has happened to the company and the stock since your last note? If nothing, say so.");
+    expect(review).toContain("2. What has happened to the company and the stock since your last note? If nothing, say so in a line: no change is an answer.");
     expect(review).toContain("Done: one note with what changed since the last one and the verdict.");
   });
 
-  it("says what to do when the answer would be the same as last time", () => {
-    expect(review).toContain("If you gave the same answer last time, change a trigger or say what is different now.");
+  it("says what to do when a price look brings the same answer again (expert review 3.4-4)", () => {
+    expect(review).toContain("A price look that brings the same answer twice is in the wrong place");
   });
 
   it("threatens no refusal — none exists", () => {

@@ -205,7 +205,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
   // 2026-12-04: +430, g-sizing-ways: place_trade's size (full or half) replaces sizing by risk; add and place_trade describe the trade size.
   // 2026-12-04: −4 each, TD-5: complete_run says "Close out the run", not "Mark the run complete" (the runner sets the status).
-  "research-run": 35_000,
+  // 2026-12-04: +648 / +266 / +517, expert review 4.3: an event date is never the next report (the field and set_catalyst_date, which also names its answer), a note's line id is never a trigger's, stop_watching's reason is the closing note, watch_again takes off every line that needs a position.
+  "research-run": 35_648,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -240,7 +241,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
   // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
   // 2026-12-04: +443, g-sizing-ways: the same place_trade size field and add words.
-  tactical: 31_259,
+  // 2026-12-04: +266, expert review 4.3 (the same).
+  tactical: 31_525,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -288,7 +290,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
   // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
   // 2026-12-04: +371, g-sizing-ways: the same place_trade and add words (the chat's size is optional; it may still name dollars).
-  principal: 49_827,
+  // 2026-12-04: +517, expert review 4.3 (the same; the chat also has set_conviction and watch_again).
+  principal: 50_344,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
