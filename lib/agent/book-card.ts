@@ -15,18 +15,50 @@ export const SHOWN_EVENT = "book_shown";
 /** The stream's data part that carries the same read to a live page (`data-book`). */
 export const SHOWN_PART = "book";
 
-/** The read as the screen gets it, saved on the run. A save that fails costs the page its table, never the run. */
+/** The lists of a read whose rows are kept by name and situations only: the Agent work tab counts them (lib/performance/agent-work.ts). */
+const LISTS = ["theses", "quiet_theses", "sold_to_review"] as const;
+/** The read's envelope, kept whole (lib/agent/tool-result.ts). */
+const ENVELOPE = ["ok", "ui", "summary", "at", "sources"] as const;
+/** What a row of those lists keeps. */
+const ROW_KEYS = ["id", "thesis_id", "ticker", "status", "situations"] as const;
+
+/**
+ * The read cut to what the page draws (the stock table and the cards of the
+ * stocks in a situation, ThesisCardRenderer) and what the Agent work tab
+ * counts (each listed stock's situations). The full rows are the model's.
+ */
+export function shownPayload(onScreen: unknown): unknown {
+  if (onScreen == null || typeof onScreen !== "object") return onScreen;
+  const read = onScreen as Record<string, unknown> & { data?: Record<string, unknown> };
+  const data = read.data ?? {};
+  const rows = (list: unknown) =>
+    Array.isArray(list)
+      ? list.map((r) => Object.fromEntries(ROW_KEYS.filter((k) => (r as Record<string, unknown>)?.[k] !== undefined).map((k) => [k, (r as Record<string, unknown>)[k]])))
+      : undefined;
+  const kept: Record<string, unknown> = {};
+  for (const k of ["stocks", "cards", "count", "active", "watching"]) if (data[k] !== undefined) kept[k] = data[k];
+  for (const k of LISTS) if (data[k] !== undefined) kept[k] = rows(data[k]);
+  const envelope = Object.fromEntries(ENVELOPE.filter((k) => read[k] !== undefined).map((k) => [k, read[k]]));
+  return { ...envelope, data: kept };
+}
+
+/**
+ * The read as the screen gets it (`shownPayload`), saved on the run once: a
+ * retry or a reload of the page keeps the first. A save that fails costs the
+ * page its table, never the run.
+ */
 export async function saveShown(runId: string | null | undefined, onScreen: unknown): Promise<void> {
   if (!runId || onScreen == null) return;
   try {
     const { prisma } = await import("@/lib/prisma");
-    await prisma.runEvent.create({ data: { runId, type: SHOWN_EVENT, title: "What the run was given", payload: onScreen as object } });
+    if (await prisma.runEvent.findFirst({ where: { runId, type: SHOWN_EVENT }, select: { id: true } })) return;
+    await prisma.runEvent.create({ data: { runId, type: SHOWN_EVENT, title: "What the run was given", payload: shownPayload(onScreen) as object } });
   } catch (err) {
     console.warn(`[book-card] could not save run ${runId}'s table:`, err instanceof Error ? err.message : err);
   }
 }
 
-/** The read a run's page draws at its top: the latest saved; null for a run that has none. */
+/** The read a run's page draws at its top; null for a run that has none. */
 export async function shownOn(runId: string): Promise<unknown> {
   const { prisma } = await import("@/lib/prisma");
   const event = await prisma.runEvent.findFirst({ where: { runId, type: SHOWN_EVENT }, orderBy: { createdAt: "desc" }, select: { payload: true } });
@@ -39,7 +71,7 @@ export function withShownFirst(stream: ReadableStream<UIMessageChunk>, onScreen:
   return stream.pipeThrough(
     new TransformStream<UIMessageChunk, UIMessageChunk>({
       start(c) {
-        c.enqueue({ type: `data-${SHOWN_PART}`, data: onScreen, transient: true } as UIMessageChunk);
+        c.enqueue({ type: `data-${SHOWN_PART}`, data: shownPayload(onScreen), transient: true } as UIMessageChunk);
       },
     }),
   );

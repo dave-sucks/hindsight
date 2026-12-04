@@ -13,7 +13,7 @@ import { replayTool, thesisRow } from "@/lib/replay";
 import { normalizeToolResult } from "@/lib/agent/tool-result";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { historyForModel } from "@/lib/agent/prompt-cache";
-import { BOOK_CALL_ID, SHOWN_EVENT, withShownFirst, withoutBookCard } from "./book-card";
+import { BOOK_CALL_ID, SHOWN_EVENT, shownPayload, withShownFirst, withoutBookCard } from "./book-card";
 import type { ContextRun } from "./context/fact";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -262,14 +262,43 @@ describe("a trigger run's one stock", () => {
   });
 });
 
+describe("the saved read (the Agent work tab counts its situations, lib/performance/agent-work.ts)", () => {
+  // A new run makes no get_theses call: the query reads the event the run saved. If the saved read drops a list's codes, this fails.
+  it("keeps each listed stock's id, ticker and situations where the query reads them, and drops the rest of the row", async () => {
+    const rows = [
+      thesisRow({
+        id: "t_ceg", ticker: "CEG", status: "WATCHING", direction: "LONG",
+        triggers: [{ id: "t_buy", action: "ENTER", predicate: { watch: "price", is: "above", value: 250 }, rationale: "Buy the reclaim." }],
+      }),
+      thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
+    ];
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: {}, quotes: { CEG: 260, MU: 700 } });
+    const read = result as { data: Record<string, Array<Record<string, unknown>>> };
+    const saved = shownPayload(result);
+    const d = (saved as { data: Record<string, Array<Record<string, unknown>>> }).data;
+
+    for (const list of ["theses", "quiet_theses", "sold_to_review"]) {
+      const codes = (rs: Array<Record<string, unknown>> | undefined) => (rs ?? []).map((r) => [r.id ?? r.thesis_id, r.ticker, r.situations]);
+      expect(codes(d[list])).toEqual(codes(read.data[list]));
+      for (const r of d[list] ?? []) expect(Object.keys(r).every((k) => ["id", "thesis_id", "ticker", "status", "situations"].includes(k))).toBe(true);
+    }
+    expect(d.theses.map((r) => r.ticker)).toContain("CEG");
+    expect(d.stocks).toEqual(read.data.stocks);
+    expect(d.cards).toEqual(read.data.cards);
+    expect(JSON.stringify(saved).length).toBeLessThan(JSON.stringify(result).length);
+  });
+});
+
 // Last: its stand-in database stays registered for the rest of the file.
 describe("the run's event", () => {
-  it("saves the screen's read once on the run, and the page reads the latest back", async () => {
+  it("saves the screen's read once on the run, and the page reads it back", async () => {
     const onScreen = { ok: true, ui: "thesis-card", summary: "1 thesis", data: { cards: [{ ticker: "CEG" }] }, sources: [] };
     const { rows, saveShown, shownOn } = await events();
     await saveShown("run_morning", onScreen);
+    // A retry, or the page opened again, keeps the first.
+    await saveShown("run_morning", { ...onScreen, summary: "again" });
     expect(rows).toEqual([expect.objectContaining({ runId: "run_morning", type: SHOWN_EVENT, payload: onScreen })]);
-    expect(await shownOn("run_morning")).toBe(onScreen);
+    expect(await shownOn("run_morning")).toEqual(onScreen);
     expect(await shownOn("another_run")).toBeNull();
   });
 

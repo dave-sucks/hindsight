@@ -11,7 +11,7 @@
  * Uses the unified /api/agent/[mode] route.
  */
 
-import { useMemo, useCallback, useTransition, useState, useRef } from "react";
+import { useMemo, useCallback, useTransition, useState, useRef, useEffect } from "react";
 import type { UIMessage } from "ai";
 import type { ReactNode } from "react";
 import type { AgentMode } from "@/lib/agent/modes";
@@ -271,6 +271,10 @@ export function AgentChat({
 
   // What the run was given: saved on the run (a finished run, a server-side one), or sent first by a live run's stream.
   const [given, setGiven] = useState<unknown>(shown);
+  // A page drawn before the run saved it gets it on the next server render.
+  useEffect(() => {
+    if (shown != null) setGiven(shown);
+  }, [shown]);
   const handleData = useCallback((part: { type: string; data: unknown }) => {
     if (part.type === "data-book") setGiven(part.data); // lib/agent/book-card.ts, SHOWN_PART
   }, []);

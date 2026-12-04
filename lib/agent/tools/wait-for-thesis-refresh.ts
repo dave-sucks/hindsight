@@ -30,6 +30,7 @@
  */
 
 import { z } from "zod";
+import { SHOWN_EVENT } from "@/lib/agent/book-card";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
@@ -325,7 +326,8 @@ export const waitForThesisRefresh = defineTool({
     // the owner why there is no thesis yet.
     const state = isWaiting(last) ? "waiting to start" : "running";
     const lastStep = await prisma.runEvent
-      .findFirst({ where: { runId: childRunId }, orderBy: { createdAt: "desc" }, select: { title: true, createdAt: true } })
+      // The stock it was given (book_shown) is saved as it starts: not a step.
+      .findFirst({ where: { runId: childRunId, type: { not: SHOWN_EVENT } }, orderBy: { createdAt: "desc" }, select: { title: true, createdAt: true } })
       .catch(() => null);
     const doing = lastStep ? ` Its last step: "${lastStep.title}", ${Math.round((Date.now() - lastStep.createdAt.getTime()) / 1000)} s ago.` : "";
     return {
