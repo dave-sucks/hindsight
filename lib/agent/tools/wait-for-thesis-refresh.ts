@@ -33,7 +33,6 @@ import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
-import type { Horizon } from "@/lib/agent/horizon-policy";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
@@ -210,7 +209,8 @@ export const waitForThesisRefresh = defineTool({
             kpis: true,
             triggers: true,
             researchUpdatedAt: true,
-            horizon: true,
+            setupId: true,
+            status: true,
           },
         }),
         // The writer's own audit row — the one-line list of what it changed,
@@ -233,7 +233,8 @@ export const waitForThesisRefresh = defineTool({
           kpis: (thesis.kpis ?? []).map(stripCitationTags),
           researchAge: classifyResearchAge(
             thesis.researchUpdatedAt,
-            thesis.horizon as Horizon | null,
+            thesis.setupId,
+            thesis.status,
           ),
           wrote: writerHandoff({
             ticker: thesis.ticker,

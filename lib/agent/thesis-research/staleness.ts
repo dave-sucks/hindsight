@@ -15,41 +15,23 @@
  * Not used by place_trade. The Layer-1 staleness gate that lived at
  * place_trade was removed per docs/plans/REVIEW_REFRESH_CADENCE.md
  * (P1-1) — research-age decisions belong to the REVIEW flow, not the
- * TRADE flow, and the per-horizon REVIEW cadence is the durable
+ * TRADE flow, and the playbook's REVIEW cadence is the durable
  * mechanism that keeps research current. Staleness is now advisory
  * input to the agent's reasoning, not a tool-level veto.
  *
- * Per-horizon thresholds — each horizon's threshold tracks its review
- * cadence: CATALYST/TRADE refresh weekly (events move fast), TARGET
- * monthly (swings have time), COMPOUNDER quarterly (multi-year hold).
- * See `STALE_DAYS_BY_HORIZON` below for values + rationale.
+ * The threshold is the playbook's: each playbook in
+ * `lib/agent/knowledge/setups.ts` says how old its research may get
+ * (`researchAgeDays`), and a stock with no playbook uses
+ * `NO_PLAYBOOK_RESEARCH_AGE_DAYS`. A stock we don't own is capped at
+ * `WATCHLIST_STALE_DAYS_CAP` on top.
  */
 
-import type { Horizon } from "@/lib/agent/horizon-policy";
-
-/**
- * Per-horizon staleness thresholds. Each value is the day count at or
- * below which research is "fresh"; strictly above flips to "stale".
- *
- *   CATALYST   — 7 days. Event windows are short. After 7d the world
- *                has moved enough to warrant a re-anchor.
- *   TRADE      — 7 days. The TRADE template's time-elapsed review rung
- *                is ~14d; research can't be older than half that window.
- *   TARGET     — 30 days. Open-ended swing. Monthly refresh keeps the
- *                thesis aligned without daily churn.
- *   COMPOUNDER — 90 days. Multi-year hold; quarterly is sufficient.
- */
-export const STALE_DAYS_BY_HORIZON: Record<Horizon, number> = {
-  CATALYST: 7,
-  TRADE: 7,
-  TARGET: 30,
-  COMPOUNDER: 90,
-};
+import { getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS } from "@/lib/agent/knowledge/setups";
 
 /**
  * Hard cap on research age for a stock we do NOT own yet.
  *
- * The per-horizon numbers below answer "how fast does this KIND of thesis
+ * The playbooks' numbers answer "how fast does this KIND of thesis
  * decay?" — a multi-year compounder genuinely can run a quarter between
  * deep refreshes once you hold it, because the thing you're re-checking is
  * a long arc.
@@ -68,21 +50,14 @@ export const STALE_DAYS_BY_HORIZON: Record<Horizon, number> = {
 export const WATCHLIST_STALE_DAYS_CAP = 35;
 
 /**
- * Default threshold when horizon is null (PENDING seeds, edge cases).
- * Matches the most conservative horizon threshold (7 days) to bias
- * toward "refresh" rather than "looks fresh."
- */
-const DEFAULT_STALE_DAYS = 7;
-
-/**
  * Three-bucket freshness classification.
  *
  *   missing — `researchUpdatedAt` is null. The thesis exists but never
  *             went through the V2 thesis-writer pipeline. Common on
  *             legacy seeds (user-added watchlist items, pre-V2
  *             discovery mints).
- *   stale   — research exists but is older than the horizon's threshold.
- *   fresh   — research exists and is within the horizon's threshold.
+ *   stale   — research exists but is older than its playbook's threshold.
+ *   fresh   — research exists and is within its playbook's threshold.
  */
 export type Freshness = "missing" | "stale" | "fresh";
 
@@ -98,39 +73,32 @@ export interface ResearchAge {
    * can render "stale: 32d > 30d threshold" without re-deriving it.
    * Null when missing (no threshold applied — research absent entirely).
    */
-  horizonThreshold: number | null;
+  thresholdDays: number | null;
 }
 
 /**
  * Classify the age of a thesis's deep research from its
  * `researchUpdatedAt` column. Pure function; safe to call in any layer.
  *
- * Pass the thesis's `horizon` for per-horizon-tuned classification.
- * When horizon is null/undefined (PENDING seeds, edge cases), falls
- * back to the conservative 7-day default.
+ * Pass the thesis's playbook (`setupId`): its `researchAgeDays` is the
+ * threshold. No playbook (or one that no longer exists) uses
+ * `NO_PLAYBOOK_RESEARCH_AGE_DAYS`.
  *
  * Examples:
  *   classifyResearchAge(null)
- *     → { daysOld: null, freshness: "missing", lastWrittenAt: null,
- *         horizonThreshold: null }
- *
- *   classifyResearchAge(<3 days ago>, "CATALYST")
- *     → { daysOld: 3, freshness: "fresh", ..., horizonThreshold: 7 }
- *
- *   classifyResearchAge(<60 days ago>, "COMPOUNDER")
- *     → { daysOld: 60, freshness: "fresh", ..., horizonThreshold: 90 }
- *
- *   classifyResearchAge(<60 days ago>, "TARGET")
- *     → { daysOld: 60, freshness: "stale", ..., horizonThreshold: 30 }
+ *     → { daysOld: null, freshness: "missing", lastWrittenAt: null, thresholdDays: null }
+ *   classifyResearchAge(<3 days ago>, "PRE_CATALYST")
+ *     → { daysOld: 3, freshness: "fresh", ..., thresholdDays: 7 }
+ *   classifyResearchAge(<60 days ago>, "COMPOUNDER_ACCUMULATION", "HOLDING")
+ *     → { daysOld: 60, freshness: "fresh", ..., thresholdDays: 90 }
  */
 export function classifyResearchAge(
   researchUpdatedAt: Date | null | undefined,
-  horizon?: Horizon | null,
+  setupId?: string | null,
   /**
    * Thesis status. Anything other than HOLDING is a name we don't own, so
-   * the watchlist cap applies on top of the horizon threshold. OMITTED =
-   * horizon threshold only (unchanged behavior for callers that can't see
-   * status).
+   * the watchlist cap applies on top of the playbook's threshold. OMITTED =
+   * the playbook's threshold only (for callers that can't see status).
    */
   status?: string | null,
 ): ResearchAge {
@@ -139,14 +107,14 @@ export function classifyResearchAge(
       daysOld: null,
       freshness: "missing",
       lastWrittenAt: null,
-      horizonThreshold: null,
+      thresholdDays: null,
     };
   }
   const daysOld = Math.floor(
     (Date.now() - researchUpdatedAt.getTime()) / 86_400_000,
   );
-  const base = horizon ? STALE_DAYS_BY_HORIZON[horizon] : DEFAULT_STALE_DAYS;
-  // Held names decay on their horizon's clock; anything we don't own yet is
+  const base = (setupId ? getSetup(setupId)?.researchAgeDays : undefined) ?? NO_PLAYBOOK_RESEARCH_AGE_DAYS;
+  // Held names decay on their playbook's clock; anything we don't own yet is
   // additionally capped, because its next decision is "buy this today?".
   const threshold =
     status != null && status !== "HOLDING"
@@ -157,7 +125,7 @@ export function classifyResearchAge(
     daysOld,
     freshness,
     lastWrittenAt: researchUpdatedAt.toISOString(),
-    horizonThreshold: threshold,
+    thresholdDays: threshold,
   };
 }
 
@@ -167,7 +135,7 @@ export function classifyResearchAge(
  */
 export function formatResearchAge(age: ResearchAge): string {
   if (age.freshness === "missing") return "missing";
-  const threshold = age.horizonThreshold;
+  const threshold = age.thresholdDays;
   return threshold != null
     ? `${age.freshness} (${age.daysOld}d / ${threshold}d)`
     : `${age.freshness} (${age.daysOld}d)`;

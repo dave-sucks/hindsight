@@ -84,7 +84,6 @@ export async function POST(req: NextRequest) {
       triggers: true,
       // Cascade inputs — so an inherited rung can be manually fired too.
       triggerState: true,
-      horizon: true,
       status: true,
       researchRun: { select: { agentConfigId: true } },
     },

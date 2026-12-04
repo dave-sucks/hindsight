@@ -405,7 +405,7 @@ function formatSetupText(entry: NonNullable<SetupEntry>, templates: Template[] |
   lines.push(`${entry.name} (${entry.code})`);
   lines.push(entry.summary);
   lines.push("");
-  lines.push(`Horizons: ${entry.horizons.map(humanizeToken).join(", ")}`);
+  lines.push(`Research stale after: ${entry.researchAgeDays} days`);
   lines.push("");
   lines.push("Must be true first:");
   entry.preconditions.forEach((p) => lines.push(`  • ${p}`));

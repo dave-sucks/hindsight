@@ -27,7 +27,7 @@ const COMMIT = {
   thesis_id: "thesis_replay",
   rationale: "Parked until the event window opens.",
   direction: "LONG",
-  horizon: "CATALYST",
+  setup_id: "PRE_CATALYST",
   catalyst_date: "2026-12-15T21:00:00Z",
   core_belief: "The readout in December clears the bar the market has priced in.",
   kpis: ["Enrollment finished on schedule.", "No safety signal in the interim look."],
@@ -57,7 +57,7 @@ describe("update_thesis — committing a seed needs one next action", () => {
     expect(r.refused).toBe(false);
 
     const row = r.db.store.thesis[0];
-    expect(row).toMatchObject({ status: "WATCHING", direction: "LONG", horizon: "CATALYST" });
+    expect(row).toMatchObject({ status: "WATCHING", direction: "LONG", setupId: "PRE_CATALYST" });
     const stored = row.triggers as { action: string }[];
     expect(stored.map((t) => t.action)).toEqual(["REVIEW"]);
   });

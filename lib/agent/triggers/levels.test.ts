@@ -263,7 +263,7 @@ describe("analyst sell rules reach its held stocks (2026-09-14)", () => {
   const sources = { analyst: compounder, account: [] };
 
   it("a held compounder inherits its analyst's 25% sale", () => {
-    const sell = resolveThesisLadder({ triggers: [], status: "HOLDING", horizon: "COMPOUNDER" }, sources)
+    const sell = resolveThesisLadder({ triggers: [], status: "HOLDING" }, sources)
       .filter((t) => t.action === "EXIT")
       .map((t) => t.id);
     expect(sell).toEqual(["c25"]);
@@ -271,7 +271,7 @@ describe("analyst sell rules reach its held stocks (2026-09-14)", () => {
 
   it("the stock's own rule still beats the analyst's", () => {
     const own: Trigger[] = [{ id: "own8", predicate: { watch: "move", is: "below", value: 8, variable: "peak" }, action: "EXIT", rationale: "pinned" }];
-    const sell = resolveThesisLadder({ triggers: own, status: "HOLDING", horizon: "COMPOUNDER" }, sources)
+    const sell = resolveThesisLadder({ triggers: own, status: "HOLDING" }, sources)
       .filter((t) => t.action === "EXIT")
       .map((t) => t.id);
     expect(sell).toEqual(["own8"]);

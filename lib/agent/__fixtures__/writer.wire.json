@@ -63,16 +63,6 @@
           "type": "string",
           "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
          },
-         "horizon": {
-          "type": "string",
-          "enum": [
-           "CATALYST",
-           "TARGET",
-           "TRADE",
-           "COMPOUNDER"
-          ],
-          "description": "How the trade ends, and how often a holding is reviewed: CATALYST (a dated event; needs catalyst_date; daily), TARGET (a move over weeks to months; weekly), TRADE (a short trade, days to weeks; daily), COMPOUNDER (business quality, months to years; monthly). Changing it later leaves the stock's triggers as they are."
-         },
          "setup_id": {
           "type": "string",
           "enum": [
@@ -88,7 +78,7 @@
          },
          "catalyst_date": {
           "type": "string",
-          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required on the before-an-event playbook."
          },
          "core_belief": {
           "type": "string",
@@ -192,8 +182,7 @@
         },
         "required": [
          "direction",
-         "rationale",
-         "horizon"
+         "rationale"
         ],
         "additionalProperties": false
        }
@@ -361,16 +350,6 @@
            "type": "string",
            "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
           },
-          "horizon": {
-           "type": "string",
-           "enum": [
-            "CATALYST",
-            "TARGET",
-            "TRADE",
-            "COMPOUNDER"
-           ],
-           "description": "How the trade ends, and how often a holding is reviewed: CATALYST (a dated event; needs catalyst_date; daily), TARGET (a move over weeks to months; weekly), TRADE (a short trade, days to weeks; daily), COMPOUNDER (business quality, months to years; monthly). Changing it later leaves the stock's triggers as they are."
-          },
           "setup_id": {
            "type": "string",
            "enum": [
@@ -386,7 +365,7 @@
           },
           "catalyst_date": {
            "type": "string",
-           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required on the before-an-event playbook."
           },
           "core_belief": {
            "type": "string",
@@ -490,8 +469,7 @@
          },
          "required": [
           "direction",
-          "rationale",
-          "horizon"
+          "rationale"
          ],
          "additionalProperties": false
         }
@@ -741,16 +719,6 @@
           "type": "string",
           "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
          },
-         "horizon": {
-          "type": "string",
-          "enum": [
-           "CATALYST",
-           "TARGET",
-           "TRADE",
-           "COMPOUNDER"
-          ],
-          "description": "How the trade ends, and how often a holding is reviewed: CATALYST (a dated event; needs catalyst_date; daily), TARGET (a move over weeks to months; weekly), TRADE (a short trade, days to weeks; daily), COMPOUNDER (business quality, months to years; monthly). Changing it later leaves the stock's triggers as they are."
-         },
          "setup_id": {
           "description": "The playbook this holding is traded on, when it is no longer the one it has: one of your playbooks, or NONE when none fits. Leave it out to keep its playbook. Naming another takes the old playbook's lines for a holding off and puts the new one's on, priced from today's chart; the floor stays where it is.",
           "type": "string",
@@ -767,7 +735,7 @@
          },
          "catalyst_date": {
           "type": "string",
-          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required on the before-an-event playbook."
          },
          "core_belief": {
           "type": "string",
@@ -871,8 +839,7 @@
         },
         "required": [
          "direction",
-         "rationale",
-         "horizon"
+         "rationale"
         ],
         "additionalProperties": false
        }
@@ -1040,16 +1007,6 @@
            "type": "string",
            "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
           },
-          "horizon": {
-           "type": "string",
-           "enum": [
-            "CATALYST",
-            "TARGET",
-            "TRADE",
-            "COMPOUNDER"
-           ],
-           "description": "How the trade ends, and how often a holding is reviewed: CATALYST (a dated event; needs catalyst_date; daily), TARGET (a move over weeks to months; weekly), TRADE (a short trade, days to weeks; daily), COMPOUNDER (business quality, months to years; monthly). Changing it later leaves the stock's triggers as they are."
-          },
           "setup_id": {
            "description": "The playbook this holding is traded on, when it is no longer the one it has: one of your playbooks, or NONE when none fits. Leave it out to keep its playbook. Naming another takes the old playbook's lines for a holding off and puts the new one's on, priced from today's chart; the floor stays where it is.",
            "type": "string",
@@ -1066,7 +1023,7 @@
           },
           "catalyst_date": {
            "type": "string",
-           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required on the before-an-event playbook."
           },
           "core_belief": {
            "type": "string",
@@ -1170,8 +1127,7 @@
          },
          "required": [
           "direction",
-          "rationale",
-          "horizon"
+          "rationale"
          ],
          "additionalProperties": false
         }

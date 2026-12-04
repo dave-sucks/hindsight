@@ -96,7 +96,7 @@ function setupSection(s: Setup): string[] {
   const out = [
     `## ${s.name}`,
     "",
-    [`\`${s.id}\``, `playbook ${s.code}`, `horizons: ${s.horizons.map((h) => h.toLowerCase()).join(", ")}`]
+    [`\`${s.id}\``, `playbook ${s.code}`, `research stale after ${s.researchAgeDays} days`]
       .filter(Boolean)
       .join(" · "),
     "",

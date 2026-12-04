@@ -31,7 +31,7 @@ describe("the setup catalog", () => {
   it.each(SETUPS.map((s) => [s.id, s] as const))("%s has every field filled", (_id, s) => {
     expect(s.name.length).toBeGreaterThan(0);
     expect(s.summary.length).toBeGreaterThan(20);
-    expect(s.horizons.length).toBeGreaterThan(0);
+    expect(s.researchAgeDays).toBeGreaterThan(0);
     expect(s.preconditions.length).toBeGreaterThan(0);
     expect(s.entry.confirmation.length).toBeGreaterThan(0);
     expect(s.sale.minAtr).toBeGreaterThan(0);

@@ -28,7 +28,8 @@ export interface PlaybookSetupView {
   code: string;
   name: string;
   summary: string;
-  horizons: string[];
+  /** How old its research may get before it counts as stale. */
+  researchAgeDays: number;
   /** What confirms a buy on the day. */
   confirmation: string[];
   /** The triggers the playbook writes on a stock: this account's list, else the catalog's. */
@@ -73,7 +74,7 @@ function view(overrides: SetupOverrides, account: AccountPlaybooks): PlaybookSet
       code: s.code,
       name: s.name,
       summary: s.summary,
-      horizons: s.horizons,
+      researchAgeDays: s.researchAgeDays,
       confirmation: s.entry.confirmation,
       templates: playbookTemplates(account, s.id),
       preconditions: s.preconditions,

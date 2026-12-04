@@ -65,7 +65,7 @@ describe("AMD (RETIRED): one review-date trigger among five readable ones", () =
   });
 
   it("the ladder every reader resolves (the trigger check, the sheet, get_theses) is the other three, less its sales: AMD is not held", () => {
-    const ladder = resolveThesisLadder({ triggers: raw, status: "RETIRED", horizon: null }, undefined);
+    const ladder = resolveThesisLadder({ triggers: raw, status: "RETIRED" }, undefined);
     expect(ladder.map((t) => t.id).sort()).toEqual(others.filter((t) => t.action !== "EXIT").map((t) => t.id).sort());
   });
 

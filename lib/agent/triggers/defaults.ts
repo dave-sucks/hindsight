@@ -22,8 +22,6 @@ import type { When } from "@/lib/agent/triggers/condition";
 
 const createId = () => randomUUID();
 
-export type Horizon = "CATALYST" | "TARGET" | "TRADE" | "COMPOUNDER";
-
 /** Which of a stock's states a trigger list is read in. */
 export type ThesisState = "HELD" | "WATCHING" | "PROMOTED";
 
@@ -266,7 +264,7 @@ export function applyTriggerDefaults(triggers: Trigger[]): Trigger[] {
 }
 
 /**
- * Merge agent-supplied triggers with horizon defaults. Agent wins per
+ * Merge agent-supplied triggers with the defaults. Agent wins per
  * (predicate, action) bucket; defaults fill the gaps. Returns a fresh
  * array; never mutates inputs.
  */

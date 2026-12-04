@@ -312,12 +312,11 @@ model Thesis {
   // object. See migration 20260426000000_thesis_durable_state for the full
   // rationale.
   //
-  // horizon dictates exit policy:
-  //   CATALYST   = exit on event (good or bad), or 30d past catalystDate
-  //   TARGET     = exit at target/stop or thesis invalidation. Open-ended.
-  //   TRADE      = exit on stop/target; time-bounded by its review cadence.
-  //   COMPOUNDER = exit only when invalidation triggers fire. Years.
-  horizon String? // "CATALYST" | "TARGET" | "TRADE" | "COMPOUNDER"
+  // `horizon` (CATALYST / TARGET / TRADE / COMPOUNDER) is retired (g-horizons,
+  // Dec 4, 2026): how long a trade lasts is its playbook's expectation, and how
+  // old its research may get is the playbook's researchAgeDays
+  // (lib/agent/knowledge/setups.ts). Out of this schema and no longer read or
+  // written; the column is dropped by the next migration, once this is live.
 
   // Which buy pattern this plan was written on — an id from
   // lib/agent/knowledge/setups.ts (BASE_BREAKOUT, PEAD, MA_PULLBACK, …).
@@ -352,7 +351,7 @@ model Thesis {
   // resolveLadder overlays it. See lib/agent/triggers/levels.
   triggerState Json @default("{}")
 
-  catalystDate DateTime? // CATALYST horizon only
+  catalystDate DateTime? // The stock's event date: a day the company or a regulator set (the before-an-event playbook needs one)
   /// When the analyst last actually looked at this thesis — stamped by any
   /// run that writes a REVIEWED / UPDATED row for it. A FACT, not a plan.
   /// The review cadence trigger counts from here; every surface that shows

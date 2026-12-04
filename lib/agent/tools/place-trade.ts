@@ -379,7 +379,7 @@ export const placeTrade = defineTool({
       // Note: there is NO staleness gate here. Research-age decisions
       // belong to the REVIEW flow, not the TRADE flow — the agent's
       // prompt teaches it to refresh stale research during review, and
-      // the per-horizon REVIEW cadence drives that work deterministically.
+      // the review clock on the ladder drives that work.
       // See docs/plans/REVIEW_REFRESH_CADENCE.md (P1-1).
       if (research && research.direction !== "LONG" && research.direction !== "SHORT") {
         const msg = `${ticker} has no research yet: send it to the Writer (dispatch_thesis_research) to write it first, then buy it on the same thesis.`;
@@ -496,7 +496,7 @@ export const placeTrade = defineTool({
       const [sizingThesis, accountRisk] = await Promise.all([
         prisma.thesis.findUnique({
           where: { id: args.thesis_id },
-          select: { horizon: true, setupId: true, catalystDate: true, bet: true },
+          select: { setupId: true, catalystDate: true, bet: true },
         }),
         loadAccountRisk({
           accountId: ctx.accountId,
@@ -645,7 +645,7 @@ export const placeTrade = defineTool({
             // The risk taken — never moves; the scorecard's R (DAV-248).
             initialStop: stop,
             // Per-thesis triggers (lib/agent/triggers/*) own ALL exit logic now.
-            // The stop EXIT trigger (price-below from the horizon defaults) and
+            // The floor (the EXIT trigger written at the fill) and
             // any added Target-Price / Movement-Amount EXIT fire via the trigger
             // evaluator's 5-min cron — there's no parallel auto-close path. The
             // legacy exitStrategy="TRAILING" side-channel was removed; this
@@ -1002,7 +1002,7 @@ export const placeTrade = defineTool({
       // analyst already held. 2026-05-19 audit: 35 of 36 ENTER tactical
       // runs over 14 days fired on already-held tickers (AVGO 8×, GOOGL
       // 7×, etc.). HELD templates have stops, target-hit REVIEW, and
-      // per-horizon hygiene — no ENTER, because you can't enter what
+      // review clocks — no ENTER, because you can't enter what
       // you already hold.
       // ONE implementation, shared with the approval path
       // (promoteThesisOnApproval). Fail-soft inside.

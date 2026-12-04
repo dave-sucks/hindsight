@@ -433,9 +433,9 @@ function writerArgs(c: HeroCase): any {
   const p = c.promptArgs;
   const analyst = (p.analyst as Record<string, unknown> | undefined) ?? { name: p.analystName, analystPrompt: p.analystPrompt, minConfidence: p.minConfidence, setupIds: p.setupIds };
   // On a refresh, the stock as the Writer reads it: get_theses's short row, built from the thesis the case saved.
-  const e = p.existingThesis as { id: string; status: string; direction: string | null; horizon: string | null; coreBelief: string | null; company?: string | null; triggers: Trigger[] } | null;
+  const e = p.existingThesis as { id: string; status: string; direction: string | null; coreBelief: string | null; company?: string | null; triggers: Trigger[] } | null;
   const ticker = String(p.ticker).toUpperCase();
-  const saved = e ? { id: e.id, ticker, status: e.status, direction: e.direction, horizon: e.horizon, company: e.company ?? null, coreBelief: e.coreBelief, triggers: e.triggers.map((x) => ({ id: x.id, says: sentenceOf(x), rationale: x.rationale })), situations: [] } : null;
+  const saved = e ? { id: e.id, ticker, status: e.status, direction: e.direction, company: e.company ?? null, coreBelief: e.coreBelief, triggers: e.triggers.map((x) => ({ id: x.id, says: sentenceOf(x), rationale: x.rationale })), situations: [] } : null;
   const stockRow = saved ? (stockFromRead({ ok: true, data: { theses: [saved] } }, e!.id)?.row ?? null) : null;
   // The playbooks with the account's numbers the case saved (none on older cases), and the catalog's seed templates.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -549,7 +549,7 @@ function savedRowFromOldCase(p: Record<string, any>): Record<string, unknown> {
   const t = p.thesis;
   const held = p.position != null;
   return {
-    id: t.id, ticker: t.ticker, status: held ? "HOLDING" : "WATCHING", direction: t.direction, horizon: t.horizon, setupId: t.setupId ?? null,
+    id: t.id, ticker: t.ticker, status: held ? "HOLDING" : "WATCHING", direction: t.direction, setupId: t.setupId ?? null,
     context: p.context ?? null,
     coreBelief: t.coreBelief,
     // A case recorded before the KPIs gets its two old lists, as the 2026-11-24 migration copied them.
@@ -559,7 +559,7 @@ function savedRowFromOldCase(p: Record<string, any>): Record<string, unknown> {
     triggers: ((t.allTriggers ?? []) as Trigger[]).map((x) => ({ id: x.id, says: sentenceOf(x), rationale: x.rationale })),
     bullCase: { bullets: ((t.bullCaseBullets ?? []) as string[]).map((text) => ({ text })) },
     bearCase: { bullets: ((t.bearCaseBullets ?? []) as string[]).map((text) => ({ text })) },
-    setup: setupChecklist(t.setupId, t.horizon),
+    setup: setupChecklist(t.setupId),
     researchAge: t.researchAge ?? null,
     researchUpdatedAt: t.researchAge?.lastWrittenAt ?? null,
     heldThroughFloor: p.heldThroughFloor ?? null,

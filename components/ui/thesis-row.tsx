@@ -10,7 +10,6 @@ import { Favicon } from "@/components/intelligence/signal-feed";
 import { getTradeStatusDisplay } from "@/lib/trade-status";
 import type { TradeStatus } from "@/lib/mock-data/trades";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
-import { holdDurationFromHorizon } from "@/lib/agent/horizon-policy";
 import { getThesisStatusDisplay } from "@/lib/thesis-status";
 import { ThesisChart } from "@/components/domain/thesis-chart";
 import type { StockCandle } from "@/lib/actions/finnhub.actions";
@@ -31,17 +30,7 @@ export interface ThesisRowData {
   // P1-24: LONG | SHORT | null (a pass/seed stores direction=null).
   direction: string | null;
   reasoningSummary: string;
-  /**
-   * Trade horizon (CATALYST / TRADE / TARGET / COMPOUNDER). Drives the
-   * derived hold-duration label rendered on the card. Optional only because
-   * legacy rows from before the Durable State migration may not have it.
-   */
-  horizon?: string | null;
-  /**
-   * Legacy hold-duration column. Deprecated in favor of `horizon` →
-   * `holdDurationFromHorizon()`. Kept on the type only to support rows
-   * pulled before PR-4. Drops with the column in PR-5.
-   */
+  /** The stored hold-duration label (SWING / POSITION). */
   holdDuration?: string;
   createdAt?: string | null;
   analystName?: string | null;
@@ -391,9 +380,7 @@ export function ThesisRow({ thesis: t, showTicker = true }: ThesisRowProps) {
         ticker={t.ticker}
         direction={t.direction === "LONG" || t.direction === "SHORT" ? t.direction : null}
         reasoning_summary={t.reasoningSummary}
-        hold_duration={
-          t.horizon ? holdDurationFromHorizon(t.horizon) : t.holdDuration
-        }
+        hold_duration={t.holdDuration}
         company_name={t.companyName}
         status={
           t.status === "HOLDING" ||

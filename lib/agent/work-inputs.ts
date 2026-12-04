@@ -141,7 +141,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     ? await prisma.thesis.findMany({
         where: { id: { in: thesisIds } },
         select: {
-          id: true, ticker: true, status: true, direction: true, horizon: true, setupId: true,
+          id: true, ticker: true, status: true, direction: true, setupId: true,
           triggers: true, triggerState: true, createdAt: true, lastReviewedAt: true,
           paperTenureDays: true, paperRealizedPnl: true, paperReviewCount: true, promotedAt: true,
           researchRun: { select: { agentConfigId: true } },

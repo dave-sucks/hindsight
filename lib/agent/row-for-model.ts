@@ -427,7 +427,7 @@ function outlookWord(row: Row): string | null {
 }
 
 /** A dated-event stock with no date: nothing to schedule around (step 12, part 3). */
-const catalystDateMissing = (row: Row) => row.horizon === "CATALYST" && date(row.catalystDate) == null;
+const catalystDateMissing = (row: Row) => row.setupId === "PRE_CATALYST" && date(row.catalystDate) == null;
 
 function setupLine(row: Row): string | null {
   const s = obj(row.setup) as { id?: string; name?: string; failureSigns?: string[] } | null;

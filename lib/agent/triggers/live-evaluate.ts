@@ -75,7 +75,6 @@ export async function evaluateLiveTriggerMatches({
       // Cascade inputs — matching-now must evaluate the RESOLVED ladder,
       // or the daily run never sees an inherited rung sitting live.
       triggerState: true,
-      horizon: true,
       createdAt: true,
       lastReviewedAt: true,
       catalystDate: true,

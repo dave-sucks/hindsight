@@ -38,7 +38,7 @@ When asked: by another agent with `dispatch_thesis_research`, by you with Send t
 
 - **[Discovery](discovery.md)** sends every new stock it wants watched.
 - **[Chat](chat.md)** sends one when you ask for research, or type `/research`.
-- **[A morning run](morning-runs.md)** sends one when the stock's [situation](../concepts/situations.md) calls for it: a stock you added that's due its first research, research older than its horizon allows, or a watch whose wake-up fired.
+- **[A morning run](morning-runs.md)** sends one when the stock's [situation](../concepts/situations.md) calls for it: a stock you added that's due its first research, research older than its playbook allows, or a watch whose wake-up fired.
 - **[A trigger run](trigger-runs.md)** sends one when the research is too old to act on.
 
 A rewrite asked for on a passed or retired thesis can't save, so the request decides for itself: the analyst's live thesis on the stock is rewritten instead, or, with none, it is new research linked to the old one, which stays as it was.

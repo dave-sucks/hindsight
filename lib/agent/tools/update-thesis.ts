@@ -117,7 +117,6 @@ const updateSchema = z.object({
   conviction: F.conviction.optional(),
   conviction_rationale: F.conviction_rationale.optional(),
   direction: F.direction.optional(),
-  horizon: F.horizon.optional(),
   catalyst_date: F.catalyst_date.nullable().optional(),
 
   // ── Trigger ops (DAV-242) — one trigger at a time, never a whole list ──
@@ -172,7 +171,6 @@ type UpdatePatch = Partial<{
   outlookReason: string | null;
   conviction: string | null;
   convictionRationale: string | null;
-  horizon: string | null;
   catalystDate: Date | null;
   lastReviewedAt: Date | null;
   triggers: object;
@@ -245,7 +243,7 @@ const isManagerRun = (ctx: { runMode?: string }) => ctx.runMode === "PORTFOLIO_M
  */
 async function ruleAnswered(
   existing: {
-    id: string; triggers: unknown; triggerState: unknown; status: string; horizon: string | null;
+    id: string; triggers: unknown; triggerState: unknown; status: string;
     lastReviewedAt: Date | null; createdAt: Date; researchRun: { agentConfigId: string | null } | null;
   },
   ctx: { runMode?: string },
@@ -258,7 +256,7 @@ async function ruleAnswered(
     const analystId = existing.researchRun?.agentConfigId ?? null;
     const sources = analystId ? (await loadLevelSources([analystId])).get(analystId) : undefined;
     resolved = resolveThesisLadder(
-      { triggers: existing.triggers, triggerState: existing.triggerState, status: existing.status, horizon: existing.horizon },
+      { triggers: existing.triggers, triggerState: existing.triggerState, status: existing.status },
       sources,
       `thesis=${existing.id}`,
     ) as Trigger[];
@@ -307,7 +305,7 @@ export function inOwnWords<T extends { data: unknown }>(saved: T, door: string):
 const FIELD_COLUMNS: Array<[keyof UpdateArgs, string]> = [
   ["direction", "direction"], ["core_belief", "coreBelief"], ["bet", "bet"], ["company", "company"], ["kpis", "kpis"],
   ["outlook", "outlook"], ["opinion", "outlookReason"], ["conviction", "conviction"],
-  ["conviction_rationale", "convictionRationale"], ["horizon", "horizon"], ["setup_id", "setupId"],
+  ["conviction_rationale", "convictionRationale"], ["setup_id", "setupId"],
   ["bull_case", "bullCase"], ["bear_case", "bearCase"],
 ];
 /** Every field a hand edit can have set, with its column (the fields compared above). */
@@ -470,7 +468,6 @@ export async function saveThesis(
       outlookReason: true,
       conviction: true,
       convictionRationale: true,
-      horizon: true,
       setupId: true,
       catalystDate: true,
       triggers: true,
@@ -757,7 +754,7 @@ export async function saveThesis(
         `then decide what you still owe the stock. Left alone, the seed is asked again on its clock.`
       : `$${existing.ticker} is an unresearched seed awaiting first research. update_thesis calls on seed theses MUST include \`direction\` to commit to a view. ` +
         `Three legal commitments:\n` +
-        `  • \`direction: "LONG"\` + horizon + a next action (a buy, action ENTER, or a review, action REVIEW, that can lead to one) on the stock or in add_triggers, and a Stop watching line (action STOP_WATCHING, "Stop watching if below $X") if its playbook has one, + core_belief + kpis (≥2) + rationale — bullish, stays WATCHING.\n` +
+        `  • \`direction: "LONG"\` + a next action (a buy, action ENTER, or a review, action REVIEW, that can lead to one) on the stock or in add_triggers, and a Stop watching line (action STOP_WATCHING, "Stop watching if below $X") if its playbook has one, + core_belief + kpis (≥2) + rationale — bullish, stays WATCHING.\n` +
         `  • \`direction: "SHORT"\` + same structural fields — bearish, stays WATCHING.\n` +
         `  • \`direction: "PASS"\` + kpis (≥1: what would change your mind) + rationale — researched, declined. Auto-flips to PASSED.\n` +
         `Refining a PENDING's reasoning/bullets without committing direction buries it on the watchlist and surfaces it again later with no progress. That's a soft fail dressed up as a review. Decide and commit.`;
@@ -800,7 +797,6 @@ export async function saveThesis(
     // PENDING → LONG/SHORT: need full structural commitment.
     if (args.direction === "LONG" || args.direction === "SHORT") {
       const missing: string[] = [];
-      if (!args.horizon) missing.push("horizon");
       // A watch needs a next action, not a buy price: a buy (ENTER) or a
       // review (REVIEW) that can lead to one, already on the stock or in this
       // call. A Stop watching line is optional (a playbook may start with
@@ -931,7 +927,6 @@ export async function saveThesis(
         triggers: [],
         triggerState: {},
         status: existing.status,
-        horizon: args.horizon ?? existing.horizon,
       },
       levelSources,
       `thesis=${args.thesis_id}`,
@@ -1013,7 +1008,6 @@ export async function saveThesis(
   if (args.outlook !== undefined) patch.outlook = args.outlook;
   // The opinion: the full view at today's price (the column keeps its old name, outlookReason).
   if (args.opinion !== undefined) patch.outlookReason = args.opinion;
-  if (args.horizon !== undefined) patch.horizon = args.horizon;
   if (args.setup_id !== undefined) patch.setupId = args.setup_id;
   if (args.catalyst_date !== undefined)
     patch.catalystDate = args.catalyst_date ? new Date(args.catalyst_date) : null;
@@ -1310,7 +1304,7 @@ export async function saveThesis(
   // here on this date" without polluting the diff log.
   //
   // A REVIEWED-only touch stamps the same clock as any other review —
-  // looking IS the event, whether or not anything changed. The horizon
+  // looking IS the event, whether or not anything changed. The per-label
   // cadence lookup that used to live here is gone with the second copy of
   // the review clock; the cadence is a trigger now and it reads this stamp.
   // What the call could not change, said once at the end of the reply.
@@ -1405,7 +1399,6 @@ export async function saveThesis(
     "conviction",
     "convictionRationale",
     "direction",
-    "horizon",
     "catalystDate",
     // Lifecycle
     "status",
@@ -1580,14 +1573,14 @@ export async function saveThesis(
 
 /**
  * A dated event with no date (step 12, part 3): information, never a refusal.
- * A CATALYST row with no catalyst date can't be scheduled around: the
+ * A stock on the before-an-event playbook with no event date can't be scheduled around: the
  * pre-catalyst window line (setups.ts) has no day to count to. No row on the book
  * was in this state in the 90 days to 2026-10-09; the line is for the save
  * that would put one there.
  */
 function catalystDateMissing(row: Record<string, unknown>): string[] {
   const live = row.status !== "RETIRED" && row.status !== "PASSED";
-  return live && row.horizon === "CATALYST" && row.catalystDate == null
+  return live && row.setupId === "PRE_CATALYST" && row.catalystDate == null
     ? [`${row.ticker}: the catalyst date is missing, so the pre-catalyst check cannot schedule around the event. Set catalyst_date to the date the company announced.`]
     : [];
 }

@@ -56,12 +56,12 @@ export function pickCatalystOnFile(events: CatalystEvent[]): CatalystOnFile | nu
  *   fills it, with the note saying where it came from.
  */
 export function resolveEventDate(
-  d: { catalyst_date?: string | null; horizon?: string | null; setup_id?: string | null },
+  d: { catalyst_date?: string | null; setup_id?: string | null },
   pull: { catalystOnFile: CatalystOnFile | null } | null | undefined,
 ): { iso: string | undefined; note: string | null } {
   const own = d.catalyst_date && !Number.isNaN(Date.parse(d.catalyst_date)) ? new Date(d.catalyst_date) : null;
   const onFile = pull?.catalystOnFile ?? null;
-  const dated = d.horizon === "CATALYST" || d.setup_id === "PRE_CATALYST";
+  const dated = d.setup_id === "PRE_CATALYST";
   if (own) {
     const ownDay = own.toISOString().slice(0, 10);
     if (onFile && onFile.eventDate !== ownDay) {

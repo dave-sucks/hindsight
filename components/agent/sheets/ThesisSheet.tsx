@@ -112,11 +112,11 @@ export type ThesisCardData = {
 // Plain text, no card wrapper. Three stacked lines:
 //   "Bought {N} shares at ${avg}, now trading at ${current}"
 //   +$X ↗ N.NN%                                                (one size up)
-//   "{LONG|SHORT} · target ${T} / stop ${S} · {HORIZON} horizon"
+//   "{LONG|SHORT} · target ${T} / stop ${S}"
 //
 // The third line is the "intent" suffix — at-a-glance what kind of
 // trade this is and where the exits are. Renders only when we have
-// horizon/target/stop info to show.
+// target/stop info to show.
 
 // WatchingRow ("Watching for entry above $X") was deleted in this redesign.
 // The headline is now coreBelief — the standing opinion — and the actual
@@ -133,8 +133,7 @@ export type ThesisCardData = {
 // TradeStructureBlock (Status · Horizon · Next review · Size) was deleted
 // 2026-09-30. Dave: "For trade structure. No. lol. We just dont need it."
 // Next review was a row of derived restatements: the review clock is a
-// review-clock trigger and shows in the trigger list, the horizon is on
-// the thesis body, and "Status" was an internal actionability enum nobody
+// review-clock trigger and shows in the trigger list, and "Status" was an internal actionability enum nobody
 // could name. Nothing here had a reader.
 
 /**
@@ -385,16 +384,13 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 }
 
 /**
- * The stock's playbook in one line, "Compounder accumulation · Compounder",
+ * The stock's playbook in one line, "Compounder accumulation",
  * with its sentence under it: where its triggers came from, under them.
  */
-function PlaybookLine({ name, line, horizon }: { name: string; line: string | null; horizon: string | null }) {
+function PlaybookLine({ name, line }: { name: string; line: string | null }) {
   return (
     <div className="space-y-0.5">
-      <p className={READING_TEXT.body}>
-        {name}
-        {horizon ? ` · ${titleCase(horizon)}` : ""}
-      </p>
+      <p className={READING_TEXT.body}>{name}</p>
       {line ? <p className={READING_TEXT.body}>{line}</p> : null}
     </div>
   );
@@ -435,7 +431,7 @@ function ThesisView({
 
       {state.playbook ? (
         <Section label="Playbook">
-          <PlaybookLine name={state.playbook.name} line={state.playbook.line} horizon={state.horizon} />
+          <PlaybookLine name={state.playbook.name} line={state.playbook.line} />
         </Section>
       ) : null}
 

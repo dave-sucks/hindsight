@@ -103,7 +103,7 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10): Trad
     trimmedTrades: trades.filter((t) => t.trimmed).length,
     // The same builder the /performance page uses, so the chat and the page
     // can never disagree about a win rate.
-    bySetup: buildScorecard(trades.map((t) => ({ ...t, horizon: null, analyst: "", environment: "" })))
+    bySetup: buildScorecard(trades.map((t) => ({ ...t, analyst: "", environment: "" })))
       .map((r) => ({ setup: r.setupName, trades: r.trades, winRatePct: r.winRatePct, avgR: r.avgR, avgHoldDays: r.avgHoldDays, avgGiveBackPts: r.avgGiveBackPts }))
       .sort((a, b) => b.trades - a.trades),
     byAnalyst: [...byAnalyst.entries()]

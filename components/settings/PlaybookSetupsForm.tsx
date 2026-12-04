@@ -3,7 +3,7 @@
 /**
  * The playbook, as a list of setups.
  *
- * One row per setup — code, name, the horizons it trades, and its numbers in
+ * One row per setup — code, name, how long its research stays fresh, and its numbers in
  * a sentence — and a sheet behind each row for the detail and the editing.
  * Same shape as every other list in the app: the row carries what you scan
  * for, the sheet carries everything else (see the thesis sheet and the
@@ -65,10 +65,6 @@ const NUMBER_FIELDS: NumberField[] = [
 
 const WRITTEN_LABEL: Record<WrittenOn, string> = { WATCH: "On a watch", PROPOSAL: "With the buy", FILL: "At the fill" };
 
-function titleCase(s: string): string {
-  return s.charAt(0) + s.slice(1).toLowerCase();
-}
-
 /** "9 triggers" — the row's one-line shape. The widest stop is the analyst's, not the playbook's. */
 function numbersSentence(setup: PlaybookSetupView): string {
   return `${setup.templates.length} trigger${setup.templates.length === 1 ? "" : "s"}`;
@@ -98,7 +94,7 @@ function PlaybookTriggers({ setup }: { setup: PlaybookSetupView }) {
 }
 
 // ── Row ──────────────────────────────────────────────────────────────────────
-// Code + name on top, horizons + numbers underneath, "Changed" when this
+// Code + name on top, research age + numbers underneath, "Changed" when this
 // account has moved something. The whole row opens the sheet.
 
 function SetupRow({
@@ -123,7 +119,7 @@ function SetupRow({
           ) : null}
         </div>
         <p className="truncate text-xs text-muted-foreground tabular-nums">
-          {setup.horizons.map(titleCase).join(" · ")} — {numbersSentence(setup)}
+          Research stale after {setup.researchAgeDays} days — {numbersSentence(setup)}
         </p>
       </div>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -231,11 +227,9 @@ function SetupSheet({
           <SheetDescription>{setup.summary}</SheetDescription>
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
             <Badge variant="outline">{setup.code}</Badge>
-            {setup.horizons.map((h) => (
-              <Badge key={h} variant="secondary">
-                {titleCase(h)}
-              </Badge>
-            ))}
+            <Badge variant="secondary">
+              Research stale after {setup.researchAgeDays} days
+            </Badge>
           </div>
         </SheetHeader>
 

@@ -135,7 +135,6 @@ async function loadEditableThesis(
       ticker: true,
       direction: true,
       status: true,
-      horizon: true,
       accountId: true,
       triggers: true,
       triggerState: true,
@@ -169,7 +168,7 @@ async function loadEditableThesis(
     ? (await loadLevelSources([analystId])).get(analystId)
     : undefined;
   const inherited = resolveThesisLadder(
-    { triggers: [], triggerState: {}, status: thesis.status, horizon: thesis.horizon },
+    { triggers: [], triggerState: {}, status: thesis.status },
     levelSources,
     `thesis=${thesisId}`,
   );

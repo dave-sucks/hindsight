@@ -13,7 +13,7 @@
 import { prisma } from "@/lib/prisma";
 import { parseTriggersResilient } from "./schema";
 import { resolveLadder, type ResolvedTrigger } from "./levels";
-import type { Horizon, ThesisState } from "./defaults";
+import type { ThesisState } from "./defaults";
 import type { Trigger } from "./types";
 import { unseededAccountFallback } from "./seed-account";
 
@@ -104,22 +104,11 @@ export function thesisStateFor(status: string | null): ThesisState {
   return "WATCHING";
 }
 
-/** Null/unknown horizon behaves as TARGET — the middle-of-the-road template. */
-export function horizonFor(horizon: string | null): Horizon {
-  return horizon === "CATALYST" ||
-    horizon === "TRADE" ||
-    horizon === "COMPOUNDER" ||
-    horizon === "TARGET"
-    ? horizon
-    : "TARGET";
-}
-
 /** The thesis columns resolution needs. Keep selects in sync with this. */
 export interface ThesisLadderRow {
   triggers: unknown;
   triggerState?: unknown;
   status: string | null;
-  horizon: string | null;
   /**
    * Optional. Decides which of two same-bucket protective triggers is the
    * tighter one (`protectiveTightestFirst` in ./levels). Callers that
