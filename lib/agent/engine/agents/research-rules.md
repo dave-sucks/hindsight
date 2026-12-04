@@ -36,7 +36,7 @@ Two measures, both live (they read the earnings calendar, not news):
 - `{ watch: "report", is: "before", value: N }` — N days before the report, the heads-up. Fires once per approaching report.
 - `{ watch: "surprise", is: "beat" | "miss", value: % (0 = any) }` — reported EPS against the estimate, at the first open after it.
 
-The account rules already give every stock a heads-up before each report and a review the day after it, so most theses need neither. Write one only when the report is the thesis: a dated trade built on the report wants a tighter bar (a beat of 5% or more as a review, or the miss as a sale on a stock we hold); a long-dated compounder may want a wider heads-up (7 days before). A beat alone is never a buy: a beat the stock sold off on is the market saying it wanted more.
+The account already looks at every stock before each report and the day after it, so a stock's own earnings trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look: one look per report is how a desk reads it. A long-dated compounder may want a wider heads-up (7 days before). A beat alone is never a buy: a beat the stock sold off on is the market saying it wanted more.
 
 ## When the save refuses
 

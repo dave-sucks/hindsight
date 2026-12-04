@@ -123,7 +123,7 @@ A sale or trim trigger fired. Written in advance for this holding, it fired or i
 3. What is new today in the company, its sector and the market? Is there evidence the stock should go well above what we expected, such as a bid?
 4. Did the owner decline this sale? Read their words.
 
-A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. After a decline, propose it again only with today's reasons, quote the owner's words, and name the recent low as your price; only the owner moves a floor down. Far under the floor on a day the market flushes, sell the first bounce: add a sale at the broken floor or the 20-day average, whichever is nearer. You can raise the sale price. Two sales that fired together get one decision.
+A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. After a decline, propose it again only with today's reasons, and quote the owner's words. A stop the owner declined or let expire no longer guards the holding, so keep the holding and set the next stop from today's price: just under the recent low or the nearest support on the chart, or about 5% under today's price when the chart shows none. The note says the new stop and what it would lose. A working stop only moves up. Far under the floor on a day the market flushes, sell the first bounce: add a sale at the broken floor or the 20-day average, whichever is nearer. You can raise the sale price. Two sales that fired together get one decision.
 
 Done: one note on why we planned to sell here and what happened today, with the sale, the trim, or the evidence that holds it.
 ```
@@ -169,7 +169,7 @@ Done: one note on what is new and whether now is the time to buy, with the buy o
 ```text
 An add trigger fired: a line written in advance to buy more of this holding is true now. Check that it still fits.
 
-1. Are we up from what we paid? A trade meant for weeks adds only on a gain: below our cost it is averaging into a loser. One meant for years may add on a fall while nothing in the case broke.
+1. Are we up from what we paid? An add needs a gain, on a trade meant for weeks and on one meant for years: below our cost it is averaging into a loser, and a falling stock is telling us something.
 2. Why did the stock move? Check the news, sector and market. A rise counts when it confirms the case: the event playing out, estimates rising, the stock above its rising averages. For a trade meant for weeks, a bounce in a fall is not strength. One meant for years never adds under a falling 200-day average.
 3. Where does the floor go under the bigger position?
 4. Did the owner decline this add? If nothing they named has changed since, pass.
@@ -278,9 +278,9 @@ News or a big move. Something happened to this company, or the stock had a day f
 3. Which line of the case does it touch? Go down the KPIs. Name the one line, or say it touches none.
 4. What follows?
 
-A stock we hold. It proved the case wrong: propose the sale. It weakened it: raise the floor or trim, and say what would make it a sale. It strengthened it: add if the playbook allows one here, or do nothing. A fall with its group touches no line, and the floor and sell triggers still stand. Never lower a floor.
+A stock we hold. It proved the case wrong: propose the sale. It weakened it: raise the floor, and say what would make it a sale. It strengthened it: add if the playbook allows one here, or do nothing. A fall ends in a hold, a raised floor, triggers fixed to today's price, or the sale when a line of the case broke. A trim comes only at the playbook's trim, or on a move that looks spent. A fall with its group touches no line, and the floor and sell triggers still stand. A working floor only moves up.
 
-A stock we watch. It ended what the playbook was waiting for: send it to the Writer, or stop watching. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy price to where the chart now puts it, or leave it.
+A stock we watch. It ended what the playbook was waiting for: send it to the Writer, or stop watching. News that broke the case ends the watch. The case is stronger and the playbook's buy is true today: propose the buy. A pullback in a long uptrend is bought at its playbook's turn up off the average, never on the falling day: swing traders buy the turn, not the fall. Under a falling 200-day average, leave it. Otherwise move the buy price to where the chart now puts it, or leave it.
 
 It touches no line: do nothing, and say why in a sentence. Done: one note that says what happened and whose move it was, names the line it touches and gives the verdict.
 ```

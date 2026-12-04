@@ -5,8 +5,8 @@ News or a big move. Something happened to this company, or the stock had a day f
 3. Which line of the case does it touch? Go down the KPIs. Name the one line, or say it touches none.
 4. What follows?
 
-A stock we hold. It proved the case wrong: propose the sale. It weakened it: raise the floor or trim, and say what would make it a sale. It strengthened it: add if the playbook allows one here, or do nothing. A fall with its group touches no line, and the floor and sell triggers still stand. Never lower a floor.
+A stock we hold. It proved the case wrong: propose the sale. It weakened it: raise the floor, and say what would make it a sale. It strengthened it: add if the playbook allows one here, or do nothing. A fall ends in a hold, a raised floor, triggers fixed to today's price, or the sale when a line of the case broke. A trim comes only at the playbook's trim, or on a move that looks spent. A fall with its group touches no line, and the floor and sell triggers still stand. A working floor only moves up.
 
-A stock we watch. It ended what the playbook was waiting for: send it to the Writer, or stop watching. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy price to where the chart now puts it, or leave it.
+A stock we watch. It ended what the playbook was waiting for: send it to the Writer, or stop watching. News that broke the case ends the watch. The case is stronger and the playbook's buy is true today: propose the buy. A pullback in a long uptrend is bought at its playbook's turn up off the average, never on the falling day: swing traders buy the turn, not the fall. Under a falling 200-day average, leave it. Otherwise move the buy price to where the chart now puts it, or leave it.
 
 It touches no line: do nothing, and say why in a sentence. Done: one note that says what happened and whose move it was, names the line it touches and gives the verdict.
