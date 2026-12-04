@@ -15,12 +15,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { SyncHealthPanel } from "@/components/intelligence/sync-health-panel";
 import { END_COLORS, colorsFor } from "@/components/performance/colors";
-import { Choose, Loading, Section, SimpleTable, StackedBars, Swatch, Tiles, dayLabel, useRange, type Ranges, type Tile } from "@/components/performance/parts";
+import { Choose, Loading, Section, SimpleTable, StackedBars, Swatch, Tiles, dayLabel, useRange, useShort, type Ranges, type Tile } from "@/components/performance/parts";
 import { RANGES, type RangeDays } from "@/lib/performance/agent-work-terms";
 import type { Facts, FireFact, LookFact, ProposalFact, RefusalFact, RunFact } from "@/lib/performance/facts";
 import { byTrigger, groupBy, overTime, runStats, sameDayPairs, topKeys, unanswered, type Bucket, type KeyOf } from "@/lib/performance/slice";
 
-const SHORT_LIST = 10;
 const BUCKETS: Array<[Bucket, string]> = [["day", "Day"], ["week", "Week"]];
 
 const tenths = (x: number) => String(Math.round(x * 10) / 10);
@@ -160,19 +159,6 @@ function Runs({ f, all, runs, view, setView }: { f: Facts; all: RunFact[]; runs:
       </div>
     </Section>
   );
-}
-
-/** How many rows a long list shows until it is opened. */
-function useShort<T>(rows: T[]): { rows: T[]; more: ReactNode } {
-  const [whole, setWhole] = useState(false);
-  return {
-    rows: whole ? rows : rows.slice(0, SHORT_LIST),
-    more: rows.length > SHORT_LIST && (
-      <div className="flex justify-center">
-        <Button variant="ghost" size="sm" onClick={() => setWhole((w) => !w)}>{whole ? `Show the top ${SHORT_LIST}` : `Show all ${rows.length}`}</Button>
-      </div>
-    ),
-  };
 }
 
 /** Each run that failed: why, its one line, and the run itself. */

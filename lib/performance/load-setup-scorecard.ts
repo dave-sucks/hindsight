@@ -1,6 +1,7 @@
 /**
  * load-setup-scorecard.ts — read closed trades for the setup scorecard
- * (./setup-scorecard), the Trading tab (./trading) and the trade-results tool.
+ * (./setup-scorecard), the Performance page's Trading tab (./facts) and the
+ * trade-results tool.
  * Server-only.
  *
  * A position finds its thesis through the INITIATE TradeDecision (there is

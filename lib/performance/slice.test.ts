@@ -1,8 +1,5 @@
 import type { FireFact, LookFact, ProposalFact, RunFact, TradeFact } from "./facts";
-import {
-  OTHER, bucketOf, bucketsBetween, byStock, byTrigger, funnelOf, groupBy, longestStreak, overTime, percentile, pnlCurve, resultBands, runStats,
-  sameDayPairs, tally, topKeys, tradeStats, unanswered,
-} from "./slice";
+import { OTHER, bucketOf, bucketsBetween, byStock, byTrigger, funnelOf, groupBy, longestStreak, overTime, percentile, pnlCurve, resultBands, runStats, sameDayPairs, tally, topKeys, tradeStats, unanswered, daysBefore } from "./slice";
 
 const fire = (id: string, over: Partial<FireFact> = {}): FireFact => ({
   id, date: "2026-12-01", thesisId: "t1", ticker: "CEG", analystId: "a1", analyst: "Compounder", trigger: "t1|s1", sentence: "Sell if below $300",
@@ -199,6 +196,13 @@ describe("closed trades", () => {
       ["−10 to −5%", 1, false], ["−5 to 0%", 1, false], ["0 to 5%", 1, true], ["5 to 10%", 1, true], ["Above 20%", 1, true],
     ]);
     expect(bands.reduce((n, b) => n + b.n, 0)).toBe(5);
+  });
+
+  it("counts a date range back from the day the rows were loaded", () => {
+    expect(daysBefore("2026-12-04", 30)).toBe("2026-11-04");
+    expect(daysBefore("2026-03-10", 90)).toBe("2025-12-10");
+    const since = daysBefore("2026-10-22", 1);
+    expect(trades.filter((t) => t.closedOn >= since).map((t) => t.symbol)).toEqual(["MU", "IOT", "NVDA"]);
   });
 
   it("groups the same trades by anything a row carries", () => {
