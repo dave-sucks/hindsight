@@ -1,10 +1,10 @@
 /**
  * The market's turn up after a fall (expert review 1.10-5): the S&P's first
  * close back over its 20-day average after closing a given % or more under
- * its 52-week high. Traders buy the turn, not the fall: on ten years of SPY
- * the first close back over the 20-day after a fall of 8% or more came 12
- * times, higher 60 days later 8 of 11 times (+7.1% on average, against +3.7%
- * on any day), and fell 5% more first 4 times.
+ * its 52-week high. Traders buy the turn, not the fall: on SPY's closes from
+ * 2017 this rule fired 11 times at 8%, higher 60 days later 7 of 10 times
+ * (+6.6% on average), and fell 5% more first 4 times (the review counted 12,
+ * 8 of 11 higher).
  *
  * A fall starts on the first close that far under the highest close of the
  * year before it, and ends when the S&P closes back within 2% of that high.
@@ -14,7 +14,7 @@
  * oldest first, today's last.
  */
 
-/** The closes the turn needs: the year a high is read over, and the year before it, so a fall that began then is known. */
+/** The closes the turn reads: a year for the first day's high, then a year it walks day by day. A fall still under way when the walk starts is taken as starting there. */
 export const TURN_CLOSES = 504;
 
 const YEAR = 252;

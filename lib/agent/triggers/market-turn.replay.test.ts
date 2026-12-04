@@ -62,9 +62,15 @@ describe("the S&P's turn up after a fall", () => {
     expect(read.fired).toEqual([]);
   });
 
-  it("with the closes unread, the close pass fires nothing", () => {
+  it("with the closes unread, the close pass fires nothing, and a turn that fired is not marked ready: unknown is not false", () => {
     const read = readMarketTriggers([TURN], { changePct: 0.25, closes: null }, "CLOSE", closeOf("2026-12-01"));
     expect(read.fired).toEqual([]);
+    // The 16:20 pass fires it; a 16:25 pass that can't read the bars leaves it, so the 16:30 pass can't fire it again.
+    const fired = readMarketTriggers([TURN], { changePct: 0.25, closes: through("2026-12-01") }, "CLOSE", closeOf("2026-12-01")).next;
+    const unread = readMarketTriggers(fired, { changePct: 0.25, closes: null }, "CLOSE", new Date(closeOf("2026-12-01").getTime() + 5 * 60_000));
+    expect(unread.next[0]).toEqual(fired[0]);
+    const again = readMarketTriggers(unread.next, { changePct: 0.25, closes: through("2026-12-01") }, "CLOSE", new Date(closeOf("2026-12-01").getTime() + 10 * 60_000));
+    expect(again.fired).toEqual([]);
   });
 
   it("the 2% fall and rise still fire on their days beside it", () => {

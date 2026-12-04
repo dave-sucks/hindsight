@@ -69,7 +69,8 @@ export type MarketRead = NonNullable<EvaluationContext["market"]>;
  * One account's triggers against the S&P. Pure. An intraday pass fires what
  * became true; the close pass fires the triggers that wait for the close, as
  * it does a stock's, and marks each fired trigger it finds false, so it can
- * fire again.
+ * fire again. A trigger that reads the daily closes is left as it is when
+ * they couldn't be read.
  */
 export function readMarketTriggers(
   triggers: Trigger[],
@@ -81,6 +82,8 @@ export function readMarketTriggers(
   const at = now.toISOString();
   const fired: Trigger[] = [];
   const next = triggers.map((t) => {
+    // The closes couldn't be read: unknown, not false, so the turn is neither fired nor marked ready to fire again.
+    if (!market.closes && readsSource(t.predicate, "closes")) return t;
     if (session === "CLOSE" && !waitsForClose(t.predicate)) return firedSinceFalseClose(t) && !conditionHolds(t, ctx) ? { ...t, falseAtCloseAt: at } : t;
     if (session === "CLOSE" && firedSinceFalseClose(t) && !conditionHolds(t, ctx)) return { ...t, falseAtCloseAt: at };
     if (!shouldFire(t, ctx).fires) return t;

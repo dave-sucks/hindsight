@@ -92,8 +92,8 @@ const styleShape = {
     ),
   maxOpenPositions: z
     .number()
+    .int()
     .min(1)
-    .max(20)
     .describe(`Maximum simultaneous open trades. Default ${NEW_ANALYST_NUMBERS.maxOpenPositions}.`),
 };
 
