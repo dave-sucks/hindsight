@@ -50,7 +50,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +213, g-sizing-ways: the brief's trade size and most in one stock, and the agent picks a full or half buy (the market halves nothing).
   // 2026-12-04: +1,402, g-audit-deep-line and g-audit-too-volatile: buying.md, when the stop doesn't fit the buy (wait, pass, or buy half; withdraw a waiting buy first, trim a sent one).
   // 2026-12-04: +969, expert review 5.1: the house rules open with the owner's decisions final and views weighed; a trigger is a decision made ahead of time; Reading a stock names the playbook and the strategy; the opinion's rules move to opinion-rules.md, read through how a look ends, with how conviction is earned.
-  daily: 24_803,
+  daily: 26_925,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
