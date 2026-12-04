@@ -228,13 +228,15 @@ describe("this_week: what came out on the analyst's stocks", () => {
 });
 
 describe("the_analyst on the account: each analyst's room, as the chat at the portfolio level reads it (expert review 5.7-5)", () => {
-  it("lists every analyst that is on, and a paused one only while it holds or watches a stock in this book", async () => {
+  it("lists every analyst of this book that is on, and a paused one only while it holds or watches a stock in it", async () => {
     const inBook = (agentConfigId: string) => ({ researchRun: { agentConfigId, agentConfig: { accountId: REPLAY_ACCOUNT_ID, tradingEnvironment: "PAPER" } } });
     const seed = {
       agentConfig: [
         agentConfigRow({ id: "a_on", name: "Tech Leaders", enabled: true, maxOpenPositions: 4 }),
         agentConfigRow({ id: "a_paused", name: "Catalyst Event PM", enabled: false, maxOpenPositions: 5 }),
         agentConfigRow({ id: "a_gone", name: "Old Desk", enabled: false }),
+        // The other book's analyst: a paper run lists no live analyst (the #1250 review).
+        agentConfigRow({ id: "a_live", name: "Live Desk", enabled: true, tradingEnvironment: "LIVE" }),
       ],
       thesis: [thesisRow({ id: "t1", ticker: "PRAX", status: "WATCHING", ...inBook("a_paused") }), thesisRow({ id: "t2", ticker: "OLD", status: "PASSED", ...inBook("a_gone") })],
       position: [],
@@ -244,6 +246,7 @@ describe("the_analyst on the account: each analyst's room, as the chat at the po
     expect(text).toContain("Tech Leaders:");
     expect(text).toContain("Catalyst Event PM (paused: no new buys):");
     expect(text).not.toContain("Old Desk");
+    expect(text).not.toContain("Live Desk");
   });
 });
 

@@ -26,7 +26,7 @@ async function withBook<T>(fn: (facts: Facts) => Promise<T>): Promise<T> {
   return out as T;
 }
 
-const chatRun = (analystId: string | null) => ({ subject: { kind: "chat" as const, userId: "user_1", accountId: REPLAY_ACCOUNT_ID, environment: "PAPER" as const, analystId }, now: new Date("2026-10-15T14:57:00Z") });
+const chatRun = (analystId: string | null) => ({ subject: { kind: "chat" as const, userId: "user_1", accountId: REPLAY_ACCOUNT_ID, environment: "LIVE" as const, analystId }, now: new Date("2026-10-15T14:57:00Z") });
 
 describe("the chat's prompt carries each analyst's room", () => {
   it("pinned to the Secular Compounder: 8 of 8, FULL, in its brief", async () => {

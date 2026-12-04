@@ -260,7 +260,7 @@ export const getPortfolioContext = defineTool({
     let analystLines: string[] = [];
     if (ctx.accountId && !analystId) {
       try {
-        analystLines = await analystRoomLines(ctx.accountId, [...new Set(openPositions.map((p) => p.analystId))]);
+        analystLines = await analystRoomLines({ accountId: ctx.accountId, environment: runEnvironment }, [...new Set(openPositions.map((p) => p.analystId))]);
       } catch { /* the positions stand without it */ }
     }
 

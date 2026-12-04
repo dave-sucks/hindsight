@@ -43,16 +43,11 @@ export async function lastWriteup(book: Pick<ManagerBook, "accountId" | "environ
   return last?.message ? `Written ${day(last.createdAt)}:\n\n${last.message}` : "None written yet.";
 }
 
-/** The stocks the account holds (open positions) and watches in this book: the run's coverage, as an analyst's run has its own. */
+/** The stocks the account holds and watches in this book (`accountStocks`, the one read of the whole book): the run's coverage, as an analyst's run has its own. */
 export async function accountCoverage(book: Pick<ManagerBook, "accountId" | "environment">): Promise<{ positionTickers: string[]; watchlist: string[] }> {
-  const [open, watched] = await Promise.all([
-    prisma.position.findMany({ where: { accountId: book.accountId, environment: book.environment, status: "OPEN" }, select: { symbol: true } }).catch(() => []),
-    prisma.thesis
-      .findMany({ where: { status: "WATCHING", researchRun: { agentConfig: { accountId: book.accountId, tradingEnvironment: book.environment } } }, select: { ticker: true } })
-      .catch(() => []),
-  ]);
-  const up = (xs: string[]) => [...new Set(xs.map((t) => t.toUpperCase()))].sort();
-  return { positionTickers: up(open.map((p) => p.symbol)), watchlist: up(watched.map((t) => t.ticker)) };
+  const { accountStocks } = await import("@/lib/agent/context/rows");
+  const b = await accountStocks(book).catch(() => null);
+  return { positionTickers: b?.held ?? [], watchlist: b?.theses ?? [] };
 }
 
 export interface ManagerResult {

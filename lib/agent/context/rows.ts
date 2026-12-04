@@ -46,17 +46,49 @@ export function bookTickersOf(run: ContextRun, analystId: string) {
   });
 }
 
-/** Every stock the account holds and watches in this book, upper-case: the reports, filings and headlines on the whole book are read for these. */
-export function accountTickersOf(run: ContextRun, book: { accountId: string; environment: "PAPER" | "LIVE" }) {
-  return once(run, `account-tickers:${book.accountId}:${book.environment}`, async () => {
-    const { prisma } = await import("@/lib/prisma");
-    const [theses, open] = await Promise.all([
-      prisma.thesis.findMany({
-        where: { status: { in: ["HOLDING", "WATCHING"] }, researchRun: { agentConfig: { accountId: book.accountId, tradingEnvironment: book.environment } } },
-        select: { ticker: true },
-      }),
-      prisma.position.findMany({ where: { accountId: book.accountId, environment: book.environment, status: "OPEN" }, select: { symbol: true } }),
-    ]);
-    return [...new Set([...open.map((p) => p.symbol.toUpperCase()), ...theses.map((t) => t.ticker.toUpperCase())])].sort();
-  });
+export interface AccountStocks {
+  /** Its open positions' stocks, upper-case, sorted. */
+  held: string[];
+  /** Its HOLDING and WATCHING theses' stocks, upper-case, sorted. */
+  theses: string[];
+  /** Every stock it holds and watches: the two together. */
+  tickers: string[];
+  /** The analysts with an open position or a HOLDING or WATCHING thesis in this book, on or paused. */
+  analystIds: string[];
+}
+
+/**
+ * The account's stocks in one book (paper or live): one read for every
+ * reader of the whole book (the account's context facts, the Portfolio
+ * Manager's filings coverage), so they never disagree on what it holds and
+ * watches.
+ */
+export async function accountStocks(book: { accountId: string; environment: "PAPER" | "LIVE" }): Promise<AccountStocks> {
+  const { prisma } = await import("@/lib/prisma");
+  const [theses, open] = await Promise.all([
+    prisma.thesis.findMany({
+      where: { status: { in: ["HOLDING", "WATCHING"] }, researchRun: { agentConfig: { accountId: book.accountId, tradingEnvironment: book.environment } } },
+      select: { ticker: true, researchRun: { select: { agentConfigId: true } } },
+    }),
+    prisma.position.findMany({ where: { accountId: book.accountId, environment: book.environment, status: "OPEN" }, select: { symbol: true, analystId: true } }),
+  ]);
+  const up = (xs: string[]) => [...new Set(xs.map((t) => t.toUpperCase()))].sort();
+  const held = up(open.map((p) => p.symbol));
+  const thesisTickers = up(theses.map((t) => t.ticker));
+  return {
+    held,
+    theses: thesisTickers,
+    tickers: up([...held, ...thesisTickers]),
+    analystIds: [...new Set([...open.map((p) => p.analystId), ...theses.map((t) => t.researchRun?.agentConfigId).filter((id): id is string => !!id)])],
+  };
+}
+
+/** The account's stocks in this book, read once per run. */
+export function accountStocksOf(run: ContextRun, book: { accountId: string; environment: "PAPER" | "LIVE" }) {
+  return once(run, `account-stocks:${book.accountId}:${book.environment}`, () => accountStocks(book));
+}
+
+/** Every stock the account holds and watches in this book, upper-case: the reports, filings, headlines and industries on the whole book are read for these. */
+export async function accountTickersOf(run: ContextRun, book: { accountId: string; environment: "PAPER" | "LIVE" }) {
+  return (await accountStocksOf(run, book)).tickers;
 }

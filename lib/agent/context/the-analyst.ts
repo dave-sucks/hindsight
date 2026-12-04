@@ -9,7 +9,7 @@
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { analystsText, pinnedAnalystText } from "@/lib/agent/system-prompts/chat";
 import type { Fact } from "./fact";
-import { analystOf, roomOf } from "./rows";
+import { accountStocksOf, analystOf, roomOf } from "./rows";
 
 export const theAnalyst: Fact = {
   // On a stock its analyst doesn't hold, a buy is one of the choices: its room. On a holding, an add takes no new slot.
@@ -23,17 +23,17 @@ export const theAnalyst: Fact = {
     const a = await analystOf(run, run.subject.analystId);
     return a ? analystBrief(a, await roomOf(a)) : null;
   },
-  // The account: each analyst's room, the chat's lines at the portfolio level, with a paused analyst that still holds or watches a stock in this book (expert review 5.7-5).
+  // The account: each analyst of this book's room (paper or live), the chat's lines at the portfolio level, with a paused analyst that still holds or watches a stock in it (expert review 5.7-5).
   account: async (run) => {
     const { analystRoomLines } = await import("@/lib/agent/analyst-scope");
-    const withStocks = await analystsWithStocks(run.subject).catch(() => []);
-    return analystsText(await analystRoomLines(run.subject.accountId, withStocks).catch(() => []));
+    const withStocks = await accountStocksOf(run, run.subject).then((b) => b.analystIds, () => []);
+    return analystsText(await analystRoomLines(run.subject, withStocks).catch(() => []));
   },
   // Pinned: the analyst, its holdings in its stocks on each message. At the portfolio level: each analyst's room, for a buy (expert review 2.5-10).
   chat: async (run) => {
     if (!run.subject.analystId) {
       const { analystRoomLines } = await import("@/lib/agent/analyst-scope");
-      return analystsText(await analystRoomLines(run.subject.accountId, []).catch(() => []));
+      return analystsText(await analystRoomLines(run.subject, []).catch(() => []));
     }
     const a = await analystOf(run, run.subject.analystId);
     if (!a) return null;
@@ -42,15 +42,3 @@ export const theAnalyst: Fact = {
   },
 };
 
-/** The analysts that hold or watch a stock in this book, on or paused. */
-async function analystsWithStocks(book: { accountId: string; environment: "PAPER" | "LIVE" }): Promise<string[]> {
-  const { prisma } = await import("@/lib/prisma");
-  const [open, theses] = await Promise.all([
-    prisma.position.findMany({ where: { accountId: book.accountId, environment: book.environment, status: "OPEN" }, select: { analystId: true } }),
-    prisma.thesis.findMany({
-      where: { status: { in: ["HOLDING", "WATCHING"] }, researchRun: { agentConfig: { accountId: book.accountId, tradingEnvironment: book.environment } } },
-      select: { researchRun: { select: { agentConfigId: true } } },
-    }),
-  ]);
-  return [...new Set([...open.map((p) => p.analystId), ...theses.map((t) => t.researchRun?.agentConfigId).filter((id): id is string => !!id)])];
-}

@@ -8,10 +8,12 @@
 const mockFindMany = jest.fn();
 const mockOrderUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
 const mockPositionUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+const mockRunEventCreate = jest.fn().mockResolvedValue({});
 
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     order: { findMany: (...a: unknown[]) => mockFindMany(...a) },
+    runEvent: { create: (...a: unknown[]) => mockRunEventCreate(...a) },
     $transaction: async (cb: (tx: unknown) => unknown) =>
       cb({ order: { updateMany: mockOrderUpdateMany }, position: { updateMany: mockPositionUpdateMany } }),
   },
@@ -38,6 +40,8 @@ it("withdraws the stock's waiting buy, takes its staged position with it, and sa
   expect(mockOrderUpdateMany).toHaveBeenCalledWith({ where: { id: "o-panw", status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: WITHDRAWN_BY_ANALYST } });
   expect(mockPositionUpdateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "p-panw", status: "PENDING_APPROVAL" }, data: expect.objectContaining({ status: "CANCELLED" }) }));
   expect(r.data).toMatchObject({ success: true, status: "WITHDRAWN", message: "Withdrew a buy of 14 shares, waiting since Nov 25. Your note on $PANW says why." });
+  // The run's own record of what it withdrew: its note goes on this order and no other (lib/proposals/auto-writeup.ts).
+  expect(mockRunEventCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ runId: "run-1", type: "trade_withdrawn", payload: { ticker: "PANW", orderIds: ["o-panw"] } }) });
 });
 
 it("withdraws a waiting sale without touching the holding", async () => {

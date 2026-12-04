@@ -13,6 +13,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { notExpired } from "@/lib/proposals/position-lock";
 import { tradeWords, WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
+import { TRADE_WITHDRAWN_EVENT } from "@/lib/proposals/run-orders";
 
 const schema = z.object({ ticker: z.string().describe("The stock whose waiting trade to withdraw.") });
 
@@ -60,6 +61,14 @@ export const withdrawTrade = defineTool({
         }
       }
     });
+    // The run's own record of what it withdrew: its note goes on these orders and no other (putNotesOnRunWithdrawals).
+    if (ctx.runId && !ctx.dryRun) {
+      try {
+        await prisma.runEvent.create({ data: { runId: ctx.runId, type: TRADE_WITHDRAWN_EVENT, title: `Withdrew the trade on ${ticker}`, payload: { ticker, orderIds: waiting.map((o) => o.id) } } });
+      } catch (err) {
+        console.warn("[tool] withdraw_trade event write failed:", err);
+      }
+    }
     const what = waiting.map((o) => `${tradeWords(o.intent, o.quantity)}, waiting since ${day(o.createdAt)}`).join("; ");
     const msg = `Withdrew ${what}. Your note on $${ticker} says why.`;
     return {
