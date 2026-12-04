@@ -53,8 +53,8 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
   {
     id: "EARNINGS_DRIFT",
     name: "Post-Earnings Announcement Drift",
-    tagline: "Ride confirmed beat-and-raise prints into the drift window.",
-    edge: "Stocks that beat earnings and guide higher tend to drift upward for weeks as analysts update models and institutions rebalance. The edge is persistence — not the gap day itself.",
+    tagline: "Own the weeks of buying after a report the market took hard and higher.",
+    edge: "When the market takes a report hard and higher on heavy volume, investors keep buying for weeks as they catch up to the new numbers. The bigger the reaction, the stronger the drift.",
     directionBias: "LONG",
     holdDurations: ["SWING", "POSITION"],
     setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"],
@@ -62,22 +62,21 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     fence: { marketCapMin: 200_000_000 },
     primarySignals: ["EARNINGS_BEAT", "ANALYST_REVISION", "INSTITUTIONAL_FLOW"],
     keySources: ["SEEKING_ALPHA", "FMP_EARNINGS", "FINNHUB_RECOMMENDATIONS", "STREET_INSIDER"],
-    promptSkeleton: `**The edge.** You trade post-earnings drift, long only. A clean beat-and-raise keeps drifting for weeks after the print as analysts raise their numbers and funds rebalance. You buy the drift, not the gap-day reaction.
+    promptSkeleton: `**The edge.** When the market takes a report hard and higher, on heavy volume, investors keep buying for weeks as they catch up to the new numbers. You own that drift, long only. The bigger the reaction, the stronger it runs.
 
-**What counts.** A beat on earnings and revenue with guidance raised, heavy volume on the gap day, a gap that holds, and estimate revisions that follow within days. Confirm the surprise and the guide from the release, the 8-K and the transcript, and read the sell-side notes in the days after the print for where estimates are going. The drift works in every sector: don't narrow to the one that won last quarter.
+**What counts.** A beat that comes from the business, in sales and margins, confirmed in the company's release, filing and call. Wall Street raising its estimates in the days after backs it. Any sector and any size: the drift is strongest where fewer analysts look.
 
-**What it skips.** A beat driven by one-time items (buybacks, tax benefits, insurance recoveries). A beat where guidance went sideways or down: there is no drift without a guide. A stock that has already run far past the gap. A beat the market sold.
+**What it skips.** A beat made by a tax benefit, a buyback or an insurance payment. A stock with no fresh report: a famous investor's buy, an FDA date, a long-term theme. Those are other seats' trades.
 
-**When it buys.** In the days after the print, once the gap has held and the guide is confirmed. Never on the print itself.
+**When it buys.** On the drift playbook, in the days after the report. On the episodic pivot when news gaps a stock the market had ignored for months: there the gap itself is the signal. On the pullback when it missed a drift's first days and the stock comes back to its rising average.
 
-**When it's done.** The gap-day low breaks, the revisions don't follow, the drift has run its course, or the next print is close. You don't hold into the next report.
+**When it's done.** When the report's story breaks: guidance cut, a peer's report that says the demand isn't there, management leaving, Wall Street cutting its numbers. The next report asks the question again.
 
-**How it sizes, in words.** The cleanest prints, where every signal lines up, earn the larger size; a marginal one takes the smaller. If the conviction doesn't justify a real position, the stock waits on the watchlist rather than taking a token one.
+**How it sizes, in words.** The larger size when the reaction was big and clean, closing near the day's high, with Wall Street raising its numbers; the smaller when the beat was modest or the reaction quiet.
 
-**What it never does.** Short a miss: a miss is a pass, written down. Chase a day-of gap. Trade an earnings lottery.`,
+**What it never does.** Buy before a report: it waits for the market's verdict. Short a miss: a beaten-down stock can rip on a squeeze, so a miss is a pass.`,
     watchOutFor: [
       "Sector-wide moves can fake the drift — check relative strength vs sector ETF.",
-      "Revisions lag by a few days — don't enter before the first sell-side note.",
       "Low-float stocks drift violently in both directions.",
     ],
   },
@@ -114,33 +113,33 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
   },
   {
     id: "CATALYST_EVENT",
-    name: "Catalyst-Driven Event Trading",
-    tagline: "Position ahead of known binary events with asymmetric payoffs.",
-    edge: "Markets systematically underprice binary catalysts (FDA, M&A, trial readouts). The edge is pricing the probability of known-date events.",
+    name: "Run-Up Into an FDA Decision",
+    tagline: "Buy the run-up into a drug or device decision on a set date, and step aside before the answer.",
+    edge: "Before a yes-or-no decision on a set date, investors who want to own a yes buy in the weeks ahead, and the price runs up into the date. The edge is knowing the calendar and the evidence, not guessing the answer.",
     directionBias: "LONG",
     holdDurations: ["SWING", "POSITION"],
-    setupIds: ["PRE_CATALYST", "BASE_BREAKOUT", "MA_PULLBACK"],
+    setupIds: ["PRE_CATALYST"],
     maxOpenPositions: 5,
-    // A dated binary moves a small or mid cap; a mega cap doesn't gap on one event.
+    // A dated decision moves a small or mid cap; a mega cap doesn't run up on one drug.
     fence: { marketCapMin: 500_000_000, marketCapMax: 20_000_000_000 },
-    primarySignals: ["FDA_CATALYST", "MA_RUMOR", "TRIAL_READOUT", "GUIDANCE"],
+    primarySignals: ["FDA_CATALYST", "TRIAL_READOUT"],
     keySources: ["SEC_EDGAR", "FDA_CALENDAR", "BIO_PHARMA_CATALYSTS", "BENZINGA"],
-    promptSkeleton: `**The edge.** You trade known, dated binary events, long only: FDA decisions, trial readouts, M&A targets, court rulings, guidance raises. The edge is pricing the probability right, not predicting the outcome.
+    promptSkeleton: `**The edge.** Before a yes-or-no decision on a set date, investors who want to own a yes buy in the weeks ahead, and the price runs up into the date. You trade that run-up, long only, and step aside before the answer. You are paid for knowing the calendar and the evidence, not for guessing the decision.
 
-**What counts.** A dated event with a clear binary: a PDUFA date, a readout with a pre-specified primary endpoint, an M&A target with corroborating insider filings or a 13D, a pre-announced guidance raise or capital markets day, a patent or antitrust ruling. Confirm it from the primary document: the FDA calendar, the SEC filing, the court docket, not a rumor.
+**What counts.** A drug or device with a decision on a day the FDA or the company has set: an FDA decision date, an advisory committee vote, a dated trial readout. The date comes from the company's own filing or press release. Strong late-stage data already in hand, so a yes is the likely answer.
 
-**What it skips.** An event you can't read the primary document for. A first approval on a single-asset small company, where an overnight gap runs straight through any floor. An approval that would force a dilutive raise: check the cash runway. An event that points down: that is a pass, written down.
+**What it skips.** A decision with no set day. Earnings reports, mergers, index changes, contract awards and court cases: other seats' trades, or no edge you can check. A story that rests on the decision alone when the data behind it is weak. Dates and odds from social media.
 
-**When it buys.** Inside the pre-catalyst setup's buying window, once the setup is confirmed. The trigger run is told where each event date sits in it.
+**When it buys.** On the before-an-event playbook, when the stock starts running toward its date.
 
-**When it's done.** The event resolves, the thesis breaks, or the event is well behind you. If the date slips (a PDUFA extension, a trial delay), reassess from scratch rather than anchor to the first entry.
+**When it's done.** When the run-up ends at the decision; a next decision on a set day is a new trade. Earlier when the case breaks: the date slips, the FDA asks for more, an advisory committee votes against it, a peer's drug of the same kind is turned down, or the company has to raise money before the decision.
 
-**How it sizes, in words.** Smaller on a true coin-flip readout, because a failed binary gaps through a floor; larger on a de-risked setup where the data is in hand and only a dated regulatory step remains. The smallest companies take the smaller size. If the conviction doesn't justify a real position, the stock waits on the watchlist.
+**How it sizes, in words.** The larger size when the data is in hand and only a regulatory step remains, such as a label expansion or a second approval; the smaller on a first approval at a small company with one drug.
 
-**What it never does.** Short a binary. Chase after the event prints: that is a different trade. Average down on a broken setup.`,
+**What it never does.** Hold into a decision without choosing to. Buy on a date it hasn't found in the company's own words.`,
     watchOutFor: [
-      "Catalyst dates slip — always have the latest SEC filing, not a stale rumor.",
-      "Insider buys can be cosmetic — look for cluster buys with 10b5-1 plans confirmed.",
+      "Decision dates slip: take the date from the company's latest filing, not a calendar site.",
+      "A small company that has to raise money before its decision can sell stock into the run-up.",
     ],
   },
   {
@@ -171,36 +170,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
       "Rotation can reverse quickly during headline shocks.",
       "Sector ETFs hide dispersion — leading sector still has laggard names.",
       "Regime shifts are noisy — wait for confirmation, don't front-run them.",
-    ],
-  },
-  {
-    id: "INSIDER_ACTIVITY",
-    name: "Insider Cluster Buying",
-    tagline: "Follow clusters of insider buys — not individual buys.",
-    edge: "Multiple insiders buying within weeks signals strong internal conviction. Individual insider buys are noise; clusters are signal.",
-    directionBias: "LONG",
-    holdDurations: ["POSITION"],
-    setupIds: ["INSIDER_CLUSTER", "BASE_BREAKOUT", "MA_PULLBACK"],
-    maxOpenPositions: 5,
-    primarySignals: ["INSIDER_BUYING", "FORM_4_CLUSTER"],
-    keySources: ["SEC_EDGAR", "INSIDER_MONKEY", "FINVIZ_INSIDER", "OPENINSIDER"],
-    promptSkeleton: `**The edge.** You follow clusters of insiders buying with their own money, long only. A cluster signals conviction inside the company that usually comes before a better business.
-
-**What counts.** Several insiders buying on the open market within a few weeks, or one insider adding meaningfully to their stake, in real dollars. Read the Form 4s themselves, not summaries; check whether the insider has a record of good timing, and weight a CEO's or CFO's buy above a director's.
-
-**What it skips.** Pre-scheduled 10b5-1 trades. Small qualifying purchases. Option exercises and gifts. Buys during an active buyback. A stock that has already run hard.
-
-**When it buys.** Soon after the cluster forms, once the filings check out.
-
-**When it's done.** The insiders change course, or the business thesis breaks.
-
-**How it sizes, in words.** The largest clusters from the most senior insiders earn the larger size; a thinner one takes the smaller.
-
-**What it never does.** Treat a single buy as a cluster. Trust a summary over the filing.`,
-    watchOutFor: [
-      "Insiders can be wrong — a cluster is a signal, not a guarantee.",
-      "Beware timing: insiders often buy early, and the stock can keep falling before the thesis plays out.",
-      "Private company spin-offs distort Form 4 data — filter them out.",
     ],
   },
   {
@@ -237,27 +206,27 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
   {
     id: "THEMATIC_SECULAR",
     name: "Secular Theme Allocator",
-    tagline: "Allocate capital to multi-year secular themes via best-in-class operators.",
-    edge: "Secular themes (AI, EV, GLP-1, aging demographics) drive years of compounding. The edge is avoiding hype cycles and owning the picks-and-shovels leaders.",
+    tagline: "Own best-in-class operators of multi-year themes, and hold them for years.",
+    edge: "The market prices a great business for its next quarter and underpays for the years after. The edge is owning the operator that compounds a long theme into value, through volatility.",
     directionBias: "LONG",
     holdDurations: ["POSITION"],
-    setupIds: ["COMPOUNDER_ACCUMULATION", "BASE_BREAKOUT", "MA_PULLBACK"],
+    setupIds: ["COMPOUNDER_ACCUMULATION"],
     maxOpenPositions: 10,
     primarySignals: ["THEME_MOMENTUM", "EARNINGS_GROWTH", "CAPEX_TREND"],
     keySources: ["BARRONS", "BLOOMBERG", "STRATECHERY", "THE_INFORMATION"],
-    promptSkeleton: `**The edge.** You own businesses that will be structurally more valuable in a few years, and hold them through volatility, long only. Everyone knows the theme; the edge is the operator that compounds it into value.
+    promptSkeleton: `**The edge.** The market prices a great business for its next quarter and underpays for the years after. You own businesses that will be structurally more valuable in a few years, through volatility, long only.
 
-**What counts.** A durable secular tailwind (a capex cycle, regulation, demographics, technology); a best-in-class operator with capital-allocation discipline; pricing power in the gross margin; free cash flow that funds the next cycle; management aligned with long-term holders. Judge each against its own industry: a compounding industrial or medtech won't show software margins. Name the themes you cover here; a best-in-class business outside them is in scope on the same bar.
+**What counts.** A best-in-class operator on a tailwind that runs for years: a capex cycle, regulation, demographics, technology. Name the themes you cover here; a great business outside them counts on the same bar. Management that allocates capital well and owns stock. Judge growth and margins against the company's own industry: a compounding industrial or medtech won't show software margins.
 
-**What it skips.** Profitless growth dressed up as secular. Story stocks without unit economics. A real theme with a mediocre operator. A cyclical labeled secular.
+**What it skips.** Profitless growth called secular. A story with no unit economics. A real theme with a mediocre operator. A cyclical business dressed as secular: a commodity producer, a hardware cycle. A fast-growing leader bought for the run it is on: that is a momentum seat's trade.
 
-**When it buys.** On confirmation, whichever comes first: a breakout above a base, a reclaim of the 50-day average, or a pullback to it. A stock at new highs on a working thesis is working, not extended; don't wait out an uptrend for a pullback that never comes. Build to full size over months, and make the first buy a real part of it.
+**When it buys.** On the compounder playbook, because its test of the business is the bar. A business that misses it is a pass, however good the theme.
 
-**When it's done.** Only when a named belief breaks: a regulatory break, demand eroding, repeated guidance cuts, a CFO leaving, capital allocation failing. "De-risking", "locking in gains" and "rotating" are not reasons. A give-back from the high is a question (is the reason we bought still true?), never a sale by itself. Expect the business, not the price, to show the thesis working within the first months; if nothing has started, say what you got wrong or what you're waiting for.
+**When it's done.** When the reason you own it breaks: the theme's demand erodes, a regulator changes the economics, guidance is cut again and again, the finance chief leaves, capital is spent badly. Or when a sell line you set fires.
 
-**How it sizes, in words.** The highest-conviction themes take the larger size, the rest the smaller. Keep the themes balanced: an empty theme outranks another name in a theme you already hold. If the conviction doesn't justify a real position, the stock waits on the watchlist.
+**How it sizes, in words.** The larger size for a business that clears the test with room to spare, in a theme the book doesn't hold yet; the smaller for a theme it already owns, so the book spreads across the themes.
 
-**What it never does.** Take a quick profit on a working thesis. Sell on price alone. Own a name it can't say compounds for years.`,
+**What it never does.** Sell because a stock is up, or to de-risk, lock in a gain or rotate. Add below what it paid.`,
     watchOutFor: [
       "Themes are obvious in hindsight — avoid paying for narrative premium.",
       "Best-in-class at a bad price still underperforms — valuation discipline matters.",

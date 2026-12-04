@@ -77,4 +77,3 @@ A neglected stock reprices on unexpected news with volume many times average; in
 - **The edge is the news** (gap g-ep-edge). The rules alone lost on the whole market. Whether the agent's reading of the news adds the edge is what our own gap buys, scored against the case set, will show; after 20 of them, the owner decides on full size or no playbook.
 - **PEAD Specialist's sale** (gap g-pead-giveback). It has no sale rules of its own, so its gap buys inherit the account's 6% give-back. That fired on days 1 to 3 on CELH, FSLR 2022, SMCI and HIMS, the playbook's best cases.
 - **No add** (gap g-leader-add). A gap that works has no add of its own yet.
-- **PEAD Specialist's text** still says not to chase day-of gaps. That edit is made in production with its own review's change (1.6).

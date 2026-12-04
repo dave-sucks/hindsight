@@ -47,6 +47,7 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 - The named invalidation happens
 - Guidance cut
 - Margin break
+- Failure is the business, never the price: a watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
 
 ## Why
 
@@ -79,6 +80,7 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 - **Nov 23, 2026.** The Secular Compounder's sale is "Sell if below 15% from the high since we bought and above 1% from our entry", sent to the analyst. It shares the account trail's slot, so it replaces the 6% trail on this analyst's stocks. A replay of the real trigger check on Nov 20 and Nov 23 showed the old line dropping five or six watches at each close and the new playbook dropping none; the 200-day condition blocked no buy on either day.
 - **Dec 2, 2026.** The three-number test above goes in the playbook's "Needs", and the Writer reads its numbers. A playbook's widest sale binds on every stock on that playbook, whatever its horizon.
 - **Dec 3, 2026 (expert review 3.5).** A compounder's floor is held to its own 15% room: it is flagged as a floor to fix once up 15% with its floor giving back more than 15%, not at up 8% with a floor 6 points under.
+- **Dec 3, 2026 (expert review 1.0a).** The Secular Compounder runs this playbook alone: the breakout and the pullback came off it, because a fast-growing leader bought for its run is Tech Leaders' seat. Its strategy is rewritten in the seven parts: what it owns and why, done when the business breaks or a sell line it set fires, and nothing on how to sell, so it no longer argues with its own give-back or adds on weakness. The card's failure signs now say why a watch has no price end: the Writer kept writing one (CRWD, ACN, EME and LLY keep theirs until its next look at each). The analyst builder's secular template matches.
 
 ## Open questions
 

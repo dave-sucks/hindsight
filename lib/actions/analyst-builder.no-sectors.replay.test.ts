@@ -47,5 +47,5 @@ it("a sectors value the builder sends is dropped, and the analyst covers every s
   await createAnalystFromBuilder(toCreateInput(proposal));
   const created = create.mock.calls.at(-1)![0].data;
   expect(created.sectors).toEqual([]);
-  expect(created).toMatchObject({ setupIds: ["COMPOUNDER_ACCUMULATION", "BASE_BREAKOUT", "MA_PULLBACK"] });
+  expect(created).toMatchObject({ setupIds: ["COMPOUNDER_ACCUMULATION"] });
 });

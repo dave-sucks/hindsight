@@ -55,7 +55,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 | AAPL | 7/8 (behind the S&P) | 9.8% deep, last 10 sessions 5.3% | The base does; it carries no buy line |
 | GD | 5/8 | last 10 sessions 8.4% | No: its buy is a pullback to the 50-day, not a breakout |
 
-The Secular Compounder's review (1.0a) takes the playbook off that seat; each moves at its next rewrite.
+The Secular Compounder's review (1.0a) took the playbook off that seat on Dec 3, 2026; each of the three moves to the compounder playbook or is dropped at its next rewrite.
 
 **A trade, not a compounder.** A breakout trader sells a breakout that falls back under its pivot and takes part at 20–25%. A compounder holder sits through both. Compounder accumulation has its own breakout buy with a compounder's sale rules, so a business held for years is written there, and this playbook's horizons are trade and target.
 

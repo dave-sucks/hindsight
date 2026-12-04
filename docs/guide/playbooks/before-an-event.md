@@ -74,6 +74,7 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 ## Decisions
 
 - **Dec 3, 2026 (expert review 1.8).** One buy, the live 20-day high, in a window 70 to 21 days before the event; the breakout buy, the weekly look that moved a typed 20-day high, the Stop watching at 21 days and the trim at the prior high are gone. A look when the window opens and one the day after the decision. Who belongs is a yes-or-no decision on a set date. Held through, the position is sized for a 60% fall. A buy expects +20% by 7 days before the event. The card's words say what its lines do, once. To end a window before the event, a date line can now name both ends ("70 to 21 days before the event date").
+- **Dec 3, 2026 (expert review 1.0b).** Catalyst Event PM's strategy is rewritten around this playbook alone: the run-up into a drug or device decision on a set date, out before the answer, with dates only from the company's own words. The pullback comes off it, its universe is Health Care only, and its two standing reviews' reasons say what they ask. Then it is paused, with Mergers and Index Events: no stop up to the 10% ceiling keeps this trade worth making. The analyst builder's event template matches.
 - **Dec 2, 2026 (expert review 0.3).** The playbook buys only at a new high, never near the 50-day.
 - **Sep 29, 2026 (QB ruling).** One window, 70 to 21 days before the event.
 
@@ -81,5 +82,5 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 - **The decision date is a set day, not a guess** (5.5-12). The research agent filed SRRK with Jun 30, 2027, the last day of "first half of 2027". Until an event date must be a day someone set, a guessed date can put a stock on this playbook.
 - **What the drop would cost, on the row** (gap g-gap-through-floor). The agent deciding at the sale is told the 60% rule, not the dollars a no would cost on this position.
-- **The other event desks' playbooks** (gap g-event-desk-playbooks). Mergers and Index Events uses this playbook, but a merger spread and an index add are different trades.
+- **The other event desks' playbooks** (gap g-event-desk-playbooks). Mergers and Index Events used this playbook, but a merger spread and an index add are different trades, and no tool gives it a deal's terms or an index announcement. It is paused since Dec 3, 2026 (review 1.0b), and so is Catalyst Event PM: under the 10% stop ceiling, a stop sells this playbook's winners before the date.
 - **After the decision** (gap g-after-the-decision). The day-after look decides by hand what a post-approval playbook would write.
