@@ -227,7 +227,7 @@
          "type": "string"
         },
         "sell_if_below": {
-         "description": "The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It sizes the buy (the risk ÷ the distance to it). Leave it out for the playbook's floor, which code prices from today's chart; name one, under structure on the chart and never a round number, when the playbook has none or you see a better one. The owner sees it on the proposal and can change it.",
+         "description": "The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It sizes the buy (the risk ÷ the distance to it). Leave it out for the playbook's chart line, which code prices from today's chart; name one, under structure on the chart and never a round number, when you see a better one. It is never further under the buy than this analyst's widest stop (the owner's setting). The owner sees it on the proposal and can change it.",
          "type": "number",
          "exclusiveMinimum": 0
         },
@@ -567,7 +567,7 @@
           "type": "string"
          },
          "sell_if_below": {
-          "description": "The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It sizes the buy (the risk ÷ the distance to it). Leave it out for the playbook's floor, which code prices from today's chart; name one, under structure on the chart and never a round number, when the playbook has none or you see a better one. The owner sees it on the proposal and can change it.",
+          "description": "The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It sizes the buy (the risk ÷ the distance to it). Leave it out for the playbook's chart line, which code prices from today's chart; name one, under structure on the chart and never a round number, when you see a better one. It is never further under the buy than this analyst's widest stop (the owner's setting). The owner sees it on the proposal and can change it.",
           "type": "number",
           "exclusiveMinimum": 0
          },
