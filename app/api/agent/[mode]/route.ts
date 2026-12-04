@@ -32,7 +32,7 @@ import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { COMPLETED, closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { CHAT_STATUS, COMPLETED, closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { bookCardInThread, withBookCardFirst } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
@@ -336,17 +336,9 @@ export async function POST(
               agentConfigId: resolvedAnalystId,
               parameters: { path: ["chatSessionId"], equals: chatSessionId },
             },
-            select: { id: true, status: true },
+            select: { id: true },
           });
-          if (bySession) {
-            runId = bySession.id;
-            if (bySession.status !== "RUNNING") {
-              await prisma.researchRun.update({
-                where: { id: runId },
-                data: { status: "RUNNING" },
-              });
-            }
-          }
+          if (bySession) runId = bySession.id;
         }
         if (runId) {
           const existing = await prisma.researchRun.findFirst({
@@ -356,7 +348,7 @@ export async function POST(
               mode: "PRINCIPAL_CHAT",
               agentConfigId: resolvedAnalystId,
             },
-            select: { id: true, status: true },
+            select: { id: true },
           });
           if (!existing) {
             // Fall back to the most recent open PRINCIPAL_CHAT for this
@@ -369,37 +361,23 @@ export async function POST(
                 agentConfigId: resolvedAnalystId,
               },
               orderBy: { startedAt: "desc" },
-              select: { id: true, status: true },
+              select: { id: true },
             });
-            if (recent) {
-              runId = recent.id;
-              if (recent.status !== "RUNNING") {
-                await prisma.researchRun.update({
-                  where: { id: runId },
-                  data: { status: "RUNNING" },
-                });
-              }
-            } else {
-              runId = undefined;
-            }
-          } else if (existing.status !== "RUNNING") {
-            await prisma.researchRun.update({
-              where: { id: runId },
-              data: { status: "RUNNING" },
-            });
+            runId = recent?.id;
           }
         }
         if (!runId) {
           // Snapshot the analyst's environment at run-create time, same
           // pattern as research-run. Principal-chat writes go through
           // place_trade etc. which read run.environment for PAPER vs LIVE.
+          // A chat has no status (lib/agent/run-end.ts): CHAT_STATUS, once.
           const newRun = await prisma.researchRun.create({
             data: {
               userId: user.id,
               accountId,
               agentConfig: { connect: { id: resolvedAnalystId } },
               source: "MANUAL",
-              status: "RUNNING",
+              status: CHAT_STATUS,
               mode: "PRINCIPAL_CHAT",
               environment: (ac.tradingEnvironment as "PAPER" | "LIVE") ?? "PAPER",
               parameters: (chatSessionId ? { chatSessionId } : {}) as object,
@@ -445,7 +423,7 @@ export async function POST(
               userId: user.id,
               accountId,
               source: "MANUAL",
-              status: "RUNNING",
+              status: CHAT_STATUS,
               mode: "PRINCIPAL_CHAT",
               environment: runEnvironment,
               parameters: (chatSessionId ? { chatSessionId } : {}) as object,
@@ -887,9 +865,8 @@ export async function POST(
           `[agent/${agentMode}] ✅ onFinish elapsed=${elapsed}ms reason=${finishReason} tokens=${usage?.totalTokens ?? "?"}`,
         );
 
-        // Builder/editor and unscoped principal-chat don't have a
-        // ResearchRun. Scoped principal-chat does — persist messages
-        // and flip status to RUNNING (chat is ongoing).
+        // Builder/editor have no ResearchRun. A chat has one, for its
+        // thread and token use, and no status.
         if (
           (agentMode !== "research-run" &&
             agentMode !== "podcast-segment-run" &&
@@ -950,21 +927,11 @@ export async function POST(
             } catch (err) {
               console.error(`[agent/${agentMode}] Failed to persist toolStats:`, err);
             }
-          } else if (agentMode === "principal") {
-            // Principal chat — mark the run COMPLETE at the end of each
-            // turn so an idle chat doesn't sit perpetually RUNNING. The
-            // session-reuse logic at the top of this route reopens it
-            // (status → RUNNING) on the next message, so continuation is
-            // unaffected; reads (sidebar, resume) don't filter on status.
-            // Mirrors the podcast-segment-run guard below.
-            await prisma.researchRun.updateMany({
-              where: { id: runId, status: "RUNNING" },
-              data: { status: "COMPLETE", completedAt: new Date() },
-            });
-          } else if (runsTheRun) {
-            // podcast-segment-run: the segment's stream finished, so the run did.
+          } else if (agentMode === "podcast-segment-run" && runsTheRun) {
+            // The segment's stream finished, so the run did.
             await endRun(runId, COMPLETED);
           }
+          // A chat has no status: its answer ended, and the thread below keeps it.
 
           // After the toolStats merge above, which reads and rewrites
           // `parameters`; this adds to the turns before it.
@@ -1004,6 +971,7 @@ export async function POST(
     const elapsed = Date.now() - t0;
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`[agent/${agentMode}] ❌ UNHANDLED ERROR elapsed=${elapsed}ms: ${msg}`);
+    // A chat's broken answer is this response's error, shown in the chat; the chat itself has no ending.
     if ((agentMode === "research-run" || agentMode === "podcast-segment-run") && runsTheRun) {
       waitUntil(markRunFailed(runId, agentMode, `Route error: ${msg}`));
     }

@@ -25,6 +25,10 @@
  *   and its own save when it has one;
  * - a podcast segment: its loop finishing.
  *
+ * A chat has no status: it is a conversation, and each answer stands on its
+ * own (a broken one shows its error in the chat). Its row is written once,
+ * never as running, and nothing here ends it.
+ *
  * A run that stops without ending (its process was killed) is ended by one
  * rule, `endStaleRuns`, which the 5-minute job runs (end-stale-runs.ts):
  * past every run's time limit, it timed out. If it does report later, its
@@ -36,6 +40,14 @@ import { prisma } from "@/lib/prisma";
 import { END_REASON_LABEL, STALE_AFTER_MS, STALE_NOTE, type EndReason } from "@/lib/runs/ending";
 
 export { END_REASON_LABEL, STALE_AFTER_MS, type EndReason };
+
+/**
+ * A chat's status column, written once when the chat starts. A chat is a
+ * conversation, not a run, so it has no ending; the column needs a value,
+ * and this one keeps every reader of a run in progress (the stale rule, an
+ * analyst's running runs) away from it. No screen shows a chat's status.
+ */
+export const CHAT_STATUS = "COMPLETE";
 
 /** How a run ended: completed, or failed with a reason and one line. */
 export type RunEnding = { failed: null } | { failed: EndReason; note: string };
