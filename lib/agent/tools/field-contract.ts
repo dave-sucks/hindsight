@@ -66,7 +66,9 @@ const RULE_DEFS = {
   SALE_SIDE: {
     says: "A holding's sale sits on the far side of the price: below it for a LONG, above it for a SHORT. place_trade refuses one at or past the price or the expected entry.",
     refusal: "the sale is past the price — names the sale, the price and the side it must sit on.",
-    markers: { daily: "sale on the far side of the price", chat: "sale on the far side of the price" },
+    // The morning run reads it on place_trade's sell_if_below ("sells below this price (a SHORT covers above it)")
+    // and in the refusal; its text no longer says it a third time (expert review 5.3-4).
+    markers: { chat: "sale on the far side of the price" },
   },
   EVENT_DATE: {
     says: "The event date is a day the company or a regulator set, in the company's newest statement; a guided window is no date and stays out (expert review 5.5-12). A filing fills a missing date; a disagreement is written on the row, never overwritten.",
