@@ -20,6 +20,10 @@
  * never takes down another's card. The card names its analyst, so the
  * second one's tool reply says whose trade already waits (`alreadyWaits`).
  *
+ * A move (lib/proposals/move.ts) never replaces a trade: it is staged only when no card
+ * waits on the stock. A trade on the same holding replaces a waiting move, like any newer
+ * card; a move on another holding blocks no other card.
+ *
  * Before it, each kind had its own answer: a second sale was refused, a
  * second buy was refused, a trim or an add could wait beside a sale, and an
  * accepted sale swept the rest away afterwards.
@@ -112,10 +116,11 @@ export async function makeRoomFor(
   const elsewhere = (r: (typeof all)[number]) =>
     !!args.stock && r.thesisId !== undefined && r.thesisId !== args.thesisId && r.order.positionId !== args.positionId;
   // Another analyst's card on the stock waits: it stays as it is and this trade makes none,
-  // whatever its kind. A card is never taken down by another analyst's trade.
-  const other = all.find(elsewhere);
+  // whatever its kind. A card is never taken down by another analyst's trade. A move on
+  // another holding blocks nothing (it isn't a trade on this one) and is left as it is.
+  const other = all.find((r) => elsewhere(r) && r.order.intent !== "MOVE");
   if (other) return { same: other.order, replaced: [] };
-  const waiting: WaitingOrder[] = all.map((r) => r.order);
+  const waiting: WaitingOrder[] = all.filter((r) => !elsewhere(r)).map((r) => r.order);
   const found = waiting.find((o) => (o.intent ?? "OPEN") === args.intent) ?? null;
   // The card that stays answers the new trade's triggers too (PLTR 2026-10-28: the trail fired beside the floor's card),
   // so it stays open while any of them holds (trigger-proposals.ts), with no clock.

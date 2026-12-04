@@ -51,6 +51,11 @@ describe("fireLeft", () => {
     expect(await fireLeft(fire({ action: "ENTER" }), TRIED)).toBe("done");
   });
 
+  it("a move to another analyst proposed after the fire answers nothing: the fire is tried again (review of #1246)", async () => {
+    book({ order: [{ ...order("AWAITING_APPROVAL"), intent: "MOVE" }] });
+    expect(await fireLeft(fire(), TRIED)).toBe("retry");
+  });
+
   it("a rejected order, or one from before the try, is no trade", async () => {
     book({ order: [order("REJECTED"), order("FILLED", new Date(TRIED.getTime() - 60_000))] });
     expect(await fireLeft(fire(), TRIED)).toBe("retry");

@@ -1120,7 +1120,7 @@ model SyncHealthSnapshot {
 model PositionEvent {
   id          String   @id @default(cuid())
   positionId  String
-  eventType   String // "OPENED" | "PRICE_CHECK" | "NEAR_TARGET" | "CLOSED" | "EVALUATED" | "EOD_CHECK" | "MODIFIED" | "PARTIAL_CLOSE" | "TARGET_UPDATED" | "STOP_MOVED" | "ADDED"
+  eventType   String // "OPENED" | "PRICE_CHECK" | "NEAR_TARGET" | "CLOSED" | "EVALUATED" | "EOD_CHECK" | "MODIFIED" | "PARTIAL_CLOSE" | "TARGET_UPDATED" | "STOP_MOVED" | "ADDED" | "MOVED"
   description String
   priceAt     Float?
   pnlAt       Float?

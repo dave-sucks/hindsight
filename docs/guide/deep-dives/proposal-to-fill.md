@@ -31,7 +31,7 @@ Approving checks the order is still waiting and unexpired, then locks the positi
 - **A buy or an add** can be approved at your quantity.
 - **An add** is cut to the room left under the analyst's most-in-one-stock limit, and cancelled if the position has closed or there's no room.
 - **A sale** sells the shares still held, is cancelled if none are left, and is refused if another sale of the position is under way.
-- **A move** to another analyst sends nothing to the broker. It is refused if the stock is no longer held or the analyst no longer trades that book; otherwise the holding becomes the new analyst's, its triggers stay as they were (the floor included), and the new analyst's Writer is sent to file it under one of its playbooks ([Approvals](../concepts/approvals.md)).
+- **A move** to another analyst sends nothing to the broker. It is refused if the stock is no longer held, the analyst no longer trades that book or already holds the stock, or research on the stock is under way; otherwise the new analyst's watch on the stock, if any, ends, the holding becomes the new analyst's, its triggers stay as they were (the floor included), and the new analyst's Writer is sent to file it under one of its playbooks ([Approvals](../concepts/approvals.md)).
 
 Only one click can win. The order goes to the broker with the same key. A definite no (a 4xx) marks it rejected and cancels a pending buy. Anything unclear, like a timeout, leaves it `PENDING` for the next step.
 

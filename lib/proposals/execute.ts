@@ -89,7 +89,10 @@ export class ProposalExecutionError extends Error {
     | "NO_ROOM_IN_POSITION"
     | "POSITION_CLOSED"
     | "WRONG_BOOK"
-    | "NOT_ENOUGH_CASH";
+    | "NOT_ENOUGH_CASH"
+    // A move (lib/proposals/move.ts): the analyst already holds the stock, or research on it is under way.
+    | "ALREADY_HELD"
+    | "RESEARCH_RUNNING";
   retryable: boolean;
   constructor(code: ProposalExecutionError["code"], message: string, retryable = false) {
     super(message);

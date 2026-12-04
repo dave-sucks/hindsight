@@ -84,6 +84,8 @@ export async function POST(
         err.code === "POSITION_CLOSED" ? 409 :
         err.code === "WRONG_BOOK" ? 409 :
         err.code === "NOT_ENOUGH_CASH" ? 409 :
+        err.code === "ALREADY_HELD" ? 409 :
+        err.code === "RESEARCH_RUNNING" ? 409 :
         err.code === "EXPIRED" ? 410 :
         err.code === "ALPACA_REJECTED" ? 422 :
         // 202 Accepted — submit was uncertain; reconcile will resolve.

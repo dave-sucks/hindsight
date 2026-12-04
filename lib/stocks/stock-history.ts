@@ -90,8 +90,9 @@ export function fillFacts(positions: FillPosition[]): FillFacts[] {
     const cost = p.avgCost * p.quantity;
     const wholeResult = p.status === "CLOSED" && p.realizedPnl != null ? { dollar: p.realizedPnl, pct: cost > 0 ? (p.realizedPnl / cost) * 100 : null } : null;
     const base = { positionId: p.id, thesisId: p.thesisId, analyst: p.analyst, direction: p.direction };
+    // A move to another analyst trades no shares: Activity says it, and it makes no row here (review of #1246).
     const orders = p.orders
-      .filter((o) => o.intent !== "CANCEL")
+      .filter((o) => o.intent !== "CANCEL" && o.intent !== "MOVE")
       .sort((x, y) => (x.filledAt ?? x.createdAt).getTime() - (y.filledAt ?? y.createdAt).getTime());
     const hasOpen = orders.some((o) => o.status === "FILLED" && o.side === "BUY" && (o.intent === "OPEN" || o.intent == null));
     const hasClose = orders.some((o) => o.status === "FILLED" && o.side === "SELL" && (o.intent === "CLOSE" || o.intent == null));

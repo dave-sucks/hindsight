@@ -7,11 +7,19 @@
  *
  * An agent that reviews a stock we hold proposes it (propose_move). It is an
  * Order like every proposal (intent and side "MOVE", the holding's shares,
- * `move` naming the analyst it goes to), staged under the one-card rule
- * (one-card.ts), shown and answered where every card is, and rejected the
- * same way (rejectProposal). Approving it (approveMove, from approveProposal)
- * sends nothing to the broker. In one transaction it:
+ * `move` naming the analyst it goes to), shown and answered where every card
+ * is, and rejected the same way (rejectProposal). One card waits per stock,
+ * and a move never takes a trade's place: while a sale, a trim, an add or a
+ * buy waits on the stock, no move is staged and the reply says what waits
+ * (review of #1246: a move had withdrawn MU's waiting sale). A trade proposed
+ * later on the same holding replaces a waiting move, as any newer card does
+ * (one-card.ts); a move never blocks another holding's or watch's card.
+ *
+ * Approving it (approveMove, from approveProposal) sends nothing to the
+ * broker. In one transaction it:
  *   - moves the position to the new analyst, so its sizing and limits count it;
+ *   - retires the new analyst's watch on the stock, if it had one, as replaced
+ *     by the holding, and withdraws that watch's waiting card;
  *   - makes the new analyst's Writer run and points the thesis at it, so the
  *     stock is that analyst's from now on: its Triggers-tab rules and the
  *     account's apply, and the old analyst's stop applying;
@@ -21,13 +29,20 @@
  * Then the Writer (the Holding refresh) researches it for the new analyst and
  * files it under one of that analyst's playbooks, or says none fits (its save
  * switches the holding's lines, update_thesis).
+ *
+ * Refused, at staging and again at approval, for what is impossible: a stock
+ * no longer held, an analyst not on the book, the analyst it is already with,
+ * or one that already holds the stock (an analyst holds a stock once). The
+ * approval also waits while a research run on the stock is under way, so the
+ * old analyst's run can't save after the move.
  */
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { MOVE, moveBrief, moveOf, type MoveCard } from "@/lib/proposals/move-card";
-import { makeRoomFor } from "@/lib/proposals/one-card";
-import { requestWriterRun, writerRunRow, type WriterRunArgs } from "@/lib/agent/thesis-writer-dispatch";
+import { tradeWords } from "@/lib/proposals/one-card";
+import { notExpired } from "@/lib/proposals/position-lock";
+import { findInFlightWriter, requestWriterRun, writerRunRow, type WriterRunArgs } from "@/lib/agent/thesis-writer-dispatch";
 import { ProposalExecutionError } from "@/lib/proposals/execute";
 
 export { MOVE, moveOf, moveWords, moveBrief, type MoveCard } from "@/lib/proposals/move-card";
@@ -37,31 +52,45 @@ export interface MoveProposer {
   userId: string;
   accountId: string;
   analystId?: string | null;
+  /** The run's book. A run that names none looks in both. */
   runEnvironment?: "PAPER" | "LIVE" | null;
 }
 
 export type StageMoveResult =
-  | { kind: "created"; orderId: string; card: MoveCard; ticker: string; replaced: string[] }
+  | { kind: "created"; orderId: string; card: MoveCard; ticker: string }
   | { kind: "same"; orderId: string; analyst: string | null; ticker: string }
   | { kind: "refused"; message: string };
 
+type Db = Pick<typeof prisma, "position" | "thesis">;
+
+/** What the analyst a stock would move to already has of it: a holding (the move is impossible) or a watch (it is retired on approval). */
+async function stakeOf(db: Db, a: { accountId: string; analystId: string; ticker: string; environment: string }): Promise<{ holds: boolean; watchId: string | null }> {
+  const [position, theses] = await Promise.all([
+    db.position.findFirst({ where: { analystId: a.analystId, symbol: a.ticker, environment: a.environment, status: { in: ["OPEN", "PENDING_APPROVAL"] } }, select: { id: true } }),
+    db.thesis.findMany({ where: { accountId: a.accountId, ticker: a.ticker, status: { in: ["HOLDING", "WATCHING"] }, researchRun: { agentConfigId: a.analystId } }, select: { id: true, status: true } }),
+  ]);
+  return { holds: !!position || theses.some((t) => t.status === "HOLDING"), watchId: theses.find((t) => t.status === "WATCHING")?.id ?? null };
+}
+
+const heldThereWords = (ticker: string, analyst: string) =>
+  `${analyst} already holds $${ticker}, and an analyst holds a stock once, so this holding can't move there. Say in your note which of the two should keep it.`;
+
 /**
- * Stage a move of a stock we hold to another analyst, as a card for the owner. Refused only for what is impossible:
- * a stock this analyst doesn't hold, an analyst that doesn't exist in this book, or the analyst it is already with.
- * A playbook that isn't one of the new analyst's is left off the card, and the reply says so.
+ * Stage a move of a stock we hold to another analyst, as a card for the owner. Refused only for what is impossible
+ * (see the file's header) and while another card waits on the stock, which the reply names. A playbook that isn't one
+ * of the new analyst's is left off the card, and the reply says so.
  */
 export async function stageMove(p: MoveProposer, args: { ticker: string; toAnalyst: string; setupId?: string | null; reason?: string | null }): Promise<StageMoveResult & { note?: string }> {
   const T = args.ticker.toUpperCase().trim();
-  const environment = p.runEnvironment ?? "PAPER";
   const held = await prisma.position.findMany({
-    where: { userId: p.userId, accountId: p.accountId, symbol: T, status: "OPEN", environment, ...(p.analystId ? { analystId: p.analystId } : {}) },
+    where: { userId: p.userId, accountId: p.accountId, symbol: T, status: "OPEN", ...(p.runEnvironment ? { environment: p.runEnvironment } : {}), ...(p.analystId ? { analystId: p.analystId } : {}) },
     select: { id: true, quantity: true, analystId: true, environment: true, userId: true, analyst: { select: { name: true } } },
   });
   if (held.length === 0) {
     return { kind: "refused", message: `$${T} isn't a stock ${p.analystId ? "this analyst holds" : "we hold"}: only a holding moves by a card. For a watch, say in your note which analyst it belongs with.` };
   }
   if (held.length > 1) {
-    return { kind: "refused", message: `$${T} is held by ${held.map((h) => h.analyst?.name ?? h.analystId).join(" and ")}: propose the move from the run of the one whose holding it is.` };
+    return { kind: "refused", message: `$${T} is held by ${held.map((h) => `${h.analyst?.name ?? h.analystId} (${h.environment === "LIVE" ? "live" : "paper"})`).join(" and ")}: propose the move from the run of the one whose holding it is.` };
   }
   const position = held[0];
   const thesis = await prisma.thesis.findFirst({
@@ -83,28 +112,45 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
     const why = to ? `$${T} is already with ${to.name}.` : `No analyst named "${args.toAnalyst}" trades this book.`;
     return { kind: "refused", message: `${why} The analysts it can move to: ${others.map((a) => a.name).join(", ") || "none"}.` };
   }
+  const stake = await stakeOf(prisma, { accountId: p.accountId, analystId: to.id, ticker: T, environment: position.environment });
+  if (stake.holds) return { kind: "refused", message: heldThereWords(T, to.name) };
 
   // The playbook is a suggestion for the new analyst's Writer, which picks among its own.
   const theirs = to.setupIds.filter(isNamedSetup);
   const named = isNamedSetup(args.setupId) ? args.setupId : null;
   const setupId = named && theirs.includes(named) ? named : null;
-  const note =
+  const notes = [
     named && !setupId
       ? `${getSetup(named)?.name ?? named} isn't a playbook ${to.name} trades (it trades ${theirs.map((id) => getSetup(id)?.name ?? id).join(", ") || "none"}), so the card names none, and the Writer picks one for ${to.name}.`
-      : undefined;
+      : null,
+    stake.watchId ? `${to.name} watches $${T}: once the move is approved, that watch is retired, replaced by the holding.` : null,
+  ].filter(Boolean);
+  const note = notes.length ? notes.join(" ") : undefined;
   const card: MoveCard = { toAnalystId: to.id, toAnalyst: to.name, fromAnalyst: position.analyst?.name ?? null, setupId };
   const now = new Date();
 
   const staged = await prisma.$transaction(async (tx) => {
-    const room = await makeRoomFor(tx, {
-      thesisId: thesis.id,
-      positionId: position.id,
-      stock: { symbol: T, userId: position.userId, environment: position.environment },
-      intent: MOVE,
-      replacement: `a move to ${to.name}`,
-      now,
+    // One card waits per stock, and a move never takes a trade's place.
+    const waiting = await tx.order.findMany({
+      where: {
+        status: "AWAITING_APPROVAL",
+        OR: [{ thesisId: thesis.id }, { positionId: position.id }, { symbol: T, userId: position.userId, environment: position.environment }],
+        AND: [notExpired(now)],
+      },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, intent: true, quantity: true, position: { select: { analyst: { select: { name: true } } } } },
     });
-    if (room.same) return { kind: "same" as const, orderId: room.same.id, analyst: room.same.analyst ?? null, replaced: [] as string[] };
+    const move = waiting.find((o) => o.intent === MOVE);
+    if (move) return { kind: "same" as const, orderId: move.id, analyst: move.position?.analyst?.name ?? null };
+    const trade = waiting[0];
+    if (trade) {
+      const whose = trade.position?.analyst?.name ? `, ${trade.position.analyst.name}'s card,` : "";
+      const words = tradeWords(trade.intent, trade.quantity);
+      return {
+        kind: "refused" as const,
+        message: `${words.charAt(0).toUpperCase()}${words.slice(1)} of $${T}${whose} waits for the owner, and a move doesn't take a trade's place. No move proposed: once that card is answered or withdrawn, propose the move again.`,
+      };
+    }
     const order = await tx.order.create({
       data: {
         positionId: position.id,
@@ -125,10 +171,11 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
       },
       select: { id: true },
     });
-    return { kind: "created" as const, orderId: order.id, analyst: null, replaced: room.replaced.map((o) => o.id) };
+    return { kind: "created" as const, orderId: order.id };
   });
+  if (staged.kind === "refused") return staged;
   if (staged.kind === "same") return { kind: "same", orderId: staged.orderId, analyst: staged.analyst, ticker: T, note };
-  return { kind: "created", orderId: staged.orderId, card, ticker: T, replaced: staged.replaced, note };
+  return { kind: "created", orderId: staged.orderId, card, ticker: T, note };
 }
 
 export interface MoveApprovalResult {
@@ -143,7 +190,8 @@ export interface MoveApprovalResult {
 
 /**
  * Approve a move: the holding becomes the new analyst's, its triggers as they were, and the new analyst's Writer is
- * sent to file it under one of its playbooks. Refused when the holding is gone or the analyst no longer trades this book.
+ * sent to file it under one of its playbooks. Refused for what is impossible (see the file's header), and while a
+ * research run on the stock is under way.
  */
 export async function approveMove(orderId: string, actorUserId: string): Promise<MoveApprovalResult> {
   const order = await prisma.order.findUnique({
@@ -161,6 +209,11 @@ export async function approveMove(orderId: string, actorUserId: string): Promise
   }
   const thesis = order.thesisId ? await prisma.thesis.findUnique({ where: { id: order.thesisId }, select: { id: true, status: true } }) : null;
   if (!thesis || thesis.status !== "HOLDING") throw new ProposalExecutionError("POSITION_CLOSED", `${order.symbol}'s thesis is no longer a holding, so there is nothing to move.`);
+  const stake = await stakeOf(prisma, { accountId: order.position.accountId, analystId: to.id, ticker: order.symbol, environment: order.position.environment });
+  if (stake.holds) throw new ProposalExecutionError("ALREADY_HELD", heldThereWords(order.symbol, to.name));
+  // A research run on the stock that saves after the move would write the old analyst's view on the new analyst's holding.
+  const writing = await findInFlightWriter(order.position.accountId, order.symbol);
+  if (writing) throw new ProposalExecutionError("RESEARCH_RUNNING", `Research on ${order.symbol} is under way. Accept the move once it finishes, in a few minutes.`, true);
 
   const writer: WriterRunArgs = {
     userId: order.position.userId,
@@ -177,13 +230,14 @@ export async function approveMove(orderId: string, actorUserId: string): Promise
   };
   const now = new Date();
   const run = await prisma.$transaction(async (tx) => {
-    const { count } = await tx.order.updateMany({ where: { id: order.id, status: "AWAITING_APPROVAL" }, data: { status: "APPROVED", alpacaConfirmedAt: now } });
+    const { count } = await tx.order.updateMany({ where: { id: order.id, status: "AWAITING_APPROVAL" }, data: { status: "APPROVED" } });
     if (count === 0) throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} was answered already`);
     await tx.position.update({ where: { id: order.position.id }, data: { analystId: to.id } });
+    if (stake.watchId) await retireWatch(tx, stake.watchId, { ticker: order.symbol, from: card.fromAnalyst, now });
     const made = await tx.researchRun.create({ data: writerRunRow(writer), select: { id: true } });
     // The thesis is the analyst's whose run it hangs from: from now on, the new analyst's.
     await tx.thesis.update({ where: { id: thesis.id }, data: { researchRunId: made.id } });
-    await tx.positionEvent.create({ data: { positionId: order.position.id, eventType: "PRICE_CHECK", description: `Moved to ${to.name} on approval by user ${actorUserId}.`, priceAt: null } });
+    await tx.positionEvent.create({ data: { positionId: order.position.id, eventType: "MOVED", description: `Moved to ${to.name} on approval by user ${actorUserId}.`, priceAt: null } });
     return made;
   });
 
@@ -197,4 +251,27 @@ export async function approveMove(orderId: string, actorUserId: string): Promise
     await prisma.thesisUpdate.create({ data: { thesisId: thesis.id, type: "ACTED", summary: `${to.name}'s research on ${order.symbol} didn't start; send it from the stock` } }).catch(() => null);
   }
   return { ok: true, orderId: order.id, positionId: order.position.id, intent: MOVE, toAnalyst: to.name, writerRunId };
+}
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * The new analyst's watch on a stock moved to it: retired, replaced by the holding, so no watch can propose a buy
+ * beside it. Its waiting card is withdrawn with it, and a staged buy's position goes with its card.
+ */
+async function retireWatch(tx: Tx, watchId: string, w: { ticker: string; from: string | null; now: Date }): Promise<void> {
+  const cards = await tx.order.findMany({ where: { thesisId: watchId, status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true } });
+  for (const c of cards) {
+    await tx.order.updateMany({ where: { id: c.id, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: `the stock moved here from ${w.from ?? "another analyst"}` } });
+    await tx.position.updateMany({ where: { id: c.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: w.now, closeReason: "MANUAL" } });
+  }
+  await tx.thesis.update({ where: { id: watchId }, data: { status: "RETIRED", retiredReason: "REPLACED" } });
+  await tx.thesisUpdate.create({
+    data: {
+      thesisId: watchId,
+      type: "SUPERSEDED",
+      summary: `Watch ended: ${w.ticker} moved here from ${w.from ?? "another analyst"} as a holding`,
+      fieldChanges: { status: { from: "WATCHING", to: "RETIRED" }, retiredReason: { from: null, to: "REPLACED" } },
+    },
+  });
 }

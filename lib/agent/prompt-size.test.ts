@@ -226,7 +226,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: +969, expert review 4.4: get_earnings_data gives each report's move; get_stock_data (a fresh quote before a trade, or a stock with no row) and get_theses say what the row already carries; the market context and the catalyst calendar say what they lack.
   // 2026-12-04: −2,748, expert review 4.5: record_run_summary is deleted; complete_run says it checks the work list; the wait tool says "still working" and how a Writer ended.
   // 2026-12-04: +1,363, g-who-moves: propose_move (a move to another analyst, a card for the owner); dispatch_thesis_research's brief may ask for a new playbook; edit_triggers' playbook switches a holding's lines.
-  "research-run": 34_783,
+  // 2026-12-04: +64, review of #1246: propose_move says a move never replaces a trade.
+  "research-run": 34_847,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -267,7 +268,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: +482, expert review 4.4: the same.
   // 2026-12-04: −123, expert review 4.5: complete_run leaves the trigger run; the wait tool's words.
   // 2026-12-04: +1,363, g-who-moves: the same.
-  tactical: 32_798,
+  // 2026-12-04: +64, review of #1246: the same.
+  tactical: 32_862,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.

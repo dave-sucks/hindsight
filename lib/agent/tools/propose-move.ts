@@ -25,7 +25,7 @@ export const proposeMove = defineTool({
   description:
     "Proposes moving a stock we hold to another analyst, as a card the owner approves or rejects like a trade. " +
     "Once approved, the new analyst's rules and sizing apply, its triggers stay as they are (the floor included), and that analyst's research agent files it under one of its playbooks. " +
-    "Your note on the stock says why; it becomes the card's reason. One card waits per stock: a trade card waiting on it is replaced by the move. " +
+    "Your note on the stock says why; it becomes the card's reason. One card waits per stock, and a move never replaces a trade: while a trade waits on the stock, no move is made and the reply says what waits. " +
     "To switch the playbook within the same analyst, send it to the Writer instead.",
   schema,
   // A one-stock run proposes for its own stock.
@@ -49,7 +49,7 @@ export const proposeMove = defineTool({
       };
     }
     if (out.kind === "same") {
-      const message = `A move of $${ticker}${out.analyst ? `, ${out.analyst}'s card,` : ""} already waits for the owner. It stays as it is: no second card is made.`;
+      const message = `A move of $${ticker}${out.analyst ? `, ${out.analyst}'s card,` : ""} already waits for the owner. It stays as it is: no second card is made.${out.note ? ` ${out.note}` : ""}`;
       await recordProposalRunEvent({ runId: ctx.runId, type: "move_proposed", ticker, orderId: out.orderId, title: `A move of ${ticker} already waits`, payload: { kept: true } });
       return {
         summary: `$${ticker}: a move already waits for the owner`,
@@ -62,7 +62,6 @@ export const proposeMove = defineTool({
     await recordProposalRunEvent({ runId: ctx.runId, type: "move_proposed", ticker, orderId: out.orderId, title: `Proposed: ${words}` });
     const message = [
       `${words}: proposed, and waiting for the owner.`,
-      out.replaced.length ? "It replaced the trade card that waited on the stock." : null,
       out.note ?? null,
     ]
       .filter(Boolean)
