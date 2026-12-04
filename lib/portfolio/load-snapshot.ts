@@ -98,21 +98,15 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
     if (name) holderOf.set(t, holderOf.has(t) && holderOf.get(t) !== name ? `${holderOf.get(t)}, ${name}` : name);
   }
 
-  const proposals: SnapshotProposal[] = [];
-  // Each waiting trade priced as the stock's row prices it (expert review 2.5-8): when it was proposed and at what price, and a sale since the first one on the holding.
+  // Each waiting trade priced as the stock's row prices it (expert review 2.5-8): when it was proposed and at what price, and a sale since the first one on the holding. Read side by side.
   const priced = await proposedPriceOf(waiting, creds).catch(() => new Map<string, number>());
-  for (const w of waiting) {
-    const sale = w.side === "SELL" ? await firstSaleOn(w, creds) : null;
-    const now = quotes[w.symbol.toUpperCase()]?.quote?.c;
-    proposals.push({
-      ...(await proposalHistory(w, { accountId, environment }, names)),
-      intent: w.intent,
-      placedAt: w.createdAt.toISOString(),
-      proposedPrice: priced.get(w.id) ?? null,
-      price: now && now > 0 ? now : null,
-      firstSale: sale,
-    });
-  }
+  const proposals: SnapshotProposal[] = await Promise.all(
+    waiting.map(async (w) => {
+      const [history, sale] = await Promise.all([proposalHistory(w, { accountId, environment }, names), w.side === "SELL" ? firstSaleOn(w, creds) : null]);
+      const now = quotes[w.symbol.toUpperCase()]?.quote?.c;
+      return { ...history, intent: w.intent, placedAt: w.createdAt.toISOString(), proposedPrice: priced.get(w.id) ?? null, price: now && now > 0 ? now : null, firstSale: sale };
+    }),
+  );
 
   // Each holding's thesis (its conviction) and its chart numbers.
   const theses = await prisma.thesis

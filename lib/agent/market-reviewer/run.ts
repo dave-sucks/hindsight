@@ -60,7 +60,7 @@ export async function reviewTickers(book: Pick<ReviewBook, "accountId" | "enviro
   return [...new Set(theses.map((t) => t.ticker.toUpperCase()))];
 }
 
-/** Its last output (the context's last_output): its own notes of the last 5 days and its last digest. */
+/** Its last output (the context's reviewer_last): its own notes of the last 5 days and its last digest. */
 export async function reviewerLastOutput(book: ReviewBook, now: Date): Promise<string> {
   const today = etDateOf(now);
   const [last, notes] = await Promise.all([

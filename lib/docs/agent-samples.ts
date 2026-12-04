@@ -30,7 +30,7 @@ import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intr
 import { AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { thePlaybookText } from "@/lib/agent/context/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
@@ -144,7 +144,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
             the_stock: stockRowText(held),
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
-            the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (t.writtenOn === "PROPOSAL" ? fill.floor.sentence : null)),
+            the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
           },
         }),
       };

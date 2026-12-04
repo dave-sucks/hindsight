@@ -56,7 +56,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
-import { qualityText } from "@/lib/agent/context/stock-data";
+import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
 import { thePlaybookText } from "@/lib/agent/context/playbooks";
 import { validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
@@ -347,7 +347,11 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null): { sy
   if (c.mode === "after-buy") {
     // Built by today's engine from the record, with the context recorded as of the fill.
     const p = c.promptArgs as unknown as AfterBuyArgs;
-    const { market_numbers, ...context } = p.context;
+    const { market_numbers, holding_triggers, ...context } = p.context;
+    // A recording before expert review 2.5-1 had the holding's lines as their own part: they stand in for its playbook.
+    if (context.the_playbook == null && holding_triggers != null) context.the_playbook = holding_triggers;
+    // A recording before 2.5-4 has the stock's data without its returns: they are added as of the fill's day.
+    if (context.stock_data != null && quality && !context.stock_data.includes("returns, from its filed annual statements")) context.stock_data = stockDataText(context.stock_data, quality);
     const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts, AFTER_BUY_ASK) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context });
     return { system: r.instructions, first: r.message };
   }
@@ -575,7 +579,9 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   // The run after a buy runs on the trigger run's model and steps (lib/agent/engine/agents/after-buy.ts).
   const mode = MODES[c.mode === "after-buy" ? "tactical" : c.mode];
   const now = await caseNow(c);
-  const quality = c.mode === "thesis-writer" ? await qualityText(String(c.promptArgs.ticker), now) : null;
+  // The stock's returns, a section of its data (expert review 2.5-4), from the statements filed by the case's day: the Writer's and After the buy's.
+  const qualityOf = c.mode === "thesis-writer" ? String(c.promptArgs.ticker) : c.mode === "after-buy" ? (c.promptArgs as unknown as AfterBuyArgs).facts.ticker : null;
+  const quality = qualityOf ? await qualityText(qualityOf, now) : null;
   const { system, first } = requestFor(c, now, quality);
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];

@@ -1,7 +1,7 @@
 /**
  * The stock table: every stock we hold and watch, one row each, in two
  * groups (Held, Watching) with their own columns, the same for every reader. The morning run gets its analyst's stocks
- * (get_theses), the Portfolio Manager the account's (the `stock_table` fact),
+ * (get_theses), the Portfolio Manager the account's (the `the_book` fact),
  * and the app draws the same rows column for column
  * (components/domain/stock-table.tsx). Pure: no database, safe in the browser.
  */
