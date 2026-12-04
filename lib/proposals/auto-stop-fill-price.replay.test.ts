@@ -23,6 +23,8 @@ jest.mock("@/lib/prisma", () => ({
 }));
 jest.mock("@/lib/alpaca", () => ({
   getLatestPrice: async () => quote,
+  // The account's cash: Use margin is off, so the approval checks the buy against it (lib/trading/margin.ts).
+  getAccount: async () => ({ cash: "1000000" }),
   placeMarketOrder: async () => ({ id: "alpaca_order_IOT", status: "accepted" }),
   closePositionPartial: async () => null,
   getOrder: jest.fn(),

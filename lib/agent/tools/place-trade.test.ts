@@ -62,6 +62,9 @@ jest.mock("@/lib/agent/load-account-risk", () => ({
   industryOf: jest.fn().mockResolvedValue(null),
 }));
 
+// No stored keys: the account's cash is read on the default keys (getAccount below).
+jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn(async () => null) }));
+
 jest.mock("@/lib/alpaca", () => ({
   placeMarketOrder: mockPlaceMarketOrder,
   getOrder: mockGetOrder,
@@ -132,6 +135,8 @@ describe("place_trade — staleness gate removed (P1-1)", () => {
     mockGetOrder.mockReset();
     mockGetLatestPrice.mockReset();
     mockGetAccount.mockReset();
+    // Ample cash behind any one-off account read: Use margin is off (lib/trading/margin.ts).
+    mockGetAccount.mockResolvedValue({ cash: "1000000", buying_power: "1000000" });
     mockAgentConfigFindUnique.mockReset();
     // Default: analyst is enabled. Tests for the disabled-gate override this.
     // A 10% widest stop (its Stop when buying %, expert review 1.12-1), so these buys' 10% sales keep it.
@@ -252,6 +257,8 @@ describe("place_trade — Guardrail 0: unresearched-seed direction gate (P1-24 B
     mockGetOrder.mockReset();
     mockGetLatestPrice.mockReset();
     mockGetAccount.mockReset();
+    // Ample cash behind any one-off account read: Use margin is off (lib/trading/margin.ts).
+    mockGetAccount.mockResolvedValue({ cash: "1000000", buying_power: "1000000" });
     mockAgentConfigFindUnique.mockReset();
     // A 10% widest stop (its Stop when buying %, expert review 1.12-1), so these buys' 10% sales keep it.
     mockAgentConfigFindUnique.mockResolvedValue({
@@ -348,6 +355,8 @@ describe("place_trade — analyst enabled gate (trading-paused)", () => {
     mockGetOrder.mockReset();
     mockGetLatestPrice.mockReset();
     mockGetAccount.mockReset();
+    // Ample cash behind any one-off account read: Use margin is off (lib/trading/margin.ts).
+    mockGetAccount.mockResolvedValue({ cash: "1000000", buying_power: "1000000" });
     mockAgentConfigFindUnique.mockReset();
   });
 
@@ -391,8 +400,8 @@ describe("place_trade — analyst enabled gate (trading-paused)", () => {
     mockPositionFindFirst.mockResolvedValueOnce(null);
     mockGetLatestPrice.mockResolvedValueOnce(95);
     mockGetAccount.mockResolvedValueOnce({
-      cash: "10000",
-      buying_power: "10000",
+      cash: "1000000",
+      buying_power: "1000000",
     });
     mockTransaction.mockImplementation(async (arg) => {
       if (typeof arg === "function") return arg({ position: { create: mockPositionCreate }, order: { create: mockOrderCreate } });
@@ -464,6 +473,8 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     mockPlaceMarketOrder.mockReset();
     mockGetLatestPrice.mockReset();
     mockGetAccount.mockReset();
+    // Ample cash behind any one-off account read: Use margin is off (lib/trading/margin.ts).
+    mockGetAccount.mockResolvedValue({ cash: "1000000", buying_power: "1000000" });
     mockAgentConfigFindUnique.mockReset();
     mockMaybeAwaitApproval.mockReset();
 
@@ -489,7 +500,7 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     // Live-price guardrail wants price between stop and target for a LONG.
     // Default 30.59 matches the NVTS test args; other tests pass a custom value.
     mockGetLatestPrice.mockResolvedValueOnce(opts.livePrice ?? 30.59);
-    mockGetAccount.mockResolvedValueOnce({ cash: "10000", buying_power: "10000" });
+    mockGetAccount.mockResolvedValueOnce({ cash: "1000000", buying_power: "1000000" });
 
     mockPositionCreate.mockResolvedValue({
       id: "pos_proposal_1",
@@ -736,6 +747,8 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     mockPlaceMarketOrder.mockReset();
     mockGetLatestPrice.mockReset();
     mockGetAccount.mockReset();
+    // Ample cash behind any one-off account read: Use margin is off (lib/trading/margin.ts).
+    mockGetAccount.mockResolvedValue({ cash: "1000000", buying_power: "1000000" });
     mockAgentConfigFindUnique.mockReset();
     mockAgentConfigFindFirst.mockReset();
     mockMaybeAwaitApproval.mockReset();
@@ -750,7 +763,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
       .mockResolvedValueOnce({ snapshot: { text: "snap", citations: [] } });
     mockPositionFindFirst.mockResolvedValueOnce(null);
     mockGetLatestPrice.mockResolvedValue(30);
-    mockGetAccount.mockResolvedValue({ cash: "100000", buying_power: "100000" });
+    mockGetAccount.mockResolvedValue({ cash: "1000000", buying_power: "1000000" });
     mockPositionCreate.mockResolvedValue({
       id: "pos_1",
       symbol: "HPE",

@@ -57,7 +57,7 @@ export default async function ProfileSettingsPage() {
         title="Trade approvals"
         description={
           isOwner
-            ? "Choose which trades need your approval before they are sent: buys and sales the analysts propose, and every automatic sale a trigger makes. Only your own buy and sell buttons skip it."
+            ? "Choose which trades need your approval before they are sent: buys and sales the analysts propose, and every automatic sale a trigger makes. Only your own buy and sell buttons skip it. Then two rules every buy follows, whoever places it."
             : "Only the account owner can change these settings."
         }
       >

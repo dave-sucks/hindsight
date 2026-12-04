@@ -93,7 +93,11 @@ describe("planManualOrder — buys", () => {
   });
 });
 
-describe("planManualOrder — cash, never margin", () => {
+describe("planManualOrder — cash, while the owner's Use margin is off", () => {
+  it("with Use margin on, a buy over the cash goes through", () => {
+    expect(planManualOrder(held, { side: "BUY", shares: 5, reviewedPrice: 878.84 }, { ...m(878.84, 4000), useMargin: true })).toMatchObject({ ok: true });
+  });
+
   it("refuses a buy over the cash on hand", () => {
     expect(planManualOrder(held, { side: "BUY", shares: 5, reviewedPrice: 878.84 }, m(878.84, 4000))).toEqual({
       ok: false,

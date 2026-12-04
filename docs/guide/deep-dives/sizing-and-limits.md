@@ -37,6 +37,10 @@ Every proposal is priced at today's price, as its card is: "Proposed selling 31 
 
 An owner's setting in Settings → Trade approvals, on by default. While it is on, a buy on a stock whose research has no playbook is refused, and the agent is told to send the stock to the Writer to pick one, then buy it. With it off, the buy goes through and the reply says what the stock goes without. A playbook is what puts the trims, adds and time check on a holding after the buy; a buy without one has only its floor.
 
+## Use margin
+
+An owner's setting in Settings → Trade approvals, off by default. While it is off, a buy or add is paid from the account's cash, the same for every way a buy is made (an agent, an Auto trigger, your chat, the Trade button) and again when you approve a proposal. One bigger than the cash is refused, in numbers: "The account has $4,000.00 in cash and this buy is $8,000.00." The agent can buy half, or wait. On, buys can borrow, up to what Alpaca allows.
+
 ## Who picks the size
 
 You set the trade size and most in one stock. Inside a run the agent picks full or half, and `place_trade` and `add` have no dollar field, so there is no amount to fill in wrongly. Only your own chat may name a dollar amount. It is honored as given, with a line when it is above the trade size: "Sized by you: $12,000, above the analyst's trade size ($10,000)."
@@ -76,6 +80,9 @@ A holding's floor is its own: the tightest sale on its triggers that protects it
 
 #### Buys need a playbook
 `Account.buysNeedPlaybook` (default true), read by `place_trade` from the account; the toggle is in `components/settings/ApprovalTogglesForm.tsx`, saved by `lib/actions/account-settings.actions.ts`.
+
+#### Use margin
+`Account.useMargin` (default false). `cashProblem` in `lib/trading/margin.ts` reads it and Alpaca's `cash` (never `buying_power`); `place_trade`, `add`, the Trade button (`planManualOrder`, `MarketNow.useMargin`) and `approveProposal` (`NOT_ENOUGH_CASH`) each ask it. A cash read that fails, with the setting off, refuses the buy.
 
 #### Regime
 `computeRegime` in `lib/agent/regime.ts`, from the daily `TickerIndicators` snapshot; `REGIME_BUFFER_PCT` is 1. Its line is the reading only, with no size.

@@ -338,12 +338,12 @@ trigger run calls the same tool its agent would (`doItCall`,
 agent's: a buy needs a floor and a target on the plan, the analyst's
 minimum score, a free position slot, and is a full buy of the analyst's trade
 size (`sizeBuy`); an add is half the trade size inside the analyst's most in
-one stock (`sizeAdd`). A
-buy or an add is also paid from cash, never margin, as the Trade button's is
-(`cashShortfall`, `lib/trading/manual-order-rules.ts`). A buy never fires on a
+one stock (`sizeAdd`). With
+the owner's Use margin off, a buy or an add is paid from cash, as every buy is
+(`cashProblem`, `lib/trading/margin.ts`). A buy never fires on a
 stale price (`shouldFire`), and the fired price is the entry. A refused
 trade writes a `GateRejection` row, which is the one Activity line the
-attempt feed shows ("Buy blocked: You have $1,000.00 in cash…"). With
+attempt feed shows ("Buy blocked: The account has $1,000.00 in cash…"). With
 nothing to trade (a sale on a stock we don't own, a buy on one we do) the
 agent is asked instead.
 
@@ -587,7 +587,8 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   `days` has it read as the value, and the edit is refused when the trigger
   holds a different kind of number, as before.
 - On a held stock an agent may only tighten a protective sell level (§ the
-  ratchet, DAV-185) while the owner's "Agents can only raise a stop" is on
+  ratchet, DAV-185), and on a watch only tighten a Stop watching line, while
+  the owner's "Agents can only tighten a stop or a Stop watching line" is on
   (`Account.agentsOnlyRaiseStops`, Settings → Triggers, on by default, the
   same for every stock and analyst; passed to `applyTriggerOps` by the save);
   the principal is exempt. After the owner says No to a stop's sale, the stop

@@ -83,6 +83,8 @@ async function onStore<R>(price: number, fn: () => Promise<R>): Promise<R> {
       closePositionPartial: async () => ({ id: "alpaca_close", status: "accepted" }),
       closePosition: async () => ({ id: "alpaca_close", status: "accepted" }),
       getLatestPrice: async () => price,
+      // The account's cash: Use margin is off, so the approval checks the buy against it (lib/trading/margin.ts).
+      getAccount: async () => ({ cash: "1000000" }),
       getLatestPrices: async () => ({ [T]: price }),
       getOrder: jest.fn(),
       getOrderByClientOrderId: jest.fn(),

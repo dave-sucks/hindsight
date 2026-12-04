@@ -53,6 +53,11 @@ model Account {
   // places it (an agent, an Auto trigger, the owner's chat), with the move:
   // send it to the Writer to pick one. Read by place_trade.
   buysNeedPlaybook          Boolean @default(true)
+  // Use margin (the owner's switch, off by default): off, every buy and add
+  // is paid from the account's cash, whoever places it (an agent, an Auto
+  // trigger, the owner's chat, the Trade button) and again when a waiting
+  // proposal is approved (lib/trading/margin.ts).
+  useMargin                 Boolean @default(false)
 
   // ── Account-level standing triggers (the ACCOUNT level of the cascade) ──
   // Same `Trigger[]` shape as Thesis.triggers (lib/agent/triggers/types),
@@ -81,10 +86,12 @@ model Account {
   // (lib/trading/auto-stop.ts). An analyst may override both.
   autoStopOnBuy Boolean @default(false)
   autoStopPct   Float   @default(8)
-  // Agents can only raise a stop (Settings → Triggers): on, an agent may move
-  // a stop on a stock we hold up, never down or off; only the owner lowers
-  // one (lib/agent/triggers/ratchet.ts, run by applyTriggerOps). Every stock
-  // and analyst the same way.
+  // Agents can only tighten a stop or a Stop watching line (Settings →
+  // Triggers): on, an agent may move a stop on a stock we hold up, never down
+  // or off, and a watch's Stop watching line only tighter, never looser or off
+  // while the watch keeps a buy; only the owner loosens either
+  // (lib/agent/triggers/ratchet.ts, run by applyTriggerOps). Every stock and
+  // analyst the same way.
   agentsOnlyRaiseStops Boolean @default(true)
 
   // ── The playbook's numbers, as settings (DAV-273) ─────────────────────

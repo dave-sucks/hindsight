@@ -219,10 +219,11 @@ describe("the trigger run, by fire mode", () => {
     expect(r.asked[0].prompt).toContain('Its note: "Using $52 as the objective."');
   });
 
-  it("TRV's Auto-buy calls place_trade with the trigger's arguments, paid from cash; the write-up's note is the proposal's whole reason", async () => {
+  it("TRV's Auto-buy calls place_trade with the trigger's arguments, sized and checked as an agent's buy; the write-up's note is the proposal's whole reason", async () => {
     const r = await fire({ thesisId: "trv", triggerId: TRV_BUY.id, analystId: SECULAR, ticker: "TRV", action: "ENTER", firedPrice: 398.95 });
     expect(r.toolCalls).toHaveLength(1);
-    expect(r.toolCalls[0]).toMatchObject({ tool: "place_trade", args: { ticker: "TRV", direction: "LONG", entry_price: 398.95, thesis_id: "trv" }, ctx: { payFromCash: 50_000, runMode: "INTRADAY_TACTICAL", analystId: SECULAR } });
+    expect(r.toolCalls[0]).toMatchObject({ tool: "place_trade", args: { ticker: "TRV", direction: "LONG", entry_price: 398.95, thesis_id: "trv" }, ctx: { runMode: "INTRADAY_TACTICAL", analystId: SECULAR } });
+    expect(r.toolCalls[0].ctx).not.toHaveProperty("payFromCash");
     expect((r.toolCalls[0].args as { entry_rationale: string }).entry_rationale).toMatch(/^Your ".+" came true\. It's set to Auto-buy\.$/);
     expect(r.asked).toHaveLength(1);
     expect(r.asked[0].prompt).toContain("Proposed: LONG 27 $TRV.");

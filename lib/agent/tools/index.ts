@@ -106,8 +106,6 @@ interface ToolCtx {
   firedTrigger?: import("@/lib/proposals/staged").FiredTrigger;
   /** A trigger fire's one stock — see ToolContext.runStock. */
   runStock?: { ticker: string; thesisId: string; triggerId: string };
-  /** An Auto trigger: the account's cash — see ToolContext.payFromCash. */
-  payFromCash?: number | null;
 }
 
 export function createResearchTools(

@@ -1,11 +1,14 @@
 "use server";
 
 /**
- * Agents can only raise a stop — save the account's switch (Settings →
- * Triggers). On, an agent may move a stop on a stock we hold up, never down
- * or off (lib/agent/triggers/ratchet.ts, run by applyTriggerOps); off, it may
- * lower one inside the analyst's Stop when buying %. An owner or editor
- * changes it on their own account; a viewer reads it.
+ * Agents can only tighten a stop or a Stop watching line — save the
+ * account's switch (Settings → Triggers). On, an agent may move a stop on a
+ * stock we hold up, never down or off, and a watch's Stop watching line only
+ * tighter, never looser or off while the watch keeps a buy
+ * (lib/agent/triggers/ratchet.ts, run by applyTriggerOps); off, it may lower
+ * a stop inside the analyst's Stop when buying %, and loosen or remove a
+ * Stop watching line. An owner or editor changes it on their own account; a
+ * viewer reads it.
  */
 
 import { prisma } from "@/lib/prisma";

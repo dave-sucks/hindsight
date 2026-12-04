@@ -62,6 +62,8 @@ async function approve(opts: { edits?: { stopLoss: number }; status?: "WATCHING"
         placeMarketOrder: async () => ({ id: "alpaca_order_1", status: "accepted" }),
         closePositionPartial: async () => null,
         getLatestPrice: async () => fx.proposal.avgCost,
+        // The account's cash: Use margin is off, so the approval checks the buy against it (lib/trading/margin.ts).
+        getAccount: async () => ({ cash: "1000000" }),
       }));
       jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: jest.fn() } }));
       const { approveProposal } = await import("./execute");

@@ -29,8 +29,9 @@
  *     if" (STOP_WATCHING) for one we don't: the other is refused with the
  *     fix, never converted (./condition/actions);
  *   - on a stock we own, an agent may only tighten a protective sell level
- *     (the ratchet, DAV-185) while the owner's "Agents can only raise a
- *     stop" is on (`agentsOnlyRaiseStops`) — the principal is exempt;
+ *     (the ratchet, DAV-185), and on a watch only tighten a Stop watching
+ *     line, while the owner's "Agents can only tighten a stop or a Stop
+ *     watching line" is on (`agentsOnlyRaiseStops`) — the principal is exempt;
  *   - an agent's stop on a stock we own sits inside the analyst's widest
  *     stop, measured from the buy; a raise always passes (./stop-cap);
  *   - after all ops the list is checked once (`checkLadder`): ordering
@@ -173,8 +174,9 @@ export interface ApplyTriggerOpsInput {
   /** A holding's widest stop (./stop-cap): an agent's stop goes no further under what we paid. */
   stopCap?: StopCap | null;
   /**
-   * The owner's "Agents can only raise a stop" (`Account.agentsOnlyRaiseStops`, Settings → Triggers): on, an
-   * agent may move a stop on a stock we hold up, never down or off (./ratchet). Absent means on.
+   * The owner's "Agents can only tighten a stop or a Stop watching line" (`Account.agentsOnlyRaiseStops`,
+   * Settings → Triggers): on, an agent may move a stop on a stock we hold up, never down or off, and a watch's
+   * Stop watching line only tighter, never looser or off while the watch keeps a buy (./ratchet). Absent means on.
    */
   agentsOnlyRaiseStops?: boolean;
   mintId: () => string;
@@ -298,12 +300,12 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
   /** The one gate an agent's edit runs: a stock we own keeps its protective sell lines, a watch its Stop watching lines. */
   const ratchetReason = (next: Trigger[]): string | null => {
     if (actor !== "AGENT") return null;
+    // The owner's "Agents can only tighten a stop or a Stop watching line", the same for both; absent is on.
+    if (input.agentsOnlyRaiseStops === false) return null;
     if (!held) {
       const w = watchLineViolations({ before: stored, after: next, buyStays });
       return w.length ? w.map(describeWatchLineViolation).join(" ") : null;
     }
-    // The owner's "Agents can only raise a stop"; absent is on.
-    if (input.agentsOnlyRaiseStops === false) return null;
     const v = protectiveRatchetViolations({ direction, before: stored, after: next, inherited });
     return v.length ? v.map((x) => describeRatchetViolation(x, { price: currentPrice })).join(" ") : null;
   };

@@ -181,9 +181,9 @@ export function TradeButton({
         reviewedPrice: price,
         stopLoss: stop.trim() === "" ? null : Number(stop),
       },
-      { price, stale: ticket?.priceStale ?? false, cash: ticket?.cash ?? null },
+      { price, stale: ticket?.priceStale ?? false, cash: ticket?.cash ?? null, useMargin: ticket?.useMargin ?? false },
     );
-  }, [lane, price, side, qty, shares, stop, ticket?.priceStale, ticket?.cash]);
+  }, [lane, price, side, qty, shares, stop, ticket?.priceStale, ticket?.cash, ticket?.useMargin]);
   /** The shares the receipt prices: the planned order, else what's typed so far. */
   const counted = qty > 0 && Number.isFinite(qty) ? qty : null;
 
@@ -348,7 +348,7 @@ export function TradeButton({
                       </SelectContent>
                     </Select>
                     {openNote ? <p className="text-xs text-muted-foreground">{openNote}</p> : null}
-                    <InfoRow label={`Buying power (${isLive ? "Live" : "Paper"})`} border={false}>
+                    <InfoRow label={`Cash (${isLive ? "Live" : "Paper"})`} border={false}>
                       <span className="flex items-center gap-2 tabular-nums">
                         <EnvDot env={ticket.environment} />
                         {ticket.cash != null ? formatCurrency(ticket.cash) : "—"}
@@ -467,7 +467,7 @@ export function TradeButton({
               {openNote ? <p className="text-xs text-muted-foreground">{openNote}</p> : null}
               <div className="border-b pb-2">
                 <InfoRow label="Analyst" border={false} valueClassName="font-normal" value={lane?.analystName} />
-                <InfoRow label={`Buying power (${isLive ? "Live" : "Paper"})`} border={false}>
+                <InfoRow label={`Cash (${isLive ? "Live" : "Paper"})`} border={false}>
                   <span className="flex items-center gap-2 tabular-nums">
                     <EnvDot env={ticket.environment} />
                     {ticket.cash != null ? formatCurrency(ticket.cash) : "—"}

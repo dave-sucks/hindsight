@@ -50,7 +50,7 @@ export default async function TriggerSettingsPage() {
 
       <SettingsSection
         title="Moving a stop"
-        description="Who may move a stop on a stock we hold, the same for every stock and every analyst. After you say No to a stop's sale, the stop stays where it is until you or an agent moves it."
+        description="Who may move a stop on a stock we hold, or a Stop watching line on a stock we watch, the same for every stock and every analyst. After you say No to a stop's sale, the stop stays where it is until you or an agent moves it."
       >
         <AgentsRaiseStopsSetting initial={account?.agentsOnlyRaiseStops ?? true} canEdit={role === "OWNER" || role === "EDITOR"} />
       </SettingsSection>

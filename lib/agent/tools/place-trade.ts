@@ -46,7 +46,7 @@ import { loadAccountRisk, industryOf } from "@/lib/agent/load-account-risk";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
-import { cashShortfall } from "@/lib/trading/manual-order-rules";
+import { cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 import { alreadyWaits } from "@/lib/proposals/one-card";
 
@@ -576,8 +576,14 @@ export const placeTrade = defineTool({
         });
         if (ind) sizingNotes.push(ind);
       }
-      // A buy no analyst placed (an Auto trigger) is paid from cash, never margin, as the Trade button's is.
-      const short = ctx.payFromCash !== undefined ? cashShortfall(resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price, ctx.payFromCash) : null;
+      // Use margin off (the owner's setting): the buy is paid from cash, whoever places it (lib/trading/margin.ts).
+      const short = await cashProblem({
+        accountId: ctx.accountId,
+        userId: ctx.userId,
+        environment: ctx.runEnvironment ?? "PAPER",
+        creds: ctx.alpacaCreds,
+        cost: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
+      });
       if (short) {
         return {
           summary: `Trade blocked: $${ticker} — not enough cash`,

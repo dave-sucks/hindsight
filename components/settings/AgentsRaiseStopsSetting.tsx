@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Agents can only raise a stop — one row on the account's Triggers page: its
+ * Agents can only tighten a stop or a Stop watching line — one row on the account's Triggers page: its
  * name and what it does on the left, the switch on the right. The page reads
  * the account's value; the switch saves it (lib/actions/stop-raise.actions.ts).
  */
@@ -30,9 +30,9 @@ export function AgentsRaiseStopsSetting({ initial, canEdit }: { initial: boolean
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0 space-y-0.5">
-        <Label htmlFor="agents-only-raise-stops">Agents can only raise a stop</Label>
+        <Label htmlFor="agents-only-raise-stops">Agents can only tighten a stop or a Stop watching line</Label>
         <p className="text-xs text-muted-foreground">
-          On: an agent may move a stop on a stock we hold up, never down, and never take it off. Only you lower or remove one, from the stock&apos;s page. Off: an agent may lower a stop too, inside the analyst&apos;s Stop when buying %.
+          On: an agent may move a stop on a stock we hold up, never down, and never take it off. On a stock we watch, it may move the Stop watching line closer, never further away, and take it off only with the stock&apos;s buy. Only you loosen or remove either, from the stock&apos;s page. Off: an agent may lower a stop too, inside the analyst&apos;s Stop when buying %, and loosen or remove a Stop watching line.
         </p>
       </div>
       <Switch id="agents-only-raise-stops" checked={on} disabled={!canEdit || pending} onCheckedChange={save} />

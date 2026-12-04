@@ -29,6 +29,8 @@ jest.mock("@/lib/alpaca", () => ({
   getOrder: jest.fn(),
   getOrderByClientOrderId: jest.fn(),
   getLatestPrice: (...a: unknown[]) => mockGetLatestPrice(...a),
+  // The account's cash: Use margin is off, so the approval checks the buy against it (lib/trading/margin.ts).
+  getAccount: async () => ({ cash: "1000000" }),
   cancelOrder: jest.fn(),
 }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => undefined }));
