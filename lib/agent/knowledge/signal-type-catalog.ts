@@ -213,7 +213,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "Credible merger/acquisition chatter, typically in WSJ/Bloomberg/Reuters.",
     description:
       "Named-source M&A reports from institutional outlets. Requires corroboration via Form 4, 13D, or regulatory filings. Unnamed chatter is noise.",
-    usedBy: ["CATALYST_EVENT"],
+    usedBy: [],
     detectors: ["wsj_scoop", "bloomberg_scoop", "sec_13d"],
     urgency: "HIGH",
   },
@@ -224,7 +224,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "Open-market insider purchases filed via Form 4.",
     description:
       "Individual insider buys are noise. Clusters (3+ insiders within 30 days) with meaningful dollar amounts (> $500K aggregate) are signal. Role matters — CEO/CFO buys > director qualifying buys.",
-    usedBy: ["INSIDER_ACTIVITY", "DEEP_VALUE"],
+    usedBy: ["DEEP_VALUE"],
     detectors: ["sec_edgar_form4", "openinsider", "finviz_insider"],
     urgency: "MEDIUM",
   },
@@ -235,7 +235,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "Multiple insider purchases within a 30-day window.",
     description:
       "The high-quality version of INSIDER_BUYING — 3+ insiders transacting in the same direction within 30 days. Drives conviction because it implies shared internal view.",
-    usedBy: ["INSIDER_ACTIVITY"],
+    usedBy: [],
     detectors: ["sec_edgar_form4", "openinsider"],
     urgency: "HIGH",
   },
@@ -246,7 +246,7 @@ export const SIGNAL_TYPES: SignalType[] = [
     tagline: "Mid-quarter or off-cycle guidance change.",
     description:
       "Guidance raised or cut outside of earnings is a strong signal — it implies management saw enough mid-quarter to act. 8-K filed with details.",
-    usedBy: ["CATALYST_EVENT", "EARNINGS_DRIFT"],
+    usedBy: ["EARNINGS_DRIFT"],
     detectors: ["sec_8k", "press_release"],
     urgency: "HIGH",
   },

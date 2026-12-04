@@ -309,3 +309,4 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 - The named invalidation happens
 - Guidance cut
 - Margin break
+- Failure is the business, never the price: a watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average

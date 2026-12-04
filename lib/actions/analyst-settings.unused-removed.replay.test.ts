@@ -87,7 +87,7 @@ it("Create, Apply and Settings write none of them, and each still saves", async 
   await createAnalystFromBuilder(toCreateInput(proposal));
   const created = create.mock.calls[0][0].data;
   expect(leftover(created)).toEqual([]);
-  expect(created).toMatchObject({ name: CATALYST.name, setupIds: ["PRE_CATALYST", "BASE_BREAKOUT", "MA_PULLBACK"], marketCapMin: BigInt(500_000_000) });
+  expect(created).toMatchObject({ name: CATALYST.name, setupIds: ["PRE_CATALYST"], marketCapMin: BigInt(500_000_000) });
 
   const edit = editorConfigSchema.parse({ name: CATALYST.name, analystPrompt: CATALYST.analystPrompt, holdDurations: ["SWING"], sectors: ["Health Care"], maxOpenPositions: 5 });
   await updateAnalystFromBuilder(CATALYST.id, toApplyInput(editorPanelStart({ ...CATALYST }, edit as AgentConfigData)));

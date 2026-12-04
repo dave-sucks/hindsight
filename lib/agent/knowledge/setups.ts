@@ -578,7 +578,12 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     addSize: "SAME_AS_FIRST",
     riskMultiplier: 1,
     sizing: "Two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the same dollars once the stock is up 7% from the buy.",
-    failureSigns: ["The named invalidation happens", "Guidance cut", "Margin break"],
+    failureSigns: [
+      "The named invalidation happens",
+      "Guidance cut",
+      "Margin break",
+      "Failure is the business, never the price: a watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average",
+    ],
     summary:
       "A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.",
   },
