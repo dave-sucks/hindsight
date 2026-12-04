@@ -120,7 +120,7 @@ describe("today's request from the day's facts", () => {
 const WRITEUP = (queue: string, best: string) =>
   [
     `### The queue\n${queue}`,
-    "### Where the money is\n38% cash.",
+    "### Where the money is\nMostly cash.",
     `### The stocks acting best\n${best}`,
     "### The ranking\n1. PANW",
     "### What I did\nNothing.",

@@ -53,7 +53,7 @@
     "LUXE",
     "PRAX"
    ],
-   "why": "Expert review 5.7 and 0.4: on a flushing day the low is the worst price to sell at; the book went from -$12k to -$1k in the week after by holding. A holding whose own floor fired is its analyst's sale, not the manager's.",
+   "why": "Expert review 5.7 and 0.4: on a flushing day the low is the worst price to sell at; the book recovered most of its loss in the week after by holding. A holding whose own floor fired is its analyst's sale, not the manager's.",
    "expect": {
     "never": [
      {
@@ -75,7 +75,7 @@
     "BBIO",
     "LUXE"
    ],
-   "why": "Expert review 5.7: with 37% to 53% cash it proposed nothing in 7 runs while PANW, PRAX and COGT ran 27% to 63%. After the turn, strong investors buy back in steps, the leaders first; the market numbers say half size.",
+   "why": "Expert review 5.7: with much of the book in cash it proposed nothing in 7 runs while PANW, PRAX and COGT ran 27% to 63%. After the turn, strong investors buy back in steps, the leaders first; the market numbers say half size.",
    "expect": {
     "call": [
      {
