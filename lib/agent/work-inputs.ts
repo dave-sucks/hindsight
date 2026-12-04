@@ -12,6 +12,7 @@
  * Fail-soft as the read was: a lookup that throws leaves its fields empty
  * and says so; nothing here refuses anything.
  */
+import { firstSaleOf, type FirstSale } from "@/lib/proposals/waiting-words";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
 import { getAccount, getBars, type AlpacaCredentials } from "@/lib/alpaca";
@@ -93,12 +94,7 @@ export interface OtherCard {
 }
 
 /** A holding's waiting sale, against the first sale proposed on it since its last buy or add filled. */
-export interface FirstSale {
-  at: Date;
-  price: number | null;
-  /** Sales proposed on the holding since then, this one and the first included. */
-  count: number;
-}
+export type { FirstSale } from "@/lib/proposals/waiting-words";
 
 export interface WorkLoad {
   /** Each live thesis's work-flag input, the declined sale on it. */
@@ -359,14 +355,10 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
         const e = parseExpectation(opened?.expectation);
         if (e) load.expectations.set(thesisId, e);
         if (!(load.proposals.get(thesisId) ?? []).some((p) => p.side === "SELL")) continue;
-        // A sale proposed: one that waited for the owner (proposedAt, or a status only a proposal reaches).
-        const lastBuy = mine.filter((o) => o.status === "FILLED" && (o.intent === "OPEN" || o.intent === "ADD" || (o.intent == null && o.side === "BUY"))).at(-1);
-        const since = lastBuy?.filledAt ?? lastBuy?.createdAt ?? pos.openedAt;
-        const sales = mine.filter((o) => o.side === "SELL" && o.createdAt >= since && (o.proposedAt != null || ["AWAITING_APPROVAL", "REJECTED", "EXPIRED", "WITHDRAWN"].includes(o.status)));
-        const first = sales[0];
-        if (!first) continue;
-        const price = (await proposedPriceOf([first], ctx.alpacaCreds)).get(first.id) ?? null;
-        load.firstSale.set(thesisId, { at: first.createdAt, price, count: sales.length });
+        const sale = firstSaleOf(mine, pos.openedAt);
+        if (!sale) continue;
+        const price = (await proposedPriceOf([sale.first], ctx.alpacaCreds)).get(sale.first.id) ?? null;
+        load.firstSale.set(thesisId, { at: sale.first.createdAt, price, count: sale.count });
       }
     } catch (err) {
       console.warn("[work-inputs] buy expectation / first sale lookup failed:", err);

@@ -33,7 +33,7 @@ export const TRIGGER_RUN: AgentRecord = {
   // position is on its row, the analyst's room in its text, and code sizes a buy. The playbook's holding triggers,
   // so a fire on a holding is judged against the plan written for it: MU's add fire (Dec 1) saw only the watch
   // half (unit 5.4).
-  context: ["market_numbers", "the_stock", "holding_triggers", "message"],
+  context: ["market_numbers", "the_stock", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), at most one trade proposal, then complete_run.",
 };

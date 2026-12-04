@@ -12,14 +12,14 @@
  * A record with no sample here is still drawn from its record, unsized.
  */
 
-import { stockTableText } from "@/lib/agent/context/stock-table";
+import { bookReadText, stockTableText } from "@/lib/agent/context/the-book";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 import { CHAT_CASES } from "@/lib/agent/engine/__fixtures__/chat-cases";
 import { MORNING_CASES, asRunInput } from "@/lib/agent/engine/__fixtures__/morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF } from "@/lib/agent/engine/__fixtures__/trigger-run-cases";
 import { WRITER_CASES, WRITER_MESSAGE } from "@/lib/agent/engine/__fixtures__/writer-cases";
-import { bookText } from "@/lib/agent/book";
+import { casesText } from "@/lib/agent/book";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import type { AgentId, AgentRecord, BuiltNewest, BuiltRequest } from "@/lib/agent/engine/types";
 import { portfolioPieceText, type PortfolioPiece } from "@/lib/agent/portfolio-block";
@@ -30,10 +30,9 @@ import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intr
 import { AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { holdingTriggersText } from "@/lib/agent/knowledge/playbooks";
-import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
+import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { playbookRulesText } from "@/lib/agent/context/playbooks";
+import { thePlaybookText } from "@/lib/agent/context/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
@@ -50,22 +49,26 @@ const PIECES: PortfolioPiece[] = [
   { id: "portfolio_digest", text: "### Portfolio digest (written Wed, Nov 11, 8:00 PM ET)\nA quiet day." },
 ];
 
-/** The stand-in book: its two holdings and a watch, a line each. */
-const BOOK = bookText([
-  { ticker: "AAA", status: "HOLDING", analyst: "Case Analyst", belief: "The company sells a product people keep buying." },
-  { ticker: "BBB", status: "HOLDING", analyst: "Case Analyst", belief: "Its new line takes share." },
-  { ticker: "CCC", status: "WATCHING", analyst: "Case Analyst", belief: "A strong quarter, and the base held.", buyIf: ["Buy if above $120"] },
+/** The stand-in book's cases, as the Market Reviewer is given them: its two holdings and a watch, each with its belief and KPIs. */
+const CASES = casesText([
+  { ticker: "AAA", status: "HOLDING", analyst: "Case Analyst", belief: "The company sells a product people keep buying.", kpis: ["Repeat orders: on track above 60% of sales, broken under 50%. Read at each report"] },
+  { ticker: "BBB", status: "HOLDING", analyst: "Case Analyst", belief: "Its new line takes share.", kpis: ["New-line revenue: on track growing 20%+ a year, broken by a flat quarter"] },
+  { ticker: "CCC", status: "WATCHING", analyst: "Case Analyst", belief: "A strong quarter, and the base held.", kpis: [] },
 ]);
 
 /** The stand-in stock table: the same three stocks, as the Portfolio Manager is given them. */
-const STOCKS = stockTableText({
+const TABLE = {
   asOf: "2026-11-11T21:00:00.000Z",
   rows: [
     { ticker: "AAA", status: "held", analyst: "Case Analyst", situations: ["Possible sell · below $101"], playbook: "MA_PULLBACK", price: 98.4, dayPct: -3.1, volume: 1.4, move5dPct: -6.2, vsSpy1M: -7.5, vsSpy3M: -11.2, vs50dPct: -8.1, offHighPct: -19.4, buy: null, sinceWatchPct: null, watchDays: null, weightPct: 6.1, heldDays: 34, sinceBuyPct: -8.9, floor: "$101.00 · price 2.6% under it", offPeakPct: -14.2, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: null },
     { ticker: "BBB", status: "held", analyst: "Case Analyst", situations: [], playbook: "COMPOUNDER_ACCUMULATION", price: 51.2, dayPct: 0.6, volume: 0.9, move5dPct: 1.8, vsSpy1M: 3.1, vsSpy3M: 6.4, vs50dPct: 2.7, offHighPct: -4.0, buy: null, sinceWatchPct: null, watchDays: null, weightPct: 4.8, heldDays: 61, sinceBuyPct: 6.3, floor: "$46.50 · -9.2%", offPeakPct: -4.0, outlook: "BULLISH", conviction: "HIGH", nextReport: "2026-11-19", reportDays: 8, waiting: null },
     { ticker: "CCC", status: "watch", analyst: "Case Analyst", situations: [], playbook: "PEAD", price: 118.9, dayPct: 1.2, volume: 1.1, move5dPct: 2.9, vsSpy1M: 5.0, vsSpy3M: 9.8, vs50dPct: 4.3, offHighPct: -2.2, buy: "$120.00 · +0.9%", sinceWatchPct: 7.6, watchDays: 21, weightPct: null, heldDays: null, sinceBuyPct: null, floor: null, offPeakPct: null, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: null },
   ],
-});
+} as Parameters<typeof stockTableText>[0] & object;
+const STOCKS = stockTableText(TABLE);
+
+/** The same stocks as an analyst's get_theses read hands them to the model: the analyst's own stocks (the_book on an analyst's run, and on the chat pinned to one). */
+const OUR_STOCKS = bookReadText({ summary: "3 stocks: 2 held, 1 watched.", data: { stocks: TABLE } });
 
 export interface AgentSample {
   /** The case it is built on, in a few words. */
@@ -82,7 +85,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { stock_table: STOCKS, last_output: "## Your last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet." },
+        context: { the_book: STOCKS, manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet." },
       }),
     }),
   },
@@ -92,9 +95,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
         context: {
-          the_book: BOOK,
-          the_cases: "## What each thesis rests on\n- MU\n  - Must stay true: memory prices rise each quarter, checked at each report\n  - Would prove it wrong: a guidance cut at the next report",
-          last_output: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nWritten for Wed, Nov 11:\n\n### Market overview\nStocks rose.",
+          the_cases: CASES,
+          reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nWritten for Wed, Nov 11:\n\n### Market overview\nStocks rose.",
         },
       }),
     }),
@@ -104,7 +106,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { manager_writeup: "## The Portfolio Manager's write-up today\n### The ranking\nAAA first, BBB last.\n\n### What I did\nNothing." },
+        context: { manager_writeup: "## The Portfolio Manager's last write-up\nWritten Thu, Nov 12:\n\n### The ranking\nAAA first, BBB last.\n\n### What I did\nNothing." },
       }),
     }),
   },
@@ -120,9 +122,9 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "a buy trigger firing on a watched stock",
     build: () => {
       const c = TRIGGER_CASES.buy_on_watch;
-      // A watch has no floor yet; the playbook's holding triggers are what the buy would bring (unit 5.4).
-      const holdingTriggers = holdingTriggersText({ ticker: c.stock.ticker, playbook: "Base breakout", templates: PLAYBOOK_TEMPLATES.BASE_BREAKOUT, floor: null });
-      return { request: triggerRunRequest({ ...triggerArgs(c), holdingTriggers }, { more: "" }, SAMPLE_NOW) };
+      // The watch's playbook, each of its watch lines marked on the stock or not (expert review 2.5-1).
+      const playbooks = thePlaybookText({ ticker: c.stock.ticker, held: false, triggers: [c.trigger] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id));
+      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks }, { more: "" }, SAMPLE_NOW) };
     },
   },
   post_trade_writeup: {
@@ -141,8 +143,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
             the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
             the_stock: stockRowText(held),
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
-            holding_triggers: holdingTriggersText({ ticker: held.ticker, playbook: "Base breakout", templates: PLAYBOOK_TEMPLATES.BASE_BREAKOUT, floor: fill.floor.sentence }),
-            playbook_rules: playbookRulesText([getSetup("BASE_BREAKOUT")!]),
+            // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
+            the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (t.writtenOn === "PROPOSAL" ? fill.floor.sentence : null)),
           },
         }),
       };
@@ -157,7 +159,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
   },
   chat: {
     from: "a chat pinned to an analyst, and your next message",
-    build: () => ({ request: chatRequest(CHAT_CASES.pinned as never), newest: chatNewest(SAMPLE_NOW, PIECES, "PAPER", { book: BOOK }) }),
+    build: () => ({ request: chatRequest(CHAT_CASES.pinned as never), newest: chatNewest(SAMPLE_NOW, PIECES, "PAPER", { book: OUR_STOCKS }) }),
   },
   discovery: {
     from: "the morning case's analyst and the stand-in book, on its schedule's kickoff",
@@ -165,7 +167,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === "discovery")?.message }, {
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-          the_book: BOOK,
+          the_book: OUR_STOCKS,
           earnings_calendar: "## The earnings calendar\n\nReported, last 7 days:\n- $DDD 2026-11-10: EPS $1.20 vs $1.00 est — beat by 20.0%\n\nReporting, next 14 days:\n- $EEE 2026-11-19: EPS est $0.85 after close",
         },
       }),

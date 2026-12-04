@@ -29,7 +29,6 @@ export type ContextId =
   | "the_analyst"
   | "playbooks"
   | "the_playbook"
-  | "holding_triggers"
   | "playbook_rules"
   | "situations"
   | "market_numbers"
@@ -37,17 +36,12 @@ export type ContextId =
   | "portfolio"
   | "portfolio_digest"
   | "the_book"
-  | "stock_table"
   | "the_cases"
-  | "the_analysts"
   | "the_stock"
   | "stock_data"
-  | "quality"
-  | "playbook_record"
-  | "earnings_this_week"
-  | "filings_this_week"
-  | "last_output"
+  | "this_week"
   | "manager_writeup"
+  | "reviewer_last"
   | "earnings_calendar";
 
 export type AgentId = "portfolio_manager" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | "discovery";

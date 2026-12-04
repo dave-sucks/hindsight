@@ -16,7 +16,6 @@ const IN_BOOK = { userId: "user_1", accountId: REPLAY_ACCOUNT_ID, environment: "
 const thesisRun = (ticker: string, thesisId: string | null, toolset?: ContextRun["toolset"]): ContextRun => ({
   subject: { kind: "thesis", ...IN_BOOK, analystId: REPLAY_ANALYST_ID, ticker, thesisId },
   now: NOW,
-  agent: "trigger_run",
   toolset,
 });
 
@@ -50,7 +49,7 @@ describe("every record reads inside its subject's bundle", () => {
   it("refuses a run about another subject", async () => {
     const { loadContext } = await withDb({}, async (c) => c);
     const trigger = AGENTS.find((r) => r.id === "trigger_run")!;
-    await expect(loadContext(trigger, { subject: { kind: "account", ...IN_BOOK }, now: NOW, agent: "trigger_run" })).rejects.toThrow("trigger_run is about thesis, and its run is about account");
+    await expect(loadContext(trigger, { subject: { kind: "account", ...IN_BOOK }, now: NOW })).rejects.toThrow("trigger_run is about thesis, and its run is about account");
   });
 });
 
@@ -59,15 +58,17 @@ describe("a thesis brings its own playbook, and its analyst's to pick from", () 
 
   it("the stock's playbook: its own only", async () => {
     const text = await withDb(seed, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(text).toContain("YOUR PLAYBOOKS");
+    expect(text).toContain("## $NVDA's playbook");
     expect(text).toContain("Post-earnings drift");
+    // A holding's lines, each marked on the stock or not (expert review 2.5-1).
+    expect(text).toContain("Its lines for a stock we hold, each marked on the stock or not:");
     expect(text).not.toContain("Pullback to a rising moving average");
   });
 
-  it("a stock with none yet: each of its analyst's", async () => {
-    const text = await withDb({ agentConfig: [analyst] }, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("AAON", null) as never));
-    expect(text).toContain("Post-earnings drift");
-    expect(text).toContain("Pullback to a rising moving average");
+  it("a stock with no playbook says so; one not written yet has none to read (expert review 2.5-2)", async () => {
+    const none = { agentConfig: [analyst], thesis: [thesisRow({ id: "t2", ticker: "NVDA", setupId: null, status: "WATCHING" })] };
+    expect(await withDb(none, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t2") as never))).toBe("$NVDA has no playbook.");
+    expect(await withDb({ agentConfig: [analyst] }, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("AAON", null) as never))).toBeNull();
   });
 
   it("the analyst's playbooks, which the Writer picks from: every one, whatever the stock's", async () => {
@@ -104,7 +105,7 @@ describe("reads through the run's own tools", () => {
       },
     } as unknown as ContextRun["toolset"];
     const text = await withDb({}, async ({ FACTS }) =>
-      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, agent: "morning_run", toolset } as never),
+      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset } as never),
     );
     expect(asked).toEqual([{}]);
     expect(text).toBe('## Your book (get_theses)\n2 theses (1 active, 1 watching)\n\n{"theses":[{"ticker":"NVDA"}],"quiet_theses":["WST · watching"]}');

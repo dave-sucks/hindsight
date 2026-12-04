@@ -23,6 +23,7 @@ import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
 import { expectedByWords, expectedToWords, getSetup } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
+import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 
 /** The facts a row carries beside the thesis's own columns; the builder reads them, the model never sees them raw. */
 export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedTriggers"] as const;
@@ -296,22 +297,18 @@ function proposalLine(row: Row): string | null {
   const first = obj(row.firstSale);
   return props
     .map((p) => {
-      const verb = p.side === "SELL" ? (p.intent === "PARTIAL_CLOSE" ? "trim" : "sell") : p.intent === "ADD" ? "add" : "buy";
-      const placed = date(p.createdAt);
-      const then = num(p.proposedPrice);
-      const qty = num(p.quantity);
-      let line = `${verb} ${qty ?? "?"} sh`;
-      if (placed) line += `, placed ${etDayTime(placed)}${then != null ? ` at ${money(then)}` : ""}`;
-      // The move since, and the dollars it made on these shares (expert review 2.4).
-      if (then != null && now != null && then > 0) line += `: ${sinceWords(then, now, qty)}`;
-      const parts = [line];
-      // A sale: since the first sale proposed on the holding after its last buy or add filled.
+      // What it is, when and at what price, the move since; a sale also since the first sale on the holding (the snapshot's words too, lib/proposals/waiting-words.ts).
       const firstAt = date(first?.at);
-      const firstPrice = num(first?.price);
-      if (p.side === "SELL" && first && firstAt && placed && firstAt.getTime() < placed.getTime()) {
-        const n = num(first.count);
-        parts.push(`first proposed ${shortDate(firstAt)}${firstPrice != null ? ` at ${money(firstPrice)}` : ""}${n != null ? `, ${n} sales proposed since` : ""}${firstPrice != null && now != null && firstPrice > 0 ? `: ${sinceWords(firstPrice, now, qty)}` : ""}`);
-      }
+      const parts = [
+        waitingTradeWords({
+          verb: waitingVerb(p.side, p.intent),
+          qty: num(p.quantity),
+          placed: date(p.createdAt),
+          then: num(p.proposedPrice),
+          now,
+          first: first && firstAt ? { at: firstAt, price: num(first.price), count: num(first.count) ?? 1 } : null,
+        }),
+      ];
       const ids = list<string>(p.triggerIds).filter((x) => typeof x === "string");
       const fired = ids.map((id) => says.get(id)).filter((x): x is string => typeof x === "string" && x.length > 0);
       if (fired.length) parts.push(`made by "${fired.join('" and "')}", and open while that holds`);
@@ -322,14 +319,6 @@ function proposalLine(row: Row): string | null {
       return parts.join("; ") + (why ? `. Its reason: ${stripSourceTags(why)}` : "");
     })
     .join("; ");
-}
-
-/** "-7.8% since, $417 less on these shares". */
-function sinceWords(then: number, now: number, qty: number | null): string {
-  const move = `${pct(((now - then) / then) * 100)} since`;
-  if (qty == null) return move;
-  const dollars = (now - then) * qty;
-  return `${move}, ${money0(Math.abs(dollars))} ${dollars < 0 ? "less" : "more"} on these shares`;
 }
 
 /** Another thesis's trade waiting on the ticker: whose, what, its size against the account, when and at what price, the move since, a buy's floor. */

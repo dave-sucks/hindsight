@@ -3,7 +3,6 @@ import type { ToolSet } from "ai";
 import { PROPOSALS_A_RUN, WATCHES_A_RUN, managerPick, withRunLimits } from "./limits";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { buildSnapshot, snapshotText, firstSentence } from "@/lib/portfolio/snapshot";
-import { bookText } from "@/lib/agent/book";
 
 const names = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `T${from + i}`);
 const HELD = new Set(["V", "CEG"]);
@@ -86,26 +85,6 @@ describe("the snapshot's holdings and the book", () => {
   it("a holding loaded without them reads as it did", () => {
     const plain = buildSnapshot({ day: "2026-11-17", live: false, at: "2026-11-17T21:00:00Z", cash: 0, contributed: null, trades: [], waiting: [], holdings: [{ ticker: "V", shares: 2, avgCost: 400, price: 420, prevClose: 410, analyst: null }] });
     expect(snapshotText(plain)).toMatch(/since bought at \$400\.00: \+5\.0% \(\+\$40\)$/m);
-  });
-
-  it("the book: a line a stock with its belief's first sentence, a watch with its buy triggers, a stock held by one analyst and watched by another held", () => {
-    expect(
-      bookText([
-        { ticker: "WST", status: "WATCHING", analyst: "Secular Compounder", belief: "West compounds as its margins recover. More.", buyIf: ["Buy if below $415.14"] },
-        { ticker: "ACN", status: "WATCHING", analyst: null, belief: null },
-        { ticker: "V", status: "WATCHING", analyst: "PEAD Specialist", belief: "A watch." },
-        { ticker: "V", status: "HOLDING", analyst: "Secular Compounder", belief: "Payments keep growing." },
-      ]),
-    ).toBe(
-      [
-        "## The book",
-        "Holding (1):",
-        "- V · Secular Compounder · Payments keep growing.",
-        "Watching (2):",
-        "- ACN · no belief written",
-        "- WST · Secular Compounder · West compounds as its margins recover. · Buy if below $415.14",
-      ].join("\n"),
-    );
   });
 
   it("the belief's first sentence is whole", () => {

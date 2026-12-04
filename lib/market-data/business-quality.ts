@@ -4,7 +4,7 @@
  * test reads them: return on capital, free cash flow against net income, and
  * the gross margin against its five-year high. Only statements filed by the
  * day asked are read, so a replay as of an earlier day sees what was filed
- * then. Pure; the loader is lib/agent/context/quality.ts.
+ * then. Pure; the loader is qualityText in lib/agent/context/stock-data.ts.
  */
 import type { ReportedPeriod } from "./finnhub-financials";
 

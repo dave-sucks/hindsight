@@ -27,7 +27,7 @@ import type { Horizon } from "@/lib/agent/horizon-policy";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { FilingsOnBook } from "@/lib/agent/filings-on-book";
-import type { EarningsWeek } from "@/lib/agent/context/earnings-this-week";
+import type { EarningsWeek } from "@/lib/agent/context/this-week";
 import {
   loadLevelSources,
   resolveThesisLadder,
@@ -138,8 +138,7 @@ export interface RunInput {
     matchDetail: string;
   }>;
   // A recorded run's earnings and filings, for a replay. A live run's are
-  // read for the analyst (lib/agent/context/: earnings this week, filings
-  // this week).
+  // read for the analyst (lib/agent/context/this-week.ts).
   earnings?: EarningsWeek;
   filings?: FilingsOnBook;
 }

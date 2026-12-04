@@ -1,14 +1,19 @@
 /**
- * the_book: the stocks held and watched.
- * - The account and the chat: a line a stock with its belief, a watch with
- *   its buy triggers (lib/agent/book.ts); the chat's only when pinned.
- * - An analyst: its own book as its get_theses read hands it to the model:
- *   a quiet stock one line, a stock in a situation its full row, and once
- *   what each situation asks. It is the read the morning run made first.
- *   The run page shows the same read as get_theses's card (lib/agent/book-card.ts).
+ * the_book, "our stocks": the stocks held and watched, one list for whoever
+ * the run is about (expert review 2.5-6).
+ * - The account: every stock the account holds and watches, one line each
+ *   with the same columns (lib/agent/stock-table.ts), the table an analyst's
+ *   run gets for its own stocks inside its get_theses read.
+ * - An analyst, and the chat pinned to one: its own stocks as its get_theses
+ *   read hands them to the model: a quiet stock one line, a stock in a
+ *   situation its full row, and once what each situation asks. It is the
+ *   read the morning run made first.
+ * The run page shows the same read as get_theses's card (lib/agent/book-card.ts).
  */
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
+import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
 import { once, readSoFar, type ContextRun, type Fact } from "./fact";
+import type { SubjectOf } from "./bundles";
 
 type ModelRead = { summary?: string; data?: unknown };
 /** One read: the model's version, and the screen's (with its cards). */
@@ -47,16 +52,35 @@ export async function bookOnScreen(run: ContextRun): Promise<unknown> {
   return (await readSoFar<BookRead | null>(run, "the-book"))?.onScreen ?? null;
 }
 
+/** The account's table as the first message prints it, under its heading. */
+export function stockTableText(table: StockTable | null): string {
+  return table ? ["## The stock table", ...stockTableLines(table)].join("\n") : "## The stock table\nThe stocks couldn't be read this run.";
+}
+
+/** The account's table as a read of get_theses holds it on the screen: no rows opened, the table. */
+const tableOnScreen = (table: StockTable) => ({
+  ok: true as const,
+  ui: "thesis-card" as const,
+  summary: `${table.rows.length} stock${table.rows.length === 1 ? "" : "s"}.`,
+  data: { count: table.rows.length, theses: [], stocks: table, cards: [] },
+  sources: [],
+});
+
+/** The account's table, under the book's key, so the run page shows it where an analyst's book goes. */
+function readTable(run: ContextRun<SubjectOf<"account">>) {
+  return once(run, "the-book", async (): Promise<BookRead | null> => {
+    const { loadStockTable } = await import("@/lib/agent/stock-table-load");
+    const { resolveAlpacaCredentials } = await import("@/lib/actions/api-keys.actions");
+    const { userId, accountId, environment } = run.subject;
+    const alpacaCreds = (await resolveAlpacaCredentials(userId, environment).catch(() => null)) ?? undefined;
+    const table = await loadStockTable({ userId, accountId, environment, alpacaCreds, now: run.now });
+    return table ? { forModel: { data: table }, onScreen: tableOnScreen(table) } : null;
+  });
+}
+
 export const theBook: Fact = {
-  account: async (run) => {
-    const { loadBook } = await import("@/lib/agent/book");
-    return (await loadBook(run.subject)) ?? "## The book\nThe book couldn't be read this run.";
-  },
+  account: async (run) => stockTableText(((await readTable(run))?.forModel.data as StockTable | undefined) ?? null),
   analyst: async (run) => bookReadText(await readBook(run)),
-  chat: async (run) => {
-    if (!run.subject.analystId) return null;
-    const { loadBook } = await import("@/lib/agent/book");
-    const { environment, accountId, analystId } = run.subject;
-    return (await loadBook({ accountId, environment, analystId })) ?? "## The book\nThe book couldn't be read for this message.";
-  },
+  // Pinned, the analyst's stocks as its morning run reads them; at the portfolio level, none.
+  chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run)) : null),
 };

@@ -41,9 +41,8 @@
 import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { AnalystCapacity } from "@/lib/agent/capacity";
-import { setupRecordText } from "@/lib/agent/context/playbook-record";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { holdingTriggersFor } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
@@ -52,7 +51,6 @@ import { runAgent } from "@/lib/agent/engine/run";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import type { Setup } from "@/lib/agent/knowledge/setups";
-import { playbooksBlock } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
@@ -93,7 +91,7 @@ import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { TRUE_NOW, trueNowIds } from "@/lib/agent/triggers/true-now";
-import { isNamedSetup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_UNREAD, missingPlaybookTriggers, playbookWatchTriggers, type MissingPlaybookTrigger } from "@/lib/agent/knowledge/playbooks";
 export { missingPlaybookTriggers, type MissingPlaybookTrigger };
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
@@ -352,11 +350,12 @@ export interface WriterResearchPromptOpts {
   /** Whose thesis the stock came from, when it came from one. */
   ideaSource?: IdeaSource | null;
   /**
-   * This analyst's own closed-trade record by setup (DAV-248), one data line
-   * each — "Base breakout: 12 trades, 42% win, +1.9R, 11d held, …". Empty or
-   * absent → none.
+   * This analyst's own record on each playbook, a line each by playbook id
+   * ("Our record: 3 closed, none won, …"); each of its playbooks ends with
+   * its own (expert review 2.5-3). Absent or null: it couldn't be read, and
+   * no record line is shown.
    */
-  setupRecord?: string[];
+  setupRecord?: Record<string, string> | null;
   /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in full (playbookChecks), with its watch triggers. */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
@@ -409,6 +408,7 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
  * then the sender's brief).
  */
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
+  // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
   const t = writerTexts(opts, first);
   return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context });
 }
@@ -419,31 +419,25 @@ function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string
 }
 
 /**
- * The Writer's facts from what a replay or a test has in hand, written as
- * the loaders write them (lib/agent/context/): the analyst and its
- * playbooks (sent with its instructions), and its first message's reads.
+ * The Writer's facts from what a replay or a test has in hand, each written
+ * by the same function its loader writes it with (lib/agent/context/): the
+ * analyst and its playbooks, the stock's playbook, and its first message's
+ * reads (expert review 2.5-12). Nothing here chooses what a fact says.
  */
 function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }) {
   const T = opts.ticker.toUpperCase();
   const refreshing = opts.mode === "refresh" && opts.existingThesis != null;
-  const setups = opts.setups ?? [];
-  const setupId = refreshing ? (opts.existingThesis?.setupId ?? null) : null;
-  const own = setupId ? setups.filter((s) => s.id === setupId) : [];
+  const t = refreshing ? opts.existingThesis! : null;
+  // The stock's playbook as its analyst has it (the setups in hand), else the catalog's.
+  const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId) ?? null) : null;
   return {
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),
-      // Each of the analyst's playbooks, which it picks the stock's from (lib/agent/context/playbooks.ts).
-      playbooks: playbooksBlock(setups, opts.playbooks ?? null) || null,
-      // The stock's own playbook (each of the analyst's when it has none), and a holding's triggers from it by reference: the Holding refresh's.
-      the_playbook: (own.length ? playbooksBlock(own, opts.playbooks ?? null, "about") : playbooksBlock(setups, opts.playbooks ?? null)) || null,
-      holding_triggers: refreshing
-        ? holdingTriggersFor({ ticker: T, ...opts.existingThesis }, own[0]?.name ?? null, setupId && opts.playbooks ? opts.playbooks(setupId) : null)
-        : null,
+      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null),
+      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
-      playbook_record: setupRecordText(opts.setupRecord),
-      stock_data: first ? stockDataText(first.dataBlock) : null,
-      quality: first?.quality ?? null,
+      stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
     },
   };
 }

@@ -12,7 +12,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
-import { parseStopFromDecision, scorecardLines, type ClosedTrade } from "@/lib/performance/setup-scorecard";
+import { parseStopFromDecision, recordByPlaybook, type ClosedTrade } from "@/lib/performance/setup-scorecard";
 
 export const SCORECARD_SINCE = new Date("2026-05-27T00:00:00Z");
 
@@ -101,19 +101,17 @@ export async function loadClosedTrades(opts: {
   });
 }
 
-/** The analyst's own record by setup, as prompt data lines. Fail-open: [] on any error. */
-export async function loadScorecardLines(opts: {
+/** The analyst's own record on each playbook, a line each by playbook id. Null when it couldn't be read: a record that can't be read says nothing. */
+export async function loadRecordByPlaybook(opts: {
   accountId: string | null | undefined;
   analystId: string | null | undefined;
   environment?: string;
-}): Promise<string[]> {
-  if (!opts.accountId || !opts.analystId) return [];
+}): Promise<Record<string, string> | null> {
+  if (!opts.accountId || !opts.analystId) return null;
   try {
-    return scorecardLines(
-      await loadClosedTrades({ accountId: opts.accountId, analystId: opts.analystId, environment: opts.environment }),
-    );
+    return recordByPlaybook(await loadClosedTrades({ accountId: opts.accountId, analystId: opts.analystId, environment: opts.environment }));
   } catch (err) {
-    console.warn("[scorecard] lines unavailable:", err instanceof Error ? err.message : err);
-    return [];
+    console.warn("[scorecard] record unavailable:", err instanceof Error ? err.message : err);
+    return null;
   }
 }

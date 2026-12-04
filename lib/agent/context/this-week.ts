@@ -1,0 +1,66 @@
+/**
+ * this_week, "your stocks this week": the analyst's stocks that reported in
+ * the last 5 days (the calendar's window), with their numbers (the earnings calendar,
+ * lib/agent/triggers/earnings.ts), and the serious and material filings on
+ * them in the last 7 days, with what each is (EDGAR, lib/agent/filings-on-book.ts).
+ * What came out, never what to do about it (expert review 2.5-9). Coming
+ * reports are on each stock's row and in the market numbers. Fail-soft: a
+ * calendar that can't be read is no reason to skip the run; a filings read
+ * that fails is said.
+ */
+import { filingsOnBook, type FilingsOnBook } from "@/lib/agent/filings-on-book";
+import { EARNINGS_LOOKBACK_DAYS } from "@/lib/agent/triggers/earnings";
+import type { Fact } from "./fact";
+import { bookTickersOf } from "./rows";
+
+export interface EarningsWeek {
+  /** A recorded run's coming reports: kept on the recording, not sent. */
+  reportingSoon?: Array<{ ticker: string; date: string; hour: string | null }>;
+  justReported: Array<{ ticker: string; date: string; summary: string }>;
+}
+
+/** The week on the analyst's stocks under its heading, or null when nothing came out. */
+export function thisWeekText(earnings: EarningsWeek | null | undefined, filings: FilingsOnBook | null | undefined): string | null {
+  const reported = earnings?.justReported ?? [];
+  const filed = filings?.recent ?? [];
+  if (!reported.length && !filed.length && !filings?.error) return null;
+  const lines = ["## Your stocks this week"];
+  if (reported.length) lines.push(`Reported in the last ${EARNINGS_LOOKBACK_DAYS} days:`, ...reported.map((e) => `- ${e.ticker} ${e.date}: ${e.summary}`));
+  if (filed.length) lines.push("Serious and material filings in the last 7 days:", ...filed.map((f) => `- ${f.ticker} ${f.date}: ${f.summary} · ${f.tier}`));
+  if (filings?.error) lines.push(`The filings couldn't be read: ${filings.error}`);
+  return lines.join("\n");
+}
+
+export const thisWeek: Fact = {
+  analyst: async (run) => {
+    const book = await bookTickersOf(run, run.subject.analystId);
+    if (!book.length) return null;
+    const held = new Set(book);
+    const [earnings, filings] = await Promise.all([
+      (async (): Promise<EarningsWeek | null> => {
+        try {
+          const { describeEarningsReport, fetchEarningsWindow } = await import("@/lib/agent/triggers/earnings");
+          const w = await fetchEarningsWindow({ now: run.now });
+          return {
+            justReported: [...w.reported.values()]
+              .filter((r) => held.has(r.symbol))
+              .sort((a, b) => b.reportDate.localeCompare(a.reportDate))
+              .map((r) => ({ ticker: r.symbol, date: r.reportDate, summary: describeEarningsReport(r) })),
+          };
+        } catch (err) {
+          console.error("[context] the week's reports failed (non-fatal):", err);
+          return null;
+        }
+      })(),
+      (async (): Promise<FilingsOnBook> => {
+        try {
+          const { fetchBookFilings } = await import("@/lib/market-data/sec-filings");
+          return filingsOnBook(await fetchBookFilings({ tickers: book, now: run.now, lookbackDays: 7 }));
+        } catch (err) {
+          return { recent: [], error: `EDGAR couldn't be read: ${err instanceof Error ? err.message : String(err)}` };
+        }
+      })(),
+    ]);
+    return thisWeekText(earnings, filings);
+  },
+};

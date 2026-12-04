@@ -9,6 +9,7 @@
  * The goldens were frozen from the old builders on the stand-in book
  * (lib/agent/__fixtures__): ./__fixtures__/*.golden.json.
  */
+import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withReview51Rules } from "./__fixtures__/review-5-1-text";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
@@ -56,7 +57,7 @@ import { isFile, ownFile, providerToolNames } from "./types";
 
 const NOW = new Date(GOLDEN.now);
 /** A run about the account, the stand-in book: its facts read by their loaders (lib/agent/context/). */
-const accountRun = (agent: ContextRun["agent"]): ContextRun => ({ subject: { kind: "account", userId: "user_1", accountId: "acct", environment: "LIVE" }, now: NOW, agent });
+const accountRun = (): ContextRun => ({ subject: { kind: "account", userId: "user_1", accountId: "acct", environment: "LIVE" }, now: NOW });
 
 beforeEach(() => {
   loadPortfolioSnapshot.mockReset().mockResolvedValue(STANDIN_SNAPSHOT);
@@ -97,22 +98,23 @@ describe("every agent is instructions, context and tools", () => {
   });
 
   it("refuses a run about another subject, a fact outside its subject's bundle, and a fact it wasn't given", async () => {
-    await expect(buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, { ...accountRun("portfolio_manager"), subject: { kind: "analyst", userId: "user_1", accountId: "acct", environment: "LIVE", analystId: "a1" } })).rejects.toThrow(
+    await expect(buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, { ...accountRun(), subject: { kind: "analyst", userId: "user_1", accountId: "acct", environment: "LIVE", analystId: "a1" } })).rejects.toThrow(
       "portfolio_manager is about account, and its run is about analyst",
     );
-    await expect(buildAgentRequest({ ...PORTFOLIO_MANAGER, context: ["the_stock", "message"] }, { now: NOW, environment: "LIVE" }, accountRun("portfolio_manager"))).rejects.toThrow("reads the_stock, outside account's bundle");
+    await expect(buildAgentRequest({ ...PORTFOLIO_MANAGER, context: ["the_stock", "message"] }, { now: NOW, environment: "LIVE" }, accountRun())).rejects.toThrow("reads the_stock, outside account's bundle");
     expect(() => composeAgentRequest(MORNING_RUN, { now: NOW, environment: "PAPER" }, { pieces: [], context: {} })).toThrow("reads the_analyst but it wasn't read");
   });
 });
 
 describe("the Portfolio Manager", () => {
   it("is its old request with only the documented moves: its context into the first message, Watching to the book, the day to the date line", async () => {
-    const built = await buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, accountRun("portfolio_manager"));
+    const built = await buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, accountRun());
     const old = GOLDEN.system;
     const role = old.slice(0, old.indexOf("\n\n"));
     const houseAndWrite = between(old, "The principal's words", "\n\n## Market and portfolio");
     // Expert review 2.3: the market line's new wording and its two new lines (./__fixtures__/review-2-3-text.ts).
-    const market = withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job")));
+    // Expert review 2.5-8: a waiting trade in the stock row's words (./__fixtures__/review-2-5-text.ts).
+    const market = withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job"))));
     const job = old.slice(old.indexOf("## Your job"));
     // Its own text now names where the holdings and watches are (the one sentence that moved with them).
     const ownJob = job.replace(
@@ -141,25 +143,25 @@ describe("the Portfolio Manager", () => {
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));
-    expect(built.message).toBe(`${dateLine(NOW, "LIVE")}\n\n${marketWithoutWatching}\n\n${theBook}\n\n${GOLDEN.message.replace("Thu, Nov 12, the LIVE account.\n\n", "")}`);
+    expect(built.message).toBe(`${dateLine(NOW, "LIVE")}\n\n${marketWithoutWatching}\n\n${theBook}\n\n${GOLDEN.message.replace("Thu, Nov 12, the LIVE account.\n\n", "").replace("## Your last write-up", "## The Portfolio Manager's last write-up")}`);
   });
 
   it("asks for the Market and portfolio reads without the 8 PM digest, because its record doesn't list it", async () => {
-    const built = await buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, accountRun("portfolio_manager"));
+    const built = await buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, accountRun());
     expect(built.message).not.toContain("### Portfolio digest");
     expect(built.parts.map((p) => p.id)).not.toContain("portfolio_digest");
   });
 
   it("names every part, in order, and the parts add up to what is sent", async () => {
-    const built = await buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, accountRun("portfolio_manager"));
+    const built = await buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, accountRun());
     expect(built.parts.map((p) => `${p.where}:${p.title}`)).toEqual([
       "instructions:Its instructions (portfolio-manager.md)",
       "message:The date and account",
       "message:Market numbers",
       "message:Market digest",
       "message:The portfolio",
-      "message:The stock table",
-      "message:Its last output",
+      "message:Our stocks",
+      "message:The Portfolio Manager's last write-up",
     ]);
     const cut = (where: "instructions" | "message", text: string) => byParts(built.parts.filter((p) => p.where === where), text)!;
     const rows = [...cut("instructions", built.instructions).parts, ...cut("message", built.message).parts];
@@ -176,7 +178,7 @@ describe("the Portfolio Manager", () => {
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {
     const built = composeAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, {
       pieces: [{ id: "unreadable", text: "The portfolio snapshot and the digest couldn't be read for this request." }],
-      context: { stock_table: "## The stock table\nb", last_output: "## Your last write-up\nw" },
+      context: { the_book: "## The stock table\nb", manager_writeup: "## The Portfolio Manager's last write-up\nw" },
     });
     expect(built.message).toContain("\n\n## Market and portfolio\n\nThe portfolio snapshot and the digest couldn't be read for this request.\n\n## The stock table\n");
   });
@@ -184,13 +186,13 @@ describe("the Portfolio Manager", () => {
 
 describe("the portfolio digest", () => {
   it("is its old request with only the documented moves: the date line, the snapshot under its heading, and its text's corrections", async () => {
-    const built = await buildAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER" }, { ...accountRun("portfolio_digest"), given: { snapshot: STANDIN_SNAPSHOT } });
-    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${DIGEST_GOLDEN.message}`);
+    const built = await buildAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER" }, { ...accountRun(), given: { snapshot: STANDIN_SNAPSHOT } });
+    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withReview25(DIGEST_GOLDEN.message)}`);
     const ownText = DIGEST_GOLDEN.system
       // It is given the Portfolio Manager's write-up on a day it ran, and may search the web.
       .replace(
         "Never invent a number, a reason or a stock.\n\nWrite 3 to 5 short paragraphs",
-        "Never invent a number, a reason or a stock. On a day the Portfolio Manager ran, you are also given its write-up.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 6 short paragraphs",
+        "Never invent a number, a reason or a stock. You are also given the Portfolio Manager's last write-up, with the day it was written.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 6 short paragraphs",
       )
       // It reports each proposal's reason and gives no view of its own.
       .replace(
@@ -199,28 +201,28 @@ describe("the portfolio digest", () => {
       )
       .replace(
         "never suggest what to do with it.\n",
-        "never suggest what to do with it.\n5. When you are given the Portfolio Manager's write-up: what it did that day and the top of its ranking, in a sentence or two. Without one, say nothing of the Portfolio Manager.\n",
+        "never suggest what to do with it.\n5. When the Portfolio Manager's last write-up was written today: what it did and the top of its ranking, in a sentence or two. An older one the owner has already read, so say nothing of the Portfolio Manager.\n",
       );
     expect(built.instructions).toBe(ownText);
-    // No Portfolio Manager run that day in this fixture: the write-up is left out.
-    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${DIGEST_GOLDEN.message}`);
+    // The Portfolio Manager's last write-up, with its day, an older one here: its instructions say to leave it out (expert review 2.5-11).
+    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withReview25(DIGEST_GOLDEN.message)}\n\n## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet.`);
     expect(built.tools).toEqual(["web_search"]);
   });
 });
 
 describe("the Market Reviewer", () => {
-  it("is sent its old instructions; its context is the market numbers, the portfolio, the book, what each thesis rests on and its last output", async () => {
+  it("is sent its old instructions; its context is the market numbers, the portfolio, the cases and its last digest and notes", async () => {
     const built = composeAgentRequest(MARKET_REVIEWER, { now: NOW, environment: "LIVE" }, {
       pieces: [
         { id: "market_numbers", text: "### Market numbers (as of 9:30 AM ET)\nn" },
         { id: "portfolio_snapshot", text: "### Portfolio snapshot\ns" },
       ],
-      context: { the_book: "## The book\nb", the_cases: "## What each thesis rests on\nc", last_output: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
+      context: { the_cases: "## The book, and what each case rests on\nc", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
     });
     expect(built.instructions).toBe(withThesisFields(REVIEWER_GOLDEN.system));
-    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book", "What each thesis rests on", "Its last output"]);
+    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "The Market Reviewer's last digest and notes"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
-    expect(built.message.endsWith("\n\n## The book\nb\n\n## What each thesis rests on\nc\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
+    expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
     expect(MARKET_REVIEWER.providerTools).toEqual(["web_search"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);
   });

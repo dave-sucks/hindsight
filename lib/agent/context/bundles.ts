@@ -33,18 +33,18 @@ export type SubjectOf<K extends SubjectKind> = Extract<Subject, { kind: K }>;
 /** Each subject's bundle: every fact read for it, in no order (each record gives its own). */
 export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
   /**
-   * A thesis: the row, the stock's numbers and chart, the analyst and its
-   * record by playbook, the stock's own playbook, its situations, and the
-   * market numbers; and the analyst's playbooks, which the Writer picks the
-   * stock's from as it writes.
+   * A thesis: the row, the stock's data (its returns a section of it), the
+   * analyst, the stock's playbook, its situations, and the market numbers;
+   * and the analyst's playbooks, with its record on each, which the Writer
+   * and the Holding refresh pick the stock's from.
    */
-  thesis: ["the_stock", "stock_data", "quality", "the_analyst", "playbook_record", "the_playbook", "holding_triggers", "playbook_rules", "playbooks", "situations", "market_numbers"],
-  /** An analyst: the analyst, its playbooks, its book, the market and the portfolio, this week's earnings and filings, and the earnings calendar outside its book. */
-  analyst: ["the_analyst", "playbooks", "playbook_rules", "the_book", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "earnings_this_week", "filings_this_week", "earnings_calendar"],
-  /** The account: the market, the portfolio, the book and the stock table, what each thesis rests on, and what the agent wrote on its last run. */
-  account: ["market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "stock_table", "the_cases", "last_output", "manager_writeup"],
-  /** The chat: the market and the portfolio, the book and each analyst's room; pinned, the analyst. */
-  chat: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "the_analysts"],
+  thesis: ["the_stock", "stock_data", "the_analyst", "the_playbook", "playbooks", "situations", "market_numbers"],
+  /** An analyst: the analyst, its playbooks, its stocks, the market and the portfolio, what came out on its stocks this week, and the earnings calendar outside them. */
+  analyst: ["the_analyst", "playbooks", "playbook_rules", "the_book", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "this_week", "earnings_calendar"],
+  /** The account: the market, the portfolio, our stocks, what each case rests on, and what the Portfolio Manager and the Market Reviewer wrote last. */
+  account: ["market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "the_cases", "manager_writeup", "reviewer_last"],
+  /** The chat: the market and the portfolio; pinned, the analyst and its stocks; at the portfolio level, each analyst's room. */
+  chat: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],
 };
 
 export const SUBJECT_NAMES: Record<SubjectKind, string> = {

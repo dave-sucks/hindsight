@@ -46,7 +46,9 @@ import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { afterBuyMessage, type AfterBuyFacts } from "@/lib/proposals/after-buy";
 import { scoreAfterBuy, type AfterBuyExpect } from "@/lib/agent/yardstick/after-buy";
 import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
-import { bookText } from "@/lib/agent/book";
+import { bookReadText as analystStocksText } from "@/lib/agent/context/the-book";
+import { recordLine } from "@/lib/performance/setup-scorecard";
+import { SETUPS } from "@/lib/agent/knowledge/setups";
 import { recordFor, stockFromRead, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
@@ -54,10 +56,12 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
-import { qualityText } from "@/lib/agent/context/quality";
+import { qualityText } from "@/lib/agent/context/stock-data";
+import { thePlaybookText } from "@/lib/agent/context/playbooks";
 import { validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
-import { holdingTriggersText, playbooksBlock, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { bookReadText } from "@/lib/agent/context/the-book";
 import { cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
 import { toolsForModel } from "@/lib/agent/model";
@@ -354,13 +358,29 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null): { sy
 }
 
 /**
- * A chat case's analyst book, from the watchlist it saved (no beliefs were
- * saved): it rides on the newest message, as the chat's context does.
+ * A pinned chat case's analyst stocks, from the watchlist it saved (no rows
+ * were saved): under the heading its get_theses read has, riding on the
+ * newest message as the chat's context does.
  */
 function chatBookOf(c: HeroCase): string | null {
   const a = c.promptArgs.scopedAnalyst as { watchlist?: string[]; name?: string } | null | undefined;
   if (!a?.watchlist) return null;
-  return bookText(a.watchlist.map((ticker) => ({ ticker, status: "WATCHING" as const, analyst: a.name ?? null, belief: null })));
+  return analystStocksText({ summary: `${a.watchlist.length} stock${a.watchlist.length === 1 ? "" : "s"} watched.`, data: { watching: a.watchlist } });
+}
+
+/** A Writer case's record by playbook: a recording made before 2.5-3 kept lines by name ("Base breakout: 4 trades, 50% win, +0.4R, 21d held, …"), put in today's words by playbook id. */
+function recordOf(saved: unknown): Record<string, string> | null {
+  if (saved && typeof saved === "object" && !Array.isArray(saved)) return saved as Record<string, string>;
+  if (!Array.isArray(saved)) return null;
+  const out: Record<string, string> = {};
+  for (const line of saved as string[]) {
+    const m = /^(.+?): (\d+) trades?, (\d+)% win(?:, ([+-]?[\d.]+)R)?, (\d+)d held/.exec(line);
+    const setup = m && SETUPS.find((s) => s.name === m[1]);
+    if (!m || !setup) continue;
+    const trades = Number(m[2]);
+    out[setup.id] = recordLine({ trades, wins: Math.round((trades * Number(m[3])) / 100), avgR: m[4] != null ? Number(m[4]) : null, avgHoldDays: Number(m[5]) });
+  }
+  return out;
 }
 
 /** A recorded Writer message's stock data: what sits between its data heading and its closing ask. */
@@ -384,7 +404,7 @@ function writerArgs(c: HeroCase): any {
   const saved = e ? { id: e.id, ticker, status: e.status, direction: e.direction, horizon: e.horizon, company: e.company ?? null, coreBelief: e.coreBelief, triggers: e.triggers.map((x) => ({ id: x.id, says: sentenceOf(x), rationale: x.rationale })), situations: [] } : null;
   const stockRow = saved ? (stockFromRead({ ok: true, data: { theses: [saved] } }, e!.id)?.row ?? null) : null;
   // The playbooks as an account that hasn't edited them reads them (the catalog's seed).
-  return { ...p, analyst, stockRow, setups: setupsForAnalyst(analyst.setupIds as string[]), playbooks: (id: string) => playbookTemplates(null, id) };
+  return { ...p, analyst, stockRow, setupRecord: recordOf(p.setupRecord), setups: setupsForAnalyst(analyst.setupIds as string[]), playbooks: (id: string) => playbookTemplates(null, id) };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -412,10 +432,8 @@ function tacticalArgs(c: HeroCase): any {
     // The day's market numbers and account, as the run was sent them, when the case saved them.
     portfolioPieces: p.portfolioPieces ?? null,
     environment: p.environment ?? undefined,
-    // The stock's own playbook in full, or each of its analyst's when it has none (lib/agent/context/playbooks.ts); the write-up reads none.
-    playbooks: p.autoTrade ? null : stockPlaybook(saved, a.setupIds as string[] | undefined),
-    // Its playbook's holding triggers by reference (lib/agent/context/playbooks.ts, unit 5.4); the write-up reads none.
-    holdingTriggers: p.autoTrade ? null : stockHoldingTriggers(saved),
+    // The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts); the write-up reads none.
+    playbooks: p.autoTrade ? null : stockPlaybook(saved),
   };
 }
 
@@ -424,21 +442,22 @@ function rowSetupId(row: Record<string, unknown>): string | null {
   return (row.setup as { id?: string } | undefined)?.id ?? (typeof row.setup === "string" ? row.setup : null) ?? (row.setupId as string | undefined) ?? null;
 }
 
-/** The saved row's playbook's holding triggers, as the seed has them; its floor is the row's "Sell if below" line. */
-function stockHoldingTriggers(row: Record<string, unknown>): string {
-  const ticker = String(row.ticker);
+/**
+ * The saved row's playbook, as the account's seed has it, written by its
+ * loader's own text (thePlaybookText). The row kept its triggers as
+ * sentences, not conditions, so a line is on the stock when a saved sentence
+ * reads as the line does with every number and chart key taken out ("Sell if
+ * below $94.80" for "Sell if below {sellPrice}", "Review every 21 days" for
+ * "Review every 30 days"): the same kind of line, as triggerSlot matches it
+ * on a live run.
+ */
+function stockPlaybook(row: Record<string, unknown>): string {
   const id = rowSetupId(row);
-  if (!id) return `$${ticker} has no playbook.`;
-  const lines = Array.isArray(row.triggers) ? (row.triggers as Array<{ says?: string }>) : [];
-  const floor = lines.find((t) => typeof t.says === "string" && /^Sell if below /.test(t.says))?.says ?? null;
-  return holdingTriggersText({ ticker, playbook: getSetup(id)?.name ?? id, templates: playbookTemplates(null, id), floor });
-}
-
-/** The saved row's playbook in full, as the account's seed has it; each of the analyst's when the row names none. */
-function stockPlaybook(row: Record<string, unknown>, analystSetups: string[] | undefined): string | null {
-  const id = rowSetupId(row);
-  const own = id ? setupsForAnalyst([id]) : [];
-  return (own.length ? playbooksBlock(own, (sid) => playbookTemplates(null, sid), "about") : playbooksBlock(setupsForAnalyst(analystSetups ?? []), (sid) => playbookTemplates(null, sid))) || null;
+  const says = (Array.isArray(row.triggers) ? (row.triggers as Array<{ says?: string }>) : []).map((t) => t.says).filter((x): x is string => typeof x === "string");
+  const held = String(row.status ?? row.stance ?? "").toUpperCase().startsWith("HOLD") || row.stance === "held";
+  const shape = (x: string) => x.replace(/\{[A-Za-z0-9]+\}|\$?[\d,]*\d(?:\.\d+)?%?/g, "#");
+  const onStock = (t: Template) => says.find((x) => shape(x) === shape(sentenceOf(t as unknown as Trigger))) ?? null;
+  return thePlaybookText({ ticker: String(row.ticker), held, triggers: [] }, id ? (getSetup(id) ?? null) : null, (sid) => playbookTemplates(null, sid), onStock);
 }
 
 function systemFor(c: HeroCase, now: Date): string {

@@ -3,7 +3,6 @@
  * whose bundle has the fact (./bundles.ts), how its text is read for a run.
  */
 import type { ToolSet } from "ai";
-import type { AgentId } from "@/lib/agent/engine/types";
 import type { PortfolioSnapshot } from "@/lib/portfolio/snapshot";
 import type { Subject, SubjectKind, SubjectOf } from "./bundles";
 
@@ -11,17 +10,16 @@ import type { Subject, SubjectKind, SubjectOf } from "./bundles";
 export interface ContextRun<S extends Subject = Subject> {
   subject: S;
   now: Date;
-  /** The agent: what it wrote on its last run is its own (last_output). */
-  agent: AgentId;
   /** The run's tools: a fact that is a tool's read (the stock's row, the analyst's book, the earnings calendar) is read through them, as the run would read it. */
   toolset?: ToolSet;
   /**
    * What the run has already read for its own work, so it isn't read twice:
    * the stock's data the Writer pulled before its call (its save checks
    * against the same pull), the snapshot the 8 PM digest is written on (the
-   * job saves it with the digest).
+   * job saves it with the digest). A replay hands the business's returns it
+   * read (`quality`: null for none); a live run reads them.
    */
-  given?: { stockData?: string | null; snapshot?: PortfolioSnapshot };
+  given?: { stockData?: string | null; quality?: string | null; snapshot?: PortfolioSnapshot };
 }
 
 export type Loader<K extends SubjectKind = SubjectKind> = (run: ContextRun<SubjectOf<K>>) => Promise<string | null>;

@@ -11,21 +11,16 @@ import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
 import { earningsCalendarFact } from "./earnings-calendar";
-import { earningsThisWeek } from "./earnings-this-week";
-import { filingsThisWeek } from "./filings-this-week";
-import { lastOutput } from "./last-output";
 import { managerWriteup } from "./manager-writeup";
-import { playbookRecord } from "./playbook-record";
-import { holdingTriggers, playbookRules, playbooks, thePlaybook } from "./playbooks";
+import { playbookRules, playbooks, thePlaybook } from "./playbooks";
+import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
-import { quality } from "./quality";
 import { theAnalyst } from "./the-analyst";
-import { theAnalysts } from "./the-analysts";
 import { theBook } from "./the-book";
-import { stockTable } from "./stock-table";
 import { theCases } from "./the-cases";
 import { theStock } from "./the-stock";
+import { thisWeek } from "./this-week";
 
 export type { ContextRun } from "./fact";
 export type { Subject, SubjectKind } from "./bundles";
@@ -38,22 +33,16 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_analyst: theAnalyst,
   playbooks,
   the_playbook: thePlaybook,
-  holding_triggers: holdingTriggers,
   playbook_rules: playbookRules,
   situations,
   the_stock: theStock,
   stock_data: stockData,
-  quality,
-  playbook_record: playbookRecord,
   the_book: theBook,
-  stock_table: stockTable,
   the_cases: theCases,
-  the_analysts: theAnalysts,
-  earnings_this_week: earningsThisWeek,
-  filings_this_week: filingsThisWeek,
+  this_week: thisWeek,
   earnings_calendar: earningsCalendarFact,
-  last_output: lastOutput,
   manager_writeup: managerWriteup,
+  reviewer_last: reviewerLast,
 };
 
 /** The facts a record reads that its subject's bundle doesn't have. */

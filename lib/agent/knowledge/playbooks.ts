@@ -21,6 +21,8 @@ import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
+import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
+import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
 export const templateSchema = triggerSchema
@@ -100,37 +102,63 @@ function keysLine(refs: Array<{ template: Template }>): string[] {
 export const isTheFloorTemplate = (t: Template) => t.action === "EXIT" && templatePlaceholders(t.predicate).includes("{sellPrice}");
 
 /**
- * A holding's playbook triggers, for the run after the buy (holding_triggers):
- * the floor first, as on already with its price (it came with the buy), then
- * the triggers to put on by reference, the floor's own template left out and
- * each reference numbered as the playbook numbers it.
+ * The analyst's playbooks, each in full as Settings → Playbook lists it: its
+ * words, its watch triggers, and this analyst's record on it (expert review
+ * 2.5-3). The Writer and the Holding refresh pick a stock's playbook from
+ * this block. `record` is each playbook's record line by id; null when it
+ * couldn't be read, and then no record line is shown.
  */
-export function holdingTriggersText(p: { ticker: string; playbook: string; templates: Template[] | null; floor: string | null }): string {
-  const head = [`$${p.ticker}'s playbook: ${p.playbook}.`, p.floor ? `The floor is on already: ${p.floor}. It came with the buy.` : "The stock has no floor."];
-  if (p.templates == null) return [...head, "The playbook couldn't be read: write no trigger from it."].join("\n");
-  const held = playbookRefs(p.templates).filter((r) => r.template.writtenOn !== "WATCH" && !isTheFloorTemplate(r.template));
-  const lists = (["PROPOSAL", "FILL"] as const).flatMap((on) => {
-    const mine = held.filter((r) => r.template.writtenOn === on);
-    return mine.length ? [`${TRIGGER_LIST_NAME[on]}:`, ...mine.map(refLine)] : [];
-  });
-  return [...head, ...(lists.length ? lists : ["The playbook has no other holding triggers."]), ...keysLine(held)].join("\n");
+export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null, record: Record<string, string> | null = null): string {
+  if (!setups.length) return "";
+  const one = (s: Setup) => [...playbookChecks(s), ...playbookTriggerText(playbooks ? playbooks(s.id) : null, "WATCH"), ...(record ? [record[s.id] ?? NO_RECORD_LINE] : [])].join("\n  ");
+  return `## Your playbooks: the ones you write a stock's triggers from\n${setups.map(one).join("\n\n")}`;
+}
+
+/** The stock, as its playbook's lines are marked against it. */
+export interface PlaybookStock {
+  ticker: string;
+  /** A stock we hold reads its playbook's lines for a holding; any other its lines for a watch. */
+  held: boolean;
+  /** Its own triggers, as stored. */
+  triggers: unknown;
+}
+
+/** The stock's own line in a playbook line's place, as a sentence; null when it has none there. */
+export type LineOnStock = (t: Template) => string | null;
+
+/** A line is on the stock when the stock has a trigger in its place, as the save and the fill find it (triggerSlot). */
+export function onStockBySlot(triggers: unknown): LineOnStock {
+  const stored = parseTriggersResilient(triggers ?? []).triggers as Trigger[];
+  const bySlot = new Map(stored.map((t) => [triggerSlot(t), t]));
+  return (t) => {
+    const there = bySlot.get(triggerSlot(t as unknown as Trigger));
+    return there ? sentenceOf(there) : null;
+  };
 }
 
 /**
- * The playbooks an analyst writes a stock's triggers from, each with its words
- * and its watch triggers as Settings → Playbook lists them. The Writer and the
- * trigger run that answers a watch's review read this one block. The stock's
- * own playbook in a one-stock run is cut to "about": its row carries what
- * confirms a buy and what failure looks like (`playbook_checks`).
+ * The stock's playbook, one block (expert review 2.5-1): what it is, what it
+ * needs and its own rules, then its lines for where the stock is (a holding's
+ * or a watch's), each by its reference and marked on the stock, with the
+ * stock's own line, or not on it (`onStockBySlot`; a replay whose recording
+ * kept only sentences hands its own match). What confirms a buy and what
+ * failure looks like are on the stock's row. A stock with no playbook says
+ * so in one line (2.5-2).
  */
-export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null, cut: "all" | "about" = "all"): string {
-  if (!setups.length) return "";
-  return `
-═══════════════════════════════════════════════════════════════════
-YOUR PLAYBOOKS — the ones you write a stock's triggers from
-═══════════════════════════════════════════════════════════════════
-${setups.map((s) => [...playbookChecks(s, cut), ...playbookTriggerText(playbooks ? playbooks(s.id) : null, "WATCH")].join("\n  ")).join("\n\n")}
-`;
+export function stockPlaybookText(stock: PlaybookStock, setup: Setup | null, templates: Template[] | null, onStock: LineOnStock = onStockBySlot(stock.triggers)): string {
+  const T = stock.ticker.toUpperCase();
+  if (!setup) return `$${T} has no playbook.`;
+  const on: WrittenOn[] = stock.held ? ["PROPOSAL", "FILL"] : ["WATCH"];
+  const head = [`## $${T}'s playbook`, ...playbookChecks(setup, "about")];
+  if (templates == null) return [...head, "The playbook couldn't be read: write no trigger from it."].join("\n");
+  const mine = playbookRefs(templates).filter((r) => on.includes(r.template.writtenOn));
+  const whose = stock.held ? "a stock we hold" : "a stock we watch";
+  if (!mine.length) return [...head, `Its lines for ${whose}: none.`].join("\n");
+  const line = (r: { ref: string; template: Template }) => {
+    const there = onStock(r.template);
+    return `${refLine(r)}${/[.!?]$/.test(r.template.rationale ?? "") ? "" : "."} ${there ? `On the stock: ${there}.` : "Not on it."}`;
+  };
+  return [...head, `Its lines for ${whose}, each marked on the stock or not:`, ...mine.map(line), ...keysLine(mine)].join("\n");
 }
 
 /**

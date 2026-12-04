@@ -131,7 +131,7 @@ describe("buildWriterResearchPrompt — status branching", () => {
       expect(prompt).toContain("The floor, the price we sell below, moves only up.");
       expect(prompt).not.toContain("- The playbook. Once the research gives you a view");
       expect(prompt).not.toContain("When none of your playbooks fits, name none.");
-      expect(prompt).not.toContain("YOUR PLAYBOOKS");
+      expect(prompt).not.toContain("## Your playbooks");
       expect(prompt).not.toContain("At least one EXIT on the floor");
     });
 
@@ -410,7 +410,7 @@ describe("buildWriterResearchPrompt — setup first (DAV-249)", () => {
   });
 
   it("lists the analyst's playbooks with their words and their watch triggers", () => {
-    expect(prompt).toContain("YOUR PLAYBOOKS — the ones you write a stock's triggers from");
+    expect(prompt).toContain("## Your playbooks: the ones you write a stock's triggers from");
     expect(prompt).not.toContain("YOUR SETUPS");
     expect(prompt).toMatch(/^PEAD — /m);
     expect(prompt).toMatch(/^MA_PULLBACK — /m);
@@ -528,7 +528,7 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
 });
 
 describe("the Holding refresh's context (expert review 5.5)", () => {
-  it("reads its stock's playbook, the business's returns and the playbook's holding triggers", () => {
+  it("reads its stock's playbook with its lines marked, its analyst's playbooks in full, and the business's returns in the stock's data (expert review 2.5)", () => {
     const r = writerRequest(
       {
         ...baseOpts,
@@ -539,19 +539,20 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "quality", "holding_triggers"]));
-    // Its own playbook, not each of the analyst's.
-    expect(r.instructions).toContain("MA_PULLBACK — ");
-    expect(r.instructions).not.toContain("BASE_BREAKOUT — ");
-    expect(r.message).toContain("THE RETURNS");
-    expect(r.message).toContain("$NVDA's playbook:");
+    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["playbooks", "the_playbook", "stock_data"]));
+    expect(r.parts.map((p) => p.id)).not.toContain("quality");
+    // The analyst's playbooks in full, to ask whether the stock is still the one its playbook is for (2.5-2), then its own, marked.
+    expect(r.instructions).toContain("BASE_BREAKOUT — ");
+    expect(r.instructions).toContain("## $NVDA's playbook\nMA_PULLBACK — ");
+    expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
+    // The returns are a section of the stock's data (2.5-4).
+    expect(r.message).toContain("DATA\n\nTHE RETURNS");
   });
 
   it("the Writer's own parts are as they were", () => {
     const r = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA", quality: "THE RETURNS" });
     const ids = r.parts.map((p) => p.id);
     expect(ids).not.toContain("the_playbook");
-    expect(ids).not.toContain("holding_triggers");
   });
 });
 

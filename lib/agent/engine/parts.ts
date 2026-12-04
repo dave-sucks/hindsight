@@ -18,18 +18,18 @@ export interface PartDef {
 const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
-    about: "The analyst it works for: its strategy in its own words, its rules (direction, hold style, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each.",
+    about: "The analyst it works for: its strategy in its own words, its rules (direction, hold style, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each. The chat at the portfolio level reads each analyst's room instead: its slots against its limit, its trade size and the most in one stock.",
     source: "lib/agent/analyst-brief.ts",
   },
   playbooks: {
-    title: "The playbooks",
-    about: "Each of the analyst's playbooks in full: when it applies, what confirms a buy, and its watch triggers. The Writer picks a stock's playbook from them.",
-    source: "lib/agent/knowledge/playbooks.ts (Settings → Playbooks)",
+    title: "The analyst's playbooks",
+    about: "Each of the analyst's playbooks in full: when it applies, what confirms a buy, its watch triggers, and this analyst's record on it. The Writer and the Holding refresh pick a stock's playbook from them.",
+    source: "lib/agent/knowledge/playbooks.ts (playbooksBlock; Settings → Playbooks)",
   },
   the_playbook: {
     title: "The stock's playbook",
-    about: "The playbook the stock is on, in full: when it applies, what confirms a buy, and its watch triggers; each of its analyst's when it has none yet.",
-    source: "lib/agent/knowledge/playbooks.ts (Settings → Playbooks)",
+    about: "The playbook the stock is on: what it is, what it needs and its own rules, then its lines for a holding or a watch, whichever the stock is, each marked on the stock or not. A stock with none is told so in a line.",
+    source: "lib/agent/knowledge/playbooks.ts (stockPlaybookText; Settings → Playbooks)",
   },
   situations: {
     title: "The stock's situations",
@@ -80,78 +80,48 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     group: "market_and_portfolio",
   },
   the_book: {
-    title: "The book",
-    about: "Every stock we hold and every stock we watch, a line each with its belief; a watch also with its buy triggers.",
-    source: "lib/agent/book.ts",
-  },
-  stock_table: {
-    title: "The stock table",
-    about: "Every stock the account holds and watches, one line each with the same columns: its analyst, its situation, price, the day's move and volume, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report.",
-    source: "lib/agent/stock-table.ts",
+    title: "Our stocks",
+    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
+    source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
   },
   the_cases: {
-    title: "What each thesis rests on",
-    about: "For every stock we hold or watch: its KPIs, as its thesis has them.",
+    title: "The book, and what each case rests on",
+    about: "Every stock we hold or watch, held then watched, each once: its analyst, the first sentence of its belief and its KPIs.",
     source: "lib/agent/book.ts (loadCases)",
-  },
-  the_analysts: {
-    title: "The analysts",
-    about: "Each analyst's room: its slots against its limit, its trade size and the most in one stock.",
-    source: "lib/agent/analyst-scope.ts (analystRoomLines)",
   },
   the_stock: {
     title: "The stock",
     about: "The stock as every run reads it (get_theses): the belief, its triggers with ids, the position, the last notes, the chart and the Street, and what its playbook checks before a buy.",
     source: "lib/agent/row-for-model.ts (stockFromRead)",
   },
-  holding_triggers: {
-    title: "The playbook's holding triggers",
-    about: "The stock's playbook's triggers for a holding, by reference (H1, H2…): those that come with the buy, then those written at the fill, each with its reason and where each chart key's number comes from.",
-    source: "lib/agent/knowledge/playbooks.ts (playbookTriggerText)",
-  },
   playbook_rules: {
     title: "The playbooks' rules",
-    about: "Each playbook's needs and its own rules: how it adds (on strength, on weakness, or not at all), a report, the floor as the stock works, a market flush, and after a sale. The stock's own on a one-stock run; each of the analyst's otherwise.",
+    about: "Each of the analyst's playbooks' needs and its own rules: how it adds (on strength, on weakness, or not at all), a report, the floor as the stock works, a market flush, and after a sale.",
     source: "lib/agent/context/playbooks.ts (playbookRulesText)",
   },
   stock_data: {
     title: "The stock's data",
-    about: "Price and chart levels, financials, earnings history, the Street's view, insiders, peers, filings, headlines, and our history with the stock.",
-    source: "lib/agent/thesis-research/format-data-block.ts",
+    about: "Price and chart levels, financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",
+    source: "lib/agent/thesis-research/format-data-block.ts; lib/market-data/business-quality.ts",
   },
-  quality: {
-    title: "The business's returns",
-    about: "The last five filed fiscal years: return on capital, gross margin and free cash flow against net income, a column a year, then the years together.",
-    source: "lib/market-data/business-quality.ts",
-  },
-  playbook_record: {
-    title: "Record by playbook",
-    about: "This analyst's closed trades, a line per playbook: trades, win rate, R, days held, give-back.",
-    source: "lib/agent/run-thesis-writer.ts (loadScorecardLines)",
-  },
-  earnings_this_week: {
-    title: "Earnings this week",
-    about: "The book's stocks reporting in the next 7 days, and those that reported in the last 3 with their numbers.",
-    source: "lib/agent/run-input.ts (the earnings calendar)",
-  },
-  filings_this_week: {
-    title: "Filings this week",
-    about: "Serious and material filings on the book in the last 7 days, from EDGAR.",
-    source: "lib/agent/run-input.ts (filingsOnBook)",
+  this_week: {
+    title: "Your stocks this week",
+    about: "The analyst's stocks that reported in the last 5 days, with their numbers, and the serious and material filings on them in the last 7 days, with what each is.",
+    source: "lib/agent/context/this-week.ts (the earnings calendar; filingsOnBook)",
   },
   earnings_calendar: {
     title: "The earnings calendar",
     about: "Who reported in the last 7 days and who reports in the next 14, outside the analyst's book, as get_earnings_calendar reads it.",
     source: "lib/agent/discovery/run.ts (earningsCalendar)",
   },
-  last_output: {
-    title: "Its last output",
-    about: "What the agent wrote on its last run: the Portfolio Manager's write-up; the Market Reviewer's digest and its notes of the last 5 days.",
-    source: "lib/agent/portfolio-manager/run.ts, lib/agent/market-reviewer/run.ts",
-  },
   manager_writeup: {
-    title: "The Portfolio Manager's write-up today",
-    about: "What the Portfolio Manager wrote that day: where the money is, its ranking, what it did. Left out on a day it didn't run.",
-    source: "lib/agent/portfolio-manager/run.ts (writeupOn)",
+    title: "The Portfolio Manager's last write-up",
+    about: "What the Portfolio Manager wrote on its last run, with the day it wrote it: where the money is, its ranking, what it did.",
+    source: "lib/agent/portfolio-manager/run.ts (lastWriteup)",
+  },
+  reviewer_last: {
+    title: "The Market Reviewer's last digest and notes",
+    about: "The Market Reviewer's notes of the last 5 days and its last digest.",
+    source: "lib/agent/market-reviewer/run.ts (reviewerLastOutput)",
   },
 };

@@ -3,7 +3,7 @@
  * evening summary of the account (lib/agent/digest-writer.ts runs it,
  * lib/inngest/functions/portfolio-digest.ts at 8 PM ET). Its instructions are
  * its own text, the same on every run; its context is the portfolio snapshot
- * and, on a day the Portfolio Manager ran, that day's write-up. It may search
+ * and the Portfolio Manager's last write-up, dated (expert review 2.5-11). It may search
  * the web. The schedule writes it no message.
  */
 import type { RunnableRecord } from "../types";

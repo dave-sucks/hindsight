@@ -39,7 +39,7 @@ Its message is the trade, from the fill:
 - the trade's note, if anyone wrote one;
 - after an add, the holding now.
 
-Its context is the stock's row (the same one `get_theses` gives every agent, with the floor just written and each trigger's id), the stock's data and chart, the market numbers, and its playbook's holding triggers by reference: H1, H2…, the ones that come with the buy, then the ones written at the fill, each with its reason and where each chart key's number comes from.
+Its context is the stock's row (the same one `get_theses` gives every agent, with the floor just written and each trigger's id), the stock's data and chart, the market numbers, and the stock's playbook: what it is and what it needs, then its holding lines by reference, H1, H2…, each with its reason, marked on the stock (with the stock's own line) or not, and where each chart key's number comes from. The floor that came with the buy shows as on the stock.
 
 ## What it decides
 
@@ -83,7 +83,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 Through the agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`), as a run of mode `AFTER_BUY`, on the trigger run's model and steps (`tactical` in `lib/agent/modes.ts`). Its page is read-only. A note it writes on a trade with no note goes on the order (`putNotesOnRunProposals` with the order's id, `lib/proposals/auto-writeup.ts`); a note to you on a trade that had one stays on the stock.
 
 #### Prompt
-Its record, `AFTER_BUY` (`lib/agent/engine/agents/after-buy.ts`), whose run is about the thesis. Its instructions are one document, `after-buy.md`, which imports the rules (`@rules.md`); the analyst is sent before it. Its context: the stock's row, its data block (`pullThesisData`), its holding triggers (`holding_triggers`, `lib/agent/context/playbooks.ts`) and the market numbers. Its message is `afterBuyMessage` (`lib/proposals/after-buy.ts`) and the ask; the floor's distance is `floorDistance`, with the ATR from `loadIndicatorSnapshots` (`TickerIndicators`).
+Its record, `AFTER_BUY` (`lib/agent/engine/agents/after-buy.ts`), whose run is about the thesis. Its instructions are one document, `after-buy.md`, which imports the rules (`@rules.md`); the analyst is sent before it. Its context: the stock's row, its data block (`pullThesisData`), the stock's playbook (`the_playbook`, `lib/agent/context/playbooks.ts`, each line matched to the stock's triggers by `triggerSlot`) and the market numbers. Its message is `afterBuyMessage` (`lib/proposals/after-buy.ts`) and the ask; the floor's distance is `floorDistance`, with the ATR from `loadIndicatorSnapshots` (`TickerIndicators`).
 
 #### The floor
 `edit_triggers` has no block of its own for this run: the ratchet (`lib/agent/triggers/ratchet.ts`, run in `applyTriggerOps` for every agent) refuses lowering or removing a floor on a stock we hold. The yardstick (`lib/agent/yardstick/after-buy.ts`) counts each edit, removal or add on the floor, and wants a note when the floor is already passed.

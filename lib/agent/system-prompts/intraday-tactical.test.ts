@@ -13,10 +13,11 @@ import { stockFromRead, type triggerRunRequest } from "./intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
-import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { getSetup } from "@/lib/agent/knowledge/setups";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { playbookTemplates, playbookTriggerText, playbooksBlock } from "@/lib/agent/knowledge/playbooks";
+import { playbookTemplates, playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
+import { thePlaybookText } from "@/lib/agent/context/playbooks";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { SITUATIONS } from "@/lib/agent/situations";
 import { guidanceFor, situationText } from "@/lib/agent/situation-skills";
@@ -291,23 +292,24 @@ describe("the trigger run's situations: the skills as written, the part for its 
   });
 });
 
-describe("a trigger fire's request — a watch's review gets the Writer's playbooks block (2026-11-17)", () => {
+describe("a trigger fire's request: the stock's own playbook (expert review 2.5-1)", () => {
   const review: Trigger = { id: "ep-gap", action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below." };
-  const block = playbooksBlock(setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]), (id) => playbookTemplates(null, id));
+  const block = thePlaybookText({ ticker: "HPE", held: false, triggers: [review] }, getSetup("EPISODIC_PIVOT")!, (id) => playbookTemplates(null, id));
 
-  it("prints the same block the Writer reads; putting one of its triggers on by reference is the run's own instructions", () => {
+  it("prints the stock's playbook as its loader writes it; putting one of its triggers on by reference is the run's own instructions", () => {
     const prompt = triggerRunSent(makeArgs({ trigger: review, position: null, stock: { ticker: "HPE", direction: "LONG", row: row() }, playbooks: block }));
     expect(prompt).toContain(block);
+    expect(prompt).toContain("## $HPE's playbook");
     expect(prompt).not.toContain("a playbook's way in");
     expect(prompt).toContain("add one of its playbook's triggers by its label (W1, W2…)");
   });
 
   it("a playbook that couldn't be read says so, and the run writes none from it", () => {
-    const unread = playbooksBlock(setupsForAnalyst(["EPISODIC_PIVOT"]), null);
+    const unread = thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, getSetup("EPISODIC_PIVOT")!, null);
     expect(triggerRunSent(makeArgs({ trigger: review, position: null, playbooks: unread }))).toContain("The playbook couldn't be read: write no trigger from it.");
   });
 
-  it("any other run gets none", () => {
-    expect(triggerRunSent(makeArgs())).not.toContain("YOUR PLAYBOOKS");
+  it("a stock with no playbook says so", () => {
+    expect(triggerRunSent(makeArgs({ playbooks: thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, null, null) }))).toContain("$HPE has no playbook.");
   });
 });

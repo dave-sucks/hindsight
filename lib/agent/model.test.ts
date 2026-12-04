@@ -110,10 +110,11 @@ describe("the morning run", () => {
     // Its instructions, one document, then the analyst under Context, sent with them.
     expect(names.slice(0, 2)).toEqual(["Its instructions (morning-run.md)", "The analyst"]);
     expect(names.slice(-2)).toEqual(["The message", "Tool menu"]);
-    // The request opens with the first message and the book's week in it.
+    // The request opens with the first message, the book then the playbooks' rules; a coming report is on its stock's row, not in a week block (expert review 2.5-9).
     const firstUser = (body: string) => (JSON.parse(body).messages as Array<{ role: string; content: string }>).find((m) => m.role === "user")!.content;
     expect(net.sent).toHaveLength(1);
-    for (const body of net.sent) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n## Your book \(get_theses\)\n[\s\S]*\n\n## Earnings on your book this week\nReporting: MU 2026-11-19 after close[\s\S]*\n\nIt's the start of the trading day\./);
+    for (const body of net.sent) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n## Your book \(get_theses\)\n[\s\S]*\n\n## Your playbooks' rules\n[\s\S]*\n\nIt's the start of the trading day\./);
+    for (const body of net.sent) expect(firstUser(body)).not.toContain("this week");
     // The run page opens with its message alone (the snapshot couldn't be read here, so the kickoff says the cash): the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
     expect((JSON.parse(thread.content)[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("")).toBe(
@@ -168,7 +169,9 @@ describe("a trigger run", () => {
     const categories = view!(main.record).categories;
     const names = categories.map((c) => c.name);
     expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "The analyst"]);
-    expect(names.slice(-4)).toEqual(["The stock", "The playbook's holding triggers", "The message", "Tool menu"]);
+    // The stock's playbook is with the instructions (expert review 2.5-1); its first message ends with the stock and the fire.
+    expect(names).toContain("The stock's playbook");
+    expect(names.slice(-3)).toEqual(["The stock", "The message", "Tool menu"]);
     expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
   });
 
@@ -301,7 +304,7 @@ describe("the Writer", () => {
       jest.doMock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       jest.doMock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: async () => ({}) }));
-      jest.doMock("@/lib/performance/load-setup-scorecard", () => ({ loadScorecardLines: async () => [] }));
+      jest.doMock("@/lib/performance/load-setup-scorecard", () => ({ loadRecordByPlaybook: async () => ({}) }));
       jest.doMock("@/lib/market-data/finnhub-financials", () => ({ getReportedFinancials: async () => ({ periods: [] }) }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
       const { writerResearchPhase } = await import("@/lib/agent/run-thesis-writer");
@@ -320,10 +323,11 @@ describe("the Writer", () => {
     const categories = view!(records[0].record).categories;
     const names = categories.map((c) => c.name);
     // Its instructions are one row (its document imports the rules and the research rules); the analyst and the playbooks are Context, sent with them.
-    expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "The playbooks"]);
+    expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "The analyst's playbooks"]);
     // Its first message: the date line, the sender's brief, then the reads.
     expect(names.indexOf("The message")).toBe(names.indexOf("The date and account") + 1);
-    expect(names.slice(-3)).toEqual(["The stock's data", "The business's returns", "Tool menu"]);
+    // The business's returns are a section of the stock's data (expert review 2.5-4).
+    expect(names.slice(-2)).toEqual(["The stock's data", "Tool menu"]);
     expect(categories.find((c) => c.name === "The stock's data")!.sections.map((s) => s.text).join("")).toContain("STRUCTURED DATA: $DYN");
     expect(categories[categories.length - 1].sections.map((s) => s.label)).toEqual(["web_search", "submit_thesis", "get_sec_filings"]);
   });

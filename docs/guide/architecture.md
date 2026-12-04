@@ -81,7 +81,7 @@ Each agent's own page opens with its model, steps and tools. What sets them apar
 | [The Writer](agents/writer.md) | When an agent or you ask | Its own pull of one stock's data, and the web | The whole thesis; its playbook's watch triggers, then tailors them | Never |
 | [Morning run](agents/morning-runs.md) | 10:00 AM ET on run days | Its whole book, each stock at the size today needs | Its triggers, conviction, catalyst date, whether we watch, its verdict and a note | Proposes |
 | [Trigger run](agents/trigger-runs.md) | Minutes after a trigger fires; right after an Auto trade, to write it up | The one stock it woke for, with the fire | Its triggers and a note; an Auto trade's reason | Proposes (an Auto trade is made before it reads) |
-| [After the buy](agents/after-the-buy.md) | Right after a buy or an add fills | The stock, its chart and its playbook's holding triggers | The holding's triggers (never the floor); the trade's note if none | Never |
+| [After the buy](agents/after-the-buy.md) | Right after a buy or an add fills | The stock, its chart and its playbook, each holding line marked on the stock or not | The holding's triggers (never the floor); the trade's note if none | Never |
 | [Chat](agents/chat.md) | When you type | Stocks by name, when the conversation needs them | The triggers, conviction, catalyst date, whether we watch, notes; the belief goes through the Writer | Proposes, at your word |
 | [Portfolio Manager](agents/portfolio-manager.md) | 10:30 AM ET, Tuesday and Thursday | The whole account, a line a stock | Notes and triggers | Proposes up to three |
 | [Market Reviewer](agents/market-reviewer.md) | 9:00 AM ET on market days | The market, on the web | The market digest and notes on stocks | Never |

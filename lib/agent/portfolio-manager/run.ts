@@ -32,25 +32,16 @@ export interface ManagerBook {
 
 const day = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" });
 
-/** Its last write-up: the second part of its first message, after the day, under its heading (the record's). */
-export async function lastWriteup(book: Pick<ManagerBook, "accountId" | "environment">): Promise<string> {
-  const last = await newestWriteup(book);
-  return last?.message ? `Written ${day(last.createdAt)}:\n\n${last.message}` : "None yet: this is your first.";
-}
-
-const newestWriteup = (book: Pick<ManagerBook, "accountId" | "environment">) =>
-  prisma.runEvent
+/** Its last write-up written by `now`, with the day it was written; "None yet" before its first. */
+export async function lastWriteup(book: Pick<ManagerBook, "accountId" | "environment">, now: Date = new Date()): Promise<string> {
+  const last = await prisma.runEvent
     .findFirst({
-      where: { type: WRITEUP_EVENT, run: { accountId: book.accountId, environment: book.environment, mode: MANAGER_RUN_MODE } },
+      where: { type: WRITEUP_EVENT, createdAt: { lte: now }, run: { accountId: book.accountId, environment: book.environment, mode: MANAGER_RUN_MODE } },
       orderBy: { createdAt: "desc" },
       select: { message: true, createdAt: true },
     })
     .catch(() => null);
-
-/** Its write-up written on `now`'s New York day, for the evening summary; null on a day it didn't run. */
-export async function writeupOn(book: Pick<ManagerBook, "accountId" | "environment">, now: Date): Promise<string | null> {
-  const last = await newestWriteup(book);
-  return last?.message && day(last.createdAt) === day(now) && last.createdAt <= now ? last.message : null;
+  return last?.message ? `Written ${day(last.createdAt)}:\n\n${last.message}` : "None written yet.";
 }
 
 export interface ManagerResult {

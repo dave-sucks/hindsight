@@ -7,10 +7,10 @@
  * (./research-rules.md).
  *
  * Its instructions: holding-refresh.md, which imports the rules and the
- * research rules; the analyst is sent before it and the stock's playbook
- * after it, so it can say whether the holding still fits (expert review 5.5).
- * Its message and its context are the Writer's, with the business's returns
- * and the playbook's holding triggers by reference.
+ * research rules; the analyst is sent before it, and the analyst's
+ * playbooks and the stock's own after it, so it can say whether the holding
+ * still fits and which playbook fits better (expert reviews 5.5, 2.5). Its
+ * message and its context are the Writer's.
  */
 import { MODES } from "@/lib/agent/modes";
 import { WEB_SEARCH_MAX_USES, WRITER_AFTER_SAVE, WRITER_CONTEXT } from "./writer";
@@ -25,10 +25,9 @@ export const HOLDING_REFRESH: AgentRecord = {
   subject: "thesis",
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
-  // The stock's playbook in full, its Needs and what failure looks like: what "is it still the stock its playbook is for?" is read against.
-  instructions: ["the_analyst", "holding-refresh.md", "the_playbook"],
-  // The returns a playbook's Needs is read against, and the playbook's holding triggers it can put back by reference.
-  context: [...WRITER_CONTEXT, "quality", "holding_triggers"],
+  // The analyst's playbooks in full, which it may say fits the stock better (expert review 2.5-2), then the stock's own: its Needs, its rules and its lines for a holding, each marked on the stock or not, which it can put back by reference.
+  instructions: ["the_analyst", "holding-refresh.md", "playbooks", "the_playbook"],
+  context: WRITER_CONTEXT,
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
   tools: ["submit_thesis", "get_sec_filings"],
   providerTools: ["web_search"],

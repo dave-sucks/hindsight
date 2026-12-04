@@ -323,7 +323,6 @@ export const morningResearch = inngest.createFunction(
         const contextRun: Parameters<typeof morningRunRequest>[0] = {
           subject: { kind: "analyst", userId: config.userId, accountId: config.accountId, environment: runEnvironment, analystId: config.id },
           now: new Date(),
-          agent: "morning_run",
           toolset: allTools as ToolSet,
         };
         const request = await morningRunRequest(contextRun, runInput);

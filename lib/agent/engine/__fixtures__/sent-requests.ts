@@ -12,7 +12,6 @@ import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { writerRequest } from "@/lib/agent/run-thesis-writer";
 import { chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
-import { analystsText } from "@/lib/agent/context/the-analysts";
 import { AGENTS } from "../agents";
 import { AGENT_SAMPLES } from "@/lib/docs/agent-samples";
 
@@ -35,7 +34,7 @@ export function sentRequests(): Record<string, string> {
   }
   for (const [n, c] of Object.entries(CHAT_CASES)) {
     const o = c as { scopedAnalyst: never; room?: never; roomLines?: string[] };
-    out[`chat.${n}`] = text(chatRequest({ scopedAnalyst: o.scopedAnalyst, room: o.room }), chatNewest(NOW, null, "PAPER", { book: o.scopedAnalyst ? "## The book\nb" : null, analysts: analystsText(o.roomLines ?? []) }));
+    out[`chat.${n}`] = text(chatRequest({ scopedAnalyst: o.scopedAnalyst, room: o.room, roomLines: o.roomLines }), chatNewest(NOW, null, "PAPER", { book: o.scopedAnalyst ? "## Our stocks\nb" : null }));
   }
   for (const r of AGENTS) {
     const built = AGENT_SAMPLES[r.id]!.build(r);

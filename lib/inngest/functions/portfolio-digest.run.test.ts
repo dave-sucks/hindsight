@@ -117,19 +117,20 @@ describe("the 8 PM Portfolio Digest's run", () => {
   it("shows in its Context panel part by part, in the order sent, adding up to what was sent", async () => {
     const { sent, view } = await runTheJob(says(DIGEST));
     const body = sent[0] as { messages: Array<{ content: string }> };
-    // One row per part the agent engine built: its own text, then its context: the date line and the portfolio. Then its tools.
+    // One row per part the agent engine built: its own text, then its context: the date line, the portfolio and the Portfolio Manager's last write-up (expert review 2.5-11). Then its tools.
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
       ["Context", "The date and account", "read"],
       ["Context", "The portfolio", "portfolio"],
+      ["Context", "The Portfolio Manager's last write-up", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     expect(view.categories[0].sections[0].text).toBe(body.messages[0].content);
-    expect(`${view.categories[1].sections[0].text}\n\n${view.categories[2].sections[0].text}`).toBe(body.messages[1].content);
-    // The blank line between the two reads is sent and isn't a part. The tool menu is its own row, beside the text.
+    expect([1, 2, 3].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(body.messages[1].content);
+    // The blank lines between the reads are sent and aren't a part. The tool menu is its own row, beside the text.
     const text = view.categories.filter((c) => c.part !== "tools");
-    expect(text.reduce((n, c) => n + c.chars, 0) + 2).toBe(body.messages[0].content.length + body.messages[1].content.length);
-    expect(view.chars - view.categories[3].chars + 2).toBe(body.messages[0].content.length + body.messages[1].content.length);
+    expect(text.reduce((n, c) => n + c.chars, 0) + 4).toBe(body.messages[0].content.length + body.messages[1].content.length);
+    expect(view.chars - view.categories[4].chars + 4).toBe(body.messages[0].content.length + body.messages[1].content.length);
     expect(view.raw).toEqual(body);
     expect(view.rawChars).toBe(JSON.stringify(body).length);
   });

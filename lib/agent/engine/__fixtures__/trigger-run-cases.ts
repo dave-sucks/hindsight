@@ -2,7 +2,7 @@
  * The trigger run's prompt in each shape it takes, on a made-up stock: a
  * trail sale on a holding (the tracked peak), a buy on a watch with the
  * analyst's room, its situations, the account's block and a decline line, a
- * review on a watch with the analyst's playbooks, an Auto sale's write-up, a
+ * review on a watch with the stock's playbook, an Auto sale's write-up, a
  * trim with its size and the principal's note, an add, and a row that
  * couldn't be read. The engine test checks the engine's request against what
  * the old builder made from the same cases (./trigger-run.golden.json).
@@ -10,8 +10,9 @@
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { guidanceFor } from "@/lib/agent/situation-skills";
-import { playbooksBlock, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import { getSetup } from "@/lib/agent/knowledge/setups";
+import { thePlaybookText } from "@/lib/agent/context/playbooks";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const trail: Trigger = { id: "trg_trail", predicate: { watch: "move", is: "below", value: 12, variable: "peak" }, action: "EXIT", rationale: "Protect the gain." } as Trigger;
@@ -65,7 +66,8 @@ export const TRIGGER_CASES = {
     trigger: review,
     position: null,
     fired: { price: null },
-    playbooks: playbooksBlock(setupsForAnalyst(["BASE_BREAKOUT", "MA_PULLBACK"]), (id: string) => playbookTemplates(null, id)),
+    // The stock's own playbook, its watch lines marked on the stock or not (expert review 2.5-1).
+    playbooks: thePlaybookText({ ticker: "CASE", held: false, triggers: [review] }, getSetup("BASE_BREAKOUT")!, (id: string) => playbookTemplates(null, id)),
   },
   auto_sale: { analyst, stock: stock("HOLDING", sale), trigger: sale, position: { peakPrice: 162.7 }, fired: { price: 100.6 }, autoTrade: { line: "The sale of 60 shares is waiting for your approval." }, pieces: TRIGGER_PIECES },
   trim_principal_note: { analyst, stock: stock("HOLDING", trim), trigger: trim, position: { peakPrice: 151 }, fired: { price: 150.2 } },

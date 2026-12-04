@@ -37,7 +37,7 @@ async function main() {
 
   if (process.argv.includes("--inputs-only")) {
     const args = await managerArgs({ ...book, userId }, null);
-    const request = await buildAgentRequest(PORTFOLIO_MANAGER, args.input, { subject: args.subject, now: args.input.now, agent: PORTFOLIO_MANAGER.id, toolset: args.toolset });
+    const request = await buildAgentRequest(PORTFOLIO_MANAGER, args.input, { subject: args.subject, now: args.input.now, toolset: args.toolset });
     console.log("===== INSTRUCTIONS =====\n" + request.instructions);
     console.log("\n===== FIRST MESSAGE =====\n" + request.message);
     console.log("\n===== TOOLS =====");
