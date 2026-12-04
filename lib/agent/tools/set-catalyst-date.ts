@@ -1,6 +1,6 @@
 /**
- * set_catalyst_date — the day a stock's dated event lands, as the company
- * announced it. The pre-catalyst playbook's triggers count the days to it.
+ * set_catalyst_date — the day a stock's dated event lands, as the company or
+ * a regulator set it; a guided window is no date (expert review 5.5-12). The pre-catalyst playbook's triggers count the days to it.
  * Agents sent it 7 times in the 90 days to 2026-11-18. The rules are the
  * save's (`saveThesis`, update-thesis.ts).
  */
@@ -12,7 +12,7 @@ import { thesisFields } from "@/lib/agent/tools/thesis-fields";
 const F = thesisFields();
 
 export const setCatalystDate = defineTool({
-  description: "Sets the day a stock's dated event lands (an earnings date, a trial readout), as the company announced it; the pre-catalyst triggers count the days to it.",
+  description: "Sets the day a stock's dated event lands, once the company or a regulator has set it (an earnings date, an FDA decision date, a readout on a named day); the pre-catalyst triggers count the days to it.",
   schema: z.object({
     thesis_id: z.string().describe("The stock's thesis id."),
     catalyst_date: F.catalyst_date,

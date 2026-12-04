@@ -53,6 +53,12 @@ export type Outlook = (typeof OUTLOOKS)[number];
 export const CONVICTIONS = ["LOW", "MEDIUM", "HIGH"] as const;
 export type Conviction = (typeof CONVICTIONS)[number];
 
+/** What an event date is: a day someone set (expert review 5.5-12). */
+const EVENT_DAY = "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day";
+/** A guided window is no date: SRRK's "first half of 2027" was saved as Jun 30, 2027 and timed its buys to the guess. */
+const EVENT_WINDOW =
+  "A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST.";
+
 export function thesisFields() {
   // The four notes went 2026-11-03: nothing read them. A sent note is kept; none is asked for.
   return {
@@ -72,8 +78,8 @@ export function thesisFields() {
         "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it. NONE: no playbook fits; say why in the rationale. " +
           "On a stock we hold, naming a playbook writes its triggers written at the fill, one Activity line each.",
       ),
-    catalyst_date: z.string().datetime().describe("When the dated event lands, as the company announced it (ISO timestamp). Required when horizon is CATALYST."),
-    catalyst_day: z.string().describe("When the dated event lands, as the company announced it (YYYY-MM-DD). Required when horizon is CATALYST."),
+    catalyst_date: z.string().datetime().describe(`${EVENT_DAY} (ISO timestamp). ${EVENT_WINDOW}`),
+    catalyst_day: z.string().describe(`${EVENT_DAY} (YYYY-MM-DD). ${EVENT_WINDOW}`),
     core_belief: z
       .string()
       .describe(
@@ -93,6 +99,17 @@ export function thesisFields() {
           "what it is, the reading that says we are on track, the reading that says we are wrong, and when it is read " +
           "(\"Northwind freight bookings: on track at 10%+ a year, broken under 5%. Read at each report.\"). " +
           "Business readings only, never a stock price: the triggers hold the price. Replaces the stored list whole.",
+      ),
+    kpis_struck: z
+      .array(
+        z.object({
+          kpi: z.string().describe("The KPI from the stock's last thesis, as it was written."),
+          reason: z.string().describe("Why it leaves the list, in one plain sentence with its number: it missed, it is no longer what the case rests on, or its reading changed."),
+        }),
+      )
+      .describe(
+        "On a refresh, each KPI from the last thesis that is not in kpis, with why it left. Each one goes on the stock's Activity. " +
+          "A line that leaves kpis with no reason here is named in the save's reply.",
       ),
     outlook: z
       .enum(OUTLOOKS)

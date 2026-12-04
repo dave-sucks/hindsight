@@ -101,6 +101,7 @@ A report, a filing, a headline or a big day is the market telling us something b
 - **A winner's floor is held to its playbook's width.** A stock is flagged once it is up by its playbook's floor width (a trade's 8%, the compounder's 15%) and its floor would give back more than that width. Before, every winner up 8% with its floor 6 points under was flagged, so a compounder in its normal room was asked every morning (expert review 3.5).
 - **The Just sold look reads what the stock did after the sale.** Its line says who sold it in plain words ("its floor sold it", "you sold it") and the move since, the stock from the sale price and the S&P from its close before the sale, from the stored closes. Whatever sold it, when the reason survived, the price that proves the sale wrong is the stock back over the level it broke, the floor or its 20-day average, on good volume; when the reason broke, the stock goes however far it bounced (expert review 3.5).
 - **Promoted to live is a skill file like the others.** Its text moved out of the code's table into `promoted.md`, in the same shape, naming no field or tool (expert review 3.5).
+- **The Writer reads the stock's situations too.** They end its instructions, as the trigger run's do, so a promoted stock's text reaches the Writer from its skill alone and the paragraph that was in every research run is gone (gap g-promotion-skill).
 - **A report is two moments.** The look before a report (how much to carry into the gap) and the look after it (how the stock took it) are two skills, `REPORT_AHEAD` and `REPORT`, so each gets its own room. A saved read's `REPORT` counts as the report out.
 
 ## Open questions
@@ -110,7 +111,6 @@ A report, a filing, a headline or a big day is the market telling us something b
 - No agent can see how a stock moved on its past report days: the report-coming look can only find the usual move in a preview (gap g-report-moves on the Expert Review hub).
 - What happens when a compounder's quiet buy line is crossed by a gap (wait for it to settle, or leave the gap to a playbook that buys gaps) is the compounder playbook's review to decide.
 - Early warnings beyond one day's move (a fast fall over several days, heavy selling short of 7%, news during the trading day, a slide under what we paid) are open on the hub as your settings or a build, in the floor decision pack from review 3.5.
-- The Writer is given no situations, so the promoted paragraph in its own instructions stays until it reads them like the morning and trigger runs (gap g-promotion-skill).
 
 <details>
 <summary>Technical details</summary>
