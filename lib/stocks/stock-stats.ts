@@ -6,7 +6,7 @@
  * (see `fundamentals`). Everything here is a pure read of the
  * quote, the profile and Finnhub's `/stock/metric` map, so the page cannot
  * print a number this file doesn't name, and a metric Finnhub lacks for a
- * stock reads "—" on the Overview and drops out of the Fundamentals.
+ * stock reads "—" where it shows and drops out of the Fundamentals.
  */
 
 export type Stat = { label: string; value: string };
@@ -44,7 +44,7 @@ export const fmtBig = (n: number | null, prefix = "$") => {
 /** Finnhub's volumes and values come in millions. */
 const millions = (n: number | null) => (n != null ? n * 1_000_000 : null);
 
-/** Where the price sits today and over the year: the two bars on the Overview. */
+/** Where the price sits today and over the year: the two bars on the Company tab (and on a stock with no thesis, its Overview). */
 export function rangeBars(
   quote: { h: number; l: number; c: number } | null | undefined,
   metrics: Metrics,
@@ -69,7 +69,7 @@ export function keyStats(metrics: Metrics, marketCap: number | null): Stat[] {
   ];
 }
 
-/** The company's facts, beside the valuation on the Fundamentals tab. The website is a chip on the Overview, not a row here. */
+/** The company's facts, beside the valuation on the Fundamentals tab. The website is a chip under the company line, not a row here. */
 export function companyFactRows(
   profile: { finnhubIndustry?: string; country?: string; ipo?: string; shareOutstanding?: number } | null | undefined,
   exchange: string | null,
