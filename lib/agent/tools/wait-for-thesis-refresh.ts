@@ -38,6 +38,7 @@ import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
+import { failedEnding, isWaiting } from "@/lib/runs/ending";
 import {
   writerHandoff,
   writerHandoffLine,
@@ -47,35 +48,21 @@ import {
 const POLL_INTERVAL_MS = 2_000;
 
 /**
- * Why a writer run ended with no thesis, in its own words: the run's
- * recorded error first, else the run_failed event, else the refusal ledger.
+ * How a Writer run ended, in the run's own words: the ending and the reason
+ * the app saved with it (endRun, lib/agent/run-end.ts), the same words the run
+ * page shows (failedEnding, lib/runs/ending.ts). A run from before reasons
+ * were kept says so (expert review 4.5-7).
  */
-async function writerFailureReason(childRunId: string): Promise<string> {
-  try {
-    const run = await prisma.researchRun.findUnique({ where: { id: childRunId }, select: { parameters: true } });
-    const err = (run?.parameters as { error?: unknown } | null)?.error;
-    if (typeof err === "string" && err.trim()) return err.trim();
-    const ev = await prisma.runEvent.findFirst({
-      where: { runId: childRunId, type: "run_failed" },
-      orderBy: { createdAt: "desc" },
-      select: { message: true },
-    });
-    if (ev?.message) return ev.message;
-    const led = await prisma.gateRejection.findFirst({
-      where: { runId: childRunId },
-      orderBy: { createdAt: "desc" },
-      select: { detail: true, summary: true },
-    });
-    if (led) return led.detail ?? led.summary;
-  } catch {
-    /* best-effort */
-  }
-  return "no reason recorded — read the run";
+export function endingLine(run: { status: string; startedAt?: Date | null; endReason?: string | null; endNote?: string | null }, now: number = Date.now()): string | null {
+  const ending = failedEnding(run, now);
+  if (ending) return ending.note ? `${ending.title}: ${ending.note}` : ending.title;
+  if (run.status !== "FAILED") return null;
+  return run.endNote ? `Failed: ${run.endNote}` : "Failed, with no reason saved";
 }
 
 export const waitForThesisRefresh = defineTool({
   description:
-    "Wait for, or check on, a stock you sent to the Writer. Pass the childRunId dispatch_thesis_research returned. With timeout_seconds: 0 it answers at once: COMPLETE, RUNNING, or FAILED with the Writer's own reason. With a longer timeout it checks every 2s until COMPLETE or FAILED, or the timeout. After a refresh it returns what the Writer left: the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
+    "Wait for, or check on, a stock you sent to the Writer. Pass the childRunId dispatch_thesis_research returned. With timeout_seconds: 0 it answers at once: COMPLETE, STILL_WORKING with the Writer's last step, or FAILED with how the run ended and why, the words its run page shows. With a longer timeout it checks every 2s until the run ends, or the timeout. After a refresh it returns what the Writer left: the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
   schema: z.object({
     child_run_id: z
       .string()
@@ -119,6 +106,9 @@ export const waitForThesisRefresh = defineTool({
         id: true,
         mode: true,
         status: true,
+        startedAt: true,
+        endReason: true,
+        endNote: true,
         parentRunId: true,
         parameters: true,
       },
@@ -166,17 +156,19 @@ export const waitForThesisRefresh = defineTool({
       };
     }
 
-    // Poll loop. Exits on terminal status (COMPLETE / FAILED) or timeout.
-    let lastStatus = initial.status;
-    while (Date.now() < deadline) {
-      if (lastStatus === "COMPLETE" || lastStatus === "FAILED") break;
+    // Poll loop. Exits when the run has ended (COMPLETE or FAILED, or left
+    // open past its limit, which reads as timed out) or on the timeout.
+    let last: { status: string; startedAt: Date | null; endReason: string | null; endNote: string | null } = initial;
+    const ended = () => last.status === "COMPLETE" || endingLine(last) != null;
+    while (Date.now() < deadline && !ended()) {
       await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
       const probe = await prisma.researchRun.findUnique({
         where: { id: childRunId },
-        select: { status: true },
+        select: { status: true, startedAt: true, endReason: true, endNote: true },
       });
-      lastStatus = probe?.status ?? lastStatus;
+      if (probe) last = probe;
     }
+    const lastStatus = last.status;
 
     // After the loop: load the (possibly still-running) thesis row so we
     // can return the current research excerpt regardless of terminal
@@ -292,10 +284,10 @@ export const waitForThesisRefresh = defineTool({
       };
     }
 
-    if (lastStatus === "FAILED") {
-      // The writer's own reason — what the chat was never told on
-      // 2026-09-24 ("all five dispatched", three dead, no word why).
-      const reason = await writerFailureReason(childRunId);
+    const reason = endingLine(last);
+    if (reason) {
+      // How the run ended — what the chat was never told on 2026-09-24
+      // ("all five dispatched", three dead, no word why).
       return {
         summary: `Writer FAILED for ${ticker ?? childRunId.slice(0, 8)}: ${reason}`,
         data: {
@@ -305,7 +297,7 @@ export const waitForThesisRefresh = defineTool({
           reason,
           thesisExcerpt,
           note:
-            `The thesis-writer did not produce a thesis. Reason: ${reason}. ` +
+            `The thesis-writer did not produce a thesis. ${reason}. ` +
             `If the reason is fixed, dispatch again; on a refresh you may proceed on the existing research and say so in your write_note, or defer with a write_note. Do not silently retry — the run is at /runs/${childRunId}.`,
           items: [
             ...(ticker
@@ -328,31 +320,31 @@ export const waitForThesisRefresh = defineTool({
       };
     }
 
-    // Timeout — still RUNNING, or still waiting in the Writer job's queue
-    // (PENDING). Say where the writer is, in its own phase words, so the
-    // chat can tell the owner why there is no thesis yet.
-    const state = lastStatus === "PENDING" ? "waiting to start" : "RUNNING";
+    // Still working: running, or waiting in the Writer job's queue (PENDING).
+    // Say where the writer is, in its own phase words, so the chat can tell
+    // the owner why there is no thesis yet.
+    const state = isWaiting(last) ? "waiting to start" : "running";
     const lastStep = await prisma.runEvent
       .findFirst({ where: { runId: childRunId }, orderBy: { createdAt: "desc" }, select: { title: true, createdAt: true } })
       .catch(() => null);
     const doing = lastStep ? ` Its last step: "${lastStep.title}", ${Math.round((Date.now() - lastStep.createdAt.getTime()) / 1000)} s ago.` : "";
     return {
-      summary: `Writer for ${ticker ?? childRunId.slice(0, 8)} still ${lastStatus === "PENDING" ? "waiting to start" : "running"} after ${args.timeout_seconds ?? 300}s.${doing}`,
+      summary: `Writer for ${ticker ?? childRunId.slice(0, 8)} still working (${state}) after ${args.timeout_seconds ?? 300}s.${doing}`,
       data: {
-        status: "TIMEOUT" as const,
+        status: "STILL_WORKING" as const,
         childRunId,
         ticker,
         thesisExcerpt,
         note:
-          `The thesis-writer is still ${state} after the timeout, so there is no new thesis yet.${doing} It keeps going and saves on its own; check again with timeout_seconds: 0 before saying it landed or failed. Same options as a failure meanwhile: proceed on existing research with explicit acknowledgement, or defer with a write_note.`,
+          `The thesis-writer is still working (${state}), so there is no new thesis yet.${doing} It keeps going and saves on its own; check again with timeout_seconds: 0 before saying it landed or failed. Same options as a failure meanwhile: proceed on existing research with explicit acknowledgement, or defer with a write_note.`,
         items: [
           ...(ticker
             ? [
                 {
                   kind: "ticker" as const,
                   ticker,
-                  tag: "wait timeout",
-                  text: `Worker still ${state} after ${args.timeout_seconds ?? 300}s.`,
+                  tag: "still working",
+                  text: `Writer still working (${state}) after ${args.timeout_seconds ?? 300}s.`,
                 },
               ]
             : []),

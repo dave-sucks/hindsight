@@ -140,8 +140,7 @@ export async function makeRoomFor(
 /**
  * A trade tool's answer when the same kind of trade already waits: no card was made, so nothing
  * says "proposed" (NVDA, 2026-12-02: a trigger run's sale read "Close proposed" beside the card
- * that had waited since Nov 13). The run's event keeps its type, so it still credits the run's
- * action (lib/agent/summary-action-check.ts); its title says the card waits. It names the analyst
+ * that had waited since Nov 13). The run's event keeps its type; its title says the card waits. It names the analyst
  * whose card it is, which may be another analyst watching the same stock.
  */
 export function alreadyWaits(intent: string | null | undefined, quantity: number, ticker: string, analyst?: string | null) {

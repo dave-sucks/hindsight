@@ -19,7 +19,7 @@ import type { AgentRecord } from "../types";
  */
 export function morningKickoff(atBuy: readonly string[], cashUnread: number | null = null): string {
   return [
-    "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions. Every turn must call a tool; text-only turns terminate the run as FAILED. End with complete_run.",
+    "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions. Every turn must call a tool until complete_run passes; then end with a few plain lines on what you did.",
     ...(cashUnread != null ? [`The portfolio snapshot couldn't be read: cash is $${Math.round(cashUnread).toLocaleString()}.`] : []),
     ...(atBuy.length ? [`Watched stocks at their buy price this morning: ${atBuy.join(", ")}.`] : []),
   ].join("\n\n");
@@ -28,7 +28,7 @@ export function morningKickoff(atBuy: readonly string[], cashUnread: number | nu
 export const MORNING_RUN: AgentRecord = {
   id: "morning_run",
   name: "Morning run",
-  does: "Walks one analyst's book and answers each stock on its work list: a trade (it waits for you), a trigger moved, or a note; then the run summary.",
+  does: "Walks one analyst's book and answers each stock on its work list: a trade (it waits for you), a trigger moved, or a note; then a few plain lines on what it did.",
   runsWhen: "10:00 AM ET on each analyst's run days, or when you press Run.",
   messageFrom: "The schedule's kickoff (lib/inngest/functions/morning-research.ts, or the Run button): the start of the day, and the watched stocks at their buy price.",
   subject: "analyst",
@@ -40,5 +40,5 @@ export const MORNING_RUN: AgentRecord = {
   // Each playbook's Needs and rules: a situation's guidance says "what the playbook says", and the market a buy needs is the playbook's (gap g-style-rules-shared).
   context: ["market_numbers", "market_digest", "portfolio", "the_book", "this_week", "playbook_rules", "message"],
   tools: MODES["research-run"].toolAllowlist ?? [],
-  output: "A note or a trade proposal on each stock on its work list, then record_run_summary and complete_run.",
+  output: "A note or a trade proposal on each stock on its work list, complete_run passing its check, then a few plain lines on what it did.",
 };

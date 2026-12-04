@@ -437,9 +437,8 @@ export const morningResearch = inngest.createFunction(
                 // AI SDK v6 tool-result shape: { toolCallId, toolName, output }
                 // where `output` is our ToolResult<T> envelope. Legacy `result`
                 // field checked defensively.
-                // P0-9b: also catch data.success===false (record_run_summary FAILED
-                // summary-action-check shape) and data.status==="FAILED" (complete_run
-                // preflight rejection) — ok===false alone misses both.
+                // P0-9b: also catch data.success===false and data.status==="FAILED"
+                // (a refusal some tools report in their data) — ok===false alone misses both.
                 const out = (r?.output ?? r?.result) as {
                   ok?: boolean;
                   error?: string;

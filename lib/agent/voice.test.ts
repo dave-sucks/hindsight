@@ -160,8 +160,6 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     ["write_note.note", wordsOf(props("write_note").note)],
     ["record_thesis.reasoning_summary", wordsOf(props("record_thesis").reasoning_summary)],
     ["submit_thesis.rationale", wordsOf(submit().rationale)],
-    ["record_run_summary.decision_rationale", wordsOf(props("record_run_summary").decision_rationale)],
-    ["record_run_summary.ranked_picks.reasoning", wordsOf(props("record_run_summary").ranked_picks?.items?.properties?.reasoning)],
     ...["company", "core_belief", "opinion", "kpis", "conviction_rationale"].map(
       (f): [string, string] => [`update_thesis.${f}`, wordsOf(props("update_thesis")[f])],
     ),
@@ -219,7 +217,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
 
   it("each note and trade reason leads with the company and points at the rules, and restates no length or tone", () => {
     const notes = shown().filter(([name]) => /\.(rationale|entry_rationale|notes|note|reason|reasoning_summary|decision_rationale)$/.test(name));
-    expect(notes).toHaveLength(8);
+    expect(notes).toHaveLength(7);
     for (const [name, words] of notes) {
       const company = name.endsWith("decision_rationale") ? /what moved the stocks/ : /company/;
       expect([name, company.test(words), /How you write/.test(words)]).toEqual([name, true, true]);

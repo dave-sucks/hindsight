@@ -9,7 +9,7 @@
  *   - Sold   / Covered  — TradeDecision.decision = EXIT
  *   - Added              — TradeDecision.decision = ADD
  *   - Reduced            — TradeDecision.decision = PARTIAL_EXIT
- *   - Watch              — TradeDecision.decision = WATCH
+ *   - Watch              — a WATCHING thesis this morning's run made
  *
  * Off-cycle activity (tactical runs, discovery runs, manual user runs,
  * automatic trigger sales) fires immediate emails
@@ -139,7 +139,7 @@ export const dailyRunDigest = inngest.createFunction(
         const decisions = await prisma.tradeDecision.findMany({
           where: {
             runId: { in: morningRunIds },
-            decision: { in: ["INITIATE", "EXIT", "ADD", "PARTIAL_EXIT", "WATCH"] },
+            decision: { in: ["INITIATE", "EXIT", "ADD", "PARTIAL_EXIT"] },
           },
           select: {
             analystId: true,

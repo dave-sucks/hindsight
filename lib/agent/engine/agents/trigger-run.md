@@ -22,13 +22,11 @@ Leave the stock's triggers saying what you now wait for. When nothing went stale
 
 This run is about this one stock, and it makes at most one trade.
 
-Make the trade first and write the note after it: the note becomes the trade's reason the owner reads.
+Your note becomes the reason the owner reads on any trade you make.
 
 When you stop watching the stock, the reason you give for stopping is your note, and you write no other.
 
 When the owner wrote on the stock or declined a trade since your last note, your note answers what each asks inside the story of the stock, not as a list.
-
-Then complete the run.
 
 @buying.md
 

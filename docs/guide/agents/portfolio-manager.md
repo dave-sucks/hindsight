@@ -53,7 +53,7 @@ A buy, a sale, a trim or an add on any stock in the book. Each needs one of four
 3. **Something else is a better use of the money.** A buy, or a sale and a buy.
 4. **News or a move today changes the case.**
 
-Its note on the stock, written right after the trade call, is the reason you read on the proposal.
+Its note on the stock, written before or after the trade call, is the reason you read on the proposal (expert review 4.5-3).
 
 ## Its rules
 

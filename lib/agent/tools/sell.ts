@@ -158,7 +158,7 @@ export const sell = defineTool({
 
       if (outcome.kind === "proposed" && outcome.alreadyWaiting) {
         const waits = alreadyWaits(outcome.alreadyWaiting.intent ?? "CLOSE", outcome.alreadyWaiting.quantity, ticker, outcome.alreadyWaiting.analyst);
-        await recordProposalRunEvent({ runId: ctx.runId, type: "position_close_proposed", ticker, orderId: outcome.proposal.orderId, title: waits.title });
+        await recordProposalRunEvent({ runId: ctx.runId, type: "position_close_proposed", ticker, orderId: outcome.proposal.orderId, title: waits.title, payload: { kept: true } });
         return {
           summary: waits.summary,
           data: { success: true, ticker, status: "PROPOSED" as const, orderId: outcome.proposal.orderId, message: waits.message, tickers: waits.tickers },

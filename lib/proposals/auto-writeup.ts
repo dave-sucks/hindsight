@@ -18,6 +18,7 @@
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
 import { WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
+import { ordersOfRun } from "@/lib/proposals/run-orders";
 
 /** Sent when a proposal's note is on its order (or its run ended without one). */
 export const NOTE_WRITTEN = "app/proposal.note.written";
@@ -26,22 +27,32 @@ export const NOTE_WRITTEN = "app/proposal.note.written";
 const WRITEUP_WINDOW_MS = 20 * 60 * 1000;
 
 /**
- * Puts the run's notes on the proposals it made: every order of the analyst's
- * created since the run started whose stock the run then wrote a note on
- * (an update_thesis row of this run, after the order). The note replaces
- * whatever the trade tool wrote, and the note row is stamped with the order.
- * Returns the orders that got their note. Safe to run twice.
+ * Puts the run's notes on the proposals it made: every order this run made
+ * since it started (`ordersOfRun`, plus `alsoOrderIds`: an Auto trade the
+ * runner made for it) whose stock the run wrote a note on: its latest note
+ * row of this run, written before or after the order (the order they were
+ * typed in means nothing, expert review 4.5-3). The note replaces whatever
+ * the trade tool wrote, and the note row is stamped with the order; an order
+ * another run's note is already on keeps it. `orderIds` names the orders
+ * outright. Returns the orders that got their note. Safe to run twice.
  */
-export async function putNotesOnRunProposals(args: { runId: string; analystId: string | null; since: Date; orderIds?: string[] }): Promise<string[]> {
+export async function putNotesOnRunProposals(args: { runId: string; analystId: string | null; since: Date; orderIds?: string[]; alsoOrderIds?: string[] }): Promise<string[]> {
+  const mine = args.orderIds ? new Set(args.orderIds) : new Set([...(await ordersOfRun(args.runId)), ...(args.alsoOrderIds ?? [])]);
+  if (mine.size === 0) {
+    if (!args.orderIds) await putNotesOnRunWithdrawals(args);
+    return [];
+  }
   const orders = await prisma.order.findMany({
-    where: { createdAt: { gte: args.since }, thesisId: { not: null }, ...(args.orderIds ? { id: { in: args.orderIds } } : {}) },
+    where: { id: { in: [...mine] }, createdAt: { gte: args.since }, thesisId: { not: null } },
     select: { id: true, thesisId: true, createdAt: true, position: { select: { analystId: true } } },
   });
   const noted: string[] = [];
   for (const o of orders) {
     if (args.analystId && o.position?.analystId && o.position.analystId !== args.analystId) continue;
+    const theirs = await prisma.thesisUpdate.findFirst({ where: { tradeId: o.id, runId: { not: args.runId } }, select: { id: true } });
+    if (theirs) continue;
     const note = await prisma.thesisUpdate.findFirst({
-      where: { runId: args.runId, thesisId: o.thesisId!, type: { in: ["UPDATED", "REVIEWED"] }, timestamp: { gte: o.createdAt }, rationale: { not: null } },
+      where: { runId: args.runId, thesisId: o.thesisId!, type: { in: ["UPDATED", "REVIEWED"] }, rationale: { not: null } },
       orderBy: { timestamp: "desc" },
       select: { id: true, rationale: true },
     });

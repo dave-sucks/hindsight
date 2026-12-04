@@ -180,12 +180,6 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("verdict", "JUDGED", { note: "STRONGER / UNCHANGED / WEAKER / BROKEN, a string on the wire: a wrong word comes back by name and the rest of the call lands." }),
     f("answers_update_id", "IDENTITY", { note: "A line on this stock; a wrong id comes back by name and the rest of the call lands." }),
   ],
-  record_run_summary: [
-    f("primary_decision", "CHOSEN"),
-    f("decision_rationale", "TEXT"),
-    f("ranked_picks", "CARRIED", { note: "Each pick's one-word action must be backed by a call this run (complete_run's preflight, DAV-309)." }),
-    f("exposure_breakdown", "CARRIED", { note: "Candidate for COMPUTED: the app knows the exposure." }),
-  ],
   complete_run: [],
   dispatch_thesis_research: [
     f("ticker", "IDENTITY"),
@@ -257,7 +251,6 @@ export const WRITE_TOOL_EXPORTS: Record<string, string> = {
   stop_watching: "stopWatching",
   watch_again: "watchAgain",
   pass_on_stock: "passOnStock",
-  record_run_summary: "recordRunSummary",
   complete_run: "completeRun",
   dispatch_thesis_research: "dispatchThesisResearch",
 };

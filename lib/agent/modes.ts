@@ -127,8 +127,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     //   Stage 2: 4–7 steps (holdings + watchlist + discovery get_stock_data)
     //   Stage 3: 3–5 steps (theses per researched ticker, batched)
     //   Stage 4: 3–5 steps (place_trade / sell / add / stop_watching)
-    //   Stage 5: 1 step (record_run_summary)
-    //   Stage 6: 1 step (complete_run)
+    //   Stage 5: 1 step (complete_run)
     // Plus retry overhead if the text-only death retry fires, plus some
     // narration-only steps. 50 was hitting the ceiling mid-Stage 4. 65
     // leaves ~10 steps of breathing room.
@@ -166,8 +165,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // the run's own read of the research line decides.
       "dispatch_thesis_research",
       "wait_for_thesis_refresh",
-      // Terminal
-      "record_run_summary",
+      // Terminal: the check that every stock on the work list was answered.
       "complete_run",
       // EXCLUDED:
       //   record_thesis — minting new coverage is Discovery's job
@@ -272,11 +270,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // old research: the run's own read of the research line decides.
       "dispatch_thesis_research",
       "wait_for_thesis_refresh",
-      // Thesis: the note is the REQUIRED close-out
+      // Thesis: the note is the REQUIRED close-out, and the run ends with it (expert review 4.5-2).
       "write_note",
       "edit_triggers",
-      // Finalize
-      "complete_run",
     ] as const,
     hasSuggestConfig: false,
     // 2026-05-15 — raised 240 → 800 with the gpt-5.5 swap (Vercel Pro

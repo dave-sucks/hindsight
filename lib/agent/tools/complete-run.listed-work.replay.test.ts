@@ -132,10 +132,12 @@ async function listedByTheRead(more: Fx["theses"] = []): Promise<{ listed: strin
   return { listed: (data.theses ?? []).map((r) => r.ticker).sort(), leftOut: data.left_out };
 }
 
-/** complete_run at the run's second call (08:05 ET): its refusal, and the tickers it names. */
-async function closeOut(answered: boolean, noteless = false, more: Fx["theses"] = []): Promise<{ message: string; owed: string[]; status: unknown }> {
+/** complete_run at the run's second call (08:05 ET): its refusal, and the tickers it names. `patch` adds rows to the seed. */
+async function closeOut(answered: boolean, noteless = false, more: Fx["theses"] = [], patch: (s: Record<string, Row[]>) => void = () => {}): Promise<{ message: string; owed: string[]; status: unknown }> {
+  const rows = seed(answered, noteless, more);
+  patch(rows);
   const { result, crashed, db } = await at("2026-11-13T13:05:25.000Z", () =>
-    replayTool("complete-run", "completeRun", { seed: seed(answered, noteless, more), args: {}, ctx, quotes }),
+    replayTool("complete-run", "completeRun", { seed: rows, args: {}, ctx, quotes }),
   );
   expect(crashed).toBe(false);
   const message = String((result.data as { error?: string } | undefined)?.error ?? "");
@@ -176,6 +178,34 @@ describe("Secular Compounder, 2026-11-13: the close-out owes what the read liste
     const noteless = await closeOut(true, true);
     expect(noteless.owed).toEqual(none.owed);
     expect(noteless.status).toBe("RUNNING");
+  }, 30_000);
+});
+
+describe("a trade answers its stock: the run's own, never one it found waiting (expert review 4.5-1)", () => {
+  /** A sale this run proposed on CEG, a fill on ETN, and EME's sale another run proposed that this run's sell found already waiting. */
+  const trades = (rows: Record<string, Row[]>) => {
+    const order = (id: string, thesisId: string): Row => ({
+      id, thesisId, userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, environment: "LIVE", quantity: 1, orderType: "MARKET", intent: "CLOSE",
+      status: "AWAITING_APPROVAL", rationale: null, rejectionMessage: null, alpacaConfirmedAt: null, filledPrice: null,
+      createdAt: new Date("2026-11-13T13:04:00Z"), updatedAt: new Date("2026-11-13T13:04:00Z"), expiresAt: null,
+    });
+    rows.order = [...(rows.order ?? []), order("ord_ceg", "t_CEG"), order("ord_etn", "t_ETN"), order("ord_eme", "t_EME")];
+    const event = (id: string, type: string, payload: Row): Row => ({ id, runId: REPLAY_RUN_ID, type, title: type, message: null, payload, createdAt: new Date("2026-11-13T13:04:10Z") });
+    rows.runEvent = [
+      ...(rows.runEvent ?? []),
+      event("ev_ceg", "position_close_proposed", { ticker: "CEG", orderId: "ord_ceg" }),
+      event("ev_eme", "position_close_proposed", { ticker: "EME", orderId: "ord_eme", kept: true }),
+    ];
+    rows.tradeDecision = [{ id: "td_etn", runId: REPLAY_RUN_ID, orderId: "ord_etn", ticker: "ETN" }];
+  };
+
+  it("CEG's proposed sale and ETN's fill answer them; EME's sale, already waiting, does not", async () => {
+    const none = await closeOut(false);
+    const { owed, status } = await closeOut(false, false, [], trades);
+    expect(none.owed).toEqual(expect.arrayContaining(["CEG", "EME", "ETN"]));
+    expect(owed).toEqual(none.owed.filter((t) => t !== "CEG" && t !== "ETN"));
+    expect(owed).toContain("EME");
+    expect(status).toBe("RUNNING");
   }, 30_000);
 });
 

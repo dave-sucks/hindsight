@@ -247,7 +247,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         }
         if (staged.kind === "same") {
           const waits = alreadyWaits(staged.order.intent ?? "PARTIAL_CLOSE", staged.order.quantity, ticker, staged.order.analyst);
-          await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: staged.order.id, title: waits.title });
+          await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: staged.order.id, title: waits.title, payload: { kept: true } });
           return {
             summary: waits.summary,
             data: { success: true, ticker, action: args.action, status: "PROPOSED" as const, orderId: staged.order.id, message: waits.message, tickers: waits.tickers },
@@ -706,7 +706,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           });
           if (awaiting?.alreadyWaiting) {
             const waits = alreadyWaits(awaiting.alreadyWaiting.intent ?? "ADD", awaiting.alreadyWaiting.quantity, ticker, awaiting.alreadyWaiting.analyst);
-            await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: awaiting.orderId, title: waits.title });
+            await recordProposalRunEvent({ runId: ctx.runId, type: "position_modify_proposed", ticker, orderId: awaiting.orderId, title: waits.title, payload: { kept: true } });
             return {
               summary: waits.summary,
               data: { success: true, ticker, action: args.action, status: "PROPOSED" as const, orderId: awaiting.orderId, message: waits.message, tickers: waits.tickers },
