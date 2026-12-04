@@ -21,12 +21,16 @@ export const STANDIN_INPUTS: SnapshotInputs = {
       side: "SELL",
       ticker: "BBB",
       shares: 50,
+      placedAt: "2026-11-11T14:40:00.000Z",
+      proposedPrice: 305,
+      price: 300,
+      firstSale: { at: "2026-10-20T14:40:00.000Z", price: 340, count: 9 },
       firstProposed: "2026-10-20T14:40:00.000Z",
       times: 9,
       note: "BBB closed under your sell line again, and I proposed selling all 50 shares. Nothing new broke at the company today.",
       analyst: "Analyst Two",
     },
-    { side: "BUY", ticker: "CCC", shares: 10, firstProposed: "2026-11-11T14:35:00.000Z", times: 1, note: "CCC crossed your buy level after a strong quarter.", analyst: "Analyst One" },
+    { side: "BUY", ticker: "CCC", shares: 10, placedAt: "2026-11-11T14:35:00.000Z", proposedPrice: 120.4, price: 121, firstProposed: "2026-11-11T14:35:00.000Z", times: 1, note: "CCC crossed your buy level after a strong quarter.", analyst: "Analyst One" },
   ],
 };
 

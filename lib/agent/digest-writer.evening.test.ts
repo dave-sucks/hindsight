@@ -77,12 +77,12 @@ describe("the evening summary on Mon, Nov 23", () => {
     await writeDigestNarrative(EVENING, null, BOOK);
     const message = sent[0].messages[1].content!;
     expect(message.startsWith("Mon, Nov 23, 2026, 8:00 PM ET, the LIVE account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n")).toBe(true);
-    expect(message).toContain(`- Sell 10 shares of NVDA, proposed 30 times since Mon, Sep 14 · PEAD Specialist. Its reason: "${NVDA_REASON}"`);
-    expect(message).toContain(`- Sell 20 shares of PLTR, proposed 16 times since Fri, Oct 23 · Secular Compounder. Its reason: "${PLTR_REASON}"`);
-    expect(message).toContain(`- Sell 100 shares of IOT, proposed 17 times since Fri, Oct 16 · PEAD Specialist. Its reason: "${IOT_REASON}"`);
-    expect(message.endsWith(`\n\n## The Portfolio Manager's write-up today\n${WRITEUP}`)).toBe(true);
+    expect(message).toContain(`- NVDA: sell 10 sh; proposed 30 times since Mon, Sep 14 · PEAD Specialist. Its reason: "${NVDA_REASON}"`);
+    expect(message).toContain(`- PLTR: sell 20 sh; proposed 16 times since Fri, Oct 23 · Secular Compounder. Its reason: "${PLTR_REASON}"`);
+    expect(message).toContain(`- IOT: sell 100 sh; proposed 17 times since Fri, Oct 16 · PEAD Specialist. Its reason: "${IOT_REASON}"`);
+    expect(message.endsWith(`\n\n## The Portfolio Manager's last write-up\nWritten Mon, Nov 23:\n\n${WRITEUP}`)).toBe(true);
     // The write-up is the live book's: the paper book had its own that afternoon.
-    expect(asked).toEqual([expect.objectContaining({ where: { type: "portfolio_writeup", run: { accountId: "account_live", environment: "LIVE", mode: "PORTFOLIO_MANAGER" } } })]);
+    expect(asked).toEqual([expect.objectContaining({ where: { type: "portfolio_writeup", createdAt: { lte: new Date("2026-11-24T01:00:00.000Z") }, run: { accountId: "account_live", environment: "LIVE", mode: "PORTFOLIO_MANAGER" } } })]);
   });
 
   it("is asked for each proposal's reason and no view of its own, and what the Portfolio Manager did", async () => {
@@ -90,23 +90,21 @@ describe("the evening summary on Mon, Nov 23", () => {
     const system = sent[0].messages[0].content!;
     expect(system).toContain("For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it.");
     expect(system).not.toMatch(/would you approve|your own view, in plain words/);
-    expect(system).toContain("When you are given the Portfolio Manager's write-up: what it did that day and the top of its ranking, in a sentence or two.");
+    expect(system).toContain("When the Portfolio Manager's last write-up was written today: what it did and the top of its ranking, in a sentence or two. An older one the owner has already read, so say nothing of the Portfolio Manager.");
     expect(system).toContain("never suggest what to do with it");
     expect(sent[0].tools?.map((t) => t.function.name)).toEqual(["web_search"]);
   });
 
-  it("on an evening the Portfolio Manager didn't run, an older write-up is left out", async () => {
+  it("on an evening the Portfolio Manager didn't run, its last write-up comes with its day, and the instructions say to leave an older one out (expert review 2.5-11)", async () => {
     // Its last was Thursday's, Nov 19.
     writeup = { message: WRITEUP, createdAt: new Date("2026-11-19T15:34:00.000Z") };
     await writeDigestNarrative(EVENING, null, BOOK);
-    expect(sent[0].messages[1].content).not.toContain("Portfolio Manager");
-    expect(sent[0].messages[1].content!.endsWith('Its reason: "' + IOT_REASON + '"')).toBe(true);
+    expect(sent[0].messages[1].content).toContain("## The Portfolio Manager's last write-up\nWritten Thu, Nov 19:\n\n");
   });
 
-  it("a write-up from later that night is not this run's", async () => {
-    writeup = { message: WRITEUP, createdAt: new Date("2026-11-24T02:10:00.000Z") };
+  it("a write-up from later that night is not this run's: the read asks for one written before the run", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
-    expect(sent[0].messages[1].content).not.toContain("Portfolio Manager");
+    expect(asked[0]).toMatchObject({ where: { createdAt: { lte: expect.any(Date) } } });
   });
 
   it("when it searches first, the search runs, a second request carries the result, and the summary is its last reply", async () => {

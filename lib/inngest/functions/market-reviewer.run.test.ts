@@ -181,7 +181,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toContain("The Market numbers in your first message are the index, sector and earnings numbers to use: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("search the economic calendar for the next two weeks (Fed decisions, CPI, PPI, PCE, the jobs report)");
     // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
-    // Market and portfolio reads print them), the book with each stock's belief in a line, its notes (none yet), then
+    // Market and portfolio reads print them), the cases (each stock's belief in a line and its KPIs), its notes (none yet), then
     // its last digest. Nothing else.
     const snapshot = (await loadPortfolioSnapshot({ accountId: ACCOUNT, environment: "LIVE" })) as PortfolioSnapshot;
     expect(firstMessage).toBe(
@@ -204,18 +204,14 @@ describe("the 7:30 Market Reviewer", () => {
         "### Portfolio snapshot",
         snapshotText(snapshot),
         "",
-        "## The book",
+        // One list (expert review 2.5-5): each stock held then watched, once, with its analyst, its belief's first sentence and its KPIs (#1072); no buy lines.
+        "## The book, and what each case rests on",
         "Holding (1):",
         "- MU · Secular Compounder · Micron compounds for years as high-bandwidth memory stays scarce.",
-        "Watching (1):",
-        "- ASML · Secular Compounder · ASML compounds as High-NA EUV ramps. · no buy trigger",
-        "",
-        // What each thesis rests on (#1072): its KPIs, a stock at a time.
-        "## What each thesis rests on",
-        "- ASML",
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
-        "- MU",
+        "Watching (1):",
+        "- ASML · Secular Compounder · ASML compounds as High-NA EUV ramps.",
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
         "",
@@ -244,15 +240,14 @@ describe("the 7:30 Market Reviewer", () => {
       ["Context", "The date and account", "read"],
       ["Context", "Market numbers", "portfolio"],
       ["Context", "The portfolio", "portfolio"],
-      ["Context", "The book", "read"],
-      ["Context", "What each thesis rests on", "read"],
-      ["Context", "Its last output", "read"],
+      ["Context", "The book, and what each case rests on", "read"],
+      ["Context", "The Market Reviewer's last digest and notes", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     const sent = (from: number, to: number) => view.categories.slice(from, to).map((c) => c.sections[0].text).join("\n\n");
     expect(sent(0, 1)).toBe(body.input[0].content);
-    expect(sent(1, 7)).toBe(firstMessage);
-    expect(view.categories[7].sections.map((s) => s.label)).toEqual(["web_search"]);
+    expect(sent(1, 6)).toBe(firstMessage);
+    expect(view.categories[6].sections.map((s) => s.label)).toEqual(["web_search"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");

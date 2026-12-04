@@ -6,6 +6,7 @@
  * be read. The engine test checks the engine's request against what the old
  * builder made from the same cases (./writer.golden.json).
  */
+import { recordLine } from "@/lib/performance/setup-scorecard";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
@@ -48,7 +49,8 @@ export const WRITER_CASES = {
     existingThesis: null,
     setups: setupsForAnalyst(["PRE_CATALYST", "BASE_BREAKOUT", "MA_PULLBACK"]),
     playbooks: (id: string) => playbookTemplates(null, id),
-    setupRecord: ["Base breakout: 4 trades, 50% win, +0.4R, 21d held, 9.1pts given back from the peak."],
+    // Each playbook's record, the line its playbook ends with (expert review 2.5-3).
+    setupRecord: { BASE_BREAKOUT: recordLine({ trades: 4, wins: 2, avgR: 0.4, avgHoldDays: 21 }) },
     pieces: WRITER_PIECES,
   },
   mint_notes_idea: {

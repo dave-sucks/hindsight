@@ -19,6 +19,13 @@ export interface ChatPromptOpts {
   scopedAnalyst?: ScopedAnalyst | null;
   /** Its slots, counted as place_trade counts them (pinned). */
   room?: AnalystCapacity | null;
+  /** At the portfolio level: each analyst's room, a line each (analystRoomLines). */
+  roomLines?: string[];
+}
+
+/** Each analyst's room under its heading, as the chat reads it at the portfolio level. Null when there are none. */
+export function analystsText(roomLines: string[]): string | null {
+  return roomLines.length ? `## Each analyst's room (a buy for a FULL analyst is refused)\n${roomLines.map((l) => `  • ${l}`).join("\n")}` : null;
 }
 
 /**
@@ -33,21 +40,16 @@ export function pinnedAnalystText(scope: ScopedAnalyst, room?: AnalystCapacity |
 /** The chat's instructions, each part named for the run's Context panel. */
 export function chatRequest(opts: ChatPromptOpts, environment: "PAPER" | "LIVE" = "PAPER"): BuiltRequest {
   const scope = opts.scopedAnalyst;
-  return composeAgentRequest(CHAT, { now: new Date(), environment }, { context: { the_analyst: scope ? pinnedAnalystText(scope, opts.room) : null } });
+  return composeAgentRequest(CHAT, { now: new Date(), environment }, { context: { the_analyst: scope ? pinnedAnalystText(scope, opts.room) : analystsText(opts.roomLines ?? []) } });
 }
 
 /**
  * What rides on your newest message: the date line, the Market and portfolio
- * reads, and pinned the analyst's book or at the portfolio level each
- * analyst's room, each part named for the chat's Context.
+ * reads, and pinned the analyst's stocks, each part named for the chat's
+ * Context.
  */
-export function chatNewest(
-  now: Date,
-  pieces: PortfolioPiece[] | null,
-  environment: "PAPER" | "LIVE" = "PAPER",
-  reads: { book?: string | null; analysts?: string | null } = {},
-): BuiltNewest {
-  return composeNewest(CHAT, { now, environment }, { pieces, context: { the_book: reads.book ?? null, the_analysts: reads.analysts ?? null } });
+export function chatNewest(now: Date, pieces: PortfolioPiece[] | null, environment: "PAPER" | "LIVE" = "PAPER", reads: { book?: string | null } = {}): BuiltNewest {
+  return composeNewest(CHAT, { now, environment }, { pieces, context: { the_book: reads.book ?? null } });
 }
 
 /** The chat's instructions as one string. */

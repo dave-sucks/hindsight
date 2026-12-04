@@ -150,24 +150,29 @@ export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[]
 }
 
 /**
- * One data line per setup for a prompt — the analyst's own record, all
- * horizons folded together: "Base breakout: 12 trades, 42% win, 1.9R, 11d
- * held, 6.0pts given back from the peak." Setups with no closed trade are
- * left out. Empty array = nothing to say.
+ * The analyst's record on each playbook, a line each, as the playbook it
+ * chooses from ends with it (lib/agent/context/playbooks.ts): "Our record: 3
+ * closed, none won, on average -0.7 times the risk and 8 days held." Trades
+ * with no playbook named, from before playbooks had names, say nothing about
+ * any of them and are left out (expert review 2.5-3).
  */
-export function scorecardLines(trades: ClosedTrade[]): string[] {
+export function recordByPlaybook(trades: ClosedTrade[]): Record<string, string> {
   const bySetup = new Map<string, ClosedTrade[]>();
-  for (const t of trades) bySetup.set(t.setupId ?? "", [...(bySetup.get(t.setupId ?? "") ?? []), t]);
-  const lines: string[] = [];
-  for (const [id, ts] of [...bySetup.entries()].sort((a, b) => b[1].length - a[1].length)) {
+  for (const t of trades) if (t.setupId && t.setupId !== NO_SETUP_FITS) bySetup.set(t.setupId, [...(bySetup.get(t.setupId) ?? []), t]);
+  const out: Record<string, string> = {};
+  for (const [id, ts] of bySetup) {
     const row = buildScorecard(ts.map((t) => ({ ...t, horizon: null, analyst: "", environment: "" })))[0];
-    lines.push(
-      `${setupName(id || null)}: ${row.trades} trade${row.trades === 1 ? "" : "s"}, ${row.winRatePct}% win` +
-        (row.avgR != null ? `, ${row.avgR >= 0 ? "+" : ""}${row.avgR.toFixed(1)}R` : "") +
-        `, ${row.avgHoldDays}d held` +
-        (row.avgGiveBackPts != null ? `, ${row.avgGiveBackPts.toFixed(1)}pts given back from the peak` : "") +
-        ".",
-    );
+    out[id] = recordLine(row);
   }
-  return lines;
+  return out;
 }
+
+/** One playbook's record in words. */
+export function recordLine(row: Pick<SetupRow, "trades" | "wins" | "avgR" | "avgHoldDays">): string {
+  const won = row.wins === 0 ? "none won" : `${row.wins} won`;
+  const r = row.avgR != null ? `${row.avgR >= 0 ? "+" : "-"}${Math.abs(row.avgR).toFixed(1)} times the risk and ` : "";
+  return `Our record: ${row.trades} closed, ${won}, on average ${r}${row.avgHoldDays} day${row.avgHoldDays === 1 ? "" : "s"} held.`;
+}
+
+/** The line a playbook with no closed trade of this analyst's ends with. */
+export const NO_RECORD_LINE = "Our record: no closed trades yet.";

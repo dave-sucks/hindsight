@@ -5,11 +5,10 @@
  * `chatNewest` (lib/agent/system-prompts/chat.ts) read its texts.
  *
  * Its instructions: chat.md, the same on every run (it says what both scopes
- * mean; it imports the rules); pinned to an analyst, the analyst is sent
- * after it. It is a conversation: its first message is yours, and the date
- * line and its context ride on each message you send: the market and the
- * portfolio, and pinned, the analyst's book; at the portfolio level, each
- * analyst's room.
+ * mean; it imports the rules); then the analyst, pinned, or each analyst's
+ * room at the portfolio level. It is a conversation: its first message is
+ * yours, and the date line and its context ride on each message you send:
+ * the market and the portfolio, and pinned, the analyst's stocks.
  */
 import { MODES } from "@/lib/agent/modes";
 import type { AgentRecord } from "../types";
@@ -24,10 +23,10 @@ export const CHAT: AgentRecord = {
   model: MODES["principal"].model,
   maxSteps: MODES["principal"].maxSteps,
   tools: MODES["principal"].toolAllowlist ?? [],
-  // Pinned to an analyst, the analyst ends the instructions, after the fixed text.
+  // The analyst ends the instructions, after the fixed text: pinned, the analyst; at the portfolio level, each analyst's room.
   instructions: ["chat.md", "the_analyst"],
-  // On each message you send: pinned, the analyst's book; at the portfolio level, each analyst's room.
-  context: ["market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "the_analysts"],
+  // On each message you send: the market and the portfolio, and pinned, the analyst's stocks as its morning run reads them.
+  context: ["market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],
   conversation: true,
   output: "Its reply to you, and whatever its tools did: a note, a trigger edit, a stock sent to the Writer, a trade proposal (each waits for you).",
 };

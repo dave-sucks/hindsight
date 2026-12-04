@@ -675,7 +675,7 @@ export async function POST(
     let bookShown: unknown = null;
     // A morning run's request: its facts read for the analyst, its book through this run's own get_theses.
     if (morning) {
-      const contextRun: Parameters<typeof morningRunRequest>[0] = { subject: morning.subject, now: new Date(), agent: "morning_run", toolset: allTools as ToolSet };
+      const contextRun: Parameters<typeof morningRunRequest>[0] = { subject: morning.subject, now: new Date(), toolset: allTools as ToolSet };
       const daily = await morningRunRequest(contextRun, morning.runInput);
       systemPrompt = daily.instructions;
       // Another run's page (a trigger run, the Writer) keeps that run's own first message.
@@ -716,8 +716,8 @@ export async function POST(
     const askedAt = new Date();
     let modelMessages: ModelMessage[];
     if (agentMode === "principal" && chatSubject) {
-      // The chat's facts, read for its scope: the analyst in its instructions when pinned; the date line and the rest ride on the newest message, each part named with the instructions'.
-      const { request: chat, newest } = await buildConversation(CHAT, { now: askedAt, environment: runEnvironment }, { subject: chatSubject, now: askedAt, agent: CHAT.id });
+      // The chat's facts, read for its scope: the analyst in its instructions; the date line and the rest ride on the newest message, each part named with the instructions'. Pinned, its stocks are read through its own get_theses, as its morning run reads them.
+      const { request: chat, newest } = await buildConversation(CHAT, { now: askedAt, environment: runEnvironment }, { subject: chatSubject, now: askedAt, toolset: allTools as ToolSet });
       systemPrompt = chat.instructions;
       systemAgent = chat.agent;
       systemParts = [...chat.parts, ...newest.parts];

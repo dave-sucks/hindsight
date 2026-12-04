@@ -6,7 +6,7 @@
  * whose low was $368.63.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { holdingTriggersText, playbookFloor } from "./playbooks";
+import { playbookFloor, stockPlaybookText } from "./playbooks";
 import { PLAYBOOK_TEMPLATES } from "./playbook-templates";
 import { getSetup } from "./setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
@@ -87,18 +87,20 @@ describe("the stop a buy gets when it names none: the playbook's chart line, nev
   });
 });
 
-describe("the holding's playbook triggers, as the run after the buy reads them", () => {
-  it("shows the floor as on, with its price and that it came with the buy, and lists the rest by the playbook's own numbers", () => {
-    const text = holdingTriggersText({ ticker: "GEV", playbook: "Compounder accumulation", templates: PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION, floor: "Sell if below $868" });
-    expect(text.split("\n")).toEqual([
-      "$GEV's playbook: Compounder accumulation.",
-      "The floor is on already: Sell if below $868. It came with the buy.",
-      "The triggers written at the fill:",
-      "- H2 · Review every 30 days — The watch's clock, kept on the holding.",
-      "- H3 · Review 42 trading days after the buy — The business checkpoint.",
-      "- H4 · Add if up 7% from what we paid and within 10% of the 52-week high — The second half, once the stock proves itself near its high, never on a bounce inside a fall.",
-    ]);
-    expect(text).not.toContain("H1");
-    expect(text).not.toContain("{sellPrice}");
+describe("the stock's playbook, as the run after the buy reads it (expert review 2.5-1)", () => {
+  it("lists the holding's lines by the playbook's own numbers, each marked on the stock, with its line, or not on it", () => {
+    const templates = PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION;
+    const floor = templates.find((t) => t.writtenOn === "PROPOSAL")!;
+    const onStock = (t: (typeof templates)[number]) => (t === floor ? "Sell if below $868" : null);
+    const text = stockPlaybookText({ ticker: "gev", held: true, triggers: [] }, getSetup("COMPOUNDER_ACCUMULATION")!, templates, onStock);
+    expect(text).toMatchSnapshot();
+    expect(text.split("\n")[0]).toBe("## $GEV's playbook");
+    expect(text).toContain("On the stock: Sell if below $868.");
+    expect(text).toContain("Not on it.");
+    expect(text).not.toMatch(/^- W\d/m);
+  });
+
+  it("says a stock with no playbook has none", () => {
+    expect(stockPlaybookText({ ticker: "NVDA", held: false, triggers: [] }, null, null)).toBe("$NVDA has no playbook.");
   });
 });

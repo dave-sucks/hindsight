@@ -603,7 +603,6 @@ export const tacticalRun = inngest.createFunction(
       const contextRun: ContextRun = {
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },
         now: new Date(),
-        agent: record.id,
         toolset: allTools as ToolSet,
       };
       // The fire's message names the trigger's note only when the row (which carries it) couldn't be read.

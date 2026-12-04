@@ -99,7 +99,7 @@ export interface AgentRun {
 }
 
 export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Promise<AgentRun> {
-  const run: ContextRun = { subject: args.subject, now: args.input.now, agent: record.id, toolset: args.toolset, given: args.given };
+  const run: ContextRun = { subject: args.subject, now: args.input.now, toolset: args.toolset, given: args.given };
   const request = await buildAgentRequest(record, args.input, run);
   const bookCard = bookCardInThread(await bookOnScreen(run));
   const picked = Object.fromEntries(request.tools.map((name) => [name, args.toolset[name]])) as ToolSet;

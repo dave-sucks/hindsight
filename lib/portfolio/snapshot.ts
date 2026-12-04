@@ -13,7 +13,7 @@
  *
  * Pure: the loader is load-snapshot.ts.
  */
-import { firstParagraph } from "@/lib/thesis/clean-text";
+import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 
 export interface SnapshotHolding {
   ticker: string;
@@ -35,9 +35,8 @@ export interface SnapshotHolding {
   move5dPct?: number | null;
   move20dPct?: number | null;
   conviction?: string | null;
-  /** What its analyst expects of the stock from here, with the reason; left off the line when not loaded or not rated. */
+  /** What its analyst expects of the stock from here, one word; left off the line when not loaded or not rated. The paragraph behind it is on the stock's own row (expert review 2.5-7). */
   outlook?: string | null;
-  outlookReason?: string | null;
 }
 
 export interface SnapshotTrade {
@@ -54,8 +53,17 @@ export interface SnapshotTrade {
 
 export interface SnapshotProposal {
   side: "BUY" | "SELL";
+  /** A trim or an add (the order's intent); a plain sale or buy otherwise. */
+  intent?: string | null;
   ticker: string;
   shares: number;
+  /** When this one was placed (ISO), and the price it was proposed at. */
+  placedAt?: string | null;
+  proposedPrice?: number | null;
+  /** The stock's price now. */
+  price?: number | null;
+  /** On a sale: the first sale proposed on the holding since its last buy or add filled (ISO, its price, how many since). */
+  firstSale?: { at: string; price: number | null; count: number } | null;
   /** When this stock's proposal on this side was first made, counting expired and declined ones (ISO). */
   firstProposed: string;
   /** How many times it has been proposed, this one included. */
@@ -216,13 +224,26 @@ const gist = (note: string) => {
   return cut ? head.slice(0, cut) : `${head.slice(0, head.lastIndexOf(" "))}…`;
 };
 
-/** The fields a holding's line and a watch's line share: the 5- and 20-day moves and the conviction. */
-function movesAndConviction(x: { move5dPct?: number | null; move20dPct?: number | null; conviction?: string | null; outlook?: string | null; outlookReason?: string | null }): string {
+/** A holding's 5- and 20-day moves, and its outlook and conviction, a word each. */
+function movesAndConviction(x: { move5dPct?: number | null; move20dPct?: number | null; conviction?: string | null; outlook?: string | null }): string {
   const moves = [x.move5dPct != null ? `5-day ${signedPct(x.move5dPct)}` : null, x.move20dPct != null ? `20-day ${signedPct(x.move20dPct)}` : null].filter(Boolean).join(", ");
-  // The opinion's first paragraph is its summary; the whole opinion is on the stock's own row.
-  const summary = firstParagraph(x.outlookReason);
-  const outlook = x.outlook ? ` · outlook ${x.outlook.toLowerCase()}${summary ? ` (${summary})` : ""}` : "";
-  return `${moves ? ` · ${moves}` : ""}${outlook}${x.conviction ? ` · conviction ${x.conviction}` : ""}`;
+  return `${moves ? ` · ${moves}` : ""}${x.outlook ? ` · outlook ${x.outlook.toLowerCase()}` : ""}${x.conviction ? ` · conviction ${x.conviction}` : ""}`;
+}
+
+/** A waiting trade: the stock, then the stock row's own words (lib/proposals/waiting-words.ts); a buy proposed before also says how often. */
+function waitingLine(p: SnapshotProposal): string {
+  const verb = waitingVerb(p.side, p.intent);
+  const words = waitingTradeWords({
+    verb,
+    qty: p.shares,
+    placed: p.placedAt ? new Date(p.placedAt) : null,
+    then: p.proposedPrice ?? null,
+    now: p.price ?? null,
+    first: p.firstSale ? { at: new Date(p.firstSale.at), price: p.firstSale.price, count: p.firstSale.count } : null,
+  });
+  // A sale's history is its first sale on the holding, when that was read; otherwise, and on a buy, how many times and since when.
+  const again = !(p.side === "SELL" && p.firstSale) && p.times > 1 ? `; proposed ${p.times} times since ${dayLabel(nyDay(new Date(p.firstProposed)))}` : "";
+  return `- ${p.ticker}: ${words}${again}${p.analyst ? ` · ${p.analyst}` : ""}` + (p.note ? `. Its reason: "${gist(p.note)}"` : "");
 }
 
 function holdingLine(h: HoldingLine, dayName: string): string {
@@ -285,14 +306,7 @@ export function snapshotText(s: PortfolioSnapshot): string {
   if (!s.waiting.length) out.push("Waiting for the owner's approval: nothing.");
   else {
     out.push("Waiting for the owner's approval (proposals, not trades, until approved):");
-    for (const p of s.waiting) {
-      const first = dayLabel(nyDay(new Date(p.firstProposed)));
-      const history = p.times > 1 ? `proposed ${p.times} times since ${first}` : `proposed ${first}`;
-      out.push(
-        `- ${p.side === "BUY" ? "Buy" : "Sell"} ${shares(p.shares)} of ${p.ticker}, ${history}${p.analyst ? ` · ${p.analyst}` : ""}` +
-          (p.note ? `. Its reason: "${gist(p.note)}"` : ""),
-      );
-    }
+    for (const p of s.waiting) out.push(waitingLine(p));
   }
   if (s.unpriced.length) out.push("", `No price for ${s.unpriced.join(", ")}: valued at the broker's figure, so the value is not exact.`);
   return out.join("\n");

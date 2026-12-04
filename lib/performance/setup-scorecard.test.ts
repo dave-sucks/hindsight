@@ -6,7 +6,8 @@ import {
   buildScorecard,
   giveBackPts,
   parseStopFromDecision,
-  scorecardLines,
+  recordByPlaybook,
+  recordLine,
   tradeR,
   type ClosedTrade,
 } from "./setup-scorecard";
@@ -103,13 +104,16 @@ describe("buildScorecard", () => {
   });
 });
 
-describe("scorecardLines", () => {
-  it("one data line per setup, the prompt format", () => {
-    expect(scorecardLines([trade({}), trade({ close: 92, peak: 104 })])).toEqual([
-      "Base breakout: 2 trades, 50% win, +0.5R, 10d held, 10.0pts given back from the peak.",
-    ]);
+describe("recordByPlaybook", () => {
+  it("one line per playbook, in the words the playbook ends with", () => {
+    expect(recordByPlaybook([trade({}), trade({ close: 92, peak: 104 })])).toEqual({
+      BASE_BREAKOUT: "Our record: 2 closed, 1 won, on average +0.5 times the risk and 10 days held.",
+    });
   });
-  it("says nothing with no trades", () => {
-    expect(scorecardLines([])).toEqual([]);
+  it("leaves out trades with no playbook named", () => {
+    expect(recordByPlaybook([trade({ setupId: null })])).toEqual({});
+  });
+  it("says none won", () => {
+    expect(recordLine({ trades: 3, wins: 0, avgR: -0.7, avgHoldDays: 8 })).toBe("Our record: 3 closed, none won, on average -0.7 times the risk and 8 days held.");
   });
 });

@@ -42,7 +42,6 @@ async function getThesesOver(result: unknown) {
 const runWith = (get_theses: unknown): ContextRun => ({
   subject: { kind: "analyst", userId: "u", accountId: "acct", environment: "PAPER", analystId: "a" },
   now: NOW,
-  agent: "morning_run",
   toolset: { get_theses } as unknown as ToolSet,
 });
 

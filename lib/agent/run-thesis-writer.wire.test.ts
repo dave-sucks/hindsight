@@ -72,7 +72,7 @@ jest.mock("@/lib/agent/knowledge/load-playbook", () => ({
   loadPlaybooks: async () => (setupId: string) => jest.requireActual("@/lib/agent/knowledge/playbooks").playbookTemplates(null, setupId),
   loadPlaybook: async (_account: string, setupId: string) => jest.requireActual("@/lib/agent/knowledge/playbooks").playbookTemplates(null, setupId),
 }));
-jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadScorecardLines: async () => ["PEAD: 4 trades, 2 won."] }));
+jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadRecordByPlaybook: async () => ({ PEAD: "Our record: 4 closed, 2 won, on average +0.5 times the risk and 20 days held." }) }));
 // The business's returns: two filed fiscal years, so the block is the same on every run.
 jest.mock("@/lib/market-data/finnhub-financials", () => ({
   getReportedFinancials: async () => ({

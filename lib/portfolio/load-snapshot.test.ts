@@ -41,8 +41,11 @@ import { PROPOSED } from "@/lib/proposals/staged";
 const NOW = new Date("2026-11-12T03:00:00Z"); // 10 PM ET, Nov 11
 type Where = { status?: unknown; side?: string; positionId?: string; symbol?: string; position?: { analystId?: string }; createdAt?: { gt: Date } };
 
-const SELL_WAITING = { symbol: "CEG", side: "SELL", quantity: 10, rationale: "CEG is under your sell line.", positionId: "p1", createdAt: new Date("2026-11-11T14:40:00Z"), position: { analystId: "a1" } };
-const BUY_WAITING = { symbol: "WST", side: "BUY", quantity: 21, rationale: "WST is over its buy level.", positionId: "p9", createdAt: new Date("2026-11-11T14:35:00Z"), position: { analystId: "a1" } };
+const OPENED = new Date("2026-10-28T14:00:00Z");
+const SELL_WAITING = { id: "o3", symbol: "CEG", side: "SELL", intent: "CLOSE", quantity: 10, rationale: "CEG is under your sell line.", positionId: "p1", proposedPrice: 274, createdAt: new Date("2026-11-11T14:40:00Z"), position: { analystId: "a1", openedAt: OPENED } };
+const BUY_WAITING = { id: "o9", symbol: "WST", side: "BUY", intent: "OPEN", quantity: 21, rationale: "WST is over its buy level.", positionId: "p9", proposedPrice: 300, createdAt: new Date("2026-11-11T14:35:00Z"), position: { analystId: "a1", openedAt: new Date("2026-11-11T14:35:00Z") } };
+/** A sale proposed on the CEG holding, at its price. */
+const saleOn = (id: string, at: string, price: number, status: string) => ({ id, symbol: "CEG", side: "SELL", intent: "CLOSE", status, createdAt: new Date(at), filledAt: null, proposedAt: new Date(at), proposedPrice: price });
 
 beforeEach(() => {
   getLiveQuotes.mockReset().mockResolvedValue({ CEG: { quote: { c: 274.73, pc: 267.76, t: CLOSE_AT } } });
@@ -52,7 +55,7 @@ beforeEach(() => {
     if (where.status === "FILLED") return [];
     // The sale's history: two expired before it, and it.
     if (where.positionId === "p1")
-      return [{ createdAt: new Date("2026-11-09T14:40:00Z") }, { createdAt: new Date("2026-11-10T14:40:00Z") }, { createdAt: new Date("2026-11-11T14:40:00Z") }];
+      return [saleOn("o1", "2026-11-09T14:40:00Z", 280, "EXPIRED"), saleOn("o2", "2026-11-10T14:40:00Z", 278, "EXPIRED"), saleOn("o3", "2026-11-11T14:40:00Z", 274, "AWAITING_APPROVAL")];
     // The buy's history, by analyst and stock since the stock's last fill: each proposal was its own position.
     if (where.symbol === "WST") return [{ createdAt: new Date("2026-10-29T14:35:00Z") }, { createdAt: new Date("2026-11-05T14:35:00Z") }, { createdAt: new Date("2026-11-11T14:35:00Z") }];
     return [];
@@ -84,14 +87,23 @@ describe("the snapshot at 10 PM ET", () => {
   it("counts a waiting sale's proposals by its position, and a waiting buy's by its analyst and stock since the last fill", async () => {
     const s = await load();
     expect(s.waiting).toEqual([
-      { side: "SELL", ticker: "CEG", shares: 10, firstProposed: "2026-11-09T14:40:00.000Z", times: 3, note: "CEG is under your sell line.", analyst: "Analyst One" },
-      { side: "BUY", ticker: "WST", shares: 21, firstProposed: "2026-10-29T14:35:00.000Z", times: 3, note: "WST is over its buy level.", analyst: "Analyst One" },
+      // Each with when and at what price it was placed and the price now; the sale with the first sale on its holding (expert review 2.5-8).
+      { side: "SELL", intent: "CLOSE", ticker: "CEG", shares: 10, placedAt: "2026-11-11T14:40:00.000Z", proposedPrice: 274, price: 274.73, firstSale: { at: "2026-11-09T14:40:00.000Z", price: 280, count: 3 }, firstProposed: "2026-11-09T14:40:00.000Z", times: 3, note: "CEG is under your sell line.", analyst: "Analyst One" },
+      { side: "BUY", intent: "OPEN", ticker: "WST", shares: 21, placedAt: "2026-11-11T14:35:00.000Z", proposedPrice: 300, price: null, firstSale: null, firstProposed: "2026-10-29T14:35:00.000Z", times: 3, note: "WST is over its buy level.", analyst: "Analyst One" },
     ]);
     const buyQuery = order.findMany.mock.calls.map((c) => c[0]).find((a) => a.where.symbol === "WST");
     expect(buyQuery.where).toMatchObject({ side: "BUY", ...PROPOSED, position: { accountId: "acct", analystId: "a1" }, createdAt: { gt: new Date("2026-10-28T14:00:00Z") } });
-    // Broker rejections were never proposals: only orders with an expiry, or a trigger's sale card, count.
-    const sellQuery = order.findMany.mock.calls.map((c) => c[0]).find((a) => a.where.positionId === "p1");
-    expect(sellQuery.where).toMatchObject(PROPOSED);
+    // The sale's holding is read once, for its history and its first sale (the lead's review of 2.5).
+    expect(order.findMany.mock.calls.filter((c) => c[0].where.positionId === "p1")).toHaveLength(1);
+  });
+
+  it("a broker rejection on the holding was never a proposal: it isn't counted", async () => {
+    const rejected = { ...saleOn("o0", "2026-11-08T14:40:00Z", 282, "REJECTED"), proposedAt: null, expiresAt: null, triggerIds: [] };
+    const base = order.findMany.getMockImplementation()!;
+    order.findMany.mockImplementation(async (args: { where: Record<string, unknown> }) => (args.where.positionId === "p1" ? [rejected, ...(await base(args))] : base(args)));
+    const s = await load();
+    expect(s.waiting[0]).toMatchObject({ ticker: "CEG", times: 3, firstProposed: "2026-11-09T14:40:00.000Z" });
+    order.findMany.mockImplementation(base);
   });
 
   it("a stock with no trade that day (its quote is older) is flat", async () => {

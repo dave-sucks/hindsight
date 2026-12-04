@@ -1,101 +1,60 @@
 /**
- * The book: every stock we hold and every stock we watch, a line each with
- * its belief, and a watch with its buy triggers, or "no buy trigger". One read of an agent's
- * context, "the_book" (lib/agent/engine/parts.ts), the same text for every
- * agent given it: the Portfolio Manager and the Market Reviewer get the
- * account's, the chat pinned to an analyst gets that analyst's.
+ * The cases: every stock we hold and every stock we watch, held then
+ * watched, each once with its analyst, the first sentence of its belief and
+ * its KPIs. The Market Reviewer reads each headline against what a case
+ * hinges on (expert review 2.5-5). One read of its context, "the_cases"
+ * (lib/agent/engine/parts.ts). Buy prices are the traders' business, not
+ * the news desk's: the agents that trade read the stock table or their own
+ * stocks (the_book).
  */
 import { firstSentence } from "@/lib/portfolio/snapshot";
-import { parseLevelTriggers } from "@/lib/agent/triggers/load-levels";
-import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
 
-export interface BookRow {
+export interface CaseRow {
   ticker: string;
   status: "HOLDING" | "WATCHING";
   /** The analyst that covers it. */
   analyst: string | null;
   belief: string | null;
-  /** On a watch: its buy triggers, as their sentences; empty says "no buy trigger". */
-  buyIf?: string[];
-}
-
-/** One line a stock: a stock held by one analyst and watched by another is held. */
-export function bookText(rows: BookRow[]): string {
-  const one = new Map<string, BookRow>();
-  for (const r of rows) {
-    const k = r.ticker.toUpperCase();
-    if (!one.has(k) || (r.status === "HOLDING" && one.get(k)!.status !== "HOLDING")) one.set(k, r);
-  }
-  const all = [...one.values()].sort((a, b) => a.ticker.localeCompare(b.ticker));
-  const line = (r: BookRow) =>
-    `- ${r.ticker.toUpperCase()}${r.analyst ? ` · ${r.analyst}` : ""} · ${firstSentence(r.belief) ?? "no belief written"}${r.buyIf?.length ? ` · ${r.buyIf.join("; ")}` : r.status === "WATCHING" && r.buyIf ? " · no buy trigger" : ""}`;
-  const list = (title: string, rs: BookRow[]) => [`${title} (${rs.length}):`, ...(rs.length ? rs.map(line) : ["- none"])].join("\n");
-  return ["## The book", list("Holding", all.filter((r) => r.status === "HOLDING")), list("Watching", all.filter((r) => r.status === "WATCHING"))].join("\n");
-}
-
-/** The book of one account's book (paper or live), or of one analyst. Null when it can't be read. */
-export async function loadBook(args: { accountId: string; environment: "PAPER" | "LIVE"; analystId?: string | null }): Promise<string | null> {
-  // Imported here so the book's text can be written in the browser and in tests with no database.
-  const { prisma } = await import("@/lib/prisma");
-  const theses = await prisma.thesis
-    .findMany({
-      where: {
-        status: { in: ["HOLDING", "WATCHING"] },
-        researchRun: { agentConfig: { accountId: args.accountId, tradingEnvironment: args.environment, ...(args.analystId ? { id: args.analystId } : {}) } },
-      },
-      select: { ticker: true, status: true, coreBelief: true, triggers: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
-      orderBy: [{ ticker: "asc" }, { id: "asc" }],
-    })
-    .catch(() => null);
-  if (!theses) return null;
-  return bookText(
-    theses.map((t) => ({
-      ticker: t.ticker,
-      status: t.status === "HOLDING" ? "HOLDING" : "WATCHING",
-      analyst: t.researchRun?.agentConfig?.name ?? null,
-      belief: t.coreBelief,
-      ...(t.status === "WATCHING" ? { buyIf: parseLevelTriggers(t.triggers, `watch=${t.ticker}`).filter((x) => x.action === "ENTER").map(sentenceOf) } : {}),
-    })),
-  );
-}
-
-export interface CaseRow {
-  ticker: string;
-  status: "HOLDING" | "WATCHING";
   kpis: string[];
 }
 
-/** What each stock's thesis rests on, its KPIs, a stock once (the held one when two analysts cover it); a stock with none is left out. */
+/** Each stock once, the held one when two analysts cover it, held then watched, each by ticker. */
 export function casesText(rows: CaseRow[]): string {
   const one = new Map<string, CaseRow>();
   for (const r of rows) {
     const k = r.ticker.toUpperCase();
     if (!one.has(k) || (r.status === "HOLDING" && one.get(k)!.status !== "HOLDING")) one.set(k, r);
   }
+  const all = [...one.values()].sort((a, b) => a.ticker.localeCompare(b.ticker));
   const clean = (xs: string[]) => xs.map((x) => stripCitationTags(x).trim()).filter(Boolean);
-  const lines = [...one.values()]
-    .sort((a, b) => a.ticker.localeCompare(b.ticker))
-    .flatMap((r) => {
-      const kpis = clean(r.kpis);
-      if (!kpis.length) return [];
-      return [`- ${r.ticker.toUpperCase()}`, ...kpis.map((x) => `  - ${x}`)];
-    });
-  return ["## What each thesis rests on", ...(lines.length ? lines : ["- none written"])].join("\n");
+  const stock = (r: CaseRow) => [
+    `- ${r.ticker.toUpperCase()}${r.analyst ? ` · ${r.analyst}` : ""} · ${firstSentence(stripCitationTags(r.belief ?? "")) ?? "no belief written"}`,
+    ...clean(r.kpis).map((x) => `  - ${x}`),
+  ];
+  const list = (title: string, rs: CaseRow[]) => [`${title} (${rs.length}):`, ...(rs.length ? rs.flatMap(stock) : ["- none"])].join("\n");
+  return ["## The book, and what each case rests on", list("Holding", all.filter((r) => r.status === "HOLDING")), list("Watching", all.filter((r) => r.status === "WATCHING"))].join("\n");
 }
 
-/** The KPIs of every stock held or watched in one account's book. Null when it can't be read. */
+/** The cases of one account's book (paper or live). Null when it can't be read. */
 export async function loadCases(args: { accountId: string; environment: "PAPER" | "LIVE" }): Promise<string | null> {
+  // Imported here so the text can be written in the browser and in tests with no database.
   const { prisma } = await import("@/lib/prisma");
   const theses = await prisma.thesis
     .findMany({
       where: { status: { in: ["HOLDING", "WATCHING"] }, researchRun: { agentConfig: { accountId: args.accountId, tradingEnvironment: args.environment } } },
-      select: { ticker: true, status: true, kpis: true },
+      select: { ticker: true, status: true, coreBelief: true, kpis: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
       orderBy: [{ ticker: "asc" }, { id: "asc" }],
     })
     .catch(() => null);
   if (!theses) return null;
   return casesText(
-    theses.map((t) => ({ ticker: t.ticker, status: t.status === "HOLDING" ? "HOLDING" : "WATCHING", kpis: t.kpis ?? [] })),
+    theses.map((t) => ({
+      ticker: t.ticker,
+      status: t.status === "HOLDING" ? "HOLDING" : "WATCHING",
+      analyst: t.researchRun?.agentConfig?.name ?? null,
+      belief: t.coreBelief,
+      kpis: t.kpis ?? [],
+    })),
   );
 }

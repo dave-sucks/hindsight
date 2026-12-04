@@ -66,7 +66,7 @@ const RECORD: RunnableRecord = {
   timeoutMs: 1_000,
   // Any agent's instruction file: the runner reads it as the engine does.
   instructions: ["portfolio-digest.md"],
-  context: ["last_output", "message"],
+  context: ["manager_writeup", "message"],
   tools: [],
   output: "A reply.",
 };

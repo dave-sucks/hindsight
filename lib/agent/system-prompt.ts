@@ -19,8 +19,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
 import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
-import { earningsWeekText } from "@/lib/agent/context/earnings-this-week";
-import { filingsWeekText } from "@/lib/agent/context/filings-this-week";
+import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest } from "@/lib/agent/engine/types";
 import { playbookRulesText } from "@/lib/agent/context/playbooks";
@@ -76,8 +75,7 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
       the_analyst: analystBrief(analyst, capacity),
       the_book: book,
       playbook_rules: playbookRulesText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined)),
-      earnings_this_week: earningsWeekText(runInput.earnings),
-      filings_this_week: filingsWeekText(runInput.filings),
+      this_week: thisWeekText(runInput.earnings, runInput.filings),
     },
   });
 }

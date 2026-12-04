@@ -25,7 +25,7 @@ jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: jest.fn
 jest.mock("@/lib/agent/portfolio-block", () => ({ loadPortfolioPieces: jest.fn().mockResolvedValue([]) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn().mockResolvedValue(null) }));
 jest.mock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: jest.fn().mockResolvedValue({}) }));
-jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadScorecardLines: jest.fn().mockResolvedValue([]) }));
+jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadRecordByPlaybook: jest.fn().mockResolvedValue({}) }));
 jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
 
 import { prisma } from "@/lib/prisma";

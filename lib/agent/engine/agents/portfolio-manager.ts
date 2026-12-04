@@ -4,7 +4,7 @@
  * book (run by lib/agent/portfolio-manager/run.ts), and once more when the
  * account's market trigger fires (lib/agent/triggers/market.ts). Its
  * instructions: portfolio-manager.md, which imports the rules. Its context:
- * the market and the portfolio, the stock table, and its own last write-up.
+ * the market and the portfolio, our stocks (the stock table), and its last write-up.
  * The schedule writes it no message: the date line is its start. A market
  * trigger writes it one line: the S&P's move and the trigger it fired.
  */
@@ -24,7 +24,7 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["portfolio-manager.md"],
-  context: ["market_numbers", "market_digest", "portfolio", "stock_table", "last_output", "message"],
+  context: ["market_numbers", "market_digest", "portfolio", "the_book", "manager_writeup", "message"],
   // get_theses by ticker, a limited number of stocks a run (lib/agent/portfolio-manager/limits.ts); a note goes with its trade, research request or trigger edit.
   tools: ["get_theses", "get_stock_data", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "dispatch_thesis_research"],
   output: "Its write-up: where the money is, its ranking, what it did, its open questions and what the account needs. Its next run reads it first.",

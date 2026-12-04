@@ -6,11 +6,11 @@
  * rules both follow are one file each imports (./research-rules.md).
  *
  * Its instructions: writer.md, which imports the rules and the research
- * rules; the analyst (before it) and the analyst's playbooks (after it) are
- * context sent with them. Its message, the sender's
+ * rules; the analyst (before it) and the analyst's playbooks, each with its
+ * record (after it), are context sent with them. Its message, the sender's
  * brief (why it was sent, what the sender found, whose idea it was), comes
  * right after the date line; then its context: the market numbers, the stock
- * (on a refresh), the analyst's record by playbook and the stock's data.
+ * (on a refresh) and the stock's data, its returns a section of it.
  */
 import { MODES } from "@/lib/agent/modes";
 
@@ -25,7 +25,7 @@ export const WEB_SEARCH_MAX_USES = 4;
  * each): the brief before the stock's data kept the view 9 times of 10, as the
  * old message did; the brief last, 3 times.
  */
-export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_numbers", "the_stock", "playbook_record", "stock_data"];
+export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_numbers", "the_stock", "stock_data"];
 
 /** The last line of the sender's brief. */
 export const WRITER_GO = "Write the research note now, then call submit_thesis.";
@@ -45,8 +45,8 @@ export const WRITER: AgentRecord = {
   // The analyst's playbooks follow its document, as the trigger run's playbook does (moved there when the rules became its import; scored in PR 2).
   // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
   instructions: ["the_analyst", "writer.md", "playbooks", "situations"],
-  // The business's returns come after its data: the numbers a playbook's "Needs" is read against.
-  context: [...WRITER_CONTEXT, "quality"],
+  // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
+  context: WRITER_CONTEXT,
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts).
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
   tools: ["submit_thesis", "get_sec_filings"],

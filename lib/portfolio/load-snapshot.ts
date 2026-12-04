@@ -15,7 +15,9 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { movePctOverSessions, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { buildSnapshot, type PortfolioSnapshot, type SnapshotProposal } from "@/lib/portfolio/snapshot";
-import { PROPOSED } from "@/lib/proposals/staged";
+import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
+import { proposedPriceOf } from "@/lib/proposals/card-review";
+import { firstSaleOf } from "@/lib/proposals/waiting-words";
 
 /** Paper accounts start at this and have no transfers. */
 const PAPER_SEED = 100_000;
@@ -76,14 +78,14 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
     }),
     prisma.order.findMany({
       where: { environment, status: "AWAITING_APPROVAL", position: { accountId } },
-      select: { symbol: true, side: true, quantity: true, rationale: true, positionId: true, createdAt: true, position: { select: { analystId: true } } },
+      select: { id: true, symbol: true, side: true, intent: true, quantity: true, rationale: true, positionId: true, createdAt: true, proposedPrice: true, position: { select: { analystId: true, openedAt: true } } },
       orderBy: { createdAt: "asc" },
     }),
   ]);
 
-  // A stock sold out that day has no holding: its prior close comes with the rest.
-  const soldOut = [...new Set(fills.map((f) => f.symbol.toUpperCase()).filter((t) => !held.includes(t)))];
-  const quotes: Record<string, LiveQuoteResult> = soldOut.length ? { ...heldQuotes, ...(await getLiveQuotes(soldOut, { caller: "other", creds, now })) } : heldQuotes;
+  // A stock sold out that day has no holding, nor one a buy waits on: its price comes with the rest.
+  const others = [...new Set([...fills, ...waiting].map((f) => f.symbol.toUpperCase()).filter((t) => !held.includes(t)))];
+  const quotes: Record<string, LiveQuoteResult> = others.length ? { ...heldQuotes, ...(await getLiveQuotes(others, { caller: "other", creds, now })) } : heldQuotes;
 
   const analystIds = [...new Set([...open.map((p) => p.analystId), ...fills.map((f) => f.position.analystId), ...waiting.map((w) => w.position.analystId)])];
   const names = new Map(
@@ -96,14 +98,23 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
     if (name) holderOf.set(t, holderOf.has(t) && holderOf.get(t) !== name ? `${holderOf.get(t)}, ${name}` : name);
   }
 
-  const proposals: SnapshotProposal[] = [];
-  for (const w of waiting) proposals.push(await proposalHistory(w, { accountId, environment }, names));
+  // Each waiting trade priced as the stock's row prices it (expert review 2.5-8): when it was proposed and at what price, and a sale since the first one on the holding. Read side by side.
+  const priced = await proposedPriceOf(waiting, creds).catch(() => new Map<string, number>());
+  const proposals: SnapshotProposal[] = await Promise.all(
+    waiting.map(async (w) => {
+      // A sale's holding: its orders read once, for its history and its first sale.
+      const orders = w.side === "SELL" ? await positionOrders(w) : null;
+      const [history, sale] = await Promise.all([proposalHistory(w, { accountId, environment }, names, orders), orders ? firstSaleOn(w, orders, creds) : null]);
+      const now = quotes[w.symbol.toUpperCase()]?.quote?.c;
+      return { ...history, intent: w.intent, placedAt: w.createdAt.toISOString(), proposedPrice: priced.get(w.id) ?? null, price: now && now > 0 ? now : null, firstSale: sale };
+    }),
+  );
 
   // Each holding's thesis (its conviction) and its chart numbers.
   const theses = await prisma.thesis
     .findMany({
       where: { status: "HOLDING", researchRun: { agentConfig: { accountId, tradingEnvironment: environment } } },
-      select: { ticker: true, status: true, conviction: true, outlook: true, outlookReason: true },
+      select: { ticker: true, status: true, conviction: true, outlook: true },
       orderBy: { createdAt: "asc" },
     })
     // The account's numbers never wait on these: a holding's line is whole without them.
@@ -141,7 +152,6 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
         move20dPct: move(t, price, 20),
         conviction: heldThesis.get(t)?.conviction ?? null,
         outlook: heldThesis.get(t)?.outlook ?? null,
-        outlookReason: heldThesis.get(t)?.outlookReason ?? null,
       };
     }),
     trades: fills
@@ -163,7 +173,35 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   });
 }
 
-type Waiting = { symbol: string; side: string; quantity: number; rationale: string | null; positionId: string; createdAt: Date; position: { analystId: string } };
+type Waiting = { id: string; symbol: string; side: string; intent: string | null; quantity: number; rationale: string | null; positionId: string; createdAt: Date; proposedPrice: number | null; position: { analystId: string; openedAt: Date } };
+
+/** Every order on a waiting sale's holding, oldest first; null when they couldn't be read. */
+async function positionOrders(w: Waiting) {
+  try {
+    return await prisma.order.findMany({
+      where: { positionId: w.positionId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, symbol: true, side: true, intent: true, status: true, createdAt: true, filledAt: true, proposedAt: true, proposedPrice: true, expiresAt: true, triggerIds: true },
+    });
+  } catch (err) {
+    console.warn(`[snapshot] the orders on ${w.symbol} couldn't be read:`, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+type PositionOrder = NonNullable<Awaited<ReturnType<typeof positionOrders>>>[number];
+
+/** A waiting sale's first sale on the holding since its last buy or add filled, with its price; null when it is the first. */
+async function firstSaleOn(w: Waiting, orders: PositionOrder[], creds: Parameters<typeof proposedPriceOf>[1]): Promise<SnapshotProposal["firstSale"]> {
+  try {
+    const sale = firstSaleOf(orders, w.position.openedAt);
+    if (!sale || sale.first.id === w.id) return null;
+    const price = (await proposedPriceOf([sale.first], creds)).get(sale.first.id) ?? null;
+    return { at: sale.first.createdAt.toISOString(), price, count: sale.count };
+  } catch (err) {
+    console.warn(`[snapshot] the first sale on ${w.symbol} couldn't be read:`, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
 
 /**
  * How many times this proposal has been made, and since when. A sale is the
@@ -171,7 +209,7 @@ type Waiting = { symbol: string; side: string; quantity: number; rationale: stri
  * one is set aside), so a buy is matched by its analyst, stock and side, since
  * the stock's last fill.
  */
-async function proposalHistory(w: Waiting, book: { accountId: string; environment: string }, names: Map<string, string>): Promise<SnapshotProposal> {
+async function proposalHistory(w: Waiting, book: { accountId: string; environment: string }, names: Map<string, string>, positionOrders: PositionOrder[] | null): Promise<SnapshotProposal> {
   const ticker = w.symbol.toUpperCase();
   let since: Date | null = null;
   if (w.side !== "SELL") {
@@ -182,21 +220,25 @@ async function proposalHistory(w: Waiting, book: { accountId: string; environmen
     });
     since = lastFill?.filledAt ?? null;
   }
-  const history = await prisma.order.findMany({
-    where:
-      w.side === "SELL"
-        ? { positionId: w.positionId, side: "SELL", status: { in: PROPOSAL_STATUSES }, ...PROPOSED }
-        : {
-            environment: book.environment,
-            symbol: w.symbol,
-            side: w.side,
-            status: { in: PROPOSAL_STATUSES },
-            ...PROPOSED,
-            position: { accountId: book.accountId, analystId: w.position.analystId },
-            ...(since ? { createdAt: { gt: since } } : {}),
-          },
-    select: { createdAt: true },
-  });
+  // A sale: the holding's orders already read. A buy: its analyst's proposals on the stock since the last fill.
+  const history =
+    w.side === "SELL" && positionOrders
+      ? positionOrders.filter((o) => o.side === "SELL" && PROPOSAL_STATUSES.includes(o.status) && wasProposed(o))
+      : await prisma.order.findMany({
+          where:
+            w.side === "SELL"
+              ? { positionId: w.positionId, side: "SELL", status: { in: PROPOSAL_STATUSES }, ...PROPOSED }
+              : {
+                  environment: book.environment,
+                  symbol: w.symbol,
+                  side: w.side,
+                  status: { in: PROPOSAL_STATUSES },
+                  ...PROPOSED,
+                  position: { accountId: book.accountId, analystId: w.position.analystId },
+                  ...(since ? { createdAt: { gt: since } } : {}),
+                },
+          select: { createdAt: true },
+        });
   const first = history.reduce((d, h) => (h.createdAt < d ? h.createdAt : d), w.createdAt);
   return {
     side: w.side === "SELL" ? "SELL" : "BUY",

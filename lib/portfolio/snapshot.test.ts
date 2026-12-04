@@ -101,8 +101,9 @@ describe("the snapshot's text", () => {
       "Bought or sold on Wed, Nov 11: nothing.",
       "",
       "Waiting for the owner's approval (proposals, not trades, until approved):",
-      '- Sell 50 shares of BBB, proposed 9 times since Tue, Oct 20 · Analyst Two. Its reason: "BBB closed under your sell line again, and I proposed selling all 50 shares. Nothing new broke at the company today."',
-      '- Buy 10 shares of CCC, proposed Wed, Nov 11 · Analyst One. Its reason: "CCC crossed your buy level after a strong quarter."',
+      // A waiting trade in the stock row's words: when and at what price it was placed, the move since; a sale also its first on the holding (expert review 2.5-8).
+      '- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: "BBB closed under your sell line again, and I proposed selling all 50 shares. Nothing new broke at the company today."',
+      '- CCC: buy 10 sh, placed Nov 11 09:35 ET at $120.40: +0.5% since, $6 more on these shares · Analyst One. Its reason: "CCC crossed your buy level after a strong quarter."',
     ]);
   });
 

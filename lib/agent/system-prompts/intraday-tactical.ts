@@ -63,10 +63,8 @@ interface TacticalPromptArgs {
   autoTrade?: { line: string } | null;
   /** The Market and portfolio block's parts (lib/agent/portfolio-block.ts). Null: none. */
   portfolioPieces?: PortfolioPiece[] | null;
-  /** The stock's own playbook in full (lib/agent/context/playbooks.ts); each of the analyst's when it has none. Null: none. */
+  /** The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts, thePlaybookText). Null: none. */
   playbooks?: string | null;
-  /** The stock's playbook's holding triggers by reference (lib/agent/context/playbooks.ts, holding_triggers). Null: none. */
-  holdingTriggers?: string | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -170,7 +168,7 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
  * hand, written as the loaders write it (lib/agent/context/; a live fire's
  * are read for its thesis in tactical-run.ts): the trigger run's record, or
  * on an Auto trade the post-trade write-up's. Its context is the stock, its
- * playbook's holding triggers and the market numbers; its message the fire.
+ * playbook and the market numbers; its message the fire.
  */
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
   return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
@@ -178,7 +176,6 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
     context: {
       the_analyst: analystBrief(args.analyst, args.capacity),
       the_playbook: args.playbooks || null,
-      holding_triggers: args.holdingTriggers ?? null,
       situations: situationsText(args.stock.ticker, args.situations),
       the_stock: stockRowText(args.stock),
     },

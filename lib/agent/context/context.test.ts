@@ -16,13 +16,13 @@ const IN_BOOK = { userId: "user_1", accountId: REPLAY_ACCOUNT_ID, environment: "
 const thesisRun = (ticker: string, thesisId: string | null, toolset?: ContextRun["toolset"]): ContextRun => ({
   subject: { kind: "thesis", ...IN_BOOK, analystId: REPLAY_ANALYST_ID, ticker, thesisId },
   now: NOW,
-  agent: "trigger_run",
   toolset,
 });
 
 type Context = typeof import("./index");
-async function withDb<T>(seed: Parameters<typeof prismaDouble>[0], fn: (c: Context) => Promise<T>): Promise<T> {
+async function withDb<T>(seed: Parameters<typeof prismaDouble>[0], fn: (c: Context) => Promise<T>, alter?: (db: ReturnType<typeof prismaDouble>) => void): Promise<T> {
   const db = prismaDouble(seed);
+  alter?.(db);
   let out: T | undefined;
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
@@ -50,7 +50,7 @@ describe("every record reads inside its subject's bundle", () => {
   it("refuses a run about another subject", async () => {
     const { loadContext } = await withDb({}, async (c) => c);
     const trigger = AGENTS.find((r) => r.id === "trigger_run")!;
-    await expect(loadContext(trigger, { subject: { kind: "account", ...IN_BOOK }, now: NOW, agent: "trigger_run" })).rejects.toThrow("trigger_run is about thesis, and its run is about account");
+    await expect(loadContext(trigger, { subject: { kind: "account", ...IN_BOOK }, now: NOW })).rejects.toThrow("trigger_run is about thesis, and its run is about account");
   });
 });
 
@@ -59,15 +59,17 @@ describe("a thesis brings its own playbook, and its analyst's to pick from", () 
 
   it("the stock's playbook: its own only", async () => {
     const text = await withDb(seed, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(text).toContain("YOUR PLAYBOOKS");
+    expect(text).toContain("## $NVDA's playbook");
     expect(text).toContain("Post-earnings drift");
+    // A holding's lines, each marked on the stock or not (expert review 2.5-1).
+    expect(text).toContain("Its lines for a stock we hold, each marked on the stock or not:");
     expect(text).not.toContain("Pullback to a rising moving average");
   });
 
-  it("a stock with none yet: each of its analyst's", async () => {
-    const text = await withDb({ agentConfig: [analyst] }, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("AAON", null) as never));
-    expect(text).toContain("Post-earnings drift");
-    expect(text).toContain("Pullback to a rising moving average");
+  it("a stock with no playbook says so; one not written yet has none to read (expert review 2.5-2)", async () => {
+    const none = { agentConfig: [analyst], thesis: [thesisRow({ id: "t2", ticker: "NVDA", setupId: null, status: "WATCHING" })] };
+    expect(await withDb(none, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t2") as never))).toBe("$NVDA has no playbook.");
+    expect(await withDb({ agentConfig: [analyst] }, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("AAON", null) as never))).toBeNull();
   });
 
   it("the analyst's playbooks, which the Writer picks from: every one, whatever the stock's", async () => {
@@ -104,7 +106,7 @@ describe("reads through the run's own tools", () => {
       },
     } as unknown as ContextRun["toolset"];
     const text = await withDb({}, async ({ FACTS }) =>
-      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, agent: "morning_run", toolset } as never),
+      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset } as never),
     );
     expect(asked).toEqual([{}]);
     expect(text).toBe('## Your book (get_theses)\n2 theses (1 active, 1 watching)\n\n{"theses":[{"ticker":"NVDA"}],"quiet_theses":["WST · watching"]}');
@@ -119,5 +121,240 @@ describe("reads through the run's own tools", () => {
     expect(reads).toBe(1);
     expect(stock).toContain("## $NVDA, its row (get_theses)");
     expect(situations).toContain("## Its situations\nThe situations $NVDA is in (SALE_FIRED)");
+  });
+});
+
+/** Vendor reads doubled for one test: each module is the real one with the named exports replaced, and put back after. */
+async function withVendors<T>(mocks: Record<string, Record<string, unknown>>, fn: () => Promise<T>): Promise<T> {
+  for (const [path, over] of Object.entries(mocks)) jest.doMock(path, () => ({ ...jest.requireActual(path), ...over }));
+  try {
+    return await fn();
+  } finally {
+    for (const path of Object.keys(mocks)) jest.dontMock(path);
+  }
+}
+
+const analystRun = { subject: { kind: "analyst" as const, ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW };
+const report = (symbol: string, reportDate: string) => ({
+  symbol,
+  reportDate,
+  hour: "amc",
+  epsActual: 1.2,
+  epsEstimate: 1,
+  surprisePct: 20,
+  revenueActual: null,
+  revenueEstimate: null,
+  quarter: 3,
+  year: 2026,
+});
+const window = (...reports: ReturnType<typeof report>[]) => ({ reported: new Map(reports.map((r) => [r.symbol, r])), upcoming: new Map() });
+const filing = (ticker: string, filedDate: string, tier: string) => ({ ticker, filedDate, tier, url: `https://sec.gov/${ticker}`, form: "8-K", rootForm: "8-K", items: ["5.02"] });
+const filings = (...list: ReturnType<typeof filing>[]) => ({ byTicker: new Map(list.map((f) => [f.ticker, [f]])) });
+
+describe("this_week: what came out on the analyst's stocks", () => {
+  const seed = {
+    thesis: [
+      thesisRow({ id: "t1", ticker: "NVDA", status: "WATCHING" }),
+      thesisRow({ id: "t2", ticker: "AMD", status: "HOLDING", analystId: "analyst_other" }),
+      thesisRow({ id: "t3", ticker: "INTC", status: "PASSED" }),
+    ],
+    position: [
+      positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "msft", status: "OPEN" }),
+      positionRow({ id: "p2", analystId: "analyst_other", symbol: "TSLA", status: "OPEN" }),
+    ],
+  };
+
+  it("shows only this analyst's held and watched stocks, never another analyst's or the market's", async () => {
+    const fetchBookFilings = jest.fn(async () => filings(filing("NVDA", "2026-11-17", "RED")));
+    const fetchEarningsWindow = jest.fn(async () => window(report("NVDA", "2026-11-16"), report("MSFT", "2026-11-17"), report("AMD", "2026-11-17"), report("TSLA", "2026-11-17"), report("INTC", "2026-11-17")));
+    const text = await withVendors({ "@/lib/agent/triggers/earnings": { fetchEarningsWindow }, "@/lib/market-data/sec-filings": { fetchBookFilings } }, () =>
+      withDb(seed, async ({ FACTS }) => FACTS.this_week.analyst!(analystRun as never)),
+    );
+    expect((fetchBookFilings.mock.calls[0] as unknown as [{ tickers: string[] }])[0].tickers.sort()).toEqual(["MSFT", "NVDA"]);
+    expect(text).toContain("## Your stocks this week");
+    expect(text).toContain("- MSFT 2026-11-17: Reported 2026-11-17");
+    expect(text).toContain("- NVDA 2026-11-16: Reported 2026-11-16");
+    expect(text).toContain("- NVDA 2026-11-17: 8-K");
+    expect(text).not.toMatch(/AMD|TSLA|INTC/);
+  });
+
+  it("a calendar that can't be read doesn't stop the run, and is said: the filings on its stocks still show", async () => {
+    const fetchEarningsWindow = jest.fn(async () => {
+      throw new Error("calendar down");
+    });
+    const fetchBookFilings = jest.fn(async () => filings(filing("NVDA", "2026-11-17", "MATERIAL")));
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const text = await withVendors({ "@/lib/agent/triggers/earnings": { fetchEarningsWindow }, "@/lib/market-data/sec-filings": { fetchBookFilings } }, () =>
+      withDb(seed, async ({ FACTS }) => FACTS.this_week.analyst!(analystRun as never)),
+    );
+    spy.mockRestore();
+    expect(text).toContain("Serious and material filings in the last 7 days:");
+    expect(text).toContain("- NVDA 2026-11-17: 8-K");
+    expect(text).not.toContain("Reported in the last");
+    expect(text).toContain("The earnings calendar couldn't be read (calendar down)");
+  });
+
+  it("a calendar that answers with an error is said even when nothing else came out, never read as a quiet week", async () => {
+    const fetchEarningsWindow = jest.fn(async () => ({ ...window(), error: "Finnhub 429" }));
+    const fetchBookFilings = jest.fn(async () => filings());
+    const text = await withVendors({ "@/lib/agent/triggers/earnings": { fetchEarningsWindow }, "@/lib/market-data/sec-filings": { fetchBookFilings } }, () =>
+      withDb(seed, async ({ FACTS }) => FACTS.this_week.analyst!(analystRun as never)),
+    );
+    expect(text).toContain("## Your stocks this week");
+    expect(text).toContain("The earnings calendar couldn't be read (Finnhub 429)");
+  });
+
+  it("an EDGAR read that throws is said, and the reports still show", async () => {
+    const fetchEarningsWindow = jest.fn(async () => window(report("NVDA", "2026-11-16")));
+    const fetchBookFilings = jest.fn(async () => {
+      throw new Error("EDGAR 503");
+    });
+    const text = await withVendors({ "@/lib/agent/triggers/earnings": { fetchEarningsWindow }, "@/lib/market-data/sec-filings": { fetchBookFilings } }, () =>
+      withDb(seed, async ({ FACTS }) => FACTS.this_week.analyst!(analystRun as never)),
+    );
+    expect(text).toContain("- NVDA 2026-11-16: Reported 2026-11-16");
+    expect(text).toContain("The filings couldn't be read: EDGAR couldn't be read: EDGAR 503");
+  });
+
+  it("an EDGAR read that comes back with an error is said even when nothing else came out, never read as a quiet week", async () => {
+    const fetchEarningsWindow = jest.fn(async () => window());
+    const fetchBookFilings = jest.fn(async () => ({ byTicker: new Map(), error: "EDGAR timed out" }));
+    const text = await withVendors({ "@/lib/agent/triggers/earnings": { fetchEarningsWindow }, "@/lib/market-data/sec-filings": { fetchBookFilings } }, () =>
+      withDb(seed, async ({ FACTS }) => FACTS.this_week.analyst!(analystRun as never)),
+    );
+    expect(text).toBe("## Your stocks this week\nThe filings couldn't be read: EDGAR timed out");
+  });
+});
+
+describe("stock_data: the stock's data, its returns read live unless the run hands them over", () => {
+  const year = (period: string, filed: string) => ({
+    period,
+    periodStart: null,
+    year: Number(period.slice(0, 4)),
+    quarter: null,
+    form: "10-K",
+    filed,
+    revenue: 100,
+    costOfRevenue: 40,
+    grossProfit: 60,
+    operatingIncome: 20,
+    pretaxIncome: 18,
+    interestExpense: null,
+    netIncome: 15,
+    dilutedEps: 1,
+    depreciation: null,
+    operatingCashFlow: null,
+    capex: null,
+    freeCashFlow: null,
+    cash: null,
+    totalAssets: 120,
+    currentLiabilities: 20,
+    equity: null,
+  });
+
+  it("reads the business's returns from its filed annual statements when the run hands none over", async () => {
+    const getReportedFinancials = jest.fn(async () => ({ periods: [year("2025-12-31", "2026-02-20")] }));
+    const run = thesisRun("NVDA", "t1");
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
+      withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block" } } as never)),
+    );
+    expect(getReportedFinancials).toHaveBeenCalledWith("NVDA", "annual", 12);
+    expect(text).toMatch(/^## NVDA data block\n\n## \$NVDA's returns, from its filed annual statements\n/);
+    expect(text).toContain("Fiscal year 2025");
+    expect(text).toContain("Return on capital");
+  });
+
+  it("leaves the returns out, and reads nothing, when the run hands over none (quality: null)", async () => {
+    const getReportedFinancials = jest.fn();
+    const run = thesisRun("NVDA", "t1");
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
+      withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block", quality: null } } as never)),
+    );
+    expect(getReportedFinancials).not.toHaveBeenCalled();
+    expect(text).toBe("## NVDA data block");
+  });
+});
+
+describe("the_book in the chat: pinned, the analyst's get_theses read; at the portfolio level, none", () => {
+  const chatRun = (analystId: string | null, toolset: unknown) => ({ subject: { kind: "chat" as const, ...IN_BOOK, analystId }, now: NOW, toolset });
+
+  it("pinned to an analyst, the chat gets its book as its get_theses read hands it to the model", async () => {
+    const execute = jest.fn(async () => ({ ok: true, summary: "1 thesis (1 watching)", data: { theses: [{ ticker: "NVDA" }] } }));
+    const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
+    expect(execute).toHaveBeenCalledWith({}, expect.anything());
+    expect(text).toBe('## Your book (get_theses)\n1 thesis (1 watching)\n\n{"theses":[{"ticker":"NVDA"}]}');
+  });
+
+  it("at the portfolio level, the chat gets no book and reads none", async () => {
+    const execute = jest.fn();
+    const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(null, { get_theses: { execute } }) as never));
+    expect(text).toBeNull();
+    expect(execute).not.toHaveBeenCalled();
+  });
+});
+
+describe("the_analyst in the chat at the portfolio level: each analyst's room", () => {
+  const chatRun = { subject: { kind: "chat" as const, ...IN_BOOK, analystId: null }, now: NOW };
+  const seed = {
+    agentConfig: [
+      agentConfigRow({ id: REPLAY_ANALYST_ID, name: "Case Analyst", maxOpenPositions: 4, createdAt: new Date("2026-01-01") }),
+      agentConfigRow({ id: "analyst_paused", name: "Paused Analyst", enabled: false, createdAt: new Date("2026-01-02") }),
+      agentConfigRow({ id: "analyst_elsewhere", name: "Another Account's Analyst", accountId: "account_other", createdAt: new Date("2026-01-03") }),
+    ],
+    position: [positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "NVDA", status: "OPEN" })],
+  };
+
+  it("lists the room of each of the account's working analysts: its slots, its trade size and the most in one stock", async () => {
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.chat!(chatRun as never));
+    expect(text).toContain("## Each analyst's room (a buy for a FULL analyst is refused)");
+    expect(text).toContain("Case Analyst: Positions: 1 of 4 — 3 free.");
+    expect(text).toContain("Trade size $14,000; most in one stock $28,000.");
+    expect(text).not.toContain("Paused Analyst");
+    expect(text).not.toContain("Another Account's Analyst");
+  });
+
+  it("when the analysts can't be read, the room is left out rather than failing the chat", async () => {
+    const text = await withDb(
+      seed,
+      async ({ FACTS }) => FACTS.the_analyst.chat!(chatRun as never),
+      (db) => {
+        (db as unknown as { agentConfig: { findMany: () => Promise<never> } }).agentConfig.findMany = async () => {
+          throw new Error("database down");
+        };
+      },
+    );
+    expect(text).toBeNull();
+  });
+});
+
+describe("manager_writeup: the Portfolio Manager's last write-up as of the run", () => {
+  const writeup = (id: string, message: string, createdAt: Date, over: Record<string, unknown> = {}) => ({
+    id,
+    runId: `run_${id}`,
+    type: "portfolio_writeup",
+    title: "Portfolio Manager write-up",
+    message,
+    createdAt,
+    run: { accountId: REPLAY_ACCOUNT_ID, environment: "PAPER", mode: "PORTFOLIO_MANAGER" },
+    ...over,
+  });
+  const accountRun = { subject: { kind: "account" as const, ...IN_BOOK }, now: NOW };
+
+  it("reads the newest write-up written by the run's now, never one written after it", async () => {
+    const seed = {
+      runEvent: [
+        writeup("w_old", "The older memo.", new Date("2026-11-10T15:00:00Z")),
+        writeup("w_last", "The memo as of the run.", new Date("2026-11-17T15:00:00Z")),
+        writeup("w_after", "A memo from after the run.", new Date("2026-11-19T15:00:00Z")),
+      ],
+    };
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.manager_writeup.account!(accountRun as never));
+    expect(text).toBe("## The Portfolio Manager's last write-up\nWritten Tue, Nov 17:\n\nThe memo as of the run.");
+  });
+
+  it("with only a write-up from after the run's now, says none is written yet", async () => {
+    const seed = { runEvent: [writeup("w_after", "A memo from after the run.", new Date("2026-11-19T15:00:00Z"))] };
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.manager_writeup.account!(accountRun as never));
+    expect(text).toBe("## The Portfolio Manager's last write-up\nNone written yet.");
   });
 });

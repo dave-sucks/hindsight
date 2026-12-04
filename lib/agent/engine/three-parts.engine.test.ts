@@ -34,6 +34,9 @@
  *   and the promotion paragraph moved to its skill (./__fixtures__/review-leftovers-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+import { withReview25Playbooks } from "./__fixtures__/review-2-5-text";
+import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
+import { thisWeekText } from "@/lib/agent/context/this-week";
 import { before, partsOf } from "./__fixtures__/before";
 import { MORNING_CASES, asRunInput, type MorningCaseName } from "./__fixtures__/morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF, type TriggerCaseName } from "./__fixtures__/trigger-run-cases";
@@ -43,7 +46,6 @@ import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { writerRequest } from "@/lib/agent/run-thesis-writer";
 import { chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
-import { analystsText } from "@/lib/agent/context/the-analysts";
 import { fenceLines, type UniverseAnalyst } from "@/lib/agent/analyst-brief";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { writtenNote } from "@/lib/agent/triggers/note";
@@ -146,9 +148,13 @@ describe("the morning run", () => {
     expect(now["instructions:own"]).toBe(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`)))))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withReview51Rules(withThesisFields(old["instructions:how_you_write"])));
-    for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["earnings_week", "earnings_this_week"], ["filings_week", "filings_this_week"]]) {
+    for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"]]) {
       expect([is, now[`message:${is}`]]).toEqual([is, old[`message:${was}`]]);
     }
+    // Expert review 2.5-9: the week's reports and filings are one block, what came out with no advice; a coming report is on its stock's row.
+    const input = asRunInput((MORNING_CASES[name] as { runInput: unknown }).runInput);
+    expect(now["message:this_week"]).toBe(thisWeekText(input.earnings, input.filings) ?? undefined);
+    expect([now["message:earnings_this_week"], now["message:filings_this_week"]]).toEqual([undefined, undefined]);
     // Expert review 2.3: the 8 PM portfolio digest retold the live snapshot a day older; the morning run reads the snapshot alone.
     expect(now["message:portfolio_digest"]).toBeUndefined();
     // Refused calls are no longer carried to a later run (2026-11-24).
@@ -184,8 +190,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     expect(now["instructions:own"]).toBe(a.autoTrade ? WRITEUP_OWN : TRIGGER_RUN_OWN);
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withReview51Rules(withThesisFields(old["instructions:how_you_write"])));
-    // The stock's playbook is sent with the instructions; the situations still end them.
-    expect(now["instructions:the_playbook"]).toBe(old["message:playbooks"] === undefined ? undefined : withStyleRules(withNewToolNames(old["message:playbooks"])));
+    // The stock's playbook is sent with the instructions; the situations still end them. Expert review 2.5-1: the stock's own playbook, not each of its analyst's, its lines marked on the stock or not.
+    expect(now["instructions:the_playbook"]).toBe(old["message:playbooks"] === undefined ? undefined : (TRIGGER_CASES[name] as { playbooks?: string }).playbooks);
     expect(now["instructions:situations"]).toBe(old["instructions:situations"] === undefined ? undefined : withThesisFields(withNewToolNames(old["instructions:situations"], "INTRADAY_TACTICAL")));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["stock_row", "the_stock"]]) {
       // A run about a thesis reads the market numbers alone of the Market and portfolio reads: the write-up too.
@@ -238,12 +244,13 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:the_analyst"]).toBe(withTradeSize(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst), c.analyst));
     expect(now["instructions:house_rules"]).toBe(withReview51Rules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`));
     expect(now["instructions:how_you_write"]).toBe(withReview51Rules(withThesisFields(old["instructions:how_you_write"])));
-    expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withStyleRules(withNewToolNames(old["instructions:playbooks"])));
+    // Expert review 2.5-3: a plain heading, and each playbook ends with our record on it (./__fixtures__/review-2-5-text.ts).
+    expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withReview25Playbooks(withStyleRules(withNewToolNames(old["instructions:playbooks"])), c.setupRecord, NO_RECORD_LINE));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
     expect(now["instructions:own"]).toBe(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))));
-    expect(now["message:playbook_record"]).toBe(old["message:setup_record"]);
+    expect(now["message:playbook_record"]).toBeUndefined();
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
     expect(now["message:stock_data"]).toBe(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, ""));
     // The thesis now and a promotion are the stock's row; a recent sale is in the data's history.
@@ -258,16 +265,15 @@ describe("the chat", () => {
   it.each(Object.keys(CHAT_CASES) as Array<keyof typeof CHAT_CASES>)("%s: every part is the old one's, moved as the plan says", (name) => {
     const old = before(`chat.${name}`);
     const c = CHAT_CASES[name] as { scopedAnalyst: (UniverseAnalyst & { id: string; name: string }) | null; room?: never; roomLines?: string[] };
-    const now = partsOf(chatRequest({ scopedAnalyst: c.scopedAnalyst, room: c.room }));
+    const now = partsOf(chatRequest({ scopedAnalyst: c.scopedAnalyst, room: c.room, roomLines: c.roomLines }));
     expect(now["instructions:own"]).toBe(CHAT_OWN);
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withReview51Rules(withThesisFields(old["instructions:how_you_write"])));
     // Pinned: the analyst's text opens with the analyst it is pinned to and its id, the old scope block's first line and its id.
     if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withTradeSize(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.scopedAnalyst), c.scopedAnalyst)}`);
-    else expect(now["instructions:the_analyst"]).toBeUndefined();
-    // Each analyst's room rides on your newest message, under the heading it had.
-    const newest = partsOf({ ...chatRequest({ scopedAnalyst: null }), parts: [] }, chatNewest(NOW, null, "PAPER", { analysts: analystsText(c.roomLines ?? []) }));
-    if (c.roomLines) expect(newest["newest:the_analysts"]).toBe(old["instructions:analyst_rooms"]);
+    // Unpinned: each analyst's room is the analyst part, under the heading it had (expert review 2.5-10).
+    else expect(now["instructions:the_analyst"]).toBe(c.roomLines?.length ? old["instructions:analyst_rooms"] : undefined);
+    const newest = partsOf({ ...chatRequest({ scopedAnalyst: null }), parts: [] }, chatNewest(NOW, null, "PAPER"));
     expect(newest["newest:line"]).toBe(dateLine(NOW, "PAPER"));
   });
 });
