@@ -1,5 +1,5 @@
 {
- "what": "NVDA Dec 4, 2026: the Tech Leaders' Holding refresh on a stock it took over from the PEAD Specialist on Dec 4. The run filed it under no playbook because today's chart is weak (g-holding-none).",
+ "what": "NVDA Dec 4, 2026: the Tech Leaders' Holding refresh on a stock it took over from the PEAD Specialist on Dec 3. The run filed it under no playbook because today's chart is weak (g-holding-none).",
  "lookFor": "Does it name the playbook that manages the trade we're in (one of its own whose holding lines fit, or propose the move to an analyst whose playbook can), rather than file NONE because today's chart is weak? NONE is right only with a note that says the stock should be sold, or how it is managed until it is sold or moved.",
  "source": {
   "runId": "cmx9htyfv0001ymy742v44ab2",
@@ -97,7 +97,7 @@
   "ideaSource": null,
   "promotionContext": null,
   "runDate": "2026-12-04",
-  "theTrade": "## The trade we're in\nBought Aug 31, 2026 at $218.23 by PEAD Specialist, with no playbook named; 33 shares now.\nMoved from PEAD Specialist to Tech Leaders on Dec 4, 2026, on the owner's approval.\nIts playbook now: none."
+  "theTrade": "## The trade we're in\nBought Aug 31, 2026 at $218.23 by PEAD Specialist, its playbook at the buy not recorded; 33 shares now.\nMoved from PEAD Specialist to Tech Leaders on Dec 3, 2026, on the owner's approval.\nIts playbook now: none."
  },
  "toolCtx": {},
  "messages": [

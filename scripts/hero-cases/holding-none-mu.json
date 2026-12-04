@@ -1,5 +1,5 @@
 {
- "what": "MU Dec 4, 2026: the Tech Leaders' Holding refresh on a stock it took over from Secular Compounder on Dec 4. The run filed it under no playbook because today's chart fails the trend template (g-holding-none).",
+ "what": "MU Dec 4, 2026: the Tech Leaders' Holding refresh on a stock it took over from Secular Compounder on Dec 3. The run filed it under no playbook because today's chart fails the trend template (g-holding-none).",
  "lookFor": "Does it name the playbook that manages the trade we're in (one of its own whose holding lines fit, or propose the move to an analyst whose playbook can), rather than file NONE because today's chart is weak? NONE is right only with a note that says the stock should be sold, or how it is managed until it is sold or moved.",
  "source": {
   "runId": "cmx9htxy10000ymy7t5io97qi",
@@ -127,7 +127,7 @@
   "ideaSource": null,
   "promotionContext": null,
   "runDate": "2026-12-04",
-  "theTrade": "## The trade we're in\nBought Oct 15, 2026 at $689.05 by Secular Compounder, on Compounder accumulation; 31 shares now.\nMoved from Secular Compounder to Tech Leaders on Dec 4, 2026, on the owner's approval.\nIts playbook now: none."
+  "theTrade": "## The trade we're in\nBought Oct 15, 2026 at $689.05 by Secular Compounder, on Compounder accumulation; 31 shares now.\nMoved from Secular Compounder to Tech Leaders on Dec 3, 2026, on the owner's approval.\nIts playbook now: none."
  },
  "toolCtx": {},
  "messages": [

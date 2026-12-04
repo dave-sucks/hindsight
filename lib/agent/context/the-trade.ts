@@ -9,13 +9,18 @@
  * The playbook at the buy: the one the buy's Order kept with its expectation
  * (since Dec 4, 2026, lib/agent/expectation.ts); before that, the one the
  * stock was on when the buy filled, from its recorded playbook changes; with
- * none recorded, the one it is on now, unless that is none.
+ * none recorded, the text says so rather than guess from today's.
+ *
+ * The moves: each approved move order on the position (lib/proposals/move.ts,
+ * the card's from and to, approved by the owner), and the stock's recorded
+ * analyst changes (the one-off moves of Dec 3, 2026 were written that way).
  *
  * The text is one pure function of the rows, so a replay or a test that has
  * them in hand writes it the same way.
  */
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { parseExpectation } from "@/lib/agent/expectation";
+import { MOVE, moveOf } from "@/lib/proposals/move-card";
 import type { Fact } from "./fact";
 
 /** A recorded change of the stock's playbook or analyst, oldest first. */
@@ -43,24 +48,29 @@ const named = (id: string | null | undefined): string | null => (id && id !== "N
 const day = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** The playbook the stock was on when the buy filled: the Order's, else the recorded changes around the buy, else today's. */
-export function playbookAtTheBuy(f: Pick<TradeFacts, "openedAt" | "buySetupId" | "setupId" | "changes">): string | null {
+/**
+ * The playbook the stock was on when the buy filled: the Order's, else the recorded changes around the buy.
+ * Undefined when nothing recorded it; null when it was recorded as none.
+ */
+export function playbookAtTheBuy(f: Pick<TradeFacts, "openedAt" | "buySetupId" | "changes">): string | null | undefined {
   if (f.buySetupId) return f.buySetupId;
   const switches = f.changes.filter((c) => c.setupId);
   const before = switches.filter((c) => c.at <= f.openedAt).pop();
   if (before) return before.setupId!.to;
   const after = switches.find((c) => c.at > f.openedAt);
   if (after) return after.setupId!.from;
-  return f.setupId ?? null;
+  return undefined;
 }
 
 /** "## The trade we're in", a line or three. */
 export function theTradeText(f: TradeFacts): string {
   const moves = f.changes.filter((c) => c.analyst && c.at > f.openedAt);
   const buyer = moves[0]?.analyst?.from ?? f.analyst;
-  const playbook = named(playbookAtTheBuy(f));
+  const atTheBuy = playbookAtTheBuy(f);
+  const playbook = named(atTheBuy);
+  const on = atTheBuy === undefined ? "its playbook at the buy not recorded" : playbook ? `on ${playbook}` : "with no playbook named";
   const lines = [
-    `Bought ${day(f.openedAt)} at ${money(f.avgCost)} by ${buyer}, ${playbook ? `on ${playbook}` : "with no playbook named"}; ${f.shares} shares now.`,
+    `Bought ${day(f.openedAt)} at ${money(f.avgCost)} by ${buyer}, ${on}; ${f.shares} shares now.`,
     ...moves.map((c) => `Moved from ${c.analyst!.from ?? "another analyst"} to ${c.analyst!.to ?? "this analyst"} on ${day(c.at)}, on the owner's approval.`),
   ];
   const now = named(f.setupId);
@@ -84,7 +94,7 @@ export const theTrade: Fact = {
         analystId ? prisma.agentConfig.findUnique({ where: { id: analystId }, select: { name: true } }) : null,
       ]);
       if (!position?.openedAt) return null;
-      const [opening, updates] = await Promise.all([
+      const [opening, updates, moves] = await Promise.all([
         prisma.order.findFirst({
           where: { positionId: position.id, OR: [{ intent: "OPEN" }, { intent: null, side: "BUY" }] },
           orderBy: { createdAt: "asc" },
@@ -92,6 +102,8 @@ export const theTrade: Fact = {
         }),
         // A stock's own edits, newest 500: its playbook and analyst changes are among them.
         prisma.thesisUpdate.findMany({ where: { thesisId, type: "UPDATED" }, orderBy: { timestamp: "desc" }, take: 500, select: { timestamp: true, fieldChanges: true } }),
+        // Every move the owner approved (lib/proposals/move.ts): the card says from and to.
+        prisma.order.findMany({ where: { positionId: position.id, intent: MOVE, status: "APPROVED" }, orderBy: { updatedAt: "asc" }, select: { updatedAt: true, move: true } }),
       ]);
       const fromTo = (v: unknown) => {
         const o = v as { from?: unknown; to?: unknown } | null | undefined;
@@ -104,6 +116,11 @@ export const theTrade: Fact = {
         })
         .filter((c) => c.setupId || c.analyst)
         .reverse();
+      for (const m of moves) {
+        const card = moveOf(m.move);
+        if (card) changes.push({ at: m.updatedAt, analyst: { from: card.fromAnalyst, to: card.toAnalyst } });
+      }
+      changes.sort((a, b) => a.at.getTime() - b.at.getTime());
       return theTradeText({
         ticker,
         openedAt: position.openedAt,

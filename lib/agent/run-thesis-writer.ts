@@ -1044,7 +1044,8 @@ export function buildWriterSaveCall(
       thesis_id: args.existingThesisId,
       rationale: `${rationale}${directionFlag}`,
       direction: seed ? d.direction : undefined,
-      setup_id: pass ? undefined : d.setup_id,
+      // A pass on a stock we hold keeps its playbook: its sell lines manage the trade until it is sold (review of #1259).
+      setup_id: pass && existing?.status !== "HOLDING" ? undefined : d.setup_id,
       catalyst_date: eventDate.iso,
       outlook: d.outlook,
       opinion: d.opinion,
