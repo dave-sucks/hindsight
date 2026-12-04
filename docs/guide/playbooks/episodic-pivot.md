@@ -24,7 +24,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - Review if above 8% gap up and above 3× normal volume. The run reads the news and writes the triggers below.
 - Buy if above {gapDayHigh}. The gap day's high.
-- Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on the base breakout or the momentum flag, or lets it go.
+- Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
 
 **Triggers with the buy:**
@@ -53,7 +53,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Selling.** The floor is the gap day's low, at least 1 ATR under the buy, written with the buy. Five trading days in, the run looks again. Buys above their buy by then reached +25% before the floor 49% of the time, and buys under it 12%, with 79% of those hitting the floor first. Above the buy, a third comes off, and the run moves the floor up to the buy. Kullamägi sells a third to half into strength on day 3 to 5 and moves the stop to break-even, because most gaps fail and this turns the failures into scratches. On the whole market, with Tech Leaders' sale behind it, that moved the median gap buy from −7% to 0% at the same average. A close under the gap day's middle on a holding sends it to the agent.
 
-**The watch.** The first weekly look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base with a tighter floor: the run writes the stock on the base breakout or the momentum flag, or lets it go. The chart's gap line only reaches back 10 trading days. A close under the gap day's low ends the watch.
+**The watch.** The first weekly look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base with a tighter floor: the run writes the stock on another of the analyst's playbooks that fits (the base breakout or the momentum flag where the analyst has them), or lets it go. On a drift seat that has neither, a gap that has rested two weeks has spent its news: it goes, or comes back on the pullback when it returns to a rising average. The chart's gap line only reaches back 10 trading days. A close under the gap day's low ends the watch.
 
 **The whole market, Sep 2, 2025 to Dec 1, 2026** (S&P +14.6%, `docs/plans/market-replay/2025-09-02_2026-12-01_EPISODIC_PIVOT.md`). On its own triggers the playbook bought 591 times: 465 sold at the floor (−13.1% on average), 126 still held (+31.3%), and all picks averaged −3.6% with a median of −9.3%. As the account and Tech Leaders run it, 724 buys averaged −0.5%. No buy, floor, sale or filter we tested beat zero by more than noise. The checkable rules carry no edge by themselves; any edge is the agent's reading of the news.
 
@@ -71,6 +71,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
   - **Who belongs:** three lines replace five. "Ideally 10× volume" made no difference, and the universe already handles liquidity.
   - **Half the risk (the owner's call).** A gap buy risks half the usual amount, the way a bet into an all-or-nothing event does, until 20 of our own gap buys show they beat the market. Then the owner restores it or deletes the playbook. A desk sizes a setup with no measured edge as a starter, and on the whole market this one's checkable rules made nothing. The buy's sizing line says "× 0.5 for a gap buy, until 20 of our own beat the market".
   - **Confirmation and failure:** the words now match the triggers. "Volume fades on day 2" went because day-2 volume is always lower than the gap day's.
+  - **The weekly look's way out (gap g-ep-two-week-look):** it names no playbook. It says "another of the analyst's playbooks that fits, or let it go", since PEAD Specialist has neither the base breakout nor the momentum flag.
 
 ## Open questions
 
