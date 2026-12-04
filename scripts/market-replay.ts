@@ -45,7 +45,7 @@ import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { effectiveAutoStop } from "@/lib/trading/auto-stop";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { replayMarket, type Pick, type ReplayResult, type ReplayRules } from "@/lib/market-replay/engine";
-import { belongs, belongsLines, readsQuality, WHO_BELONGS } from "@/lib/market-replay/belongs";
+import { belongs, belongsLines, readsQuality, verdict, WHO_BELONGS, type Verdict } from "@/lib/market-replay/belongs";
 import { DOLLAR_VOLUME_SESSIONS, liquidOn, MIN_DOLLAR_VOLUME, MIN_MARKET_CAP, UNIVERSE_WORDS, type Listing } from "@/lib/market-replay/universe";
 import { baseRates, bestTen, bestTenTable, countsLines, endingsTable, picksTable, ratesTable, type BookMark } from "@/lib/market-replay/report";
 
@@ -249,15 +249,37 @@ function asTheAccountRunsIt(rows: AccountRows, id: SetupId): { setup: Setup; tem
   };
 }
 
-/** The statements' test, cached per stock and day: filed by the day before, as a filing after the close isn't known that morning. */
+/** A stock's verdicts over a run, best first: passed on some morning, else failed on one, else had no numbers on every one. */
+const VERDICT_RANK: Record<Verdict, number> = { passes: 2, fails: 1, "no numbers": 0 };
+
+/**
+ * The statements' test, cached per stock and day: filed by the day before, as a filing after the close isn't known that
+ * morning. Given `seen`, each stock whose statements were read keeps its best verdict there, so the report counts the
+ * stocks with no numbers apart from the ones that failed (expert review 1.0a-7).
+ */
 function qualityTest(quality: Map<string, ReportedPeriod[]> | null) {
   const on = new Map<string, ReturnType<typeof businessQuality>>();
-  return (setup: Setup) => (ticker: string, chart: PriceStructure, day: string, bars: DailyBar[]) => {
+  return (setup: Setup, seen?: Map<string, Verdict>) => (ticker: string, chart: PriceStructure, day: string, bars: DailyBar[]) => {
     if (!quality || !readsQuality(setup.id)) return belongs(setup, { chart, bars });
     const key = `${ticker} ${day}`;
     if (!on.has(key)) on.set(key, businessQuality(quality.get(ticker) ?? [], new Date(Date.parse(`${day}T00:00:00Z`) - DAY)));
-    return belongs(setup, { chart, bars, quality: on.get(key) ?? null });
+    const v = verdict(setup, { chart, bars, quality: on.get(key) ?? null });
+    if (seen && quality.has(ticker)) {
+      const was = seen.get(ticker);
+      if (was == null || VERDICT_RANK[v] > VERDICT_RANK[was]) seen.set(ticker, v);
+    }
+    return v === "passes";
   };
+}
+
+/** The statements' count for the report: how many of the stocks read passed, failed, or had no numbers, naming the last. */
+function verdictWords(seen: Map<string, Verdict>): string {
+  const of = (v: Verdict) => [...seen].filter(([, x]) => x === v).map(([t]) => t).sort();
+  const none = of("no numbers");
+  return (
+    ` Of the ${seen.size} stocks whose statements were read (the ones a buy fired on with every stock passing), ${of("passes").length} passed the test on some morning, ${of("fails").length} failed it, and ${none.length} had no numbers: no year's return on capital could be worked out of their filings, or a year's free cash flow or net income isn't filed.` +
+    ` Those are counted apart, not as failing, and not watched, as nothing says they belong${none.length ? `: ${none.slice(0, 40).join(", ")}${none.length > 40 ? ` and ${none.length - 40} more` : ""}` : ""}.`
+  );
 }
 
 /** What the book did with the stock, by the pick's last day: held it over the pick, watched it, passed on it, or never had it. */
@@ -304,7 +326,8 @@ async function main() {
     }
     const test = qualityTest(quality);
 
-    const alone = replayMarket({ setup: catalog, templates: catalog.triggers, days, bars, spy, inUniverse, belongs: test(catalog) });
+    const seen = new Map<string, Verdict>();
+    const alone = replayMarket({ setup: catalog, templates: catalog.triggers, days, bars, spy, inUniverse, belongs: test(catalog, seen) });
     // The same with each day's high taken before its low: what the assumed order is worth.
     const highFirst = replayMarket({ setup: catalog, templates: catalog.triggers, days, bars, spy, inUniverse, belongs: test(catalog), path: "HIGH_FIRST" });
     log(`${id}: ${alone.picks.length} picks as the catalog writes it`);
@@ -323,13 +346,13 @@ async function main() {
       return m;
     };
     const file = join(outDir, `${days[0]}_${days.at(-1)}_${id}.md`);
-    writeFileSync(file, render(id, catalog, alone, highFirst, ruled, days, market, book(alone), ruled ? book(ruled.result) : undefined));
+    writeFileSync(file, render(id, catalog, alone, highFirst, ruled, days, market, book(alone), ruled ? book(ruled.result) : undefined, quality ? seen : undefined));
     writeFileSync(join(cache, `${id}-${days[0]}_${days.at(-1)}.json`), JSON.stringify({ alone, ruled: ruled?.result ?? null }));
     log(`wrote ${file}`);
   }
 }
 
-function render(id: SetupId, setup: Setup, alone: ReplayResult, highFirst: ReplayResult, ruled: { result: ReplayResult; rules: ReplayRules; setup: Setup } | null, days: string[], market: string, bookAlone?: Map<string, BookMark>, bookRuled?: Map<string, BookMark>): string {
+function render(id: SetupId, setup: Setup, alone: ReplayResult, highFirst: ReplayResult, ruled: { result: ReplayResult; rules: ReplayRules; setup: Setup } | null, days: string[], market: string, bookAlone?: Map<string, BookMark>, bookRuled?: Map<string, BookMark>, seen?: Map<string, Verdict>): string {
   const lines = belongsLines(setup);
   const refs = playbookRefs(setup.triggers);
   const rules = ruled?.rules;
@@ -341,7 +364,7 @@ function render(id: SetupId, setup: Setup, alone: ReplayResult, highFirst: Repla
     "## How it was run",
     "",
     `- **Universe:** ${UNIVERSE_WORDS}. Today's market cap is scaled by the price then; a stock delisted since (bought out, gone bust) is not in today's listings and so not replayed.`,
-    `- **Who belongs**, checked each morning a stock isn't watched or held, and again at the watch's review clock: ${lines.checked.length ? lines.checked.map((l) => `"${l}"`).join("; ") : "none of its lines can be decided by numbers, so every stock in the universe is watched"}.${lines.notChecked.length ? ` Not checked (judgment): ${lines.notChecked.map((l) => `"${l}"`).join("; ")}.` : ""}${readsQuality(id) ? " The statements are Finnhub's filed annual reports, read as the Writer's quality numbers read them (`businessQuality`), filed by the day before; five filed years are required." : ""}`,
+    `- **Who belongs**, checked each morning a stock isn't watched or held, and again at the watch's review clock: ${lines.checked.length ? lines.checked.map((l) => `"${l}"`).join("; ") : "none of its lines can be decided by numbers, so every stock in the universe is watched"}.${lines.notChecked.length ? ` Not checked (judgment): ${lines.notChecked.map((l) => `"${l}"`).join("; ")}.` : ""}${readsQuality(id) ? " The statements are Finnhub's filed annual reports, read as the Writer's quality numbers read them (`businessQuality`), filed by the day before; five filed years are required." : ""}${seen ? verdictWords(seen) : ""}`,
     `- **The playbook's triggers**, priced from the chart through the last session the way \`pricedTemplate\` prices them:`,
     ...refs.map((r) => `  - ${r.ref} · ${templateSentence(r.template)} (${r.template.writtenOn === "WATCH" ? "on the watch" : r.template.writtenOn === "PROPOSAL" ? "with the buy" : "at the fill"})`),
     `- **Each day** is walked as the five-minute check sees it, in the order worse for a long: the open, down to the low, up to the high, to the close, then the 16:20 close pass. A trigger fires when it becomes true and not again until a close finds it false (\`shouldFire\`). Volume so far isn't in a daily bar, so a volume condition is read only at the close pass, on the day's volume; a breakout's buy can fire there and nowhere earlier.`,
@@ -431,7 +454,7 @@ function moveOver(bars: DailyBar[], w: Moment): number | null {
 }
 
 /** What one run did with a stock inside a window, in a few words. */
-function inWindow(r: ReplayResult, ticker: string, w: Moment, end: string, checked: Map<string, { days: number; passed: number }>): string {
+function inWindow(r: ReplayResult, ticker: string, w: Moment, end: string, checked: Map<string, { days: number; passed: number; noNumbers: number }>): string {
   const picks = r.picks.filter((p) => p.ticker === ticker && p.boughtOn <= w.to && (p.soldOn ?? end) >= w.from);
   if (picks.length > 2) {
     // Many round trips: what they came to, compounded.
@@ -458,7 +481,7 @@ function inWindow(r: ReplayResult, ticker: string, w: Moment, end: string, check
   const spells = r.watches.filter((x) => x.ticker === ticker && x.from <= w.to && (x.to ?? end) >= w.from);
   if (spells.length) return `watched (${spells.length} spell${spells.length > 1 ? "s" : ""}), no buy fired`;
   const c = checked.get(`${ticker} ${w.from}`);
-  return c ? `not watched: passed its test ${c.passed} of ${c.days} mornings checked` : "not watched: outside the floors";
+  return c ? `not watched: passed its test ${c.passed} of ${c.days} mornings checked${c.noNumbers ? `, no numbers on ${c.noNumbers}` : ""}` : "not watched: outside the floors";
 }
 
 /** A pick in one line: the buy, each add and trim, how it ended. */
@@ -487,22 +510,27 @@ async function peersMain() {
   const quality = playbooks.some((p) => readsQuality(p as SetupId)) ? await statements([...bars.keys()].sort()) : null;
   const test = qualityTest(quality);
 
-  type Run = { id: SetupId; variant: "alone" | "ruled"; name: string; result: ReplayResult; checked: Map<string, { days: number; passed: number }> };
+  type Run = { id: SetupId; variant: "alone" | "ruled"; name: string; result: ReplayResult; checked: Map<string, { days: number; passed: number; noNumbers: number }> };
   const runs: Run[] = [];
   for (const id of playbooks as SetupId[]) {
     const variants: Array<{ variant: Run["variant"]; setup: Setup; templates: Setup["triggers"]; rules?: ReplayRules }> = [{ variant: "alone", setup: getSetup(id)!, templates: getSetup(id)!.triggers }];
     if (rows) variants.push({ variant: "ruled", ...asTheAccountRunsIt(rows, id) });
     for (const v of variants) {
       // The focus stocks' test results, per window, so a window with no watch says why.
-      const checked = new Map<string, { days: number; passed: number }>();
-      const inner = test(v.setup);
+      const checked = new Map<string, { days: number; passed: number; noNumbers: number }>();
+      // This morning's verdict alone: the map is emptied after each call.
+      const morning = new Map<string, Verdict>();
+      const inner = test(v.setup, morning);
       const tally = (ticker: string, chart: PriceStructure, day: string, bars: DailyBar[]) => {
         const ok = inner(ticker, chart, day, bars);
+        const unknown = morning.get(ticker) === "no numbers";
+        morning.clear();
         if (focus.includes(ticker)) {
           for (const w of moments.filter((m) => day >= m.from && day <= m.to)) {
-            const c = checked.get(`${ticker} ${w.from}`) ?? { days: 0, passed: 0 };
+            const c = checked.get(`${ticker} ${w.from}`) ?? { days: 0, passed: 0, noNumbers: 0 };
             c.days++;
             if (ok) c.passed++;
+            if (unknown) c.noNumbers++;
             checked.set(`${ticker} ${w.from}`, c);
           }
         }
@@ -529,7 +557,7 @@ async function peersMain() {
 }
 
 function renderPeers(
-  runs: Array<{ id: SetupId; variant: "alone" | "ruled"; name: string; result: ReplayResult; checked: Map<string, { days: number; passed: number }> }>,
+  runs: Array<{ id: SetupId; variant: "alone" | "ruled"; name: string; result: ReplayResult; checked: Map<string, { days: number; passed: number; noNumbers: number }> }>,
   rows: AccountRows | null,
   bars: Map<string, DailyBar[]>,
   days: string[],
