@@ -322,19 +322,19 @@ Done: one note on how the stock got here and what drives it now, with the new fl
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A look you set ahead of time came due.
+A look you set ahead of time came due: a routine check, days since the buy, or a price. Its reason says which.
 
-1. What was this look for? Read its reason, on the stock's triggers: a routine check, a failure sign or time limit of the playbook, or a price that would change your answer.
-2. What has happened to the company and the stock since your last note? If nothing, say so in a line: no change is an answer.
-3. Is the case still true? Go down the KPIs. Name any line that has happened or failed.
-4. Is the playbook still working? Check its failure signs and time limit.
-5. Do the triggers still fit the price? Look for a buy the stock has left behind, a floor far under the gain, a trigger that fired and was never replaced.
+1. What did the stock do since your last note that set off nothing? Its week and month against the S&P and its sector, the volume, where it sits against the 50-day and its high.
+2. What happened to the company: news, filings, estimates? If nothing, say so.
+3. Is the case still true? Go down the KPIs.
+4. Is the playbook working? Its failure signs and time limit; on a holding, how much of the expected move has come in the days used.
+5. What is coming, and is a trigger waiting for it: the next report or event, the price that would prove the case, the one that would break it?
 
-A stock we hold. A line proved the case wrong: propose the sale. A failure sign of its playbook happened, or its time limit came with the stock not working: that is the sale the playbook planned; propose it, and hold only on new evidence. Otherwise fix the triggers that no longer fit, or leave them.
+A stock we hold. A KPI broke, or a failure sign or time limit of its playbook came with the stock not working: propose the sale the playbook planned; hold only on new evidence. Working: raise the floor and add only where the playbook's rules do. Would you buy it today? If not, say what holds it.
 
-A stock we watch. The case is stronger and the playbook's buy is true today: propose the buy. The case no longer holds: stop watching. The research is too old to judge: send it to the Writer. Otherwise fix its triggers or leave them.
+A stock we watch. Its buy is true today and the case holds: propose the buy. The case broke: stop watching. Another playbook fits, or the research is stale: send it to the Writer. No closer to its buy than weeks ago, nothing coming: say whether it still earns its place, or stop watching. Otherwise aim its buy and looks at what you now expect.
 
-Change how often you look only with a reason: slower for a quiet stock, sooner before an event. A price look that brings the same answer twice is in the wrong place: move it to the price that would change your answer, or take it off. Done: one note with what changed since the last one and the verdict.
+A price look that brings the same answer twice is misplaced: move it or take it off. Done: one note with what changed and the verdict; no change is an answer.
 ```
 
 ## Just sold
