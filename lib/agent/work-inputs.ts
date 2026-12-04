@@ -12,6 +12,7 @@
  * Fail-soft as the read was: a lookup that throws leaves its fields empty
  * and says so; nothing here refuses anything.
  */
+import { holdingFloor } from "@/lib/trading/holding-floor";
 import { firstSaleOf, type FirstSale } from "@/lib/proposals/waiting-words";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
@@ -92,7 +93,7 @@ export interface OtherCard {
   createdAt: Date;
   /** The price it was proposed at; on a card older than the saved price, the price then (proposedPriceOf). */
   proposedPrice: number | null;
-  /** A buy's floor: the sell price its position was proposed with. */
+  /** A buy's floor as its proposal names it; an add's, the holding's own floor trigger. */
   floor: number | null;
 }
 
@@ -314,9 +315,21 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
-        select: { id: true, symbol: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, proposedPrice: true, position: { select: { stopLoss: true, analyst: { select: { name: true } } } } },
+        select: { id: true, symbol: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, proposedPrice: true, floor: true, position: { select: { direction: true, avgCost: true, peakPrice: true, analyst: { select: { name: true } } } } },
       });
       const prices = await proposedPriceOf(others, ctx.alpacaCreds);
+      // An add's floor is the holding's own trigger, on the thesis the add is for (g-floor-copy).
+      const addTheses = others.filter((o) => o.intent === "ADD" && o.thesisId).map((o) => o.thesisId!);
+      const triggersOf = new Map(
+        addTheses.length
+          ? (await prisma.thesis.findMany({ where: { id: { in: addTheses } }, select: { id: true, triggers: true } })).map((r) => [r.id, r.triggers] as const)
+          : [],
+      );
+      const floorOf = (o: (typeof others)[number]): number | null => {
+        if ((o.intent ?? "OPEN") === "OPEN") return o.floor ?? null;
+        if (o.intent !== "ADD" || !o.thesisId || !o.position) return null;
+        return holdingFloor({ direction: o.position.direction, avgCost: o.position.avgCost, peakPrice: o.position.peakPrice, triggers: triggersOf.get(o.thesisId) });
+      };
       for (const t of live) {
         const cards = others
           .filter((o) => o.symbol === t.ticker && o.thesisId !== t.id)
@@ -327,7 +340,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
             quantity: Number(o.quantity),
             createdAt: o.createdAt,
             proposedPrice: prices.get(o.id) ?? null,
-            floor: o.side === "BUY" ? (o.position?.stopLoss ?? null) : null,
+            floor: floorOf(o),
           }));
         if (cards.length) load.otherCards.set(t.id, cards);
       }

@@ -92,11 +92,11 @@ function buildCloseReason(
   reason: "TARGET" | "STOP" | "TIME" | "MANUAL",
   symbol: string,
   closePrice: number,
-  stopLoss: number | null,
 ): string {
   if (source === "price_monitor") {
-    if (reason === "STOP" && stopLoss) {
-      return `Stop loss at $${stopLoss.toFixed(2)} was hit. ${symbol} closed at $${closePrice.toFixed(2)} by an Auto-sell.`;
+    // The trigger's own line names the floor (the caller's auditReason); this is the fallback.
+    if (reason === "STOP") {
+      return `${symbol} fell to its floor and closed at $${closePrice.toFixed(2)} by an Auto-sell.`;
     }
     if (reason === "TIME") {
       return `Hold duration expired. ${symbol} closed at $${closePrice.toFixed(2)} by an Auto-sell.`;
@@ -507,7 +507,7 @@ export async function closeOpenPosition(
 
     const generatedReason =
       auditReason ??
-      buildCloseReason(source, reason, position.symbol, closePrice, position.stopLoss);
+      buildCloseReason(source, reason, position.symbol, closePrice);
     await tx.positionManagementAction.create({
       data: {
         positionId,

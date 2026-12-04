@@ -1,5 +1,6 @@
 "use server";
 
+import { loadHoldingFloors } from "@/lib/trading/holding-floor";
 import { prisma } from "@/lib/prisma";
 import { loadAccountActivity } from "@/lib/thesis/account-activity.server";
 import type { AccountActivityLine } from "@/lib/thesis/account-activity";
@@ -422,6 +423,7 @@ export async function getDashboardData(
             intent: true,
             expiresAt: true,
             proposedPrice: true,
+            floor: true,
           },
         },
         decisions: {
@@ -669,6 +671,16 @@ export async function getDashboardData(
   // cron (every 5 min) and the sync-heartbeat (every 1 min during RTH). The
   // dashboard reads whatever they've persisted — no inline mutation here.
   const effectiveOpenPositions = dbOpenPositions;
+  // Each holding's floor is its own trigger (g-floor-copy); a buy waiting for you shows the floor its order names.
+  const holdingFloors = await loadHoldingFloors(
+    accountId,
+    effectiveOpenPositions.filter((p) => p.status === "OPEN"),
+    priceMap,
+  ).catch(() => new Map<string, number | null>());
+  const floorOf = (p: (typeof effectiveOpenPositions)[number]): number | null =>
+    p.status === "OPEN"
+      ? (holdingFloors.get(p.id) ?? null)
+      : ((p.orders ?? []).find((o) => o.intent === "OPEN")?.floor ?? null);
 
   const spyBenchmark: SpyBenchmark = {
     '1W': computeSpyReturn(spyCandles, 7),
@@ -745,7 +757,7 @@ export async function getDashboardData(
       direction: p.direction as "LONG" | "SHORT",
       entryPrice: p.avgCost,
       currentPrice,
-      stopPrice: p.stopLoss ?? p.avgCost * 0.9,
+      stopPrice: floorOf(p),
       status: displayStatus,
       pnl: livePrice !== undefined ? dollars : 0,
       pnlPct: livePrice !== undefined ? pct : 0,
@@ -803,7 +815,8 @@ export async function getDashboardData(
       direction: p.direction as "LONG" | "SHORT",
       entryPrice: p.avgCost,
       currentPrice: closePrice,
-      stopPrice: p.stopLoss ?? p.avgCost * 0.9,
+      // A sold trade's floor: the one it was bought with (its triggers retired with the sale).
+      stopPrice: p.initialStop ?? null,
       status: closedTradeStatus(p.outcome),
       pnl: realizedPnl,
       pnlPct: positionCost > 0 ? (realizedPnl / positionCost) * 100 : 0,

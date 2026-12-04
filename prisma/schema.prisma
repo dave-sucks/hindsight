@@ -938,13 +938,13 @@ model Position {
   avgCost             Float // weighted average entry price
   // Targets & exit strategy
   targetPrice         Float?
-  stopLoss            Float?
-  /// Why the sell price is there, in the analyst's words (place_trade's
-  /// sell_reason): the note the fill writes on the "Sell if below" line.
-  stopReason          String?
-  /// The stop when the position opened (after any edit at approval). Never
+  // A holding's floor is its own trigger (its tightest protective sale), read
+  // with holdingFloor (lib/trading/holding-floor.ts); a buy's proposed floor
+  // is on its Order (`floor`). The saved copy, stopLoss and stopReason, left
+  // the schema on 2026-12-04 (g-floor-copy) and is dropped in step 2.
+  /// The floor when the position opened (after any edit at approval). Never
   /// moves: R = gain ÷ (entry − initialStop) for the setup scorecard
-  /// (DAV-248). stopLoss above moves with the plan; this is the risk taken.
+  /// (DAV-248). The risk taken, not the floor today.
   initialStop         Float?
   exitStrategy        String // "PRICE_TARGET" | "TIME_BASED" | "TRAILING" | "MANUAL"
   exitDate            DateTime? // for TIME_BASED exits
@@ -1060,6 +1060,14 @@ model Order {
   // Writer; nothing goes to the broker (lib/proposals/move.ts). Null on every
   // other order.
   move             Json?
+  // A buy's floor, the "Sell if below" its proposal names (place_trade's
+  // sell_if_below, or the Trade ticket's stop), and the analyst's reason for
+  // it (sell_reason; null when the owner typed it). The fill writes it as the
+  // holding's floor trigger (armHeldLadderOnFill); after that the trigger is
+  // the floor. Edit & Approve's stop replaces it. Null on every other order,
+  // and on a buy that named none.
+  floor            Float?
+  floorReason      String?
   // What a buy expected (expert review 2.4): { setupId, from, to, tradingDays,
   // floor }, priced by code from the chart when the buy was proposed, from its
   // playbook's expectation (lib/agent/expectation.ts). Null on a sale, on a buy

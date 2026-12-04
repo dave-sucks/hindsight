@@ -96,6 +96,8 @@ async function bought(call: Record<string, unknown>, floor: number | null, targe
 }
 
 const positionOf = (r: Replay) => (r.db.store.position as Array<Record<string, unknown>>)[0];
+/** The buy's order: its floor and the analyst's reason ride on it to the fill (g-floor-copy). */
+const orderOf = (r: Replay) => (r.db.store.order as Array<Record<string, unknown>>)[0];
 
 describe("ANET 08-20: the trigger run's buy", () => {
   it("the call as sent on 08-20 picks no size: the schema refuses it, since a run picks a full or half buy (g-sizing-ways)", async () => {
@@ -106,7 +108,8 @@ describe("ANET 08-20: the trigger run's buy", () => {
   it("the call as sent on 08-20, with its size, names no sale: ANET has no playbook, so the stop is the analyst's widest, 8% under the $186.76 buy (expert review 1.12-1)", async () => {
     const { buy } = await sentVerbatim({ ...entry.call, size: "full" }, 175.99);
     expect(buy?.refused).toBe(false);
-    expect(positionOf(buy!)).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: 171.82 });
+    expect(positionOf(buy!)).toMatchObject({ status: "PENDING_APPROVAL" });
+    expect(orderOf(buy!)).toMatchObject({ floor: 171.82 });
     expect((buy!.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $171.82: $ANET has no playbook to name a chart line.");
   });
 
@@ -117,7 +120,9 @@ describe("ANET 08-20: the trigger run's buy", () => {
     expect(buy.refused).toBe(false);
     expect(buy.result.data?.status).toBe("PROPOSED");
     // No target of our own: the $215 review stays a review on the stock.
-    expect(positionOf(buy)).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: 175.99, initialStop: 175.99, stopReason: REASON });
+    expect(positionOf(buy)).toMatchObject({ status: "PENDING_APPROVAL", initialStop: 175.99 });
+    expect(orderOf(buy)).toMatchObject({ floor: 175.99, floorReason: REASON });
+    expect(positionOf(buy)).not.toHaveProperty("stopLoss");
     expect(positionOf(buy).targetPrice ?? null).toBeNull();
     // The analyst's $10,000 trade size, whatever the distance to the sale.
     expect((buy.result.data?.sizing as string[]).join(" ")).toContain("A full buy: $10,000, this analyst's trade size, about 53 shares.");
@@ -127,14 +132,15 @@ describe("ANET 08-20: the trigger run's buy", () => {
   it("the watch's own line is never the sale: with it at $184.50 the position still holds the call's $175.99", async () => {
     const { buy } = await bought(today(), 184.5);
     expect(buy.refused).toBe(false);
-    expect(positionOf(buy)).toMatchObject({ stopLoss: 175.99, initialStop: 175.99 });
+    expect(positionOf(buy)).toMatchObject({ initialStop: 175.99 });
+    expect(orderOf(buy)).toMatchObject({ floor: 175.99 });
   });
 
   it("a watch with no line at all buys on the call's sale (the 'no floor' refusal is gone)", async () => {
     const { buy } = await bought(today(), null, false);
     expect(buy.refused).toBe(false);
     expect(buy.result.data?.status).toBe("PROPOSED");
-    expect(positionOf(buy)).toMatchObject({ stopLoss: 175.99 });
+    expect(orderOf(buy)).toMatchObject({ floor: 175.99 });
   });
 
   it("a sale at or above the price is refused with the fix, and nothing is written", async () => {

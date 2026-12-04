@@ -26,6 +26,7 @@
  * subscribed to DAILY_DIGEST (all members by default; per-member opt-out
  * on /settings/team) — see lib/emails/recipients.ts.
  */
+import { loadHoldingFloors } from "@/lib/trading/holding-floor";
 import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
@@ -98,7 +99,8 @@ export const dailyRunDigest = inngest.createFunction(
         direction: string;
         quantity: number;
         avgCost: number;
-        stopLoss: number | null;
+        /** The buy's floor: the holding's own trigger, or the order's while the buy waits. */
+        floor: number | null;
         closePrice: number | null;
         outcome: string | null;
       } | null;
@@ -136,7 +138,7 @@ export const dailyRunDigest = inngest.createFunction(
         }
 
         // 2. All decisions in those runs that map to an action chip.
-        const decisions = await prisma.tradeDecision.findMany({
+        const decisionRows = await prisma.tradeDecision.findMany({
           where: {
             runId: { in: morningRunIds },
             decision: { in: ["INITIATE", "EXIT", "ADD", "PARTIAL_EXIT"] },
@@ -147,16 +149,38 @@ export const dailyRunDigest = inngest.createFunction(
             decision: true,
             position: {
               select: {
+                id: true,
+                analystId: true,
+                symbol: true,
                 direction: true,
                 quantity: true,
                 avgCost: true,
-                stopLoss: true,
+                peakPrice: true,
                 closePrice: true,
                 outcome: true,
+                orders: { where: { intent: "OPEN" }, orderBy: { createdAt: "desc" }, take: 1, select: { floor: true } },
               },
             },
           },
         });
+        // A buy's floor is the holding's own trigger (g-floor-copy); while the buy waits, the one its order names.
+        const bought = decisionRows.filter((d) => d.decision === "INITIATE" && d.position).map((d) => d.position!);
+        const floors = bought.length ? await loadHoldingFloors(accountId, bought) : new Map<string, number | null>();
+        const decisions: GatheredDecision[] = decisionRows.map((d) => ({
+          analystId: d.analystId,
+          symbol: d.symbol,
+          decision: d.decision,
+          position: d.position
+            ? {
+                direction: d.position.direction,
+                quantity: d.position.quantity,
+                avgCost: d.position.avgCost,
+                floor: floors.get(d.position.id) ?? d.position.orders?.[0]?.floor ?? null,
+                closePrice: d.position.closePrice,
+                outcome: d.position.outcome,
+              }
+            : null,
+        }));
 
         // 3. Watchlist items added by this morning's runs.
         //    Post-collapse: a "watchlist add" is a WATCHING Thesis CREATED
@@ -205,7 +229,7 @@ export const dailyRunDigest = inngest.createFunction(
             const desc = [
               `${p.quantity.toLocaleString()} @ $${p.avgCost.toFixed(2)}`,
               formatNotional(p.quantity, p.avgCost),
-              p.stopLoss != null ? `stop $${p.stopLoss.toFixed(2)}` : null,
+              p.floor != null ? `floor $${p.floor.toFixed(2)}` : null,
             ]
               .filter(Boolean)
               .join(" · ");

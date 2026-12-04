@@ -41,7 +41,6 @@ import {
 } from "@/lib/proposals/position-lock";
 import { randomUUID } from "node:crypto";
 import { acceptedOps, applyTriggerOps } from "@/lib/agent/triggers/ops";
-import { typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { autoStopFillOps, loadAutoStop } from "@/lib/trading/auto-stop";
@@ -289,10 +288,14 @@ async function maybeEvaluateClosedPosition(order: PendingOrderRow): Promise<void
 async function moveStockOntoHolding(order: PendingOrderRow, fillPrice: number): Promise<void> {
   if ((order.intent ?? (order.side === "BUY" ? "OPEN" : "CLOSE")) !== "OPEN") return;
   try {
-    const position = await prisma.position.findUnique({
-      where: { id: order.positionId },
-      select: { status: true, analystId: true, symbol: true, stopLoss: true, stopReason: true },
-    });
+    const [position, buy] = await Promise.all([
+      prisma.position.findUnique({
+        where: { id: order.positionId },
+        select: { status: true, analystId: true, symbol: true },
+      }),
+      // The buy's floor and its reason are on the order (g-floor-copy).
+      prisma.order.findUnique({ where: { id: order.id }, select: { floor: true, floorReason: true } }),
+    ]);
     if (!position || position.status !== "OPEN" || !position.analystId) return;
     const held = await prisma.thesis.count({
       where: { ticker: position.symbol, status: "HOLDING", researchRun: { agentConfigId: position.analystId } },
@@ -302,10 +305,10 @@ async function moveStockOntoHolding(order: PendingOrderRow, fillPrice: number): 
       analystId: position.analystId,
       ticker: position.symbol,
       fillPrice,
-      stopLoss: position.stopLoss ?? null,
+      stopLoss: buy?.floor ?? null,
       // The Trade ticket's sale is yours, as its approval writes it.
       stopIsOwners: order.rationale === MANUAL_RATIONALE,
-      stopReason: position.stopReason ?? null,
+      stopReason: buy?.floorReason ?? null,
       positionId: order.positionId,
       via: "its fill",
     });
@@ -608,11 +611,8 @@ async function moveStopWhenBuyingToFill(
   const stopOps = autoStopFillOps({ triggers: stored, direction: thesis.direction, boughtAt, paid: paidPrice, setting: await loadAutoStop(analystId) });
   if (!stopOps.length) return;
   const moved = applyTriggerOps({ stored, ops: stopOps, direction: thesis.direction, status: "HOLDING", actor: "SYSTEM", mintId: () => randomUUID() });
-  // The sale it moved: its new price is the position's sell price.
-  const op = stopOps[0];
-  const stopLoss = op && (op.op === "add" || op.op === "replace") ? typedPriceOf(op.trigger) : null;
+  // The moved sale is the holding's floor: the trigger is the only copy (g-floor-copy).
   await tx.thesis.update({ where: { id: thesis.id }, data: { triggers: moved.triggers as unknown as object } });
-  await tx.position.update({ where: { id: positionId }, data: { stopLoss } });
   await tx.thesisUpdate.create({
     data: {
       thesisId: thesis.id,

@@ -197,10 +197,13 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
   beforeAll(seed);
   afterAll(() => jest.useRealTimers());
 
-  it("2. the buy names the sell price and nothing else; the pending position saves it", async () => {
+  it("2. the buy names the sell price and nothing else; its order saves it", async () => {
     await propose();
     const position = rows("position").find((p) => p.symbol === T)!;
-    expect(position).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: SALE, stopReason: fx.aapl.named.stop_basis });
+    expect(position).toMatchObject({ status: "PENDING_APPROVAL" });
+    // The buy's floor and its reason ride on its order to the fill (g-floor-copy).
+    expect(rows("order").find((o) => o.symbol === T && o.intent === "OPEN")).toMatchObject({ floor: SALE, floorReason: fx.aapl.named.stop_basis });
+    expect(position).not.toHaveProperty("stopLoss");
     expect(position.targetPrice ?? null).toBeNull();
     expect(position).not.toHaveProperty("buyTriggers");
     expect(thesis().status).toBe("WATCHING");
@@ -238,7 +241,9 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
     // Neither reads the sell price: the pivot and 20% above it.
     expect(triggerFor(PIVOT_SALE)).toMatchObject({ playbook: "PROPOSAL" });
     expect(triggerFor(`Trim 33% if above $${TRIM}`)).toMatchObject({ playbook: "PROPOSAL", rationale: TRIM_REASON });
-    expect(rows("position").find((p) => p.id === order.positionId)).toMatchObject({ stopLoss: 330 });
+    // Your price is the buy's floor on its order, and the risk the position was opened with.
+    expect(rows("order").find((o) => o.id === order.id)).toMatchObject({ floor: 330, floorReason: null });
+    expect(rows("position").find((p) => p.id === order.positionId)).toMatchObject({ initialStop: 330 });
     expect(rows("position").find((p) => p.id === order.positionId)!.targetPrice ?? null).toBeNull();
   });
 

@@ -52,7 +52,7 @@ describe("DOCU 2026-09-09: PEAD's sale rules, read on the sale", () => {
   it("a sale at $61, 0.51 ATR from the $62.50 buy, is proposed, and the reply says in numbers that a normal day can reach it", async () => {
     const r = await buy(61);
     expect(r.refused).toBe(false);
-    expect((r.db.store.position as Array<Record<string, unknown>>)[0]).toMatchObject({ stopLoss: 61 });
+    expect((r.db.store.order as Array<Record<string, unknown>>)[0]).toMatchObject({ floor: 61 });
     expect((r.result.data?.sizing as string[]).join(" ")).toContain(
       "A normal day can reach this stop: $61.00 is 2.4% (0.51 ATR) from the $62.50 buy, the stock moves $2.94 on a normal day (1 ATR, 4.7%), and Post-earnings drift puts its stop at least 1 ATR ($2.94, 4.7%) under the buy.",
     );
@@ -61,7 +61,7 @@ describe("DOCU 2026-09-09: PEAD's sale rules, read on the sale", () => {
   it("the sale under the $58.73 swing low, 1.3 ATR away, is proposed with no such line", async () => {
     const r = await buy(58.6);
     expect(r.refused).toBe(false);
-    expect((r.db.store.position as Array<Record<string, unknown>>)[0]).toMatchObject({ stopLoss: 58.6 });
+    expect((r.db.store.order as Array<Record<string, unknown>>)[0]).toMatchObject({ floor: 58.6 });
     expect((r.result.data?.sizing as string[]).join(" ")).not.toContain("A normal day can reach this stop");
   });
 
@@ -141,7 +141,7 @@ describe("a stock whose minimum distance is past the analyst's widest stop", () 
   it("place_trade takes a named stop at the analyst's 8% widest, and says an ordinary day can reach it: the agent decides", async () => {
     const r = await muBuy(546.95);
     expect(r.refused).toBe(false);
-    expect((r.db.store.position as Array<Record<string, unknown>>)[0]).toMatchObject({ stopLoss: 546.95 });
+    expect((r.db.store.order as Array<Record<string, unknown>>)[0]).toMatchObject({ floor: 546.95 });
     expect((r.result.data?.sizing as string[]).join(" ")).toContain("A normal day can reach this stop: $546.95 is 8.0% (0.77 ATR) from the $594.51 buy, the stock moves $61.84 on a normal day (1 ATR, 10.4%)");
   });
 

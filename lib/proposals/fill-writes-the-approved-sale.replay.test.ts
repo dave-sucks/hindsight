@@ -35,14 +35,14 @@ const migrated = fx.thesis.triggers.map((t) => (t.id === LINE ? { ...t, action: 
 
 /** WST's buy proposal, staged with the analyst's sale and reason, approved through approveProposal; `edits` is Edit & Approve. */
 async function approve(opts: { edits?: { stopLoss: number }; status?: "WATCHING" | "PROMOTED"; triggers?: unknown[]; setupId?: string | null; account?: Record<string, unknown>; playbookReadFails?: boolean } = {}): Promise<PrismaDouble> {
-  const position = positionRow({ id: fx.proposal.positionId, symbol: "WST", status: "PENDING_APPROVAL", environment: "LIVE", userId: REPLAY_USER_ID, avgCost: fx.proposal.avgCost, quantity: 10, stopLoss: SALE, stopReason: REASON, targetPrice: null });
+  const position = positionRow({ id: fx.proposal.positionId, symbol: "WST", status: "PENDING_APPROVAL", environment: "LIVE", userId: REPLAY_USER_ID, avgCost: fx.proposal.avgCost, quantity: 10, targetPrice: null });
   const db = prismaDouble({
     account: [accountRow({ autoStopOnBuy: false, setupOverrides: {}, ...opts.account })],
     agentConfig: [agentConfigRow({ autoStopOnBuy: null, autoStopPct: null, tradingEnvironment: "LIVE" })],
     thesis: [thesisRow({ ...fx.thesis, status: opts.status ?? "WATCHING", triggers: opts.triggers ?? migrated, ...(opts.setupId !== undefined ? { setupId: opts.setupId } : {}) })],
     position: [position],
     // The double joins nothing: an order carries its position inline, as the approval reads it.
-    order: [{ id: "order_WST", positionId: position.id, position, userId: REPLAY_USER_ID, environment: "LIVE", symbol: "WST", side: "BUY", orderType: "MARKET", quantity: 10, status: "AWAITING_APPROVAL", intent: "OPEN", idempotencyKey: "idem-wst-1113", thesisId: fx.thesis.id, triggerIds: [], expiresAt: null, createdAt: new Date("2026-11-13T23:30:32Z") }],
+    order: [{ id: "order_WST", positionId: position.id, position, userId: REPLAY_USER_ID, environment: "LIVE", symbol: "WST", side: "BUY", orderType: "MARKET", quantity: 10, status: "AWAITING_APPROVAL", intent: "OPEN", floor: SALE, floorReason: REASON, idempotencyKey: "idem-wst-1113", thesisId: fx.thesis.id, triggerIds: [], expiresAt: null, createdAt: new Date("2026-11-13T23:30:32Z") }],
   });
   if (opts.playbookReadFails) {
     // Only the playbook read fails; every other account read still answers.
