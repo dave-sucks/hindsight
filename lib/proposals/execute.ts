@@ -372,7 +372,7 @@ export async function approveProposal(
       });
       if (effectiveStop !== order.floor) {
         // Your stop is the buy's floor now; the analyst's reason went with its own price.
-        await tx.order.update({ where: { id: order.id }, data: { floor: effectiveStop, floorReason: null } });
+        await tx.order.update({ where: { id: order.id }, data: { floor: effectiveStop, floorReason: null, floorIsOwners: true } });
       }
     }
     await tx.positionEvent.create({

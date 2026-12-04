@@ -27,7 +27,7 @@ import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { notExpired } from "@/lib/proposals/position-lock";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
 import { parseExpectation, type Expectation } from "@/lib/agent/expectation";
-import { computeLadderHealth, isLadderEditUpdate } from "@/lib/agent/ladder-health";
+import { isLadderEditUpdate } from "@/lib/agent/ladder-health";
 import {
   declinedSaleWhere,
   declinedSaleWork,
@@ -541,10 +541,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     // A declined sale, judged against the ladder's floor and the live price.
     const decline = load.declines.get(t.id);
     if (decline) {
-      const floor = computeLadderHealth({
-        direction: t.direction, avgCost: input.thesis.avgCost ?? null, currentPrice: quote?.price ?? null, peakPrice: pos?.peakPrice ?? null,
-        triggers, lastLadderEditAt: null, now,
-      })?.floor?.price ?? null;
+      const floor = holdingFloor({ direction: t.direction, avgCost: input.thesis.avgCost ?? null, price: quote?.price ?? null, peakPrice: pos?.peakPrice ?? null, triggers, now });
       input.declinedSale = declinedSaleWork({
         status: t.status, direction: t.direction, decline, floorPrice: floor, currentPrice: quote?.price ?? null,
         recentLow: load.recentLow.get(t.id) ?? null, now,

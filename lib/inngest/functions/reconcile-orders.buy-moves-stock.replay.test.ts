@@ -124,6 +124,20 @@ describe("KEYS 2026-11-23: an approved buy whose send timed out fills in the ord
     expect((stock().triggers as Trigger[])[0]).toMatchObject({ source: "PRINCIPAL" });
   });
 
+  it("made up: a $280 sale you typed in Edit & Approve stays yours when the send timed out (review of #1248)", async () => {
+    // The approval replaced the analyst's floor with yours and dropped its reason; the buy note is still the analyst's.
+    seed({ position: { initialStop: 280 }, order: { floor: 280, floorReason: null, floorIsOwners: true } });
+    await fill();
+    expect(triggerSentences(stock())).toEqual(["Sell if below $280"]);
+    expect((stock().triggers as Trigger[])[0]).toMatchObject({ source: "PRINCIPAL" });
+  });
+
+  it("a floor priced by code (no reason, not yours) is not written as yours", async () => {
+    seed({ position: { initialStop: 280 }, order: { floor: 280, floorReason: null, floorIsOwners: false } });
+    await fill();
+    expect((stock().triggers as Trigger[])[0]?.source).not.toBe("PRINCIPAL");
+  });
+
   it("a fill already applied moves nothing", async () => {
     seed();
     await fill();
