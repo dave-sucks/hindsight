@@ -81,12 +81,12 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 |---|---|
 | Buy if within 2% of the 50-day average (or the 20-day), above the 200-day average and above 1% from yesterday's close | The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day |
 | Review every 7 days | Re-checks that the average is still rising |
-| Stop watching if below the 50-day average on the close and above 1.5× normal volume | A close below the 50-day on volume ends the setup |
+| Stop watching if below the 50-day average on the close and above 1.5× normal volume and below 1% from yesterday's close | A close below the 50-day on volume ends the setup |
 
 | On a holding | How the level is picked | From |
 |---|---|---|
 | Sell if below $S | S: 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy | Proposal |
-| Sell if below the 50-day average on the close and above 1.5× normal volume | A close below the 50-day on volume: the setup is over | Template |
+| Sell if below the 50-day average on the close and above 1.5× normal volume and below 1% from yesterday's close | A close below the 50-day on volume: the setup is over | Template |
 | Trim 50% if above $H | H: the prior high the pullback came from (decided 1) | Proposal |
 | Review 10 sessions after the buy | Ten sessions to reclaim the prior high | Template |
 | Review every 7 days | | Kept |

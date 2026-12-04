@@ -527,7 +527,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid",
       "A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it",
       "As it works, the floor moves up under each higher low on the average, keeping part of the gain",
-      "A broken floor, or a close below the 50-day on heavy volume, sells, a market flush included",
+      "A broken floor, or a close below the 50-day on heavy volume on a down day, sells, a market flush included",
       "After a sale, it is watched again at its next pullback to a rising average",
     ],
     summary:

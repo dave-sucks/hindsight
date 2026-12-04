@@ -26,7 +26,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 - Buy if within 2% of the 50-day average and above the 200-day average and above 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
 - Review every 7 days. Re-checks that the average is still rising.
-- Stop watching if below the 50-day average · only on the close and above 1.5× normal volume. A close below the 50-day on volume ends the pullback.
+- Stop watching if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
 
 **Triggers with the buy:**
 
@@ -36,7 +36,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Sell if below the 50-day average · only on the close and above 1.5× normal volume. A close below the 50-day on volume: the pullback is over.
+- Sell if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
 - Review 14 days after the buy. 10 sessions to reclaim the prior high.
 
 **When it's failing:**
@@ -50,7 +50,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
 - As it works, the floor moves up under each higher low on the average, keeping part of the gain
-- A broken floor, or a close below the 50-day on heavy volume, sells, a market flush included
+- A broken floor, or a close below the 50-day on heavy volume on a down day, sells, a market flush included
 - After a sale, it is watched again at its next pullback to a rising average
 
 ## Why
@@ -82,6 +82,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - **Dec 2, 2026 (expert review 1.4).** The horizons are trade and target. The buy waits for the turn (up 1% on the day) and the long uptrend (above the 200-day). "Confirm a buy by" names only what a run can check at the fire. The floor is one ATR under the average, at most 8% under the buy, on every stock on the playbook. A replay of the real trigger check showed the old buy firing CPA at 2:30 PM on Nov 20 at $137.44, down 2.3% on the day, as it did in production, and LUXE at 10:30 AM at $9.88, down 6.4%. The new buy was silent on Nov 20 and Nov 23 and fired on NDAQ's turn on Oct 9 at 10:50 AM, $93.34.
 - **Dec 2, 2026 (expert review 0.3).** "Never a stock under a falling 200-day average" is in the playbook's words. The review proposed the app refuse such a pick; the owner chose words over a block. Its buy already needs the stock above the 200-day, so a stock under a falling one is never bought by the trigger; the words keep the Writer from picking the playbook for it at all.
 - **Dec 3, 2026 (expert review 1.12-1, 1.12-6).** The playbook names its chart line and no % of its own. A buy's stop sits on that line when it is closer than the analyst's widest stop (its Stop when buying %, at most 10%); with no line on the chart, at the widest; with a deeper line, at the widest, and the buy's reply says how far inside the line it sits. A closer line is never widened.
+- **Dec 3, 2026 (gap g-heavy-close-up-day).** The heavy close under the 50-day, on the watch (Stop watching) and on the holding (the sale), also needs the stock down 1% or more on the day. Heavy volume on a day the stock closes up is buying, not the distribution the line is there to catch.
 
 ## Open questions
 
