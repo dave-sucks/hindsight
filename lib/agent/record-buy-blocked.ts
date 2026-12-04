@@ -11,6 +11,7 @@
  * watched thesis naming the limit and what the analyst holds — one per day,
  * not one per pass. Fail-soft: it never turns a blocked buy into an error.
  */
+import { slotRows } from "@/lib/agent/slots";
 import { prisma } from "@/lib/prisma";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 
@@ -22,6 +23,8 @@ export function buyBlockedSummary(ticker: string, open: number, max: number, hel
 export async function recordBuyBlockedByFull(opts: {
   ticker: string;
   analystId: string;
+  /** The run's book: its slots are counted there (lib/agent/slots.ts). */
+  environment: "PAPER" | "LIVE";
   open: number;
   max: number;
   runId?: string | null;
@@ -41,12 +44,7 @@ export async function recordBuyBlockedByFull(opts: {
       select: { id: true },
     });
     if (recent) return false;
-    const held = (
-      await prisma.position.findMany({
-        where: { analystId: opts.analystId, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
-        select: { symbol: true },
-      })
-    ).map((p) => p.symbol);
+    const held = (await slotRows([opts.analystId], opts.environment)).map((p) => p.symbol);
     await writeThesisUpdate({
       thesisId: thesis.id,
       type: "UPDATED",

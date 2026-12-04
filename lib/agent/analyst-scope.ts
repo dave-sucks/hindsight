@@ -6,6 +6,7 @@ import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystToolSettings, type AnalystToolSettings, type ToolContext } from "@/lib/agent/tool-context";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
+import { analystSlots, capacityFrom, slotRows } from "@/lib/agent/slots";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 type Book = "PAPER" | "LIVE";
@@ -55,19 +56,9 @@ export async function forHeldStock(ctx: ToolContext, ticker: string): Promise<{ 
 
 type RoomAnalyst = Parameters<typeof analystToolSettings>[0] & { id: string; name: string; enabled: boolean };
 
-/** Each analyst's slots, counted as place_trade counts them: open plus buys awaiting approval. */
-async function slotsOf(ids: string[]): Promise<(a: { id: string; maxOpenPositions: number | null }) => AnalystCapacity> {
-  const rows = await prisma.position.findMany({ where: { analystId: { in: ids }, status: { in: ["OPEN", "PENDING_APPROVAL"] } }, select: { analystId: true, symbol: true, status: true } });
-  return (a) => {
-    const mine = rows.filter((r) => r.analystId === a.id);
-    const held = mine.filter((r) => r.status === "OPEN").map((r) => r.symbol);
-    return { open: mine.length, max: a.maxOpenPositions, held, awaitingApproval: mine.length - held.length };
-  };
-}
-
-/** One analyst's room, for the chat pinned to it. */
-export async function analystRoom(a: { id: string; maxOpenPositions: number | null }): Promise<AnalystCapacity> {
-  return (await slotsOf([a.id]))(a);
+/** One analyst's room in its own book, for the chat pinned to it: its slots as place_trade counts them (lib/agent/slots.ts). */
+export async function analystRoom(a: { id: string; maxOpenPositions: number | null; tradingEnvironment: string }): Promise<AnalystCapacity> {
+  return analystSlots(a, a.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER");
 }
 
 /**
@@ -79,7 +70,8 @@ export async function analystRoomLines(book: { accountId: string; environment: B
     where: { accountId: book.accountId, tradingEnvironment: book.environment, OR: [{ enabled: true }, { id: { in: holders } }] },
     orderBy: { createdAt: "asc" },
   });
-  const room = await slotsOf(analysts.map((a) => a.id));
+  const rows = await slotRows(analysts.map((a) => a.id), book.environment);
+  const room = (a: RoomAnalyst) => capacityFrom(rows, a);
   const money = (n: number | null) => (n == null ? "not set" : `$${Math.round(n).toLocaleString("en-US")}`);
   return analysts.map((a) => {
     // The numbers the tools use: the row as the tools read it, the trade size, the cap and the slot count.

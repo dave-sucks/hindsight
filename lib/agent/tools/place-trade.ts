@@ -6,6 +6,7 @@
  */
 
 
+import { slotCount } from "@/lib/agent/slots";
 import { z } from "zod";
 import { isManagerRun } from "@/lib/agent/portfolio-manager/limits";
 import { getSetup, preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
@@ -420,18 +421,14 @@ export const placeTrade = defineTool({
       // commits a slot — the user shouldn't see the agent propose a 6th
       // trade while 5 unapproved buys are already queued against the cap.
       if (ctx.maxOpenPositions != null && effectiveAnalystId) {
-        const openCount = await prisma.position.count({
-          where: {
-            analystId: effectiveAnalystId,
-            status: { in: ["OPEN", "PENDING_APPROVAL"] },
-          },
-        });
+        // In the run's book only (lib/agent/slots.ts): a live analyst's paper positions take no live slot.
+        const openCount = await slotCount(effectiveAnalystId, ctx.runEnvironment ?? "PAPER");
         if (openCount >= ctx.maxOpenPositions) {
           const blockedMsg = `Trade blocked: this analyst already has ${openCount} open position${openCount !== 1 ? "s" : ""}, which is its limit of ${ctx.maxOpenPositions}. Replacing a holding is the owner's decision: in your note on $${ticker}, name the holding it would replace and why this is the better use of the money, or say it waits for room.`;
           // The same block as always — plus one line where a person looks
           // (DAV-286: ISRG was blocked here twice with nothing on screen).
           if (!ctx.dryRun) {
-            await recordBuyBlockedByFull({ ticker, analystId: effectiveAnalystId, open: openCount, max: ctx.maxOpenPositions, runId: ctx.runId });
+            await recordBuyBlockedByFull({ ticker, analystId: effectiveAnalystId, environment: ctx.runEnvironment ?? "PAPER", open: openCount, max: ctx.maxOpenPositions, runId: ctx.runId });
           }
           return {
             summary: `Trade blocked: $${ticker} — at max open positions`,
@@ -1026,9 +1023,7 @@ export const placeTrade = defineTool({
       try {
         // Trade-as-Proposal: count PENDING_APPROVAL positions toward the
         // slot total so the agent's view of remainingSlots is accurate.
-        const currentOpenCount = await prisma.position.count({
-          where: { analystId, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
-        });
+        const currentOpenCount = await slotCount(analystId, ctx.runEnvironment ?? "PAPER");
         const postAccount = await getAccount(ctx.alpacaCreds);
         portfolioUpdate = {
           remainingSlots: (ctx.maxOpenPositions ?? 5) - currentOpenCount,
