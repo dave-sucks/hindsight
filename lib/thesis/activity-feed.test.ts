@@ -6,7 +6,7 @@
  */
 import { activityFeed, foldLooks, hasWrittenParagraph, notedItems, proposalSteps, serializeFeedItem, NOTED_ITEMS, type ProposalOrder, type StoredLine } from "./activity-feed";
 import { activityRead } from "@/lib/agent/stock-context";
-import { isLook, reviewTitle, titleSegments, toRow, withPriceChanges, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
+import { buildTimeline, isLook, reviewTitle, titleSegments, toRow, withPriceChanges, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
 
 const at = (iso: string) => new Date(iso);
 const run = (id: string, mode = "INTRADAY_TACTICAL") => ({ runId: id, run: { mode } });
@@ -320,6 +320,14 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "· Above 8% from yesterday's close · Thesis stronger" });
     expect(look.moved).toBe("Opinion updated · 4 triggers changed");
     expect(look.chips).toHaveLength(4);
+    // Opened, the proposal says what fired it, with the check's figures.
+    expect(proposal.fired).toEqual(["Buy if above the 20-day high: 20-day high $480.10; price $482.00"]);
+    expect(look.fired).toEqual([]);
+  });
+
+  it("the Triggers filter keeps every look a fire folded into, the proposal as much as the review", () => {
+    const rows = screen.map((i) => serializeFeedItem(i) as unknown as TimelineUpdate);
+    expect(buildTimeline(rows, "triggers").map((t) => (t.kind === "event" ? t.row.id : ""))).toEqual(["order:o-buy:proposed", "note-8", "fire-flag", "note-earn", "fire-earn-old"]);
   });
 
   it("folding leaves the feed the agents read as it was", () => {

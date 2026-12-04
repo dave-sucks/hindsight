@@ -584,6 +584,8 @@ function rowMatchesFilter(row: TimelineUpdate, filter: TimelineFilter): boolean 
     );
   return (
     row.type === "TRIGGER_FIRED" ||
+    // A look a fire folded into, a proposal or a trade as much as a review.
+    (row.folded ?? []).some((f) => f.type === "TRIGGER_FIRED") ||
     // Keep the response rows too, so fire→decision episodes survive the
     // filter instead of collapsing to bare conditions.
     (row.triggerId != null &&
@@ -861,6 +863,8 @@ export interface TimelineRow {
   title: TitleSegments;
   /** The quieter line under the title: what a look or an edit changed ("Outlook now Bullish · Opinion updated"); null when nothing did. */
   moved: string | null;
+  /** The fires folded into a look, each its trigger and the check's figures ("Review if within 1 day after earnings: Reported …"), shown once it is opened. */
+  fired: string[];
   chips: LadderChange[];
   /** Quote at the moment of the event. Null when unknown, and null on
    * trade rows whose title already carries the fill price. */
@@ -921,6 +925,7 @@ export function toRow(item: TimelineItem): TimelineRow {
       title: titleSegments(u),
       moved: moved.length > 0 ? moved.join(" · ") : null,
       hot: newsOf(u)?.impact === "high",
+      fired: (u.folded ?? []).flatMap((f) => (f.type === "TRIGGER_FIRED" && f.rationale?.trim() ? [`${triggerPhrase(f.summary)}: ${f.rationale.trim()}`] : [])),
       // What changed, a chip each: the row's own trigger ops and the ones folded into it.
       chips: [...sets.flatMap(ladderChangeLines), ...sets.flatMap(kpiLines), ...sets.flatMap(notAppliedLines)],
       // A Bought/Sold title already reads "… at $832.84" — don't repeat it.
@@ -955,6 +960,7 @@ export function toRow(item: TimelineItem): TimelineRow {
       secondary: `${first.title.secondary ?? ""}${first.title.secondary ? " " : ""}×${n}`,
     },
     moved: first.moved,
+    fired: [],
     chips: [],
     price: null,
     description: null,

@@ -435,7 +435,8 @@ function withCitations(text: string): ReactNode {
  *     size; on hover the time, the run link and the expand control take its
  *     place (the period labels carry the time the rest of the way);
  *   - then the paragraph, two lines until opened;
- *   - opened: the whole paragraph, then which triggers changed (the chips).
+ *   - opened: the whole paragraph, what fired it with the check's figures,
+ *     then which triggers changed (the chips).
  */
 function Row({
   row,
@@ -454,7 +455,7 @@ function Row({
 }) {
   // A row opens when it has more to show: the rest of its paragraph, what
   // changed, or a roll-up.
-  const interactive = row.fold || row.description != null || row.chips.length > 0;
+  const interactive = row.fold || row.description != null || row.chips.length > 0 || row.fired.length > 0;
   const showDescription = row.description != null && (open || row.showDescription);
   return (
     <div className="group/row flex gap-3">
@@ -544,7 +545,14 @@ function Row({
           </p>
         ) : null}
 
-        {/* What changed, under the paragraph, only once the row is open. */}
+        {/* Once open: what fired it, with the check's figures, then which triggers changed. */}
+        {open
+          ? row.fired.map((text, i) => (
+              <p key={i} className="text-xs text-muted-foreground leading-snug pt-1">
+                {text}
+              </p>
+            ))
+          : null}
         {open && row.chips.length > 0 ? <LadderBadges changes={row.chips} /> : null}
       </div>
     </div>

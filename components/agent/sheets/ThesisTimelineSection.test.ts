@@ -762,6 +762,7 @@ function baseRow() {
     dot: "default" as const,
     title: { primary: "Updated", secondary: null },
     moved: null,
+    fired: [],
     chips: [],
     price: null,
     description: null as string | null,
