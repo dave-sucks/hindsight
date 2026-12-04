@@ -11,8 +11,9 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { marketTurned } from "./market-turn";
-import { readMarketTriggers } from "./market";
+import { marketTurned, TURN_CLOSES } from "./market-turn";
+import { marketCloses, readMarketTriggers } from "./market";
+import { getDailyBars } from "@/lib/alpaca";
 import type { Trigger } from "./types";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -41,6 +42,25 @@ describe("the S&P's turn up after a fall", () => {
     for (const day of ["2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-12-02", "2026-12-03"]) {
       expect([day, marketTurned(through(day), 8)]).toEqual([day, false]);
     }
+  });
+
+  it("is not read on fewer than two years of closes: a short walk makes every cross of the 20-day inside one fall a turn", () => {
+    // On a 120-close window the old scan fired 2025-04-02 and again 2025-04-24, inside one fall.
+    const window = (day: string) => through(day).slice(-120);
+    expect([marketTurned(window("2025-04-02"), 8), marketTurned(window("2025-04-24"), 8)]).toEqual([false, false]);
+    expect(marketTurned(through("2026-12-01").slice(-(TURN_CLOSES - 1)), 8)).toBe(false);
+    expect(marketTurned(through("2026-12-01").slice(-TURN_CLOSES), 8)).toBe(true);
+  });
+
+  it("the close pass reads no closes when the vendor sends fewer than two years, and says so", async () => {
+    const bars = (n: number) => CLOSES.slice(0, 509).slice(-n).map(([date, close]) => ({ date, close }));
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    (getDailyBars as jest.Mock).mockResolvedValueOnce({ bars: bars(120) });
+    expect(await marketCloses(739.05, closeOf("2026-12-01"))).toBeNull();
+    expect(log.mock.calls[0][0]).toMatch(/came back short: 121 of the 504/);
+    (getDailyBars as jest.Mock).mockResolvedValueOnce({ bars: bars(TURN_CLOSES) });
+    expect(await marketCloses(739.05, closeOf("2026-12-01"))).toEqual([...through("2026-11-30").slice(-TURN_CLOSES), 739.05]);
+    log.mockRestore();
   });
 
   it("is silent when the fall it asks for is deeper than the market's", () => {

@@ -94,23 +94,31 @@ export function readMarketTriggers(
 }
 
 /**
- * The pass: every account's market triggers, one SPY quote for all of them.
- * Each account's row is locked while its triggers are read and stamped, so two
- * passes can't both fire one trigger; the stamp lands before the fire is
- * handed back, so a failed send loses one run and never starts two.
+ * SPY's daily closes through yesterday, then today's close (the quote's): what
+ * the turn reads. Null, with a logged line, when the bars can't be read or
+ * come back short of the two years the turn reads (TURN_CLOSES).
  */
-/** SPY's daily closes through yesterday, then today's close (the quote's): what the turn reads. Null when the bars can't be read. */
-async function marketCloses(todayClose: number, now: Date): Promise<number[] | null> {
+export async function marketCloses(todayClose: number, now: Date): Promise<number[] | null> {
   try {
     const today = etDateOf(now);
     const { bars } = await getDailyBars(MARKET_SYMBOL, TURN_CLOSES, undefined, now);
-    const before = bars.filter((b) => b.date < today).map((b) => b.close);
-    return before.length > 0 ? [...before, todayClose] : null;
+    const closes = [...bars.filter((b) => b.date < today).map((b) => b.close), todayClose];
+    if (closes.length < TURN_CLOSES) {
+      console.error(`[market-triggers] SPY's daily closes came back short: ${closes.length} of the ${TURN_CLOSES} the turn reads.`);
+      return null;
+    }
+    return closes;
   } catch {
     return null;
   }
 }
 
+/**
+ * The pass: every account's market triggers, one SPY quote for all of them.
+ * Each account's row is locked while its triggers are read and stamped, so two
+ * passes can't both fire one trigger; the stamp lands before the fire is
+ * handed back, so a failed send loses one run and never starts two.
+ */
 export async function checkMarketTriggers(session: "INTRADAY" | "CLOSE", now: Date): Promise<MarketFire[]> {
   const accounts = (await prisma.account.findMany({ select: { id: true, marketTriggers: true } })).filter(
     (a) => Array.isArray(a.marketTriggers) && a.marketTriggers.length > 0,

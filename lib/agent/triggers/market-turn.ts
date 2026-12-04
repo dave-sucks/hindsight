@@ -14,7 +14,12 @@
  * oldest first, today's last.
  */
 
-/** The closes the turn reads: a year for the first day's high, then a year it walks day by day. A fall still under way when the walk starts is taken as starting there. */
+/**
+ * The closes the turn reads: a year for the first day's high, then a year it
+ * walks day by day. A fall still under way when the walk starts is taken as
+ * starting there, so a short walk would make every cross of the 20-day inside
+ * one fall a turn: with fewer closes the turn is not read.
+ */
 export const TURN_CLOSES = 504;
 
 const YEAR = 252;
@@ -25,14 +30,14 @@ const RECOVERED = 2;
 /** True when the last of `closes` (today's) is the S&P's first close over its 20-day average since the low of a fall of `fallPct` or more. */
 export function marketTurned(closes: readonly number[], fallPct: number): boolean {
   const last = closes.length - 1;
-  if (last < AVERAGE) return false;
+  if (closes.length < TURN_CLOSES) return false;
   const average = (i: number) => (i < AVERAGE - 1 ? null : closes.slice(i - AVERAGE + 1, i + 1).reduce((a, b) => a + b, 0) / AVERAGE);
   let falling = false;
   let armed = false;
   let low = 0;
   let turnedToday = false;
-  // Start a year in when there is one, so each day's high is a year's.
-  for (let i = Math.min(YEAR, Math.max(0, last - 1)); i <= last; i++) {
+  // Start a year in, so each day's high is a year's.
+  for (let i = YEAR; i <= last; i++) {
     const high = Math.max(...closes.slice(Math.max(0, i - YEAR + 1), i + 1));
     const under = (closes[i] / high - 1) * 100;
     if (!falling && under <= -fallPct) {
