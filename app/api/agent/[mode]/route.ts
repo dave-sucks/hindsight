@@ -59,10 +59,15 @@ export const maxDuration = 800;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Ends a run the route started that threw or broke mid-stream (lib/agent/run-end.ts). */
-async function markRunFailed(runId: string | undefined, reason: string, timedOut = false) {
+/**
+ * Ends a run the route is running that threw or broke mid-stream
+ * (lib/agent/run-end.ts): a morning run that passed its close-out first
+ * completed; anything else failed with what broke.
+ */
+async function markRunFailed(runId: string | undefined, mode: AgentMode, reason: string, timedOut = false) {
   if (!runId) return;
-  if (await endRun(runId, endingOf({ timedOut, error: reason, missing: null }))) console.error(`[agent/${runId}] ❌ Marked FAILED: ${reason}`);
+  const missing = mode === "research-run" ? await closeOutMissing(runId, []) : "It stopped before it finished the segment.";
+  if (await endRun(runId, endingOf({ timedOut, error: reason, missing }))) console.error(`[agent/${runId}] ❌ Ended: ${reason}`);
 }
 
 // ── Route ────────────────────────────────────────────────────────────────────
@@ -116,6 +121,11 @@ export async function POST(
   // Threaded into ToolContext so write_segment_transcript and the podcast
   // branch of complete_run know which segment to attribute the run to.
   let resolvedPodcastSegmentId: string | undefined;
+  // Whether this request is the run itself, so the route ends it when it
+  // stops (lib/agent/run-end.ts): the Run button's run or a segment's,
+  // still open. A follow-up message on a run, or on one a job is running
+  // (a trigger run, the Writer, the 10 AM run), never ends it.
+  let runsTheRun = false;
 
   try {
     const body = await req.json();
@@ -151,13 +161,17 @@ export async function POST(
       // This account's own run: another account's run id reads as not found.
       const runRow = await prisma.researchRun.findFirst({
         where: { id: runId, accountId },
-        select: { environment: true, agentConfigId: true, mode: true },
+        select: { environment: true, agentConfigId: true, mode: true, status: true, source: true, podcastSegmentId: true },
       });
       // A run that takes no messages (its page has no composer).
       if (runRow && READ_ONLY_RUN_MODES.has(runRow.mode)) return new Response("This run takes no messages", { status: 403 });
       if (runRow) {
         runEnvironment = (runRow.environment as "PAPER" | "LIVE") ?? "PAPER";
         savedMode = runRow.mode;
+        runsTheRun =
+          runRow.status === "RUNNING" &&
+          runRow.source === "MANUAL" &&
+          (agentMode === "research-run" ? runRow.mode === "MORNING_PLAN" : agentMode === "podcast-segment-run" && runRow.podcastSegmentId != null);
       } else if (agentMode === "research-run") {
         return new Response("Run not found", { status: 404 });
       }
@@ -858,8 +872,8 @@ export async function POST(
         const elapsed = Date.now() - t0;
         const msg = error instanceof Error ? error.message : String(error);
         console.error(`[agent/${agentMode}] ❌ STREAM ERROR elapsed=${elapsed}ms: ${msg}`);
-        if (agentMode === "research-run") {
-          waitUntil(markRunFailed(runId, `Stream error after ${(elapsed / 1000).toFixed(0)}s: ${msg}`, isTimeout(error)));
+        if ((agentMode === "research-run" || agentMode === "podcast-segment-run") && runsTheRun) {
+          waitUntil(markRunFailed(runId, agentMode, `Stream error after ${(elapsed / 1000).toFixed(0)}s: ${msg}`, isTimeout(error)));
         }
         resolveOnFinish!();
       },
@@ -888,12 +902,11 @@ export async function POST(
             // How the run ended (lib/agent/run-end.ts): a morning run owes
             // its close-out, complete_run passing its checks. A follow-up on
             // a run that already ended changes nothing.
-            const ending = endingOf({
-              hitStepLimit: hitStepLimit(steps, modeConfig.maxSteps),
-              missing: await closeOutMissing(runId, steps),
-            });
+            const ending = runsTheRun
+              ? endingOf({ hitStepLimit: hitStepLimit(steps, modeConfig.maxSteps), missing: await closeOutMissing(runId, steps) })
+              : COMPLETED;
             const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
-            if (await endRun(runId, ending)) console.log(`[agent/${agentMode}] Run ${runId} ended ${finalStatus}${ending.failed ? ` (${ending.failed})` : ""}.`);
+            if (runsTheRun && (await endRun(runId, ending))) console.log(`[agent/${agentMode}] Run ${runId} ended ${finalStatus}${ending.failed ? ` (${ending.failed})` : ""}.`);
 
             // Persist toolStats into ResearchRun.parameters (merge — don't
             // clobber the config snapshot). Thin-run warning only.
@@ -941,7 +954,7 @@ export async function POST(
               where: { id: runId, status: "RUNNING" },
               data: { status: "COMPLETE", completedAt: new Date() },
             });
-          } else {
+          } else if (runsTheRun) {
             // podcast-segment-run: the segment's stream finished, so the run did.
             await endRun(runId, COMPLETED);
           }
@@ -984,12 +997,8 @@ export async function POST(
     const elapsed = Date.now() - t0;
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`[agent/${agentMode}] ❌ UNHANDLED ERROR elapsed=${elapsed}ms: ${msg}`);
-    if (
-      agentMode === "research-run" ||
-      agentMode === "podcast-segment-run" ||
-      (agentMode === "principal" && runId)
-    ) {
-      waitUntil(markRunFailed(runId, `Route error: ${msg}`));
+    if ((agentMode === "research-run" || agentMode === "podcast-segment-run") && runsTheRun) {
+      waitUntil(markRunFailed(runId, agentMode, `Route error: ${msg}`));
     }
     return new Response(`Agent error: ${msg}`, { status: 500 });
   }

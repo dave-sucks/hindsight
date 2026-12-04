@@ -21,10 +21,15 @@
  *   its order, which After the buy writes up at the fill);
  * - the Writer: a saved thesis;
  * - an agent on the shared runner (the Market Reviewer, the Portfolio
- *   Manager, After the buy, the Portfolio Digest, Discovery): its own save
- *   when it has one, else its reply;
+ *   Manager, After the buy, the Portfolio Digest, Discovery): its reply,
+ *   and its own save when it has one;
  * - a podcast segment: its loop finishing.
+ *
+ * A run that stops without ending (its process was killed) is ended by one
+ * rule, `endStaleRuns`: past every run's time limit, it timed out. If it
+ * does report later, its own ending replaces that guess.
  */
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { END_REASON_LABEL, type EndReason } from "@/lib/runs/ending";
 
@@ -37,6 +42,8 @@ export const COMPLETED: RunEnding = { failed: null };
 
 /** The facts a runner knows when its run stops; `endingOf` turns them into the ending. */
 export interface StopFacts {
+  /** What it owed and didn't leave, in a line; null when its output is there. */
+  missing: string | null;
   /** The run threw, or its model call failed, with this message. */
   error?: string | null;
   /** The run hit its time budget. */
@@ -45,22 +52,20 @@ export interface StopFacts {
   repeatRefusal?: string | null;
   /** The loop ran its last allowed step. */
   hitStepLimit?: boolean;
-  /** What it owed and didn't leave, in a line; null when its output is there. */
-  missing: string | null;
 }
 
 /**
- * The rule, the same for every kind of run, in order: a run that threw or
- * timed out ended there; one the repeat guard stopped was cut off; one
- * that owes its output and hasn't left it failed (at its step limit, if it
- * got there); everything else completed.
+ * The rule, the same for every kind of run: a run that left what it owes
+ * completed, whatever happened after. One that didn't failed, and the
+ * reason is what stopped it, in order: it timed out, it threw, the repeat
+ * guard cut it off, it ran its last step, or it just ended without it.
  */
 export function endingOf(f: StopFacts): RunEnding {
-  if (f.timedOut) return { failed: "timeout", note: f.error?.trim() || "The run ran past its time budget." };
+  if (!f.missing) return COMPLETED;
+  if (f.timedOut) return { failed: "timeout", note: f.error?.trim() || f.missing };
   if (f.error) return { failed: "error", note: f.error.trim() };
   if (f.repeatRefusal) return { failed: "repeat_refusal", note: f.repeatRefusal };
-  if (f.missing) return { failed: f.hitStepLimit ? "step_limit" : "missing_output", note: f.missing };
-  return COMPLETED;
+  return { failed: f.hitStepLimit ? "step_limit" : "missing_output", note: f.missing };
 }
 
 /** Whether a model loop ran its last allowed step (the step cap stopped it). */
@@ -68,9 +73,9 @@ export function hitStepLimit(steps: ReadonlyArray<unknown>, maxSteps: number | u
   return typeof maxSteps === "number" && maxSteps > 0 && steps.length >= maxSteps;
 }
 
-/** Whether a model call ended on its time budget, from what it threw. */
+/** Whether a model call ended on its time budget (its abort signal), from what it threw; a database's own wait is an error. */
 export function isTimeout(err: unknown): boolean {
-  return err instanceof Error && (err.name === "AbortError" || /aborted|timed out|timeout/i.test(err.message));
+  return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError" || /aborted/i.test(err.message));
 }
 
 /**
@@ -108,15 +113,16 @@ export async function closeOutMissing(runId: string, steps: ReadonlyArray<{ tool
 
 /**
  * Writes how the run ended: its status, when, and on a failure the reason,
- * the line, and one "run_failed" line in its log. Ends only a run that is
- * still running; returns whether it ended it.
+ * the line, and one "run_failed" line in its log. Ends a run that is still
+ * running, or one `endStaleRuns` took for timed out (its real ending is
+ * better than that guess); returns whether it ended it.
  */
 export async function endRun(runId: string, ending: RunEnding): Promise<boolean> {
   const failed = ending.failed !== null;
   const note = ending.failed !== null ? ending.note.slice(0, 2000) : null;
   try {
     const res = await prisma.researchRun.updateMany({
-      where: { id: runId, status: "RUNNING" },
+      where: { id: runId, OR: [{ status: "RUNNING" }, { status: "FAILED", endReason: "timeout", endNote: STALE_NOTE }] },
       data: {
         status: failed ? "FAILED" : "COMPLETE",
         completedAt: new Date(),
@@ -139,4 +145,32 @@ export async function endRun(runId: string, ending: RunEnding): Promise<boolean>
     }
   }
   return true;
+}
+
+/**
+ * How long a run can be open before it has stopped without ending. Every
+ * call stops at 800 seconds (the functions' limit on Vercel), so a run still
+ * open 15 minutes after it started was killed before it could end itself.
+ */
+export const STALE_AFTER_MS = 15 * 60 * 1000;
+
+const STALE_NOTE = "Still open 15 minutes after it started, past every run's time limit: the job running it stopped before it could end it.";
+
+/** The ending `endStaleRuns` writes. */
+export const STALE_ENDING: RunEnding = { failed: "timeout", note: STALE_NOTE };
+
+/**
+ * The one rule for a run that never ended: a run matching `where`, still
+ * open past STALE_AFTER_MS, timed out. Returns how many it ended.
+ */
+export async function endStaleRuns(where: Prisma.ResearchRunWhereInput): Promise<number> {
+  const stale = await prisma.researchRun.findMany({
+    where: { ...where, status: "RUNNING", startedAt: { lt: new Date(Date.now() - STALE_AFTER_MS) } },
+    select: { id: true },
+    take: 50,
+  });
+  let ended = 0;
+  for (const { id } of stale) if (await endRun(id, STALE_ENDING)) ended += 1;
+  if (ended > 0) console.warn(`[run-end] ${ended} run(s) open past ${STALE_AFTER_MS / 60000} minutes ended as timed out.`);
+  return ended;
 }

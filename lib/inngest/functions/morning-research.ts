@@ -2,7 +2,7 @@ import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
-import { closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { closeOutMissing, endRun, endStaleRuns, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { bookCardInThread } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
@@ -575,9 +575,10 @@ export const morningResearch = inngest.createFunction(
           const partialTrades = await prisma.tradeDecision.count({ where: { runId: run.id, decision: "BUY" } });
           const hasPartialWork = partialTheses > 0 || partialTrades > 0;
 
-          // A run that timed out or threw ended there, whatever it saved first
-          // (what it saved stays, and the parameters below count it).
-          await endRun(run.id, endingOf({ timedOut, error: message, missing: null }));
+          // A run that passed its close-out before it timed out or threw
+          // completed; one that hadn't ended there (what it saved stays, and
+          // the parameters below count it).
+          await endRun(run.id, endingOf({ timedOut, error: message, missing: await closeOutMissing(run.id, []) }));
           // Enrich parameters with error metadata + toolStats (non-critical,
           // separate write). Writing toolStats on the error path is the
           // most valuable case — it's how we diagnose WHY a run failed.
@@ -617,27 +618,12 @@ export const morningResearch = inngest.createFunction(
       }
     }
 
-    // ── Step 3: Sweep stale RUNNING runs from this batch ──────────────────
-    // If any step.run timed out or was killed, the ResearchRun stays RUNNING.
-    // This catch-all ensures they get marked FAILED so they don't appear as live.
-    await step.run("sweep-stale-runs", async () => {
-      const staleThreshold = new Date(Date.now() - 10 * 60 * 1000); // 10 min
-      const staleRuns = await prisma.researchRun.updateMany({
-        where: {
-          status: "RUNNING",
-          source: "AGENT",
-          startedAt: { lt: staleThreshold },
-          agentConfigId: { in: scheduledConfigs.map((c) => c.id) },
-        },
-        data: {
-          status: "FAILED",
-          completedAt: new Date(),
-        },
-      });
-      if (staleRuns.count > 0) {
-        console.warn(`[morning-research] Swept ${staleRuns.count} stale RUNNING runs to FAILED`);
-      }
-    });
+    // ── Step 3: this batch's runs that never ended ────────────────────────
+    // A step killed mid-run leaves its run open; past every run's time limit
+    // it timed out (endStaleRuns, lib/agent/run-end.ts).
+    await step.run("sweep-stale-runs", () =>
+      endStaleRuns({ source: "AGENT", agentConfigId: { in: scheduledConfigs.map((c) => c.id) } }),
+    );
 
     return { ran: scheduledConfigs.length, totalTradesPlaced };
   }

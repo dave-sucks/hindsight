@@ -206,10 +206,10 @@ export interface SavedRun extends AgentRun {
  * the thread the run page shows (its opening, then the model's messages), the
  * token use, its note on a stock as that stock's proposal's reason (as on
  * every run), then what the agent keeps of its own. Last, how it ended
- * (endRun, lib/agent/run-end.ts): FAILED when the call failed, the repeat
- * guard stopped it, or it owes its output and hasn't left it (its own save
- * when it has one, else its reply), else COMPLETE; a FAILED run keeps why in
- * its parameters too. Never throws once the run is open.
+ * (endRun, lib/agent/run-end.ts): COMPLETE when it left its reply and its
+ * own save went in, else FAILED with what stopped it (the call failing, the
+ * repeat guard, the step limit) or what was missing; a FAILED run keeps why
+ * in its parameters too. Never throws once the run is open.
  */
 export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?: string | null): Promise<SavedRun> {
   const { record } = agent;
@@ -247,24 +247,22 @@ export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?:
   await putNotesOnRunProposals({ runId, analystId: target.analystId ?? null, since: started }).catch((err) =>
     console.error(`[${source}] could not put the notes on run ${runId}'s proposals:`, err instanceof Error ? err.message : err),
   );
-  // How the run ended (lib/agent/run-end.ts). An agent with its own save
-  // owes that save; one without owes its reply. A save that throws or
-  // gives a reason back failed the run, with that reason; a run that threw
-  // ended there.
+  // How the run ended (lib/agent/run-end.ts). Every agent owes its reply,
+  // and its own save when it has one: the save runs even after an error, so
+  // what the run did leave is kept. A save that throws or gives a reason
+  // back failed the run, with that reason.
   let missing: string | null = null;
-  if (!done.error) {
-    if (agent.keep) {
-      try {
-        const unusable = await agent.keep(runId, done, target);
-        if (unusable) missing = unusable;
-      } catch (err) {
-        missing = `Its save failed: ${err instanceof Error ? err.message : String(err)}`;
-        console.error(`[${source}] run ${runId}'s own save failed:`, err instanceof Error ? err.message : err);
-      }
-    } else if (!done.text) {
-      missing = "It ended without its reply.";
+  if (agent.keep) {
+    try {
+      const unusable = await agent.keep(runId, done, target);
+      if (unusable) missing = unusable;
+    } catch (err) {
+      missing = `Its save failed: ${err instanceof Error ? err.message : String(err)}`;
+      console.error(`[${source}] run ${runId}'s own save failed:`, err instanceof Error ? err.message : err);
     }
   }
+  // A call that failed or was cut off left no reply it can stand on.
+  if (!missing && (done.error || !done.text)) missing = "It ended without its reply.";
   const ending = endingOf({
     timedOut: done.error ? isTimeout(new Error(done.error)) : false,
     error: done.error,

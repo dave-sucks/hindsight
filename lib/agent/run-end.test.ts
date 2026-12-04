@@ -27,20 +27,27 @@ describe("endingOf: the one rule, in order", () => {
     expect(endingOf({ hitStepLimit: true, missing: null })).toEqual(COMPLETED);
   });
 
-  it("the repeat guard's stop fails the run even with its output there: it was cut off", () => {
-    expect(endingOf({ repeatRefusal: "edit_triggers refused three times: no such trigger", missing: null })).toEqual({
+  it("a run that left what it owes completed, whatever stopped it after: a morning run past its close-out that then timed out", () => {
+    expect(endingOf({ timedOut: true, error: "Agent timed out after 770s", missing: null })).toEqual(COMPLETED);
+    expect(endingOf({ error: "the model is down", missing: null })).toEqual(COMPLETED);
+    expect(endingOf({ repeatRefusal: "edit_triggers refused three times", missing: null })).toEqual(COMPLETED);
+  });
+
+  it("without its output, the reason is what stopped it: the repeat guard", () => {
+    expect(endingOf({ repeatRefusal: "edit_triggers refused three times: no such trigger", missing: "No note on NVDA." })).toEqual({
       failed: "repeat_refusal",
       note: "edit_triggers refused three times: no such trigger",
     });
   });
 
-  it("a run that threw ended there, whatever it saved", () => {
-    expect(endingOf({ error: "the model is down", missing: null })).toEqual({ failed: "error", note: "the model is down" });
+  it("without its output, the reason is what stopped it: an error, with its message as the line", () => {
+    expect(endingOf({ error: "the model is down", missing: "No note on NVDA." })).toEqual({ failed: "error", note: "the model is down" });
   });
 
-  it("a timeout is its own ending, with what was thrown as its line", () => {
+  it("without its output, a timeout comes first, with what was thrown as its line, else what was missing", () => {
     expect(endingOf({ timedOut: true, error: "Agent timed out after 770s", missing: "x" })).toEqual({ failed: "timeout", note: "Agent timed out after 770s" });
-    expect(endingOf({ timedOut: true, missing: null })).toEqual({ failed: "timeout", note: "The run ran past its time budget." });
+    expect(endingOf({ timedOut: true, error: "boom", repeatRefusal: "r", hitStepLimit: true, missing: "x" }).failed).toBe("timeout");
+    expect(endingOf({ timedOut: true, missing: "It stopped before its close-out (complete_run)." })).toEqual({ failed: "timeout", note: "It stopped before its close-out (complete_run)." });
   });
 });
 
@@ -54,7 +61,11 @@ describe("the facts a runner reads", () => {
   it("isTimeout: an abort or a timed-out call", () => {
     const abort = new Error("This operation was aborted");
     expect(isTimeout(abort)).toBe(true);
-    expect(isTimeout(new Error("Request timed out"))).toBe(true);
+    const signal = new Error("The operation was aborted due to timeout");
+    signal.name = "TimeoutError";
+    expect(isTimeout(signal)).toBe(true);
+    // A database pool's wait is an error, not the run's time budget.
+    expect(isTimeout(new Error("Timed out fetching a new connection from the connection pool"))).toBe(false);
     expect(isTimeout(new Error("rate limit"))).toBe(false);
     expect(isTimeout("timed out")).toBe(false);
   });

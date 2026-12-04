@@ -99,7 +99,7 @@ it("opens the run, saves its thread, token use and notes, and marks it COMPLETE 
   expect(tokens).toEqual([{ runId: "run_1", model: "gpt-5.4" }]);
   expect(noted).toEqual([expect.objectContaining({ runId: "run_1", analystId: "analyst_1" })]);
   expect(kept).toEqual(["run_1: Done."]);
-  expect(statusWrites).toEqual([{ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "COMPLETE" }) }]);
+  expect(statusWrites).toEqual([{ where: expect.objectContaining({ id: "run_1" }), data: expect.objectContaining({ status: "COMPLETE" }) }]);
   expect(errors).toEqual([]);
   expect(run).toEqual(expect.objectContaining({ runId: "run_1", status: "COMPLETE", text: "Done." }));
 });
@@ -130,7 +130,7 @@ it("marks it FAILED when the call fails", async () => {
   const run = await runAgentAsRun(agent(), FOR);
   expect(run.status).toBe("FAILED");
   expect(run.error).toBe("the model is down");
-  expect(statusWrites[0]).toEqual({ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "FAILED" }) });
+  expect(statusWrites[0]).toEqual({ where: expect.objectContaining({ id: "run_1" }), data: expect.objectContaining({ status: "FAILED" }) });
   // Why it failed is kept with the run's parameters, where its page shows it.
   expect(errors).toEqual([{ date: "2026-11-18", error: "the model is down" }]);
 });
@@ -139,21 +139,30 @@ it("marks it FAILED when an agent with no save of its own ends without its reply
   reply = { text: "  " };
   expect((await runAgentAsRun(agent(), FOR)).status).toBe("FAILED");
   expect(errors).toEqual([{ date: "2026-11-18", error: "It ended without its reply." }]);
-  expect(statusWrites[0]).toEqual({ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "FAILED", endReason: "missing_output", endNote: "It ended without its reply." }) });
+  expect(statusWrites[0]).toEqual({ where: expect.objectContaining({ id: "run_1" }), data: expect.objectContaining({ status: "FAILED", endReason: "missing_output", endNote: "It ended without its reply." }) });
 });
 
-it("marks it COMPLETE when an agent with its own save saved, though its last reply is empty (After the buy, Dec 2026)", async () => {
+it("marks it FAILED when an agent with its own save ends without its reply: it owes both (a Portfolio Manager with no write-up)", async () => {
   reply = { text: "  " };
   const run = await runAgentAsRun(agent({ keep: async () => undefined }), FOR);
-  expect(run.status).toBe("COMPLETE");
-  expect(statusWrites[0]).toEqual({ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "COMPLETE", endReason: null, endNote: null }) });
+  expect(run.status).toBe("FAILED");
+  expect(statusWrites[0]).toEqual({ where: expect.objectContaining({ id: "run_1" }), data: expect.objectContaining({ status: "FAILED", endReason: "missing_output", endNote: "It ended without its reply." }) });
+});
+
+it("runs its own save even when the call fails, so what the run left is kept (After the buy's note on its order)", async () => {
+  reply = { text: "", fail: true };
+  const kept: string[] = [];
+  const run = await runAgentAsRun(agent({ keep: async (runId: string) => void kept.push(runId) }), FOR);
+  expect(kept).toEqual(["run_1"]);
+  expect(run.status).toBe("FAILED");
+  expect(statusWrites[0]).toEqual({ where: expect.objectContaining({ id: "run_1" }), data: expect.objectContaining({ status: "FAILED", endReason: "error", endNote: "the model is down" }) });
 });
 
 it("marks it FAILED, saying why, when its own save throws: a save that failed is never a complete run", async () => {
   const run = await runAgentAsRun(agent({ keep: async () => { throw new Error("the digest table is gone"); } }), FOR);
   expect(run.status).toBe("FAILED");
   expect(run.error).toBe("Its save failed: the digest table is gone");
-  expect(statusWrites[0]).toEqual({ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "FAILED", endReason: "missing_output" }) });
+  expect(statusWrites[0]).toEqual({ where: expect.objectContaining({ id: "run_1" }), data: expect.objectContaining({ status: "FAILED", endReason: "missing_output" }) });
 });
 
 it("marks it FAILED, with the thread saved, when a block can't be read", async () => {

@@ -146,7 +146,7 @@ export const podcastSegmentRun = inngest.createFunction(
         const timedOut = isTimeout(err);
         const message = err instanceof Error ? err.message : String(err);
         console.error(`[podcast-segment-run] Agent ${timedOut ? "TIMED OUT" : "FAILED"}: ${message}`);
-        await endRun(runId, endingOf({ timedOut, error: message, missing: null }));
+        await endRun(runId, endingOf({ timedOut, error: message, missing: "It stopped before it finished the segment." }));
         throw err;
       }
 

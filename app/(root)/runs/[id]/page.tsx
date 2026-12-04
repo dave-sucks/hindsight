@@ -8,6 +8,7 @@ import type { TranscriptRowData } from "@/components/ui/transcript-row";
 import { ACCOUNT_RUN_NAMES, READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
 import { loadRunRequests } from "@/lib/agent/run-requests";
 import { failedEnding } from "@/lib/runs/ending";
+import { endStaleRuns, STALE_ENDING } from "@/lib/agent/run-end";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -61,22 +62,13 @@ export default async function RunPage({
       ? (run.parameters as Record<string, unknown>)
       : {};
 
-  // Detect stale RUNNING runs (likely crashed cron or timed-out agent).
-  // If RUNNING for over 10 minutes, treat as stale — don't auto-start a new agent.
-  const STALE_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes
-  const isStale =
-    run.status === "RUNNING" &&
-    Date.now() - new Date(run.startedAt).getTime() > STALE_THRESHOLD_MS;
-
-  // Mark stale runs as FAILED — atomic, only if still RUNNING
-  if (isStale) {
-    const staleResult = await prisma.researchRun.updateMany({
-      where: { id: run.id, status: "RUNNING" },
-      data: { status: "FAILED", completedAt: new Date() },
-    });
-    if (staleResult.count > 0) {
-      run.status = "FAILED";
-    }
+  // A run still open past every run's time limit stopped without ending
+  // (lib/agent/run-end.ts): it timed out, and the page doesn't start a
+  // second agent on it.
+  if (run.status === "RUNNING" && (await endStaleRuns({ id: run.id })) > 0) {
+    run.status = "FAILED";
+    run.endReason = STALE_ENDING.failed;
+    run.endNote = STALE_ENDING.failed !== null ? STALE_ENDING.note : null;
   }
 
   // Parse persisted messages for completed/failed runs
