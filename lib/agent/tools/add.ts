@@ -1,12 +1,12 @@
 /**
  * add — buy more of a stock we hold. Code sizes it: half the analyst's trade
  * size, trimmed to the room left under the most in one stock; only your chat
- * names a dollar amount. The work is `changePosition` (manage-position.ts):
+ * names a dollar amount. The work is `changePosition` (lib/trading/change-position.ts):
  * the exclusion list, a paused analyst, the approval switch.
  */
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
-import { changePosition } from "@/lib/agent/tools/manage-position";
+import { changePosition } from "@/lib/trading/change-position";
 
 const schema = z.object({
   ticker: z.string().describe("The stock to add to."),

@@ -57,7 +57,7 @@ Asked for the analyst's universe, these tools hide every stock it already watche
 
 ## What it decides
 
-It works in two passes. The first reads the whole pool and drops what plainly doesn't fit. The second checks the rest: `get_theses` confirms no other analyst already covers the stock, and `get_stock_data` gives the price, chart and news.
+It works in two passes. The first reads the whole pool and drops what plainly doesn't fit. The second checks the rest: `get_theses` confirms no other analyst already covers the stock, `get_stock_data` gives the price and the chart, and the web search the news.
 
 For each stock that survives, the chat says in a sentence or two what is changing in the business and whether the chart gives a place to buy it. There is no score; the sentence is the judgment. Every stock ends one of four ways:
 

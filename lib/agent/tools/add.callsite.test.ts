@@ -1,5 +1,5 @@
 /**
- * manage-position.add-callsite.test.ts — the add's ORDER carries the share
+ * add.callsite.test.ts — the add's ORDER carries the share
  * count the live price implies, not the entry-era one.
  *
  * The sibling test covers the arithmetic; this one covers the wiring, which

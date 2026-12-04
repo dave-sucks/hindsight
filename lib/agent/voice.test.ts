@@ -121,7 +121,7 @@ describe("the old wording is gone from every line the app writes for the owner",
     ["lib/agent/tools/sell.ts", ["closed by agent — reason:"]],
     ["lib/actions/closeTrade.actions.ts", ["Automated ${reason} exit"]],
     ["lib/agent/tools/place-trade.ts", ["[proposalRationale, sizingNotes"]],
-    ["lib/agent/tools/manage-position.ts", ["${args.reason}\\n\\n${addSizingLine}"]],
+    ["lib/trading/change-position.ts", ["${args.reason}\\n\\n${addSizingLine}"]],
   ];
   for (const [path, phrases] of cases) {
     it(path, () => {

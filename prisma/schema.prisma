@@ -1492,7 +1492,7 @@ model TickerIndicators {
 
 // ── Wall Street targets and EPS consensus ───────────────────────────────
 // From Nasdaq's website JSON (lib/market-data/street-consensus.ts), pulled
-// at 06:30 ET for the book and on demand by get_analyst_coverage. One row
+// at 06:30 ET for the book and on demand by the Writer's coverage loader. One row
 // per stock per day; a failed pull writes nothing.
 model StreetConsensus {
   id                      String   @id @default(cuid())

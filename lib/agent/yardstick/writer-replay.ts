@@ -105,11 +105,14 @@ export function salePricesSaved(saved: ReturnType<typeof savedByWriter>): Map<st
   }));
 }
 
+/** A chart as an older case was shown it: its data block had the 10- and 21-day EMAs until expert review 4.4-4. */
+type OldChart = PriceStructure & { ema?: { d10: number | null; d21: number | null } };
+
 /** The average a key names ({sma50}, {ema21}), read off the chart the case was shown; null for any other key. */
-function averageOnChart(key: string, chart: PriceStructure | null): number | null {
+function averageOnChart(key: string, chart: OldChart | null): number | null {
   const m = /^\{(sma|ema)(\d+)\}$/i.exec(key);
   if (!m || !chart) return null;
-  const line = m[1].toLowerCase() === "sma" ? chart.sma?.[`d${m[2]}` as keyof PriceStructure["sma"]]?.value : chart.ema?.[`d${m[2]}` as keyof PriceStructure["ema"]];
+  const line = m[1].toLowerCase() === "sma" ? chart.sma?.[`d${m[2]}` as keyof PriceStructure["sma"]]?.value : chart.ema?.[`d${m[2]}` as keyof NonNullable<OldChart["ema"]>];
   return typeof line === "number" ? line : null;
 }
 

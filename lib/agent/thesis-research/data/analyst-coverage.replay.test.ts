@@ -1,14 +1,14 @@
 /**
- * get_analyst_coverage through its real entry point: the stored Street row
+ * The coverage loader (the Writer's data) through its real entry point: the stored Street row
  * fills priceTargets; a missing or day-old row is pulled from Nasdaq (MSFT's
  * real replies, 2026-11-02) and stored; a malformed pull writes nothing and
  * yesterday's row stands.
  */
 import msft from "@/lib/market-data/__fixtures__/nasdaq-street-MSFT-2026-11-02.json";
-import { replayTool } from "@/lib/replay";
+import { prismaDouble, type PrismaDouble } from "@/lib/replay";
 import { nyDay, parseStreet } from "@/lib/market-data/street-consensus";
 
-type Data = { priceTargets: Record<string, unknown> | null; items: Array<{ text: string }> };
+type Data = { priceTargets: Record<string, unknown> | null; street: Record<string, unknown> | null };
 
 /** Nasdaq's three replies, by the endpoint at the end of the URL. */
 function serveNasdaq(replies: Record<string, unknown>) {
@@ -18,16 +18,27 @@ function serveNasdaq(replies: Record<string, unknown>) {
   });
 }
 
-const run = (seed: Record<string, unknown>[]) =>
-  replayTool("get-analyst-coverage", "getAnalystCoverage", {
-    seed: { streetConsensus: seed },
-    args: { ticker: "MSFT" },
-    quotes: { MSFT: 522.4 },
+/** The loader on a database holding `seed`, MSFT trading at $522.40 and Finnhub answering nothing. */
+async function run(seed: Record<string, unknown>[]): Promise<{ result: { data: Data }; db: PrismaDouble; crashed: boolean }> {
+  const db = prismaDouble({ streetConsensus: seed });
+  let data!: Data;
+  let crashed = false;
+  await jest.isolateModulesAsync(async () => {
+    jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+    jest.doMock("@/lib/market-data/live-quote", () => ({ getLiveQuote: async () => ({ quote: { c: 522.4 } }) }));
+    jest.doMock("@/lib/agent/research-helpers", () => ({ ...jest.requireActual("@/lib/agent/research-helpers"), finnhub: async () => ({ data: null, error: "replay: no vendor" }) }));
+    const { loadAnalystCoverage } = await import("./analyst-coverage");
+    data = (await loadAnalystCoverage("MSFT").catch(() => {
+      crashed = true;
+      return null;
+    })) as unknown as Data;
   });
+  return { result: { data }, db, crashed };
+}
 
 afterEach(() => jest.restoreAllMocks());
 
-describe("get_analyst_coverage — the Street targets", () => {
+describe("the coverage loader — the Street targets", () => {
   it("today's stored row fills the targets, with the move to the average from the live price", async () => {
     const fetch = serveNasdaq(msft);
     const today = { ...parseStreet("MSFT", msft, nyDay()), fetchedAt: new Date() };
@@ -37,12 +48,8 @@ describe("get_analyst_coverage — the Street targets", () => {
     const data = result.data as unknown as Data;
     expect(data.priceTargets).toMatchObject({ low: 440, average: 634.08, median: null, high: 750, currentPrice: 522.4, numAnalysts: 38 });
     expect(data.priceTargets!.impliedUpsidePct as number).toBeCloseTo(21.38, 2);
-    expect(data.items.map((i) => i.text)).toEqual(
-      expect.arrayContaining([
-        `Targets — Low $440.00 · Avg $634.08 · High $750.00 (+21.4% vs $522.40) · 38 analysts, as of ${today.asOf}`,
-        "EPS consensus: next-quarter EPS $4.85, 6 up / 3 down in 4 weeks (quarter ending Dec 2026, 15 estimates; was $4.84 a week ago, $4.83 a month ago) · fiscal-year EPS $19.79, 9 up / 3 down",
-      ]),
-    );
+    // The EPS consensus and its revisions ride on the Street row the data block reads.
+    expect(data.street).toMatchObject({ epsNextQuarter: 4.85, asOf: today.asOf });
   });
 
   it("with no row it pulls the feed and stores the day's row", async () => {
@@ -80,6 +87,6 @@ describe("get_analyst_coverage — the Street targets", () => {
     expect(db.store.streetConsensus).toEqual([]);
     const data = result.data as unknown as Data;
     expect(data.priceTargets).toBeNull();
-    expect(data.items.map((i) => i.text)).toContain("Price-target range: none on file for this stock. Do not cite a consensus target you did not see.");
+    expect(data.street).toBeNull();
   });
 });

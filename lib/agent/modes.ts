@@ -307,9 +307,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // ── Cross-cutting reads (principal-only) ────────────────────────
       "list_analysts",
       "read_analyst_config",
-      "list_runs",
-      "read_run",
-      "read_accuracy_reports",
       // The approval queue. Read-only by design — approve/reject is the
       // principal's call in the UI, never a tool the agent can reach.
       "list_proposals",

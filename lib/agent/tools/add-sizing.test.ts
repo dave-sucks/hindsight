@@ -1,5 +1,5 @@
 /**
- * manage-position.add-sizing.test.ts — an add buys the dollars it was asked
+ * add-sizing.test.ts — an add buys the dollars it was asked
  * for, at today's price.
  *
  * Found by an adversarial audit, 2026-09-18. `add_to_position` sized its

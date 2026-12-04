@@ -1,11 +1,11 @@
 /**
  * get_stock_data — migrated to defineTool().
  *
- * Gets comprehensive stock data: quote, company profile, financials,
- * the chart (lib/market-data/price-structure.ts — a year of daily bars:
- * moving averages, ATR, swings, base, gaps, relative strength), analyst
- * consensus, and recent news. Alpaca for the live price and the bars,
- * Finnhub for profile/metrics/news.
+ * One stock's price, company, valuation, Wall Street's view and the chart
+ * (lib/market-data/price-structure.ts: a year of daily bars read into
+ * moving averages, ATR, swings, base, gaps, relative strength). Alpaca for
+ * the live price and the bars, Finnhub for the profile and the reported EPS.
+ * No headlines: news is the web search's (expert review 4.4-4).
  */
 
 import { z } from "zod";
@@ -23,7 +23,6 @@ import { getBenchmarkBars, CHART_SESSIONS } from "@/lib/market-data/benchmark-ba
 import { latestReport } from "@/lib/market-data/earnings-calendar";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
-import type { NewsItem } from "@/lib/agent/tool-types";
 import { checkUniverse } from "@/lib/agent/universe";
 import { trailingPe } from "@/lib/agent/thesis-research/valuation";
 import type { UniverseCheck } from "@/lib/agent/universe";
@@ -32,10 +31,7 @@ import {
   formatTickerHistory,
   formatTickerHistoryShort,
 } from "@/lib/agent/context-bundle";
-import { lastSessionsFrom, minutesIntoSession, sessionProgress } from "@/lib/market-hours";
-
-/** News from the last three sessions, at most six items, each with its whole summary. */
-const NEWS_SESSIONS = 3;
+import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 
 /** Market cap at the live price: the profile's shares outstanding (millions) times it; the profile's own figure, at its last price, without one. */
 function marketCapAt(profile: Record<string, unknown>, price: number | null): number | null {
@@ -43,7 +39,6 @@ function marketCapAt(profile: Record<string, unknown>, price: number | null): nu
   if (shares && price && price > 0) return shares * 1_000_000 * price;
   return typeof profile.marketCapitalization === "number" ? profile.marketCapitalization * 1_000_000 : null;
 }
-const NEWS_MAX = 6;
 
 
 /**
@@ -70,7 +65,9 @@ export function todayVolumeRead(
 
 export const getStockData = defineTool({
   description:
-    "Get comprehensive data for a stock: price quote, company profile, the P/E on the last four reported quarters, analyst ratings, recent news, and the chart — a year of daily bars read into moving averages (20/50/150/200-day with slope), ATR, swing high/low, the current base and its pivot, recent gaps, volume vs average, relative strength vs SPY and the sector ETF, and the trend checks. This is your primary research tool — includes everything you need for a single ticker.",
+    "One stock's price, company, the P/E on the last four reported quarters, Wall Street's ratings and targets, and the chart: a year of daily bars read into moving averages (20/50/150/200-day with slope), ATR, swing high and low, the current base and its pivot, recent gaps, volume against its average, relative strength against SPY and the sector fund, and the trend checks. " +
+    "A stock with its row in your message already has its price, its averages, its range and Wall Street's view there: call this for a fresh quote before you trade it, for a stock with no row (a rival, a new name), or for the chart's swings, base and gaps the row doesn't carry. " +
+    "It has no news: the web search does.",
   schema: z.object({
     ticker: z.string().describe("Stock ticker symbol, e.g. AAPL"),
     include_technicals: z
@@ -121,18 +118,12 @@ export const getStockData = defineTool({
     // Candle data comes from Alpaca only (getDailyBars: SIP, IEX fallback).
     // Finnhub `/stock/candle` requires the paid plan (403 on basic) and FMP
     // is gone (2026-09-08).
-    const newsFromDay = lastSessionsFrom(NEWS_SESSIONS);
-    const newsFrom = new Date(`${newsFromDay}T04:00:00Z`);
-    const [quoteResult, profileResult, earningsResult, newsResult, recsResult, priceTargetResult] =
+    const [quoteResult, profileResult, earningsResult, recsResult, priceTargetResult] =
       await Promise.all([
         getLiveQuote(ticker, { caller: "other", creds: ctx.alpacaCreds }),
         finnhub(`/stock/profile2?symbol=${ticker}`, 2),
         // The reported quarters' EPS: the P/E on the last four, as the valuation lines read it (expert review 2.4).
         finnhub(`/stock/earnings?symbol=${ticker}`, 2),
-        finnhub(
-          `/company-news?symbol=${ticker}&from=${newsFromDay}&to=${new Date().toISOString().slice(0, 10)}`,
-          2,
-        ),
         finnhub(`/stock/recommendation?symbol=${ticker}`, 2),
         // The Street's targets and rating split: the stored Nasdaq row (the
         // same one every agent's row carries), pulled fresh when a day old.
@@ -142,28 +133,12 @@ export const getStockData = defineTool({
     const quote = quoteResult.quote;
     const profile = profileResult.data as Record<string, unknown> | null;
     const reported = Array.isArray(earningsResult.data) ? (earningsResult.data as Array<{ actual?: unknown; period?: unknown }>) : [];
-    const news = newsResult.data;
     const recommendations = recsResult.data;
 
     const errors: string[] = [];
     if (quoteResult.error) errors.push(quoteResult.error);
     if (profileResult.error) errors.push(profileResult.error);
     if (earningsResult.error) errors.push(earningsResult.error);
-
-    // Whole summaries: an 80-character cut left the model a headline and half a clause.
-    type RawNews = { headline: string; summary: string; source: string; url: string; datetime: number };
-    const seenHeadlines = new Set<string>();
-    const recentNews: NewsItem[] = (Array.isArray(news) ? (news as RawNews[]) : [])
-      .filter((n) => n.datetime * 1000 >= newsFrom.getTime() && n.headline && !seenHeadlines.has(n.headline) && !!seenHeadlines.add(n.headline))
-      .sort((a, b) => b.datetime - a.datetime)
-      .slice(0, NEWS_MAX)
-      .map((n) => ({
-        headline: n.headline,
-        summary: n.summary?.trim() ?? "",
-        source: n.source,
-        url: n.url,
-        date: new Date(n.datetime * 1000).toISOString().slice(0, 10),
-      }));
 
     const latestRec = Array.isArray(recommendations)
       ? (recommendations as Record<string, number>[])[0]
@@ -312,7 +287,6 @@ export const getStockData = defineTool({
       if (techData.rsi14 != null) techParts.push(`RSI ${Math.round(techData.rsi14)}`);
       if (techParts.length > 0) sParts.push(techParts.join(", "));
     }
-    if (recentNews.length > 0) sParts.push(`${recentNews.length} news`);
 
     const tickerSummaryParts: string[] = [];
     if (priceReading.warningShort) tickerSummaryParts.push(`⚠ ${priceReading.warningShort}`);
@@ -391,7 +365,6 @@ export const getStockData = defineTool({
         technicals: techData,
         analystConsensus: consensusData,
         priceTargets: targetsData,
-        news: recentNews,
         ...(universeCheck ? { universeCheck } : {}),
         ...(errors.length > 0 ? { apiErrors: errors } : {}),
         tickers: [

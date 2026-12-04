@@ -31,7 +31,7 @@ export const getEarningsCalendar = defineTool({
     "real companies first, then the biggest surprise — use this for earnings-driven discovery (\"find names off this week's reports\"). " +
     "Three scopes: `scope: \"all\"` = the full firm calendar; `scope: \"universe\"` = names NOT already in your coverage " +
     "(the discovery set); `scope: \"coverage\"` = ONLY watchlist + open-position names (your book). Default is `coverage`. " +
-    "For one ticker's history and beat rate use get_earnings_data instead.",
+    "For one ticker's past reports and how it moved on each, use get_earnings_data instead.",
   schema: z.object({
     days: z
       .number()

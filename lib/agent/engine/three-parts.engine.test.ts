@@ -64,6 +64,7 @@ import { withStyleMorning, withStyleResearch, withStyleRules } from "./__fixture
 import { withSizingMorning, withSizingResearch, withTradeSize } from "./__fixtures__/sizing-text";
 import { withReview12Research, withReview12Words } from "./__fixtures__/review-1-2-text";
 import { withReview51Research, withReview51Rules } from "./__fixtures__/review-5-1-text";
+import { withReview44Morning } from "./__fixtures__/review-4-4-text";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { TRIGGER_RUN_ASK } from "./agents/trigger-run";
@@ -145,7 +146,8 @@ describe("the morning run", () => {
     // Expert review 4.1: risk-off halves a buy too; open risk with no cap (./__fixtures__/review-4-1-text.ts).
     // Gap g-style-rules-shared: the market a buy needs and the turn up are the playbooks' (./__fixtures__/style-rules-text.ts).
     // Gap g-sizing-ways: the agent picks a full or half buy; the market halves nothing (./__fixtures__/sizing-text.ts).
-    expect(now["instructions:own"]).toBe(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`)))))));
+    // Expert review 4.4: get_stock_data has no news; the web search does (./__fixtures__/review-4-4-text.ts).
+    expect(now["instructions:own"]).toBe(withReview44Morning(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`))))))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withReview51Rules(withThesisFields(old["instructions:how_you_write"])));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"]]) {
