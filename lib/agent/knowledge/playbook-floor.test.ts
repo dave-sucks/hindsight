@@ -78,8 +78,12 @@ describe("the stop a buy gets when it names none: the playbook's chart line, nev
     expect(at("PRE_CATALYST", { entry: 350 })).toEqual({ refused: "The playbook's line {swingLow} (the last swing low) is $353.79, not under the $350.00 buy." });
   });
 
-  it("refused when the stock moves too much for the widest stop: one ATR is more than the widest", () => {
-    expect(at("PRE_CATALYST", { atr: 45 })).toEqual({ refused: expect.stringMatching(/^The stock moves too much for this analyst's 10% widest stop/), noLegalFloor: true });
+  it("when one ATR is more than the widest, the stop is the widest and the note says an ordinary day can reach it: never refused (g-audit-too-volatile)", () => {
+    const r = at("PRE_CATALYST", { atr: 45 });
+    expect(price(r)).toBe(359.06);
+    expect("note" in r && r.note).toBe(
+      "The stop is this analyst's widest, 10% under the buy at $359.06, the furthest your setting allows. A normal day can reach this stop: $359.06 is 10.0% (0.89 ATR) from the $398.95 buy, the stock moves $45.00 on a normal day (1 ATR, 11.3%), and Pre-catalyst run-up (PDUFA and dated binaries) puts its stop at least 1 ATR ($45.00, 11.3%) under the buy.",
+    );
   });
 });
 

@@ -160,7 +160,7 @@ export function validateThesisDecision(
   // saved with no setup, and a setup off the seat's list is accepted as named.
   // A buy's chase cap is in the trigger itself ("… and below $C"), and the
   // setup's sale rules are read on the sale the buy names (place_trade's
-  // saleRuleProblem), never on a watch's Stop watching line.
+  // widestStopProblem and normalDayLine), never on a watch's Stop watching line.
 
   // A look-again keeps a view: one of its two, with why, on a LONG or SHORT.
   const look = d.look_again;

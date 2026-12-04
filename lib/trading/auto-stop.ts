@@ -28,7 +28,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 export const AUTO_STOP_PCT_MIN = 0.5;
 /** Under 100%: a stop at or past zero is no stop. The owner's choice inside it. */
 export const AUTO_STOP_PCT_MAX = 99;
-/** The percent when neither the analyst nor the account has one saved. */
+/** The percent when neither the analyst nor the account has one saved (an account row always has one: its column defaults to 8). */
 export const FALLBACK_STOP_PCT = 8;
 
 export interface AutoStop {
@@ -64,6 +64,17 @@ export async function loadAutoStop(analystId: string): Promise<AutoStop> {
     ? await prisma.account.findUnique({ where: { id: analyst.accountId }, select: { autoStopOnBuy: true, autoStopPct: true } })
     : null;
   return effectiveAutoStop(account, analyst);
+}
+
+/**
+ * The setting in force for a buy: its analyst's, else the account's. A buy no
+ * analyst owns (the owner's chat on a stock no analyst researched) uses the
+ * account's "Stop when buying", never a number of code's own (g-audit-no-analyst-stop).
+ */
+export async function loadAutoStopFor(p: { analystId: string | null | undefined; accountId: string }): Promise<AutoStop> {
+  if (p.analystId) return loadAutoStop(p.analystId);
+  const account = await prisma.account.findUnique({ where: { id: p.accountId }, select: { autoStopOnBuy: true, autoStopPct: true } });
+  return effectiveAutoStop(account, null);
 }
 
 /** A holding's widest stop: what we paid and its analyst's percent. Null with no open long position or analyst. */
