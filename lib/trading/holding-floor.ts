@@ -17,11 +17,12 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 /** The holding's floor price from its triggers, or null when it has none. A floor the price has passed still counts here. */
 export function holdingFloor(p: {
   direction: string | null | undefined;
-  avgCost: number;
+  avgCost: number | null;
   /** Today's price; the average cost when there is none. */
   price?: number | null;
   peakPrice?: number | null;
   triggers: unknown;
+  now?: Date;
 }): number | null {
   const price = p.price != null && p.price > 0 ? p.price : p.avgCost;
   return (
@@ -31,7 +32,7 @@ export function holdingFloor(p: {
       currentPrice: price,
       peakPrice: p.peakPrice ?? null,
       triggers: (Array.isArray(p.triggers) ? p.triggers : []) as Trigger[],
-      now: new Date(),
+      now: p.now ?? new Date(),
     })?.floor?.price ?? null
   );
 }
@@ -69,16 +70,35 @@ export async function loadHoldingTheses(
   return (analystId, symbol) => byKey.get(`${analystId ?? ""}:${symbol}`) ?? byKey.get(symbol) ?? null;
 }
 
-/** Each position's floor from its triggers, by position id. Fail-open: a lookup that fails reads as no floor. */
+/**
+ * Each position's floor from its triggers, by position id. Fail-open: a lookup that fails reads as no floor.
+ *
+ * A position that names its thesis (its opening Order's `thesisId`) reads that thesis and no other. A buy still
+ * waiting (`status` not OPEN) has no floor trigger yet: it reads as none, and the caller shows its Order's floor.
+ * Only an older position with neither falls back to the stock's HOLDING thesis by analyst, then by stock. The
+ * fallback by stock once showed Tech Leaders' NVDA $148 for PEAD's waiting $190 buy (review of #1248).
+ */
 export async function loadHoldingFloors(
   accountId: string,
-  positions: Array<{ id: string; analystId: string | null; symbol: string; direction: string | null; avgCost: number; peakPrice?: number | null }>,
+  positions: Array<{ id: string; analystId: string | null; symbol: string; direction: string | null; avgCost: number; peakPrice?: number | null; status?: string | null; thesisId?: string | null }>,
   prices: Record<string, number | undefined> = {},
 ): Promise<Map<string, number | null>> {
-  const thesisOf = await loadHoldingTheses(accountId, positions.map((p) => p.symbol)).catch(() => () => null);
+  const live = positions.filter((p) => p.status == null || p.status === "OPEN");
+  const ids = Array.from(new Set(live.map((p) => p.thesisId).filter((x): x is string => !!x)));
+  const [thesisOf, named] = await Promise.all([
+    loadHoldingTheses(accountId, live.filter((p) => !p.thesisId).map((p) => p.symbol)).catch(() => () => null),
+    ids.length
+      ? prisma.thesis.findMany({ where: { accountId, id: { in: ids } }, select: { id: true, triggers: true } }).catch(() => [])
+      : Promise.resolve([]),
+  ]);
+  const byId = new Map((named ?? []).map((t) => [t.id, t.triggers]));
   const out = new Map<string, number | null>();
   for (const p of positions) {
-    const thesis = thesisOf(p.analystId, p.symbol);
+    if (!live.includes(p)) {
+      out.set(p.id, null);
+      continue;
+    }
+    const thesis = p.thesisId ? (byId.has(p.thesisId) ? { triggers: byId.get(p.thesisId) } : null) : thesisOf(p.analystId, p.symbol);
     out.set(
       p.id,
       thesis

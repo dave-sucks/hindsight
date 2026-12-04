@@ -80,3 +80,24 @@ describe("Dec 3: the floor each holding shows is its own trigger, not the copy s
     expect(floors.get("pos_nvda_moved")).toBe(148);
   });
 });
+
+describe("review of #1248: a waiting buy shows its own order's floor, never another analyst's", () => {
+  beforeEach(() => seed());
+
+  it("PEAD's waiting NVDA buy reads none from triggers (the email shows its order's $190), not Tech Leaders' $148", async () => {
+    // The buy is staged, its thesis still a PEAD watch; Tech Leaders holds NVDA with its sale at $148.
+    seed({ thesis: [thesisRow({ id: "t_nvda_pead", ticker: "NVDA", status: "WATCHING", direction: "LONG", analystId: PEAD, triggers: [] })] });
+    const waiting = { ...asRead(positionRow({ id: "pos_nvda_pead", analystId: PEAD, symbol: "NVDA", avgCost: 200 })), status: "PENDING_APPROVAL", thesisId: "t_nvda_pead" };
+    const floors = await loadHoldingFloors(REPLAY_ACCOUNT_ID, [waiting]);
+    expect(floors.get("pos_nvda_pead")).toBeNull();
+    // As daily-run-digest reads it: the triggers' floor, else the order's.
+    expect(floors.get("pos_nvda_pead") ?? 190).toBe(190);
+  });
+
+  it("a filled buy reads the thesis its order names, even when another analyst holds the stock too", async () => {
+    seed({ thesis: [thesisRow({ id: "t_nvda_pead", ticker: "NVDA", status: "HOLDING", direction: "LONG", analystId: PEAD, triggers: [sale("pead_floor", 190)] })] });
+    const filled = { ...asRead(positionRow({ id: "pos_nvda_pead", analystId: PEAD, symbol: "NVDA", avgCost: 200 })), status: "OPEN", thesisId: "t_nvda_pead" };
+    const floors = await loadHoldingFloors(REPLAY_ACCOUNT_ID, [filled, { ...asRead(NVDA), status: "OPEN", thesisId: "t_nvda" }]);
+    expect(Object.fromEntries(floors)).toEqual({ pos_nvda_pead: 190, pos_nvda: 148 });
+  });
+});

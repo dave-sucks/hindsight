@@ -294,7 +294,7 @@ async function moveStockOntoHolding(order: PendingOrderRow, fillPrice: number): 
         select: { status: true, analystId: true, symbol: true },
       }),
       // The buy's floor and its reason are on the order (g-floor-copy).
-      prisma.order.findUnique({ where: { id: order.id }, select: { floor: true, floorReason: true } }),
+      prisma.order.findUnique({ where: { id: order.id }, select: { floor: true, floorReason: true, floorIsOwners: true } }),
     ]);
     if (!position || position.status !== "OPEN" || !position.analystId) return;
     const held = await prisma.thesis.count({
@@ -306,8 +306,8 @@ async function moveStockOntoHolding(order: PendingOrderRow, fillPrice: number): 
       ticker: position.symbol,
       fillPrice,
       stopLoss: buy?.floor ?? null,
-      // The Trade ticket's sale is yours, as its approval writes it.
-      stopIsOwners: order.rationale === MANUAL_RATIONALE,
+      // The Trade ticket's sale is yours, and so is one you typed in Edit & Approve, as its approval writes it.
+      stopIsOwners: order.rationale === MANUAL_RATIONALE || buy?.floorIsOwners === true,
       stopReason: buy?.floorReason ?? null,
       positionId: order.positionId,
       via: "its fill",

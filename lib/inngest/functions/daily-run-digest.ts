@@ -158,13 +158,16 @@ export const dailyRunDigest = inngest.createFunction(
                 peakPrice: true,
                 closePrice: true,
                 outcome: true,
-                orders: { where: { intent: "OPEN" }, orderBy: { createdAt: "desc" }, take: 1, select: { floor: true } },
+                status: true,
+                orders: { where: { intent: "OPEN" }, orderBy: { createdAt: "desc" }, take: 1, select: { floor: true, thesisId: true } },
               },
             },
           },
         });
-        // A buy's floor is the holding's own trigger (g-floor-copy); while the buy waits, the one its order names.
-        const bought = decisionRows.filter((d) => d.decision === "INITIATE" && d.position).map((d) => d.position!);
+        // A buy's floor is the holding's own trigger, on the thesis its order names (g-floor-copy); while the buy waits, the one its order names.
+        const bought = decisionRows
+          .filter((d) => d.decision === "INITIATE" && d.position)
+          .map((d) => ({ ...d.position!, thesisId: d.position!.orders?.[0]?.thesisId ?? null }));
         const floors = bought.length ? await loadHoldingFloors(accountId, bought) : new Map<string, number | null>();
         const decisions: GatheredDecision[] = decisionRows.map((d) => ({
           analystId: d.analystId,

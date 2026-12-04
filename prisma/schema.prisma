@@ -1068,6 +1068,10 @@ model Order {
   // and on a buy that named none.
   floor            Float?
   floorReason      String?
+  // The floor is the owner's: Edit & Approve typed it. The fill writes it as
+  // the owner's trigger, also when the send came back uncertain and the fill
+  // is found by reconcile-orders (the Trade ticket's is known by its rationale).
+  floorIsOwners    Boolean   @default(false)
   // What a buy expected (expert review 2.4): { setupId, from, to, tradingDays,
   // floor }, priced by code from the chart when the buy was proposed, from its
   // playbook's expectation (lib/agent/expectation.ts). Null on a sale, on a buy
