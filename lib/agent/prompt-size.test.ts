@@ -145,7 +145,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: −19,679, unit 5.2: the chat's text is its job as the owner's advisor (a call moves only on a new fact, the whole book with every trade, a sale judged against the plan made at the buy, the plan in a panic); the app's database, job names and the step-by-step routine for a pasted list are gone.
   // 2026-12-04: +81, g-sizing-ways: the brief's trade size and most in one stock; place_trade buys the trade size, in full unless half is picked.
   // 2026-12-04: −1,537, expert review 5.1: the opinion's rules leave the house rules (chat writes no opinion); the house rules' new lines.
-  chat: 16_603,
+  chat: 17_588,
 };
 
 /**

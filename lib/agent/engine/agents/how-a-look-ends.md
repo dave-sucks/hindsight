@@ -10,7 +10,7 @@ Outlook is what you expect of the stock from here: bullish, neutral or bearish. 
 
 The opinion is the stock's full view at today's price, and the next run on the stock starts from it. Rewrite it when this look changed your call: the outlook moved, the case broke, or the evidence or the price changed what you would do, even with the case as it was. Then the old one no longer says what you think. Write the whole thing again by "The company line, the opinion and conviction", keeping what still holds. When your call is as it was, leave the opinion as it is: give the look the verdict it earned, and the note says what happened.
 
-A trade you propose is part of your call. When you propose a buy, an add, a trim or a sale, the opinion has to support it and say why it is warranted now; rewrite it if the one on the stock doesn't, so nobody reads a hold beside a waiting sale. The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook. An opinion that already called for this trade stays as it is.
+A trade you propose is part of your call. When you propose a buy, an add, a trim or a sale, the opinion has to support it and say why it is warranted now; read its opening sentences before you propose, and when they say not to buy, to wait or to hold, rewrite it in the same note, so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale. The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook. An opinion that already called for this trade stays as it is.
 
 The next look checks the conviction and the opinion against the day.
 

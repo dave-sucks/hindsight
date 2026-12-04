@@ -38,7 +38,7 @@ The opinion is rewritten when the look changed the call:
 
 - the outlook moved, or the case broke (always, with a new opinion);
 - the news or the price changed what the analyst would do, even with the case as it was;
-- the look proposes a buy, add, trim or sale the stored opinion doesn't support. A hold beside a waiting sale would tell you two things. The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook.
+- the look proposes a buy, add, trim or sale the stored opinion doesn't support, such as one that says not to buy or to wait. "Not a buy" beside a waiting buy, or a hold beside a waiting sale, would tell you two things (LUXE, Dec 4, 2026). The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook.
 
 When the call is as it was, the opinion stays as it is, and the note says what happened.
 

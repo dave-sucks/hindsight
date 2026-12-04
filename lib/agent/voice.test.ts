@@ -198,6 +198,15 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     // Always look it up first; no tool name or count in a writing rule (expert review 5.1-4).
     expect(VOICE_RULES).toContain("1. Know why the stock moved before you write: look up its latest news first, and if you still can't say why, say so.");
     expect(VOICE_RULES).not.toMatch(/web_search|One per stock per run/);
+    // A trade's reason is the case for the trade, for someone new to the stock (the lead, LUXE Dec 4):
+    // the trade and why now, the business with its number, what the price means, where it's wrong in dollars;
+    // no process ("it now waits for you") and no absence as a reason ("no fresh bad news").
+    expect(VOICE_RULES).toContain("A trade's reason is its own shape.");
+    expect(VOICE_RULES).toContain("- Where it's wrong: the price, how far from here, and what this trade loses there, in dollars.");
+    expect(VOICE_RULES).toContain('never tell the process ("I proposed the buy; it now waits for you")');
+    expect(VOICE_RULES).toContain('Never give something that didn\'t happen as a reason ("no fresh bad news")');
+    expect(VOICE_RULES).not.toMatch(/it waits for you"\)|I sent the order to sell/);
+    expect(instructionText("how-a-look-ends.md")).toContain('so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale');
     for (const term of ["PEAD", "drift", "time-hold", "Trend Template", "setup names", "R/R", "ATR", "ladder", "rung", "fire mode", "slot", "ids"]) expect(VOICE_RULES).toContain(term);
     expect(VOICE_RULES).not.toMatch(/Open with the call/);
   });
