@@ -10,6 +10,7 @@ import { titleSegments } from "@/components/agent/sheets/thesis-timeline-utils";
 import { asTimelineUpdate } from "@/lib/agent/stock-context";
 import type { FeedItem } from "@/lib/thesis/activity-feed";
 import type { AttemptLine } from "@/lib/portfolio/attempt-outcomes";
+import type { TradeTag } from "@/lib/trade-tag";
 import { inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
 
 export { ACTIVITY_FILTERS, inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
@@ -44,8 +45,10 @@ export interface AccountActivityLine {
   positionId: string | null;
   /** The run an attempt was made in; the row opens it. */
   runId: string | null;
-  /** An attempt or a proposal names itself: "Held, not sold", "Buy blocked", "Proposed selling", "Buy withdrawn". */
+  /** An attempt or an old proposal names itself: "Held, not sold", "Trade withdrawn". */
   label: string | null;
+  /** A trade's badge: its action, and where it stands (lib/trade-tag.ts); null on any other line. */
+  trade: TradeTag | null;
 }
 
 /** A page of Activity, newest first; `next` is the cursor for the page before it, null at the start of the book. */
@@ -83,8 +86,10 @@ const PROPOSAL_KINDS: ReadonlySet<AccountActivityKind> = new Set(["proposed", "a
 const ATTEMPT: Record<AttemptLine["kind"], AccountActivityKind> = { PASSED: "held", BLOCKED: "blocked", FAILED: "failed" };
 
 /** An attempt as the homepage shows it: its own label, and its reason (the analyst's note, the refusal, or the failure) as written. */
-export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null }): AccountActivityLine {
-  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, runId: a.runId, label: a.label };
+export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"] }): AccountActivityLine {
+  // A blocked or failed trade draws its trade's badge, red; a pass is the analyst's choice, not a trade, and keeps its label.
+  const trade: TradeTag | null = a.kind !== "PASSED" && a.action ? { action: a.action, state: "blocked" } : null;
+  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, runId: a.runId, label: trade ? null : a.label, trade };
 }
 
 const STEP: Record<string, AccountActivityKind> = {
@@ -156,17 +161,21 @@ export function accountActivityLine(item: FeedItem, ticker: string): AccountActi
   const written = comment || item.rationale?.trim() || null;
   const trade = item.type.startsWith("PROPOSAL_") || item.type === "ORDER_FILLED";
   const proposal = PROPOSAL_KINDS.has(kind);
+  const waiting = kind === "proposed" && fc.proposal?.to?.status === "AWAITING_APPROVAL";
+  // A trade's line: its badge, then the shares, the price, and how it ended (titleSegments); a waiting one says so.
+  const tradeText = t.trade ? [t.secondary, waiting ? "waiting for you" : null].filter(Boolean).join(" · ") : null;
   return {
     id: item.id,
     kind,
     ticker,
     timestamp: item.timestamp.toISOString(),
-    text: proposal ? t.secondary ?? t.primary : trade ? title : written ?? title,
+    text: tradeText ?? (proposal ? t.secondary ?? t.primary : trade ? title : written ?? title),
     detail: written,
     gain: kind === "sold" || kind === "trimmed" ? saleGain(item) : null,
-    waiting: kind === "proposed" && fc.proposal?.to?.status === "AWAITING_APPROVAL",
+    waiting,
     positionId: trade ? item.tradeId : null,
     runId: null,
-    label: proposal ? t.primary : null,
+    label: proposal && !t.trade ? t.primary : null,
+    trade: t.trade ?? null,
   };
 }

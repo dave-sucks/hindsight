@@ -25,7 +25,7 @@ jest.mock("@/lib/prisma", () => ({
 }));
 
 import { loadAccountActivity, loadActivityPage } from "./account-activity.server";
-import { accountActivityKind, accountActivityLine, oneRowPerProposal, type AccountActivityLine, type ActivityFilter } from "./account-activity";
+import { accountActivityKind, accountActivityLine, attemptActivityLine, oneRowPerProposal, type AccountActivityLine, type ActivityFilter } from "./account-activity";
 import { activityFeed, type ProposalOrder } from "./activity-feed";
 
 const at = (iso: string) => new Date(iso);
@@ -128,7 +128,7 @@ describe("the homepage Activity, from the live account's rows", () => {
       "IOT bought",
       "CEG sold", // your own click: its fill is its one line
     ]);
-    expect(feed.find((l) => l.ticker === "MU")).toMatchObject({ waiting: true, label: "Proposed selling", text: "11 shares" });
+    expect(feed.find((l) => l.ticker === "MU")).toMatchObject({ waiting: true, label: null, trade: { action: "SELL", state: "proposed", waiting: true }, text: "11 shares · waiting for you" });
   });
 
   it("gives a sale its price and its gain on the cost it sold from", async () => {
@@ -136,19 +136,19 @@ describe("the homepage Activity, from the live account's rows", () => {
     const sale = (t: string) => feed.find((l) => l.ticker === t && l.kind === "sold")!;
     // Position.realizedPnl on these rows: CORT −148.385905, MSFT −147.1112.
     // The answered proposal's reason rides on its outcome.
-    expect(sale("CORT")).toMatchObject({ text: "Sold 43 shares at $112.58", detail: "Selling Corcept at ~$112.", positionId: "cmumrx45e000204kzra9s0ows" });
+    expect(sale("CORT")).toMatchObject({ trade: { action: "SELL", state: "filled" }, text: "43 shares at $112.58", detail: "Selling Corcept at ~$112.", positionId: "cmumrx45e000204kzra9s0ows" });
     expect(sale("CORT").gain!.dollar).toBeCloseTo(-148.39, 2);
     expect(sale("CORT").gain!.pct).toBeCloseTo(-2.97, 2);
     expect(sale("MSFT").gain!.dollar).toBeCloseTo(-147.11, 2);
-    expect(sale("CEG")).toMatchObject({ text: "Sold 44 shares at $281.43" });
+    expect(sale("CEG")).toMatchObject({ text: "44 shares at $281.43" });
     expect(sale("CEG").gain!.dollar).toBeCloseTo(433.44, 2);
-    expect(feed.find((l) => l.kind === "bought")).toMatchObject({ ticker: "IOT", text: "Bought 300 shares at $42.70", gain: null });
+    expect(feed.find((l) => l.kind === "bought")).toMatchObject({ ticker: "IOT", trade: { action: "BUY", state: "filled" }, text: "300 shares at $42.70", gain: null });
   });
 
   it("says why a watch ended in the words on the line, and links a status change to its stock", async () => {
     const feed = await loadAccountActivity({ accountId: "acct", environment: "LIVE" });
     expect(feed.find((l) => l.ticker === "SMCI")).toMatchObject({ kind: "stopped-watching", text: "Watching Super Micro at $31.63. The CFO appointment filing is not the catalyst I needed.", positionId: null });
-    expect(feed.find((l) => l.kind === "expired")).toMatchObject({ ticker: "NVDA", label: "Sell expired", text: "33 shares — no decision", waiting: false });
+    expect(feed.find((l) => l.kind === "expired")).toMatchObject({ ticker: "NVDA", label: null, trade: { action: "SELL", state: "ended" }, text: "33 shares — expired, no decision", waiting: false });
   });
 
   it("names an attempt as attemptOutcomes does, with its reason as written, and opens its run", async () => {
@@ -164,6 +164,18 @@ describe("the homepage Activity, from the live account's rows", () => {
     expect(where.fieldChanges.path).toEqual(["status"]);
     // A watch written on paper and bought live is on the live book.
     expect(where.OR[1].thesisId.in).toContain("cmoh5nfsg008m04jubqafc6c6");
+  });
+});
+
+describe("an attempt that never became a proposal", () => {
+  const attempt = (kind: "BLOCKED" | "FAILED" | "PASSED", label: string) =>
+    attemptActivityLine({ id: "a", kind, ticker: "MU", label, reason: "the reason as written", at: at("2026-12-02T15:00:00Z"), runId: null, action: "SELL" });
+  it("a blocked or failed trade is its trade's badge, red, with its reason as written", () => {
+    expect(attempt("BLOCKED", "Sell blocked")).toMatchObject({ kind: "blocked", label: null, trade: { action: "SELL", state: "blocked" }, text: "the reason as written" });
+    expect(attempt("FAILED", "Sell failed")).toMatchObject({ kind: "failed", label: null, trade: { action: "SELL", state: "blocked" } });
+  });
+  it("a hold is the analyst's choice, not a trade: it keeps its own label", () => {
+    expect(attempt("PASSED", "Held, not sold")).toMatchObject({ kind: "held", label: "Held, not sold", trade: null });
   });
 });
 
@@ -238,7 +250,7 @@ describe("the Runs page's Activity tab pages back through all of it", () => {
   });
 });
 
-describe("a proposal's line names its trade and how it ended, from its order", () => {
+describe("a proposal's line is its trade's badge, then its shares and how it ended, from its order", () => {
   // Live orders as stored, their reasons cut to the opening.
   const order = (o: Partial<ProposalOrder> & Pick<ProposalOrder, "id" | "status" | "intent" | "side" | "quantity" | "symbol">): ProposalOrder => ({
     rationale: null, rejectionMessage: null, withdrawnReason: null, alpacaConfirmedAt: null, filledPrice: null, filledAt: null, expiresAt: null, triggerIds: ["t"],
@@ -250,30 +262,32 @@ describe("a proposal's line names its trade and how it ended, from its order", (
   const KEYS = order({ id: "cmwuucqn3000408kwcd9w1sl4", status: "REJECTED", intent: "CLOSE", side: "SELL", quantity: 28, symbol: "KEYS", rejectionMessage: "(your comment)", alpacaConfirmedAt: at("2026-11-25T22:00:40.576Z") });
   const MU = order({ id: "cmx4sntvm000h08l390ycoa70", status: "AWAITING_APPROVAL", intent: "CLOSE", side: "SELL", quantity: 31, symbol: "MU", rationale: "Micron is down about 29% from the late-October high" });
   const line = (o: ProposalOrder) => accountActivityLine(oneRowPerProposal(activityFeed({ updates: [], orders: [o] }))[0], o.symbol)!;
-  const named = (o: ProposalOrder) => [line(o).label, line(o).text];
+  const named = (o: ProposalOrder) => [line(o).trade, line(o).text];
+  const ended = (action: string) => ({ action, state: "ended" });
 
-  it("Buy withdrawn, Sell withdrawn, Add expired, Sell declined, Proposed selling: the reason stays in words", () => {
+  it("a withdrawn buy and sale, an expired add, a declined sale, a waiting sale: the badge is the action, the words say how it ended", () => {
     expect([PANW, PLTR, CEG, KEYS, MU].map(named)).toEqual([
-      ["Buy withdrawn", "14 shares — closed back above $350.52 at $403.96"],
-      ["Sell withdrawn", "38 shares — closed back above $172.23 at $180.55"],
-      ["Add expired", "13 shares — no decision"],
-      ["Sell declined", "28 shares"],
-      ["Proposed selling", "31 shares"],
+      [ended("BUY"), "14 shares — withdrawn, closed back above $350.52 at $403.96"],
+      [ended("SELL"), "38 shares — withdrawn, closed back above $172.23 at $180.55"],
+      [ended("ADD"), "13 shares — expired, no decision"],
+      [ended("SELL"), "28 shares — declined"],
+      [{ action: "SELL", state: "proposed", waiting: true }, "31 shares · waiting for you"],
     ]);
+    expect([PANW, KEYS, MU].map((o) => line(o).label)).toEqual([null, null, null]);
     // The hover keeps the paragraph: the proposal's reason, or your words on a decline.
     expect([line(PANW).detail, line(KEYS).detail]).toEqual(["Palo Alto got back above the post-earnings gap floor today,", "(your comment)"]);
   });
 
   it("a withdrawal shows why in its own words, whoever wrote them, and invents none", () => {
     // The close pass's words, a new trade that replaced the waiting one, and the analyst's own withdrawal.
-    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "replaced by a trim of 5 shares" })).toEqual(["Sell withdrawn", "31 shares — replaced by a trim of 5 shares"]);
-    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "its analyst withdrew it" })).toEqual(["Sell withdrawn", "31 shares — its analyst withdrew it"]);
-    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: null })).toEqual(["Sell withdrawn", "31 shares"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "replaced by a trim of 5 shares" })).toEqual([ended("SELL"), "31 shares — withdrawn, replaced by a trim of 5 shares"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "its analyst withdrew it" })).toEqual([ended("SELL"), "31 shares — its analyst withdrew it"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: null })).toEqual([ended("SELL"), "31 shares — withdrawn"]);
   });
 
-  it("an approved order waiting for the open is Sell approved; once it fills it is the fill; a trim is a trim", () => {
-    expect(line({ ...MU, status: "PENDING", alpacaConfirmedAt: at("2026-12-02T01:00:00Z") })).toMatchObject({ kind: "approved", label: "Sell approved", text: "31 shares" });
-    expect(line({ ...MU, status: "FILLED", filledPrice: 404.5, alpacaConfirmedAt: at("2026-12-02T14:30:01Z") })).toMatchObject({ kind: "sold", label: null, text: "Sold 31 shares at $404.50" });
-    expect(named({ ...MU, intent: "PARTIAL_CLOSE", quantity: 10 })).toEqual(["Proposed trimming", "10 shares"]);
+  it("an approved order waiting for the open is placed; once it fills it is the fill; a trim is a trim", () => {
+    expect(line({ ...MU, status: "PENDING", alpacaConfirmedAt: at("2026-12-02T01:00:00Z") })).toMatchObject({ kind: "approved", label: null, trade: { action: "SELL", state: "placed" }, text: "31 shares — approved, waiting to fill" });
+    expect(line({ ...MU, status: "FILLED", filledPrice: 404.5, alpacaConfirmedAt: at("2026-12-02T14:30:01Z") })).toMatchObject({ kind: "sold", label: null, trade: { action: "SELL", state: "filled" }, text: "31 shares at $404.50" });
+    expect(named({ ...MU, intent: "PARTIAL_CLOSE", quantity: 10 })).toEqual([{ action: "TRIM", state: "proposed", waiting: true }, "10 shares · waiting for you"]);
   });
 });

@@ -25,6 +25,7 @@
  */
 
 import { conditionsOf, shapeOf, triggerText, whenText, type Condition, type Watch, type When } from "@/lib/agent/triggers/condition";
+import { tradeActionOf, type TradeTag } from "@/lib/trade-tag";
 
 export type FieldChange = { from: unknown; to: unknown };
 
@@ -108,23 +109,13 @@ function isAwaiting(u: TimelineUpdate): boolean {
 /** An approved order not filled: sent and waiting (for the open), or cancelled after. */
 const NOT_FILLED: ReadonlySet<string> = new Set(["PENDING", "CANCELLED"]);
 
-/** The trade a proposal is, by its order's intent. */
-const TRADE_OF_INTENT: Record<string, string> = { OPEN: "Buy", ADD: "Add", CLOSE: "Sell", PARTIAL_CLOSE: "Trim" };
-/** The same trade in a sentence: "Proposed buying 14 shares". */
-const TRADING_OF_INTENT: Record<string, string> = { OPEN: "buying", ADD: "adding", CLOSE: "selling", PARTIAL_CLOSE: "trimming" };
-
-function intentOf(u: TimelineUpdate): string {
-  return String((u.fieldChanges as { proposal?: { to?: { intent?: unknown } } } | null)?.proposal?.to?.intent);
+function intentOf(u: TimelineUpdate): unknown {
+  return (u.fieldChanges as { proposal?: { to?: { intent?: unknown } } } | null)?.proposal?.to?.intent;
 }
 
-/** "Sell withdrawn", "Buy expired": a proposal's ending names its trade, then how it ended. */
-function proposalTitle(outcome: string): (u: TimelineUpdate) => string {
-  return (u) => `${TRADE_OF_INTENT[intentOf(u)] ?? "Trade"} ${outcome}`;
-}
-
-/** "Proposed buying": the proposal itself, in the past tense like every look. */
-function proposedTitle(u: TimelineUpdate): string {
-  return `Proposed ${TRADING_OF_INTENT[intentOf(u)] ?? "a trade"}`;
+/** "Trade withdrawn": the words for an old proposal whose order names no trade; one that does draws its badge (tradeTitle). */
+function proposalTitle(outcome: string): () => string {
+  return () => `Trade ${outcome}`;
 }
 
 /** The order this row belongs to, when it's an Order-derived proposal row. */
@@ -142,6 +133,12 @@ export function proposalOrderId(u: TimelineUpdate): string | null {
 export interface TitleSegments {
   primary: string;
   secondary: string | null;
+  /**
+   * A trade's line: its badge, drawn in place of `primary` (the owner,
+   * 2026-12-04; lib/trade-tag.ts). `secondary` then says the rest: the
+   * shares, the price, and how a trade that did not fill ended.
+   */
+  trade?: TradeTag | null;
   /** Trailing medium-weight clause — the decision on trigger episodes
    * ("— passed", "— raised floor to $62.00"). */
   outcome?: string | null;
@@ -308,7 +305,7 @@ const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => stri
   // Taken down with its reason, whoever wrote it: its summary is "Withdrawn: closed back above $236 at $238.10".
   withdrawn:          { primary: proposalTitle("withdrawn"), secondary: (u) => dashed(proposalShares(u), (u.summary ?? "").replace(/^Withdrawn:?\s*/, "")) },
   // Amber on the rail says it waits for you; the title says what was proposed.
-  proposed:           { primary: proposedTitle,              secondary: proposalShares },
+  proposed:           { primary: "Proposed a trade",         secondary: proposalShares },
   unknown:            { primary: "",                 secondary: () => null },
 };
 
@@ -325,8 +322,51 @@ export function titleSegments(u: TimelineUpdate): TitleSegments {
   if (news) return { primary: "News", secondary: dotted(thesisWord(news.effect)) };
   const cut = kind === "shared-note" ? (u.summary ?? "").indexOf(" to ") : -1;
   if (cut > 0) return withVerdict(u, { primary: u.summary!.slice(0, cut), secondary: u.summary!.slice(cut + 1) });
+  const trade = tradeTitle(u, kind);
+  if (trade) return withVerdict(u, trade);
   const t = TITLES[kind];
   return withVerdict(u, { primary: typeof t.primary === "string" ? t.primary : t.primary(u), secondary: t.secondary(u) });
+}
+
+/**
+ * A trade's line (the owner, 2026-12-04): the badge, which is always the
+ * action (Buy, Add, Trim, Sell) and whose look says where the trade stands,
+ * then the shares, the price, and how a trade that did not fill ended. Null
+ * for an old row whose order names no trade, which keeps its words (TITLES).
+ */
+function tradeTitle(u: TimelineUpdate, kind: EventKind): TitleSegments | null {
+  const action = tradeActionOf(intentOf(u), proposalMeta(u).side);
+  if (!action) return null;
+  const status = proposalStatus(u);
+  const line = (state: TradeTag["state"], secondary: string | null, waiting?: boolean): TitleSegments => ({
+    primary: "",
+    secondary,
+    trade: { action, state, ...(waiting ? { waiting } : {}) },
+  });
+  switch (kind) {
+    case "bought":
+    case "sold-fill":
+      return line("filled", tradeSentence(u));
+    case "approved":
+      // Sent and waiting to fill, or cancelled before it did; an old approval with neither keeps its words.
+      if (status === "PENDING") return line("placed", dashed(tradeSentence(u), "approved, waiting to fill"));
+      if (status === "CANCELLED") return line("ended", dashed(tradeSentence(u), "approved, then cancelled"));
+      return null;
+    case "declined":
+      return line("ended", dashed(proposalShares(u), "declined"));
+    case "expired":
+      return line("ended", dashed(proposalShares(u), "expired, no decision"));
+    case "withdrawn": {
+      // Taken down with its reason, whoever wrote it: its summary is "Withdrawn: closed back above $236 at $238.10".
+      // A reason that already says it was withdrawn ("its analyst withdrew it") stands alone.
+      const why = (u.summary ?? "").replace(/^Withdrawn:?\s*/, "");
+      return line("ended", dashed(proposalShares(u), !why ? "withdrawn" : /withdr/i.test(why) ? why : `withdrawn, ${why}`));
+    }
+    case "proposed":
+      return line("proposed", proposalShares(u), isAwaiting(u));
+    default:
+      return null;
+  }
 }
 
 /** A trigger as a review's title reads it: the one the review answered, found by the row's `triggerId`. */
@@ -643,7 +683,7 @@ function foldKey(item: TimelineItem): string {
   const row = toRow(item);
   if (row.description) return `unique:${row.key}`;
   const t = row.title;
-  return `${t.primary}|${t.secondary ?? ""}|${t.outcome ?? ""}|${row.moved ?? ""}`;
+  return `${t.trade ? `${t.trade.action}:${t.trade.state}` : t.primary}|${t.secondary ?? ""}|${t.outcome ?? ""}|${row.moved ?? ""}`;
 }
 
 /** Newest timestamp an item covers (drives month headers). */

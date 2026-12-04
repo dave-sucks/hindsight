@@ -327,7 +327,7 @@ export async function GET(
       ? await prisma.position.findMany({
           where: pinnedPositionId
             ? { id: pinnedPositionId, accountId }
-            : { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment, status: { not: "CANCELLED" } },
+            : { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment },
           select: {
             id: true,
             direction: true,
@@ -341,8 +341,7 @@ export async function GET(
             closedAt: true,
             analyst: { select: { id: true, name: true } },
             orders: {
-              where: { status: { in: ["FILLED", "AWAITING_APPROVAL"] } },
-              select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true },
+              select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true, proposedPrice: true },
             },
           },
         })

@@ -123,8 +123,7 @@ export default async function StockDetailPage({ params }: Props) {
               analyst: { select: { id: true, name: true } },
               decisions: { take: 1, select: { thesisId: true } },
               orders: {
-                where: { status: { in: ["FILLED", "AWAITING_APPROVAL"] } },
-                select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true },
+                select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true, proposedPrice: true },
               },
             },
           })
@@ -151,7 +150,7 @@ export default async function StockDetailPage({ params }: Props) {
       ? metrics["marketCapitalization"] * 1_000_000
       : null;
 
-  // Every fill on the stock, across every position and analyst: the Transactions tab and the dialog a row opens.
+  // Every order on the stock, across every position and analyst: the Transactions tab and the dialog a row opens.
   const transactions = fillFacts(
     positions.map((p) => ({
       id: p.id,
@@ -166,7 +165,7 @@ export default async function StockDetailPage({ params }: Props) {
       closedAt: p.closedAt,
       analyst: p.analyst,
       thesisId: p.decisions[0]?.thesisId ?? null,
-      orders: p.orders.map((o) => ({ ...o, quantity: Number(o.quantity), filledQty: o.filledQty != null ? Number(o.filledQty) : null, filledPrice: o.filledPrice != null ? Number(o.filledPrice) : null })),
+      orders: p.orders.map((o) => ({ ...o, quantity: Number(o.quantity), filledQty: o.filledQty != null ? Number(o.filledQty) : null, filledPrice: o.filledPrice != null ? Number(o.filledPrice) : null, proposedPrice: o.proposedPrice != null ? Number(o.proposedPrice) : null })),
     })),
   );
 
