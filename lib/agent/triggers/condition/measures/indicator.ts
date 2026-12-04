@@ -1,8 +1,10 @@
-/** Indicator: volume, RSI, strength vs. the S&P, a gap up. docs/plans/TRIGGER_TYPES.md §3.3. */
+/** Indicator: volume, RSI, strength vs. the S&P, a gap up, an average's direction. docs/plans/TRIGGER_TYPES.md §3.3. */
 
 
+import { FLAT_SLOPE_PCT, SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
 import type { MeasureDef } from "../measure";
 import type { Condition } from "../types";
+import { PRICE_VARIABLES } from "../variables";
 
 const window = (c: Condition) => (typeof c.settings?.window === "string" ? c.settings.window : "3M");
 
@@ -92,4 +94,31 @@ export const gap: MeasureDef = {
   fresh: () => ({ watch: "gap" }),
   fits: (c) => c.value != null,
   shape: "A gap takes a number: the % gap up.",
+};
+
+/** The averages whose direction the daily snapshot keeps (IndicatorSnapshot.smaSlope). */
+export const TREND_AVERAGES = ["sma50", "sma200"] as const;
+
+export const trend: MeasureDef = {
+  id: "trend",
+  reads: ["snapshot"],
+  type: "indicator",
+  label: "Average's direction",
+  buttons: [
+    { is: "above", label: "Rising", means: `the average is more than ${FLAT_SLOPE_PCT}% higher than ${SLOPE_LOOKBACK} sessions ago` },
+    { is: "below", label: "Falling", means: `the average is more than ${FLAT_SLOPE_PCT}% lower than ${SLOPE_LOOKBACK} sessions ago` },
+  ],
+  value: { none: true, placeholder: "Choose an average" },
+  variables: {
+    mode: "replace",
+    options: PRICE_VARIABLES.filter((v) => (TREND_AVERAGES as readonly string[]).includes(v.id)),
+    title: "Choose an average",
+    required: "Choose an average: the 50-day or the 200-day.",
+  },
+  // "the 50-day average is rising"
+  says: (c, words) => `${words} is ${c.is === "below" ? "falling" : "rising"}`,
+  why: (c, words) => `${words} ${c.is === "below" ? "falling" : "rising"}`,
+  fresh: () => ({ watch: "trend", is: "above", variable: "sma50" }),
+  fits: (c) => (c.is === "above" || c.is === "below") && (TREND_AVERAGES as readonly string[]).includes(c.variable ?? ""),
+  shape: "An average's direction is rising (above) or falling (below), of the 50-day or the 200-day average.",
 };

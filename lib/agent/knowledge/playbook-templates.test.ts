@@ -25,7 +25,7 @@ const LETTERS: Record<string, Record<string, string>> = {
   MA_PULLBACK: { "{sellPrice}": "$S", "{priorHigh}": "$H" },
   PEAD: { "{reportDayMid}": "$M", "{reportDayLow}": "$L", "{sellPrice}": "$S" },
   EPISODIC_PIVOT: { "{gapDayHigh}": "$H", "{gapDayMid}": "$M", "{gapDayLow}": "$L", "{sellPrice}": "$L" },
-  COMPOUNDER_ACCUMULATION: { "{pivot}": "$P", "{sellPrice}": "$S" },
+  COMPOUNDER_ACCUMULATION: { "{pivot}": "$P", "{pivotChase}": "$C", "{sellPrice}": "$S" },
 };
 
 /** The spec's English and the app's sentence, said one way: its notes and commas off, sessions as the calendar days stored. */
@@ -130,7 +130,7 @@ describe("an account's playbooks", () => {
     let n = 0;
     const has: Trigger = { id: "clock", predicate: { watch: "repeat", value: 14 }, action: "REVIEW", rationale: "Every two weeks." };
     const { ops, notWritten: kept } = fillTemplateOps(PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION, [has], () => `t${++n}`);
-    expect(ops.map((o) => (o.op === "add" ? sentenceOf(o.trigger) : o.op))).toEqual(["Review 60 days after the buy", "Add if above 7% from our entry"]);
+    expect(ops.map((o) => (o.op === "add" ? sentenceOf(o.trigger) : o.op))).toEqual(["Review 60 days after the buy", "Add if above 7% from our entry and within 10% of the 52-week high"]);
     expect(kept).toEqual([{ op: "kept", id: "clock", text: "Kept Review every 14 days; the playbook's Review every 30 days not written" }]);
   });
 });

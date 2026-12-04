@@ -31,9 +31,10 @@ export interface Template {
 }
 
 // A buy reads during the day: only a Stop watching or a review waits for the close.
-const breakout: TemplatePredicate = { match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", value: 1.5 }, { watch: "price", is: "below", value: "{pivotChase}" }] };
+const breakout: { match: "all"; conditions: TemplateCondition[] } = { match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", value: 1.5 }, { watch: "price", is: "below", value: "{pivotChase}" }] };
 const near50: TemplateCondition = { watch: "move", is: "near", value: 2, variable: "sma50" };
 const aboveThe200: TemplateCondition = { watch: "price", is: "above", variable: "sma200" };
+const rising50: TemplateCondition = { watch: "trend", is: "above", variable: "sma50" };
 // The turn: up 1% on the day, so a buy waits for the day the stock comes back up, not a falling one.
 const upOnTheDay: TemplateCondition = { watch: "move", is: "above", value: 1, variable: "prev_close" };
 // Volume so far is paced during the day, so a sale or a Stop watching that reads it waits for the close.
@@ -112,13 +113,19 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   ],
   // The watch has no price end: a business leaves the list when it breaks, at a look. Every buy waits for the long uptrend.
   COMPOUNDER_ACCUMULATION: [
-    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", value: 1.5 }, aboveThe200] }, rationale: "Above the base's high on heavy volume, in a long uptrend.", writtenOn: "WATCH" },
-    { action: "ENTER", predicate: { match: "all", conditions: [near50, aboveThe200] }, rationale: "A pullback to a rising 50-day average, in a long uptrend.", writtenOn: "WATCH" },
-    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "sma50" }, aboveThe200] }, rationale: "Back above the 50-day average, in a long uptrend.", writtenOn: "WATCH" },
+    // Expert review 1.0a-5: a quiet pullback or a clean breakout, never a gap.
+    { action: "ENTER", predicate: { match: "all", conditions: [...breakout.conditions, aboveThe200] }, rationale: "Above the base's high on heavy volume, at most 5% past it, in a long uptrend.", writtenOn: "WATCH" },
+    { action: "ENTER", predicate: { match: "all", conditions: [near50, rising50, aboveThe200] }, rationale: "A pullback to a rising 50-day average, in a long uptrend.", writtenOn: "WATCH" },
     ...clock(30, "A monthly look at the business between reports."),
     { action: "EXIT", predicate: sell, rationale: "Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(60), rationale: "The business checkpoint.", writtenOn: "FILL" },
-    { action: "ADD", predicate: { watch: "move", is: "above", value: 7, variable: "entry" }, rationale: "The second half.", writtenOn: "FILL" },
+    // Expert review 1.0a-4: near its high, so the add and the 15% give-back from the high are never true together.
+    {
+      action: "ADD",
+      predicate: { match: "all", conditions: [{ watch: "move", is: "above", value: 7, variable: "entry" }, { watch: "move", is: "near", value: 10, variable: "high52" }] },
+      rationale: "The second half, once the stock proves itself near its high, never on a bounce inside a fall.",
+      writtenOn: "FILL",
+    },
   ],
   // Expert review 1.9a: no trim (most flags fail small and a few run for months); the account's and the analyst's give-back sells the run.
   MOMENTUM_FLAG: [

@@ -120,7 +120,7 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 ## Indicator
 
-The chart's own numbers: volume, RSI, strength against the S&P, gaps. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, RSI, strength against the S&P, recent gaps. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
+The chart's own numbers: volume, RSI, strength against the S&P, gaps, which way an average is heading. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, RSI, strength against the S&P, recent gaps. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
 
 ### Volume
 
@@ -178,6 +178,25 @@ The chart's own numbers: volume, RSI, strength against the S&P, gaps. Read from 
 
   ```json
   {"action":"ENTER","predicate":{"watch":"gap","value":8}}
+  ```
+
+### Average's direction
+
+`watch: "trend"` · is: `above` / `below` · no number · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
+
+`is`: above fires once the average is more than 0.5% higher than 20 sessions ago; below fires once the average is more than 0.5% lower than 20 sessions ago.
+
+**Variables** (stands in for the number):
+
+- `sma50`: 50-day average
+- `sma200`: 200-day average
+
+**Examples:**
+
+- "Review if the 200-day average is falling". The 200-day average has turned down: the long uptrend a pullback buy needs is gone.
+
+  ```json
+  {"action":"REVIEW","predicate":{"watch":"trend","is":"below","variable":"sma200"}}
   ```
 
 ## Earnings

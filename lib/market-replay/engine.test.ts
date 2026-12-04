@@ -143,21 +143,25 @@ describe("replayMarket on the pullback playbook", () => {
 });
 
 describe("replayMarket on the compounder playbook", () => {
-  // Up 0.2% a day for 300 sessions, then up 1% a day: the first day's "above the 50-day and the 200-day" buys at once, then +7% adds.
+  // Up 0.2% a day for 300 sessions, four days down 1% to the rising 50-day, then up 1% a day to new highs:
+  // the pullback buys on the dip, not on the day the watch is written, then the second half adds near the high.
   const closes: number[] = [];
   let c = 50;
   for (let i = 0; i < 300; i++) closes.push((c *= 1.002));
+  for (let i = 0; i < 4; i++) closes.push((c *= 0.99));
   while (closes.length < N) closes.push((c *= 1.01));
   const bars = barsFrom(dates, closes);
   const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
   const run = replayMarket(input(bars, 300, 320, { setup, templates: setup.triggers, belongs: () => true }));
 
-  it("buys on the first day when a buy trigger is already true, and says so", () => {
+  it("buys the pullback to the rising 50-day, not the day the watch is written (expert review 1.0a-5, g-pullback-rising)", () => {
     expect(run.picks).toHaveLength(1);
-    expect(run.picks[0]).toMatchObject({ boughtOn: dates[300], firstDay: true });
+    expect(run.picks[0].firstDay).toBe(false);
+    expect(run.picks[0].boughtOn > dates[300]).toBe(true);
+    expect(run.picks[0].boughtOn <= dates[303]).toBe(true);
   });
 
-  it("adds the second half, the same dollars, once it is up 7% from the buy", () => {
+  it("adds the second half, the same dollars, once it is up 7% from the buy and near its 52-week high (expert review 1.0a-4)", () => {
     const p = run.picks[0];
     const add = p.fills.find((f) => f.action === "ADD")!;
     expect(add.price).toBeCloseTo(p.buyPrice * 1.07, 1);
@@ -165,6 +169,21 @@ describe("replayMarket on the compounder playbook", () => {
     expect(p.fills.filter((f) => f.action === "ADD")).toHaveLength(1);
     expect(p.endedBy).toBe("open");
     expect(p.returnPct).toBeGreaterThan(0);
+  });
+
+  it("never buys a pullback to a 50-day that is falling, though the stock is above its 200-day (CRWD, Dec 2)", () => {
+    // Up 0.3% a day for 260 sessions, down 0.3% a day for 40, then flat: the price comes to a falling 50-day, still above the 200-day.
+    const path: number[] = [];
+    let d = 50;
+    for (let i = 0; i < 260; i++) path.push((d *= 1.003));
+    for (let i = 0; i < 40; i++) path.push((d *= 0.997));
+    while (path.length < N) path.push(d);
+    const falling = barsFrom(dates, path);
+    const withoutRising = setup.triggers.map((t) =>
+      t.action === "ENTER" && "match" in t.predicate ? { ...t, predicate: { ...t.predicate, conditions: t.predicate.conditions.filter((x) => x.watch !== "trend") } } : t,
+    );
+    expect(replayMarket(input(falling, 300, 320, { setup, templates: withoutRising, belongs: () => true })).picks).toHaveLength(1);
+    expect(replayMarket(input(falling, 300, 320, { setup, templates: setup.triggers, belongs: () => true })).picks).toEqual([]);
   });
 });
 

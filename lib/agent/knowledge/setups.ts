@@ -567,13 +567,13 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     ],
     entry: {
       entryVia: ["BASE_BREAKOUT", "MA_PULLBACK"],
-      confirmation: ["The thesis intact", "The 50-day average rising", "A stock at new highs on a working thesis is working, not extended"],
+      confirmation: ["The thesis intact", "A stock at new highs on a working thesis is working, not extended"],
       chaseLimitPct: null,
     },
     sale: { minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}" } },
     addSize: "SAME_AS_FIRST",
     riskMultiplier: 1,
-    sizing: "Two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the same dollars once the stock is up 7% from the buy.",
+    sizing: "Two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the same dollars once the stock is up 7% from the buy and within 10% of its 52-week high.",
     failureSigns: [
       "The named invalidation happens",
       "Guidance cut",

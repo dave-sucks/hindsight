@@ -23,6 +23,7 @@ export type Watch =
   | "rsi"
   | "strength"
   | "gap"
+  | "trend"
   | "report"
   | "surprise"
   | "filing"

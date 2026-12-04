@@ -235,7 +235,7 @@ describe("update_thesis — a held stock gets its playbook's fill templates when
     // Its own 30-day clock fills the playbook's clock kind, so that one isn't written.
     expect(next!.slice(ABT_TRIGGERS.length).map((t) => [t.action, t.predicate])).toEqual([
       ["REVIEW", { watch: "from_date", is: "after", value: 60, variable: "buy" }],
-      ["ADD", { watch: "move", is: "above", value: 7, variable: "entry" }],
+      ["ADD", { match: "all", conditions: [{ watch: "move", is: "above", value: 7, variable: "entry" }, { watch: "move", is: "near", value: 10, variable: "high52" }] }],
     ]);
 
     // One Activity line each, and one for the playbook clock it kept out.

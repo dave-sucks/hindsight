@@ -93,7 +93,7 @@ describe("1. PEAD: the buy is the report holding, and it fires at the next check
 });
 
 describe("2. The Compounder's watch has no price end; its buys wait for the 200-day, during the day", () => {
-  const triggers = watchTriggers("COMPOUNDER_ACCUMULATION", { "{pivot}": 271.76 });
+  const triggers = watchTriggers("COMPOUNDER_ACCUMULATION", { "{pivot}": 271.76, "{pivotChase}": 285.35 });
   const acnBook = () => book({ ...acn.thesis, createdAt: new Date(acn.thesis.createdAt + "Z"), lastReviewedAt: new Date("2026-11-17T10:00:00Z") }, acn.analyst.id, triggers);
 
   it("ACN's watch has no Stop watching line, and each buy reads 'and above the 200-day average' with no close", () => {
@@ -101,9 +101,8 @@ describe("2. The Compounder's watch has no price end; its buys wait for the 200-
     expect(JSON.stringify(triggers)).not.toMatch(/low52/);
     const buys = triggers.filter((t) => t.action === "ENTER");
     expect(buys.map((t) => sentenceOf(t))).toEqual([
-      "Buy if above $271.76 and above 1.5× normal volume and above the 200-day average",
-      "Buy if within 2% of the 50-day average and above the 200-day average",
-      "Buy if above the 50-day average and above the 200-day average",
+      "Buy if above $271.76 and above 1.5× normal volume and below $285.35 and above the 200-day average",
+      "Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average",
     ]);
     expect(JSON.stringify(buys)).not.toMatch(/close/);
   });
