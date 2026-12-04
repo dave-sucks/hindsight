@@ -54,7 +54,7 @@ const fl = floorRaw as unknown as {
 const DECLINE = "cmu1ex281000104jq0w42txms";
 const DECLINE_ENDS = "Hard reject. If anything, today is a setup for the Secular Compounder to add, not exit.";
 const RAISE_THE_FLOOR = "hold and raise the floor under real structure (the 20-day low, the breakout level)";
-const HEADER = "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.";
+const HEADER = "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.";
 
 /** CEG's Activity lines before `at`, stored the way the database holds them (the run joined inline). */
 function linesBefore(at: string) {
@@ -177,7 +177,7 @@ describe("the 09-30 morning read of CEG, through get_theses", () => {
     expect(context).not.toContain("Trailing 15% from high");
     expect(JSON.stringify(full!.inheritedTriggers)).toContain(RAISE_THE_FLOOR);
     expect(context).not.toContain("Trailing 8% from high");
-    expect(context).toContain('Full history: get_theses(tickers: ["CEG"], include_history: true)');
+    expect(context).toContain('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]). The raw log: include_history: true.');
   });
 });
 

@@ -33,8 +33,8 @@ describe("IOT's Activity as every agent reads it", () => {
   const list = body(text);
 
   it("is one list between a line that says the rule and the way to the rest", () => {
-    expect(text.split("\n")[0]).toBe("Activity on $IOT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.");
-    expect(text.split("\n").at(-1)).toBe('Full history: get_theses(tickers: ["IOT"], include_history: true)');
+    expect(text.split("\n")[0]).toBe("Activity on $IOT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.");
+    expect(text.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["IOT"], note_ids: ["<its id>"]). The raw log: include_history: true.');
   });
 
   it("the last 3 reviews and the owner's decline, newest first, each the same sentence", () => {
