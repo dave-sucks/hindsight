@@ -134,41 +134,31 @@ describe("a floor below the line: raised to it in place", () => {
   });
 });
 
-describe("a tighter floor an analyst or a template set: it becomes the review line, the sale floor moves to the line", () => {
-  it("IOT, on at 8%: the ticket's $39.80 stays as Review if below $39.80, asking the analyst; the sale floor is $38.83", async () => {
+// Expert review 1.12-1: the stop sits on the closer line, and no review line is made above it.
+describe("a tighter floor an analyst or a template set: it stays where it is, set to Auto, and no review line is made", () => {
+  const autoAt = (value: number) => expect.objectContaining({ predicate: { watch: "price", is: "below", value }, action: "EXIT", fireMode: "DO_IT" });
+
+  it("IOT, on at 8%: the ticket's $39.80 is the sale floor, not the 8% line at $38.83", async () => {
     await approve("IOT", { account: ON8 });
-    const [floor] = floors();
-    expect(floors()).toEqual([saleAt(38.83)]);
-    expect(reviewLines()).toEqual([expect.objectContaining({ predicate: { watch: "price", is: "below", value: 39.8 }, fireMode: "ASK_NOW" })]);
-    // The review carries the floor's own words; the sale floor kept the floor's id.
-    expect(reviewLines()[0].rationale).toMatch(/\$39\.80/);
-    expect(floor.id).not.toBe(reviewLines()[0].id);
-    expect(triggerSentences(thesis())).toContain("Sell if below $38.83");
-    expect(position()).toMatchObject({ stopLoss: 38.83 });
+    expect(floors()).toEqual([autoAt(39.8)]);
+    expect(reviewLines()).toEqual([]);
+    expect(triggerSentences(thesis())).toContain("Sell if below $39.80");
+    expect(position()).toMatchObject({ stopLoss: 39.8 });
   });
 
-  it("TRV, on at 8%: one review line at the analyst's $382.40; the sale floor is $367.03", async () => {
+  it("TRV, on at 8%: the analyst's $382.40, same id and words, is the sale floor; the 8% line at $367.03 is not written", async () => {
     await approve("TRV", { account: ON8 });
-    expect(floors()).toEqual([saleAt(367.03)]);
-    expect(floors()[0].id).toBe(TRV_FLOOR.id);
-    expect(reviewLines()).toEqual([
-      expect.objectContaining({ predicate: TRV_FLOOR.predicate, action: "REVIEW", fireMode: "ASK_NOW", rationale: TRV_FLOOR.rationale, source: "AGENT" }),
-    ]);
-    expect(activity()).toEqual(
-      expect.arrayContaining([
-        "Changed: Sell if below $382.40 → Sell if below $367.03",
-        "Added: Review if below $382.40",
-      ]),
-    );
-    expect(position()).toMatchObject({ stopLoss: 367.03 });
+    expect(floors()).toEqual([expect.objectContaining({ id: TRV_FLOOR.id, predicate: TRV_FLOOR.predicate, rationale: TRV_FLOOR.rationale, fireMode: "DO_IT" })]);
+    expect(reviewLines()).toEqual([]);
+    expect(activity().some((l) => /\$367\.03|Review if below/.test(l))).toBe(false);
+    expect(position()).toMatchObject({ stopLoss: 382.4 });
   });
 
-  it("MU, on at 8%: the sale floor moves from $850 to $833.82; the $878 review above is higher, so it stays and no second review is made", async () => {
+  it("MU, on at 8%: the $850 floor stays (the line is $833.82), and the $878 review the analyst wrote stays", async () => {
     await approve("MU", { account: ON8 });
-    expect(floors()).toEqual([saleAt(833.82)]);
-    expect(floors()[0].id).toBe(MU_FLOOR.id);
+    expect(floors()).toEqual([expect.objectContaining({ id: MU_FLOOR.id, predicate: MU_FLOOR.predicate, fireMode: "DO_IT" })]);
     expect(reviewLines()).toEqual([expect.objectContaining({ id: MU_REVIEW.id, predicate: MU_REVIEW.predicate, rationale: MU_REVIEW.rationale })]);
-    expect(position()).toMatchObject({ stopLoss: 833.82 });
+    expect(position()).toMatchObject({ stopLoss: 850 });
   });
 });
 

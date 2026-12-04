@@ -29,7 +29,8 @@ import { resolveLadder, type TriggerLevel } from "@/lib/agent/triggers/levels";
 import { applyTriggerOps } from "@/lib/agent/triggers/ops";
 import { sentenceOf, trimPctOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { buyAverageOf, fillValue, playbookFloor, playbookRefs, pricedTemplate, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { buyAverageOf, playbookFloor, playbookRefs, pricedTemplate } from "@/lib/agent/knowledge/playbooks";
+import { WIDEST_STOP_MAX_PCT } from "@/lib/agent/triggers/stop-cap";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import type { Setup } from "@/lib/agent/knowledge/setups";
 import { autoStopOps, type AutoStop } from "@/lib/trading/auto-stop";
@@ -232,29 +233,11 @@ function context(d: Day, step: Step, price: number, thesis: EvaluationContext["t
   };
 }
 
-/** The floor the buy gets: the playbook's; or, where its words refuse, the nearest price its rules allow, said so. */
-function floorFor(setup: Setup, templates: Template[], entry: number, chart: PriceStructure): { price: number; how: string } | { refused: string } {
-  const f = playbookFloor({ setup, entry, chart, atr: null, buyAverage: buyAverageOf(templates) });
-  if ("price" in f) return { price: f.price, how: "the playbook's floor" };
-  if (f.noLegalFloor) return { refused: f.refused };
-  const atr = chart.atr14?.dollars ?? null;
-  if (atr == null) return { refused: f.refused };
-  // What the run would name instead: the playbook's level held inside its rules.
-  const words = setup.sale.floor;
-  const at: FillPrices = { chart, buy: entry, sale: null };
-  const avg = buyAverageOf(templates);
-  const level =
-    words && "key" in words
-      ? (fillValue(words.key, at) ?? null)
-      : words && avg
-        ? ((chart.sma[`d${avg.slice(3)}` as "d50"]?.value ?? null) as number | null)
-        : null;
-  const candidate = level == null ? null : words && !("key" in words) ? Math.min(level, entry) - atr : level;
-  const highest = entry - setup.sale.minAtr * atr;
-  const widestPct = words?.maxPct ?? setup.sale.maxPct;
-  const lowest = widestPct != null ? entry * (1 - widestPct / 100) : -Infinity;
-  const price = round2(Math.min(highest, Math.max(lowest, candidate ?? (Number.isFinite(lowest) ? lowest : highest))));
-  return { price, how: `named inside the playbook's rules (${f.refused.replace(/\.$/, "")})` };
+/** The stop the buy gets, as place_trade prices it: the playbook's chart line, never wider than the analyst's widest stop. */
+function floorFor(setup: Setup, templates: Template[], entry: number, chart: PriceStructure, widestPct: number): { price: number; how: string } | { refused: string } {
+  const f = playbookFloor({ setup, entry, chart, atr: null, buyAverage: buyAverageOf(templates), widestPct });
+  if ("refused" in f) return { refused: f.refused };
+  return { price: f.price, how: f.note.startsWith("The stop is this analyst's widest") ? `the ${widestPct}% widest stop` : "the playbook's line" };
 }
 
 export function replayMarket(input: ReplayInput): ReplayResult {
@@ -382,7 +365,7 @@ export function replayMarket(input: ReplayInput): ReplayResult {
   function buy(ticker: string, st: StockState, d: Day, step: Step, price: number, t: Trigger, hist: DailyBar[], spyHist: DailyBar[]): boolean {
     const chart = computePriceStructure({ bars: hist, price, spyBars: spyHist });
     if (!chart) return false;
-    const floor = floorFor(setup, templates, price, chart);
+    const floor = floorFor(setup, templates, price, chart, input.rules?.autoStop?.pct ?? WIDEST_STOP_MAX_PCT);
     if ("refused" in floor) {
       result.refused.push({ ticker, day: d.day, why: floor.refused });
       return false;

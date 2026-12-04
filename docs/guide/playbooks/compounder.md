@@ -34,7 +34,7 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. Under the last swing low, the last low the stock held: at most 15% under the buy and at least the playbook's ATR distance under it.
+- Sell if below {sellPrice}. Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy.
 
 **Triggers at the fill:**
 
@@ -72,7 +72,7 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 
 **Buying.** Every buy waits for the stock above its 200-day average: Weinstein buys a base's breakout only above a rising 30-week average, and Minervini's trend template asks the same. Then the first of a breakout on heavy volume (O'Neil wants volume well over normal on the day), a pullback to a rising 50-day, or a move back above the 50-day. The buy comes in two equal halves, as a quality investor builds a planned position; a trader pyramids smaller.
 
-**Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, and at most 15% under the buy. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a look and never the end of a watch: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
+**Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, when that is closer than the analyst's widest stop (the Secular Compounder's 10%); a deeper low puts the stop at the widest. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a look and never the end of a watch: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
 
 ## Decisions
 
@@ -81,6 +81,7 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 - **Dec 2, 2026.** The three-number test above goes in the playbook's "Needs", and the Writer reads its numbers. A playbook's widest sale binds on every stock on that playbook, whatever its horizon.
 - **Dec 3, 2026 (expert review 3.5).** A compounder's floor is held to its own 15% room: it is flagged as a floor to fix once up 15% with its floor giving back more than 15%, not at up 8% with a floor 6 points under.
 - **Dec 3, 2026 (expert review 1.0a).** The Secular Compounder runs this playbook alone: the breakout and the pullback came off it, because a fast-growing leader bought for its run is Tech Leaders' seat. Its strategy is rewritten in the seven parts: what it owns and why, done when the business breaks or a sell line it set fires, and nothing on how to sell, so it no longer argues with its own give-back or adds on weakness. The card's failure signs now say why a watch has no price end: the Writer kept writing one (CRWD, ACN, EME and LLY keep theirs until its next look at each). The analyst builder's secular template matches.
+- **Dec 3, 2026 (expert review 1.12-1, 1.12-6).** The playbook names its chart line and no % of its own. A buy's stop sits on that line when it is closer than the analyst's widest stop (its Stop when buying %, at most 10%); with no line on the chart, at the widest; with a deeper line, at the widest, and the buy's reply says how far inside the line it sits. A closer line is never widened. The Secular Compounder's widest is 10% (expert review 1.12-9).
 
 ## Open questions
 

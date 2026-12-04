@@ -100,15 +100,15 @@ describe("replayMarket on the pullback playbook", () => {
     expect(run.watches).toEqual([{ ticker: "TEST", from: dates[280], to: dates[turn], ended: "bought" }]);
   });
 
-  it("gives the buy the playbook's own floor, priced the way playbookFloor prices it", () => {
+  it("gives the buy the playbook's line, or the widest stop, priced the way playbookFloor prices it", () => {
     const p = run.picks[0];
     const hist = bars.slice(turn - 260, turn);
     const spyHist = spy.slice(turn - 260, turn);
     const chart = computePriceStructure({ bars: hist, price: p.buyPrice, spyBars: spyHist })!;
     const setup = getSetup("MA_PULLBACK")!;
-    const want = playbookFloor({ setup, entry: p.buyPrice, chart, atr: null, buyAverage: buyAverageOf(setup.triggers) });
-    expect(want).toEqual({ price: p.floor.price });
-    expect(p.floor.how).toBe("the playbook's floor");
+    const want = playbookFloor({ setup, entry: p.buyPrice, chart, atr: null, buyAverage: buyAverageOf(setup.triggers), widestPct: 10 });
+    expect(want).toMatchObject({ price: p.floor.price });
+    expect(p.floor.how).toBe("note" in want && want.note.startsWith("The stop is this analyst's widest") ? "the 10% widest stop" : "the playbook's line");
   });
 
   it("sells at the open of the gap that opens under the floor", () => {
@@ -129,14 +129,16 @@ describe("replayMarket on the pullback playbook", () => {
     expect(b.picks).toEqual(a.picks);
   });
 
-  it("takes the inherited give-back when the account's rules are given, and Stop when buying moves the floor to its line", () => {
+  it("takes the inherited give-back when the account's rules are given, and the floor that comes with the buy is the one the gap sells on (expert review 1.12-1)", () => {
     const giveBack: Trigger = { id: "acct-trail", action: "EXIT", rationale: "6% off the high", source: "PRINCIPAL", predicate: { match: "all", conditions: [{ watch: "move", is: "below", value: 6, variable: "peak" }, { watch: "move", is: "above", value: 1, variable: "entry" }] } };
     const ruled = replayMarket(input(bars, 280, 320, { rules: { name: "the account", analyst: [], account: [giveBack], autoStop: { on: true, pct: 6 } } }));
     const p = ruled.picks[0];
-    // The 6% line is above the playbook's floor, so the gap sells on the owner's line.
-    expect(p.endedFrom).toBe("STOP_WHEN_BUYING");
-    expect(p.endedKind).toBe("Stop when buying · Sell if below the line 6% under the buy");
-    expect(p.endedBy).toBe(`Sell if below $${(Math.round(p.buyPrice * 0.94 * 100) / 100).toFixed(2)}`);
+    // The playbook's line is inside the 6% widest stop, so the floor that comes with the buy is on the line, and the gap sells on it.
+    expect(p.floor.how).toBe("the playbook's line");
+    expect(p.floor.price).toBeGreaterThanOrEqual(Math.round(p.buyPrice * 0.94 * 100) / 100);
+    expect(p.endedFrom).toBe("THESIS");
+    expect(p.endedKind).toBe("H1 · Sell if below {sellPrice}");
+    expect(p.endedBy).toBe(`Sell if below $${p.floor.price.toFixed(2)}`);
   });
 });
 

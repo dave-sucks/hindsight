@@ -19,7 +19,7 @@ import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
-import { noLegalFloor, saleRuleProblem } from "@/lib/agent/position-sizing";
+import { autoStopPrice, noLegalFloor } from "@/lib/agent/position-sizing";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
 export const templateSchema = triggerSchema
@@ -255,44 +255,51 @@ export function buyAverageOf(templates: Template[] | null): string | null | unde
 }
 
 /**
- * The floor a buy gets when it names none: its playbook's floor words in code
- * (`sale.floor`, ./setups.ts) on today's chart. The key's number, or the
- * words' other level when it is higher, or one ATR under the average bought
- * (under the buy when that is lower); never past the % the words allow, and
- * held to the playbook's sale rules. Otherwise why not, so the run names the
- * floor itself. Code never writes a floor that breaks the words. Pure.
+ * The stop a buy gets when it names none (expert review 1.12-1): its
+ * playbook's chart line (`sale.floor`, ./setups.ts) on today's chart, at
+ * least the playbook's closest distance (ATR) under the buy, and never wider
+ * than the analyst's widest stop (`widestPct`). No line, or one that can't be
+ * read: the stop sits at the widest. A line deeper than the widest: the stop
+ * sits at the widest, and `note` says how far inside the line that is, so the
+ * agent can wait for a closer buy or pass. Refused only when no stop can keep
+ * both rules (noLegalFloor). Pure.
  */
-export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null }): { price: number } | { refused: string; noLegalFloor?: true } {
-  const none = noLegalFloor({ setup: p.setup, entry: p.entry, atr: p.atr ?? p.chart?.atr14?.dollars ?? null });
-  if (none) return { refused: `${none.charAt(0).toUpperCase()}${none.slice(1)}.`, noLegalFloor: true };
-  const f = p.setup.sale.floor;
-  if (!f) return { refused: "The playbook's floor names no chart key." };
-  // Every floor's words keep it at least an ATR under the buy: with no ATR that can't be checked.
+export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null; widestPct: number }): { price: number; note: string } | { refused: string; noLegalFloor?: true } {
   const atr = p.atr ?? p.chart?.atr14?.dollars ?? null;
+  const none = noLegalFloor({ setup: p.setup, entry: p.entry, atr, widestPct: p.widestPct });
+  if (none) return { refused: `${none.charAt(0).toUpperCase()}${none.slice(1)}.`, noLegalFloor: true };
+  const widest = autoStopPrice(p.entry, p.widestPct);
+  const atWidest = (why: string) => ({ price: widest, note: `The stop is this analyst's widest, ${p.widestPct}% under the buy at $${widest.toFixed(2)}: ${why}.` });
+  const f = p.setup.sale.floor;
+  if (!f) return atWidest("the playbook names no chart line for it");
+  // The line's distance from the buy is checked in ATR: with no ATR, the widest.
+  if (atr == null) return atWidest("the ATR couldn't be read, so the playbook's line can't be checked against a normal day's range");
   const at: FillPrices = { chart: p.chart, buy: p.entry, sale: null };
   let level: number;
   let name: string;
   if ("key" in f) {
     const keyed = fillValue(f.key, at);
-    if (keyed == null) return { refused: `The playbook's floor is ${f.key} (${PLACEHOLDER_NAMES[f.key] ?? f.key}), and ${noNumberWhy(f.key, at)}.` };
-    if (atr == null) return { refused: "The ATR couldn't be read, so the floor's distance from the buy can't be checked." };
-    level = Math.max(keyed, f.orHigher ? p.entry * (1 - f.orHigher.pctUnder / 100) : keyed);
-    name = f.key;
+    if (keyed == null) return atWidest(`the playbook's line is ${f.key} (${PLACEHOLDER_NAMES[f.key] ?? f.key}), and ${noNumberWhy(f.key, at)}`);
+    level = keyed;
+    name = `${f.key} (${PLACEHOLDER_NAMES[f.key] ?? f.key})`;
   } else {
     // The average bought is the one the playbook's own buy trigger names (buyAverageOf), read off the chart.
-    if (!p.buyAverage) return { refused: "The playbook's floor is one ATR under the average bought, and its buy trigger names no average." };
-    const avg = AVERAGES[p.buyAverage] ? p.chart?.sma[AVERAGES[p.buyAverage]]?.value ?? null : null;
-    if (avg == null) return { refused: `The playbook's floor is one ATR under the ${p.buyAverage.slice(3)}-day average, and it couldn't be read.` };
-    if (atr == null) return { refused: "The ATR couldn't be read, so the floor's distance from the buy can't be checked." };
-    level = Math.round((Math.min(avg, p.entry) - atr) * 100) / 100;
-    // A cent lower when rounding left it inside one ATR of the buy.
-    if (p.entry - level < atr) level = Math.round(level * 100 - 1) / 100;
-    name = `one ATR under the ${p.buyAverage.slice(3)}-day average`;
+    const avg = p.buyAverage && AVERAGES[p.buyAverage] ? p.chart?.sma[AVERAGES[p.buyAverage]]?.value ?? null : null;
+    if (avg == null) return atWidest("the playbook's line, one ATR under the average bought, couldn't be read");
+    level = Math.min(avg, p.entry) - atr;
+    name = `one ATR under the ${p.buyAverage!.slice(3)}-day average`;
   }
-  const price = Math.round(level * 100) / 100;
-  if (price >= p.entry) return { refused: `The playbook's floor ${name} is $${price.toFixed(2)}, not under the $${p.entry.toFixed(2)} buy.` };
+  if (level >= p.entry) return { refused: `The playbook's line ${name} is $${level.toFixed(2)}, not under the $${p.entry.toFixed(2)} buy.` };
+  // At least the playbook's closest distance under the buy: a line inside a normal day's range moves down to it.
+  const closest = p.entry - p.setup.sale.minAtr * atr;
+  let price = Math.round(Math.min(level, closest) * 100) / 100;
+  // A cent lower when rounding left it inside the closest distance.
+  if (p.entry - price < p.setup.sale.minAtr * atr) price = Math.round(price * 100 - 1) / 100;
+  if (price < widest) {
+    const pct = ((p.entry - level) / p.entry) * 100;
+    return atWidest(`the playbook's line ${name} is $${level.toFixed(2)}, ${pct.toFixed(1)}% under the buy, so the stop sits $${(widest - level).toFixed(2)} above that line, where a normal swing can reach it. A closer buy keeps the stop on the line`);
+  }
   const pct = ((p.entry - price) / p.entry) * 100;
-  if (f.maxPct != null && pct > f.maxPct) return { refused: `The playbook's floor ${name} at $${price.toFixed(2)} is ${pct.toFixed(1)}% under the buy, and its words allow at most ${f.maxPct}%.` };
-  const bad = saleRuleProblem({ setup: p.setup, entry: p.entry, stop: price, atr });
-  return bad ? { refused: `The playbook's floor ${name} at $${price.toFixed(2)} fails its rule: ${bad}.` } : { price };
+  if (price < level) return { price, note: `The stop is $${price.toFixed(2)}, ${pct.toFixed(1)}% under the buy: the playbook's line ${name} at $${level.toFixed(2)} is within ${p.setup.sale.minAtr} ATR of the buy, so the stop sits ${p.setup.sale.minAtr} ATR under the buy, inside this analyst's ${p.widestPct}% widest stop.` };
+  return { price, note: `The stop is the playbook's line ${name}, $${price.toFixed(2)}, ${pct.toFixed(1)}% under the buy, inside this analyst's ${p.widestPct}% widest stop.` };
 }

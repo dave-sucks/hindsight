@@ -95,7 +95,7 @@ export function picksTable(picks: Pick[], book?: Map<string, BookMark>): string[
     ...picks.map((p) => {
       const sale = p.fills.find((f) => f.action === "SELL");
       const middle = p.fills.filter((f) => f.action === "TRIM" || f.action === "ADD").map((f) => `${f.action === "TRIM" ? "trim" : "add"} ${f.day.slice(5)} ${$(f.price)}`);
-      return `| ${p.ticker}${p.firstDay ? "¹" : ""} | ${p.boughtOn} | ${$(p.buyPrice)} | ${$(p.floor.price)}${p.floor.how === "the playbook's floor" ? "" : "²"} | ${middle.join("; ") || "—"} | ${p.soldOn ?? "still held"} | ${$(sale?.price ?? null)} | ${cell(p.endedBy)}${p.endedFrom && p.endedFrom !== "THESIS" ? ` (${FROM[p.endedFrom]})` : ""} | ${p.sessions} | ${pct(p.returnPct)} | ${marked(book?.get(p.ticker))} |`;
+      return `| ${p.ticker}${p.firstDay ? "¹" : ""} | ${p.boughtOn} | ${$(p.buyPrice)} | ${$(p.floor.price)}${p.floor.how === "the playbook's line" ? "" : "²"} | ${middle.join("; ") || "—"} | ${p.soldOn ?? "still held"} | ${$(sale?.price ?? null)} | ${cell(p.endedBy)}${p.endedFrom && p.endedFrom !== "THESIS" ? ` (${FROM[p.endedFrom]})` : ""} | ${p.sessions} | ${pct(p.returnPct)} | ${marked(book?.get(p.ticker))} |`;
     }),
   ];
 }

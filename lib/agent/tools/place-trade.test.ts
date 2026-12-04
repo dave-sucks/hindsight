@@ -132,9 +132,11 @@ describe("place_trade — staleness gate removed (P1-1)", () => {
     mockGetAccount.mockReset();
     mockAgentConfigFindUnique.mockReset();
     // Default: analyst is enabled. Tests for the disabled-gate override this.
+    // A 10% widest stop (its Stop when buying %, expert review 1.12-1), so these buys' 10% sales keep it.
     mockAgentConfigFindUnique.mockResolvedValue({
       enabled: true,
       name: "Test Analyst",
+      autoStopPct: 10,
     });
   });
 
@@ -249,9 +251,11 @@ describe("place_trade — Guardrail 0: unresearched-seed direction gate (P1-24 B
     mockGetLatestPrice.mockReset();
     mockGetAccount.mockReset();
     mockAgentConfigFindUnique.mockReset();
+    // A 10% widest stop (its Stop when buying %, expert review 1.12-1), so these buys' 10% sales keep it.
     mockAgentConfigFindUnique.mockResolvedValue({
       enabled: true,
       name: "Test Analyst",
+      autoStopPct: 10,
     });
   });
 
@@ -461,9 +465,11 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     mockAgentConfigFindUnique.mockReset();
     mockMaybeAwaitApproval.mockReset();
 
+    // A 10% widest stop (its Stop when buying %, expert review 1.12-1), so these buys' 10% sales keep it.
     mockAgentConfigFindUnique.mockResolvedValue({
       enabled: true,
       name: "Test Analyst",
+      autoStopPct: 10,
     });
     // First findUnique call — directionCheck against thesis.direction, and the plan the buy carries.
     mockThesisFindUnique.mockResolvedValueOnce({ direction: "LONG", status: "WATCHING", triggers: planTriggers(opts.plan ?? { entry: 30.59, target: 40, stop: 29.06 }) });
@@ -656,7 +662,7 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
     mockAgentConfigFindUnique.mockReset();
     mockMaybeAwaitApproval.mockReset();
     // enabled check, then the riskPct lookup
-    mockAgentConfigFindUnique.mockResolvedValue({ enabled: true, name: "Test Analyst", riskPct: 1 });
+    mockAgentConfigFindUnique.mockResolvedValue({ enabled: true, name: "Test Analyst", riskPct: 1, autoStopPct: 10 });
     mockThesisFindUnique.mockResolvedValueOnce({ direction: "LONG", status: "WATCHING", triggers: planTriggers({ entry: 100, target: 130, stop: 90 }) });
     mockThesisFindUnique.mockResolvedValueOnce({ conviction: "HIGH", horizon: "TARGET", setupId: null });
     mockThesisFindUnique.mockResolvedValueOnce({ snapshot: { text: "watching", citations: [] } });
@@ -741,6 +747,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     mockAgentConfigFindUnique.mockResolvedValue({
       enabled: true,
       name: "PEAD Specialist",
+      autoStopPct: 10,
     });
     mockThesisFindUnique
       .mockResolvedValueOnce({ direction: "LONG", status: "WATCHING", triggers: planTriggers(plan) }) // directionCheck + the plan
@@ -781,7 +788,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     direction: "LONG" as const,
     entry_price: 30,
     target_price: 40,
-    sell_if_below: 26,
+    sell_if_below: 27, // 10% under the buy: the analyst's widest stop
     sell_reason: "Under the base.",
     thesis_id: "thesis_hpe",
   };
@@ -808,7 +815,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
 
     const result = await makeTool(
       makeCtx({ minPositionSize: 10000, maxPositionSize: 15000 }),
-    ).execute({ ...baseArgs, ticker: "LITE", entry_price: 922, target_price: 1100, stop_loss: 800, shares: 1 });
+    ).execute({ ...baseArgs, ticker: "LITE", entry_price: 922, target_price: 1100, sell_if_below: 830, stop_loss: 800, shares: 1 });
 
     expect(result.data.status).toBe("PROPOSED");
     expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized from the analyst's band by conviction/);

@@ -277,7 +277,7 @@ export interface NeedsActionInput {
     quantity?: number | null;
     /** The chart numbers FLOOR_TOO_FAR names as places the floor could go. */
     structure?: FloorStructure | null;
-    /** The stock's playbook floor width, %: when a winner's floor is too far under its gain (floorWidthPct, setups.ts). */
+    /** The analyst's widest stop, %: when a winner's floor is too far under its gain (work-inputs.ts). */
     floorWidthPct?: number | null;
     /**
      * Conviction context, frozen at promotion time. Surfaced into the

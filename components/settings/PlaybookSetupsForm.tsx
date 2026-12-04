@@ -54,14 +54,6 @@ interface NumberField {
 
 const NUMBER_FIELDS: NumberField[] = [
   {
-    key: "stopMaxPct",
-    label: "Widest stop",
-    suffix: "%",
-    help: "The widest a stop may sit under the buy, on every stock on this playbook. Blank = no cap.",
-    nullable: true,
-    step: 0.5,
-  },
-  {
     key: "minAtr",
     label: "Closest stop",
     suffix: "ATR",
@@ -77,11 +69,9 @@ function titleCase(s: string): string {
   return s.charAt(0) + s.slice(1).toLowerCase();
 }
 
-/** "Stop ≤ 8% · 9 triggers" — the row's one-line shape. */
+/** "9 triggers" — the row's one-line shape. The widest stop is the analyst's, not the playbook's. */
 function numbersSentence(setup: PlaybookSetupView): string {
-  const n = setup.numbers;
-  const count = `${setup.templates.length} trigger${setup.templates.length === 1 ? "" : "s"}`;
-  return n.stopMaxPct != null ? `stop ≤ ${n.stopMaxPct}% · ${count}` : count;
+  return `${setup.templates.length} trigger${setup.templates.length === 1 ? "" : "s"}`;
 }
 
 /** The playbook's triggers, read-only: one block per moment they are written, one row per action. */

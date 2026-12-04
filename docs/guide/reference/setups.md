@@ -31,7 +31,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The base's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.
+- Sell if below {sellPrice}. The base's low, at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.
 - Review if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
 - Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
 
@@ -71,7 +71,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.
+- Sell if below {sellPrice}. The flag's low, at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.
 - Review if below {flagHigh} · only on the close. A close back inside the flag is a failed flag: sell it before the floor.
 
 **Triggers at the fill:**
@@ -151,7 +151,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The report day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.
+- Sell if below {sellPrice}. The report day's low, at least 1 ATR under the buy.
 
 **Triggers at the fill:**
 
@@ -189,7 +189,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy.
+- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower.
 - Trim 50% if above {priorHigh}. The prior high the pullback came from.
 
 **Triggers at the fill:**
@@ -260,7 +260,7 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The lowest insider purchase price, or 12% under the buy if that is higher.
+- Sell if below {sellPrice}. The lowest insider purchase price.
 
 **When it's failing:**
 
@@ -296,7 +296,7 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. Under the last swing low, the last low the stock held: at most 15% under the buy and at least the playbook's ATR distance under it.
+- Sell if below {sellPrice}. Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy.
 
 **Triggers at the fill:**
 

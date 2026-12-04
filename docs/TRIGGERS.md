@@ -544,14 +544,14 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   sale, so it writes none: the holding sells by its analyst's and the
   account's rules. The one automatic floor is **stop when buying** (`lib/trading/auto-stop.ts`), a
   setting on the account (Settings → Triggers) that an analyst may override
-  (its Triggers tab). On, a new long holding gets two lines. The **sale
-  floor** is always the buy price less the setting's % (0.5–10, default 8; it is also the analyst's widest stop, below) —
+  (its Triggers tab). On, a new long holding's sale floor is DO_IT. With no floor, or one under
+  the buy price less the setting's % (0.5–10, default 8; it is also the analyst's widest stop, below),
+  the floor is that line —
   the price at approval, moved to the price paid when the fill lands:
-  "Sell if below $X", DO_IT, stamped as the owner's — added, or the floor
-  there moved to it in place. A floor an analyst or a template set tighter
-  than that is kept as the **review line** above it: "Review if below $Y",
-  ASK_NOW, with the floor's own note; with a review already in that slot the
-  higher price is kept, never two. A tighter floor the owner set is left
+  "Sell if below $X", stamped as the owner's — added, or the floor
+  there moved to it in place. A closer floor an analyst or a template set
+  stays where it is, with its note, set to DO_IT; no review line is made
+  above it (expert review 1.12-1). A tighter floor the owner set is left
   exactly as it is, and a stop typed on the Trade ticket is the owner's
   (`approveProposal(…, { tradeTicket: true })` → `stopIsOwners`). With the
   setting on, a buy (and an add) is sized off the
