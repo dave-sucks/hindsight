@@ -3,7 +3,7 @@
 /** The pieces the /performance tabs are built from: a fetch with its states, a strip of figures, a titled card, a plain table, a picker, a legend, a chart of groups over time. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Info } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import type { Bucket, Series } from "@/lib/performance/slice";
@@ -131,13 +131,19 @@ export function Stats({ stats }: { stats: Stat[] }) {
   );
 }
 
-/** A titled card. `hint` is its explanation, behind a mark; `actions` are the view's own controls, at the top right. */
+/**
+ * A titled card. `hint` is its explanation, behind a mark; `actions` are the view's own controls, at the top right.
+ * The title and the controls share one row and wrap onto a second when the card is too narrow for both: the
+ * header's own title-and-action columns can't wrap, and cut the controls off at the card's edge instead.
+ */
 export function Section({ title, hint, actions, children }: { title: ReactNode; hint?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle><span className="flex items-center gap-1.5">{title}{hint && <Hint text={hint} />}</span></CardTitle>
-        {actions && <CardAction><div className="flex flex-wrap items-center justify-end gap-2">{actions}</div></CardAction>}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <CardTitle><span className="flex items-center gap-1.5">{title}{hint && <Hint text={hint} />}</span></CardTitle>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
