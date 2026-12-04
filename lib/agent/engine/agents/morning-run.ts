@@ -19,7 +19,7 @@ import type { AgentRecord } from "../types";
  */
 export function morningKickoff(atBuy: readonly string[], cashUnread: number | null = null): string {
   return [
-    "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions.",
+    "It's the start of the trading day.",
     ...(cashUnread != null ? [`The portfolio snapshot couldn't be read: cash is $${Math.round(cashUnread).toLocaleString()}.`] : []),
     ...(atBuy.length ? [`Watched stocks at their buy price this morning: ${atBuy.join(", ")}.`] : []),
   ].join("\n\n");

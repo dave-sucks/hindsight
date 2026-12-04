@@ -56,7 +56,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +284, g-who-moves: on a holding, send it to the Writer for a new playbook or propose a move to another analyst.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
   // 2026-12-04: −199, expert review 5.3-5: complete_run is deleted; the run ends when every stock on its work list has its note or its trade, and its runner checks the list.
-  daily: 27_412,
+  // 2026-12-05: −494, expert review 5.3-1 to 5.3-4: the morning text rewritten, each thing said once; after the work list it reads down its watches; a stock answered this morning with nothing new gets one line; the playbooks' market lines decide a buy; the owner's settings named as Settings names them; the kickoff drops what the instructions say.
+  daily: 26_918,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
