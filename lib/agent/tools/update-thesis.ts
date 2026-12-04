@@ -1183,25 +1183,25 @@ export async function saveThesis(
         patch.retiredReason = null;
         patch.closedAt = null;
         patch.closeReason = null;
-        // Watched again, it has no position: every line that needs one comes off with the status, each a
-        // line in Activity: a sale, a trim, an add, and a line counted from our buy or our cost. These are
-        // the lines the trigger tool refuses on a watch (actionProblem, readsThePosition). Expert review
-        // 4.3-5: V (Nov 20) and IOT (Dec 4) kept "Review 60 days after the buy" on a watch.
-        const list = parseTriggersResilient(patch.triggers ?? existing.triggers).triggers as unknown as Trigger[];
-        const needsAPosition = (t: Trigger) => {
-          if (actionProblem(t.action, { held: false })) return true;
-          try {
-            const w = shapeOf(t.predicate);
-            return w != null && readsThePosition(w);
-          } catch {
-            return false;
-          }
-        };
-        const gone = list.filter(needsAPosition);
-        if (gone.length) {
-          patch.triggers = list.filter((t) => !needsAPosition(t)) as unknown as object;
-          opResults.push(...gone.map((t) => ({ op: "remove" as const, id: t.id, ok: true, text: `Removed: ${describeTrigger(t)}` })));
+      }
+      // Watched again, sold or promoted and not bought, it has no position: every line that needs one comes
+      // off with the status, each a line in Activity: a sale, a trim, an add, and a line counted from our buy
+      // or our cost. These are the lines the trigger tool refuses on a watch (actionProblem, readsThePosition).
+      // Expert review 4.3-5: V (Nov 20) and IOT (Dec 4) kept "Review 60 days after the buy" on a watch.
+      const list = parseTriggersResilient(patch.triggers ?? existing.triggers).triggers as unknown as Trigger[];
+      const needsAPosition = (t: Trigger) => {
+        if (actionProblem(t.action, { held: false })) return true;
+        try {
+          const w = shapeOf(t.predicate);
+          return w != null && readsThePosition(w);
+        } catch {
+          return false;
         }
+      };
+      const gone = list.filter(needsAPosition);
+      if (gone.length) {
+        patch.triggers = list.filter((t) => !needsAPosition(t)) as unknown as object;
+        opResults.push(...gone.map((t) => ({ op: "remove" as const, id: t.id, ok: true, text: `Removed: ${describeTrigger(t)}` })));
       }
       updateType = "STATUS_CHANGED";
     }
