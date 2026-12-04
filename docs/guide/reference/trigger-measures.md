@@ -321,7 +321,7 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 `watch: "from_date"` · is: `after` / `before` / `on` · value: a whole number from 0 to 260 days · actions: trim, sell, stop watching, review · a clock, stands alone
 
-`is`: after fires once that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away; on fires once the day in settings.date (YYYY-MM-DD, New York) has come: a look on a named day, an investor day or a conference; no value and no variable.
+`is`: after fires once that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away; on fires once the day in settings.date (YYYY-MM-DD, New York) has come: a look on a named day; for an investor day or a conference, name the day after it, once it has said something; no value and no variable.
 
 **Variables** (the number is measured from it):
 

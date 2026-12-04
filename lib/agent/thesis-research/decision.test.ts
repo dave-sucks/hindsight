@@ -118,7 +118,7 @@ describe("look_again: a view with no buy yet says when to look again, instead of
     expect(validateThesisDecision(ratedNow({ ...view, look_again: { why: "w" } }), opts).errors).toEqual(["look_again: give one of after_next_report or after_event, with why."]);
     expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", look_again: { after_next_report: true, after_event: true, why: "w" } }), opts).ok).toBe(false);
     expect(validateThesisDecision(ratedNow({ ...view, look_again: { after_event: true, why: "w" } }), opts).errors).toEqual([
-      "look_again.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on that day with edit_triggers after the save ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+      "look_again.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
     ]);
     expect(validateThesisDecision(ratedNow({ ...view, look_again: { after_next_report: true, why: " " } }), opts).errors[0]).toMatch(/look_again\.why/);
   });

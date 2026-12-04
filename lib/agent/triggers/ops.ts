@@ -42,6 +42,7 @@
  * audit row.
  */
 
+import { namedDayOf } from "./condition/measures/schedule";
 import type { ResolvedTrigger } from "./levels";
 import type { Trigger, TriggerAction } from "./types";
 import { defaultFireMode, fireModeOf, fireModeProblem, fireModeWords, onFireMeans, trimPctOf, type FireMode } from "./fire-mode";
@@ -398,6 +399,9 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       return refuse("edit", op.id, `Edit ${name}`, `This trigger has ${own.length} numbers and an edit can't tell which one moves — it is ${conditionSentence(tw)}. Remove it and add the trigger you mean.`);
     }
     if (wanted) {
+      if (subject && namedDayOf(subject)) {
+        return refuse("edit", op.id, `Edit ${name}`, `A named day has no number to change. To move the day, send \`predicate\` with the new date: { watch: "from_date", is: "on", settings: { date: "YYYY-MM-DD" } }.`);
+      }
       if (!current || (op.unit && op.unit !== current.field)) {
         const what = op.unit ? `no editable \`${op.unit}\`` : "no number to change";
         return refuse("edit", op.id, `Edit ${name}`, `This trigger has ${what} — it is ${conditionSentence(child ?? target.predicate)}.`);

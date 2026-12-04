@@ -47,9 +47,14 @@ export function dayWords(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 }
 
-/** Today in New York, YYYY-MM-DD: the day a named day is read against. */
-export function dayInNewYork(now: Date): string {
-  return now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+/** How far ahead a named day may be: a look past two years out is a guess, not a date. */
+export const NAMED_DAY_MAX_YEARS = 2;
+
+/** True when the day is no more than two years from now. */
+export function withinTwoYears(day: string, now: Date = new Date()): boolean {
+  const cap = new Date(now.getTime());
+  cap.setUTCFullYear(cap.getUTCFullYear() + NAMED_DAY_MAX_YEARS);
+  return day <= cap.toISOString().slice(0, 10);
 }
 
 const count = (n: number, buy: boolean) => `${n} ${buy ? "trading " : ""}${n === 1 ? "day" : "days"}`;
@@ -76,7 +81,7 @@ export const fromDate: MeasureDef = {
   buttons: [
     { is: "after", label: "After", means: "that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days" },
     { is: "before", label: "Before", means: "the event date is that many days away or fewer (a window before it); with until, and more than until days away" },
-    { is: "on", label: "On", means: "the day in settings.date (YYYY-MM-DD, New York) has come: a look on a named day, an investor day or a conference; no value and no variable" },
+    { is: "on", label: "On", means: "the day in settings.date (YYYY-MM-DD, New York) has come: a look on a named day; for an investor day or a conference, name the day after it, once it has said something; no value and no variable" },
   ],
   value: {
     suffix: "days",
@@ -112,6 +117,8 @@ export const fromDate: MeasureDef = {
       key: "date",
       label: "The day, YYYY-MM-DD (On only)",
       date: true,
+      // Two days are two reviews: "Review on Jan 15" next to a spent "Review on Dec 7" is a second trigger, never an edit of the first.
+      identity: true,
       words: (v) => (isDay(v) ? dayWords(v) : String(v)),
       // A sale on a later day protects less.
       looser: (was, now) => isDay(was) && isDay(now) && now > was,
@@ -134,12 +141,21 @@ export const fromDate: MeasureDef = {
   },
   fresh: () => ({ watch: "from_date", is: "after", variable: "buy" }),
   // After the buy, either side of the event date, or on a named day.
+  // A date goes only with On, and On takes no number, no variable and no until; its day is within two years.
   fits: (c) =>
     c.is === "on"
-      ? namedDayOf(c) != null && c.value == null && c.variable == null
-      : c.value != null && (c.is === "after" || c.is === "before") && (c.variable === "event" || (c.variable === "buy" && c.is === "after")),
-  shape: "A date count runs after the buy, before or after the event date, or on a named day ({ is: \"on\", settings: { date: \"YYYY-MM-DD\" } }, no value).",
-  check: (c) => (c.variable === "buy" && c.is === "before" ? "The buy is already in the past. Pick After." : null),
+      ? namedDayOf(c) != null && c.value == null && c.variable == null && c.settings?.until == null && withinTwoYears(namedDayOf(c)!)
+      : c.settings?.date == null && c.value != null && (c.is === "after" || c.is === "before") && (c.variable === "event" || (c.variable === "buy" && c.is === "after")),
+  shape:
+    "A date count runs after the buy, or before or after the event date, with no date; or on a named day within two years: { is: \"on\", settings: { date: \"YYYY-MM-DD\" } }, with no value, no variable and no until.",
+  check: (c) => {
+    if (c.variable === "buy" && c.is === "before") return "The buy is already in the past. Pick After.";
+    if (c.is !== "on" && c.settings?.date != null) return "A day goes only with On.";
+    if (c.is === "on" && c.settings?.until != null) return "On fires once, on its day: it takes no window.";
+    const day = namedDayOf(c);
+    if (day && !withinTwoYears(day)) return "Pick a day within two years.";
+    return null;
+  },
   rule: (c) => {
     const farEnd = afterBuyUntilOf(c);
     if (farEnd != null) return c.value != null && farEnd < c.value ? `A window after the buy shuts before it opens: ${c.value} to ${farEnd} trading days after the buy.` : null;

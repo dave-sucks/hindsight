@@ -62,7 +62,7 @@ export const thesisDecisionSchema = z.object({
     })
     .optional()
     .describe(
-      "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on that day with edit_triggers after the save ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+      "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
     ),
 });
 
@@ -178,7 +178,7 @@ export function validateThesisDecision(
   const look = d.look_again;
   if (look) {
     if (!look.after_next_report === !look.after_event) errors.push("look_again: give one of after_next_report or after_event, with why.");
-    else if (look.after_event && !d.catalyst_date) errors.push("look_again.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on that day with edit_triggers after the save ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).");
+    else if (look.after_event && !d.catalyst_date) errors.push("look_again.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).");
     if (!look.why?.trim()) errors.push("look_again.why: say what you'd look for then, in a sentence.");
     if (d.direction === "PASS") errors.push("look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none.");
   }

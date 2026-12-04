@@ -16,6 +16,7 @@
  * lib/agent/triggers/true-now.ts): each line's distance, which already hold,
  * and a watch left with no buy or a holding with no working floor.
  */
+import { dayWords, namedDayOf } from "@/lib/agent/triggers/condition/measures/schedule";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { defineTool } from "@/lib/agent/define-tool";
@@ -126,6 +127,19 @@ export function tradeNowWarning(t: Pick<Trigger, "action" | "predicate">): strin
 }
 
 const BUYS: ReadonlySet<string> = new Set(["ENTER", "ADD"]);
+
+/** A named day this call landed that has already passed (in New York) is saved, and the reply says it fires at the next check. Pure. */
+export function pastDayWarnings(stored: Trigger[], landed: ReadonlySet<string>, now: Date): string[] {
+  const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return stored.flatMap((t) => {
+    if (!landed.has(t.id)) return [];
+    const days = conditionsOf(t.predicate).flatMap((c) => {
+      const day = namedDayOf(c);
+      return day && day < today ? [day] : [];
+    });
+    return days.map((d) => `${dayWords(d)} has passed: "${sentenceOf(t)}" fires at the next check.`);
+  });
+}
 
 /**
  * The buys and adds this call landed (`landed`, by id) that already hold at today's price, read as the trigger
@@ -343,7 +357,7 @@ export const editTriggers = defineTool({
     const refusedLines = data.ok === false ? [] : refusedTriggerOps({ trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] }).map(refusedOpLine);
     // A buy or add that landed already true says what it does next (expert review 4.2-9).
     const landed = new Set((Array.isArray(data.trigger_ops) ? (data.trigger_ops as TriggerOpResult[]) : []).filter((r) => r.ok && r.op !== "remove").map((r) => r.id));
-    const warned = now && landed.size ? tradeNowWarnings(now.stored, landed, now.read) : [];
+    const warned = now && landed.size ? [...tradeNowWarnings(now.stored, landed, now.read), ...pastDayWarnings(now.stored, landed, new Date())] : [];
     const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
     if (!refused.length && !said.length && !refusedLines.length && !warned.length) return saved;
     return { ...saved, summary, data: { ...data, ...ops, ...(said.length ? { now: said } : {}), ...(warned.length ? { trades_now: warned } : {}) } };
