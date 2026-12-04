@@ -4,11 +4,11 @@
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
 
-/** How long a Writer's run counts: one still RUNNING after this is stuck, and one this analyst's finished within it has just written the stock. */
+/** How long a Writer's run counts: one still waiting or RUNNING after this is stuck, and one this analyst's finished within it has just written the stock. */
 export const WRITER_WINDOW_MIN = 30;
 
 /**
- * The Writer a new one on this stock would repeat: one RUNNING in this account
+ * The Writer a new one on this stock would repeat: one waiting or RUNNING in this account
  * (any analyst's), or, with `analystId`, one of this analyst's that started in
  * the window and finished. A FAILED one blocks nothing; another analyst's
  * finished one blocks nothing (it may write its own thesis). On 2026-11-19 the
@@ -27,7 +27,7 @@ export async function findInFlightWriter(
       mode: "THESIS_WRITER",
       parameters: { path: ["ticker"], equals: ticker },
       startedAt: { gte: new Date(Date.now() - WRITER_WINDOW_MIN * 60 * 1000) },
-      OR: [{ status: "RUNNING" }, ...(analystId ? [{ status: "COMPLETE", agentConfigId: analystId }] : [])],
+      OR: [{ status: { in: ["PENDING", "RUNNING"] } }, ...(analystId ? [{ status: "COMPLETE", agentConfigId: analystId }] : [])],
     },
     orderBy: { startedAt: "desc" },
     select: {
@@ -62,7 +62,8 @@ export async function startWriterRun(args: {
       accountId: args.accountId,
       agentConfigId: args.analystId,
       source: args.source,
-      status: "RUNNING",
+      // Waiting: the Writer job runs five at a time, and its clock starts when it starts (startWaitingRun).
+      status: "PENDING",
       // String column, not an enum — same as dispatch_thesis_research.
       mode: "THESIS_WRITER",
       environment: args.environment,

@@ -1,14 +1,16 @@
 /**
  * The one rule for a run that never ended (endStaleRuns, lib/agent/run-end.ts):
- * past every run's time limit, a run still open timed out; if it reports
- * later, its own ending replaces that guess. A chat is never touched.
+ * running past every run's time limit, or waiting an hour and never picked
+ * up, a run timed out; if a running one reports later, its own ending
+ * replaces that guess. A Writer's clock starts when it starts
+ * (startWaitingRun), not when it was sent. A chat is never touched.
  */
 import { prismaDouble } from "@/lib/replay";
 
 const db = prismaDouble();
 jest.mock("@/lib/prisma", () => ({ prisma: db }));
 
-import { CHAT_STATUS, STALE_AFTER_MS, STALE_ENDING, endRun, endStaleRuns, endingOf } from "./run-end";
+import { CHAT_STATUS, STALE_AFTER_MS, STALE_ENDING, WAIT_ENDING, WAIT_LIMIT_MS, endRun, endStaleRuns, endingOf, startWaitingRun } from "./run-end";
 
 const NOW = new Date("2026-12-04T15:30:00Z");
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
@@ -71,12 +73,51 @@ describe("endStaleRuns: a run open past every run's time limit timed out", () =>
   });
 });
 
-describe("a late ending replaces the timeout guess", () => {
-  it("a Writer queued past the limit that then saves its thesis ends COMPLETE", async () => {
-    db.store.researchRun = [run("queued")];
-    await endStaleRuns({ id: "queued" });
+describe("a Writer's 15 minutes start when it starts, not when it was sent", () => {
+  it("a Writer waiting in the job's queue 20 minutes is not timed out; started, its clock is from now, and it ends COMPLETE", async () => {
+    db.store.researchRun = [run("queued", { status: "PENDING", startedAt: ago(20 * 60_000) })];
 
+    expect(await endStaleRuns({})).toBe(0);
+    expect(rows()[0].status).toBe("PENDING");
+
+    expect(await startWaitingRun("queued")).toBe(true);
+    expect(rows()[0]).toMatchObject({ status: "RUNNING", startedAt: NOW });
+
+    jest.setSystemTime(new Date(NOW.getTime() + 6 * 60_000));
+    expect(await endStaleRuns({})).toBe(0);
     expect(await endRun("queued", endingOf({ missing: null }))).toBe(true);
+    expect(rows()[0]).toMatchObject({ status: "COMPLETE", endReason: null, endNote: null });
+    expect(failLines()).toEqual([]);
+  });
+
+  it("a Writer still waiting an hour after it was sent was never picked up: it timed out, and doesn't start late", async () => {
+    db.store.researchRun = [run("never", { status: "PENDING", startedAt: ago(WAIT_LIMIT_MS + 60_000) }), run("waiting", { status: "PENDING", startedAt: ago(WAIT_LIMIT_MS - 60_000) })];
+
+    expect(await endStaleRuns({})).toBe(1);
+
+    expect(rows().map((r) => [r.id, r.status, r.endReason, r.endNote])).toEqual([
+      ["never", "FAILED", "timeout", WAIT_ENDING.failed && WAIT_ENDING.note],
+      ["waiting", "PENDING", null, null],
+    ]);
+    expect(failLines()).toEqual([expect.objectContaining({ runId: "never", title: "Timed out" })]);
+    expect(await startWaitingRun("never")).toBe(false);
+    expect(rows()[0].status).toBe("FAILED");
+  });
+
+  it("a run made RUNNING before it was sent (from before this) just runs", async () => {
+    db.store.researchRun = [run("old", { startedAt: ago(60_000) })];
+
+    expect(await startWaitingRun("old")).toBe(true);
+    expect(rows()[0]).toMatchObject({ status: "RUNNING", startedAt: ago(60_000) });
+  });
+});
+
+describe("a late ending replaces the timeout guess", () => {
+  it("a run retried past the limit that then leaves its output ends COMPLETE", async () => {
+    db.store.researchRun = [run("retried")];
+    await endStaleRuns({ id: "retried" });
+
+    expect(await endRun("retried", endingOf({ missing: null }))).toBe(true);
 
     expect(rows()[0]).toMatchObject({ status: "COMPLETE", endReason: null, endNote: null });
   });

@@ -5,7 +5,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import { COMPLETED, endingOf, hitStepLimit, isTimeout, refusedCloseOut } from "./run-end";
-import { failedEnding, leftOpen, STALE_AFTER_MS, STALE_NOTE } from "@/lib/runs/ending";
+import { failedEnding, leftOpen, STALE_AFTER_MS, STALE_NOTE, WAIT_LIMIT_MS, WAIT_NOTE } from "@/lib/runs/ending";
 
 describe("endingOf: the one rule, in order", () => {
   it("a run that left what it owes completed", () => {
@@ -97,5 +97,15 @@ describe("failedEnding: what the run page and the Runs list say", () => {
     expect(leftOpen(young, now)).toBe(false);
     expect(failedEnding(young, now)).toBeNull();
     expect(leftOpen({ ...open, status: "COMPLETE" }, now)).toBe(false);
+  });
+
+  it("a run waiting to start (a Writer in its job's queue) has an hour from when it was sent, not 15 minutes", () => {
+    const now = Date.parse("2026-12-04T15:30:00Z");
+    const waiting = { status: "PENDING", startedAt: new Date(now - 20 * 60_000), endReason: null, endNote: null };
+    const never = { ...waiting, startedAt: new Date(now - WAIT_LIMIT_MS - 1000) };
+    expect(leftOpen(waiting, now)).toBe(false);
+    expect(failedEnding(waiting, now)).toBeNull();
+    expect(leftOpen(never, now)).toBe(true);
+    expect(failedEnding(never, now)).toEqual({ title: "Timed out", note: WAIT_NOTE });
   });
 });

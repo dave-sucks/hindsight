@@ -8,7 +8,7 @@ import {
 } from "@/lib/run-summary";
 import type { RunCardRun } from "@/lib/actions/run-cards";
 import { ACCOUNT_RUN_NAMES } from "@/lib/runs/modes";
-import { failedEnding, leftOpen } from "@/lib/runs/ending";
+import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
 import { cn } from "@/lib/utils";
 
 /**
@@ -117,8 +117,13 @@ export function RunCard({ run }: { run: RunCardRun }) {
 
   // A failed run's dot says how it ended on hover (lib/agent/run-end.ts); a run left open reads as timed out.
   const ended = failedEnding(run);
-  const running = run.status === "RUNNING" && !leftOpen(run);
-  const endingTitle = ended ? [ended.title, ended.note].filter(Boolean).join(": ") : undefined;
+  // A Writer waiting in its job's queue shows as running, and says so on hover.
+  const running = (run.status === "RUNNING" || isWaiting(run)) && !leftOpen(run);
+  const endingTitle = ended
+    ? [ended.title, ended.note].filter(Boolean).join(": ")
+    : running && isWaiting(run)
+      ? "Waiting to start"
+      : undefined;
 
   const statusDotClass =
     running

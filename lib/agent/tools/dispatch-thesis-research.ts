@@ -331,7 +331,8 @@ export const dispatchThesisResearch = defineTool({
         accountId: analyst.accountId,
         agentConfigId: analyst.id,
         source: "AGENT",
-        status: "RUNNING",
+        // Waiting: the Writer job runs five at a time, and its clock starts when it starts (startWaitingRun).
+        status: "PENDING",
         mode: "THESIS_WRITER",
         // Environment authority order: the orchestrator run's env (when
         // threaded) → the ANALYST's tradingEnvironment → PAPER. The blind

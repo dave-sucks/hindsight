@@ -112,7 +112,7 @@ async function morning(seed: { thesis: Row[]; researchRun?: Row[]; analysts?: Ro
 }
 
 const writers = (m: Morning) =>
-  (m.db.store.researchRun as Row[]).filter((r) => r.mode === "THESIS_WRITER" && r.status === "RUNNING" && (r.parameters as Row).dispatchedBy === "agent-watch-writeup");
+  (m.db.store.researchRun as Row[]).filter((r) => r.mode === "THESIS_WRITER" && r.status === "PENDING" && (r.parameters as Row).dispatchedBy === "agent-watch-writeup");
 const sentTickers = (m: Morning) => writers(m).map((r) => (r.parameters as Row).ticker);
 
 describe("the live book on 2026-10-14 — the morning sends every Agent Watch to the writer", () => {
@@ -178,6 +178,11 @@ describe("a stock is not sent twice", () => {
       ],
     });
     expect(sentTickers(m)).toEqual(["MA"]);
+  });
+
+  it("skips a stock whose writer is still waiting to start in the writer job's queue", async () => {
+    const m = await morning({ thesis: watchRows(), researchRun: [{ ...running("COGT"), id: "run_writer_waiting", status: "PENDING" }] });
+    expect(sentTickers(m).sort()).toEqual(["ABBV", "MA"]);
   });
 
   it("a write-up that failed at yesterday's 8 AM send is tried again this morning", async () => {
