@@ -34,7 +34,7 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { CHAT_STATUS, COMPLETED, closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
-import { bookCardInThread, withBookCardFirst } from "@/lib/agent/book-card";
+import { saveShown, withShownFirst } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import { MODES, BUILDER_SYSTEM_PROMPT, buildEditorSystemPrompt } from "@/lib/agent/modes";
@@ -671,7 +671,7 @@ export async function POST(
     // defineTool factories — they don't need ToolContext).
     const tools: Record<string, unknown> = { ...filteredTools };
 
-    // The book's card at the top of a morning run's first turn: the read its first message carries, shown.
+    // The book a morning run's first turn carries, saved for the top of its page and sent to the live page first.
     let bookShown: unknown = null;
     // A morning run's request: its facts read for the analyst, its book through this run's own get_theses.
     if (morning) {
@@ -680,7 +680,10 @@ export async function POST(
       systemPrompt = daily.instructions;
       // Another run's page (a trigger run, the Writer) keeps that run's own first message.
       if (savedMode === "MORNING_PLAN") firstMessage = daily.message;
-      if (firstMessage != null && !messages?.some((m: { role?: string }) => m.role === "assistant")) bookShown = await bookOnScreen(contextRun);
+      if (firstMessage != null && !messages?.some((m: { role?: string }) => m.role === "assistant")) {
+        bookShown = await bookOnScreen(contextRun);
+        await saveShown(runId, bookShown);
+      }
       systemParts = firstMessage != null ? daily.parts : daily.parts.filter((p) => p.where === "instructions");
       systemAgent = daily.agent;
     }
@@ -932,8 +935,8 @@ export async function POST(
           await recordTokenUsage(runId, tokenUsage, effectiveModel);
 
           // Persist messages (run-thread.ts): the turns the client sent, as
-          // the screen holds them, the book's card on a first turn, then this turn's.
-          await saveRunThread(runId!, { opening: [...(messages ?? []), ...bookCardInThread(bookShown)], messages: response?.messages, steps }, `agent/${agentMode}`);
+          // the screen holds them, then this turn's.
+          await saveRunThread(runId!, { opening: [...(messages ?? [])], messages: response?.messages, steps }, `agent/${agentMode}`);
 
           // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
           // continuity now comes from the account-level PortfolioDigest read
@@ -960,7 +963,7 @@ export async function POST(
       );
     }
 
-    return bookShown == null ? result.toUIMessageStreamResponse() : createUIMessageStreamResponse({ stream: withBookCardFirst(result.toUIMessageStream(), bookShown) });
+    return bookShown == null ? result.toUIMessageStreamResponse() : createUIMessageStreamResponse({ stream: withShownFirst(result.toUIMessageStream(), bookShown) });
   } catch (err) {
     const elapsed = Date.now() - t0;
     const msg = err instanceof Error ? err.message : String(err);

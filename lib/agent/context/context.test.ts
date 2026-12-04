@@ -110,7 +110,7 @@ describe("reads through the run's own tools", () => {
       FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset } as never),
     );
     expect(asked).toEqual([{}]);
-    expect(text).toBe('## Your book (get_theses)\n2 theses (1 active, 1 watching)\n\n{"theses":[{"ticker":"NVDA"}],"quiet_theses":["WST · watching"]}');
+    expect(text).toBe('## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\n{"theses":[{"ticker":"NVDA"}],"quiet_theses":["WST · watching"]}');
   });
 
   it("a stock's row and its situations are one read", async () => {
@@ -409,7 +409,7 @@ describe("the_book in the chat: pinned, the analyst's get_theses read; at the po
     const execute = jest.fn(async () => ({ ok: true, summary: "1 thesis (1 watching)", data: { theses: [{ ticker: "NVDA" }] } }));
     const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
     expect(execute).toHaveBeenCalledWith({}, expect.anything());
-    expect(text).toBe('## Your book (get_theses)\n1 thesis (1 watching)\n\n{"theses":[{"ticker":"NVDA"}]}');
+    expect(text).toBe('## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n{"theses":[{"ticker":"NVDA"}]}');
   });
 
   it("at the portfolio level, the chat gets no book and reads none", async () => {

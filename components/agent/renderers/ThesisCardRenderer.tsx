@@ -39,6 +39,13 @@ interface Props {
   toolCallId?: string;
   result: Extract<ToolResult, { ok: true }>;
   loading: boolean;
+  /**
+   * The parts to draw from, when the card isn't inside a message: a run's book
+   * at the top of its page (lib/agent/book-card.ts). Inside a message, its own parts.
+   */
+  parts?: readonly unknown[];
+  /** What the run was given at its start (its first message), not a read it made: labelled so, apart from its tool calls. */
+  given?: boolean;
 }
 
 const READ_TOOLS = new Set(["get_theses"]);
@@ -48,8 +55,17 @@ const DISPATCH_TOOLS = new Set(["dispatch_thesis_research"]);
 const EDIT_TOOLS = new Set(["update_thesis", "write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "stop_watching", "watch_again"]);
 const WRITE_TOOLS = new Set(["record_thesis", "show_thesis", "pass_on_stock", ...EDIT_TOOLS]);
 
-export function ThesisCardRenderer({ toolName, toolCallId, loading }: Props) {
+export function ThesisCardRenderer(props: Props) {
+  return props.parts ? <ThesisCards {...props} content={props.parts} /> : <InMessage {...props} />;
+}
+
+/** The card inside a message: it draws from the message's own parts. */
+function InMessage(props: Props) {
   const content = useMessage((m) => m.content);
+  return <ThesisCards {...props} content={content} />;
+}
+
+function ThesisCards({ toolName, toolCallId, loading, content, given }: Props & { content: readonly unknown[] }) {
   const [openThesis, setOpenThesis] = useState<ThesisCardData | null>(null);
 
   // Split tool-call parts in this message into Read / Write buckets.
@@ -109,13 +125,13 @@ export function ThesisCardRenderer({ toolName, toolCallId, loading }: Props) {
           <div className="my-3 space-y-1">
             <div className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
               <HugeiconsIcon icon={MessageSearch01Icon} className="size-3.5 shrink-0" />
-              <span>{`Reading ${count(stocks.rows.length, "stock", "stocks")}`}</span>
+              <span>{`${given ? "Given at the start ·" : "Reading"} ${count(stocks.rows.length, "stock", "stocks")}`}</span>
             </div>
             <StockTable table={stocks} />
           </div>
         ) : null}
         {list(`${listed.length} in a situation`, listed)}
-        {list(stocks || listed.length ? `Opened ${count(opened.length, "stock", "stocks")}` : `Reading ${count(opened.length, "thesis", "theses")}`, opened)}
+        {list(stocks || listed.length ? `Opened ${count(opened.length, "stock", "stocks")}` : given ? `Given at the start · ${count(opened.length, "stock", "stocks")}` : `Reading ${count(opened.length, "thesis", "theses")}`, opened)}
         {openThesis ? (
           <ThesisSheet
             open={openThesis !== null}

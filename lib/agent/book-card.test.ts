@@ -1,7 +1,9 @@
 /**
  * The morning run's book is text in its first message (lib/agent/context/
- * the-book.ts); the run page shows the same read as get_theses's "Reading N
- * theses" card. One read: the model gets its rows, the screen its cards.
+ * the-book.ts); the run page draws the same read at its top. One read: the
+ * model gets its rows, the screen its cards. The read is saved on the run as
+ * one event and sent to a live page as a data part: no tool call in the
+ * thread (expert review 5.3-7).
  *
  * Through the real get_theses result and model-output hook, the real save,
  * the real replay converter and the SDK's own UI-stream reader.
@@ -11,7 +13,7 @@ import { replayTool, thesisRow } from "@/lib/replay";
 import { normalizeToolResult } from "@/lib/agent/tool-result";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { historyForModel } from "@/lib/agent/prompt-cache";
-import { BOOK_CALL_ID, bookCardInThread, withBookCardFirst, withoutBookCard } from "./book-card";
+import { BOOK_CALL_ID, SHOWN_EVENT, shownPayload, withShownFirst, withoutBookCard } from "./book-card";
 import type { ContextRun } from "./context/fact";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -64,49 +66,102 @@ async function saved(opening: unknown[]): Promise<unknown[]> {
 
 const kickoff = { role: "user", content: [{ type: "text", text: "It's the start of the trading day." }] };
 
+/** The real saveShown and shownOn, with the run's events stood in for. */
+async function events() {
+  const rows: Array<{ runId: string; type: string; payload: unknown; createdAt: number }> = [];
+  let mod: typeof import("./book-card") | undefined;
+  await jest.isolateModulesAsync(async () => {
+    jest.doMock("@/lib/prisma", () => ({
+      prisma: {
+        runEvent: {
+          create: async ({ data }: { data: { runId: string; type: string; payload: unknown } }) => (rows.push({ ...data, createdAt: rows.length }), data),
+          findFirst: async ({ where }: { where: { runId: string; type: string } }) => rows.filter((r) => r.runId === where.runId && r.type === where.type).at(-1) ?? null,
+        },
+      },
+    }));
+    mod = await import("./book-card");
+  });
+  return { rows, ...mod! };
+}
+
 describe("one read, two versions", () => {
-  it("the first message gets the rows; the saved thread opens with the get_theses card of the same read", async () => {
+  it("the first message gets the rows under the time it was read; the run's event holds the screen's read", async () => {
     const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: {}, quotes: { CEG: 260 } });
     const { asked, tool } = await getThesesOver(result);
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
 
     const text = (await theBook.analyst!(run as never))!;
-    expect(text).toContain("## Your book (get_theses)");
+    expect(text).toContain("## Your book, as of 8:00 AM ET");
+    expect(text).not.toContain("get_theses)");
     expect(text).toContain("CEG");
     expect(text).not.toContain('"cards"');
 
     const onScreen = await bookOnScreen(run);
     expect(onScreen).toBe(result);
     expect(asked).toEqual([{}]);
-
-    const thread = (await saved([kickoff, ...bookCardInThread(onScreen)])) as Array<{ role: string; content: Array<Record<string, unknown>> }>;
-    expect(thread.map((m) => m.role)).toEqual(["user", "assistant", "tool", "assistant"]);
-    expect(thread[1].content).toEqual([{ type: "tool-call", toolCallId: BOOK_CALL_ID, toolName: "get_theses", input: {} }]);
-    expect(thread[2].content[0]).toMatchObject({ type: "tool-result", toolCallId: BOOK_CALL_ID, toolName: "get_theses", output: { type: "json", value: JSON.parse(JSON.stringify(result)) } });
   });
 
-  it("the replay hands ToolCallRow a get_theses part it draws as the Reading N theses card", async () => {
+  it("the table on the page is the text the model was sent, stock for stock: one read feeds both", async () => {
+    const rows = [
+      ceg(),
+      thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
+      thesisRow({ id: "t_now", ticker: "NOW", status: "WATCHING", direction: "LONG" }),
+    ];
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: {}, quotes: { CEG: 260, MU: 700, NOW: 900 } });
+    const { asked, tool } = await getThesesOver(result);
+    const run = runWith(tool);
+    const { theBook, bookOnScreen } = await import("./context/the-book");
+    const text = (await theBook.analyst!(run as never))!;
+    const sent = JSON.parse(text.slice(text.indexOf("{"))) as { theses: Array<{ stock: string }>; stocks: string[] };
+    const table = (bookOnScreen(run) as Promise<{ data: { stocks: { rows: Array<{ ticker: string; status: string; situations: string[] }> } } }>);
+    const shown = (await table).data.stocks.rows;
+
+    // Every stock the page draws is a line of the text, in the same group, with the same situation, and no other.
+    const group = (status: string) => (status === "held" ? "Held" : "Watching");
+    const lines = new Map<string, { group: string; situation: string }>();
+    let at = "";
+    for (const l of sent.stocks) {
+      if (/^(Held|Watching) \(\d+\)$/.test(l)) at = l.split(" ")[0];
+      else if (at && !l.startsWith("Stock |")) {
+        const [ticker, situation] = l.split(" | ");
+        lines.set(ticker, { group: at, situation });
+      }
+    }
+    expect(shown.length).toBe(3);
+    expect(shown.filter((r) => r.situations.length > 0).map((r) => r.ticker)).toEqual(["CEG"]);
+    expect([...lines.keys()].sort()).toEqual(shown.map((r) => r.ticker).sort());
+    for (const r of shown) {
+      expect(lines.get(r.ticker)?.group).toBe(group(r.status));
+      expect(lines.get(r.ticker)?.situation === "—").toBe(r.situations.length === 0);
+    }
+    // A stock in a situation is a full row in the text too.
+    for (const r of shown.filter((x) => x.situations.length > 0)) expect(JSON.stringify(sent.theses)).toContain(r.ticker);
+    // One read: get_theses ran once for both.
+    expect(asked).toEqual([{}]);
+  });
+
+  it("the saved thread has no get_theses call: the replay opens with the run's own first message", async () => {
+    const ui = convertPersistedToUIMessages(await saved([kickoff]));
+    expect(ui.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(JSON.stringify(ui)).not.toContain("get_theses");
+  });
+
+  it("the saved read is what ThesisCardRenderer's read table draws: the stocks' cards, as the event's JSON keeps them", async () => {
     const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: {}, quotes: { CEG: 260 } });
-    const ui = convertPersistedToUIMessages(await saved([kickoff, ...bookCardInThread(result)]));
-    expect(ui.map((m) => m.role)).toEqual(["user", "assistant", "assistant"]);
-    const part = ui[1].parts[0] as unknown as { type: string; toolCallId: string; state: string; output: unknown };
-    expect(part).toMatchObject({ type: "tool-get_theses", toolCallId: BOOK_CALL_ID, state: "output-available" });
-    // ToolCallRow dispatches on this; ThesisCardRenderer's read table lists data.cards.
-    const shown = normalizeToolResult("get_theses", part.output) as { ok: true; ui: string; data: { cards: Array<{ ticker: string }> } };
-    expect(shown.ui).toBe("thesis-card");
+    const shown = normalizeToolResult("get_theses", JSON.parse(JSON.stringify(result))) as { ok: true; data: { cards: Array<{ ticker: string }> } };
+    expect(shown.ok).toBe(true);
     expect(shown.data.cards.map((c) => c.ticker)).toEqual(["CEG"]);
   });
 
-  it("no card when the run's context never read the book, and asking doesn't read it", async () => {
+  it("nothing saved when the run's context never read the book, and asking doesn't read it", async () => {
     const { asked, tool } = await getThesesOver({ ok: true });
     const { bookOnScreen } = await import("./context/the-book");
     expect(await bookOnScreen(runWith(tool))).toBeNull();
     expect(asked).toEqual([]);
-    expect(bookCardInThread(null)).toEqual([]);
   });
 
-  it("no card when the read failed", async () => {
+  it("nothing saved when the read failed", async () => {
     const { tool } = await getThesesOver({ ok: false, error: "down" });
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
@@ -115,7 +170,7 @@ describe("one read, two versions", () => {
   });
 });
 
-describe("a follow-up hands the model its book once, as before", () => {
+describe("a follow-up on a run saved before Dec 5 (its card in the thread) hands the model its book once, as before", () => {
   const user: Omit<UIMessage, "id"> = { role: "user", parts: [{ type: "text", text: "Run" }] };
   const step: Omit<UIMessage, "id"> = { role: "assistant", parts: [{ type: "step-start" }, { type: "text", text: "Two stocks on the list." }] };
   const card = (output: unknown) => ({ type: "tool-get_theses", toolCallId: BOOK_CALL_ID, state: "output-available", input: {}, output }) as unknown as UIMessage["parts"][number];
@@ -124,7 +179,11 @@ describe("a follow-up hands the model its book once, as before", () => {
     const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: {}, quotes: { CEG: 260 } });
     const { tool } = await getThesesOver(result);
     const tools = { get_theses: tool } as unknown as ToolSet;
-    const replayed = convertPersistedToUIMessages([kickoff, ...bookCardInThread(result), { role: "assistant", content: [{ type: "text", text: "Two stocks on the list." }] }]);
+    const oldCard = [
+      { role: "assistant", content: [{ type: "tool-call", toolCallId: BOOK_CALL_ID, toolName: "get_theses", input: {} }] },
+      { role: "tool", content: [{ type: "tool-result", toolCallId: BOOK_CALL_ID, toolName: "get_theses", output: { type: "json", value: result } }] },
+    ];
+    const replayed = convertPersistedToUIMessages([kickoff, ...oldCard, { role: "assistant", content: [{ type: "text", text: "Two stocks on the list." }] }]);
     const before = convertPersistedToUIMessages([kickoff, { role: "assistant", content: [{ type: "text", text: "Two stocks on the list." }] }]);
     expect(await historyForModel(replayed, tools)).toEqual(await historyForModel(before, tools));
   });
@@ -156,16 +215,97 @@ describe("a live run's stream", () => {
     return last!;
   }
 
-  it("opens with the card, then the model's own parts unchanged", async () => {
+  it("sends the read first as a data part the page keeps beside the thread: the model's message is unchanged", async () => {
     const onScreen = { ok: true, ui: "thesis-card", summary: "1 thesis", data: { cards: [{ ticker: "CEG" }] }, sources: [] };
-    const withCard = await lastMessage(withBookCardFirst(streamOf(modelChunks()), onScreen));
+    const stream = withShownFirst(streamOf(modelChunks()), onScreen);
+    let last: UIMessage | undefined;
+    for await (const m of readUIMessageStream({ stream })) last = m;
     const without = await lastMessage(streamOf(modelChunks()));
-    expect(withCard.parts[0]).toMatchObject({ type: "tool-get_theses", toolCallId: BOOK_CALL_ID, state: "output-available", input: {}, output: onScreen });
-    expect(withCard.parts.slice(1)).toEqual(without.parts);
+    expect(last!.parts).toEqual(without.parts);
+    // The chunk a live page's useChat hands its onData (AgentChat draws it at the top).
+    const chunks: UIMessageChunk[] = [];
+    const reader = withShownFirst(streamOf(modelChunks()), onScreen).getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) chunks.push(r.value);
+    expect(chunks[0]).toEqual({ type: "data-book", data: onScreen, transient: true });
   });
 
   it("without a read, the stream is the model's", () => {
     const stream = streamOf(modelChunks());
-    expect(withBookCardFirst(stream, null)).toBe(stream);
+    expect(withShownFirst(stream, null)).toBe(stream);
+  });
+});
+
+describe("a trigger run's one stock", () => {
+  const stockRun = (get_theses: unknown): ContextRun => ({
+    subject: { kind: "thesis", userId: "u", accountId: "acct", environment: "PAPER", analystId: "a", ticker: "CEG", thesisId: "t_ceg" },
+    now: NOW,
+    toolset: { get_theses } as unknown as ToolSet,
+  });
+
+  it("the page gets the stock's read as the run's context made it, read once", async () => {
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
+    const { asked, tool } = await getThesesOver(result);
+    const run = stockRun(tool);
+    const { readStock, stockOnScreen } = await import("./context/the-stock");
+    expect(await stockOnScreen(run)).toBeNull();
+    await readStock(run as never);
+    expect(await stockOnScreen(run)).toBe(result);
+    expect(asked).toEqual([{ tickers: ["CEG"] }]);
+  });
+
+  it("nothing for the page when the read failed", async () => {
+    const { tool } = await getThesesOver({ ok: false, error: "down" });
+    const run = stockRun(tool);
+    const { readStock, stockOnScreen } = await import("./context/the-stock");
+    await readStock(run as never);
+    expect(await stockOnScreen(run)).toBeNull();
+  });
+});
+
+describe("the saved read (the Agent work tab counts its situations, lib/performance/agent-work.ts)", () => {
+  // A new run makes no get_theses call: the query reads the event the run saved. If the saved read drops a list's codes, this fails.
+  it("keeps each listed stock's id, ticker and situations where the query reads them, and drops the rest of the row", async () => {
+    const rows = [
+      thesisRow({
+        id: "t_ceg", ticker: "CEG", status: "WATCHING", direction: "LONG",
+        triggers: [{ id: "t_buy", action: "ENTER", predicate: { watch: "price", is: "above", value: 250 }, rationale: "Buy the reclaim." }],
+      }),
+      thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
+    ];
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: {}, quotes: { CEG: 260, MU: 700 } });
+    const read = result as { data: Record<string, Array<Record<string, unknown>>> };
+    const saved = shownPayload(result);
+    const d = (saved as { data: Record<string, Array<Record<string, unknown>>> }).data;
+
+    for (const list of ["theses", "quiet_theses", "sold_to_review"]) {
+      const codes = (rs: Array<Record<string, unknown>> | undefined) => (rs ?? []).map((r) => [r.id ?? r.thesis_id, r.ticker, r.situations]);
+      expect(codes(d[list])).toEqual(codes(read.data[list]));
+      for (const r of d[list] ?? []) expect(Object.keys(r).every((k) => ["id", "thesis_id", "ticker", "status", "situations"].includes(k))).toBe(true);
+    }
+    expect(d.theses.map((r) => r.ticker)).toContain("CEG");
+    expect(d.stocks).toEqual(read.data.stocks);
+    expect(d.cards).toEqual(read.data.cards);
+    expect(JSON.stringify(saved).length).toBeLessThan(JSON.stringify(result).length);
+  });
+});
+
+// Last: its stand-in database stays registered for the rest of the file.
+describe("the run's event", () => {
+  it("saves the screen's read once on the run, and the page reads it back", async () => {
+    const onScreen = { ok: true, ui: "thesis-card", summary: "1 thesis", data: { cards: [{ ticker: "CEG" }] }, sources: [] };
+    const { rows, saveShown, shownOn } = await events();
+    await saveShown("run_morning", onScreen);
+    // A retry, or the page opened again, keeps the first.
+    await saveShown("run_morning", { ...onScreen, summary: "again" });
+    expect(rows).toEqual([expect.objectContaining({ runId: "run_morning", type: SHOWN_EVENT, payload: onScreen })]);
+    expect(await shownOn("run_morning")).toEqual(onScreen);
+    expect(await shownOn("another_run")).toBeNull();
+  });
+
+  it("saves nothing without a read or a run", async () => {
+    const { rows, saveShown } = await events();
+    await saveShown("run_morning", null);
+    await saveShown(null, { ok: true });
+    expect(rows).toEqual([]);
   });
 });

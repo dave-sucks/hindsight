@@ -35,7 +35,8 @@ import { fireMessage, recordFor } from "@/lib/agent/system-prompts/intraday-tact
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
-import { readStock } from "@/lib/agent/context/the-stock";
+import { readStock, stockOnScreen } from "@/lib/agent/context/the-stock";
+import { saveShown } from "@/lib/agent/book-card";
 import { openingOf } from "@/lib/agent/engine/engine";
 import { conditionSentence, sentenceOf } from "@/lib/agent/triggers/condition";
 import { MODES } from "@/lib/agent/modes";
@@ -606,6 +607,8 @@ export const tacticalRun = inngest.createFunction(
       };
       // The fire's message names the trigger's note only when the row (which carries it) couldn't be read.
       const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>);
+      // The stock as its row was read, saved for the top of the run's page.
+      await saveShown(run.id, await stockOnScreen(contextRun));
 
       // The message from the trigger check, so the run (and its page) starts
       // with WHY it fired: the trigger's sentence, its price, then these.

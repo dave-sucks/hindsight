@@ -8,7 +8,7 @@
  *   read hands them to the model: a quiet stock one line, a stock in a
  *   situation its full row, and once what each situation asks. It is the
  *   read the morning run made first.
- * The run page shows the same read as get_theses's card (lib/agent/book-card.ts).
+ * The run page draws the same read at its top (lib/agent/book-card.ts).
  */
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
@@ -19,9 +19,15 @@ type ModelRead = { summary?: string; data?: unknown };
 /** One read: the model's version, and the screen's (with its cards). */
 type BookRead = { forModel: ModelRead; onScreen: unknown };
 
-/** The analyst's book as the model reads get_theses: the read's summary, then its rows. */
-export function bookReadText(read: ModelRead | null): string {
-  return read ? `## Your book (get_theses)\n${read.summary ?? ""}\n\n${JSON.stringify(read.data ?? {})}` : "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
+const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+
+/**
+ * The analyst's book as the model reads get_theses: the read's summary, then its rows, under the time it was read.
+ * The heading names no tool: "Your book (get_theses)" read as an instruction to call it (expert review 5.3-7).
+ */
+export function bookReadText(read: ModelRead | null, at?: Date): string {
+  const heading = at ? `## Your book, as of ${AT.format(at)} ET` : "## Your book";
+  return read ? `${heading}\n${read.summary ?? ""}\n\n${JSON.stringify(read.data ?? {})}` : "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
 }
 
 type Tool = { execute?: (input: unknown, options: unknown) => Promise<unknown>; toModelOutput?: (o: { output: unknown; input: unknown; toolCallId: string }) => { value?: unknown } };
@@ -80,7 +86,7 @@ function readTable(run: ContextRun<SubjectOf<"account">>) {
 
 export const theBook: Fact = {
   account: async (run) => stockTableText(((await readTable(run))?.forModel.data as StockTable | undefined) ?? null),
-  analyst: async (run) => bookReadText(await readBook(run)),
+  analyst: async (run) => bookReadText(await readBook(run), run.now),
   // Pinned, the analyst's stocks as its morning run reads them; at the portfolio level, none.
-  chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run)) : null),
+  chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run), run.now) : null),
 };

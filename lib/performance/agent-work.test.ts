@@ -3,9 +3,10 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SITUATIONS } from "@/lib/agent/situations";
-import { MERGED_CODE, THREAD_SHAPE, fireAction, indexOf, measureLabel, outcomeOf, triggerRunCode, type Raw, type RunRow, type UpdateRow } from "./agent-work";
+import { EVENT_SHAPE, MERGED_CODE, THREAD_SHAPE, fireAction, indexOf, measureLabel, outcomeOf, triggerRunCode, type Raw, type RunRow, type UpdateRow } from "./agent-work";
 import { buildFacts } from "./facts";
 import { funnelOf, sameDayPairs, tally, unanswered } from "./slice";
+import { SHOWN_EVENT, shownPayload } from "@/lib/agent/book-card";
 
 const FIXTURE = join(__dirname, "__fixtures__", "morning-thread-2026-11-13.json");
 
@@ -34,6 +35,23 @@ describe("the saved morning thread (one real run, 2026-11-13, rows cut to id, ti
     // A fired sale was renamed for what fired (2026-12-02); the saved thread keeps its old name.
     expect(all.filter((c) => c in MERGED_CODE)).toEqual(["PROTECTIVE_SALE"]);
     expect(readFileSync(FIXTURE).length).toBeLessThan(20_000);
+  });
+});
+
+describe("a run's saved read (a morning run since its book came in its first message makes no get_theses call)", () => {
+  // The same read, saved as the run's book_shown event: the query reads the codes from there. If the saved read moves them, this fails.
+  const thread = JSON.parse(readFileSync(FIXTURE, "utf8")) as Array<{ role: string; content: Array<Record<string, unknown>> }>;
+  const part = thread.flatMap((m) => m.content).find((p) => p.type === THREAD_SHAPE.part && p.toolName === THREAD_SHAPE.tool) as { output: { value: unknown } };
+  const at = <T,>(path: readonly string[], o: unknown) => path.reduce<unknown>((x, k) => (x as Record<string, unknown>)?.[k], o) as T;
+  const fromThread = at<Record<string, Array<Record<string, unknown>>>>(THREAD_SHAPE.data, part);
+  const fromEvent = at<Record<string, Array<Record<string, unknown>>>>(EVENT_SHAPE.data, shownPayload(part.output.value));
+
+  it("is the run's book_shown event, with each list's ids, tickers and codes where the thread had them", () => {
+    expect(EVENT_SHAPE.type).toBe(SHOWN_EVENT);
+    for (const key of Object.values(EVENT_SHAPE.lists)) {
+      const rows = (d: Record<string, Array<Record<string, unknown>>>) => d[key].map((r) => [r.id ?? r.thesis_id, r.ticker, r[EVENT_SHAPE.codes]]);
+      expect(rows(fromEvent)).toEqual(rows(fromThread));
+    }
   });
 });
 

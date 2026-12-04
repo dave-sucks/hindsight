@@ -153,7 +153,7 @@ async function main() {
     mode = "research-run"; runMode = "MORNING_PLAN";
     const creds = (await resolveAlpacaCredentials(analyst.userId, env)) ?? undefined;
     promptArgs = { config: briefOf(analyst), runInput: await buildRunInput(analyst.id, analyst.userId, creds) };
-    notes.push("promptArgs.runInput is the account as it is today, not on the run's day; the stock rows the run read are in messages, and sentFacts holds what its first message was sent, when the run kept it.");
+    notes.push("promptArgs.runInput is the account as it is today, not on the run's day; the book the run was given is its first message, in sentFacts when the run kept it (a run from before Dec 5 read it with get_theses, and that read is in messages); the stocks it read after are in messages.");
   } else if (run.mode === "INTRADAY_TACTICAL") {
     mode = "tactical"; runMode = "INTRADAY_TACTICAL";
     if (!thesis) throw new Error(`no live thesis on ${ticker} for ${analyst.name}`);

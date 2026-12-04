@@ -11,7 +11,7 @@
  * Uses the unified /api/agent/[mode] route.
  */
 
-import { useMemo, useCallback, useTransition, useState, useRef } from "react";
+import { useMemo, useCallback, useTransition, useState, useRef, useEffect } from "react";
 import type { UIMessage } from "ai";
 import type { ReactNode } from "react";
 import type { AgentMode } from "@/lib/agent/modes";
@@ -37,6 +37,8 @@ import { PanelRightOpen, Sparkles, X } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { TranscriptRow, type TranscriptRowData } from "@/components/ui/transcript-row";
+import { ThesisCardRenderer } from "@/components/agent/renderers/ThesisCardRenderer";
+import { normalizeToolResult } from "@/lib/agent/tool-result";
 
 // ── Model preference storage key ──────────────────────────────────────────────
 const MODEL_PREF_KEY = "hindsight_research_model";
@@ -144,6 +146,8 @@ interface AgentChatProps {
   readOnly?: boolean;
   /** research-run: what the run's model calls were sent (lib/agent/run-requests.ts), behind the header's Context button. */
   requests?: CallView[];
+  /** research-run: what its first message carried (the book, or a trigger run's stock), as saved on the run (lib/agent/book-card.ts). */
+  shown?: unknown;
 
   // builder / editor
   currentConfig?: Record<string, unknown>;
@@ -206,6 +210,7 @@ export function AgentChat({
   transcript = null,
   readOnly = false,
   requests = [],
+  shown = null,
   currentConfig,
   heldOrWatched,
   messages,
@@ -263,6 +268,16 @@ export function AgentChat({
   // the same path a resumed chat takes. The session id lives above the
   // remount, so the next turn still writes to the same chat.
   const [recovered, setRecovered] = useState<{ messages: UIMessage[]; key: number } | null>(null);
+
+  // What the run was given: saved on the run (a finished run, a server-side one), or sent first by a live run's stream.
+  const [given, setGiven] = useState<unknown>(shown);
+  // A page drawn before the run saved it gets it on the next server render.
+  useEffect(() => {
+    if (shown != null) setGiven(shown);
+  }, [shown]);
+  const handleData = useCallback((part: { type: string; data: unknown }) => {
+    if (part.type === "data-book") setGiven(part.data); // lib/agent/book-card.ts, SHOWN_PART
+  }, []);
   const handleRecovered = useCallback((saved: UIMessage[]) => {
     setRecovered((prev) => ({ messages: saved, key: (prev?.key ?? 0) + 1 }));
   }, []);
@@ -273,6 +288,7 @@ export function AgentChat({
       api={api}
       body={body}
       messages={recovered?.messages ?? messages}
+      onData={handleData}
     >
       <AgentChatInner
         mode={mode}
@@ -286,6 +302,7 @@ export function AgentChat({
         transcript={transcript}
         readOnly={readOnly}
         requests={requests}
+        given={given}
         currentConfig={currentConfig}
         heldOrWatched={heldOrWatched}
         composerSlot={composerSlot}
@@ -301,6 +318,17 @@ export function AgentChat({
   );
 }
 
+// ── What the run was given, at the top of its page ───────────────────────────
+
+/** The book (or the one stock) a run's first message carried, drawn as get_theses's read is: no tool call, no step. */
+function GivenTable({ given }: { given: unknown }) {
+  if (given == null) return null;
+  const result = normalizeToolResult("get_theses", given);
+  if (!result.ok) return null;
+  const parts = [{ type: "tool-call", toolName: "get_theses", toolCallId: "book", result: given }];
+  return <ThesisCardRenderer toolName="get_theses" toolCallId="book" result={result} loading={false} parts={parts} given />;
+}
+
 // ── Inner component (inside ChatRuntime — can use thread hooks) ───────────────
 
 interface InnerProps {
@@ -314,6 +342,7 @@ interface InnerProps {
   transcript: TranscriptRowData | null;
   readOnly: boolean;
   requests: CallView[];
+  given: unknown;
   currentConfig?: Record<string, unknown>;
   heldOrWatched?: string[];
   composerSlot?: ReactNode;
@@ -340,6 +369,7 @@ function AgentChatInner({
   transcript,
   readOnly,
   requests,
+  given,
   currentConfig,
   heldOrWatched,
   composerSlot,
@@ -441,6 +471,7 @@ function AgentChatInner({
           )}
           <div className="flex-1 min-h-0 flex flex-col">
             <Thread
+              topSlot={<GivenTable given={given} />}
               welcomeConfig={{
                 title: analystName ?? "Research Agent",
                 subtitle: readOnly

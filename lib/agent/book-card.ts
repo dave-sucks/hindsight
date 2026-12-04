@@ -1,37 +1,89 @@
 /**
- * The run page's "Reading N theses" card for the book a run was given in its
- * first message (lib/agent/context/the-book.ts): the get_theses call and its
- * result as the screen gets it, at the top of the run. Display only: the
- * model reads the book as text, and never this card.
+ * The run page's table of what a run was given in its first message: an
+ * analyst's book (lib/agent/context/the-book.ts), or a trigger run's one
+ * stock (./context/the-stock.ts). The read is saved on the run as one event
+ * when the run starts, and the run page draws it at the top of the thread
+ * with ThesisCardRenderer, live and on replay (components/agent/AgentChat.tsx).
+ * Display only: the model reads the book as text, and no tool call is made
+ * or recorded for it (expert review 5.3-7).
  */
 import type { UIMessage, UIMessageChunk } from "ai";
 
-/** The card's tool-call id: the one read's own (readBook). */
-export const BOOK_CALL_ID = "read-the-book";
+/** The event's type on the run (RunEvent.type). */
+export const SHOWN_EVENT = "book_shown";
 
-/** The card as a saved thread holds it: the call, then its result. None when the book wasn't read. */
-export function bookCardInThread(onScreen: unknown): unknown[] {
-  if (onScreen == null) return [];
-  return [
-    { role: "assistant", content: [{ type: "tool-call", toolCallId: BOOK_CALL_ID, toolName: "get_theses", input: {} }] },
-    { role: "tool", content: [{ type: "tool-result", toolCallId: BOOK_CALL_ID, toolName: "get_theses", output: { type: "json", value: onScreen } }] },
-  ];
+/** The stream's data part that carries the same read to a live page (`data-book`). */
+export const SHOWN_PART = "book";
+
+/** The lists of a read whose rows are kept by name and situations only: the Agent work tab counts them (lib/performance/agent-work.ts). */
+const LISTS = ["theses", "quiet_theses", "sold_to_review"] as const;
+/** The read's envelope, kept whole (lib/agent/tool-result.ts). */
+const ENVELOPE = ["ok", "ui", "summary", "at", "sources"] as const;
+/** What a row of those lists keeps. */
+const ROW_KEYS = ["id", "thesis_id", "ticker", "status", "situations"] as const;
+
+/**
+ * The read cut to what the page draws (the stock table and the cards of the
+ * stocks in a situation, ThesisCardRenderer) and what the Agent work tab
+ * counts (each listed stock's situations). The full rows are the model's.
+ */
+export function shownPayload(onScreen: unknown): unknown {
+  if (onScreen == null || typeof onScreen !== "object") return onScreen;
+  const read = onScreen as Record<string, unknown> & { data?: Record<string, unknown> };
+  const data = read.data ?? {};
+  const rows = (list: unknown) =>
+    Array.isArray(list)
+      ? list.map((r) => Object.fromEntries(ROW_KEYS.filter((k) => (r as Record<string, unknown>)?.[k] !== undefined).map((k) => [k, (r as Record<string, unknown>)[k]])))
+      : undefined;
+  const kept: Record<string, unknown> = {};
+  for (const k of ["stocks", "cards", "count", "active", "watching"]) if (data[k] !== undefined) kept[k] = data[k];
+  for (const k of LISTS) if (data[k] !== undefined) kept[k] = rows(data[k]);
+  const envelope = Object.fromEntries(ENVELOPE.filter((k) => read[k] !== undefined).map((k) => [k, read[k]]));
+  return { ...envelope, data: kept };
 }
 
-/** A live run's stream with the card first; no step of its own, so a follow-up converts as before. */
-export function withBookCardFirst(stream: ReadableStream<UIMessageChunk>, onScreen: unknown): ReadableStream<UIMessageChunk> {
+/**
+ * The read as the screen gets it (`shownPayload`), saved on the run once: a
+ * retry or a reload of the page keeps the first. A save that fails costs the
+ * page its table, never the run.
+ */
+export async function saveShown(runId: string | null | undefined, onScreen: unknown): Promise<void> {
+  if (!runId || onScreen == null) return;
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    if (await prisma.runEvent.findFirst({ where: { runId, type: SHOWN_EVENT }, select: { id: true } })) return;
+    await prisma.runEvent.create({ data: { runId, type: SHOWN_EVENT, title: "What the run was given", payload: shownPayload(onScreen) as object } });
+  } catch (err) {
+    console.warn(`[book-card] could not save run ${runId}'s table:`, err instanceof Error ? err.message : err);
+  }
+}
+
+/** The read a run's page draws at its top; null for a run that has none. */
+export async function shownOn(runId: string): Promise<unknown> {
+  const { prisma } = await import("@/lib/prisma");
+  const event = await prisma.runEvent.findFirst({ where: { runId, type: SHOWN_EVENT }, orderBy: { createdAt: "desc" }, select: { payload: true } });
+  return event?.payload ?? null;
+}
+
+/** A live run's stream with the read first, as a data part the page keeps beside the thread: not a message part, not a step. */
+export function withShownFirst(stream: ReadableStream<UIMessageChunk>, onScreen: unknown): ReadableStream<UIMessageChunk> {
   if (onScreen == null) return stream;
   return stream.pipeThrough(
     new TransformStream<UIMessageChunk, UIMessageChunk>({
       start(c) {
-        c.enqueue({ type: "tool-input-available", toolCallId: BOOK_CALL_ID, toolName: "get_theses", input: {} });
-        c.enqueue({ type: "tool-output-available", toolCallId: BOOK_CALL_ID, output: onScreen });
+        c.enqueue({ type: `data-${SHOWN_PART}`, data: shownPayload(onScreen), transient: true } as UIMessageChunk);
       },
     }),
   );
 }
 
-/** The earlier turns without the card: a follow-up's first message carries the book. */
+/**
+ * Runs saved before Dec 5 drew the book as a get_theses card in the thread
+ * itself, under this call id. Those threads still replay as saved.
+ */
+export const BOOK_CALL_ID = "read-the-book";
+
+/** The earlier turns without an old run's card: a follow-up's first message carries the book. */
 export function withoutBookCard<M extends Pick<UIMessage, "parts">>(messages: M[]): M[] {
   return messages.flatMap((m) => {
     const parts = m.parts.filter((p) => (p as { toolCallId?: unknown }).toolCallId !== BOOK_CALL_ID);

@@ -65,6 +65,8 @@ export interface ThreadProps {
   hideWelcome?: boolean;
   /** Customize the welcome message (title, subtitle, icon) */
   welcomeConfig?: WelcomeConfig;
+  /** Drawn above the messages, live and on replay: what a run was given (its book). */
+  topSlot?: React.ReactNode;
 }
 
 export const Thread: FC<ThreadProps> = ({
@@ -73,6 +75,7 @@ export const Thread: FC<ThreadProps> = ({
   richComposer = false,
   hideWelcome = false,
   welcomeConfig,
+  topSlot,
 }) => {
   // Merge richComposer flag into features for backwards compat
   const mergedFeatures: HindsightComposerFeatures = richComposer
@@ -105,6 +108,8 @@ export const Thread: FC<ThreadProps> = ({
             <ThreadWelcome config={welcomeConfig} />
           </AuiIf>
         )}
+
+        {topSlot ? <div className="mx-auto w-full max-w-(--thread-max-width) py-3">{topSlot}</div> : null}
 
         <ThreadPrimitive.Messages
           components={{
