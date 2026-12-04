@@ -219,22 +219,12 @@ export interface ThesisDossier {
   conviction: "HIGH" | "MEDIUM" | "LOW" | null;
   convictionRationale: string | null;
   // ── V2 narrative dossier (PR-9 flat schema) ──────────────────────────
-  // The first-class JSONB columns that replaced the `researchSections`
-  // blob. Two retypes of legacy fields (bullCase ↔ thesisBullets,
-  // bearCase ↔ riskFlags) + 6 new sections. The old summary (`snapshot`)
-  // left 2026-12-02; the opinion (`outlookReason`) replaced it.
-  // Each section is either text-with-citations or bullets-with-citations
-  // (see ResearchTextSection / ResearchBulletSection). All nullable —
-  // legacy rows have the 2 retyped sections populated with empty
-  // citations; the 6 new sections are null until V2 refresh.
-  recentCatalysts: ResearchTextSection | null;
-  fundamentals: ResearchTextSection | null;
-  latestEarnings: ResearchBulletSection | null;
-  catalystsAndEvents: ResearchBulletSection | null;
+  // The bull and bear cases (retypes of thesisBullets and riskFlags), each
+  // bullets-with-citations. The old summary (`snapshot`) left 2026-12-02;
+  // the six other research sections, which nothing wrote after Nov 18, left
+  // 2026-12-03.
   bullCase: ResearchBulletSection | null;
   bearCase: ResearchBulletSection | null;
-  analystConsensus: ResearchTextSection | null;
-  insiderTechnical: ResearchTextSection | null;
   researchUpdatedAt: string | null;
   /** When the research writer last wrote this up, and the stock's price in its own pull (lib/thesis/written-up.ts). Null when no writer run saved it. */
   writtenUp: { at: string; price: number | null } | null;
@@ -337,20 +327,6 @@ export interface ResearchBullet {
 export interface ResearchBulletSection {
   bullets: ResearchBullet[];
 }
-export interface ThesisResearchSections {
-  recentCatalysts?: ResearchTextSection;
-  fundamentals?: ResearchTextSection;
-  latestEarnings?: ResearchBulletSection;
-  catalystsAndEvents?: ResearchBulletSection;
-  bullCase?: ResearchBulletSection;
-  bearCase?: ResearchBulletSection;
-  analystConsensusSynthesis?: ResearchTextSection;
-  insiderTechnicalSetup?: ResearchTextSection;
-  // Allow unknown extra keys; the renderer ignores them. Lets the synthesis
-  // model add new sections without a UI deploy.
-  [extra: string]: ResearchTextSection | ResearchBulletSection | undefined;
-}
-
 
 /**
  * The earnings layer (GET /api/theses/:id/earnings) — live from the vendor

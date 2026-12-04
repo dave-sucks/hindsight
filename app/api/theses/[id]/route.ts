@@ -93,15 +93,9 @@ export async function GET(
       coreBelief: true,
       kpis: true,
       fullResearch: true,
-      // The narrative sections (PR-9 flat schema).
-      recentCatalysts: true,
-      fundamentals: true,
-      latestEarnings: true,
-      catalystsAndEvents: true,
+      // The bull and bear cases (PR-9 flat schema).
       bullCase: true,
       bearCase: true,
-      analystConsensus: true,
-      insiderTechnical: true,
       researchUpdatedAt: true,
       sourceKind: true,
       sourceRationale: true,
@@ -393,14 +387,8 @@ export async function GET(
     company: thesis.company,
     coreBelief: thesis.coreBelief,
     kpis: thesis.kpis ?? [],
-    recentCatalysts: thesis.recentCatalysts,
-    fundamentals: thesis.fundamentals,
-    latestEarnings: thesis.latestEarnings,
-    catalystsAndEvents: thesis.catalystsAndEvents,
     bullCase: thesis.bullCase,
     bearCase: thesis.bearCase,
-    analystConsensus: thesis.analystConsensus,
-    insiderTechnical: thesis.insiderTechnical,
     researchUpdatedAt: thesis.researchUpdatedAt
       ? thesis.researchUpdatedAt.toISOString()
       : null,

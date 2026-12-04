@@ -358,27 +358,24 @@ model Thesis {
   // Two sections are rename+retypes of legacy String[] fields:
   //   bullCase  was thesisBullets    (String[] → { bullets: [{ text, citation }] })
   //   bearCase  was riskFlags        (String[] → { bullets: [{ text, citation }] })
-  // The other six are new — they have no pre-V2 counterpart.
+  // The six other sections (recent catalysts, fundamentals, latest
+  // earnings, catalysts and events, analyst consensus, insider and
+  // technical) left the schema 2026-12-03: nothing had written them since
+  // #1031 (Nov 18), so a refresh couldn't correct them, and nothing read
+  // them. A second PR drops their columns.
   //
   // Content shapes:
   //   text section:   { text: string, citations?: Citation[] }
   //   bullet section: { bullets: Array<{ text: string, citation?: Citation }> }
   //   Citation:       { url?, title?, domain?, kind?: "STRUCTURED" | "WEB" }
   //
-  // All nullable — legacy rows have the 2 retyped sections populated (empty
-  // citations) and the 6 new sections null until V2 refresh.
+  // Both nullable.
   //
   // snapshot, the old research summary (was reasoningSummary), left the
   // schema 2026-12-02: the opinion replaced it, and nothing writes or reads
   // it. Its column is dropped by 20261202000000_drop_thesis_snapshot.
-  recentCatalysts    Json?
-  fundamentals       Json?
-  latestEarnings     Json?
-  catalystsAndEvents Json?
   bullCase           Json?
   bearCase           Json?
-  analystConsensus   Json?
-  insiderTechnical   Json?
 
   // scoring, the Writer's old 0-10 score (unused since #924): its column
   // dropped 2026-12-01.

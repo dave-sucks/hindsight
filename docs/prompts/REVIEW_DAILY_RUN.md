@@ -64,25 +64,12 @@ so future reviews can grep for "Section B / C orphan" etc.
 
 ### A. Thesis quality check (per thesis touched in the run)
 
-The 9 deep-research sections live as first-class columns on `Thesis` (PR-9 flat
-schema, [prisma/schema.prisma:272-295](../../prisma/schema.prisma)):
-
-| Section | Column |
-|---|---|
-| Snapshot | `snapshot` |
-| Recent catalysts | `recentCatalysts` |
-| Fundamentals | `fundamentals` |
-| Latest earnings | `latestEarnings` |
-| Catalysts & events | `catalystsAndEvents` |
-| Bull case | `bullCase` |
-| Bear case | `bearCase` |
-| Analyst consensus | `analystConsensus` |
-| Insider / technical | `insiderTechnical` |
+A thesis's research is its opinion (`outlookReason`), its claim (`coreBelief`), its KPIs (`kpis`) and its two cases, first-class columns on `Thesis` ([prisma/schema.prisma](../../prisma/schema.prisma)): `bullCase` and `bearCase`. The old summary (`snapshot`) left 2026-12-02; the six other research sections (recent catalysts, fundamentals, latest earnings, catalysts and events, analyst consensus, insider and technical) left 2026-12-03, unwritten since Nov 18.
 
 For each thesis the run touched (look at `ThesisUpdate WHERE runId = X` joined to
 `Thesis`):
 
-1. **All 9 populated?** A thesis that's been through the thesis-writer (`researchUpdatedAt IS NOT NULL`) should have all 9 non-null. Pre-V2 legacy seeds may have only `snapshot / bullCase / bearCase`; flag those as "legacy — refresh candidate" but don't grade them as a quality failure. PASSED theses commonly only populate `snapshot + bearCase` (per schema doc) — that's expected.
+1. **The opinion, the claim and both cases populated?** A thesis that's been through the Writer (`researchUpdatedAt IS NOT NULL`) should have `outlookReason`, `coreBelief`, `bullCase` and `bearCase` non-null. PASSED theses commonly only populate `bearCase`: that's expected.
 2. **`bullCase.bullets[]` substantive?** Specific numbers / dates / named events. Generic strings ("strong fundamentals", "good momentum", "positive sentiment") fail this check.
 3. **`bearCase.bullets[]` substantive AND adversarial?** A LONG thesis with a vapor bear case ("market correction", "macro risk") is a quality failure even if the run is otherwise clean. Quote the bear bullets in the review when they're vapor.
 4. **`coreBelief` still holds?** Read the run's `update_thesis` rationale — did the agent re-evaluate the belief against today's price + news, or skip it? If price has moved >10% or a named catalyst landed since `researchUpdatedAt`, expect either a belief-edit or a refresh dispatch. If neither happened, flag it.
@@ -97,7 +84,7 @@ For each thesis the run touched (look at `ThesisUpdate WHERE runId = X` joined t
    - **`variantView` present for STRONG / HIGH?** Layer-1 gate requires it (`record_thesis` + `update_thesis`). Quote it if vapor (e.g., "consensus is wrong about valuation" with no specific number) — gate caught field-presence, not substance.
    - **`convictionRationale` is judgment, not math restatement** ([P1-11]). Read the string. "I really like this setup, June 3 is the catalyst, here's why I trust the print…" is the target shape. "Composite 7/10, R/R 2.5:1, post-print drift looks strong" is math-rationale regression — flag with ticker + verbatim quote. If >2 in a single review read like math-restatement, the prompt isn't holding and we go to the `wouldBuyWithOwnMoney` fallback.
    - **`targetSizePct` set on directional theses?** Required after #360. NULL = writer regression.
-   - **Sonar date sanity** ([P1-5 MRVL hallucination]): does any of {`recentCatalysts`, `latestEarnings`, `catalystsAndEvents`, `convictionRationale`, `coreBelief`} claim a catalyst PRINTED (beat / missed / raised guide) when the next earnings date is in the future? That's the writer hallucinating analyst estimates as actuals. Cross-check against the run's `catalystDate` column and against Finnhub's earnings calendar for ground truth.
+   - **Sonar date sanity** ([P1-5 MRVL hallucination]): does any of {`outlookReason`, `convictionRationale`, `coreBelief`} claim a catalyst PRINTED (beat / missed / raised guide) when the next earnings date is in the future? That's the writer hallucinating analyst estimates as actuals. Cross-check against the run's `catalystDate` column and against Finnhub's earnings calendar for ground truth.
    - **`backfilled from composite on 2026-05-31` rationale**: theses with this string are V4 backfill, not writer-attested. Don't grade them on rationale quality; do flag if the agent acted on a backfilled thesis without a refresh dispatch (the backfilled rationale is a placeholder, not the writer's view).
 
 ### B. PROMOTED-specific checks
@@ -502,7 +489,7 @@ WHERE t.status = 'PROMOTED'
    OR t."promotedAt" IS NOT NULL
 ORDER BY t."promotedAt" DESC NULLS LAST;
 
--- The 9-section coverage check on theses touched today
+-- The research coverage check on theses touched today
 WITH touched AS (
   SELECT DISTINCT tu."thesisId" FROM "ThesisUpdate" tu
   JOIN "ResearchRun" r ON r.id = tu."runId"
@@ -510,15 +497,10 @@ WITH touched AS (
     AND (r."startedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/New_York')::date = DATE '<TODAY>'
 )
 SELECT t.id, t.ticker, t.status, t.direction,
-       (t.snapshot IS NOT NULL) AS s_snapshot,
-       (t."recentCatalysts" IS NOT NULL) AS s_recent,
-       (t.fundamentals IS NOT NULL) AS s_fund,
-       (t."latestEarnings" IS NOT NULL) AS s_earn,
-       (t."catalystsAndEvents" IS NOT NULL) AS s_cat,
+       (t."outlookReason" IS NOT NULL) AS s_opinion,
+       (t."coreBelief" IS NOT NULL) AS s_claim,
        (t."bullCase" IS NOT NULL) AS s_bull,
        (t."bearCase" IS NOT NULL) AS s_bear,
-       (t."analystConsensus" IS NOT NULL) AS s_consensus,
-       (t."insiderTechnical" IS NOT NULL) AS s_insider,
        t."researchUpdatedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/New_York' AS research_updated_et
 FROM "Thesis" t
 WHERE t.id IN (SELECT "thesisId" FROM touched);
@@ -592,12 +574,12 @@ ORDER BY CASE conviction
 -- but the catalystDate (or next earnings date) is in the future.
 SELECT t.ticker, t.status, t."catalystDate",
        (t."catalystDate" > NOW()) AS catalyst_in_future,
-       LEFT(t."recentCatalysts"::text, 200) AS recent_catalysts_preview,
+       LEFT(t."outlookReason", 200) AS opinion_preview,
        LEFT(t."convictionRationale", 200) AS rationale_preview
 FROM "Thesis" t
 WHERE (t."researchUpdatedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'America/New_York')::date = DATE '<TODAY>'
   AND (
-    t."recentCatalysts"::text ~* '(printed|beat|missed|raised guide|posted)'
+    t."outlookReason" ~* '(printed|beat|missed|raised guide|posted)'
     OR t."convictionRationale" ~* '(printed|beat|missed|raised guide|posted)'
     OR t."coreBelief" ~* '(printed|beat|missed|raised guide|posted)'
   )

@@ -67,12 +67,6 @@ function makeExistingRow(overrides: Record<string, unknown> = {}) {
     researchRun: { agentConfigId: "analyst_1" },
     bullCase: { bullets: [] },
     bearCase: { bullets: [] },
-    recentCatalysts: null,
-    fundamentals: null,
-    latestEarnings: null,
-    catalystsAndEvents: null,
-    analystConsensus: null,
-    insiderTechnical: null,
     coreBelief: "Old belief",
     kpis: ["a1", "a2"],
     scoring: {
