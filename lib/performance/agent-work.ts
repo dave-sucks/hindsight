@@ -5,8 +5,10 @@
  * ./facts turns these into the page's rows. Read-only; nothing here reaches an
  * agent.
  *
- * Situations are not stored. They are read back from each morning run's saved
- * thread: the first get_theses result, the run's default read (THREAD_SHAPE).
+ * Situations are not stored. They are read back from what each morning run
+ * was given: the book its first message carried, saved on the run as one
+ * event (EVENT_SHAPE, lib/agent/book-card.ts); a run from before that event
+ * has the first get_theses result in its saved thread (THREAD_SHAPE).
  * A trigger run saves no codes; its situation is worked out from what fired.
  * The words both sides use (ranges, outcomes, run types) are in
  * ./agent-work-terms, which the browser can import.
@@ -15,6 +17,7 @@ import { prisma } from "@/lib/prisma";
 import type { SituationCode } from "@/lib/agent/situations";
 import type { Outcome } from "@/lib/performance/agent-work-terms";
 import { conditionsOf, shapeOf } from "@/lib/agent/triggers/condition";
+import { SHOWN_EVENT } from "@/lib/agent/book-card";
 
 export * from "@/lib/performance/agent-work-terms";
 
@@ -25,6 +28,14 @@ export const THREAD_SHAPE = {
   data: ["output", "value", "data"],
   lists: { work: "theses", quiet: "quiet_theses", sold: "sold_to_review" },
   codes: "situations",
+} as const;
+
+/** Where a run's saved book keeps the same lists (lib/agent/book-card.ts, shownPayload): RunEvent book_shown → payload.data.<list>[].situations. */
+export const EVENT_SHAPE = {
+  type: SHOWN_EVENT,
+  data: ["data"],
+  lists: THREAD_SHAPE.lists,
+  codes: THREAD_SHAPE.codes,
 } as const;
 
 export type FireMode = "Auto" | "Send to Agent" | "Flag for Review" | "Stopped watching";
@@ -197,15 +208,23 @@ export async function loadRaw(accountId: string, since: Date): Promise<Raw> {
         (r.parameters->'tokenUsage'->>'requests')::float8 as steps
       from "ResearchRun" r where r."accountId" = ${accountId} and r."createdAt" >= ${since}`,
     prisma.$queryRaw<ReadRow[]>`
-      with th as (
+      with given as (
+        select distinct on (e."runId") e."runId" as run_id, e.payload #> ${[...EVENT_SHAPE.data]}::text[] as d
+        from "RunEvent" e join "ResearchRun" r on r.id = e."runId"
+        where e.type = ${EVENT_SHAPE.type}::text and r.mode = 'MORNING_PLAN' and r."accountId" = ${accountId} and r."createdAt" >= ${since}
+        order by e."runId", e."createdAt"
+      ), th as (
         select r.id, m.content::jsonb as j from "RunMessage" m join "ResearchRun" r on r.id = m."runId"
         where m.role = 'thread' and r.mode = 'MORNING_PLAN' and r."accountId" = ${accountId} and r."createdAt" >= ${since}
-      ), firsts as (
+          and not exists (select 1 from given g where g.run_id = r.id)
+      ), threads as (
         select distinct on (th.id) th.id as run_id, p #> ${[...THREAD_SHAPE.data]}::text[] as d
         from th, jsonb_array_elements(case when jsonb_typeof(th.j) = 'array' then th.j else '[]' end) with ordinality msg(m, mi),
           jsonb_array_elements(case when jsonb_typeof(m->'content') = 'array' then m->'content' else '[]' end) with ordinality pp(p, pi)
         where p->>'type' = ${THREAD_SHAPE.part}::text and p->>'toolName' = ${THREAD_SHAPE.tool}::text
         order by th.id, mi, pi
+      ), firsts as (
+        select run_id, d from given union all select run_id, d from threads
       )
       select run_id as "runId", 'read' as list, null as "thesisId", null as ticker, '{}'::text[] as codes from firsts
       union all
