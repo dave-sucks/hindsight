@@ -47,12 +47,12 @@ const review = situationText("REVIEW_DUE", true);
 
 describe("answering a review: its skill, which the read carries with the stock", () => {
   it("asks what changed since the last note, and for the verdict", () => {
-    expect(review).toContain("2. What has happened to the company and the stock since your last note? If nothing, say so in a line: no change is an answer.");
-    expect(review).toContain("Done: one note with what changed since the last one and the verdict.");
+    expect(review).toContain("2. What happened to the company: news, filings, estimates?");
+    expect(review).toContain("Done: one note, what changed and the verdict; no change is an answer.");
   });
 
   it("says what to do when a price look brings the same answer again (expert review 3.4-4)", () => {
-    expect(review).toContain("A price look that brings the same answer twice is in the wrong place");
+    expect(review).toContain("A price look that gives the same answer twice: move it to the price that would change your answer, or take it off.");
   });
 
   it("threatens no refusal — none exists", () => {
@@ -60,8 +60,8 @@ describe("answering a review: its skill, which the read carries with the stock",
   });
 
   it("tells a held stock's review to go down its KPIs", () => {
-    expect(review).toContain("Go down the KPIs. Name any line that has happened or failed.");
-    expect(review).toContain("A line proved the case wrong: propose the sale.");
+    expect(review).toContain("3. Does the case hold, KPI by KPI?");
+    expect(review).toContain("A KPI broke, a failure sign of its playbook happened, or its time limit came with the stock not working: propose the playbook's planned sale; hold only on new evidence.");
   });
 
   it("the built prompt sends the run to the guidance", () => {
