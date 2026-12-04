@@ -120,7 +120,7 @@ interface EditableThesis {
   triggers: Trigger[];
   inherited: ReturnType<typeof resolveThesisLadder>;
   position: { id: string; avgCost: number | null } | null;
-  /** The owner's stop limit on this holding: 12% under what we paid (lib/agent/triggers/stop-cap.ts). */
+  /** The analyst's widest stop on this holding (lib/agent/triggers/stop-cap.ts); it binds agents, not the owner. */
   stopCap: StopCap | null;
 }
 

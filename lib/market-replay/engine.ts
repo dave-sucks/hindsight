@@ -30,10 +30,9 @@ import { applyTriggerOps } from "@/lib/agent/triggers/ops";
 import { sentenceOf, trimPctOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { buyAverageOf, playbookFloor, playbookRefs, pricedTemplate } from "@/lib/agent/knowledge/playbooks";
-import { WIDEST_STOP_MAX_PCT } from "@/lib/agent/triggers/stop-cap";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import type { Setup } from "@/lib/agent/knowledge/setups";
-import { autoStopOps, type AutoStop } from "@/lib/trading/auto-stop";
+import { autoStopOps, FALLBACK_STOP_PCT, type AutoStop } from "@/lib/trading/auto-stop";
 
 /** The rules a holding inherits, when the replay runs the playbook as an account runs it. */
 export interface ReplayRules {
@@ -365,7 +364,7 @@ export function replayMarket(input: ReplayInput): ReplayResult {
   function buy(ticker: string, st: StockState, d: Day, step: Step, price: number, t: Trigger, hist: DailyBar[], spyHist: DailyBar[]): boolean {
     const chart = computePriceStructure({ bars: hist, price, spyBars: spyHist });
     if (!chart) return false;
-    const floor = floorFor(setup, templates, price, chart, input.rules?.autoStop?.pct ?? WIDEST_STOP_MAX_PCT);
+    const floor = floorFor(setup, templates, price, chart, input.rules?.autoStop?.pct ?? FALLBACK_STOP_PCT);
     if ("refused" in floor) {
       result.refused.push({ ticker, day: d.day, why: floor.refused });
       return false;

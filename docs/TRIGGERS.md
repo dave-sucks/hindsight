@@ -594,9 +594,9 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   1.11-7). Nothing moves while a sale on the stock waits.
 - On a held long, a stop an agent adds or moves ("Sell if below $X", or a
   sale on the move down from our buy) sits no more than its analyst's widest
-  stop (the stop-when-buying %, at most 10) under the lower of what we paid
-  and today's price; the owner's, from the stock's page, no more than 12%
-  (`stopCapProblem`, `stop-cap.ts`, expert review 1.12-2). A fill's levels
+  stop (the stop-when-buying %, the owner's setting) under the lower of what
+  we paid and today's price; the owner's own stops pass, with no number in
+  code over them (`stopCapProblem`, `stop-cap.ts`, expert review 1.12-2, Dec 4). A fill's levels
   (SYSTEM) are what the buy approved; a wider stop already stored is left.
 - On a watch an agent may only tighten a Stop watching line: lowering it,
   waiting longer for it, or removing it or moving it to another measure while

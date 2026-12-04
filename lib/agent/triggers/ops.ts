@@ -301,7 +301,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     return v.length ? v.map((x) => describeRatchetViolation(x, { price: currentPrice })).join(" ") : null;
   };
 
-  /** A stop on a stock we hold sits inside the analyst's widest stop (the owner's: 12% on one stock). A fill writes what the buy approved. */
+  /** An agent's stop on a stock we hold sits inside the analyst's widest stop, the owner's setting; the owner's own stop passes. A fill writes what the buy approved. */
   const capReason = (next: Trigger[], id: string): string | null => {
     if (actor === "SYSTEM" || !held || !input.stopCap || direction === "SHORT") return null;
     const t = next.find((x) => x.id === id);

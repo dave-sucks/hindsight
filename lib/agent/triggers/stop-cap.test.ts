@@ -1,7 +1,7 @@
 /**
  * The widest stop (expert review 1.12-2), through the one write path: an
  * agent's stop on a stock we hold stays inside its analyst's widest stop, the
- * owner's goes to 12% on one stock, and a fill writes what the buy approved.
+ * owner's own stop passes (no number in code over the owner, Dec 4), and a fill writes what the buy approved.
  * MU's numbers: bought at $566.75, an analyst at 10%.
  */
 
@@ -26,14 +26,12 @@ describe("the widest stop", () => {
     expect(r.ok).toBe(false);
     expect(r.reason).toContain("15.3% under our $566.75 buy");
     expect(r.reason).toContain("no lower than $510.08");
-    expect(r.reason).toContain("smaller trade or a sale, not a wider stop");
+    expect(r.reason).toContain("the owner widens the setting");
   });
 
-  it("lets the owner go to 12% on one stock, and no further", () => {
+  it("passes the owner's own stop at any distance: his setting binds the agents, not him", () => {
     expect(save("PRINCIPAL", sellBelow(500)).ok).toBe(true); // 11.8%
-    const r = save("PRINCIPAL", sellBelow(490));
-    expect(r.ok).toBe(false);
-    expect(r.reason).toContain("no lower than $498.74");
+    expect(save("PRINCIPAL", sellBelow(400)).ok).toBe(true); // 29.4%
   });
 
   it("measures a stop set after a fall from today's price, the lower of the two", () => {
