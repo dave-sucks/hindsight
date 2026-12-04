@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`PRE_CATALYST` · playbook D8 · a buy pattern · horizons: catalyst · risk × 0.5
+`PRE_CATALYST` · playbook D8 · horizons: catalyst · risk × 0.5
 
 A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.
 

@@ -78,7 +78,6 @@
            "PEAD",
            "MA_PULLBACK",
            "PRE_CATALYST",
-           "INSIDER_CLUSTER",
            "COMPOUNDER_ACCUMULATION"
           ],
           "description": "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it."
@@ -373,7 +372,6 @@
             "PEAD",
             "MA_PULLBACK",
             "PRE_CATALYST",
-            "INSIDER_CLUSTER",
             "COMPOUNDER_ACCUMULATION"
            ],
            "description": "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it."

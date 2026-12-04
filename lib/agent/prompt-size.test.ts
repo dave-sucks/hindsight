@@ -188,7 +188,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
   // 2026-12-03: +289 each, expert review 5.5-12: set_catalyst_date's date is one the company or a regulator set; a window it guides to is not a date.
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
-  "research-run": 34_592,
+  // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
+  "research-run": 34_574,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -221,7 +222,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
   // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
-  tactical: 30_838,
+  // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
+  tactical: 30_820,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -267,7 +269,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +533, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
   // 2026-12-03: +289, the same set_catalyst_date text.
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
-  principal: 49_474,
+  // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
+  principal: 49_456,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

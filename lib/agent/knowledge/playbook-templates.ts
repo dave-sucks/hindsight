@@ -143,8 +143,4 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
       writtenOn: "FILL",
     },
   ],
-  INSIDER_CLUSTER: [
-    { action: "REVIEW", predicate: { watch: "insiders", value: 3, settings: { days: 30 } }, rationale: "A screen: the run writes the breakout's or pullback's triggers.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The lowest insider purchase price.", writtenOn: "PROPOSAL" },
-  ],
 };

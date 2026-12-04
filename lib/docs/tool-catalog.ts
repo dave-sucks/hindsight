@@ -60,7 +60,6 @@ export function buildSetupList(): DocsSetup[] {
   return SETUPS.map((s) => ({
     id: s.id,
     name: s.name,
-    role: s.role,
     summary: s.summary,
     preconditions: s.preconditions,
     confirmation: s.entry.confirmation,

@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`MA_PULLBACK` · playbook D5 · a buy pattern · horizons: trade, target
+`MA_PULLBACK` · playbook D5 · horizons: trade, target
 
 A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.
 

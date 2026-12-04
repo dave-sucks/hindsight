@@ -163,8 +163,7 @@ The buy comes in two equal halves: the first sized so a sale at the floor costs 
   - *With the buy:* Sell if below $S (S: the flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy) · Review if below $F on the close, sent to the agent at once (a close back inside the flag is a failed flag).
   - *At the fill:* Review 28 days after the buy (20 sessions: gone nowhere in a month has failed) · Add if above the 20-day high and above 1.5× normal volume, 14 days or more after the buy and above 1% from our entry (half again; the floor stays) · Review every 7 days.
   - No trim: most flags fail small and a few run for months. What a buy expects: +20% from the buy within 30 trading days.
-- **Insider cluster buying** (`INSIDER_CLUSTER`), a screen: a watch wake, "Review if at least 3 insiders buying in the last 30 days", then the breakout's or pullback's lines. Its "Sell if below $S" sits at the lowest insider purchase price, or 12% under the buy if that is higher.
-- The oversold bounce, near the 52-week high, estimate revisions and sector rotation were deleted (expert review 1.9c–f).
+- The oversold bounce, near the 52-week high, estimate revisions, sector rotation (expert review 1.9c–f) and insider cluster buying (1.9b) were deleted. No playbook is only a screen: each carries its own buy. Insider buying stays in each stock's research, and any trigger can watch it (the `insiders` measure).
 
 ## 9.5, as PRs
 

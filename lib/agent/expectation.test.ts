@@ -34,7 +34,7 @@ describe("priceExpectation", () => {
   });
 
   it("a playbook that names no expectation has none", () => {
-    expect(priceExpectation({ setup: getSetup("INSIDER_CLUSTER")!, from: 100, floor: 88, chart: chart(120) })).toBeNull();
+    expect(priceExpectation({ setup: getSetup("COMPOUNDER_ACCUMULATION")!, from: 100, floor: 88, chart: chart(120) })).toBeNull();
   });
 
   // Expert review 1.8: +20% from the buy by 7 days before the event, wrong under the floor.

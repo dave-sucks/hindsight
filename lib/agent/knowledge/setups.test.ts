@@ -21,10 +21,10 @@ import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 describe("the setup catalog", () => {
-  it("has the eight playbook setups, each code once (D6, D7, D10 and D12 were deleted, expert review 1.9c–f)", () => {
-    expect(SETUPS).toHaveLength(8);
-    expect(SETUPS.map((s) => s.code)).toEqual(["D1", "D2", "D3", "D4", "D5", "D8", "D9", "D11"]);
-    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(8);
+  it("has the seven playbook setups, each code once (D6, D7, D9, D10 and D12 were deleted, expert review 1.9b–f)", () => {
+    expect(SETUPS).toHaveLength(7);
+    expect(SETUPS.map((s) => s.code)).toEqual(["D1", "D2", "D3", "D4", "D5", "D8", "D11"]);
+    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(7);
     expect(SETUPS.map((s) => s.id)).toEqual([...SETUP_IDS]);
   });
 
@@ -33,7 +33,7 @@ describe("the setup catalog", () => {
     expect(s.summary.length).toBeGreaterThan(20);
     expect(s.horizons.length).toBeGreaterThan(0);
     expect(s.preconditions.length).toBeGreaterThan(0);
-    expect(s.entry.confirmation.length + (s.entry.entryVia?.length ?? 0)).toBeGreaterThan(0);
+    expect(s.entry.confirmation.length).toBeGreaterThan(0);
     expect(s.sale.minAtr).toBeGreaterThan(0);
     expect(s.riskMultiplier).toBeGreaterThan(0);
     expect(s.sizing.length).toBeGreaterThan(0);
@@ -82,24 +82,13 @@ describe("the setup catalog", () => {
     ]);
   });
 
-  it("every SCREEN names the ENTRY setups it is entered through", () => {
-    for (const s of SETUPS.filter((x) => x.role === "SCREEN")) {
-      expect(s.entry.entryVia?.length).toBeGreaterThan(0);
-      for (const via of s.entry.entryVia ?? []) expect(getSetup(via)?.role).toBe("ENTRY");
-    }
+  it("every playbook writes a buy of its own: no playbook is only a screen (gap g-screen-playbooks)", () => {
+    for (const s of SETUPS) expect({ id: s.id, buys: s.triggers.some((t) => t.action === "ENTER") }).toEqual({ id: s.id, buys: true });
   });
 
   it("every placeholder a template uses is defined", () => {
     for (const s of SETUPS) {
       for (const t of s.triggers) for (const p of templatePlaceholders(t.predicate)) expect(Object.keys(PLACEHOLDERS)).toContain(p);
-    }
-  });
-
-  it("every screen a playbook lists has a setup it enters through in the same list", () => {
-    const byId = new Map(SETUPS.map((s) => [s.id, s]));
-    for (const a of STRATEGY_ARCHETYPES) {
-      const stranded = a.setupIds.filter((id) => byId.get(id)?.role === "SCREEN" && !byId.get(id)!.entry.entryVia?.some((via) => a.setupIds.includes(via)));
-      expect({ playbook: a.id, stranded }).toEqual({ playbook: a.id, stranded: [] });
     }
   });
 
@@ -125,7 +114,7 @@ describe("the setup catalog", () => {
 
   it("looks up case-insensitively and indexes all eight", () => {
     expect(getSetup("base_breakout")?.code).toBe("D1");
-    expect(setupIndex()).toHaveLength(8);
+    expect(setupIndex()).toHaveLength(7);
   });
 });
 
@@ -134,11 +123,11 @@ describe("read_knowledge_library — topic 'setup'", () => {
   const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
   const opts = { toolCallId: "t", messages: [] };
 
-  it("returns the index of eight", async () => {
+  it("returns the index of seven", async () => {
     const r = await tool.execute({ topic: "setup" }, opts);
     expect(r.ok).toBe(true);
-    expect(r.data.count).toBe(8);
-    expect(r.summary).toMatch(/^8 playbooks:/);
+    expect(r.data.count).toBe(7);
+    expect(r.summary).toMatch(/^7 playbooks:/);
   });
 
   it("returns a full entry with readable content: the playbook's words, then its triggers", async () => {
