@@ -509,6 +509,9 @@ describe("a stop whose sale the owner declined (expert review 1.11-7)", () => {
     // Bought at $160, 10% widest: the lower of the buy and today's $140 is $140, so no lower than $126.
     expect(held(130, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: true });
     expect(held(120, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: false });
+  });
+});
+
 describe("an edit that changes a trigger's condition (g-edit-condition)", () => {
   const withVolume = { match: "all" as const, conditions: [{ watch: "price" as const, is: "above" as const, value: 183 }, { watch: "volume" as const, value: 1.5 }] };
   const held = (ops: Parameters<typeof applyTriggerOps>[0]["ops"], stored: Trigger[] = [floor]) =>
