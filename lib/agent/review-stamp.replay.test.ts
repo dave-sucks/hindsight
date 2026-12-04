@@ -182,7 +182,8 @@ describe("a fired buy answered by a review lets the run finish", () => {
     const { complete } = await closeOutThenComplete(HELD);
     expect(complete.crashed).toBe(false);
     expect(complete.result.summary ?? "").not.toMatch(/refused/i);
-    expect(complete.db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed ("Run complete"); the runner sets the status when the run stops.
+    expect((complete.db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
   });
 
   it("the same review with a slot free finishes too — the buy comes back on the next read, not as a refusal", async () => {

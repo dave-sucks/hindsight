@@ -31,6 +31,7 @@ Each of these is defined once, and everything that needs it reads it from there.
 - **The size of a trade:** `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`, shared by the trade tools and the Settings screen.
 - **The approval gate:** `maybeAwaitApproval` in `lib/proposals/maybe-await-approval.ts`. What an approval does to the thesis: `lib/proposals/thesis-flips.ts`.
 - **The floor rule:** `protectiveRatchetViolations` in `lib/agent/triggers/ratchet.ts`; a watch's Stop watching lines, `watchLineViolations` beside it.
+- **How a run ended:** `endRun` in `lib/agent/run-end.ts`, called once by each runner when its run stops; a run left open, `endStaleRuns` beside it. A tool never writes a run's status.
 - **What an agent is made of:** its record and instructions in `lib/agent/engine/agents/`, its facts in `lib/agent/context/`, its tools in `lib/agent/tools/`, its schedule in `lib/agent/engine/schedule.ts`. The morning run, the trigger run and chat take their tool lists from `lib/agent/modes.ts`.
 
 ## Everything runs on a clock
@@ -50,6 +51,7 @@ Eastern time, on trading days unless it says otherwise.
 - **8:00 PM:** The [Portfolio Digest](agents/portfolio-digest.md): your account's day, written from one snapshot of your portfolio (value, cash, every holding and its move, the day's buys and sells, the proposals waiting for you, each with the reason it was proposed) and, on a day the Portfolio Manager ran, its write-up; it can search the web for what happened to a holding that moved. On the home page, and in every agent's Market and portfolio block with the snapshot itself. It is a run you can open on /runs, and its Context button shows exactly what the model was sent.
 - **Sundays 10:00 AM:** Weekly scorecards: win rate, and how well conviction matched outcomes, once an analyst has three closed trades.
 - **When a buy or an add fills:** [After the buy](agents/after-the-buy.md), minutes later.
+- **Every 5 minutes, around the clock:** a run still open 15 minutes after it started is marked timed out ([how a run ends](concepts/agents.md#how-a-run-ends)).
 - **Discovery** is done in chat, when you ask. Its scheduled agent (Tuesday and Thursday, 9:00 AM) is off until you turn it on.
 
 The two workflows these clocks drive, end to end: [From fire to run](deep-dives/trigger-fire-to-run.md) and [From proposal to fill](deep-dives/proposal-to-fill.md).

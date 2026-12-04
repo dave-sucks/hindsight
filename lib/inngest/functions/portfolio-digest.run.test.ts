@@ -109,7 +109,7 @@ describe("the 8 PM Portfolio Digest's run", () => {
     expect(record.requests).toEqual(sent);
     // Its first message is all context (the snapshot, in the Context panel), so the thread opens with the digest.
     expect(thread).toEqual([expect.objectContaining({ role: "assistant", content: [expect.objectContaining({ type: "text", text: DIGEST })] })]);
-    expect(runUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "run_digest", status: "RUNNING" }, data: expect.objectContaining({ status: "COMPLETE" }) }));
+    expect(runUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: "run_digest" }), data: expect.objectContaining({ status: "COMPLETE" }) }));
     // What the digest says and where it is saved are as before.
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ create: expect.objectContaining({ narrative: DIGEST, model: "gpt-5.4", facts: STANDIN_SNAPSHOT }) }));
   });

@@ -70,9 +70,10 @@ describe("DAV-332 — a crashed preflight no longer completes the run", () => {
 describe("DAV-332 — a run that owes no checks still completes", () => {
   it("a podcast segment run whose first write fails is completed by the second, as before", async () => {
     // A podcast segment skips the preflight by design. Nothing was owed, so
-    // nothing was skipped: when the write that marks it complete fails once
-    // (a dropped connection), the catch's second attempt must still land,
-    // and the run must not say its checks "did not run".
+    // nothing was skipped: when the close-out line ("Run complete", which the
+    // runner reads to end the run) fails once on a dropped connection, the
+    // second try must still land, and the run must not say its checks "did
+    // not run".
     const db = prismaDouble({
       researchRun: [
         {
@@ -86,13 +87,15 @@ describe("DAV-332 — a run that owes no checks still completes", () => {
         },
       ],
     });
-    const runs = (db as unknown as { researchRun: { updateMany: (a: unknown) => Promise<unknown> } }).researchRun;
-    const realUpdateMany = runs.updateMany;
+    const events = (db as unknown as { runEvent: { create: (a: { data: { type: string } }) => Promise<unknown> } }).runEvent;
+    const realCreate = events.create;
     let calls = 0;
-    runs.updateMany = async (a: unknown) => {
-      calls += 1;
-      if (calls === 1) throw new Error("connection reset");
-      return realUpdateMany(a);
+    events.create = async (a: { data: { type: string } }) => {
+      if (a.data.type === "run_complete") {
+        calls += 1;
+        if (calls === 1) throw new Error("connection reset");
+      }
+      return realCreate(a);
     };
 
     const { result } = await replayTool("complete-run", "completeRun", {
@@ -102,7 +105,7 @@ describe("DAV-332 — a run that owes no checks still completes", () => {
     });
 
     expect(calls).toBe(2);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
     expect(String((result as { summary?: string }).summary ?? "")).not.toMatch(/checks could not run/i);
     expect(
       (db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "complete_run_preflight_failed"),

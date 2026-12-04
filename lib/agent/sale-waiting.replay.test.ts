@@ -136,7 +136,8 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
 
     expect(crashed).toBe(false);
     expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed: "Run complete" is in its log; the runner sets the status when the run stops (endRun).
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
     // The REVIEWED note was all the run wrote on MU before that call.
     expect(fx.mu.runRows.map((r) => r.type)).toEqual(["REVIEWED"]);
   });

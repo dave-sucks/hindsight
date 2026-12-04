@@ -14,6 +14,7 @@ import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { saveRunThread, type RunStep } from "@/lib/agent/run-thread";
 import { generateText, stepCountIs } from "ai";
+import { COMPLETED, endRun, endingOf, isTimeout } from "@/lib/agent/run-end";
 import { openai } from "@ai-sdk/openai";
 import { createResearchTools } from "@/lib/agent/tools";
 import { buildPodcastSegmentRunPrompt } from "@/lib/podcast/segment-run-prompt";
@@ -142,19 +143,10 @@ export const podcastSegmentRun = inngest.createFunction(
           `[podcast-segment-run] generateText done in ${Date.now() - t0}ms steps=${result.steps.length}`,
         );
       } catch (err) {
-        const isTimeout =
-          err instanceof Error &&
-          (err.name === "AbortError" ||
-            err.message.includes("aborted") ||
-            err.message.includes("timed out"));
-        console.error(
-          `[podcast-segment-run] Agent ${isTimeout ? "TIMED OUT" : "FAILED"}: ${err instanceof Error ? err.message : err}`,
-        );
-        // Safety: mark RUNNING → FAILED (complete_run may not have fired)
-        await prisma.researchRun.updateMany({
-          where: { id: runId, status: "RUNNING" },
-          data: { status: "FAILED", completedAt: new Date() },
-        });
+        const timedOut = isTimeout(err);
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(`[podcast-segment-run] Agent ${timedOut ? "TIMED OUT" : "FAILED"}: ${message}`);
+        await endRun(runId, endingOf({ timedOut, error: message, missing: "It stopped before it finished the segment." }));
         throw err;
       }
 
@@ -169,11 +161,8 @@ export const podcastSegmentRun = inngest.createFunction(
         "podcast-segment-run",
       );
 
-      // ── Safety: mark RUNNING → COMPLETE if complete_run didn't ────────────
-      await prisma.researchRun.updateMany({
-        where: { id: runId, status: "RUNNING" },
-        data: { status: "COMPLETE", completedAt: new Date() },
-      });
+      // ── How the run ended (lib/agent/run-end.ts): the segment's loop finished ──
+      await endRun(runId, COMPLETED);
 
       return { segmentId, runId, elapsedMs: Date.now() - t0 };
     });

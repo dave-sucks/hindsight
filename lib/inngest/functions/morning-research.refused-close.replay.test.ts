@@ -91,8 +91,11 @@ describe("Secular Compounder 2026-10-30: complete_run refused the close twice an
     const { run, failedLines } = await morning([closeOut(FIRST), closeOut(SECOND)]);
     expect(run.status).toBe("FAILED");
     expect(failedLines).toHaveLength(1);
-    expect(failedLines[0]).toMatchObject({ title: "Run did not complete" });
-    expect(String(failedLines[0].message)).toContain(`the run stopped after ${SECOND}`);
+    // How it ended, on its own row and as one line in its log (endRun, lib/agent/run-end.ts).
+    expect(run).toMatchObject({ endReason: "missing_output" });
+    expect(String(run.endNote)).toContain(`Its close-out was refused: ${SECOND}`);
+    expect(failedLines[0]).toMatchObject({ title: "Ended without its output" });
+    expect(String(failedLines[0].message)).toContain(`Its close-out was refused: ${SECOND}`);
   });
 
   it("made up: refused once, then closed: the run is COMPLETE and says nothing more", async () => {
@@ -101,9 +104,10 @@ describe("Secular Compounder 2026-10-30: complete_run refused the close twice an
     expect(failedLines).toHaveLength(0);
   });
 
-  it("made up: a run that did its work and never called complete_run is COMPLETE, as before", async () => {
+  it("made up: a run that never called complete_run FAILED, whatever it saved: a morning run owes its close-out (Dec 2026; before, any saved note was enough)", async () => {
     const { run, failedLines } = await morning([]);
-    expect(run.status).toBe("COMPLETE");
-    expect(failedLines).toHaveLength(0);
+    expect(run.status).toBe("FAILED");
+    expect(run).toMatchObject({ endReason: "missing_output", endNote: "It stopped before its close-out (complete_run)." });
+    expect(failedLines).toHaveLength(1);
   });
 });

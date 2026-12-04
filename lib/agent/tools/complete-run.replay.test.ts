@@ -54,6 +54,7 @@ describe("complete_run's preflight runs for real", () => {
     // The point of refusing in preflight: the run is still RUNNING, so the
     // agent can recover in-conversation instead of going terminal.
     expect(db.store.researchRun[0].status).toBe("RUNNING");
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(false);
   });
 
   it("a run that recorded its summary is allowed to finish", async () => {
@@ -69,11 +70,16 @@ describe("complete_run's preflight runs for real", () => {
     });
 
     // Without this the next two assertions both pass on a crash: the tool
-    // catches its own exception AND marks the run COMPLETE on the way out.
+    // catches its own exception.
     expect(crashed).toBe(false);
     expect(result.summary).not.toMatch(/failed/i);
     expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed: "Run complete" is in its log, and the runner ends the run COMPLETE (endRun, lib/agent/run-end.ts).
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
+    // The tool never writes the status: the runner does, once, when the run
+    // stops. ADI and HPE, Nov 24: complete_run marked each trigger run
+    // COMPLETE, then the run's own end marked it FAILED for having no note.
+    expect(db.store.researchRun[0].status).toBe("RUNNING");
   });
 
   it("an unscoped run skips the preflight — there is no book to check", async () => {
@@ -124,5 +130,6 @@ describe("complete_run's preflight runs for real", () => {
     expect(JSON.stringify(result)).toMatch(/AAA/);
     expect(result.summary).toMatch(/refused/i);
     expect(db.store.researchRun[0].status).toBe("RUNNING");
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(false);
   });
 });

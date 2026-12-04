@@ -76,7 +76,8 @@ describe("GEV 10-28 09:40 ET: the hold note after two lapsed sales", () => {
     const { result, db, crashed } = await completeRun(fx.runRows);
     expect(crashed).toBe(false);
     expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed ("Run complete"); the runner sets the status when the run stops.
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
   });
 
   it("without the note, it still refuses, naming the stock's situations and saying a note answers it", async () => {

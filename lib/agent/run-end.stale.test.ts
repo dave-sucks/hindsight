@@ -1,0 +1,86 @@
+/**
+ * The one rule for a run that never ended (endStaleRuns, lib/agent/run-end.ts):
+ * past every run's time limit, a run still open timed out; if it reports
+ * later, its own ending replaces that guess.
+ */
+import { prismaDouble } from "@/lib/replay";
+
+const db = prismaDouble();
+jest.mock("@/lib/prisma", () => ({ prisma: db }));
+
+import { STALE_AFTER_MS, STALE_ENDING, endRun, endStaleRuns, endingOf } from "./run-end";
+
+const NOW = new Date("2026-12-04T15:30:00Z");
+const ago = (ms: number) => new Date(NOW.getTime() - ms);
+const run = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  status: "RUNNING",
+  mode: "THESIS_WRITER",
+  source: "AGENT",
+  accountId: "acct",
+  agentConfigId: "analyst_1",
+  parameters: {},
+  startedAt: ago(STALE_AFTER_MS + 60_000),
+  completedAt: null,
+  endReason: null,
+  endNote: null,
+  ...over,
+});
+const rows = () => db.store.researchRun as Array<Record<string, unknown>>;
+const failLines = () => (db.store.runEvent as Array<{ runId: string; type: string; title: string }>).filter((e) => e.type === "run_failed");
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "setImmediate"] });
+  db.store.researchRun = [];
+  db.store.runEvent = [];
+});
+afterEach(() => jest.useRealTimers());
+
+describe("endStaleRuns: a run open past every run's time limit timed out", () => {
+  it("ends the run with the timeout reason and its line, and says so in its log", async () => {
+    db.store.researchRun = [run("stuck")];
+
+    expect(await endStaleRuns({ agentConfigId: "analyst_1" })).toBe(1);
+
+    expect(rows()[0]).toMatchObject({ status: "FAILED", endReason: "timeout", endNote: STALE_ENDING.failed && STALE_ENDING.note });
+    expect(failLines()).toEqual([expect.objectContaining({ runId: "stuck", title: "Timed out" })]);
+  });
+
+  it("leaves a run still inside its time limit, and one that already ended", async () => {
+    db.store.researchRun = [run("young", { startedAt: ago(STALE_AFTER_MS - 60_000) }), run("done", { status: "COMPLETE" })];
+
+    expect(await endStaleRuns({ agentConfigId: "analyst_1" })).toBe(0);
+
+    expect(rows().map((r) => r.status)).toEqual(["RUNNING", "COMPLETE"]);
+    expect(failLines()).toEqual([]);
+  });
+
+  it("only the runs it was asked about", async () => {
+    db.store.researchRun = [run("mine"), run("other", { agentConfigId: "analyst_2" })];
+
+    await endStaleRuns({ agentConfigId: "analyst_1" });
+
+    expect(rows().map((r) => r.status)).toEqual(["FAILED", "RUNNING"]);
+  });
+});
+
+describe("a late ending replaces the timeout guess", () => {
+  it("a Writer queued past the limit that then saves its thesis ends COMPLETE", async () => {
+    db.store.researchRun = [run("queued")];
+    await endStaleRuns({ id: "queued" });
+
+    expect(await endRun("queued", endingOf({ missing: null }))).toBe(true);
+
+    expect(rows()[0]).toMatchObject({ status: "COMPLETE", endReason: null, endNote: null });
+  });
+
+  it("a run's own timeout, or any other ending, stays: a run ends once", async () => {
+    db.store.researchRun = [run("own_timeout"), run("failed", { status: "FAILED", endReason: "missing_output", endNote: "No note on NVDA." })];
+    await endRun("own_timeout", endingOf({ timedOut: true, error: "Agent timed out after 770s", missing: "No note on NVDA." }));
+
+    expect(await endRun("own_timeout", endingOf({ missing: null }))).toBe(false);
+    expect(await endRun("failed", endingOf({ missing: null }))).toBe(false);
+
+    expect(rows().map((r) => [r.status, r.endReason])).toEqual([["FAILED", "timeout"], ["FAILED", "missing_output"]]);
+  });
+});

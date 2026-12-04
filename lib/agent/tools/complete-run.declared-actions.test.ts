@@ -112,7 +112,8 @@ describe("DAV-309 — the summary check on the runs it actually blocked", () => 
       quotes: QUOTES,
     });
     expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed: "Run complete" is in its log, and the runner ends the run COMPLETE (endRun, lib/agent/run-end.ts).
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
   });
 
   it("MU 09-16: 'held, not sold' is a negation → must complete", async () => {
@@ -122,7 +123,8 @@ describe("DAV-309 — the summary check on the runs it actually blocked", () => 
       quotes: QUOTES,
     });
     expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed: "Run complete" is in its log, and the runner ends the run COMPLETE (endRun, lib/agent/run-end.ts).
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
   });
 
   it("SRRK 09-14: EXIT with the sale actually filled → must complete", async () => {
@@ -160,7 +162,8 @@ describe("DAV-309 — the summary check on the runs it actually blocked", () => 
       quotes: QUOTES,
     });
     expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed: "Run complete" is in its log, and the runner ends the run COMPLETE (endRun, lib/agent/run-end.ts).
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
   });
 
   // One card per stock (lib/proposals/one-card.ts, 2026-12-01): a run that leaves the waiting sale has its EXIT carried out.
@@ -197,7 +200,8 @@ describe("DAV-309 — the summary check on the runs it actually blocked", () => 
       quotes: QUOTES,
     });
     expect(result.summary).not.toMatch(/refused/i);
-    expect(db.store.researchRun[0].status).toBe("COMPLETE");
+    // The close-out passed: "Run complete" is in its log, and the runner ends the run COMPLETE (endRun, lib/agent/run-end.ts).
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
   });
 
   it("the real miss is still caught: held stock marked EXIT, nothing sold or proposed", async () => {
@@ -226,6 +230,7 @@ describe("DAV-309 — the summary check on the runs it actually blocked", () => 
     expect(result.summary).toMatch(/refused/i);
     expect(JSON.stringify(result)).toMatch(/\$FIVE is marked EXIT/);
     expect(db.store.researchRun[0].status).toBe("RUNNING");
+    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(false);
   });
 
   it("a stock we do not hold owes nothing — the CRM/MIRM false alarms", async () => {

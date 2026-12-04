@@ -23,6 +23,23 @@ An agent's **record** (`lib/agent/engine/agents/<agent>.ts`) ties them together:
 - **What it can do:** add or remove a tool in its record's tool list. The morning run, the trigger run and the chat take theirs from `lib/agent/modes.ts`. A new tool is a `defineTool` in `lib/agent/tools/`, registered in `lib/agent/tools/index.ts`. Give it one job, let code fill the fields it knows (`fromRun`), and hide a field a caller may not set (`schemaFor`). A tool refuses only what is impossible or what an owner's setting forbids, and its refusal says what to do instead; on a judgment call it states the consequence and the agent decides.
 - **When it runs:** a line in `SCHEDULE`, or the event that starts it.
 
+## How a run ends
+
+Every run ends one of two ways: complete, or failed with a reason and one line saying what happened. The reason is one of five: it ended without its output, it hit its step limit, it was stopped for sending the same refused call three times, it timed out, or it hit an error. The run page shows a failed run's reason and line above its thread, and the Runs list shows them when you hover the red dot.
+
+Each kind of run owes one thing. A run that left it completed, even if something broke after; one that stops without it failed, and the reason says what stopped it:
+
+| Run | What it owes |
+|---|---|
+| [A morning run](../agents/morning-runs.md) | Its close-out: `complete_run` passing its checks |
+| [A trigger run](../agents/trigger-runs.md) | Its note on the stock (an Auto trade that was sent owes its order) |
+| [The Writer](../agents/writer.md) | A saved thesis |
+| The Market Reviewer, the Portfolio Manager, After the buy, the Portfolio Digest | Its reply, and its own save when it has one |
+
+The status says only how the run ended, never whether its work was good. That is judged by the yardstick below and the run reviews.
+
+A run still open 15 minutes after it started was stopped before it could end itself, since nothing runs longer than 800 seconds. A job every five minutes marks it timed out, and until then the screens already show it that way; opening a page never changes a run. If the run does report later, its own ending replaces that.
+
 ## How a change is checked
 
 A change to an agent is scored before it merges. The yardstick replays real decisions: each case is a recorded run up to one decision (`scripts/hero-cases/`, cut from real runs). Today's code builds the request, the real model answers, and the tools are described but never run. A run passes when its calls and words match what the right answer does (`scripts/hero-case.ts`). The pass rate before and after goes in the PR.
@@ -59,6 +76,9 @@ The design follows two Anthropic articles: [Effective context engineering for AI
 
 #### Tools
 `defineTool` (`lib/agent/define-tool.ts`) wraps every tool with timing, logging and one result shape. Which fields each caller is shown is pinned by `lib/agent/tools/field-contract.test.ts` and `thesis-doors.test.ts`.
+
+#### How a run ends
+`endRun` (`lib/agent/run-end.ts`) is the one place a run's ending is written: `ResearchRun.status` (COMPLETE or FAILED), `endReason` (`missing_output`, `step_limit`, `repeat_refusal`, `timeout`, `error`) and `endNote`, and on a failure one `run_failed` line in the run's log. It ends only a run still RUNNING. Each runner calls it once when its run stops, with `endingOf`, the same rule for every kind of run: a run whose owed output is there completed; else the reason is a timeout, then an error, then the repeat guard's stop (on the Run button as at 10 AM), then the step limit if the loop ran its last step, else the missing output itself. The runners are `morning-research.ts` and the Run button's route (`app/api/agent/[mode]/route.ts`), `tactical-run.ts`, `run-thesis-writer.ts`, `runAgentAsRun` (`lib/agent/engine/run.ts`) and `podcast-segment-run.ts`. `complete_run` writes no status: once its checks pass it writes "Run complete" (`run_complete`), which `closeOutMissing` reads. The screens read the reason through `failedEnding` (`lib/runs/ending.ts`). A run left open is ended by one rule, `endStaleRuns` (`STALE_AFTER_MS`, 15 minutes from its start), which the `end-stale-runs` job runs every 5 minutes around the clock; `endRun` lets the run's own ending replace that guess, and only that one. Pages only read: `leftOpen` (`lib/runs/ending.ts`) shows a run past the limit as timed out and keeps the run page from starting a second agent on it. The Run button's route ends only the run it is running (`runsTheRun`): a follow-up message on a run never ends it. This is the shape agent frameworks share: the Claude Agent SDK's result subtypes, OpenAI's response status with its error or incomplete reason, LangGraph's run status.
 
 #### The yardstick
 `scripts/hero-case.ts` replays a case; `scripts/hero-case-from-run.ts` cuts one from a run; `scripts/yardstick-regrade.ts` regrades saved results; the graders are in `lib/agent/yardstick/`. The design is `docs/plans/AGENT_ENGINE.md`.

@@ -1,8 +1,9 @@
 /**
  * complete_run — migrated to defineTool().
  *
- * STAGE 6 — final tool call. Marks the run COMPLETE and writes the
- * briefing_generated RunEvent. The per-analyst AnalystBriefing write is
+ * STAGE 6 — final tool call: the run's close-out. Its checks pass, then it
+ * writes "Run complete" (run_complete), which the runner reads when it ends
+ * the run (endRun, lib/agent/run-end.ts); it never writes the status. The per-analyst AnalystBriefing write is
  * DEPRECATED (docs/plans/PORTFOLIO_DIGEST.md); continuity now comes from
  * the account-level PortfolioDigest. briefingStatus stays "skipped".
  */
@@ -23,7 +24,7 @@ import {
 
 export const completeRun = defineTool({
   description:
-    "Mark the run complete. This is your final tool call. No arguments needed.",
+    "Close out the run. This is your final tool call. No arguments needed.",
   schema: z.object({}),
   ui: "tool-ui" as const,
   gateLog: "complete_run",
@@ -75,32 +76,22 @@ export const completeRun = defineTool({
         preflightFinished = true;
       }
 
-      // Atomic: only transition RUNNING → COMPLETE. Was previously
-      // `status: { not: "COMPLETE" }`, which clobbered FAILED status set
-      // by an upstream gate (or any other
-      // upstream terminal-state writer). RUNNING-only matches the
-      // morning-research cron-level gate's transition shape.
-      const completeResult = await prisma.researchRun.updateMany({
-        where: { id: ctx.runId, status: "RUNNING" },
-        data: { status: "COMPLETE", completedAt: new Date() },
-      });
-      if (completeResult.count === 0) {
-        console.log(`[tool] complete_run: run ${ctx.runId} not RUNNING (already terminal), skipping status update`);
-      }
-
+      // The checks passed: "Run complete" in the run's log is the close-out.
+      // The status is the runner's to write when the run stops (endRun,
+      // lib/agent/run-end.ts), which reads this line, so a dropped
+      // connection gets a second try (DAV-332).
       if (ctx.runId) {
+        const closeOut = {
+          data: { runId: ctx.runId, type: "run_complete", title: "Run complete", message: null, payload: {} as object },
+        };
         try {
-          await prisma.runEvent.create({
-            data: {
-              runId: ctx.runId,
-              type: "run_complete",
-              title: "Run complete",
-              message: null,
-              payload: {} as object,
-            },
-          });
-        } catch (evtErr) {
-          console.error(`[tool] complete_run run_complete event failed:`, evtErr instanceof Error ? evtErr.message : evtErr);
+          await prisma.runEvent.create(closeOut);
+        } catch {
+          try {
+            await prisma.runEvent.create(closeOut);
+          } catch (evtErr) {
+            console.error(`[tool] complete_run run_complete event failed:`, evtErr instanceof Error ? evtErr.message : evtErr);
+          }
         }
       }
 
@@ -247,18 +238,11 @@ export const completeRun = defineTool({
     } catch (err) {
       const msg = err instanceof Error ? err.message : "unknown error";
       console.error(`[tool] complete_run FAILED:`, msg);
-      // Only a run whose checks actually ran may be marked complete here. A
-      // throw before that leaves it RUNNING, so the obligations are still
-      // owed and the agent can try again in-conversation — the same shape
-      // as a preflight refusal, which is what this effectively is.
-      if (preflightFinished) {
-        try {
-          await prisma.researchRun.updateMany({
-            where: { id: ctx.runId, status: "RUNNING" },
-            data: { status: "COMPLETE", completedAt: new Date() },
-          });
-        } catch { /* already tried */ }
-      } else {
+      // A throw after the checks passed leaves the close-out standing: its
+      // "Run complete" line is written, and the runner ends the run COMPLETE.
+      // A throw before that leaves the obligations owed, so the agent can try
+      // again in-conversation, the same shape as a preflight refusal.
+      if (!preflightFinished) {
         // Say it on the run, not just in a log line nobody reads.
         try {
           await prisma.runEvent.create({
@@ -296,7 +280,6 @@ export const completeRun = defineTool({
 type PreflightFailure = {
   kind:
     | "no_run_summary"
-    | "run_already_failed"
     | "declared_action_unbacked"
     | "unaddressed_theses";
   shortReason: string;
@@ -353,29 +336,10 @@ async function runCompleteRunPreflight(
     }
   }
 
-  // 2) Did an upstream gate already mark this run FAILED?
-  //    Surface the failure reason in-conversation so the agent knows.
-  const currentRun = await prisma.researchRun.findUnique({
-    where: { id: runId },
-    select: { status: true },
-  });
-  if (currentRun?.status === "FAILED") {
-    const failEvent = await prisma.runEvent.findFirst({
-      where: { runId, type: "run_failed" },
-      orderBy: { createdAt: "desc" },
-      select: { title: true, message: true },
-    });
-    return {
-      kind: "run_already_failed",
-      shortReason: failEvent?.title ?? "run is FAILED",
-      message:
-        "complete_run refused: this run was marked FAILED by an earlier gate. " +
-        `Reason: ${failEvent?.message ?? "(no failure event recorded)"} ` +
-        "Address the issue (call the tool you narrated, or revise record_run_summary), then complete_run again.",
-    };
-  }
+  // A run's status is its runner's to write when it stops, so nothing here
+  // reads it: the checks are the run's work, not its status.
 
-  // 3) Declared actions with no trade behind them (DAV-309; the check moved
+  // 2) Declared actions with no trade behind them (DAV-309; the check moved
   //    here from record_run_summary in P0-12
   //    on 2026-05-23). Look at the MOST RECENT run_summary event's
   //    ranked picks. A stock we HOLD that the run marked EXIT / REDUCE / ADD
@@ -392,7 +356,7 @@ async function runCompleteRunPreflight(
     if (actionFailure) return actionFailure;
   }
 
-  // 4) A run owes an answer on exactly the stocks its read listed as work:
+  // 3) A run owes an answer on exactly the stocks its read listed as work:
   //    get_theses' facts (loadStockFacts) and rule (listsTheStock), nothing of its own.
   // A trigger or writer run is about one stock, so only that stock is in scope.
   const single = runMode === "INTRADAY_TACTICAL" || runMode === "THESIS_WRITER";

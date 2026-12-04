@@ -26,6 +26,7 @@ import { prisma } from "@/lib/prisma";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
+import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -109,6 +110,12 @@ function directExitReason(
 }
 
 // ── Inngest function ───────────────────────────────────────────────────
+
+/** Whether the run answered its fire: a note on the stock (a change saved with no note answers nothing, isNotelessEdit). */
+async function answeredFire(runId: string, thesisId: string): Promise<boolean> {
+  const rows = await prisma.thesisUpdate.findMany({ where: { runId, thesisId, type: { not: "TRIGGER_FIRED" } }, select: { fieldChanges: true } });
+  return rows.some((u) => !isNotelessEdit(u.fieldChanges));
+}
 
 export const tacticalRun = inngest.createFunction(
   {
@@ -455,26 +462,9 @@ export const tacticalRun = inngest.createFunction(
       const failed = "error" in direct;
       // A failed sale, or a paused analyst's: no write-up. The run ends here.
       if (failed || paused) {
-        await step.run("finalize-direct", async () => {
-          await prisma.researchRun.update({
-            where: { id: run.id },
-            data: {
-              status: failed ? "FAILED" : "COMPLETE",
-              completedAt: new Date(),
-            },
-          });
-          if (failed) {
-            await prisma.runEvent.create({
-              data: {
-                runId: run.id,
-                type: "run_failed",
-                title: "Auto-sell failed",
-                message: `The Auto-sell of ${thesis.ticker} failed: ${(direct as { error: string }).error}`,
-                payload: { thesisId: thesis.id, triggerId: trigger.id } as object,
-              },
-            });
-          }
-        });
+        await step.run("finalize-direct", () =>
+          endRun(run.id, failed ? endingOf({ error: `The Auto-sell of ${thesis.ticker} failed: ${(direct as { error: string }).error}`, missing: `The Auto-sell of ${thesis.ticker} didn't go through.` }) : COMPLETED),
+        );
         if (failed) throw new NonRetriableError(`trigger run ${run.id}: the Auto-sell failed`);
         return {
           runId: run.id,
@@ -541,14 +531,8 @@ export const tacticalRun = inngest.createFunction(
       if ("error" in done) {
         await step.run("finalize-do-it", async () => {
           const fresh = await prisma.researchRun.findUnique({ where: { id: run.id }, select: { parameters: true } });
-          await prisma.researchRun.update({
-            where: { id: run.id },
-            data: {
-              status: "FAILED",
-              completedAt: new Date(),
-              parameters: { ...((fresh?.parameters as object) ?? {}), error: done.error } as object,
-            },
-          });
+          await prisma.researchRun.update({ where: { id: run.id }, data: { parameters: { ...((fresh?.parameters as object) ?? {}), error: done.error } as object } });
+          await endRun(run.id, endingOf({ error: `The Auto trade on ${thesis.ticker} failed: ${done.error}`, missing: `The Auto trade on ${thesis.ticker} didn't go through.` }));
         });
         throw new NonRetriableError(`trigger run ${run.id}: the Auto trade failed: ${done.error}`);
       }
@@ -557,10 +541,9 @@ export const tacticalRun = inngest.createFunction(
       if (sentOrder && sentOrder.status !== "AWAITING_APPROVAL") {
         await step.run("finalize-sent", async () => {
           const fresh = await prisma.researchRun.findUnique({ where: { id: run.id }, select: { parameters: true } });
-          await prisma.researchRun.update({
-            where: { id: run.id },
-            data: { status: "COMPLETE", completedAt: new Date(), parameters: { ...((fresh?.parameters as object) ?? {}), writtenUpAfterFill: true } as object },
-          });
+          await prisma.researchRun.update({ where: { id: run.id }, data: { parameters: { ...((fresh?.parameters as object) ?? {}), writtenUpAfterFill: true } as object } });
+          // The order was sent: that is what this run owed. After the buy writes it up at its fill.
+          await endRun(run.id, COMPLETED);
         });
         return { runId: run.id, thesisId: thesis.id, triggerId: trigger.id, ticker: thesis.ticker, action: trigger.action, fireMode: "DO_IT" as const, doIt, done, writtenUpAfterFill: true };
       }
@@ -717,9 +700,7 @@ export const tacticalRun = inngest.createFunction(
         // A trigger run answers its fire with a note. One that ends without a
         // note is FAILED, and the failure handler tries the fire again, then
         // tells the owner. A change saved with no note does not close the run out (isNotelessEdit).
-        const closedOut = (
-          await prisma.thesisUpdate.findMany({ where: { runId: run.id, thesisId: thesis.id, type: { not: "TRIGGER_FIRED" } }, select: { fieldChanges: true } })
-        ).some((u) => !isNotelessEdit(u.fieldChanges));
+        const closedOut = await answeredFire(run.id, thesis.id);
 
         // A refusal reached the model as the tool's result; what is still open is recorded on the run.
         await recordOpenRefusalsEvent(run.id, await listOpenRefusalsForRun(run.id));
@@ -747,32 +728,17 @@ export const tacticalRun = inngest.createFunction(
         } catch (err) {
           console.error(`[tactical-run] could not put the note on the run's proposals:`, err instanceof Error ? err.message : err);
         }
-        await prisma.researchRun.update({
-          where: { id: run.id },
-          data: {
-            status: closedOut && !stopped ? "COMPLETE" : "FAILED",
-            completedAt: new Date(),
-          },
-        });
-
-        if (!closedOut || stopped) {
-          await prisma.runEvent.create({
-            data: {
-              runId: run.id,
-              type: "run_failed",
-              title: stopped ? "Tactical run stopped: the same refused call three times" : "Tactical run did not close out",
-              message:
-                stopped ??
-                "Tactical contract: write_note MUST be called once. Agent finished without writing a ThesisUpdate row for this thesis.",
-              payload: {
-                thesisId: thesis.id,
-                triggerId: trigger.id,
-                steps: steps.length,
-                toolCalls,
-              } as object,
-            },
-          });
-        }
+        // How the run ended (lib/agent/run-end.ts): a trigger run owes its
+        // note on the stock. One that ends without it failed, and the
+        // failure handler tries the fire again, then tells the owner.
+        await endRun(
+          run.id,
+          endingOf({
+            repeatRefusal: stopped,
+            hitStepLimit: hitStepLimit(steps, MODES["tactical"].maxSteps),
+            missing: closedOut ? null : `No note on ${thesis.ticker}: a trigger run answers its fire with a note (write_note).`,
+          }),
+        );
 
         return {
           steps: steps.length,
@@ -799,8 +765,6 @@ export const tacticalRun = inngest.createFunction(
           await prisma.researchRun.update({
             where: { id: run.id },
             data: {
-              status: "FAILED",
-              completedAt: new Date(),
               parameters: {
                 ...((fresh?.parameters as object) ?? {}),
                 error: msg,
@@ -809,12 +773,12 @@ export const tacticalRun = inngest.createFunction(
             },
           });
         } catch {
-          await prisma.researchRun.update({
-            where: { id: run.id },
-            data: { status: "FAILED", completedAt: new Date() },
-          });
+          /* the ending below still says why */
         }
-        return { error: msg, closedOut: false };
+        // A run that wrote its note before it threw answered its fire.
+        const noted = await answeredFire(run.id, thesis.id).catch(() => false);
+        await endRun(run.id, endingOf({ timedOut: isTimeout(err), error: msg, missing: noted ? null : `No note on ${thesis.ticker}.` }));
+        return { error: msg, closedOut: noted };
       }
     });
 

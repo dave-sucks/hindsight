@@ -351,7 +351,7 @@ describe("runThesisWriterAgent — idempotency guard on Inngest retries (P1-17)"
 
     expect(researchRunUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "run_child_1", status: "RUNNING" },
+        where: expect.objectContaining({ id: "run_child_1" }),
         data: expect.objectContaining({ status: "FAILED" }),
       }),
     );

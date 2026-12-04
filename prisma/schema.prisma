@@ -190,6 +190,12 @@ model ResearchRun {
   parameters        Json // agent config snapshot at time of run
   startedAt         DateTime                   @default(now())
   completedAt       DateTime?
+  // How it ended, when it didn't complete (lib/agent/run-end.ts, the one
+  // writer): a short reason ("missing_output" | "step_limit" |
+  // "repeat_refusal" | "timeout" | "error") and one line saying what
+  // happened. Both null on a completed run and on rows from before Dec 2026.
+  endReason         String?
+  endNote           String?
   theses            Thesis[]
   thesisUpdates     ThesisUpdate[]
   events            RunEvent[]

@@ -25,7 +25,8 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { prisma } from "@/lib/prisma";
 import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { cachedMessages, cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
-import { repeatRefusalGuard } from "@/lib/agent/repeat-refusal";
+import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
+import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage, type TokenUsage } from "@/lib/agent/token-usage";
 import { saveRunThread, type RunStep } from "@/lib/agent/run-thread";
 import { bookCardInThread } from "@/lib/agent/book-card";
@@ -204,10 +205,11 @@ export interface SavedRun extends AgentRun {
  * started it wrote (the schedule's kickoff), and keeps the run's books:
  * the thread the run page shows (its opening, then the model's messages), the
  * token use, its note on a stock as that stock's proposal's reason (as on
- * every run), then what the agent keeps of its own. Last, the status:
- * FAILED when the call failed or ended without its last reply, else
- * COMPLETE, set only while the run is still RUNNING; a FAILED run keeps why
- * in its parameters. Never throws once the run is open.
+ * every run), then what the agent keeps of its own. Last, how it ended
+ * (endRun, lib/agent/run-end.ts): COMPLETE when it left its reply and its
+ * own save went in, else FAILED with what stopped it (the call failing, the
+ * repeat guard, the step limit) or what was missing; a FAILED run keeps why
+ * in its parameters too. Never throws once the run is open.
  */
 export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?: string | null): Promise<SavedRun> {
   const { record } = agent;
@@ -245,14 +247,32 @@ export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?:
   await putNotesOnRunProposals({ runId, analystId: target.analystId ?? null, since: started }).catch((err) =>
     console.error(`[${source}] could not put the notes on run ${runId}'s proposals:`, err instanceof Error ? err.message : err),
   );
-  const unusable = agent.keep
-    ? await agent.keep(runId, done, target).catch((err) => void console.error(`[${source}] run ${runId}'s own save failed:`, err instanceof Error ? err.message : err))
-    : undefined;
-  if (unusable && !done.error) done = { ...done, error: unusable };
-  const status = done.error || !done.text ? "FAILED" : "COMPLETE";
-  await prisma.researchRun
-    .updateMany({ where: { id: runId, status: "RUNNING" }, data: { status, completedAt: new Date() } })
-    .catch((err) => console.warn(`[${source}] run ${runId} couldn't be marked done:`, err instanceof Error ? err.message : err));
-  if (status === "FAILED") await keepError(runId, done.error ?? "The run ended without its last reply.");
-  return { ...done, runId, status };
+  // How the run ended (lib/agent/run-end.ts). Every agent owes its reply,
+  // and its own save when it has one: the save runs even after an error, so
+  // what the run did leave is kept. A save that throws or gives a reason
+  // back failed the run, with that reason.
+  let missing: string | null = null;
+  if (agent.keep) {
+    try {
+      const unusable = await agent.keep(runId, done, target);
+      if (unusable) missing = unusable;
+    } catch (err) {
+      missing = `Its save failed: ${err instanceof Error ? err.message : String(err)}`;
+      console.error(`[${source}] run ${runId}'s own save failed:`, err instanceof Error ? err.message : err);
+    }
+  }
+  // A call that failed or was cut off left no reply it can stand on.
+  if (!missing && (done.error || !done.text)) missing = "It ended without its reply.";
+  const ending = endingOf({
+    timedOut: done.error ? isTimeout(new Error(done.error)) : false,
+    error: done.error,
+    repeatRefusal: repeatRefusalStop(done.steps as never),
+    hitStepLimit: hitStepLimit(done.steps, record.maxSteps),
+    missing,
+  });
+  const status = ending.failed === null ? "COMPLETE" : "FAILED";
+  await endRun(runId, ending);
+  if (ending.failed !== null) await keepError(runId, ending.note);
+  // A failed run says why in `error`, as its callers read it.
+  return { ...done, ...(ending.failed !== null && !done.error ? { error: ending.note } : {}), runId, status };
 }
