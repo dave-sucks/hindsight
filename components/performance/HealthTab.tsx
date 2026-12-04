@@ -6,21 +6,21 @@
  * the triggers that keep firing, and the book against the broker. The rows are
  * lib/performance/facts', the same load as Agent work; every view here is
  * lib/performance/slice over them, so a filter or a group-by click fetches nothing.
+ * The page's toolbar holds the filters (analyst, days).
  */
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChipTabs } from "@/components/ui/chip-tabs";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { SyncHealthPanel } from "@/components/intelligence/sync-health-panel";
-import { END_COLORS, colorsFor } from "@/components/performance/colors";
-import { Choose, Loading, Section, SimpleTable, StackedBars, Swatch, Tiles, dayLabel, useRange, useShort, type Ranges, type Tile } from "@/components/performance/parts";
-import { RANGES, type RangeDays } from "@/lib/performance/agent-work-terms";
+import { END_COLORS, RAMP, colorsFor } from "@/components/performance/colors";
+import { Headline, Legend, Loading, Pick, Section, Segments, SimpleTable, StackedBars, Stats, Swatch, dayLabel, useRange, useShort, type Ranges, type Stat } from "@/components/performance/parts";
+import type { RangeDays } from "@/lib/performance/agent-work-terms";
 import type { Facts, FireFact, LookFact, ProposalFact, RefusalFact, RunFact } from "@/lib/performance/facts";
-import { byTrigger, groupBy, overTime, runStats, sameDayPairs, topKeys, unanswered, type Bucket, type KeyOf } from "@/lib/performance/slice";
+import { OTHER, byTrigger, groupBy, legendOf, overTime, runStats, sameDayPairs, topKeys, unanswered, type Bucket, type KeyOf } from "@/lib/performance/slice";
 
-const BUCKETS: Array<[Bucket, string]> = [["day", "Day"], ["week", "Week"]];
+const BUCKETS: Array<{ value: Bucket; label: string }> = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }];
 
 const tenths = (x: number) => String(Math.round(x * 10) / 10);
 /** A length of time as a person reads it: 34s, 15m, 2m 50s, 1.4h. */
@@ -39,25 +39,25 @@ function short(n: number | null): string {
 }
 const sum = (xs: Array<number | null>) => xs.reduce<number>((a, b) => a + (b ?? 0), 0);
 
-/** What the runs chart shows: a count, or a day's total of time, steps or tokens. */
+/** What the runs chart shows: a count, or a day's total of time, steps or tokens. `of` finishes the total above the chart. */
 type Shown = "runs" | "time" | "steps" | "tokens";
-const SHOWN: Array<{ value: Shown; label: string; measure?: (rows: RunFact[]) => number; format?: (n: number) => string }> = [
-  { value: "runs", label: "Runs" },
+const SHOWN: Array<{ value: Shown; label: string; of: string; measure?: (rows: RunFact[]) => number; format?: (n: number) => string }> = [
+  { value: "runs", label: "Runs", of: "runs" },
   // In minutes, so the chart's scale lands on whole ones.
-  { value: "time", label: "Run time", measure: (rows) => sum(rows.map((r) => r.seconds)) / 60, format: (minutes) => seconds(minutes * 60) },
-  { value: "steps", label: "Steps", measure: (rows) => sum(rows.map((r) => r.steps)) },
-  { value: "tokens", label: "Tokens", measure: (rows) => sum(rows.map((r) => r.tokens)), format: short },
+  { value: "time", label: "Run time", of: "of run time", measure: (rows) => sum(rows.map((r) => r.seconds)) / 60, format: (minutes) => seconds(minutes * 60) },
+  { value: "steps", label: "Steps", of: "steps", measure: (rows) => sum(rows.map((r) => r.steps)), format: short },
+  { value: "tokens", label: "Tokens", of: "tokens", measure: (rows) => sum(rows.map((r) => r.tokens)), format: short },
 ];
-interface Dim<T> { id: string; label: string; of: KeyOf<T>; fixed?: Record<string, string> }
+/** A way to group the rows; `by` finishes the picker's "By …". */
+interface Dim<T> { id: string; by: string; label: string; of: KeyOf<T>; fixed?: Record<string, string> }
 const RUN_DIMS: Dim<RunFact>[] = [
-  { id: "end", label: "How it ended", of: (r) => r.end, fixed: END_COLORS },
-  { id: "type", label: "Run type", of: (r) => r.type },
-  { id: "analyst", label: "Analyst", of: (r) => r.analyst },
+  { id: "end", by: "how it ended", label: "How it ended", of: (r) => r.end, fixed: END_COLORS },
+  { id: "type", by: "run type", label: "Run type", of: (r) => r.type },
+  { id: "analyst", by: "analyst", label: "Analyst", of: (r) => r.analyst },
 ];
 type View = { shown: Shown; dimId: string; bucket: Bucket | null };
 
-export function HealthTab({ analyst, ranges }: { analyst: string | null; ranges: Ranges<Facts> }) {
-  const [days, setDays] = useState<RangeDays>(30);
+export function HealthTab({ analyst, days, ranges }: { analyst: string | null; days: RangeDays; ranges: Ranges<Facts> }) {
   const [sheet, setSheet] = useState<{ id: string; ticker: string } | null>(null);
   // The chart's settings live here, so a new date range keeps them.
   const [view, setView] = useState<View>({ shown: "runs", dimId: "end", bucket: null });
@@ -65,13 +65,6 @@ export function HealthTab({ analyst, ranges }: { analyst: string | null; ranges:
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Whether the runs finish, what the tools refused, the work no run answered, and the book against Alpaca.</p>
-        <Tabs value={String(days)} onValueChange={(v) => setDays(Number(v) as RangeDays)}>
-          <TabsList size="sm">{RANGES.map((d) => <TabsTrigger key={d} value={String(d)}>{d}D</TabsTrigger>)}</TabsList>
-        </Tabs>
-      </div>
-
       {!data ? (
         <Loading error={error} what="health numbers" onRetry={retry} />
       ) : (
@@ -101,18 +94,18 @@ function Body({ f, analyst, view, setView, open }: {
   const never = refusals.filter((r) => !r.answered).length;
   const thrown = refusals.filter((r) => r.thrown).length;
 
-  const tiles: Tile[] = [
-    { label: "Runs", value: String(st.runs), sub: `${runs.filter((r) => r.date === f.range.until).length} today` },
-    { label: "Completed", value: st.completedPct == null ? "—" : `${st.completedPct}%`, sub: `${st.failed} failed${st.open ? ` · ${st.open} still open` : ""}` },
-    { label: "Run time", value: seconds(st.typicalSeconds), sub: `95 in 100 under ${seconds(st.slowSeconds)}` },
-    { label: "Refusals", value: String(refusals.length), sub: `${never} never went through${thrown ? ` · ${thrown} tool errors` : ""}` },
-    { label: "Listed, not answered", value: String(sum(missed.map((m) => m.mornings))), sub: `on ${missed.length} stocks` },
-    { label: "Firing again", value: String(again.length), sub: `of ${fired.length} triggers that fired` },
+  const stats: Stat[] = [
+    { label: "Runs", value: String(st.runs), note: `${runs.filter((r) => r.date === f.range.until).length} today` },
+    { label: "Completed", value: st.completedPct == null ? "—" : `${st.completedPct}%`, note: `${st.failed} failed`, hint: st.open ? `${st.open} still open.` : undefined },
+    { label: "Run time", value: seconds(st.typicalSeconds), note: "typical", hint: `What half the runs came in under. 95 in 100 came in under ${seconds(st.slowSeconds)}.` },
+    { label: "Refusals", value: String(refusals.length), note: `${never} never landed`, hint: `A tool that said no to a call, or threw. ${never} never went through later${thrown ? `; ${thrown} were tool errors` : ""}.` },
+    { label: "Not answered", value: String(sum(missed.map((m) => m.mornings))), note: `on ${missed.length} stocks`, hint: "Mornings a run listed a stock and wrote nothing on it." },
+    { label: "Firing again", value: String(again.length), note: `of ${fired.length} triggers`, hint: "Triggers that fired on more than one day, of all that fired." },
   ];
 
   return (
     <div className="space-y-6">
-      <Tiles tiles={tiles} />
+      <Stats stats={stats} />
       <Runs f={f} all={f.runs} runs={runs} view={view} setView={setView} />
       <FailedRuns runs={runs} />
       <Refusals refusals={refusals} />
@@ -127,21 +120,22 @@ function Runs({ f, all, runs, view, setView }: { f: Facts; all: RunFact[]; runs:
   const shown = SHOWN.find((s) => s.value === view.shown) ?? SHOWN[0];
   const dim = RUN_DIMS.find((d) => d.id === view.dimId) ?? RUN_DIMS[0];
   // The named groups and their colours come from every analyst's runs, so the filter never renames or repaints them.
-  const keep = dim.fixed ? Object.keys(dim.fixed) : topKeys(all, dim.of);
+  const keep = dim.fixed ? Object.keys(dim.fixed) : topKeys(all, dim.of, RAMP.length);
   const colors = colorsFor(keep, dim.fixed);
   const series = overTime(runs, dim.of, { by: bucket, since: f.range.since, until: f.range.until, keep, measure: shown.measure });
+  const figure = (n: number) => (shown.format ? shown.format(n) : String(n));
 
   return (
-    <Section title="Runs"
-      description="Run time, steps and tokens are each bar's total. In the table, typical is what half the runs came in under, and slow is what 95 in 100 did."
+    <Section
+      title={<Segments label="What to show" items={SHOWN} value={shown.value} onChange={(v) => setView({ ...view, shown: v })} />}
+      hint="Run time, steps and tokens are each bar's total. In the table, typical is what half the runs came in under, and slow is what 95 in 100 did."
       actions={<>
-        <Choose label="Show" items={SHOWN.map((s) => ({ value: s.value, label: s.label }))} value={shown.value} onChange={(v) => setView({ ...view, shown: v })} />
-        <Choose label="Group by" items={RUN_DIMS.map((d) => ({ value: d.id, label: d.label }))} value={dim.id} onChange={(v) => setView({ ...view, dimId: v })} />
-        <Tabs value={bucket} onValueChange={(v) => setView({ ...view, bucket: v as Bucket })}>
-          <TabsList size="sm">{BUCKETS.map(([v, label]) => <TabsTrigger key={v} value={v}>{label}</TabsTrigger>)}</TabsList>
-        </Tabs>
+        <Pick label="Group by" items={RUN_DIMS.map((d) => ({ value: d.id, label: `By ${d.by}` }))} value={dim.id} onChange={(v) => setView({ ...view, dimId: v })} />
+        <Segments label="One bar is" items={BUCKETS} value={bucket} onChange={(v) => setView({ ...view, bucket: v })} />
       </>}>
-      <div className="space-y-4">
+      <div className="space-y-5">
+        <Headline value={figure(shown.measure ? shown.measure(runs) : runs.length)} of={`${shown.of} in ${f.range.days} days`}
+          legend={<Legend items={legendOf(runs, dim.of, series.keys, shown.measure).map((g) => ({ label: g.key, color: colors[g.key] ?? colors[OTHER], value: figure(g.total) }))} />} />
         <StackedBars series={runs.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} format={shown.format} empty="No runs in this range." />
         {runs.length > 0 && (
           <SimpleTable empty="No runs in this range."
@@ -150,7 +144,7 @@ function Runs({ f, all, runs, view, setView }: { f: Facts; all: RunFact[]; runs:
               const s = runStats(g.rows);
               const limits = [...new Set(g.rows.map((r) => r.stepLimit).filter((x) => x != null))];
               return [
-                <Swatch key="k" color={colors[g.key] ?? colors.Other}>{g.key}</Swatch>,
+                <Swatch key="k" color={colors[g.key] ?? colors[OTHER]}>{g.key}</Swatch>,
                 s.runs, s.completedPct == null ? "—" : `${s.completedPct}%`, s.failed, seconds(s.typicalSeconds), seconds(s.slowSeconds),
                 s.avgSteps == null ? "—" : limits.length === 1 ? `${s.avgSteps} of ${limits[0]}` : s.avgSteps, s.atStepLimit, short(s.avgTokens),
               ];
@@ -166,7 +160,7 @@ function FailedRuns({ runs }: { runs: RunFact[] }) {
   const failed = runs.filter((r) => r.failed).sort((a, b) => b.date.localeCompare(a.date));
   const list = useShort(failed);
   return (
-    <Section title="Failed runs" description="Newest first. A run still open past its time limit reads as timed out.">
+    <Section title="Failed runs" hint="Newest first. A run still open past its time limit reads as timed out.">
       <div className="space-y-3">
         <SimpleTable head={["When", "Run", "Analyst", "Why", ["Steps", "num"], ["Time", "num"], ""]} empty="No run failed in this range."
           rows={list.rows.map((r) => [
@@ -187,10 +181,10 @@ function FailedRuns({ runs }: { runs: RunFact[] }) {
 /** A refusal's other side, beside the group it is counted under: a tool's usual reason, a reason's usual tool. */
 interface RefusalDim extends Dim<RefusalFact> { beside: string; other: (r: RefusalFact) => string }
 const REFUSAL_DIMS: RefusalDim[] = [
-  { id: "tool", label: "Tool", of: (r) => r.tool, beside: "Mostly because", other: (r) => r.reason },
-  { id: "reason", label: "Reason", of: (r) => r.reason, beside: "Mostly from", other: (r) => r.tool },
-  { id: "runType", label: "Run type", of: (r) => r.runType || "A run since deleted", beside: "Mostly from", other: (r) => r.tool },
-  { id: "analyst", label: "Analyst", of: (r) => r.analyst, beside: "Mostly from", other: (r) => r.tool },
+  { id: "tool", by: "tool", label: "Tool", of: (r) => r.tool, beside: "Mostly because", other: (r) => r.reason },
+  { id: "reason", by: "reason", label: "Reason", of: (r) => r.reason, beside: "Mostly from", other: (r) => r.tool },
+  { id: "runType", by: "run type", label: "Run type", of: (r) => r.runType || "A run since deleted", beside: "Mostly from", other: (r) => r.tool },
+  { id: "analyst", by: "analyst", label: "Analyst", of: (r) => r.analyst, beside: "Mostly from", other: (r) => r.tool },
 ];
 
 /** What the tools refused or threw on, grouped by what you pick. */
@@ -200,8 +194,8 @@ function Refusals({ refusals }: { refusals: RefusalFact[] }) {
   const list = useShort(groupBy(refusals, dim.of));
   return (
     <Section title="Refusals and tool errors"
-      description="A tool that said no to a call, or threw. Went through later: the same tool then landed on that stock for that analyst."
-      actions={<Choose label="Group by" items={REFUSAL_DIMS.map((d) => ({ value: d.id, label: d.label }))} value={dim.id} onChange={setDimId} />}>
+      hint="A tool that said no to a call, or threw. Went through later: the same tool then landed on that stock for that analyst."
+      actions={<Pick label="Group by" items={REFUSAL_DIMS.map((d) => ({ value: d.id, label: `By ${d.by}` }))} value={dim.id} onChange={setDimId} />}>
       <div className="space-y-3">
         <SimpleTable head={[dim.label, dim.beside, ["Refusals", "num"], ["Went through later", "num"], ["Never did", "num"], ["Tool errors", "num"], ["Runs", "num"]]} empty="No tool refused a call in this range."
           rows={list.rows.map((g) => {
@@ -233,13 +227,13 @@ function NotHandled({ f, looks, fires, proposal, link }: {
     { value: "pairs", label: `Two rules, same day ${pairs.length}` },
   ];
   const listed = useShort(missed), fired = useShort(again), paired = useShort(pairs);
-  const description = {
+  const hint = {
     listed: `Stocks a morning run listed and wrote nothing on, with how those runs ended.${f.reads.read < f.reads.morningRuns ? ` The lists came back from ${f.reads.read} of ${f.reads.morningRuns} morning runs, so this is short.` : ""}`,
     again: "Triggers that fired on more than one day. In a row: the longest run of trading days, one after the next.",
     pairs: "Two different rules that fired on one stock the same day, by how often the pair did.",
   }[slice];
   return (
-    <Section title="Work that wasn't handled" description={description}
+    <Section title="Work that wasn't handled" hint={hint}
       actions={<ChipTabs options={slices} value={slice} onChange={(v) => v && setSlice(v)} clearable={false} size="sm" />}>
       <div className="space-y-3">
         {slice === "listed" && <>

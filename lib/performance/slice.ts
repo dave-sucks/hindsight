@@ -96,6 +96,21 @@ export function overTime<T extends { date: string }>(
   return { keys, data: buckets.map((bucket) => ({ bucket, ...Object.fromEntries(keys.map((k) => [k, figure(cell.get(`${bucket}|${k}`))])) })) };
 }
 
+/**
+ * What a chart's legend says: each of its groups with its total over the whole
+ * range, in the chart's order. The groups past the named ones add up as
+ * "Other", each row once, as the chart's bars count them.
+ */
+export function legendOf<T>(rows: readonly T[], of: KeyOf<T>, keys: readonly string[], measure?: (rows: T[]) => number | null): Array<{ key: string; total: number }> {
+  const named = new Set(keys);
+  const groups = groupBy(rows, of);
+  const figure = (rs: T[]) => (rs.length ? (measure ? measure(rs) ?? 0 : rs.length) : 0);
+  return keys.map((key) => ({
+    key,
+    total: figure(key === OTHER ? [...new Set(groups.filter((g) => !named.has(g.key)).flatMap((g) => g.rows))] : groups.find((g) => g.key === key)?.rows ?? []),
+  }));
+}
+
 function isTradingDay(ymd: string): boolean {
   const d = noon(ymd);
   return d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !marketHolidays(d.getUTCFullYear()).has(ymd);

@@ -1,16 +1,19 @@
 "use client";
 
-/** The pieces the /performance tabs are built from: a fetch with its states, figure tiles, a titled card, a plain table, a picker, a chart of groups over time. */
+/** The pieces the /performance tabs are built from: a fetch with its states, a strip of figures, a titled card, a plain table, a picker, a legend, a chart of groups over time. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Info } from "lucide-react";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import type { Bucket, Series } from "@/lib/performance/slice";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** A chart's size: ShadCN's chart container is sized by the page, not restyled. */
 export const chartSize = (height: number) => ({ aspectRatio: "auto", height, width: "100%" });
@@ -85,55 +88,109 @@ export function Loading({ error, what, onRetry }: { error: string | null; what: 
   }
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} style={{ height: 96 }} />)}</div>
-      <Skeleton style={{ height: 256 }} />
+      <Skeleton style={{ height: 88 }} />
+      <Skeleton style={{ height: 320 }} />
       <Skeleton style={{ height: 384 }} />
     </div>
   );
 }
 
-export type Tile = { label: string; value: string; sub?: string; tone?: "positive" | "negative" };
-const TILE_COLUMNS: Record<number, string> = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
-export function Tiles({ tiles }: { tiles: Tile[] }) {
-  const tone = { positive: "text-positive", negative: "text-negative" } as const;
+/** What a longer explanation hides behind: a small mark beside a title or a figure's name. */
+export function Hint({ text }: { text: string }) {
   return (
-    <div className={`grid grid-cols-2 gap-4 sm:grid-cols-3 ${TILE_COLUMNS[tiles.length] ?? "lg:grid-cols-6"}`}>
-      {tiles.map((t) => (
-        <Card key={t.label} size="sm">
-          <CardHeader>
-            <CardDescription>{t.label}</CardDescription>
-            <CardTitle><span className={`text-2xl font-semibold tabular-nums ${t.tone ? tone[t.tone] : ""}`}>{t.value}</span></CardTitle>
-            {t.sub && <CardDescription>{t.sub}</CardDescription>}
-          </CardHeader>
-        </Card>
-      ))}
-    </div>
+    <Tooltip>
+      <TooltipTrigger render={<button type="button" aria-label="What this is" className="text-muted-foreground/70 hover:text-foreground" />}>
+        <Info className="size-3.5" />
+      </TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
   );
 }
 
-/** A titled card. `actions` are the view's own controls (what it counts, how it is grouped), at the top right. */
-export function Section({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
+/** One figure: its name, the number, and a few words beside it. `hint` is the longer explanation. */
+export type Stat = { label: string; value: string; note?: string; tone?: "positive" | "negative"; hint?: string };
+const STAT_COLUMNS: Record<number, string> = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
+const TONE = { positive: "text-positive", negative: "text-negative" } as const;
+
+/** A tab's headline figures in one strip. */
+export function Stats({ stats }: { stats: Stat[] }) {
+  return (
+    <Card>
+      <CardContent>
+        <dl className={`grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3 ${STAT_COLUMNS[stats.length] ?? "lg:grid-cols-6"}`}>
+          {stats.map((s) => (
+            <div key={s.label} className="min-w-0 space-y-1">
+              <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">{s.label}{s.hint && <Hint text={s.hint} />}</dt>
+              <dd className={`text-2xl font-semibold tabular-nums ${s.tone ? TONE[s.tone] : ""}`}>{s.value}</dd>
+              {s.note && <dd className="text-xs tabular-nums text-muted-foreground">{s.note}</dd>}
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A titled card. `hint` is its explanation, behind a mark; `actions` are the view's own controls, at the top right. */
+export function Section({ title, hint, actions, children }: { title: ReactNode; hint?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-        {actions && <CardAction><div className="flex flex-wrap items-center justify-end gap-3">{actions}</div></CardAction>}
+        <CardTitle><span className="flex items-center gap-1.5">{title}{hint && <Hint text={hint} />}</span></CardTitle>
+        {actions && <CardAction><div className="flex flex-wrap items-center justify-end gap-2">{actions}</div></CardAction>}
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
   );
 }
 
-/** One labelled picker for a view setting: what a chart counts, what it is grouped by. */
-export function Choose<T extends string>({ label, items, value, onChange }: { label: string; items: ReadonlyArray<{ value: T; label: string }>; value: T; onChange: (v: T) => void }) {
+type Item<T extends string> = { value: T; label: string };
+
+/** A picker that says what it does in its own words ("By analyst"), so it needs no label beside it. `label` is for a screen reader. */
+export function Pick<T extends string>({ label, items, value, onChange }: { label: string; items: ReadonlyArray<Item<T>>; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
-      <Select items={items} value={value} onValueChange={(v) => v && onChange(v as T)}>
-        <SelectTrigger size="sm" aria-label={label}><SelectValue /></SelectTrigger>
-        <SelectContent>{items.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}</SelectContent>
-      </Select>
+    <Select items={items} value={value} onValueChange={(v) => v && onChange(v as T)}>
+      <SelectTrigger size="sm" aria-label={label}><SelectValue /></SelectTrigger>
+      <SelectContent>{items.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}</SelectContent>
+    </Select>
+  );
+}
+
+/** A view setting with a few choices, side by side: what a chart shows, a date range, day or week. */
+export function Segments<T extends string>({ label, items, value, onChange }: { label: string; items: ReadonlyArray<Item<T>>; value: T; onChange: (v: T) => void }) {
+  return (
+    <Tabs value={value} onValueChange={(v) => onChange(v as T)}>
+      <TabsList size="sm" aria-label={label}>{items.map((i) => <TabsTrigger key={i.value} value={i.value}>{i.label}</TabsTrigger>)}</TabsList>
+    </Tabs>
+  );
+}
+
+const Dot = ({ color }: { color: string }) => <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />;
+
+/** A chart's groups: a dot, the name, and its figure. */
+export function Legend({ items }: { items: Array<{ label: string; color: string; value?: string }> }) {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      {items.map((i) => (
+        <li key={i.label} className="flex items-center gap-1.5">
+          <Dot color={i.color} />
+          <span className="text-muted-foreground">{i.label}</span>
+          {i.value && <span className="tabular-nums">{i.value}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What a chart adds up to, above it: the total and what it counts, with the groups beside it. */
+export function Headline({ value, of, legend }: { value: string; of: string; legend?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div className="flex items-baseline gap-2">
+        <span className="text-2xl font-semibold tabular-nums">{value}</span>
+        <span className="text-sm text-muted-foreground">{of}</span>
+      </div>
+      {legend}
     </div>
   );
 }
@@ -142,7 +199,7 @@ export function Choose<T extends string>({ label, items, value, onChange }: { la
 export function Swatch({ color, children }: { color?: string; children: ReactNode }) {
   return (
     <span className="flex items-center gap-2">
-      {color && <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: color }} />}
+      {color && <Dot color={color} />}
       <span>{children}</span>
     </span>
   );
@@ -153,8 +210,8 @@ export const dayLabel = (ymd: string, opts: Intl.DateTimeFormatOptions = { month
 
 /**
  * Groups over time as stacked bars: one bar per day or week, one segment per
- * group, in the colours given. `format` writes a figure in the tooltip and on
- * the axis (a count by default).
+ * group, in the colours given; the groups are named by the Legend above it.
+ * `format` writes a figure in the tooltip and on the axis (a count by default).
  */
 export function StackedBars({ series, colors, by, height = 260, empty, format }: {
   series: Series; colors: Record<string, string>; by: Bucket; height?: number; empty: string; format?: (n: number) => string;
@@ -167,22 +224,21 @@ export function StackedBars({ series, colors, by, height = 260, empty, format }:
   const data = series.data.map((row) => ({ bucket: row.bucket, ...Object.fromEntries(series.keys.map((k, i) => [ids[i], row[k] || null])) }));
   return (
     <ChartContainer config={config} style={chartSize(height)}>
-      <BarChart data={data} margin={{ left: 0, right: 8, top: 8 }} barCategoryGap="20%">
-        <CartesianGrid vertical={false} />
+      <BarChart data={data} margin={{ left: 0, right: 0, top: 8 }} barCategoryGap="24%">
+        <CartesianGrid vertical={false} strokeDasharray="2 4" />
         <XAxis dataKey="bucket" axisLine={false} tickLine={false} tickMargin={8} minTickGap={24} tickFormatter={(d: string) => dayLabel(d, { month: "short", day: "numeric" })} />
-        <YAxis axisLine={false} tickLine={false} allowDecimals={false} width={format ? 48 : 32} tickFormatter={format ? (n: number) => format(n) : undefined} />
+        <YAxis axisLine={false} tickLine={false} allowDecimals={false} tickCount={4} width={format ? 48 : 32} tickFormatter={format ? (n: number) => format(n) : undefined} />
         <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent indicator="dot"
           labelFormatter={(d) => (by === "week" ? `Week of ${dayLabel(String(d), { month: "short", day: "numeric" })}` : dayLabel(String(d), { weekday: "short", month: "short", day: "numeric" }))}
           formatter={format ? (value, _name, item) => (
             <div className="flex w-full items-center gap-2">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: item.color }} />
+              <Dot color={String(item.color)} />
               <span className="flex-1 text-muted-foreground">{config[String(item.dataKey)]?.label}</span>
               <span className="font-medium tabular-nums text-foreground">{format(Number(value))}</span>
             </div>
           ) : undefined}
           />} />
-        {series.keys.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
-        {ids.map((id) => <Bar key={id} dataKey={id} stackId="s" fill={`var(--color-${id})`} stroke="var(--card)" strokeWidth={1} radius={2} maxBarSize={36} isAnimationActive={false} />)}
+        {ids.map((id) => <Bar key={id} dataKey={id} stackId="s" fill={`var(--color-${id})`} stroke="var(--card)" strokeWidth={1} radius={2} maxBarSize={24} isAnimationActive={false} />)}
       </BarChart>
     </ChartContainer>
   );
