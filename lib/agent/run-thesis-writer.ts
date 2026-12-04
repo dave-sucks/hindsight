@@ -358,6 +358,8 @@ export interface WriterResearchPromptOpts {
   setupRecord?: Record<string, string> | null;
   /** The account's bets (lib/agent/context/the-bets.ts), as a run reads them. */
   bets?: string | null;
+  /** The trade we're in on a holding (lib/agent/context/the-trade.ts), which the Holding refresh reads. */
+  theTrade?: string | null;
   /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
   otherAnalysts?: readonly OtherAnalyst[] | null;
   /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in full (playbookChecks), with its watch triggers. */
@@ -443,6 +445,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       situations: refreshing ? situationsText(T, opts.situations) : null,
       the_bets: opts.bets ?? null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
+      the_trade: opts.theTrade ?? null,
       other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
     },
   };

@@ -31,7 +31,7 @@ export const HOLDING_REFRESH: AgentRecord = {
   // The analyst's playbooks in full, which it may say fits the stock better (expert review 2.5-2), then the stock's own: its Needs, its rules and its lines for a holding, each marked on the stock or not, which it can put back by reference.
   instructions: ["the_analyst", "holding-refresh.md", "playbooks", "the_playbook"],
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
-  context: [...WRITER_CONTEXT, "other_analysts"],
+  context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
   tools: ["submit_thesis", "get_sec_filings"],
   providerTools: ["web_search"],

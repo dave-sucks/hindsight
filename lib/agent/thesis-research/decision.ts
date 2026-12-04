@@ -74,7 +74,7 @@ export const heldDecisionSchema = thesisDecisionSchema.extend({
   setup_id: W.setup_id_or_none
     .optional()
     .describe(
-      "The playbook this holding is traded on, when it is no longer the one it has: one of your playbooks, or NONE when none fits. Leave it out to keep its playbook. " +
+      "The playbook that manages this holding, when it is no longer the one it has: one of your playbooks whose holding lines fit the trade we're in, or NONE when none can manage it and your note says how it is managed until it is sold or moved. A weak chart is no reason to change it. Leave it out to keep its playbook. " +
         "Naming another takes the old playbook's lines for a holding off and puts the new one's on, priced from today's chart; the floor stays where it is.",
     ),
 });
