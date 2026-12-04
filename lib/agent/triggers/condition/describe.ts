@@ -19,6 +19,7 @@ import { shapeOf } from "./valid";
 import { isWindowIn, levelOf } from "./rules";
 import { variableDef } from "./variables";
 import { money } from "./words";
+import { namedDayOf } from "./measures/schedule";
 
 export { money } from "./words";
 
@@ -56,6 +57,8 @@ export function firedSinceFalseClose(t: { lastFiredAt?: string | null; falseAtCl
 /** When a fired trigger can fire again, in words: "after a close back above $150". */
 export function firesAgainWords(t: { predicate: unknown }): string {
   const w = shapeOf(t.predicate);
+  // A named day stays true once it has come: it fires once, and comes off at the close after its fire is answered (spent-days.ts).
+  if (w && !isGroup(w) && namedDayOf(w)) return "never (a named day fires once; it comes off at the close after its fire is answered)";
   const level = w ? levelOf(w) : null;
   return level ? `after a close back ${level.above ? "below" : "above"} ${money(level.value)}` : "after a close where it no longer holds";
 }
@@ -83,6 +86,8 @@ function valueText(c: Condition, say: "chip" | "words" = "chip", short = false):
   let text: string;
   if (vars?.mode === "replace" && chip) text = chip;
   else if (v.none) text = chip ?? v.placeholder;
+  // A named day has no number: its date setting says the day.
+  else if (c.is != null && v.noneFor?.includes(c.is)) text = "";
   // A playbook template's chart level ("{pivot}") reads as written (lib/agent/knowledge/playbook-templates).
   else if (typeof (c.value as unknown) === "string") text = String(c.value);
   else if ((c.value ?? 0) === 0 && v.zero) text = v.zero;

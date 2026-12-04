@@ -8,7 +8,8 @@
  * Pure and client-safe.
  */
 
-import { measureOf } from "./catalog";
+import { measureOf, settingDefs } from "./catalog";
+import { namedDayOf } from "./measures/schedule";
 import type { CheckContext } from "./measure";
 import type { Condition, Direction, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
@@ -39,6 +40,15 @@ export function variableOptions(c: Condition, ctx: CheckContext): readonly Varia
 export function withDirection(c: Condition, is: Direction, ctx: CheckContext): Condition {
   const next: Condition = { ...c, is };
   if (next.variable && !variableOptions(next, ctx).some((o) => o.id === next.variable)) delete next.variable;
+  // A button with no number (a named day) drops the number; leaving it drops its day.
+  const noneFor = measureOf(c).value.noneFor ?? [];
+  if (noneFor.includes(is)) delete next.value;
+  else if (c.is && noneFor.includes(c.is) && next.settings) {
+    const dated = new Set(settingDefs(c).filter((s) => s.date).map((s) => s.key));
+    const kept = Object.entries(next.settings).filter(([k]) => !dated.has(k));
+    if (kept.length) next.settings = Object.fromEntries(kept);
+    else delete next.settings;
+  }
   return next;
 }
 
@@ -46,8 +56,11 @@ export function conditionProblem(c: Condition, ctx: CheckContext): string | null
   const m = measureOf(c);
   const replaced = m.variables?.mode === "replace" && c.variable != null;
 
-  if (!m.value.none && !replaced && c.value == null && m.value.zero == null) return m.value.missing ?? "Enter a number.";
-  if (m.variables?.required && !c.variable) return m.variables.required;
+  const noNumber = c.is != null && m.value.noneFor?.includes(c.is);
+  if (noNumber && !settingDefs(c).some((s) => s.date && c.settings?.[s.key] != null)) return "Pick the day.";
+  if (!m.value.none && !noNumber && !replaced && c.value == null && m.value.zero == null) return m.value.missing ?? "Enter a number.";
+  // A named day counts from nothing: its day is the date.
+  if (m.variables?.required && !c.variable && !noNumber) return m.variables.required;
   if (c.variable && variableDef(c.variable).position && ctx.level === "THESIS" && !ctx.held) {
     return "What we paid and the high since we bought exist only once we own the stock.";
   }
@@ -79,7 +92,10 @@ export function whenProblem(w: When, ctx: CheckContext): string | null {
 
 /** At an analyst or the account a rule has to mean the same thing on every stock, so it can't hold a typed price. */
 function levelProblem(w: When, ctx: CheckContext): string | null {
-  if (ctx.level === "THESIS" || !conditionsOf(w).some(isLevel)) return null;
+  if (ctx.level === "THESIS") return null;
+  // A named day is one stock's day: every stock added later would inherit a day that has passed.
+  if (conditionsOf(w).some((c) => namedDayOf(c) != null)) return "A named day can't be a standing rule: every stock added later would take a day that may have passed. Put it on the stock.";
+  if (!conditionsOf(w).some(isLevel)) return null;
   return "That can't be a standing rule: it has to mean the same thing on every stock.";
 }
 

@@ -22,7 +22,7 @@ import { shapeOf } from "./valid";
 import type { Condition, Watch, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { num } from "./words";
-import { afterBuyUntilOf, untilOf } from "./measures/schedule";
+import { afterBuyUntilOf, namedDayOf, untilOf } from "./measures/schedule";
 
 interface Reader {
   holds(c: Condition, ctx: EvaluationContext): boolean;
@@ -58,7 +58,8 @@ const isLong = (ctx: EvaluationContext) => ctx.thesis.direction !== "SHORT";
 const setting = (c: Condition, key: string) => c.settings?.[key];
 /** "Only on the close" waits for the 16:20 pass, on every measure that offers it. */
 const waitsForTheClose = (c: Condition, ctx: EvaluationContext) => setting(c, "close") === true && ctx.session === "INTRADAY";
-const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+/** The day in New York, "2026-12-07": one "today" for every named day. */
+export const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 /** Our gain from the entry, a short's being a fall. */
 function gainFrom(base: number, price: number, ctx: EvaluationContext): number {
@@ -226,6 +227,9 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     opens: (c, eventDate) =>
       c.variable === "event" && c.is === "before" && c.value != null ? new Date(eventDate.getTime() - c.value * DAY).toISOString().slice(0, 10) : null,
     holds: (c, ctx) => {
+      // A named day: true from that day on in New York, so it fires once.
+      const day = namedDayOf(c);
+      if (day) return etDay(ctx.now) >= day;
       if (c.value == null) return false;
       if (c.variable === "buy") {
         // Trading days from the fill, the buy's own day 0; a watch can carry it ahead of one. A far end shuts it ("the first 3").

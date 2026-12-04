@@ -1,7 +1,7 @@
 /**
  * fire-date.ts — when a trigger with a date in its condition can first fire,
  * counted as the trigger check counts it (`from_date`, condition/read.ts): N
- * days before or after the event date, or N trading days after the buy, landing
+ * days before or after the event date, N trading days after the buy, or a named day, landing
  * on the first session whose check can see it.
  *
  * The Writer reads it beside each trigger after its save (expert review 5.5):
@@ -14,7 +14,7 @@
  */
 import { isTradingDay, tradingDaysBetween } from "@/lib/market-hours";
 import { conditionsOf, shapeOf } from "./condition";
-import { afterBuyUntilOf, untilOf } from "./condition/measures/schedule";
+import { afterBuyUntilOf, namedDayOf, untilOf } from "./condition/measures/schedule";
 
 const DAY = 86_400_000;
 /** The last check of a session: the 16:20 ET close pass. */
@@ -40,6 +40,12 @@ export function firstFireDate(predicate: unknown, at: { now: Date; event: Date |
   if (!dated.length) return null;
   let opens = -Infinity;
   for (const c of dated) {
+    // A named day: from that day's start in New York (5:00 UTC is midnight or 1 AM there).
+    const day = namedDayOf(c);
+    if (day) {
+      opens = Math.max(opens, new Date(`${day}T05:00:00Z`).getTime());
+      continue;
+    }
     if (c.value == null) return null;
     if (c.variable === "buy") {
       if (!at.boughtAt) return null;

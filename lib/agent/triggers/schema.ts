@@ -145,16 +145,19 @@ function measureBranch(m: MeasureDef, keys = false, noTypedPrices = false) {
     shape.value = noTypedPrices && m.id === "price" ? z.union([z.enum(ids), ...key]) : z.union([z.number(), z.enum(ids), ...key]);
   } else {
     const n = key.length ? z.union([z.number(), ...key]) : z.number();
-    shape.value = m.value.zero != null ? n.optional() : n;
+    // A button with no number (a named day) leaves it out: the measure's own check says which take one.
+    shape.value = m.value.zero != null || m.value.noneFor?.length ? n.optional() : n;
   }
-  if (m.variables?.mode === "from") shape.variable = z.enum(ids);
+  if (m.variables?.mode === "from") shape.variable = m.value.noneFor?.length ? z.enum(ids).optional() : z.enum(ids);
   const settings = m.settings ?? [];
   if (settings.length) {
     const fields: Record<string, z.ZodTypeAny> = {};
     for (const d of settings) {
       const sample = d.options?.[0]?.value ?? d.default;
       // A setting with choices is its enum; a yes/no says what yes means.
-      const typed = d.options
+      const typed = d.date
+        ? z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe(`${d.label ?? "A day"}.`)
+        : d.options
         ? typeof sample === "boolean"
           ? z.boolean().describe(`true: ${d.options.find((o) => o.value === true)?.label.toLowerCase()}.`)
           : z.literal(d.options.map((o) => o.value) as [string | number, ...(string | number)[]])

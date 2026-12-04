@@ -97,11 +97,12 @@ export const TRIGGER_TYPE_DOCS: readonly TriggerTypeDoc[] = [
     type: "schedule",
     blurb: "Clocks, not conditions: look again, or leave on time.",
     checked:
-      "Every N days counts calendar days from the last real review, so a stock someone just looked at waits its full interval. After the buy counts trading days from the fill, the day of the buy being 0, and can shut after a far end (the first 3 trading days after the buy) so it joins a condition. Around the event date counts calendar days from the date on the thesis.",
+      "Every N days counts calendar days from the last real review, so a stock someone just looked at waits its full interval. After the buy counts trading days from the fill, the day of the buy being 0, and can shut after a far end (the first 3 trading days after the buy) so it joins a condition. Around the event date counts calendar days from the date on the thesis. On a named day is true from that day on in New York, so it fires once.",
     examples: [
       { action: "REVIEW", when: { watch: "repeat", value: 30 }, why: "The review clock: re-underwrite a quiet holding once a month." },
       { action: "EXIT", when: { watch: "from_date", is: "after", value: 42, variable: "buy" }, why: "The setup's time limit, in trading days: out before the next report if it hasn't worked." },
       { action: "REVIEW", when: { watch: "from_date", is: "before", value: 10, variable: "event" }, why: "Ten days before the FDA decision: size up, hold, or step aside." },
+      { action: "REVIEW", when: { watch: "from_date", is: "on", settings: { date: "2026-12-07" } }, why: "The R&D day: one look at what it showed, then nothing more (g-look-on-a-day)." },
     ],
   },
 ];

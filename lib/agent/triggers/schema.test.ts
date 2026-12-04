@@ -109,7 +109,7 @@ describe("the condition a model writes", () => {
       filing: [],
       insiders: ["days"],
       repeat: [],
-      from_date: ["until"],
+      from_date: ["until", "date"],
     });
     // A price reads a line in `value` and has no `variable`; a move has one.
     const price = arms.find((a) => (a.properties.watch as { const?: string }).const === "price")!;

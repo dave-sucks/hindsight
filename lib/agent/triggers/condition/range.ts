@@ -11,6 +11,7 @@
 import { measureOf, settingDefs } from "./catalog";
 import type { Condition, Range, SettingDef } from "./types";
 import { isNum, shown } from "./words";
+import { isDay } from "./measures/schedule";
 
 /** The range that holds for this condition's number: the first button or variable that matches, else the entry's own. */
 export function valueRange(c: Condition): Range | undefined {
@@ -72,6 +73,7 @@ export function settingRefusal(s: SettingDef, v: unknown): string | null {
     const p = rangeProblem(v, s.range);
     if (p) return `${p} Leave \`${s.key}\` out unless you mean it.`;
   }
+  if (s.date && !isDay(v)) return `\`${s.key}\` takes a day written YYYY-MM-DD; ${shown(v)} isn't one.`;
   if (s.options && !s.options.some((o) => o.value === v)) {
     return `\`${s.key}\` takes one of ${s.options.map((o) => String(o.value)).join(", ")}; ${shown(v)} isn't. Leave \`${s.key}\` out unless you mean it.`;
   }
@@ -87,7 +89,8 @@ export function conditionRefusal(c: Condition): string | null {
   if (!m.fits(c)) return m.shape;
   const replaced = m.variables?.mode === "replace" && c.variable != null;
   const range = valueRange(c);
-  if (!m.value.none && !replaced && range && !(m.value.zero != null && c.value == null)) {
+  const noNumber = m.value.none || (c.is != null && m.value.noneFor?.includes(c.is));
+  if (!noNumber && !replaced && range && !(m.value.zero != null && c.value == null)) {
     const p = rangeProblem(c.value, range);
     if (p) return p;
   }

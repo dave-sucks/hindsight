@@ -52,6 +52,7 @@ import { getLiveQuotes, type LiveQuoteResult } from "@/lib/market-data/live-quot
 import { quoteAgeMs, staleForTrading } from "@/lib/market-data/quote-age";
 import { conditionHolds, evaluateTrigger, shouldFire } from "@/lib/agent/triggers/evaluate";
 import { SHAPE_CHECKER } from "@/lib/agent/triggers/condition/read";
+import { isSpentDay, takeOffSpentDays } from "@/lib/agent/triggers/spent-days";
 import { conditionsOf, firedSinceFalseClose, readsSource, readsThePosition, sentenceOf, shapeOf, waitsForClose, type Source } from "@/lib/agent/triggers/condition";
 import { collapseFires, type CoFired } from "@/lib/agent/triggers/co-fire";
 import type { EvaluationContext } from "@/lib/agent/triggers/evaluate";
@@ -838,6 +839,12 @@ export const triggerEvaluator = inngest.createFunction(
             }
           });
           if (falseNow.length > 0) await stampFalseAtClose({ thesisId: thesis.id, ...splitFiresByLevel(falseNow), now });
+          // A named day that fired can't fire again: it comes off, like a filled order (spent-days.ts).
+          if (fired.some(isSpentDay)) {
+            await takeOffSpentDays({ thesisId: thesis.id, priceAtTime: latestQuote?.price ?? null }).catch((e) =>
+              console.error(`[trigger-evaluator] ${thesis.ticker}: a spent named day wasn't taken off; it stays fired, and the next close tries again.`, e),
+            );
+          }
         }
 
         const { fires: matched } = evaluateThesisTriggers({

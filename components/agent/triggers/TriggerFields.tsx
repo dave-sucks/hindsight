@@ -264,7 +264,9 @@ export function ConditionFields({
           </Select>
         ) : null}
         <ValueInput condition={condition} onChange={onChange} ctx={ctx} disabled={disabled} />
-        {m.variables?.mode === "from" ? <FromSelect condition={condition} onChange={onChange} ctx={ctx} disabled={disabled} /> : null}
+        {m.variables?.mode === "from" && !(condition.is && m.value.noneFor?.includes(condition.is)) ? (
+          <FromSelect condition={condition} onChange={onChange} ctx={ctx} disabled={disabled} />
+        ) : null}
       </ButtonGroup>
       {problem ? <p className="text-xs text-muted-foreground">{problem}</p> : null}
     </div>
@@ -334,6 +336,28 @@ function ValueInput({
 
   const replaced = vars?.mode === "replace" && condition.variable != null;
   const clear = disabled ? undefined : () => onChange(withVariable(condition, undefined));
+  // A button with no number (a named day): the input is its day.
+  const daySetting = condition.is && v.noneFor?.includes(condition.is) ? settingDefs(condition).find((s) => s.date) : undefined;
+
+  if (daySetting) {
+    const day = condition.settings?.[daySetting.key];
+    return (
+      <InputGroup>
+        <InputGroupInput
+          type="date"
+          value={typeof day === "string" ? day : ""}
+          aria-label="Day"
+          disabled={disabled}
+          onChange={(e) => {
+            if (e.target.value) return onChange(withSetting(condition, daySetting.key, e.target.value));
+            const { [daySetting.key]: _gone, ...rest } = condition.settings ?? {};
+            void _gone;
+            onChange({ ...condition, settings: Object.keys(rest).length ? rest : undefined });
+          }}
+        />
+      </InputGroup>
+    );
+  }
 
   return (
     <InputGroup>

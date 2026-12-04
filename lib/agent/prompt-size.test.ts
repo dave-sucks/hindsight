@@ -227,7 +227,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −2,748, expert review 4.5: record_run_summary is deleted; complete_run says it checks the work list; the wait tool says "still working" and how a Writer ended.
   // 2026-12-04: +1,363, g-who-moves: propose_move (a move to another analyst, a card for the owner); dispatch_thesis_research's brief may ask for a new playbook; edit_triggers' playbook switches a holding's lines.
   // 2026-12-04: +64, review of #1246: propose_move says a move never replaces a trade.
-  "research-run": 34_847,
+  // 2026-12-04: +247 each, g-look-on-a-day: the date-count measure's On (a named day, settings.date) in edit_triggers.
+  // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
+  "research-run": 35_149,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -269,7 +271,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −123, expert review 4.5: complete_run leaves the trigger run; the wait tool's words.
   // 2026-12-04: +1,363, g-who-moves: the same.
   // 2026-12-04: +64, review of #1246: the same.
-  tactical: 32_862,
+  // 2026-12-04: +247 each, g-look-on-a-day: the date-count measure's On (a named day, settings.date) in edit_triggers.
+  // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
+  tactical: 33_164,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -323,7 +327,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −1,098, expert review 4.4: the same, and list_runs, read_run and read_accuracy_reports leave the chat.
   // 2026-12-04: +60, expert review 4.5: the wait tool's words.
   // 2026-12-04: +254, g-who-moves: dispatch_thesis_research's brief and edit_triggers' playbook, the same words.
-  principal: 49_076,
+  // 2026-12-04: +247 each, g-look-on-a-day: the date-count measure's On (a named day, settings.date) in edit_triggers.
+  // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
+  principal: 49_378,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
