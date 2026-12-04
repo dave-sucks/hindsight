@@ -83,7 +83,7 @@ Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: trigge
 | Read the thesis-system reference (statuses, lifecycle) | `docs/THESIS_ARCHITECTURE.md`; the parts of a thesis and who writes and reads each are in `docs/guide/concepts/theses.md` |
 | Understand triggers (predicates, which fires on which path, fire modes) | `docs/TRIGGERS.md` |
 | The trigger conceptual model, its authority and visibility contract, and why the ladder exists | `docs/plans/TRIGGER_MODEL.md`, `docs/plans/TRIGGER_LIFECYCLE.md`, `docs/plans/THESIS_GAME_PLAN.md` |
-| Change how agents write what the user reads (notes, proposal reasons, Activity lines, run-summary lines) | `lib/agent/engine/agents/rules.md` ("## How you write") and the field description that points at them |
+| Change how agents write what the user reads (notes, proposal reasons, Activity lines, a run's closing lines) | `lib/agent/engine/agents/rules.md` ("## How you write") and the field description that points at them |
 | Track open work | The Hindsight Task Tracker (bugs, cleanup, enhancements, the owner's calls, checks); initiatives on the Hindsight Roadmap. Linear is no longer used |
 | Note a code smell outside the rework | `docs/TECH_DEBT.md` |
 | Spec a big multi-PR plan | `docs/plans/<NAME>.md` |
