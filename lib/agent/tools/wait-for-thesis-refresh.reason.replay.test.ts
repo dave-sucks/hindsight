@@ -57,6 +57,14 @@ describe("wait_for_thesis_refresh with timeout_seconds: 0 — a status check, wi
     expect(result.data?.reason).toBe("Failed, with no reason saved");
   });
 
+  it("a failed run with a saved note but no ending kind still gives its note", async () => {
+    const { result } = await replayTool("wait-for-thesis-refresh", "waitForThesisRefresh", {
+      seed: { researchRun: [{ ...ibrx, id: "child_n", endReason: null, endNote: "it ended without saving a thesis", parameters: { ticker: "DYN", mode: "mint" } }] },
+      args: { child_run_id: "child_n", timeout_seconds: 0 },
+    });
+    expect(result.data?.reason).toBe("Failed: it ended without saving a thesis");
+  });
+
   it("a run left open past its limit reads as timed out, the way its run page shows it", async () => {
     const stale = { ...running, id: "child_stale", startedAt: new Date(Date.now() - 20 * 60 * 1000) };
     const { result } = await replayTool("wait-for-thesis-refresh", "waitForThesisRefresh", {

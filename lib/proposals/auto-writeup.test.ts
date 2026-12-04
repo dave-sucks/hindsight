@@ -16,6 +16,8 @@ function book(run: Record<string, unknown> | null, extra: Record<string, unknown
     // Rows carry their relations inline (lib/replay/rows.ts).
     order: [{ id: "ord_pltr", positionId: "pos_pltr", symbol: "PLTR", thesisId: "th_pltr", status: "AWAITING_APPROVAL", createdAt: AT, position: { id: "pos_pltr", analystId: SECULAR, symbol: "PLTR" } }],
     researchRun: run ? [{ id: "run_pltr", agentConfigId: SECULAR, mode: "INTRADAY_TACTICAL", status: "RUNNING", startedAt: new Date(AT.getTime() - 20_000), createdAt: new Date(AT.getTime() - 20_000), parameters: { ticker: "PLTR", autoTrade: true }, ...run }] : [],
+    // The run's sale tool named the order it proposed.
+    runEvent: [{ id: "e_pltr", runId: "run_pltr", type: "position_close_proposed", payload: { ticker: "PLTR", orderId: "ord_pltr" }, createdAt: AT }],
     ...extra,
   });
 }
@@ -90,6 +92,36 @@ describe("the run's notes land on its proposals", () => {
     const db = book({}, { thesisUpdate: [{ id: "u_other", thesisId: "th_pltr", type: "REVIEWED", runId: "run_other", rationale: "Not this run.", timestamp: new Date(AT.getTime() + 6_000) }] });
     expect(await withDb(db, (m) => m.putNotesOnRunProposals({ runId: "run_pltr", analystId: SECULAR, since }))).toEqual([]);
     expect((db.store.order as Array<{ id: string; rationale?: string | null }>).find((o) => o.id === "ord_pltr")?.rationale ?? null).toBeNull();
+  });
+
+  it("an order another run made in the same minutes is not this run's: a morning run's hold note never lands on a trigger run's sale", async () => {
+    const db = book({}, {
+      runEvent: [{ id: "e_other", runId: "run_trigger", type: "position_close_proposed", payload: { ticker: "PLTR", orderId: "ord_pltr" }, createdAt: AT }],
+      thesisUpdate: [{ id: "u_hold", thesisId: "th_pltr", type: "REVIEWED", runId: "run_pltr", rationale: "Holding: the dip is noise.", timestamp: new Date(AT.getTime() - 60_000) }],
+    });
+    expect(await withDb(db, (m) => m.putNotesOnRunProposals({ runId: "run_pltr", analystId: null, since }))).toEqual([]);
+    expect((db.store.order as Array<{ id: string; rationale?: string | null }>).find((o) => o.id === "ord_pltr")?.rationale ?? null).toBeNull();
+  });
+
+  it("a trade the run filled is its own (its decision row), and so is an Auto trade the runner made for it", async () => {
+    const filled = book({}, {
+      runEvent: [],
+      tradeDecision: [{ id: "d1", runId: "run_pltr", orderId: "ord_pltr", decision: "EXIT" }],
+      thesisUpdate: [{ id: "u_note", thesisId: "th_pltr", type: "REVIEWED", runId: "run_pltr", rationale: NOTE, timestamp: new Date(AT.getTime() + 6_000) }],
+    });
+    expect(await withDb(filled, (m) => m.putNotesOnRunProposals({ runId: "run_pltr", analystId: SECULAR, since }))).toEqual(["ord_pltr"]);
+    const auto = book({}, { runEvent: [], thesisUpdate: [{ id: "u_note", thesisId: "th_pltr", type: "REVIEWED", runId: "run_pltr", rationale: NOTE, timestamp: new Date(AT.getTime() + 6_000) }] });
+    expect(await withDb(auto, (m) => m.putNotesOnRunProposals({ runId: "run_pltr", analystId: SECULAR, since, alsoOrderIds: ["ord_pltr"] }))).toEqual(["ord_pltr"]);
+  });
+
+  it("an order another run's note is already on keeps it", async () => {
+    const db = book({}, {
+      thesisUpdate: [
+        { id: "u_theirs", thesisId: "th_pltr", type: "REVIEWED", runId: "run_other", rationale: "Their reason.", tradeId: "ord_pltr", timestamp: new Date(AT.getTime() + 3_000) },
+        { id: "u_note", thesisId: "th_pltr", type: "REVIEWED", runId: "run_pltr", rationale: NOTE, timestamp: new Date(AT.getTime() + 6_000) },
+      ],
+    });
+    expect(await withDb(db, (m) => m.putNotesOnRunProposals({ runId: "run_pltr", analystId: SECULAR, since }))).toEqual([]);
   });
 
   it("an order from before the run is not this run's", async () => {

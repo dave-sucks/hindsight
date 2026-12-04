@@ -723,7 +723,8 @@ export const tacticalRun = inngest.createFunction(
         try {
           // The run row's start (a string after the step), else a minute before the model started.
           const started = new Date(run.createdAt as unknown as string);
-          noted = await putNotesOnRunProposals({ runId: run.id, analystId: agentConfig.id, since: Number.isFinite(started.getTime()) ? started : new Date(t0 - 60_000) });
+          // The Auto trade the runner made before the agent started is the run's too.
+          noted = await putNotesOnRunProposals({ runId: run.id, analystId: agentConfig.id, since: Number.isFinite(started.getTime()) ? started : new Date(t0 - 60_000), alsoOrderIds: auto?.orderId ? [auto.orderId] : [] });
         } catch (err) {
           console.error(`[tactical-run] could not put the note on the run's proposals:`, err instanceof Error ? err.message : err);
         }

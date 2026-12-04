@@ -9,6 +9,8 @@
 export const REVIEW_45_RULES: ReadonlyArray<readonly [string, string]> = [
   ["each trigger's note, the run-summary lines and your narration", "each trigger's note, a run's closing lines and your narration"],
   ["A one-line field (a run-summary line, a trigger's note) keeps the same order in one sentence.", "A one-line field (a trigger's note) keeps the same order in one sentence."],
+  // The Portfolio Manager's own text: its note is the reason whichever came first (4.5-3).
+  ["Right after each, write your note on that stock with write_note:", "With each, write your note on that stock with write_note:"],
 ];
 
 export const REVIEW_45_MORNING: ReadonlyArray<readonly [string, string]> = [
@@ -29,7 +31,7 @@ export const REVIEW_45_MORNING: ReadonlyArray<readonly [string, string]> = [
 
 const apply = (pairs: ReadonlyArray<readonly [string, string]>) => (text: string) => pairs.reduce((t, [was, is]) => t.split(was).join(is), text);
 
-/** The house rules and how you write as they read since 4.5. */
+/** The house rules and how you write, and the Portfolio Manager's note line, as they read since 4.5. */
 export const withReview45Rules = apply(REVIEW_45_RULES);
 /** The morning run's own text and its kickoff as they read since 4.5. */
 export const withReview45Morning = apply(REVIEW_45_MORNING);

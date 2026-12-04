@@ -25,22 +25,56 @@ export const NOTE_WRITTEN = "app/proposal.note.written";
 /** How long after the order a note still counts as coming: a morning run can take a quarter of an hour. */
 const WRITEUP_WINDOW_MS = 20 * 60 * 1000;
 
+/** The run events that name the order a run proposed or placed. */
+const ORDER_EVENTS = ["trade_placed", "position_close_proposed", "position_modify_proposed"];
+
 /**
- * Puts the run's notes on the proposals it made: every order of the analyst's
- * created since the run started whose stock the run wrote a note on (its
- * latest note row of this run, written before or after the order: the order
- * they were typed in means nothing, expert review 4.5-3). The note replaces
- * whatever the trade tool wrote, and the note row is stamped with the order.
- * Returns the orders that got their note. Safe to run twice.
+ * The orders a run made, as its own records name them: a trade it filled
+ * (its TradeDecision rows) and one it proposed or placed (its run events).
+ * An Order carries no run, and another run on the same stock (a trigger run
+ * during a morning run, the Portfolio Manager's) can make one in the same
+ * minutes.
  */
-export async function putNotesOnRunProposals(args: { runId: string; analystId: string | null; since: Date; orderIds?: string[] }): Promise<string[]> {
+async function ordersOfRun(runId: string): Promise<Set<string>> {
+  const [decisions, events] = await Promise.all([
+    prisma.tradeDecision.findMany({ where: { runId, orderId: { not: null } }, select: { orderId: true } }),
+    prisma.runEvent.findMany({ where: { runId, type: { in: ORDER_EVENTS } }, select: { payload: true } }),
+  ]);
+  const ids = new Set<string>();
+  for (const d of decisions) if (d.orderId) ids.add(d.orderId);
+  for (const e of events) {
+    const p = (e.payload ?? {}) as { orderId?: unknown; order_id?: unknown };
+    const id = typeof p.orderId === "string" ? p.orderId : typeof p.order_id === "string" ? p.order_id : null;
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * Puts the run's notes on the proposals it made: every order this run made
+ * since it started (`ordersOfRun`, plus `alsoOrderIds`: an Auto trade the
+ * runner made for it) whose stock the run wrote a note on: its latest note
+ * row of this run, written before or after the order (the order they were
+ * typed in means nothing, expert review 4.5-3). The note replaces whatever
+ * the trade tool wrote, and the note row is stamped with the order; an order
+ * another run's note is already on keeps it. `orderIds` names the orders
+ * outright. Returns the orders that got their note. Safe to run twice.
+ */
+export async function putNotesOnRunProposals(args: { runId: string; analystId: string | null; since: Date; orderIds?: string[]; alsoOrderIds?: string[] }): Promise<string[]> {
+  const mine = args.orderIds ? new Set(args.orderIds) : new Set([...(await ordersOfRun(args.runId)), ...(args.alsoOrderIds ?? [])]);
+  if (mine.size === 0) {
+    if (!args.orderIds) await putNotesOnRunWithdrawals(args);
+    return [];
+  }
   const orders = await prisma.order.findMany({
-    where: { createdAt: { gte: args.since }, thesisId: { not: null }, ...(args.orderIds ? { id: { in: args.orderIds } } : {}) },
+    where: { id: { in: [...mine] }, createdAt: { gte: args.since }, thesisId: { not: null } },
     select: { id: true, thesisId: true, createdAt: true, position: { select: { analystId: true } } },
   });
   const noted: string[] = [];
   for (const o of orders) {
     if (args.analystId && o.position?.analystId && o.position.analystId !== args.analystId) continue;
+    const theirs = await prisma.thesisUpdate.findFirst({ where: { tradeId: o.id, runId: { not: args.runId } }, select: { id: true } });
+    if (theirs) continue;
     const note = await prisma.thesisUpdate.findFirst({
       where: { runId: args.runId, thesisId: o.thesisId!, type: { in: ["UPDATED", "REVIEWED"] }, rationale: { not: null } },
       orderBy: { timestamp: "desc" },

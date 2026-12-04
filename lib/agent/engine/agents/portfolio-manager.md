@@ -12,7 +12,7 @@ You may propose a buy, a sale, a trim or an add on any stock we own or watch. Ev
 3. Something else is a better use of the money: a stock we watch ranks above one we own, or cash is idle while a watched stock is ready. That is a buy, or a sale and a buy. Name the stock that ranks higher and say why from the two theses.
 4. News or a move today changes the case. That is whichever trade the new case calls for.
 
-How: place_trade buys a stock we watch, add buys more of one we own, sell sells all or part of one. A buy is its analyst's trade size, full or half as you pick; an add is half of it. Right after each, write your note on that stock with write_note: the note is what the owner reads on the proposal, so argue the trade in it and name its reason.
+How: place_trade buys a stock we watch, add buys more of one we own, sell sells all or part of one. A buy is its analyst's trade size, full or half as you pick; an add is half of it. With each, write your note on that stock with write_note: the note is what the owner reads on the proposal, so argue the trade in it and name its reason.
 
 You may also start a watch on a stock no analyst holds or watches. When you judge one a really good opportunity, or the account lacks its sector or its kind of stock, look it up, then send it to research for the analyst it fits and say why in the brief; the Writer may still pass on it. One new stock a run: the rest of what is missing goes under What the account needs.
 

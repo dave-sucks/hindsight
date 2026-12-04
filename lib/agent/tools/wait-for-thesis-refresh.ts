@@ -56,7 +56,8 @@ const POLL_INTERVAL_MS = 2_000;
 export function endingLine(run: { status: string; startedAt?: Date | null; endReason?: string | null; endNote?: string | null }, now: number = Date.now()): string | null {
   const ending = failedEnding(run, now);
   if (ending) return ending.note ? `${ending.title}: ${ending.note}` : ending.title;
-  return run.status === "FAILED" ? "Failed, with no reason saved" : null;
+  if (run.status !== "FAILED") return null;
+  return run.endNote ? `Failed: ${run.endNote}` : "Failed, with no reason saved";
 }
 
 export const waitForThesisRefresh = defineTool({

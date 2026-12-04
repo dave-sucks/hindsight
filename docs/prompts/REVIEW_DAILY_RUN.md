@@ -39,7 +39,7 @@ Read these in order:
    P0/P1 list to flag anything that appears (or fails to appear) in today's data.
 2. [`docs/run-reviews/TEMPLATE.md`](../run-reviews/TEMPLATE.md) — the report shape and all required sections
 3. The most recent `docs/run-reviews/YYYY-MM-DD.md` — your prior baseline for delta columns
-4. [`docs/THESIS_ARCHITECTURE.md`](../THESIS_ARCHITECTURE.md) — the live state-machine reference. Confirm any PROMOTED / dispatch behavior you're about to claim matches §3 (states) + §11 (run-summary derivation)
+4. [`docs/THESIS_ARCHITECTURE.md`](../THESIS_ARCHITECTURE.md) — the live state-machine reference. Confirm any PROMOTED / dispatch behavior you're about to claim matches §3 (states) + §11
 5. [`docs/plans/STATUS_TAXONOMY.md`](../plans/STATUS_TAXONOMY.md) — the P1-24 status vocabulary (LOCKED, complete 2026-06-16). **`Thesis.status`** = `WATCHING` / `HOLDING` / `PASSED` / `RETIRED` (+ `retiredReason`: DROPPED/SOLD/INVALIDATED/REPLACED) / `PROMOTED`; **`direction`** = `LONG` / `SHORT` / `null`. The legacy thesis-statuses `ACTIVE` / `INVALIDATED` / `ARCHIVED` / `SUPERSEDED` / `CLOSED` and `direction = PASS`/`PENDING` are **gone**: `HOLDING` = former ACTIVE, `PASSED` = former `direction=PASS`, `RETIRED` = former CLOSED/INVALIDATED/ARCHIVED/SUPERSEDED. (`Position.status` and `Order.status` are unchanged — `CLOSED`/`PENDING_APPROVAL`/`PENDING` there are still valid.)
 6. [`docs/plans/TRIGGER_LIFECYCLE.md`](../plans/TRIGGER_LIFECYCLE.md) — for trigger/ladder mechanics, the rubric is this file. Read §1 (who sets which level, at which layer) + §2 (which rungs wake an agent / batch to the next morning / fire mechanically / carry cooldowns) before grading [Section I](#i-trigger--ladder-health-checklist-game-plan). Companion: [`docs/plans/THESIS_GAME_PLAN.md`](../plans/THESIS_GAME_PLAN.md) (the behavioral blueprint the ladder rules come from) and [`docs/TRIGGERS.md`](../TRIGGERS.md) (predicate mechanics).
 
@@ -99,7 +99,7 @@ Apply per PROMOTED thesis on the live analyst's book today:
 
 1. **Fan-out fired?** `researchUpdatedAt` should show a refresh **at or after** `promotedAt`. The promotion action ([lib/actions/promote-analyst.actions.ts](../../lib/actions/promote-analyst.actions.ts)) fans out a `dispatch_thesis_research(mode='refresh')` for every HOLDING thesis it carries forward to PROMOTED — if `researchUpdatedAt < promotedAt`, the fan-out didn't reach that row. Bug or stale config.
 2. **Paper-context columns populated?** Cross-check `paperTenureDays / paperRealizedPnl / paperReviewCount` against `Position` history pre-promotion + `ThesisUpdate WHERE type IN ('REVIEWED','UPDATED') AND thesisId = X` count pre-promotion. Mismatch = the snapshot at promotion-time was off.
-3. **Agent cited paper context in narration?** Read the run's `update_thesis` rationale + `record_run_summary` text for the PROMOTED ticker. Did the agent explicitly weigh paper tenure / paper P&L / review count in the re-enter / downgrade / invalidate decision? "PROMOTED, $X paper P&L over N days, M reviews → re-enter at $..." is the shape we expect. Generic "this looks good" is not.
+3. **Agent cited paper context in narration?** Read the run's note on the PROMOTED ticker and its closing lines. Did the agent explicitly weigh paper tenure / paper P&L / review count in the re-enter / downgrade / invalidate decision? "PROMOTED, $X paper P&L over N days, M reviews → re-enter at $..." is the shape we expect. Generic "this looks good" is not.
 4. **PROMOTED → HOLDING flip clean?** If any PROMOTED thesis flipped to HOLDING via `place_trade` today: confirm the `ThesisUpdate(type='STATUS_CHANGED')` row exists with `tradeId` populated. The `place_trade` atomic flip ([lib/agent/tools/place-trade.ts](../../lib/agent/tools/place-trade.ts)) handles this — missing audit row is a bug.
 5. **PROMOTED → WATCHING / RETIRED?** If downgraded: the rationale should cite either paper context ("paper return was −$X over N days, conviction was weaker than the tenure suggests") OR fresh evidence ("new SEC filing breaks the bull case"). Pure narration-rewrites without a concrete reason are a quality failure on a live book.
 6. **Orphan tactical EXIT runs** ([ex-P1-21, closed via PR #333 PROMOTED-aware triggers]): a PROMOTED thesis carries no paired Position (paper position was force-closed at promotion). A tactical run spawned from a PROMOTED-thesis `PRICE_BELOW(stop)` trigger that tries to `close_position` will error out — there's no position to close. Count these. Pre-fix rows: search for `mode='INTRADAY_TACTICAL' AND parameters->>'predicateKind'='PRICE_BELOW' AND ResearchRun.status='FAILED'` with the failure cite naming `close_position`. Should be zero post-#333; flag any that surface.
@@ -129,7 +129,7 @@ agentConfigId = X AND status IN ('HOLDING','WATCHING','PROMOTED')`):
 
 1. **Pull today's price action** via `getStockQuote` or `Position.closePrice` at EOD, plus intraday high/low. Acceptable source: any Alpaca snapshot taken between run start and EOD (the app's live price is Alpaca's; Finnhub is its fallback).
 2. **HOLDING positions, price moved ≥3% intraday?** Confirm the thesis was reviewed in the run via `ThesisUpdate WHERE thesisId = X AND runId = <today's morning runId>`. No update row = the agent skipped a meaningful move. Flag.
-3. **WATCHING / PROMOTED, price crossed an ENTER trigger's level?** Confirm `place_trade` was called (or a tactical run was scheduled and converted). If neither: pull the agent's documented reason from `update_thesis.rationale` or `record_run_summary.decision_rationale`.
+3. **WATCHING / PROMOTED, price crossed an ENTER trigger's level?** Confirm `place_trade` was called (or a tactical run was scheduled and converted). If neither: pull the agent's documented reason from its note on the stock or the run's closing lines.
 4. **Goalpost-moving check.** [GAPS MRVL reference] — a documented anti-pattern: agent raises the target on a WATCHING thesis when price is already at or above the OLD target instead of trading. Symptom: `update_thesis` with `target` edit, ticker price ≥ old target. Flag with ticker + old target + new target + price.
 5. **Document the agent's reason VERBATIM** when a non-trade is questionable. "Agent didn't trade NVDA despite ENTER trigger conditions met at 14:23 ET (price $185.30 crossed entry $185.00). Stated reason: 'wait for tomorrow's CPI print before committing'" — quote it. The pattern matters more than any one instance.
 
@@ -147,7 +147,7 @@ Carried over from the pre-2026-05-26 rubric. The newer checks (A–E + G) layer 
 - Tool call counts vs expected for the analyst's archetype
 - Run duration vs budget (research-run = 800s ceiling, abort at 770s — [lib/agent/modes.ts:177](../../lib/agent/modes.ts))
 - `complete_run` called cleanly? Any preflight refusals?
-- `record_run_summary` populated with the 5 buckets correctly?
+- The run's closing lines (its last message after `complete_run` passed) match its notes and trades?
 - Narration→execution gap on any `close_position` calls? P0-12 lives at `complete_run` preflight now ([lib/agent/tools/complete-run.ts:362-375](../../lib/agent/tools/complete-run.ts), `checkNarrationExecutionGap`). If the gate fired, the run logs will show a `RunEvent(type='run_failed', title='Narration without tool call ...')`.
 - Overdue-review backlog trend (>7d, any-overdue) vs prior
 
@@ -167,8 +167,8 @@ For each thesis the run touched:
    HOLDING / WATCHING / PROMOTED thesis the run touched. Note the verdict.
 2. **`ENTER_NOW` → trade or documented refusal.** If actionability was
    `ENTER_NOW` at run start (price ≥ entry trigger, no blocking gate) and
-   the agent didn't `place_trade`, the `update_thesis.rationale` or
-   `record_run_summary.decision_rationale` must explicitly explain why. "Wait
+   the agent didn't `place_trade`, the note on the stock or the run's
+   closing lines must explicitly explain why. "Wait
    for CPI" / "size too small for live book" / "conviction downgraded
    mid-run" are all acceptable. Silence is not.
 3. **`WAIT_FOR_TRIGGER` → no trade, REVIEW-only update is fine.** The
@@ -416,7 +416,7 @@ whole system.
 
 ### J. How the notes read
 
-Read what the owner reads from this run: the newest Activity line on each stock it touched, every proposal reason (buy, add, trim, sell), and the run-summary lines. A miss is any of:
+Read what the owner reads from this run: the newest Activity line on each stock it touched, every proposal reason (buy, add, trim, sell), and the run's closing lines. A miss is any of:
 - a tool or field name (`place_trade`, `entry_rationale`), an all-caps code (ENTER, PEAD, RISK_ON) or a bracket (`[Belief unchanged: …]`);
 - "the principal" or "this seat" where it should say "you" or "I";
 - a rule-4 number left out: price, buy level, stop, target, the dollars at risk, event date, share count.
