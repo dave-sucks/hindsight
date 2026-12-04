@@ -142,7 +142,7 @@ Written output (run reviews, audits, discovery prep) goes in the folders above; 
 4. Most tools use `ui: "tool-ui"` and return `data.items` (below). Update the agent's guide page; `npx jest lib/docs` checks it.
 
 ## Never invent per-tool renderers
-`components/agent/ToolCallRow.tsx` dispatches on `result.ui`, and the set in `components/agent/renderers/` is closed: `ToolUIRenderer` (the generic one), four specialty renderers (`ThesisCardRenderer`, `RunSummaryRenderer`, `ConfigPreviewRenderer`, `AskQuestionRenderer`) and the podcast feature's two (`PodcastConfigPreviewRenderer`, `TranscriptCardRenderer`).
+`components/agent/ToolCallRow.tsx` dispatches on `result.ui`, and the set in `components/agent/renderers/` is closed: `ToolUIRenderer` (the generic one), three specialty renderers (`ThesisCardRenderer`, `ConfigPreviewRenderer`, `AskQuestionRenderer`) and the podcast feature's two (`PodcastConfigPreviewRenderer`, `TranscriptCardRenderer`).
 - **Tools return items, the renderer iterates.** A list-shaped tool sets `ui: "tool-ui"` and returns `data.items: ToolUIItem[]`, each one `ticker` (logo, chip, text), `generic` (dot, text), `table` (columns declared once, flat rows) or `proposal` (the approve/reject card). `ToolUIRenderer` wraps them in `ToolProgress` (`components/ai-elements/tool-progress.tsx`). If your content doesn't show, the fix is the right row kind, never a new renderer; six past attempts were thin wrappers and are deleted.
 - **Never put non-ticker content in a ticker row.** Narrative prose (market context, a run's wrap-up, a status line, an "and N more" line) is a `generic` row. A fake `$MARKET` ticker is a bug.
 
@@ -184,10 +184,6 @@ Written output (run reviews, audits, discovery prep) goes in the folders above; 
 **Portfolio P&L is net of deposits — never measured against a fixed baseline** (`lib/portfolio/contributions.ts`, `lib/actions/portfolio.actions.ts`, `components/dashboard/DashboardClient.tsx`, `lib/alpaca.ts`)
 - **The model:** gain = `equity − net contributed capital` (Σ deposits − Σ withdrawals: Alpaca's `CSD` and `CSW` activities, `getFundingActivities()`). Not `equity − $100k`, not `last equity point − first`: a deposit raises equity without being a gain (funding the live account once showed as a +1016% gain). Pure, tested math in `lib/portfolio/contributions.ts`. LIVE only; paper uses the `STARTING_CAPITAL` seed, which matches Alpaca's paper seed, which is how the bug hid.
 - **The header:** "Balance" is the portfolio snapshot's value (`lib/portfolio/load-snapshot.ts`); 1D is the snapshot's day, All-Time its value − net contributed, 1W/1M/1Y the deposit-adjusted curve's delta. Never a delta off the raw equity curve. Still deposit-naive: the chart's Unrealized-Only and vs-S&P toggles; sub-period % is not time-weighted.
-
-**A run summary is checked by its action, never its prose** (`lib/agent/summary-action-check.ts`)
-- Every ranked pick in `record_run_summary` carries one action word. For a stock we hold, EXIT needs a sale or sale proposal this run, REDUCE a trim or close, ADD an add; a stop move owes nothing (it's a trigger edit). Credit comes from the `Order` table (CLOSE / PARTIAL_CLOSE / ADD since the run started, AWAITING_APPROVAL as much as FILLED), not run events.
-- Don't bring back a word list over the summary's English: it refused runs that had sold, and analysts reworded true summaries into vaguer ones to finish. The file's header has the cases.
 
 ## Key Technical Notes
 - AI SDK v6: useChat sends UIMessage[] (parts array), streamText needs ModelMessage[] — ALWAYS convert with convertToModelMessages()
