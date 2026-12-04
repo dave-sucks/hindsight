@@ -1,8 +1,9 @@
 /**
- * A planner (After the buy, the Writer's tailoring, the Holding refresh) may
- * not write a buy or add that is already true at today's price: it fires at
- * the next check, a trade now, not a plan (TRADE_NOW). The rest of the call
- * lands. A trigger run keeps it: a buy at today's price is the owner's buy-now.
+ * A buy or add that is already true at today's price is saved, and the reply
+ * says what it does: it fires at the next check (a close-only one at the 4:20
+ * PM check) and proposes the trade. The same for every agent (expert review
+ * 4.2-9, Dec 3 2026). Until then a planner's was refused as "a trade now, not a
+ * plan", and the Writer could not save a buy line the price had passed.
  *
  * PANW, 2026-11-19, run cmwnqr7rx000308l2q71n8ac2: After the buy, 2 minutes
  * after 15 shares filled at $357.46, wrote "Add if below $406.88 · only on the
@@ -72,36 +73,41 @@ async function edit(ctx: Record<string, unknown>, args: Record<string, unknown>,
 }
 const stored = (r: Awaited<ReturnType<typeof edit>>) => r.db.store.thesis.find((t) => t.id === THESIS)!;
 const ops = (r: Awaited<ReturnType<typeof edit>>) => (r.result.data?.trigger_ops ?? []) as Array<{ op: string; ok: boolean; text: string; reason?: string }>;
-const TRADE_NOW = "This would fire at the next check: that's a trade now, not a plan. Write the condition you mean (an add on a break above uses 'above').";
+const warning = (r: Awaited<ReturnType<typeof edit>>) => (r.result.data as { trades_now?: string[] } | undefined)?.trades_now ?? [];
+const WARNED = `"Add if below $406.88 · only on the close" is already true at today's price: it fires at the 4:20 PM check if the stock closes past it and proposes the add. If you meant a price still ahead, change it.`;
 
-describe("a planner's buy or add already true at today's price is refused: a trade now, not a plan", () => {
-  it("PANW's After the buy call: the add below $406.88 is refused, the rest of the call lands", async () => {
+describe("a buy or add already true at today's price is saved, and the reply says it trades (expert review 4.2-9)", () => {
+  it("PANW's After the buy call: the add below $406.88 lands, and the reply warns it proposes the add at the close", async () => {
     const r = await edit(AFTER_BUY, { add: THE_CALL });
     expect(r.crashed).toBe(false);
-    expect(ops(r).find((o) => o.text === "Added: Add if below $406.88 · only on the close")).toMatchObject({ ok: false, reason: TRADE_NOW });
+    expect(ops(r).find((o) => o.text === "Added: Add if below $406.88 · only on the close")).toMatchObject({ ok: true });
+    expect(warning(r)).toEqual([WARNED]);
+    expect(r.result.summary).toContain(WARNED);
     const after = triggerSentences(stored(r));
-    expect(after).not.toContain("Add if below $406.88 · only on the close");
+    expect(after).toContain("Add if below $406.88 · only on the close");
     expect(after).toContain("Review if below 12% from our entry");
     // The floor the fill wrote is as it was.
     expect(after).toContain("Sell if below $336.01");
   });
 
-  it("the condition it meant, a close above the old high, lands", async () => {
+  it("the condition it meant, a close above the old high, lands with no warning", async () => {
     const r = await edit(AFTER_BUY, { add: [{ ...ADD_BELOW, predicate: { ...ADD_BELOW.predicate, is: "above" } }] });
     expect(r.refused).toBe(false);
+    expect(warning(r)).toEqual([]);
     expect(triggerSentences(stored(r))).toContain("Add if above $406.88 · only on the close");
   });
 
-  it("an edit that makes a true condition an add is refused the same way", async () => {
+  it("an edit that makes a true condition an add lands with the same warning", async () => {
     const held = [...HELD, { id: "old_high", action: "REVIEW", source: "AGENT", fireMode: "ASK_NOW", predicate: { watch: "price", is: "below", value: 406.88, settings: { close: true } }, rationale: "Under the old high." } as unknown as Trigger];
     const r = await edit(AFTER_BUY, { edit: [{ id: "old_high", action: "ADD", rationale: "Add under the old high." }] }, held);
-    expect(ops(r)[0]).toMatchObject({ op: "edit", id: "old_high", ok: false, reason: TRADE_NOW });
-    expect((stored(r).triggers as Trigger[]).find((t) => t.id === "old_high")?.action).toBe("REVIEW");
+    expect(ops(r)[0]).toMatchObject({ op: "edit", id: "old_high", ok: true });
+    expect((stored(r).triggers as Trigger[]).find((t) => t.id === "old_high")?.action).toBe("ADD");
+    expect(warning(r)).toEqual([WARNED]);
   });
 
-  it("a trigger run keeps it: a buy or add at today's price is the owner's buy-now", async () => {
+  it("the same for every agent: a trigger run's gets the same warning", async () => {
     const r = await edit(TRIGGER_RUN, { add: [ADD_BELOW] });
-    expect(ops(r).some((o) => o.reason === TRADE_NOW)).toBe(false);
+    expect(warning(r)).toEqual([WARNED]);
     expect(triggerSentences(stored(r))).toContain("Add if below $406.88 · only on the close");
   });
 });
@@ -115,12 +121,11 @@ describe("the reply puts each trigger it saved beside its reason", () => {
     ]);
   });
 
-  it("every landed add in After the buy's call comes back the same way; a refused one has no saved line", async () => {
+  it("every landed add in After the buy's call comes back the same way", async () => {
     const r = await edit(AFTER_BUY, { add: THE_CALL });
     const landed = ops(r).filter((o) => o.ok);
-    expect(landed.length).toBeGreaterThan(0);
+    expect(landed.length).toBe(THE_CALL.length);
     for (const o of landed) expect((o as { saved?: string }).saved).toMatch(/^.+ — .+/);
-    expect(ops(r).filter((o) => !o.ok).every((o) => !("saved" in o))).toBe(true);
     expect(landed.map((o) => (o as { saved?: string }).saved)).toContain(`Review if below 12% from our entry · when it fires: Send to Agent: an agent looks right away — ${THE_CALL[1].rationale}`);
   });
 });

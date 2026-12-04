@@ -29,9 +29,9 @@ import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
-import { sentenceOf } from "@/lib/agent/triggers/condition";
+import { conditionsOf, sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { applyTriggerOps, collision, type TriggerOpResult } from "@/lib/agent/triggers/ops";
+import { collision, type TriggerOpResult } from "@/lib/agent/triggers/ops";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { editNumber } from "@/lib/agent/triggers/schema";
 import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
@@ -105,59 +105,36 @@ const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
 /** Every agent run prices from the chart; the owner's chat types a price from the owner's words. */
 const pricesFromTheChart = (ctx: ToolContext) => ctx.runMode !== "PRINCIPAL_CHAT";
 
-/** The Writer's and the Holding refresh's call after the save, and After the buy's (lib/proposals/after-buy.ts): TRADE_NOW is theirs. */
-const planner = (ctx: ToolContext) => (ctx.runMode === "THESIS_WRITER" || ctx.runMode === "AFTER_BUY") && !!ctx.runStock;
-
 /**
- * A planner's buy or add that is already true at today's price fires at the next check (a close-only one at the
- * 16:20 pass): a trade now, not a plan. PANW 2026-11-19: After the buy wrote "Add if below $406.88 · only on the
- * close" for a break above its old high, with the stock near $360. Trigger and morning runs keep a buy at today's
- * price, the owner's buy-now.
+ * A buy or add that is already true at today's price is saved, and the reply says what it does: it fires at the
+ * next check (a close-only one at the 16:20 pass) and proposes the trade, through the owner's approval setting.
+ * The same for every agent (expert review 4.2-9, Dec 3 2026). Until then a planner's was refused: PANW 2026-11-19,
+ * After the buy wrote "Add if below $406.88 · only on the close" for a break above its old high with the stock near
+ * $360, and a buy line the price had already passed could not be written by the Writer at all.
  */
-export const TRADE_NOW = "This would fire at the next check: that's a trade now, not a plan. Write the condition you mean (an add on a break above uses 'above').";
+export function tradeNowWarning(t: Pick<Trigger, "action" | "predicate">): string {
+  const close = conditionsOf(t.predicate).some((c) => c.settings?.close === true);
+  const when = close ? "at the 4:20 PM check if the stock closes past it" : "at the next check, within 5 minutes while the market is open";
+  return `"${sentenceOf(t as Trigger)}" is already true at today's price: it fires ${when} and proposes the ${t.action === "ENTER" ? "buy" : "add"}. If you meant a price still ahead, change it.`;
+}
 
 const BUYS: ReadonlySet<string> = new Set(["ENTER", "ADD"]);
 
-/** An edit that changes what fires: its number, its action or its close. A note or a fire mode alone changes neither. */
-const changesWhatFires = (e: Edit) => editNumber(e as never).value != null || e.action != null || e.close != null;
-
 /**
- * The planner's adds and edits that leave a buy or add true at today's price, refused with TRADE_NOW; the rest
- * go on to the save. An edit is read as the save would apply it (applyTriggerOps). Pure.
+ * The buys and adds this call landed (`landed`, by id) that already hold at today's price, read as the trigger
+ * check reads them, each with `tradeNowWarning`. Pure.
  */
-export function tradeNowRefusals(input: { adds: unknown[]; edits: Edit[]; stored: Trigger[]; direction: string | null; status: string; read: EvaluationContext }): { adds: unknown[]; edits: Edit[]; refused: TriggerOpResult[] } {
-  const { stored, direction, status, read } = input;
-  const tradesNow = (t: Trigger | undefined) => {
-    try {
-      return !!t && BUYS.has(t.action) && conditionHolds(t, read);
-    } catch {
-      return false; // A condition that can't be read is the save's to refuse.
-    }
-  };
-  const refused: TriggerOpResult[] = [];
-  const adds = input.adds.filter((a) => {
-    if (!tradesNow(a as Trigger)) return true;
-    refused.push({ op: "add", id: "", ok: false, text: `Added: ${sentenceOf(a as Trigger)}`, reason: TRADE_NOW });
-    return false;
-  });
-  const edits = input.edits.filter((e) => {
-    if (!changesWhatFires(e)) return true;
-    const after = applyTriggerOps({
-      stored,
-      ops: [{ op: "edit", id: e.id, ...editNumber(e as never), action: e.action, close: e.close, rationale: e.rationale }],
-      direction,
-      status,
-      actor: "AGENT",
-      currentPrice: read.latestQuote?.price ?? null,
-      mintId: () => "edited",
-    });
-    const r = after.results[0];
-    // One the save would refuse anyway is left to the save's own reason.
-    if (!r?.ok || !tradesNow(after.triggers.find((t) => t.id === r.id))) return true;
-    refused.push({ op: "edit", id: e.id, ok: false, text: `Edit trigger ${e.id}`, reason: TRADE_NOW });
-    return false;
-  });
-  return { adds, edits, refused };
+export function tradeNowWarnings(stored: Trigger[], landed: ReadonlySet<string>, read: EvaluationContext): string[] {
+  return stored
+    .filter((t) => {
+      if (!landed.has(t.id) || !BUYS.has(t.action)) return false;
+      try {
+        return conditionHolds(t, read);
+      } catch {
+        return false; // A condition that can't be read says nothing.
+      }
+    })
+    .map(tradeNowWarning);
 }
 
 /** The chat's: its own triggers as #1050 sent them. It writes triggers from the owner's words, so it takes no playbook reference and no chart key. */
@@ -315,20 +292,9 @@ export const editTriggers = defineTool({
     const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], refused: [] };
     const editsPriced = loaded ? priceEditsWith(edits, loaded.p, loaded.stored, writer) : { edits, refused: [] };
     // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
-    let priced = addsPriced.adds;
+    const priced = addsPriced.adds;
     const removes = args.remove ?? [];
-    // A planner's buy or add already true at today's price is a trade now (TRADE_NOW); read only when it sent one.
-    let tradeNowRefused: TriggerOpResult[] = [];
-    if (planner(ctx) && (priced.some((t) => BUYS.has((t as Trigger).action)) || editsPriced.edits.some(changesWhatFires))) {
-      const now = await readNow(args.thesis_id, ctx, (priced as Trigger[]).filter((t) => BUYS.has(t.action)), editsPriced.edits.filter(changesWhatFires).map((e) => e.id));
-      if (now) {
-        const checked = tradeNowRefusals({ adds: priced, edits: editsPriced.edits, ...now });
-        priced = checked.adds;
-        editsPriced.edits = checked.edits;
-        tradeNowRefused = checked.refused;
-      }
-    }
-    const refused = [...addsPriced.refused, ...editsPriced.refused, ...tradeNowRefused];
+    const refused = [...addsPriced.refused, ...editsPriced.refused];
     const nothingElse = !priced.length && !editsPriced.edits.length && !removes.length && args.setup_id === undefined;
     if (refused.length && nothingElse) {
       return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };
@@ -347,8 +313,11 @@ export const editTriggers = defineTool({
     // The line the owner reads names each refused edit beside what landed (expert review 4.1: MU, Dec 1, the floor cut
     // to $650 was refused and the line named only the review that landed).
     const refusedLines = data.ok === false ? [] : refusedTriggerOps({ trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] }).map(refusedOpLine);
-    const summary = refusedLines.length ? [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`))].join(" ") : saved.summary;
-    if (!refused.length && !said.length && !refusedLines.length) return saved;
-    return { ...saved, summary, data: { ...data, ...ops, ...(said.length ? { now: said } : {}) } };
+    // A buy or add that landed already true says what it does next (expert review 4.2-9).
+    const landed = new Set((Array.isArray(data.trigger_ops) ? (data.trigger_ops as TriggerOpResult[]) : []).filter((r) => r.ok && r.op !== "remove").map((r) => r.id));
+    const warned = now && landed.size ? tradeNowWarnings(now.stored, landed, now.read) : [];
+    const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
+    if (!refused.length && !said.length && !refusedLines.length && !warned.length) return saved;
+    return { ...saved, summary, data: { ...data, ...ops, ...(said.length ? { now: said } : {}), ...(warned.length ? { trades_now: warned } : {}) } };
   },
 });
