@@ -43,6 +43,8 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { MODES } from "@/lib/agent/modes";
 import { AFTER_BUY, AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
+import { withDayFacts, type DayFacts } from "@/lib/agent/yardstick/day-facts";
 import { afterBuyMessage, type AfterBuyFacts } from "@/lib/proposals/after-buy";
 import { scoreAfterBuy, type AfterBuyExpect } from "@/lib/agent/yardstick/after-buy";
 import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
@@ -53,6 +55,7 @@ import { recordFor, stockFromRead, triggerRunRequest } from "@/lib/agent/system-
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
@@ -94,6 +97,14 @@ interface HeroCase {
    * without a call, up to `maxTurns`; other calls get the stub reply.
    */
   execute?: string[];
+  /**
+   * The facts the run was sent in its first message, by id, word for word
+   * (the stock's row, the market, the account, the book, the week): a
+   * trigger or morning case reads its run's day, not the day it was cut
+   * (lib/agent/yardstick/day-facts.ts). Kept since 2026-11-18; a case whose
+   * run is older has none, and its facts are as the case was cut.
+   */
+  sentFacts?: DayFacts;
   /** The run the case was cut from: an executed read runs as its owner, on its account. */
   /** `at`: the moment of the case when the run row's start is not it (a run started after its fire). */
   source?: { runId?: string; at?: string };
@@ -112,6 +123,9 @@ interface HeroCase {
 type AfterBuyArgs = { now: string; environment?: "PAPER" | "LIVE"; facts: AfterBuyFacts; context: Record<string, string> };
 
 // The one-job tools since 2026-11-18 decide too (lib/agent/yardstick/old-shape.ts grades them in the old shape).
+/** The most turns a chat case takes unless it names its own: a live chat stops at its answer, its question to the owner, or 45 steps. */
+const CHAT_TURNS = 6;
+
 const DECIDING = new Set(["update_thesis", "place_trade", "close_position", "manage_position", "dispatch_thesis_research", "sell", "add", "write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "stop_watching", "watch_again", "pass_on_stock"]);
 
 function isOn(call: Call, on: NonNullable<HeroCase["scoreOn"]>): boolean {
@@ -333,7 +347,7 @@ async function caseNow(c: HeroCase): Promise<Date> {
  * the reads, then the message); a trigger fire's message from the recorded
  * kickoff's facts, a Writer's data block as the run sent it.
  */
-function requestFor(c: HeroCase, now: Date, quality: string | null = null): { system: string; first?: string } {
+function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebuiltFacts = false): { system: string; first?: string; facts?: string } {
   if (c.mode === "thesis-writer") {
     // The stock's data as the run sent it; its returns from the statements filed by the case's day; the rest of the first message is today's.
     const r = writerRequest(writerArgs(c), { dataBlock: dataBlockOf(c.messages[0]), quality }, now);
@@ -342,7 +356,8 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null): { sy
   if (c.mode === "research-run") {
     // Its book is in its first message (lib/agent/context/the-book.ts): the get_theses read the recorded run made first, taken out of its turn.
     const r = morningRequest(c, now, bookReadOf(c));
-    return { system: r.instructions, first: r.message };
+    const environment = (c.promptArgs.config as { tradingEnvironment?: string | null }).tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
+    return dayFacts(c, r, MORNING_RUN, { now, environment }, rebuiltFacts);
   }
   if (c.mode === "after-buy") {
     // Built by today's engine from the record, with the context recorded as of the fill.
@@ -358,7 +373,22 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null): { sy
   if (c.mode !== "tactical") return { system: systemFor(c, now) };
   const args = tacticalArgs(c);
   const r = triggerRunRequest(args, { more: moreOf(factsOf(c.messages[0]) ?? "", args.autoTrade?.line ?? null) }, now);
-  return { system: r.instructions, first: r.message };
+  return dayFacts(c, r, recordFor(args), { now, environment: args.environment ?? "PAPER" }, rebuiltFacts);
+}
+
+/**
+ * A trigger or morning case's request with the facts its run was sent on
+ * its day, and a line saying where its facts come from. With
+ * `--rebuilt-facts`, or for a case whose run kept no named parts, the facts
+ * are written by today's code from the inputs the case saved when it was cut.
+ */
+function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: { now: Date; environment: "PAPER" | "LIVE" }, rebuilt: boolean): { system: string; first: string; facts: string } {
+  const cutOn = "the inputs the case saved when it was cut";
+  if (rebuilt) return { system: built.instructions, first: built.message, facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
+  if (!c.sentFacts) return { system: built.instructions, first: built.message, facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
+  const r = withDayFacts(built, record, input, c.sentFacts);
+  const today = r.today.length ? `; ${r.today.join(", ")} today's code wrote from ${cutOn} (the run wasn't sent ${r.today.length === 1 ? "it" : "them"})` : "";
+  return { system: r.request.instructions, first: r.request.message, facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
 }
 
 /**
@@ -572,7 +602,7 @@ function writtenBy(calls: Call[]): Array<{ tool: string; field: string; text: st
   return out;
 }
 
-async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
+async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   // The run after a buy runs on the trigger run's model and steps (lib/agent/engine/agents/after-buy.ts).
   const mode = MODES[c.mode === "after-buy" ? "tactical" : c.mode];
@@ -580,7 +610,8 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   // The stock's returns, a section of its data (expert review 2.5-4), from the statements filed by the case's day: the Writer's and After the buy's.
   const qualityOf = c.mode === "thesis-writer" ? String(c.promptArgs.ticker) : c.mode === "after-buy" ? (c.promptArgs as unknown as AfterBuyArgs).facts.ticker : null;
   const quality = qualityOf ? await qualityText(qualityOf, now) : null;
-  const { system, first } = requestFor(c, now, quality);
+  const { system, first, facts } = requestFor(c, now, quality, rebuiltFacts);
+  if (facts) console.log(`${name}: ${facts}`);
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];
   // A chat's analyst book rides on its newest message.
@@ -650,8 +681,10 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     : null;
   // A Writer that reads gets its record's steps, as in its run, to read and then save.
   // The run after a buy goes on until it answers without a call: it reads, puts the triggers on, writes a note when one is wanted, then its line.
-  const goesOn = !!(c.scoreOn || live || c.mode === "after-buy");
-  const maxTurns = goesOn ? (c.maxTurns ?? (c.mode === "thesis-writer" ? writerRecordFor(writerArgs(c)).maxSteps : c.mode === "after-buy" ? 8 : 3)) : c.mode === "thesis-writer" ? 3 : 2;
+  // A chat goes on as a live chat does (app/api/agent/[mode]/route.ts): until it answers without a call or asks the owner, so it is graded on its whole answer, not its first read.
+  const chat = c.mode === "principal" && !c.scoreOn;
+  const goesOn = !!(c.scoreOn || live || c.mode === "after-buy" || chat);
+  const maxTurns = goesOn ? (c.maxTurns ?? (c.mode === "thesis-writer" ? writerRecordFor(writerArgs(c)).maxSteps : c.mode === "after-buy" ? 8 : chat ? CHAT_TURNS : 3)) : c.mode === "thesis-writer" ? 3 : 2;
   for (let i = 1; i <= runs; i++) {
     const messages: ModelMessage[] = [...c.messages];
     const calls: Call[] = [];
@@ -709,7 +742,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       const decided =
         turnCalls.length === 0 ||
         (c.mode === "thesis-writer" && turnCalls.some((t) => t.toolName === "submit_thesis")) ||
-        (c.mode !== "after-buy" && !noteOwed && (c.scoreOn ? turnCalls.some((t) => DECIDING.has(t.toolName) && isOn(t, c.scoreOn!)) : !live));
+        (chat ? turnCalls.some((t) => t.toolName === "ask_question") : c.mode !== "after-buy" && !noteOwed && (c.scoreOn ? turnCalls.some((t) => DECIDING.has(t.toolName) && isOn(t, c.scoreOn!)) : !live));
       if (refusals.size === 0 && handBacks.size === 0 && (decided || turn >= (goesOn || noteOwed ? maxTurns : 1))) break;
       // Not there yet: answer every call and let the model go on. A read the
       // case runs for real gets its real reply, as the model would read it;
@@ -826,7 +859,8 @@ async function main() {
   const results = [];
   const inSession = args.includes("--live-reads-in-session");
   // --inputs-only: save what each case is shown (beside --written) and call no model.
-  for (const name of names) results.push(await runCase(name, runs, writtenPath, inSession, args.includes("--live-search"), args.includes("--inputs-only")));
+  // --rebuilt-facts: a trigger or morning case's facts written by today's code from what the case saved, not as its run was sent them (to score a change to how a fact is written).
+  for (const name of names) results.push(await runCase(name, runs, writtenPath, inSession, args.includes("--live-search"), args.includes("--inputs-only"), args.includes("--rebuilt-facts")));
   console.log("\n| Case | Pass | Looks for |\n|---|---|---|");
   for (const r of results) console.log(`| ${r.name} | ${r.passes}/${r.runs} | ${r.lookFor} |`);
 }
