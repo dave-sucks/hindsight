@@ -275,7 +275,7 @@ function TimelineList({
 }
 
 /**
- * The Overview's Agent insights: the stock's newest 5 Activity lines with a
+ * The Thesis tab's Agent insights: the stock's newest 5 Activity lines with a
  * written paragraph (`notedItems`, lib/thesis/activity-feed.ts), assembled
  * and drawn exactly as the Activity tab draws them. The heading carries the
  * first period ("Agent insights · Today") in place of the list's first rail

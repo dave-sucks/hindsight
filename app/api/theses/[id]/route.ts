@@ -161,7 +161,7 @@ export async function GET(
   };
 
   // The stock's Activity, newest first: `noted` is the newest 5 with a
-  // written paragraph, what the Overview shows as Agent insights
+  // written paragraph, what the Thesis tab shows as Agent insights
   // (lib/thesis/activity-feed.ts).
   const feed = await loadActivityFeed(
     { id: thesis.id, ticker: thesis.ticker, createdAt: thesis.createdAt, closedAt: thesis.closedAt, invalidatedAt: thesis.invalidatedAt, analystId: thesis.researchRun?.agentConfigId ?? null },
@@ -184,6 +184,27 @@ export async function GET(
         .findFirst({ where: { runId: writtenUpRow.runId, type: "writer_phase", title: "Data pulled" }, select: { payload: true } })
         .catch(() => null)
     : null;
+  const writtenUp = writtenUpRow
+    ? { at: writtenUpRow.timestamp.toISOString(), price: writtenUpPrice(writtenUpRow, writerPull?.payload ?? null) }
+    : null;
+
+  // The opinion's own date: the newest line that wrote it (a look, the
+  // Writer's refresh, a hand edit), with the price that line read. An opinion
+  // no line has changed since is the write-up's.
+  const opinionRow = thesis.outlookReason?.trim()
+    ? await prisma.thesisUpdate
+        .findFirst({
+          where: { thesisId: thesis.id, fieldChanges: { path: ["outlookReason", "to"], string_contains: "" } },
+          orderBy: { timestamp: "desc" },
+          select: { timestamp: true, priceAtTime: true },
+        })
+        .catch(() => null)
+    : null;
+  const opinionWritten = !thesis.outlookReason?.trim()
+    ? null
+    : opinionRow
+      ? { at: opinionRow.timestamp.toISOString(), price: opinionRow.priceAtTime ?? null }
+      : writtenUp;
 
   let position: PositionInfo | null = null;
   // The trade page pins its own row (`?position=`): the one trade it is
@@ -392,9 +413,8 @@ export async function GET(
     researchUpdatedAt: thesis.researchUpdatedAt
       ? thesis.researchUpdatedAt.toISOString()
       : null,
-    writtenUp: writtenUpRow
-      ? { at: writtenUpRow.timestamp.toISOString(), price: writtenUpPrice(writtenUpRow, writerPull?.payload ?? null) }
-      : null,
+    writtenUp,
+    opinionWritten,
     sourceKind: thesis.sourceKind,
     sourceRationale: thesis.sourceRationale,
     parentThesisId: thesis.parentThesisId,

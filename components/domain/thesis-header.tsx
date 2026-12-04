@@ -108,12 +108,26 @@ export function OutlookPill({ outlook, reason = null }: { outlook: string | null
   );
 }
 
+// ── OutlookChip ──
+// The outlook as a fact chip, in the row under the opinion beside the
+// conviction (the owner, 2026-12-04): the opinion's two scores side by side.
+// Nothing until a look or the Writer has set it.
+export function OutlookChip({ outlook }: { outlook: string | null | undefined }) {
+  if (!outlook || !OUTLOOK_DOT[outlook]) return null;
+  return (
+    <Badge variant="fact" shape="square">
+      <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", OUTLOOK_DOT[outlook])} />
+      {`${outlook.charAt(0)}${outlook.slice(1).toLowerCase()} outlook`}
+    </Badge>
+  );
+}
+
 // ── ConvictionChip ──
 // The writer's conviction as one chip — "🔥 High conviction" (the owner,
 // 2026-11-03: the tier with the flame, nothing else). The flame marks the top
-// two tiers; the reason is on the Research tab. Nothing on legacy rows and
-// passes. Since 2026-11-05 it is a fact chip in the row under the company
-// line, drawn by the body, not a pill in the header.
+// tier; the reason is inside the opinion's Show more. Nothing on legacy rows
+// and passes. Since 2026-12-04 it sits in the row under the opinion, beside
+// the outlook, drawn by the body, not a pill in the header.
 export function ConvictionChip({ conviction }: { conviction: Conviction | null }) {
   if (!conviction) return null;
   const label = `${conviction.charAt(0)}${conviction.slice(1).toLowerCase()} conviction`;

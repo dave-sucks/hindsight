@@ -228,6 +228,8 @@ export interface ThesisDossier {
   researchUpdatedAt: string | null;
   /** When the research writer last wrote this up, and the stock's price in its own pull (lib/thesis/written-up.ts). Null when no writer run saved it. */
   writtenUp: { at: string; price: number | null } | null;
+  /** When the opinion was last written and the stock's price then: the newest Activity line that changed it, else the write-up. Null with no opinion. */
+  opinionWritten: { at: string; price: number | null } | null;
   // Provenance: where the thesis came from + the analyst's one-line
   // rationale.
   sourceKind: string | null;

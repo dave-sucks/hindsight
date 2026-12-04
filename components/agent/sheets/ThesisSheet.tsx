@@ -11,16 +11,11 @@
  */
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLivePoll } from "@/hooks/useLivePoll";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { EarningsCard } from "@/components/domain/earnings-card";
 import { ThesisChart } from "@/components/domain/thesis-chart";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { PriceChange } from "@/components/ui/price-change";
 import {
   Sheet,
@@ -46,6 +41,7 @@ import { stripCitationTags } from "@/lib/thesis/clean-text";
 import type { NeedsAction } from "@/lib/agent/needs-action";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
 import {
+  PlaybookLine,
   ThesisTriggersSection,
   type ThesisDossier,
   type QuoteResponse,
@@ -64,7 +60,8 @@ import { SourceCitation } from "@/components/ai-elements/inline-citation";
 import type { ThesisStatus } from "@/lib/thesis-status";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ConvictionChip, StockRow } from "@/components/domain/thesis-header";
+import { Button } from "@/components/ui/button";
+import { ConvictionChip, OutlookChip, StockRow, type Conviction } from "@/components/domain/thesis-header";
 import { cn } from "@/lib/utils";
 
 // ─── Types (canonical definitions — re-exported from thesis-card.tsx) ─────────
@@ -202,43 +199,27 @@ function WorkFlagLine({
 }
 
 /**
- * "Written Sep 13 at $38.38 · View thesis": the date the research writer
- * wrote the belief and the price its own pull read, then a link to the
- * thesis's fullest page when there is one further to go (the owner,
- * 2026-11-05): the trade's page from the sheet or the stock page, the stock
- * page from the sheet with no trade; nothing on the trade page itself.
+ * "Written Nov 25 at $569.30": when a part of the thesis was written and the
+ * stock's price then, for its label (the opinion's and the belief's). Null
+ * without a date.
  */
-function WrittenUpLine({ writtenUp, href }: { writtenUp: ThesisDossier["writtenUp"]; href?: string | null }) {
-  const at = writtenUp ? new Date(writtenUp.at) : null;
-  const written = at && Number.isFinite(at.getTime()) ? at : null;
-  if (!written && !href) return null;
-  return (
-    <p className="text-xs text-muted-foreground tabular-nums">
-      {written ? (
-        <>
-          Written {written.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-          {writtenUp?.price != null ? ` at $${writtenUp.price.toFixed(2)}` : ""}
-        </>
-      ) : null}
-      {written && href ? " · " : null}
-      {href ? (
-        <Link href={href} className="underline underline-offset-4 hover:text-foreground">
-          View thesis
-        </Link>
-      ) : null}
-    </p>
-  );
+function writtenLabel(written: { at: string; price: number | null } | null | undefined): string | null {
+  const at = written ? new Date(written.at) : null;
+  if (!at || !Number.isFinite(at.getTime())) return null;
+  const day = at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `Written ${day}${written?.price != null ? ` at ${formatCurrency(written.price)}` : ""}`;
 }
 
-function relativeTime(iso: string): string {
-  const ms = Date.now() - new Date(iso).getTime();
-  const mins = Math.round(ms / 60_000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.round(hrs / 24);
-  return `${days}d ago`;
+/** A label and its written line, "Current opinion · Written Dec 3 at $701.22". */
+function WrittenLabel({ label, written, action }: { label: string; written: string | null; action?: ReactNode }) {
+  return (
+    <SectionLabel action={action}>
+      <span className="tabular-nums">
+        {label}
+        {written ? ` · ${written}` : ""}
+      </span>
+    </SectionLabel>
+  );
 }
 
 /** The label over a section of the Research tab, as the tab has always drawn it. */
@@ -332,95 +313,136 @@ function FilingsBlock({ data }: { data: FilingsResponse }) {
   );
 }
 
-/**
- * The opinion: the analyst's full view of the stock at today's price. Its
- * first paragraph is the summary, drawn larger; the rest is the reasoning.
- */
-function OpinionView({ text }: { text: string }) {
-  const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  if (!paragraphs.length) return null;
-  return (
-    <Section label="Opinion">
-      <div className="space-y-3">
-        {paragraphs.map((p, i) => (
-          <p key={i} className={i === 0 ? "text-base text-foreground leading-relaxed" : "text-sm text-muted-foreground leading-relaxed"}>
-            <Prose text={p} />
-          </p>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-/** A row of the tab's accordion: its label, a chevron, the content on a click. */
-function Fold({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Collapsible>
-      <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm font-medium hover:bg-muted/30 transition-colors data-[panel-open]:bg-muted/20">
-        <span>{label}</span>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform data-[panel-open]:rotate-180" />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="px-3 pb-3 text-sm leading-relaxed space-y-2">{children}</CollapsibleContent>
-    </Collapsible>
-  );
+/** Writer text for the sheet: the citation tags removed; null when empty. */
+function clean(v: string | null | undefined): string | null {
+  return v?.trim() ? stripCitationTags(v) : null;
 }
 
 /**
- * The Thesis tab (Research until 2026-11-05): labelled sections exposed on
- * the tab, one accordion at the foot, with the fields placed by the owner's
- * order (2026-11-02, labels 2026-11-03; the company's two sentences moved
- * to the Overview 2026-11-05). It opens as the Overview's foot does: the
- * work flag, then the belief at the Overview's size with no label, then
- * the write-up's date and price with the View thesis link; the playbook
- * with its line; the KPIs, the filings, the bull case and the bear case;
- * then the conviction's reason under its own fold. Every sentence is drawn with the Writer's
- * citation tags removed. A row written before the company line shows
- * nothing there, never a placeholder.
+ * The current opinion (the owner's design, 2026-12-04): its label with when
+ * it was written and the price then; the first paragraph large; then the rest
+ * of the opinion and the conviction's reason under a fade that a ghost button
+ * opens. The outlook and the conviction sit in the button's row: the
+ * opinion's two scores. Every paragraph is the analyst's own.
  */
-function ResearchView({
+function OpinionBlock({ state }: { state: ThesisDossier }) {
+  const [lead, ...rest] = (state.outlookReason ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const reason = clean(state.convictionRationale);
+  const conviction = (state.conviction ?? null) as Conviction | null;
+  const more = rest.length > 0 || reason != null;
+  const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreId = useId();
+  // Whether the closed fade hides anything: a rest short enough to show whole gets no button.
+  useLayoutEffect(() => {
+    const el = moreRef.current;
+    if (!el || open) return;
+    const check = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, state.outlookReason, reason]);
+  if (!lead) return null;
+  const button = more && (clipped || open);
+  return (
+    <div className="space-y-2">
+      <WrittenLabel label="Current opinion" written={writtenLabel(state.opinionWritten)} />
+      <p className="text-lg font-normal text-foreground leading-relaxed">
+        <Prose text={lead} />
+      </p>
+      {more ? (
+        <div className="relative">
+          <div ref={moreRef} id={moreId} className={cn("space-y-3 text-sm text-foreground leading-relaxed", !open && "max-h-20 overflow-hidden")}>
+            {rest.map((p, i) => (
+              <p key={i}>
+                <Prose text={p} />
+              </p>
+            ))}
+            {reason ? (
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Why {conviction ? `${conviction.charAt(0)}${conviction.slice(1).toLowerCase()} conviction` : "this conviction"}
+                </p>
+                <p>{reason}</p>
+              </div>
+            ) : null}
+          </div>
+          {!open && clipped ? (
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-background to-transparent" />
+          ) : null}
+        </div>
+      ) : null}
+      {state.outlook || conviction || button ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <OutlookChip outlook={state.outlook} />
+          <ConvictionChip conviction={conviction} />
+          {button ? (
+            <span className="ml-auto">
+              <Button variant="ghost" size="xs" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={moreId}>
+                {open ? "Show less" : "Show more"}
+                <ChevronDown data-icon="inline-end" className={cn("transition-transform", open && "rotate-180")} />
+              </Button>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The Thesis tab, first (the owner's order, 2026-12-04): our view of the
+ * stock, top to bottom. The work flag; the current opinion with its outlook
+ * and conviction; the core belief, with the date the Writer wrote it, and
+ * its KPIs, which test it; the triggers under the playbook they come from;
+ * the Agent insights. What is about the company, whatever we think of it, is
+ * the Company tab.
+ */
+function ThesisView({
   state,
-  filings,
   flag,
   href,
+  triggers,
+  insights,
 }: {
   state: ThesisDossier;
-  filings: FilingsResponse | null;
-  /** The work flag line, the same element the Overview draws. */
+  /** The work flag line. */
   flag: ReactNode;
   /** Where View thesis goes; null when this is the thesis's fullest page. */
   href: string | null;
+  /** The triggers under their playbook, or the playbook alone where the surface hides the triggers. */
+  triggers: ReactNode;
+  /** The newest Activity lines with a paragraph. */
+  insights: ReactNode;
 }) {
-  const clean = (v: string | null | undefined) => (v?.trim() ? stripCitationTags(v) : null);
-  const company = clean(state.company);
   const belief = clean(state.coreBelief);
-  const bull = caseBullets(state.bullCase);
-  const bear = caseBullets(state.bearCase);
   const kpis = (state.kpis ?? []).filter(Boolean).map((text) => ({ text }));
-  const reason = clean(state.convictionRationale);
-  const convictionWord = state.conviction
-    ? `${state.conviction.charAt(0)}${state.conviction.slice(1).toLowerCase()} conviction`
-    : "Conviction";
-  const updatedAt = state.writtenUp?.at ?? state.researchUpdatedAt;
-  if (!company && !belief && bull.length === 0 && bear.length === 0 && kpis.length === 0) {
-    return <p className="text-sm text-muted-foreground">No research on this stock yet.</p>;
-  }
+  const viewed = clean(state.outlookReason) != null || belief != null || kpis.length > 0;
   return (
     <>
-      {/* The flag, the belief and its footnote close together, one block (the owner, 2026-11-05). */}
-      <div className="space-y-2">
+      <div className="space-y-4">
         {flag}
-        {belief ? <p className="text-lg font-normal text-foreground leading-relaxed">{belief}</p> : null}
-        <WrittenUpLine writtenUp={state.writtenUp} href={href} />
+        {viewed ? <OpinionBlock state={state} /> : <p className="text-sm text-muted-foreground">No research on this stock yet.</p>}
       </div>
 
-      {state.playbook ? (
-        <Section label="Playbook">
-          <p className="text-sm text-foreground">
-            {state.playbook.name}
-            {state.horizon ? ` · ${state.horizon.charAt(0)}${state.horizon.slice(1).toLowerCase()}` : ""}
-          </p>
-          {state.playbook.line ? <p className="text-sm text-muted-foreground">{state.playbook.line}</p> : null}
-        </Section>
+      {belief ? (
+        <div className="space-y-2">
+          <WrittenLabel
+            label="Core belief"
+            written={writtenLabel(state.writtenUp)}
+            action={
+              href ? (
+                <Link href={href} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                  View thesis
+                </Link>
+              ) : null
+            }
+          />
+          <p className="text-base text-foreground leading-relaxed">{belief}</p>
+        </div>
       ) : null}
 
       {kpis.length > 0 ? (
@@ -429,7 +451,51 @@ function ResearchView({
         </Section>
       ) : null}
 
-      {filings ? <FilingsBlock data={filings} /> : null}
+      {triggers}
+      {insights}
+    </>
+  );
+}
+
+/**
+ * The Company tab (the owner, 2026-12-04): the stock, whatever we think of
+ * it. Who the company is (the Writer's two sentences) with its facts as
+ * chips; the stock page's key stats; the bull and the bear case, the debate
+ * our belief takes a side in; the filings; on the sheet, Wall Street and the
+ * earnings record. A row written before the company line shows nothing
+ * there, never a placeholder.
+ */
+function CompanyView({
+  state,
+  filings,
+  chips,
+  stats,
+  cards,
+}: {
+  state: ThesisDossier;
+  filings: FilingsResponse | null;
+  /** The exchange, the industry and the website. */
+  chips: ReactNode;
+  /** The stock page's range bars and key stats. */
+  stats?: ReactNode;
+  /** Wall Street and the earnings record, where the surface has no sidebar for them. */
+  cards?: ReactNode;
+}) {
+  const company = clean(state.company);
+  const bull = caseBullets(state.bullCase);
+  const bear = caseBullets(state.bearCase);
+  return (
+    <>
+      <div className="space-y-2">
+        {company ? (
+          <p className="text-lg font-normal text-foreground leading-relaxed">{company}</p>
+        ) : bull.length === 0 && bear.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No research on this company yet.</p>
+        ) : null}
+        {chips}
+      </div>
+
+      {stats}
 
       {bull.length > 0 ? (
         <Section label="Bull case">
@@ -443,16 +509,9 @@ function ResearchView({
         </Section>
       ) : null}
 
-      {reason ? (
-        <div className="space-y-2">
-          <SectionLabel action={updatedAt ? <p className="text-xs text-muted-foreground">Updated {relativeTime(updatedAt)}</p> : null}>Research notes</SectionLabel>
-        <div className="rounded-lg border divide-y">
-          <Fold label={convictionWord}>
-            <p>{reason}</p>
-          </Fold>
-        </div>
-        </div>
-      ) : null}
+      {filings ? <FilingsBlock data={filings} /> : null}
+
+      {cards}
     </>
   );
 }
@@ -776,12 +835,12 @@ export function useThesisSheetData(
 
 // ─── ThesisBody ──────────────────────────────────────────────────────────────
 // Everything under the header, the same on the sheet and the trade page: the
-// price with the chart's selected move, then three tabs. Overview is the
-// timeline (the trade banner, the chart, the plan, the flag line, the newest
-// 5 Activity lines with a note); Research is the analyst's view (ResearchView); Activity
-// is the whole list.
+// price with the chart's selected move, then the tabs. Thesis is our view
+// (ThesisView: the opinion, the belief and its KPIs, the triggers, the newest
+// Activity lines with a note); Company is the stock, whatever we think of it
+// (CompanyView); Activity is the whole list (the owner's order, 2026-12-04).
 //   surface "sheet": the trade banner shows for a held or closed position and
-//                    the stock cards (the levels, Wall Street) close the Overview.
+//                    the stock cards (Wall Street, earnings) close the Company tab.
 //   surface "page":  the page's right-hand column carries the position card
 //                    and the stock cards beside every tab, so the banner shows
 //                    only while a proposal waits on you.
@@ -814,7 +873,7 @@ export function ThesisBody({
   aside?: ReactNode;
   /** More tabs after Transactions (the stock page's Fundamentals and News). */
   moreTabs?: Array<{ label: string; content: ReactNode }>;
-  /** The stock page's range bars and key stats, under the company line on Overview. */
+  /** The stock page's range bars and key stats, under the company line on the Company tab. */
   overviewStats?: ReactNode;
   /** The Transactions tab's fills. Omitted, the thesis's own trades' fills (the route's). */
   transactions?: FillFacts[];
@@ -827,8 +886,8 @@ export function ThesisBody({
   const extraTabs = moreTabs ?? [];
   // What the chart's selected range shows; the price row prints it.
   const [move, setMove] = useState<RangeMove | null>(null);
-  // The open tab: Overview's "View all" opens Activity; the position card opens Transactions.
-  const [tab, setTab] = useState("overview");
+  // The open tab: Agent insights' "View all" opens Activity; the position card opens Transactions.
+  const [tab, setTab] = useState("thesis");
   // The stock row sticks to the top; once the price row has scrolled under it, the row shows the price instead of the name.
   const priceRowRef = useRef<HTMLDivElement>(null);
   const [priceScrolledOff, setPriceScrolledOff] = useState(false);
@@ -894,9 +953,9 @@ export function ThesisBody({
     : null;
   const tradeBanner = tradeProps && surface === "sheet" ? <TradeSummary look="banner" {...tradeProps} /> : null;
   const tradeCard = tradeProps && surface === "page" ? <TradeSummary look="card" {...tradeProps} /> : null;
-  // The stock cards — the plan's levels, Wall Street, the earnings record —
-  // built once. With a sidebar (the page) they go there; without one (the
-  // sheet) they close the Overview.
+  // The stock cards — Wall Street, the earnings record — built once. With a
+  // sidebar (the page) they go there; without one (the sheet) they close the
+  // Company tab.
   // One tight group (the owner, 2026-11-06): the three cards sit close, apart from the section gap around them.
   const stockCards = (
     <div className="space-y-3">
@@ -911,17 +970,13 @@ export function ThesisBody({
   const noted = state.noted ?? [];
 
   const columns = cn(surface === "page" && "grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]");
-  // The company first (the owner, 2026-11-05), then the standing opinion, under the chips on Overview.
-  const company = state.company?.trim() ? stripCitationTags(state.company) : null;
-  const opinion = state.outlookReason?.trim() ? state.outlookReason : null;
+  // The stock's facts as chips under the company line (the conviction moved to the opinion's row, 2026-12-04).
   const website = quote?.website ?? null;
   const host = website ? website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : null;
   const facts = [quote?.exchange, quote?.industry].filter((v): v is string => Boolean(v?.trim()));
-  const conviction = (state.conviction ?? null) as "HIGH" | "MEDIUM" | "LOW" | null;
   const factChips =
-    conviction || facts.length > 0 || host ? (
+    facts.length > 0 || host ? (
       <div className="flex flex-wrap items-center gap-1.5">
-        <ConvictionChip conviction={conviction} />
         {facts.map((f) => (
           <Badge key={f} variant="fact" shape="square">{f}</Badge>
         ))}
@@ -933,7 +988,7 @@ export function ThesisBody({
         ) : null}
       </div>
     ) : null;
-  // Whether it needs work today (DAV-304): the one line, at the top of the Thesis tab (moved off the Overview with the belief, the owner, 2026-11-05).
+  // Whether it needs work today (DAV-304): the one line, at the top of the Thesis tab.
   const workFlag = (
     <WorkFlagLine
       status={state.status}
@@ -954,37 +1009,39 @@ export function ThesisBody({
       </div>
     ) : null;
 
-  // ── The tabs, in order: Overview · Thesis · Activity (not on the stock page) · Transactions · the page's own ──
-  const overviewContent = (
-    <>
-      {/* Who the company is: the Writer's two sentences, moved here from Research, at the belief's size; the conviction and the stock's facts as chips close under it (the owner, 2026-11-05). */}
-      {company || factChips ? (
-        <div className="space-y-2">
-          {company ? <p className="text-lg font-normal text-foreground leading-relaxed">{company}</p> : null}
-          {factChips}
-        </div>
-      ) : null}
-      {/* The opinion: the analyst's full view at today's price, the main thing on Overview (the owner, 2026-11-24). */}
-      {opinion ? <OpinionView text={opinion} /> : null}
-      {overviewStats}
-
-      {/* Agent insights: the newest 5 Activity lines with a written paragraph, in the Activity tab's own design. */}
-      <RecentActivity items={noted} triggers={state.triggers} onViewAll={showActivity ? () => setTab("activity") : undefined} />
-
-      {/* ── The plan: the triggers (the trade's, not the stock's) ── */}
-      {showTriggers && thesis_id ? (
-        <ThesisTriggersSection
-          thesisId={thesis_id}
-          data={state}
-          direction={direction}
-          editable={!isPass && (liveStatus === "HOLDING" || liveStatus === "WATCHING")}
-          onChanged={refresh}
-          streetMissing={!coverageLoading && coverage?.priceTargets == null}
-        />
-      ) : null}
-
-      {surface === "sheet" ? stockCards : null}
-    </>
+  // ── The tabs, in order: Thesis · Company · Activity (not on the stock page) · Transactions · the page's own ──
+  // The playbook heads the triggers it wrote; where the surface hides the triggers (the stock page) it stands alone.
+  const playbook = state.playbook ? { name: state.playbook.name, line: state.playbook.line, horizon: state.horizon } : null;
+  const triggers =
+    showTriggers && thesis_id ? (
+      <ThesisTriggersSection
+        thesisId={thesis_id}
+        data={state}
+        direction={direction}
+        editable={!isPass && (liveStatus === "HOLDING" || liveStatus === "WATCHING")}
+        onChanged={refresh}
+        streetMissing={!coverageLoading && coverage?.priceTargets == null}
+        playbook={playbook}
+      />
+    ) : playbook ? (
+      <Section label="Playbook">
+        <PlaybookLine {...playbook} />
+      </Section>
+    ) : null;
+  const thesisContent = (
+    <ThesisView
+      state={state}
+      flag={workFlag}
+      href={thesisHref}
+      triggers={triggers}
+      insights={
+        // Agent insights: the newest 5 Activity lines with a written paragraph, in the Activity tab's own design.
+        <RecentActivity items={noted} triggers={state.triggers} onViewAll={showActivity ? () => setTab("activity") : undefined} />
+      }
+    />
+  );
+  const companyContent = (
+    <CompanyView state={state} filings={filings} chips={factChips} stats={overviewStats} cards={surface === "sheet" ? stockCards : null} />
   );
   const activityContent = (
     <>
@@ -1000,8 +1057,8 @@ export function ThesisBody({
     </>
   );
   const tabs: Array<{ value: string; label: string; content: ReactNode }> = [
-    { value: "overview", label: "Overview", content: overviewContent },
-    { value: "thesis", label: "Thesis", content: <ResearchView state={state} filings={filings} flag={workFlag} href={thesisHref} /> },
+    { value: "thesis", label: "Thesis", content: thesisContent },
+    { value: "company", label: "Company", content: companyContent },
     ...(showActivity ? [{ value: "activity", label: "Activity", content: activityContent }] : []),
     {
       value: "transactions",
