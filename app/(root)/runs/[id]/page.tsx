@@ -7,6 +7,7 @@ import type { UIMessage } from "ai";
 import type { TranscriptRowData } from "@/components/ui/transcript-row";
 import { ACCOUNT_RUN_NAMES, READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
 import { loadRunRequests } from "@/lib/agent/run-requests";
+import { shownOn } from "@/lib/agent/book-card";
 import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -119,6 +120,8 @@ export default async function RunPage({
   const readOnly = READ_ONLY_RUN_MODES.has(run.mode);
   // What its model call was sent (lib/agent/run-requests.ts); none for other runs yet.
   const requests = await loadRunRequests(run.id).catch(() => []);
+  // What its first message carried (the book, or a trigger run's stock), drawn at the top of the thread.
+  const shown = await shownOn(run.id).catch(() => null);
 
   // Build the Transcript tab payload for podcast segment runs.
   const transcriptForChat: TranscriptRowData | null =
@@ -165,6 +168,7 @@ export default async function RunPage({
             autoStart={isLive && !isTacticalMode && !isInngestSegmentRun && !isThesisWriterMode && !isPrincipalChatMode && !isCronRun && !readOnly}
             readOnly={readOnly}
             requests={requests}
+            shown={shown}
             messages={persistedMessages ?? undefined}
             transcript={transcriptForChat}
           />

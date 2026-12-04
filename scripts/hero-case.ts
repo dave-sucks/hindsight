@@ -355,7 +355,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
   }
   if (c.mode === "research-run") {
     // Its book is in its first message (lib/agent/context/the-book.ts): the get_theses read the recorded run made first, taken out of its turn.
-    const r = morningRequest(c, now, bookReadOf(c));
+    const r = morningRequest(c, now, bookReadOf(c, now));
     const environment = (c.promptArgs.config as { tradingEnvironment?: string | null }).tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
     return dayFacts(c, r, MORNING_RUN, { now, environment }, rebuiltFacts);
   }
@@ -512,19 +512,22 @@ function systemFor(c: HeroCase, now: Date): string {
  * call and its result), since the run now starts with it in its first
  * message. Null when the recording has none.
  */
-function bookReadOf(c: HeroCase): string | null {
+function bookReadOf(c: HeroCase, now: Date): string | null {
   type Part = { type: string; toolName?: string; toolCallId?: string; output?: { value?: unknown } };
   const parts = (m: ModelMessage) => (Array.isArray(m.content) ? (m.content as Part[]) : []);
-  const at = c.messages.findIndex((m) => m.role === "assistant" && parts(m).some((p) => p.type === "tool-call" && p.toolName === "get_theses"));
+  // The first read of the whole book: a read of named stocks is the run's own work, never its book.
+  const named = (input: unknown) => ["tickers", "ids"].some((k) => ((input as Record<string, unknown[] | undefined> | undefined)?.[k]?.length ?? 0) > 0);
+  const whole = (p: Part & { input?: unknown }) => p.type === "tool-call" && p.toolName === "get_theses" && !named(p.input);
+  const at = c.messages.findIndex((m) => m.role === "assistant" && parts(m).some(whole));
   if (at < 0) return null;
-  const call = parts(c.messages[at]).find((p) => p.type === "tool-call" && p.toolName === "get_theses")!;
+  const call = parts(c.messages[at]).find(whole)!;
   const result = c.messages.slice(at + 1).flatMap(parts).find((p) => p.type === "tool-result" && p.toolCallId === call.toolCallId);
   c.messages = c.messages.map((m) => (Array.isArray(m.content) ? ({ ...m, content: parts(m).filter((p) => p.toolCallId !== call.toolCallId) } as ModelMessage) : m));
   const raw = result?.output?.value;
   if (!raw) return bookReadText(null);
   // As a live run's first message has it (lib/agent/context/the-book.ts): the read in the model's shape, built by today's get_theses.
   const shape = (describedTools(c).get_theses as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => { value?: unknown } } | undefined)?.toModelOutput;
-  return bookReadText(((shape ? shape({ toolCallId: String(call.toolCallId), input: {}, output: raw }).value : raw) as { summary?: string; data?: unknown }) ?? null);
+  return bookReadText(((shape ? shape({ toolCallId: String(call.toolCallId), input: {}, output: raw }).value : raw) as { summary?: string; data?: unknown }) ?? null, now);
 }
 
 /** A morning case's request, built by today's code from its inputs. */

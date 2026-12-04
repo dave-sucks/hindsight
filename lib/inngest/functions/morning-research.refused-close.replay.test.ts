@@ -65,7 +65,7 @@ async function morning(steps: Array<ReturnType<typeof closeOut>>, closes = false
       jest.doMock("@/lib/agent/run-input", () => ({ buildRunInput: async () => ({}) }));
       jest.doMock("@/lib/agent/system-prompt", () => ({ morningRunRequest: async () => ({ instructions: "STAND-IN", message: "STAND-IN", parts: [], agent: "morning_run" }) }));
       jest.doMock("@/lib/agent/context/the-book", () => ({ bookOnScreen: async () => null }));
-      jest.doMock("@/lib/agent/book-card", () => ({ bookCardInThread: () => [] }));
+      jest.doMock("@/lib/agent/book-card", () => ({ saveShown: async () => undefined }));
       jest.doMock("@/lib/agent/engine/engine", () => ({ openingOf: () => "STAND-IN" }));
       jest.doMock("@/lib/agent/run-thread", () => ({ saveRunThread: async () => undefined }));
       jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));

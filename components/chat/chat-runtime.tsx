@@ -14,7 +14,7 @@
 
 import { useRef, useMemo, type ReactNode } from "react";
 import { DefaultChatTransport } from "ai";
-import type { UIMessage } from "ai";
+import type { UIMessage, UIDataTypes, DataUIPart } from "ai";
 import { useChatRuntime } from "@assistant-ui/react-ai-sdk";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 
@@ -25,10 +25,12 @@ export interface ChatRuntimeProps {
   body?: Record<string, unknown>;
   /** Pre-loaded messages for replay — pass for completed runs */
   messages?: UIMessage[];
+  /** A data part the stream sends beside the messages (a run's book, `data-book`). */
+  onData?: (part: DataUIPart<UIDataTypes>) => void;
   children: ReactNode;
 }
 
-export function ChatRuntime({ api, body, messages, children }: ChatRuntimeProps) {
+export function ChatRuntime({ api, body, messages, onData, children }: ChatRuntimeProps) {
   // api and initial messages are captured at mount (session-scoped)
   const apiRef = useRef(api);
   const messagesRef = useRef(messages);
@@ -43,6 +45,10 @@ export function ChatRuntime({ api, body, messages, children }: ChatRuntimeProps)
   }
   Object.assign(bodyProxyRef.current, currentBody);
 
+  // The latest handler, read when a part arrives, so the chat isn't rebuilt for a new one.
+  const onDataRef = useRef(onData);
+  onDataRef.current = onData;
+
   const runtime = useChatRuntime({
     transport: useMemo(
       () => new DefaultChatTransport({ api: apiRef.current, body: bodyProxyRef.current }),
@@ -50,6 +56,7 @@ export function ChatRuntime({ api, body, messages, children }: ChatRuntimeProps)
       [],
     ),
     ...(messagesRef.current?.length ? { messages: messagesRef.current } : {}),
+    onData: (part) => onDataRef.current?.(part),
   });
 
   return <AssistantRuntimeProvider runtime={runtime}>{children}</AssistantRuntimeProvider>;

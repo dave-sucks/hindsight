@@ -12,6 +12,7 @@ const noted: Array<{ runId: string; analystId: string | null }> = [];
 const errors: Array<Record<string, unknown>> = [];
 let reply: { text: string; fail?: boolean; finish?: string; output?: unknown; stepsFirst?: Array<Record<string, unknown>> } = { text: "Done." };
 const calls: Array<Record<string, unknown>> = [];
+const shownEvents: Array<Record<string, unknown>> = [];
 const models: Array<Record<string, unknown>> = [];
 
 jest.mock("@/lib/prisma", () => ({
@@ -22,6 +23,7 @@ jest.mock("@/lib/prisma", () => ({
       findUnique: async () => ({ parameters: { date: "2026-11-18" } }),
       update: async (args: { data: { parameters: Record<string, unknown> } }) => void errors.push(args.data.parameters),
     },
+    runEvent: { create: async ({ data }: { data: Record<string, unknown> }) => (shownEvents.push(data), data) },
   },
 }));
 jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
@@ -104,7 +106,7 @@ it("opens the run, saves its thread, token use and notes, and marks it COMPLETE 
   expect(run).toEqual(expect.objectContaining({ runId: "run_1", status: "COMPLETE", text: "Done." }));
 });
 
-it("a run whose first message carries the book opens its thread with get_theses's card of the same read", async () => {
+it("a run whose first message carries the book saves the same read on the run for its page; its thread has no get_theses call", async () => {
   const onScreen = { ok: true, ui: "thesis-card", summary: "1 thesis (0 active, 1 watching).", data: { theses: [{ ticker: "CEG" }], cards: [{ ticker: "CEG" }] }, sources: [] };
   const reads: unknown[] = [];
   const get_theses = {
@@ -116,13 +118,10 @@ it("a run whose first message carries the book opens its thread with get_theses'
   const subject = { kind: "analyst" as const, userId: FOR.userId, accountId: FOR.accountId, environment: FOR.environment, analystId: FOR.analystId };
   await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_theses } as never }) }), FOR);
   expect(reads).toEqual([{}]);
-  expect(String(calls[0].prompt)).toContain("## Your book (get_theses)\n1 thesis (0 active, 1 watching).");
+  expect(String(calls[0].prompt)).toContain("## Your book, as of 10:00 AM ET\n1 thesis (0 active, 1 watching).");
   expect(String(calls[0].prompt)).not.toContain('"cards"');
-  expect(threads[0].opening).toEqual([
-    { role: "user", content: [{ type: "text", text: "Go." }] },
-    { role: "assistant", content: [{ type: "tool-call", toolCallId: "read-the-book", toolName: "get_theses", input: {} }] },
-    { role: "tool", content: [{ type: "tool-result", toolCallId: "read-the-book", toolName: "get_theses", output: { type: "json", value: onScreen } }] },
-  ]);
+  expect(threads[0].opening).toEqual([{ role: "user", content: [{ type: "text", text: "Go." }] }]);
+  expect(shownEvents).toEqual([{ runId: "run_1", type: "book_shown", title: expect.any(String), payload: onScreen }]);
 });
 
 it("marks it FAILED when the call fails", async () => {

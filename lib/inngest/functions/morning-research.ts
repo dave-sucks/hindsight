@@ -4,7 +4,7 @@ import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { bookCardInThread } from "@/lib/agent/book-card";
+import { saveShown } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { modelFor } from "@/lib/agent/model";
@@ -326,8 +326,8 @@ export const morningResearch = inngest.createFunction(
           toolset: allTools as ToolSet,
         };
         const request = await morningRunRequest(contextRun, runInput);
-        // The run page's card of the book in its first message: the same read, shown.
-        const bookCard = bookCardInThread(await bookOnScreen(contextRun));
+        // The book its first message carries, saved for the top of the run's page.
+        await saveShown(run.id, await bookOnScreen(contextRun));
         const systemPrompt = request.instructions;
 
         // 2e. Run the agent (generateText, not streamText — no client to stream to)
@@ -542,7 +542,7 @@ export const morningResearch = inngest.createFunction(
           // The conversation for /runs/[id] (run-thread.ts). It opens with the start of the day and the book's card; the blocks the model read are on the Context panel.
           await saveRunThread(
             run.id,
-            { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }, ...bookCard], messages: response?.messages, steps },
+            { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: response?.messages, steps },
             "morning-research",
           );
 
