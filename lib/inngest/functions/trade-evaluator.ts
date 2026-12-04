@@ -42,7 +42,6 @@ export const evaluateTrade = inngest.createFunction(
                   coreBelief: true,
                   kpis: true,
                   outlookReason: true,
-                  horizon: true,
                   direction: true,
                 },
               },
@@ -82,7 +81,6 @@ export const evaluateTrade = inngest.createFunction(
       const beliefBlock = (() => {
         if (!thesis) return "";
         const lines: string[] = [];
-        if (thesis.horizon) lines.push(`Horizon: ${thesis.horizon}`);
         if (thesis.coreBelief) lines.push(`\nCore belief: ${thesis.coreBelief}`);
         if (thesis.kpis?.length) {
           lines.push(`\nKPIs (each with the reading that says on track and the reading that says wrong):`);

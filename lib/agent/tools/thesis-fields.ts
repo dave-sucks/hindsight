@@ -58,7 +58,7 @@ const EVENT_DAY = "The day the dated event lands, only when the company or a reg
 /** A guided window is no date: SRRK's "first half of 2027" was saved as Jun 30, 2027 and timed its buys to the guess. */
 /** Never the next report: the report's own lines read that from the earnings calendar, and a typed copy goes stale when the company moves it (expert review 4.3-7: PANW's Nov 18 report date was still stored Dec 4). */
 const EVENT_WINDOW =
-  "Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST.";
+  "Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required on the before-an-event playbook.";
 
 export function thesisFields() {
   // The four notes went 2026-11-03: nothing read them. A sent note is kept; none is asked for.
@@ -66,12 +66,6 @@ export function thesisFields() {
     direction: z
       .enum(["LONG", "SHORT", "PASS"])
       .describe("LONG, SHORT, or PASS: a stock you researched and won't trade. A view you would look again at is LONG or SHORT with no buy and a review, not a PASS."),
-    horizon: z
-      .enum(["CATALYST", "TARGET", "TRADE", "COMPOUNDER"])
-      .describe(
-        "How the trade ends, and how often a holding is reviewed: CATALYST (a dated event; needs catalyst_date; daily), TARGET (a move over weeks to months; weekly), " +
-          "TRADE (a short trade, days to weeks; daily), COMPOUNDER (business quality, months to years; monthly). Changing it later leaves the stock's triggers as they are.",
-      ),
     setup_id: z.enum(SETUP_IDS).describe("The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it."),
     setup_id_or_none: z
       .enum([...SETUP_IDS, NO_SETUP_FITS])

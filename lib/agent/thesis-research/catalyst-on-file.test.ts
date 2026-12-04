@@ -45,29 +45,29 @@ describe("resolveEventDate — a filing fills a missing date and never overwrite
   const onFile = { catalystOnFile: pickCatalystOnFile([august]) };
 
   it("EXEL as it happened: the writer's March 3 stands over the older filing's December 3, with both on the row", () => {
-    const r = resolveEventDate({ catalyst_date: "2027-03-03", horizon: "CATALYST", setup_id: "PRE_CATALYST" }, onFile);
+    const r = resolveEventDate({ catalyst_date: "2027-03-03", setup_id: "PRE_CATALYST" }, onFile);
     expect(r.iso).toBe("2027-03-03T00:00:00.000Z");
     expect(r.note).toContain("Event date 2027-03-03 as written");
     expect(r.note).toContain("said 2026-12-03");
     expect(r.note).toContain("If the filing is newer, the date is wrong");
   });
   it("the writer's date matching the filing needs no note", () => {
-    const r = resolveEventDate({ catalyst_date: "2026-12-03", horizon: "CATALYST" }, onFile);
+    const r = resolveEventDate({ catalyst_date: "2026-12-03", setup_id: "PRE_CATALYST" }, onFile);
     expect(r.iso).toBe("2026-12-03T00:00:00.000Z");
     expect(r.note).toBeNull();
   });
-  it("no date from the writer on an event-dated thesis: the filing fills it and says so", () => {
-    const r = resolveEventDate({ catalyst_date: null, horizon: "CATALYST" }, onFile);
+  it("no date from the writer on the before-an-event playbook: the filing fills it and says so", () => {
+    const r = resolveEventDate({ catalyst_date: null, setup_id: "PRE_CATALYST" }, onFile);
     expect(r.iso).toBe("2026-12-03T00:00:00.000Z");
     expect(r.note).toContain("taken from the company's own filing");
   });
   it("no date and not event-dated: nothing is invented", () => {
-    const r = resolveEventDate({ catalyst_date: null, horizon: "COMPOUNDER" }, onFile);
+    const r = resolveEventDate({ catalyst_date: null, setup_id: "COMPOUNDER_ACCUMULATION" }, onFile);
     expect(r.iso).toBeUndefined();
     expect(r.note).toBeNull();
   });
   it("nothing on file: the writer's date is the date", () => {
-    const r = resolveEventDate({ catalyst_date: "2027-03-03", horizon: "CATALYST" }, { catalystOnFile: null });
+    const r = resolveEventDate({ catalyst_date: "2027-03-03", setup_id: "PRE_CATALYST" }, { catalystOnFile: null });
     expect(r.iso).toBe("2027-03-03T00:00:00.000Z");
     expect(r.note).toBeNull();
   });

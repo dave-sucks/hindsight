@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`COMPOUNDER_ACCUMULATION` · playbook D11 · horizons: compounder
+`COMPOUNDER_ACCUMULATION` · playbook D11 · research stale after 90 days
 
 A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
 

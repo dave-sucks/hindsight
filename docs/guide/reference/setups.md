@@ -8,7 +8,7 @@ Each playbook carries its own buy condition.
 
 ## Base breakout
 
-`BASE_BREAKOUT` · playbook D1 · horizons: trade, target
+`BASE_BREAKOUT` · playbook D1 · research stale after 30 days
 
 A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
 
@@ -55,7 +55,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 ## Momentum-leader flag
 
-`MOMENTUM_FLAG` · playbook D2 · horizons: trade
+`MOMENTUM_FLAG` · playbook D2 · research stale after 14 days
 
 A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
@@ -104,7 +104,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 ## Episodic pivot / earnings gap
 
-`EPISODIC_PIVOT` · playbook D3 · horizons: trade, target
+`EPISODIC_PIVOT` · playbook D3 · research stale after 14 days
 
 A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
 
@@ -152,7 +152,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 ## Post-earnings drift
 
-`PEAD` · playbook D4 · horizons: target, trade
+`PEAD` · playbook D4 · research stale after 30 days
 
 A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. The drift runs to the next report, about 60 trading days, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
@@ -201,7 +201,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 ## Pullback to a rising moving average
 
-`MA_PULLBACK` · playbook D5 · horizons: trade, target
+`MA_PULLBACK` · playbook D5 · research stale after 14 days
 
 A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.
 
@@ -250,7 +250,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 ## Pre-catalyst run-up (PDUFA and dated binaries)
 
-`PRE_CATALYST` · playbook D8 · horizons: catalyst
+`PRE_CATALYST` · playbook D8 · research stale after 7 days
 
 A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.
 
@@ -296,7 +296,7 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 ## Compounder accumulation
 
-`COMPOUNDER_ACCUMULATION` · playbook D11 · horizons: compounder
+`COMPOUNDER_ACCUMULATION` · playbook D11 · research stale after 90 days
 
 A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
 

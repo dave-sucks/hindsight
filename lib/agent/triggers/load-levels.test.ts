@@ -27,7 +27,6 @@ import {
   parseTriggerState,
   resolveThesisLadder,
   thesisStateFor,
-  horizonFor,
 } from "./load-levels";
 import { accountSeedTriggers } from "./seed-account";
 import type { Trigger } from "./types";
@@ -125,25 +124,19 @@ describe("parseTriggerState", () => {
   });
 });
 
-describe("thesisStateFor / horizonFor", () => {
+describe("thesisStateFor", () => {
   it("maps status to the template state axis", () => {
     expect(thesisStateFor("HOLDING")).toBe("HELD");
     expect(thesisStateFor("PROMOTED")).toBe("PROMOTED");
     expect(thesisStateFor("WATCHING")).toBe("WATCHING");
     expect(thesisStateFor(null)).toBe("WATCHING");
   });
-
-  it("falls back to TARGET for an unknown horizon", () => {
-    expect(horizonFor("TRADE")).toBe("TRADE");
-    expect(horizonFor(null)).toBe("TARGET");
-    expect(horizonFor("NONSENSE")).toBe("TARGET");
-  });
 });
 
 describe("resolveThesisLadder", () => {
   it("gives a thesis with NO stored triggers the account's rules", () => {
     const ladder = resolveThesisLadder(
-      { triggers: [], triggerState: {}, status: "HOLDING", horizon: "TARGET" },
+      { triggers: [], triggerState: {}, status: "HOLDING" },
       { analyst: [], account: accountSeedTriggers() },
     );
 
@@ -157,7 +150,7 @@ describe("resolveThesisLadder", () => {
   });
 
   it("resolves an account rule, and lets an analyst rule override the account", () => {
-    const base = { triggers: [], triggerState: {}, status: "HOLDING", horizon: "TARGET" };
+    const base = { triggers: [], triggerState: {}, status: "HOLDING" };
 
     const acct = resolveThesisLadder(base, {
       analyst: [],
@@ -180,7 +173,6 @@ describe("resolveThesisLadder", () => {
         triggers: [trail(4, "own-trail")],
         triggerState: {},
         status: "HOLDING",
-        horizon: "TARGET",
       },
       { analyst: [trail(5, "an-trail")], account: [trail(6, "acc-trail")] },
     ).find((t) => shapeName(t.predicate) === "move:below:peak")!;
@@ -194,7 +186,7 @@ describe("resolveThesisLadder", () => {
     // The account can't know a thesis has no position, so the gate moved
     // into the resolver when these rungs became account rows.
     const ladder = resolveThesisLadder(
-      { triggers: [], triggerState: {}, status: "WATCHING", horizon: "TARGET" },
+      { triggers: [], triggerState: {}, status: "WATCHING" },
       { analyst: [], account: accountSeedTriggers() },
     );
     expect(ladder.some((t) => shapeName(t.predicate) === "move:below:peak")).toBe(false);
@@ -215,7 +207,6 @@ describe("resolveThesisLadder", () => {
         triggers: [],
         triggerState: { "acct-trail": fired },
         status: "HOLDING",
-        horizon: "TARGET",
       },
       { analyst: [], account: [acct] },
     );
@@ -228,7 +219,7 @@ describe("resolveThesisLadder", () => {
     // an empty inherited ladder is the honest answer rather than
     // pretending a code layer still applies.
     const ladder = resolveThesisLadder(
-      { triggers: [trail(4, "own")], triggerState: {}, status: "HOLDING", horizon: "TARGET" },
+      { triggers: [trail(4, "own")], triggerState: {}, status: "HOLDING" },
       undefined,
     );
     expect(ladder.map((t) => t.id)).toEqual(["own"]);

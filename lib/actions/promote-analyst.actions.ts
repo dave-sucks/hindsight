@@ -394,7 +394,6 @@ async function transitionThesisToPromoted(input: {
     createdAt: true,
     ticker: true,
     direction: true,
-    horizon: true,
   };
   const thesis = input.thesisId
     ? await prisma.thesis.findUnique({

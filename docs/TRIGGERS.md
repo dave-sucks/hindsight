@@ -218,12 +218,11 @@ Two things the table used to say that the rows do not:
 The table is a snapshot. The Triggers tabs are the source: Settings → Triggers
 for the account, each analyst's Triggers tab for the rest.
 
-**Target is a REVIEW checkpoint, not an auto-exit — except on the TRADE
-horizon.** For TARGET/COMPOUNDER/CATALYST holds, "above the target" is a
+**Target is a REVIEW checkpoint, not an auto-exit.** "Above the target" is a
 REVIEW rung ("target hit — close, or trail higher with confidence intact"), so
-a winner isn't blindly dumped at the first number. Only the TRADE horizon maps
-it to a terminal EXIT (the trade plan is executed; close). The hard stop
-("sell if below the stop", asks once a day) is universal across horizons.
+a winner isn't blindly dumped at the first number. The hard stop ("sell if
+below the stop", asks once a day) is the same on every stock. (The horizon
+label that once made a TRADE stock's target an EXIT is retired, Dec 4, 2026.)
 
 > **History — the trail came back, on purpose.** An earlier trailing-stop
 > kind was **removed in #458**, which traded peak-trailing for the daily-%
@@ -530,8 +529,7 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
 - **Agent** — `update_thesis(add_triggers | edit_triggers | remove_trigger_ids)`,
   the only way a trigger changes; there are no level fields (2026-11-16: a stock
   has triggers and nothing else). `record_thesis` takes a whole `triggers`
-  list — a mint is a new list by definition — and adds nothing to a watch (a
-  held mint gets its horizon's review clock).
+  list — a mint is a new list by definition — and adds nothing to a watch.
 - **A buy fill** removes every buy, every Stop watching trigger and every
   trigger marked `playbook: "WATCH"` (an edited one keeps its mark), writes
   "Sell if below $X" at the order's approved sell price (`Order.floor`:
@@ -637,7 +635,7 @@ on the row's `fieldChanges.triggerOps`.
 - `lib/agent/triggers/stop-watching.ts` — a STOP_WATCHING fire on a watch: the thesis retires as DROPPED
 - `lib/agent/triggers/schema.ts` — the one Zod gate, and the condition a model writes (the measures listed from the catalog)
 - `lib/agent/triggers/evaluate.ts` — `shouldFire`: the condition, a stale quote, fired since a false close
-- `lib/agent/triggers/defaults.ts` — horizon templates + `accountStandingRules()` (the account's add prompts)
+- `lib/agent/triggers/defaults.ts` — `mergeTriggers` + `accountStandingRules()` (the account's add prompts)
 - `lib/inngest/functions/trigger-evaluator.ts` — the cron and close passes, one catch per trigger
 - `lib/agent/triggers/fire-mode.ts` — on fire: the three modes, their defaults, where a fire goes (`waitsForMorning`, `doItTrade`), the words
 - `lib/agent/triggers/do-it.ts` — the trade tool call an Auto trigger makes

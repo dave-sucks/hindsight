@@ -29,13 +29,13 @@ async function thesisByPosition(positionIds: string[]) {
   for (const d of decisions) if (d.positionId && !first.has(d.positionId)) first.set(d.positionId, d);
   const thesisIds = Array.from(new Set([...first.values()].map((d) => d.thesisId).filter((x): x is string => !!x)));
   const theses = thesisIds.length
-    ? await prisma.thesis.findMany({ where: { id: { in: thesisIds } }, select: { id: true, setupId: true, horizon: true } })
+    ? await prisma.thesis.findMany({ where: { id: { in: thesisIds } }, select: { id: true, setupId: true } })
     : [];
   const thesis = new Map(theses.map((t) => [t.id, t]));
   return (positionId: string) => {
     const d = first.get(positionId);
     const t = d?.thesisId ? thesis.get(d.thesisId) : undefined;
-    return { thesisId: d?.thesisId ?? null, setupId: t?.setupId ?? null, horizon: t?.horizon ?? null, decisionText: d?.reasoning ?? null };
+    return { thesisId: d?.thesisId ?? null, setupId: t?.setupId ?? null, decisionText: d?.reasoning ?? null };
   };
 }
 
@@ -90,7 +90,6 @@ export async function loadClosedTrades(opts: {
       closeReason: p.closeReason,
       trimmed: trimmedIds.has(p.id),
       setupId: t.setupId,
-      horizon: t.horizon,
       analyst: p.analyst.name,
       environment: p.environment,
       direction: p.direction,

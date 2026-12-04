@@ -248,7 +248,6 @@ interface WriterExistingThesis {
   id: string;
   status: string;
   direction: string | null;
-  horizon: string | null;
   coreBelief: string | null;
   company: string | null;
   /** The playbook it is written on: a refresh that names another changes its watch triggers. */
@@ -267,7 +266,6 @@ export async function loadExistingThesis(
       id: true,
       status: true,
       direction: true,
-      horizon: true,
       coreBelief: true,
       company: true,
       setupId: true,
@@ -279,7 +277,6 @@ export async function loadExistingThesis(
     id: row.id,
     status: row.status,
     direction: row.direction,
-    horizon: row.horizon,
     coreBelief: row.coreBelief,
     company: row.company ?? null,
     setupId: row.setupId ?? null,
@@ -672,6 +669,8 @@ export async function writerResearchPhase(
         mode: args.mode,
         existingStatus: existingThesis?.status ?? null,
         currentPrice,
+        // The company's filing fills a missing event date at the save (buildWriterSaveCall), so the check reads it first.
+        eventDateOnFile: resolveEventDate({ setup_id: "PRE_CATALYST" }, pullOutput.pull).iso ?? null,
       },
       check: (d) =>
         checkDecisionAgainstSave({
@@ -999,7 +998,6 @@ export function buildWriterSaveCall(
         setup_id: d.direction === "PASS" ? undefined : d.setup_id,
         // The price the research was done at; record_thesis reads it when its own quote fails.
         current_price: pull?.currentPrice ?? undefined,
-        horizon: d.horizon,
         catalyst_date: eventDate.iso,
         outlook: d.outlook,
         opinion: d.opinion,
@@ -1044,7 +1042,6 @@ export function buildWriterSaveCall(
       rationale: `${rationale}${directionFlag}`,
       direction: seed ? d.direction : undefined,
       setup_id: pass ? undefined : d.setup_id,
-      horizon: d.horizon,
       catalyst_date: eventDate.iso,
       outlook: d.outlook,
       opinion: d.opinion,

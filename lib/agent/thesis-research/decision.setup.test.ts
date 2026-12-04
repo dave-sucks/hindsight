@@ -17,7 +17,6 @@ import { ratedNow } from "@/lib/replay/rated";
 
 const docu: ThesisDecisionInput = {
   direction: "LONG",
-  horizon: "TARGET",
   rationale: "Post-earnings drift after a clean beat; buy a pullback toward the gap area rather than chase.",
   core_belief: "DOCU re-rates as IAM seat growth keeps billings above 8%.",
   company: "DocuSign sells electronic signature and agreement software to businesses; revenue is subscription, growing about 8% a year.",

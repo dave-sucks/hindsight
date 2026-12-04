@@ -14,7 +14,7 @@ const t = (
   symbol: string, analyst: string, setupId: string | null, entry: number, close: number,
   peak: number, pnl: number, opened: string, closed: string, initialStop: number | null = null,
 ): ClosedTrade => ({
-  symbol, analyst, setupId, horizon: null, environment: "PAPER", direction: "LONG",
+  symbol, analyst, setupId, environment: "PAPER", direction: "LONG",
   entry, initialStop, close, peak, realizedPnl: pnl, closeReason: "STOP",
   openedAt: d(opened), closedAt: d(closed),
 });

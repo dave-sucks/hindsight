@@ -51,7 +51,6 @@ export function thesisRow(over: ThesisRowOverrides = {}): Row {
     ticker: "AAA",
     status: "WATCHING",
     direction: "LONG",
-    horizon: "TARGET",
     setupId: "BASE_BREAKOUT",
     coreBelief: "A falsifiable one-sentence claim.",
     kpis: ["kpi one: on track at 10%+, broken under 5%, read at each report", "kpi two: on track at 20%+, broken under 15%, read at each report"],

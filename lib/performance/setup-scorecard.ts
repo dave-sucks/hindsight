@@ -3,7 +3,7 @@
  * of risk (TRADING_PLAYBOOK.md Part A "the four numbers", Part B step 9).
  * DAV-248.
  *
- * Pure. One row per setup × horizon × analyst × environment:
+ * Pure. One row per setup × analyst × environment:
  *   trades, win rate, average R (gain ÷ the risk taken at entry), average
  *   hold, average give-back from the peak, and how often that setup's sell
  *   proposals were declined or left to expire.
@@ -31,7 +31,6 @@ export interface ClosedTrade {
   /** The position was trimmed before its final close, so realizedPnl is only the last leg. */
   trimmed?: boolean;
   setupId: string | null;
-  horizon: string | null;
   analyst: string;
   environment: string;
   direction: string;
@@ -45,7 +44,6 @@ export interface ClosedTrade {
 
 export interface SellProposalCount {
   setupId: string | null;
-  horizon: string | null;
   analyst: string;
   environment: string;
   proposals: number;
@@ -55,7 +53,6 @@ export interface SellProposalCount {
 export interface SetupRow {
   setupId: string | null;
   setupName: string;
-  horizon: string;
   analyst: string;
   environment: string;
   trades: number;
@@ -99,8 +96,8 @@ export function giveBackPts(t: Pick<ClosedTrade, "direction" | "entry" | "peak" 
   return Math.max(0, pct(t.peak) - pct(t.close));
 }
 
-const keyOf = (x: { setupId: string | null; horizon: string | null; analyst: string; environment: string }) =>
-  [x.setupId ?? "", x.horizon ?? "", x.analyst, x.environment].join("|");
+const keyOf = (x: { setupId: string | null; analyst: string; environment: string }) =>
+  [x.setupId ?? "", x.analyst, x.environment].join("|");
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
@@ -124,7 +121,7 @@ export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[]
 
   const rows: SetupRow[] = [];
   for (const [k, ts] of groups) {
-    const [setupId, horizon, analyst, environment] = k.split("|");
+    const [setupId, analyst, environment] = k.split("|");
     const rs = ts.map(tradeR).filter((r): r is number => r != null);
     const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
     const wins = ts.filter((t) => (isShort(t.direction) ? t.close < t.entry : t.close > t.entry)).length;
@@ -132,7 +129,6 @@ export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[]
     rows.push({
       setupId: setupId || null,
       setupName: setupName(setupId || null),
-      horizon: horizon || "—",
       analyst,
       environment,
       trades: ts.length,
@@ -164,7 +160,7 @@ export function recordByPlaybook(trades: ClosedTrade[]): Record<string, string> 
   for (const t of trades) if (t.setupId && t.setupId !== NO_SETUP_FITS) bySetup.set(t.setupId, [...(bySetup.get(t.setupId) ?? []), t]);
   const out: Record<string, string> = {};
   for (const [id, ts] of bySetup) {
-    const row = buildScorecard(ts.map((t) => ({ ...t, horizon: null, analyst: "", environment: "" })))[0];
+    const row = buildScorecard(ts.map((t) => ({ ...t, analyst: "", environment: "" })))[0];
     out[id] = recordLine(row);
   }
   return out;

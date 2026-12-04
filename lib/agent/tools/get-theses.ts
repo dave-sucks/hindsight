@@ -11,7 +11,6 @@
  *   - status:    one or more ThesisStatus values
  *   - tickers:   restrict to these tickers
  *   - ids:       restrict to these thesis ids
- *   - horizon:   one or more horizon kinds
  *
  * Pagination: capped hard at 50 theses per call. The agent doesn't need
  * to see hundreds; if the analyst has that many open theses something is
@@ -56,7 +55,6 @@ import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/ag
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
-import type { Horizon } from "@/lib/agent/horizon-policy";
 import { isManagerRun, managerPick, managerReadSchema } from "@/lib/agent/portfolio-manager/limits";
 
 const STATUS_VALUES = [
@@ -70,8 +68,6 @@ const STATUS_VALUES = [
   "RETIRED",
   "PASSED",
 ] as const;
-
-const HORIZONS = ["CATALYST", "TARGET", "TRADE", "COMPOUNDER"] as const;
 
 const schema = z.object({
   status: z
@@ -88,10 +84,6 @@ const schema = z.object({
     .array(z.string())
     .optional()
     .describe("Restrict to these thesis ids."),
-  horizon: z
-    .array(z.enum(HORIZONS))
-    .optional()
-    .describe("Restrict to these horizon kinds."),
   include_research: z
     .boolean()
     .optional()
@@ -128,7 +120,7 @@ const schema = z.object({
 
 export const getTheses = defineTool({
   description:
-    "Read the stocks held and watched. A morning run's book is already in its first message: call this for one stock's full history (by ticker or id), or for a stock that isn't in it. `stocks` is every stock as one line of a table in two groups, Held and Watching: its first line says what the columns are, and each group starts with its name and its own column names. A stock in a situation, and any stock asked for by ticker or id, is also a row in `theses`, the same row whatever its situation: its situations by name, its Activity, newest first (`said`), the price, when we started watching it, the position and its floor, any proposal waiting, every trigger with its id and, for a trigger with a price, that price today and how far the stock is from it, the belief, the opinion (the analyst's full view at the price then), the KPIs, the reason for its conviction, the playbook's checks, the chart numbers, Wall Street's view (`street`) and when the research was written. The morning run's own list carries `guidance`, what each situation asks, once. What the company does comes on a read by ticker or id. On the morning list, the rules a stock inherits from its analyst and the account that haven't fired on it are listed once, in `inherited`, instead of on each stock. The bull and bear cases come only with include_research, and the raw activity log with include_history on a read by ticker or id. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for. Filter by ticker/id/status/horizon as needed.",
+    "Read the stocks held and watched. A morning run's book is already in its first message: call this for one stock's full history (by ticker or id), or for a stock that isn't in it. `stocks` is every stock as one line of a table in two groups, Held and Watching: its first line says what the columns are, and each group starts with its name and its own column names. A stock in a situation, and any stock asked for by ticker or id, is also a row in `theses`, the same row whatever its situation: its situations by name, its Activity, newest first (`said`), the price, when we started watching it, the position and its floor, any proposal waiting, every trigger with its id and, for a trigger with a price, that price today and how far the stock is from it, the belief, the opinion (the analyst's full view at the price then), the KPIs, the reason for its conviction, the playbook's checks, the chart numbers, Wall Street's view (`street`) and when the research was written. The morning run's own list carries `guidance`, what each situation asks, once. What the company does comes on a read by ticker or id. On the morning list, the rules a stock inherits from its analyst and the account that haven't fired on it are listed once, in `inherited`, instead of on each stock. The bull and bear cases come only with include_research, and the raw activity log with include_history on a read by ticker or id. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for. Filter by ticker/id/status as needed.",
   schema,
   // The Portfolio Manager asks by ticker, a limited number of stocks a run (portfolio-manager/limits.ts).
   schemaFor: (ctx, base) => (isManagerRun(ctx) ? managerReadSchema : base),
@@ -244,7 +236,7 @@ export const getTheses = defineTool({
     // Measured 2026-08-13: 21 theses → ~91k tokens in one tool result →
     // ~820k of a 1.03M-token run. Under "actionable" detail, quiet rows
     // (needsAction=null, non-PROMOTED) collapse to one-line index entries.
-    // Any explicit scope (ticker/id/status/horizon filter, history or
+    // Any explicit scope (ticker/id/status filter, history or
     // research includes) is a deliberate drill-down and stays full-weight,
     // as does every non-MORNING_PLAN caller.
     // A ticker/id-targeted read is ALWAYS a full-detail drill-down, even if
@@ -262,13 +254,10 @@ export const getTheses = defineTool({
     // 180,000-330,000 characters (docs/plans/AGENT_ARCHITECTURE.md, 2.3).
     const explicitScope =
       explicitTarget ||
-      !!(
-        (args.status && args.status.length > 0) ||
-        (args.horizon && args.horizon.length > 0)
-      );
+      !!(args.status && args.status.length > 0);
     // The same default for every door (step 8): a stock in a situation is a
     // row, a quiet stock one line, whoever reads. A read by ticker or id, or
-    // filtered by status or horizon, lists every row it matched.
+    // filtered by status, lists every row it matched.
     const detailMode: "actionable" | "book" = explicitTarget || explicitScope ? "book" : (args.detail ?? "actionable");
     // Set when the live-quote fetch throws — forces full-book detail so a
     // data outage can't hide actionable rows behind the quiet split.
@@ -294,9 +283,6 @@ export const getTheses = defineTool({
           }
         : {}),
       ...(args.ids && args.ids.length > 0 ? { id: { in: args.ids } } : {}),
-      ...(args.horizon && args.horizon.length > 0
-        ? { horizon: { in: args.horizon } }
-        : {}),
     };
 
     // The default read can't cut a stock in a situation: the close-out owes every one it lists, and a cut by last
@@ -312,7 +298,6 @@ export const getTheses = defineTool({
         ticker: true,
         direction: true,
         status: true,
-        horizon: true,
         coreBelief: true,
         company: true,
         bullCase: true,
@@ -527,7 +512,6 @@ export const getTheses = defineTool({
       ...analystOf(t),
       status: t.status,
       direction: t.direction,
-      horizon: t.horizon,
       setupId: t.setupId ?? null,
       outlook: t.outlook ?? null,
       outlookReason: t.outlookReason ?? null,
@@ -560,7 +544,7 @@ export const getTheses = defineTool({
       triggerCount: (ladderByThesisId.get(t.id) ?? []).length,
       researchAge: classifyResearchAge(
         t.researchUpdatedAt,
-        t.horizon as Horizon | null,
+        t.setupId,
         t.status,
       ),
       resolvedActionability: resolvedByThesisId.get(t.id)?.actionability ?? null,
@@ -639,11 +623,11 @@ export const getTheses = defineTool({
         buyBlockedByFull: blockedByThesisId.get(t.id)?.text ?? null,
         researchRun: undefined,
         // Agent must see freshness of the deep research without doing date
-        // math. Horizon-tuned per STALE_DAYS_BY_HORIZON. Soft input to the
+        // math. Tuned to its playbook's researchAgeDays. Soft input to the
         // agent's REVIEW decision — no Layer-1 gate keys off it.
         researchAge: classifyResearchAge(
           t.researchUpdatedAt,
-          t.horizon as Horizon | null,
+          t.setupId,
           t.status,
         ),
         // P1-28 (L2): unapproved close proposals on this held position (Order
@@ -902,7 +886,7 @@ export const getTheses = defineTool({
         // yet (DAV-240). One look each, then they clear.
         ...(soldToReview.length > 0 ? { sold_to_review: soldToReview } : {}),
         ...(leftOut > 0
-          ? { left_out: `${leftOut} more stock${leftOut === 1 ? "" : "s"} match${leftOut === 1 ? "es" : ""} this read and ${leftOut === 1 ? "is" : "are"} not shown; ask for ${leftOut === 1 ? "it" : "them"} by ticker, status or horizon.` }
+          ? { left_out: `${leftOut} more stock${leftOut === 1 ? "" : "s"} match${leftOut === 1 ? "es" : ""} this read and ${leftOut === 1 ? "is" : "are"} not shown; ask for ${leftOut === 1 ? "it" : "them"} by ticker or status.` }
           : {}),
         // ThesisCardData[] for ThesisCardRenderer — drives the
         // "Read theses" carousel in the chat (full-detail rows only).

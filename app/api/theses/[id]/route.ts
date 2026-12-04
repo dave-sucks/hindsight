@@ -78,7 +78,6 @@ export async function GET(
       invalidatedAt: true,
       invalidReason: true,
       retiredReason: true,
-      horizon: true,
       setupId: true,
       catalystDate: true,
       lastReviewedAt: true,
@@ -378,7 +377,6 @@ export async function GET(
     invalidatedAt: thesis.invalidatedAt,
     invalidReason: thesis.invalidReason,
     retiredReason: thesis.retiredReason,
-    horizon: thesis.horizon,
     playbook: playbookOf(thesis.setupId),
     // One chart line per trigger at a typed price, labelled with its own
     // sentence. Nothing stores a level: a stock has triggers and nothing else.

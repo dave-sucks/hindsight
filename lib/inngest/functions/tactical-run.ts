@@ -230,7 +230,6 @@ export const tacticalRun = inngest.createFunction(
           id: thesis.id,
           ticker: thesis.ticker,
           direction: thesis.direction,
-          horizon: thesis.horizon,
           setupId: thesis.setupId ?? null,
           // The event date, for the buying-window line (DAV-338). ISO here:
           // the step boundary would turn a Date into a string anyway.

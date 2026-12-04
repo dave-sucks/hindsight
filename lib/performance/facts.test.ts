@@ -309,7 +309,7 @@ describe("proposals and refusals", () => {
 describe("a closed trade's row", () => {
   it("carries the trade's result and everything it can be grouped by", () => {
     const t = toTradeFact({
-      id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", setupId: null, horizon: null, environment: "LIVE", direction: "LONG",
+      id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", setupId: null, environment: "LIVE", direction: "LONG",
       entry: 100, initialStop: 92, close: 112, peak: 120, openedAt: at("2026-10-01T15:00:00Z"), closedAt: at("2026-10-21T02:00:00Z"), realizedPnl: 240, closeReason: "TARGET", trimmed: true,
     });
     expect(t).toEqual({

@@ -20,7 +20,6 @@ export const CRWD_ROW: Row = {
   ticker: "CRWD",
   status: "HOLDING",
   direction: "LONG",
-  horizon: "TARGET",
   setupId: "PEAD",
   conviction: "MEDIUM",
   company: "CrowdStrike sells cloud-delivered endpoint and identity security on one agent; revenue is subscription, growing about 30% a year.",

@@ -108,7 +108,6 @@ const BELIEF: FieldContract[] = [
   f("opinion", "TEXT", { note: "The full view at today's price. No cap." }),
   f("conviction", "CHOSEN"),
   f("conviction_rationale", "TEXT", { note: "No cap: a 401-character rationale once threw away a thesis." }),
-  f("horizon", "CHOSEN"),
   f("setup_id", "CHOSEN"),
   f("catalyst_date", "JUDGED", { rule: "EVENT_DATE" }),
 ];

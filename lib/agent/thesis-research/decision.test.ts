@@ -24,7 +24,6 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 const validLong: ThesisDecisionInput = {
   direction: "LONG",
   rationale: "Blackwell ramp is underpriced; the breakout is the buy.",
-  horizon: "TARGET",
   setup_id: "BASE_BREAKOUT",
   core_belief:
     "NVDA prints ≥$50B data-center revenue by Q4 FY26 as Blackwell replaces Hopper at hyperscalers.",
@@ -49,8 +48,8 @@ describe("validateThesisDecision — accept paths", () => {
     expect("riskReward" in v).toBe(false);
   });
 
-  it("accepts a PASS with only rationale + horizon (no prices, no conviction)", () => {
-    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup at current prices; revisit below the 50d around $85.", horizon: "TARGET" }),
+  it("accepts a PASS with only a rationale (no prices, no conviction)", () => {
+    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup at current prices; revisit below the 50d around $85." }),
       mintOpts,
     );
     expect(v.ok).toBe(true);
@@ -82,15 +81,18 @@ describe("validateThesisDecision — belief + conviction requirements (LONG/SHOR
   });
 });
 
-describe("validateThesisDecision — horizon conditionals", () => {
-  it("CATALYST requires catalyst_date", () => {
-    const v = validateThesisDecision(ratedNow({ ...validLong, horizon: "CATALYST", catalyst_date: undefined }), mintOpts);
+describe("validateThesisDecision — the event date", () => {
+  // g-horizons: the horizon label is retired; the before-an-event playbook is what needs its date.
+  it("the before-an-event playbook needs its date; another playbook doesn't", () => {
+    const v = validateThesisDecision(ratedNow({ ...validLong, setup_id: "PRE_CATALYST", catalyst_date: undefined }), mintOpts);
     expect(v.ok).toBe(false);
-    expect(v.errors.join(" ")).toContain("catalyst_date");
+    expect(v.errors.join(" ")).toContain("catalyst_date: the before-an-event playbook is built on its event's date");
+    expect(validateThesisDecision(ratedNow({ ...validLong, setup_id: "PRE_CATALYST", catalyst_date: "2027-03-03" }), mintOpts).ok).toBe(true);
+    expect(validateThesisDecision(ratedNow({ ...validLong, setup_id: "BASE_BREAKOUT", catalyst_date: undefined }), mintOpts).ok).toBe(true);
   });
 
   it("rejects an unparseable catalyst_date", () => {
-    const v = validateThesisDecision(ratedNow({ ...validLong, horizon: "CATALYST", catalyst_date: "next month sometime" }), mintOpts);
+    const v = validateThesisDecision(ratedNow({ ...validLong, catalyst_date: "next month sometime" }), mintOpts);
     expect(v.ok).toBe(false);
     expect(v.errors.join(" ")).toContain("not a parseable date");
   });
@@ -124,7 +126,7 @@ describe("look_again: a view with no buy yet says when to look again, instead of
   });
 
   it("a PASS takes none: the view it describes is a LONG or SHORT with this look-again", () => {
-    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup today; I would look again after the January report.", horizon: "TARGET", look_again: { after_next_report: true, why: "w" } }), opts);
+    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup today; I would look again after the January report.", look_again: { after_next_report: true, why: "w" } }), opts);
     expect(v.errors).toEqual(["look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none."]);
   });
 

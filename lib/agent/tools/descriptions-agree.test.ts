@@ -64,7 +64,7 @@ describe("the thesis fields, defined once", () => {
   it("record_thesis, update_thesis and the writer's submit_thesis say the same thing", async () => {
     const { makeSubmitThesisTool } = await import("@/lib/agent/run-thesis-writer");
     const submit = asSchema(makeSubmitThesisTool({ ticker: "X" } as never).inputSchema as never).jsonSchema as { properties: Record<string, { description?: string }> };
-    for (const field of ["core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "direction", "horizon"]) {
+    for (const field of ["core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "direction"]) {
       const words = describe_("record_thesis", field);
       expect([field, words === ""]).toEqual([field, false]);
       expect(describe_("update_thesis", field)).toBe(words);

@@ -15,7 +15,6 @@ import {
 const d = (s: string) => new Date(`${s}T15:00:00Z`);
 const trade = (over: Partial<ClosedTrade>): ClosedTrade => ({
   setupId: "BASE_BREAKOUT",
-  horizon: "TARGET",
   analyst: "PEAD Specialist",
   environment: "LIVE",
   direction: "LONG",
@@ -68,14 +67,14 @@ describe("buildScorecard", () => {
   const trades = [
     trade({}), // +2R, 8pts, 10d
     trade({ close: 92, peak: 104 }), // −1R, 12pts given back, loss
-    trade({ setupId: null, horizon: "COMPOUNDER", analyst: "Secular Compounder", close: 130, peak: 140 }),
+    trade({ setupId: null, analyst: "Secular Compounder", close: 130, peak: 140 }),
   ];
   const rows = buildScorecard(trades, [
-    { setupId: "BASE_BREAKOUT", horizon: "TARGET", analyst: "PEAD Specialist", environment: "LIVE", proposals: 4, declined: 3 },
-    { setupId: "MA_PULLBACK", horizon: "TARGET", analyst: "PEAD Specialist", environment: "LIVE", proposals: 2, declined: 2 },
+    { setupId: "BASE_BREAKOUT", analyst: "PEAD Specialist", environment: "LIVE", proposals: 4, declined: 3 },
+    { setupId: "MA_PULLBACK", analyst: "PEAD Specialist", environment: "LIVE", proposals: 2, declined: 2 },
   ]);
 
-  it("groups by setup × horizon × analyst × environment", () => {
+  it("groups by setup × analyst × environment", () => {
     const b = rows.find((r) => r.setupId === "BASE_BREAKOUT")!;
     expect(b).toMatchObject({
       setupName: "Base breakout",

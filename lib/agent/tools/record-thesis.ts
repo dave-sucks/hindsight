@@ -23,7 +23,6 @@ import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { randomUUID } from "node:crypto";
 import { validateThesisBelief } from "@/lib/agent/thesis-belief";
-import { holdDurationFromHorizon } from "@/lib/agent/horizon-policy";
 
 // The fields record_thesis shares with update_thesis and submit_thesis are defined once (thesis-fields.ts).
 const F = thesisFields();
@@ -59,7 +58,6 @@ const recordFields = z.object({
     .string()
     .optional()
     .describe("One line on how you got to this ticker. Required with source_kind."),
-  horizon: F.horizon,
   core_belief: F.core_belief.optional(),
   bet: F.bet.optional(),
   kpis: F.kpis.optional(),
@@ -90,6 +88,11 @@ const recordFields = z.object({
   bull_case: F.bull_case.optional(),
   bear_case: F.bear_case.optional(),
 });
+
+/** The legacy hold-duration label (a NOT NULL column nothing decides on): the compounder playbook holds for years, the rest swing. */
+function holdDurationOf(setupId: string | null | undefined): "SWING" | "POSITION" {
+  return setupId === "COMPOUNDER_ACCUMULATION" ? "POSITION" : "SWING";
+}
 
 function refineThesis(val: { source_kind?: string; source_rationale?: string }, ctx: z.RefinementCtx) {
   if (val.source_kind) {
@@ -236,34 +239,23 @@ export const recordThesis = defineTool({
         };
       }
 
-      // ── Conditional-requireds gate ─────────────────────────────────────
-      // Some horizon × field combinations are structurally required but
-      // were silently defaulted before this gate landed. Make them
-      // explicit at write time so the durable thesis row reflects what
-      // the agent actually decided, not what a default fell through to.
-      //
-      //   horizon=CATALYST → catalyst_date REQUIRED. The whole point of
-      //                      a CATALYST trade is the dated event; the
-      //                      trigger templates and the 30d-past-event
-      //                      exit policy both key off it.
-      // (TRADE used to require max_hold_days here. The column is gone —
-      // DAV-195 L8 — and the window is the review cadence on the ladder.)
-      // PASS theses bypass — they're not actionable plans.
+      // ── The before-an-event playbook is built on its date ──────────────
+      // Its triggers and its sale before the event key off catalyst_date.
+      // (A save on the Writer's path has the company's filing fill a missing
+      // date before it gets here.) PASS theses bypass: no plan.
       const isDirectional = args.direction === "LONG" || args.direction === "SHORT";
-      if (isDirectional && args.horizon === "CATALYST" && !args.catalyst_date) {
+      if (isDirectional && args.setup_id === "PRE_CATALYST" && !args.catalyst_date) {
         console.warn(
-          `[record-thesis] Analyst=${ctx.analystId} ticker=${args.ticker} REJECTED — CATALYST horizon without catalyst_date.`,
+          `[record-thesis] Analyst=${ctx.analystId} ticker=${args.ticker} REJECTED — the before-an-event playbook without catalyst_date.`,
         );
         return {
-          summary: `Thesis rejected for ${args.ticker}: CATALYST requires catalyst_date.`,
+          summary: `Thesis rejected for ${args.ticker}: the before-an-event playbook needs catalyst_date.`,
           data: {
             thesis_id: null,
             status: "FAILED" as const,
             note:
-              `CATALYST horizon means the trade is built around a specific dated event (FDA decision, M&A close, named earnings, court ruling). ` +
-              `The catalyst_date drives the trigger template (earnings REVIEW around the date) and the 30d-past-event exit policy. ` +
-              `Pass catalyst_date as an ISO timestamp (e.g. "2026-06-15T20:30:00Z" for AMC earnings on 6/15). ` +
-              `If you don't actually know when the catalyst lands, this isn't a CATALYST thesis — pick TRADE (its review rung bounds it) or TARGET (open-ended) instead.`,
+              `The before-an-event playbook is built on a dated event (an FDA decision, a scheduled vote, a data readout on a named day): its triggers and its sale before the event key off catalyst_date. ` +
+              `Pass catalyst_date as an ISO timestamp. If you don't know the day, it isn't this playbook: name another.`,
           },
           sources: [],
         };
@@ -400,9 +392,6 @@ export const recordThesis = defineTool({
           id: t.id || randomUUID(),
           source: "AGENT" as const,
         }));
-        if (!args.horizon) {
-          return applyTriggerDefaults(supplied);
-        }
         // One trigger per kind; nothing is added that wasn't given.
         return applyTriggerDefaults(mergeTriggers([], supplied));
       })();
@@ -479,10 +468,9 @@ export const recordThesis = defineTool({
         accountId: ctx.accountId,
         ticker: args.ticker,
         direction: directionToStore,
-        // Legacy holdDuration column — derived from horizon. The arg was
-        // dropped from the zod schema in PR-4 (was a token waste, agents
-        // routinely confused it with `horizon`). Column drops in PR-5.
-        holdDuration: holdDurationFromHorizon(args.horizon),
+        // Legacy holdDuration column (NOT NULL, no reader that decides
+        // anything): the compounder playbook is a long hold, the rest swing.
+        holdDuration: holdDurationOf(args.setup_id),
         sourceKind: inferredSourceKind,
         sourceRationale: sourceRationale.length > 0 ? sourceRationale : null,
         // `fullResearch` is no longer written. `source` + `modelUsed` are kept
@@ -491,7 +479,6 @@ export const recordThesis = defineTool({
         source: "AGENT",
         modelUsed: "gpt-4o",
         // ── Durable-state fields (PR 1) ─────────────────────────────────
-        horizon: args.horizon ?? null,
         setupId: args.setup_id ?? null,
         coreBelief: args.core_belief ?? null,
         bet: args.bet?.trim() || null,
@@ -805,7 +792,6 @@ export const recordThesis = defineTool({
             sourceRationale: _rationale,
             // PR 1 durable-state columns — also strip if Prisma client is
             // out of sync with the schema.
-            horizon: _horizon,
             coreBelief: _belief,
             kpis: _kpis,
             triggers: _triggers,
@@ -819,7 +805,6 @@ export const recordThesis = defineTool({
           } = coreData;
           void _kind;
           void _rationale;
-          void _horizon;
           void _belief;
           void _kpis;
           void _triggers;
@@ -943,9 +928,7 @@ export const recordThesis = defineTool({
                 // section blocks (the note is the event's message).
                 bull_case: bullCasePayload,
                 bear_case: bearCasePayload,
-                // PR-4: hold_duration arg was dropped from the schema —
-                // derive from horizon for the event payload.
-                hold_duration: holdDurationFromHorizon(args.horizon),
+                hold_duration: holdDurationOf(args.setup_id),
               },
               ...(evType === "skip" ? { reason: narrativeText } : {}),
             } as object,

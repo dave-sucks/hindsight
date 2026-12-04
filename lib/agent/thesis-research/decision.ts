@@ -41,7 +41,6 @@ export const thesisDecisionSchema = z.object({
     .describe("This run's note on the stock's Activity, by How you write: what you found about the company and what you decided. The opinion holds the full view, so the note stays short."),
   company: W.company.optional(),
   bet: W.bet.optional(),
-  horizon: W.horizon,
   setup_id: W.setup_id.optional(),
   catalyst_date: W.catalyst_day.optional(),
   core_belief: W.core_belief.optional(),
@@ -125,6 +124,8 @@ export interface DecisionValidationOpts {
   existingStatus?: string | null;
   /** Live price from the pull phase, when available. */
   currentPrice?: number | null;
+  /** The event date the company's own filing gives, still ahead (resolveEventDate): the save fills a missing catalyst_date with it. */
+  eventDateOnFile?: string | null;
 }
 
 export interface DecisionValidationResult {
@@ -156,15 +157,16 @@ export function validateThesisDecision(
     errors.push("rationale: required, ≥20 chars — state the decision in your own voice.");
   }
 
-  // ── Horizon conditionals ────────────────────────────────────────────
-  if (d.horizon === "CATALYST" && !d.catalyst_date) {
-    errors.push("catalyst_date: required when horizon=CATALYST. If you don't know the date, this isn't a CATALYST thesis — use TRADE or TARGET.");
+  // ── The before-an-event playbook is built on its date ──────────────
+  // A filing on file fills a missing date at the save, so only a date nobody has is refused. A PASS has no plan.
+  if (directional && d.setup_id === "PRE_CATALYST" && !d.catalyst_date && !opts.eventDateOnFile) {
+    errors.push("catalyst_date: the before-an-event playbook is built on its event's date; give it, or name another playbook. If you don't know the day, it isn't this playbook.");
   }
   if (d.catalyst_date && Number.isNaN(Date.parse(d.catalyst_date))) {
     errors.push(`catalyst_date: "${d.catalyst_date}" is not a parseable date — use ISO YYYY-MM-DD.`);
   }
   // max_hold_days is gone (DAV-195 L8). "This has been open long enough"
-  // is the review cadence on the ladder, minted per horizon —
+  // is the review cadence on the ladder —
   // visible and editable, unlike a column that fed a template once at mint
   // and then drifted from it.
 

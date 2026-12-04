@@ -2,7 +2,7 @@
  * setups.ts — the playbooks: the buy patterns an analyst trades.
  *
  * docs/plans/TRADING_PLAYBOOK.md Part D (D1–D12) as data. Each entry says
- * what the pattern is, which horizons and seats it fits, what must be true
+ * what the pattern is, how old its research may get, what must be true
  * first, how a buy is confirmed, the sell price's two numbers (the widest and
  * the closest, in ATR), the size note and what failure looks like. Its
  * triggers are its templates (`triggers`, the seed of Settings → Playbook,
@@ -72,9 +72,14 @@ export const PRE_CATALYST_ENTRY_CUTOFF_DAYS = 21;
  * 2026-09-29): this said 14 while the cutoff stopped every buy at 21.
  */
 export const CATALYST_WINDOW_DAYS: [number, number] = [PRE_CATALYST_ENTRY_CUTOFF_DAYS, 70];
-// ── Types ─────────────────────────────────────────────────────────────────
+/**
+ * How old a stock's research may get before a fresh look, in days, for a stock
+ * on no playbook (each playbook has its own, `researchAgeDays`). The horizon
+ * label that set it is retired (g-horizons, Dec 4, 2026).
+ */
+export const NO_PLAYBOOK_RESEARCH_AGE_DAYS = 30;
 
-export type Horizon = "TRADE" | "TARGET" | "CATALYST" | "COMPOUNDER";
+// ── Types ─────────────────────────────────────────────────────────────────
 
 /**
  * A `{name}` the writer fills from the chart or the calendar at write time.
@@ -120,7 +125,16 @@ export interface Setup {
   /** The playbook section, e.g. "D1". */
   code: string;
   name: string;
-  horizons: Horizon[];
+  /**
+   * How old the stock's research may get before a fresh look, in days. The
+   * stock's row says it beside the research's age ("20 days ago (its playbook
+   * looks again after 14)", lib/agent/row-for-model.ts), get_theses marks the
+   * research stale past it (classifyResearchAge, thesis-research/staleness.ts),
+   * and the agent decides whether to send it to the Writer. A stock we don't
+   * own is capped at WATCHLIST_STALE_DAYS_CAP (35). Set by how fast the
+   * playbook's trade plays out (g-horizons, which retired the horizon label).
+   */
+  researchAgeDays: number;
   /** What must be true before the pattern applies (trend, regime, fundamentals). */
   preconditions: string[];
   entry: {
@@ -254,17 +268,15 @@ export function isNamedSetup(id: string | null | undefined): id is SetupId {
 
 type BinaryRow = {
   setupId?: string | null;
-  horizon?: string | null;
   catalystDate?: Date | string | null;
 };
 
 /**
- * A pre-catalyst play: the PRE_CATALYST setup, or a CATALYST-horizon row no
- * setup was named on (BMRN, CYTK). These live by the buying window — parked
- * until it opens, no buy armed inside the cutoff.
+ * A pre-catalyst play: a stock on the before-an-event playbook. These live by
+ * the buying window — parked until it opens, no buy armed inside the cutoff.
  */
 export function isPreCatalystPlay(row: BinaryRow): boolean {
-  return row.setupId === "PRE_CATALYST" || (!isNamedSetup(row.setupId) && row.horizon === "CATALYST");
+  return row.setupId === "PRE_CATALYST";
 }
 
 
@@ -332,7 +344,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "BASE_BREAKOUT",
     code: "D1",
     name: "Base breakout",
-    horizons: ["TRADE", "TARGET"],
+    // a trend that runs weeks to months: a monthly look.
+    researchAgeDays: 30,
     preconditions: [
       trendTemplate,
       "A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base",
@@ -364,7 +377,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "MOMENTUM_FLAG",
     code: "D2",
     name: "Momentum-leader flag",
-    horizons: ["TRADE"],
+    // a flag works in a few weeks or not at all.
+    researchAgeDays: 14,
     // Expert review 1.9a: five facts the chart can check (Kullamägi's flag, Minervini's leader).
     preconditions: [
       "Its last leg rose 30% or more in about 3 months",
@@ -399,7 +413,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "EPISODIC_PIVOT",
     code: "D3",
     name: "Episodic pivot / earnings gap",
-    horizons: ["TRADE", "TARGET"],
+    // the gap's news is the case, and the next two weeks show whether it follows through.
+    researchAgeDays: 14,
     preconditions: [
       "Not up 30% or more in the 3 months before the news",
       `Gap ≥ ${EP_GAP_MIN_PCT}% at the open on at least ${EP_GAP_MIN_VOLUME_RATIO}× normal volume`,
@@ -430,7 +445,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "PEAD",
     code: "D4",
     name: "Post-earnings drift",
-    horizons: ["TARGET", "TRADE"],
+    // the drift runs to the next report: a monthly look, the report's own look between.
+    researchAgeDays: 30,
     preconditions: [
       `Reported in the last ${PEAD_ENTRY_WINDOW[0]}–${PEAD_ENTRY_WINDOW[1]} sessions`,
       `EPS surprise ≥ ${PEAD_MIN_SURPRISE_PCT}% and a revenue beat; guidance raised`,
@@ -469,7 +485,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "MA_PULLBACK",
     code: "D5",
     name: "Pullback to a rising moving average",
-    horizons: ["TRADE", "TARGET"],
+    // a two-week trade back to the prior high.
+    researchAgeDays: 14,
     preconditions: [
       trendTemplate,
       "Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell",
@@ -501,7 +518,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "PRE_CATALYST",
     code: "D8",
     name: "Pre-catalyst run-up (PDUFA and dated binaries)",
-    horizons: ["CATALYST"],
+    // an event's odds move week to week.
+    researchAgeDays: 7,
     preconditions: [
       // Expert review 1.8: a run-up exists because a binary lands on a known day.
       "A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window (\"first half of 2027\"), an earnings report, a merger closing or an index change is not one",
@@ -532,7 +550,8 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "COMPOUNDER_ACCUMULATION",
     code: "D11",
     name: "Compounder accumulation",
-    horizons: ["COMPOUNDER"],
+    // a business held for years: quarterly, with each report.
+    researchAgeDays: 90,
     preconditions: [
       "Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%",
       "Free cash flow at least 80% of net income over those five years",
@@ -589,8 +608,8 @@ export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefi
   return s && overrides ? applySetupOverride(s, overrides[s.id]) : s;
 }
 
-export function setupIndex(): { id: SetupId; code: string; name: string; horizons: Horizon[] }[] {
-  return SETUPS.map(({ id, code, name, horizons }) => ({ id, code, name, horizons }));
+export function setupIndex(): { id: SetupId; code: string; name: string; researchAgeDays: number }[] {
+  return SETUPS.map(({ id, code, name, researchAgeDays }) => ({ id, code, name, researchAgeDays }));
 }
 
 const conditionsOfTemplate = (p: TemplatePredicate): TemplateCondition[] => ("match" in p ? p.conditions : [p]);

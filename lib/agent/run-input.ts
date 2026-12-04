@@ -23,7 +23,6 @@ import {
   classifyResearchAge,
   type ResearchAge,
 } from "@/lib/agent/thesis-research/staleness";
-import type { Horizon } from "@/lib/agent/horizon-policy";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { FilingsOnBook } from "@/lib/agent/filings-on-book";
@@ -82,9 +81,8 @@ export interface RunInput {
     runId: string;
     status: string;
     // Durable-state fields surfaced so the daily-run prompt can render
-    // exit-policy hints + structural belief preview without forcing the
-    // agent to call get_theses on every walk.
-    horizon: string | null;
+    // a structural belief preview without forcing the agent to call
+    // get_theses on every walk.
     coreBelief: string | null;
     /** Derived at read time (DAV-221): last actual look + the review cadence. */
     reviewDueAt: string | null;
@@ -337,7 +335,7 @@ export async function buildRunInput(
     id: string; ticker: string; direction: string | null;
     outlookReason: string | null; bullCase: unknown; bearCase: unknown;
     createdAt: Date; researchRunId: string; status: string;
-    horizon: string | null; coreBelief: string | null;
+    setupId: string | null; coreBelief: string | null;
     lastReviewedAt: Date | null; triggers: unknown;
     catalystDate: Date | null;
     promotedAt: Date | null; paperTenureDays: number | null;
@@ -368,7 +366,7 @@ export async function buildRunInput(
           // claim; lastReviewedAt + triggers derive the review due date
           // (DAV-221) and catalystDate renders "catalyst in N days"
           // without a get_theses round-trip.
-          horizon: true, coreBelief: true,
+          coreBelief: true, setupId: true,
           lastReviewedAt: true, triggers: true,
           catalystDate: true,
           // PROMOTED context — used by Stage 2's PROMOTED block to render
@@ -463,7 +461,6 @@ export async function buildRunInput(
             // "a trigger fired" label and the daily run would not know
             // which rung it was answering.
             triggerState: true,
-            horizon: true,
             status: true,
           },
         },
@@ -558,7 +555,6 @@ export async function buildRunInput(
         createdAt: t.createdAt.toISOString(),
         runId: t.researchRunId,
         status: t.status,
-        horizon: t.horizon,
         coreBelief: t.coreBelief,
         // Derived, not stored (DAV-221), from the resolved ladder: an inherited clock counts.
         reviewDueAt: (() => {
@@ -581,14 +577,14 @@ export async function buildRunInput(
         // helper) so prompt renderers reading either field show the
         // narrative; bullCase/bearCase bullet arrays let the prompt
         // print the top 2-3 cited claims per thesis without a
-        // get_theses round-trip. researchAge is the horizon-tuned
+        // get_theses round-trip. researchAge is the playbook-tuned
         // freshness annotation the REVIEW flow reads.
         snapshotText: snapshotText || null,
         bullCaseBullets: getThesisBullCaseBullets(t),
         bearCaseBullets: getThesisBearCaseBullets(t),
         researchAge: classifyResearchAge(
           t.researchUpdatedAt,
-          t.horizon as Horizon | null,
+          t.setupId,
           t.status,
         ),
       };

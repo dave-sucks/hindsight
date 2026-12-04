@@ -52,7 +52,7 @@ const now = new Date("2026-08-27T14:00:00Z");
 
 function ladder() {
   return resolveThesisLadder(
-    { triggers: stored.triggers, triggerState: stored.triggerState, status: "HOLDING", horizon: "TARGET", direction: "LONG" },
+    { triggers: stored.triggers, triggerState: stored.triggerState, status: "HOLDING", direction: "LONG" },
     { analyst: [], account },
   );
 }

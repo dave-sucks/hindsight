@@ -532,7 +532,6 @@ export const triggerEvaluator = inngest.createFunction(
           direction: true,
           triggers: true,
           triggerState: true,
-          horizon: true,
           createdAt: true,
           lastReviewedAt: true,
           catalystDate: true,

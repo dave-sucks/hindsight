@@ -45,9 +45,9 @@ The temptation is to collapse "writer + daily run" into one agent. Don't. The wr
 
 There's NO hard gate on `place_trade` that refuses based on research age. The agent's review loop handles freshness via judgment:
 
-1. Every thesis has a `nextReviewAt` set by horizon defaults (CATALYST daily, TRADE daily, TARGET weekly, COMPOUNDER quarterly), plus REVIEW triggers (filings, earnings, time-elapsed, etc.).
+1. Every stock's playbook says how old its research may get (`researchAgeDays` in `lib/agent/knowledge/setups.ts`: before an event 7 days, a flag, gap or pullback 14, a breakout or drift 30, a compounder 90; no playbook 30; a stock we don't own capped at 35). Its row says it beside the research's age, and REVIEW triggers (filings, earnings, a review clock) bring the stock back.
 2. When a review fires (cadence or trigger), the daily/tactical agent decides:
-   - **Thesis intact, no changes** → log REVIEWED (auto-bumps nextReviewAt forward by horizon cadence).
+   - **Thesis intact, no changes** → log REVIEWED (a review clock counts again from the review).
    - **Thesis intact, small tweak warranted** (e.g., agent is more bullish, wants a lower entry price) → `update_thesis` with the patch.
    - **Materially stale, needs full rewrite** → `dispatch_thesis_research(refresh)`, wait for the writer, then act on the refreshed thesis.
 3. The agent has `dispatch_thesis_research` + `wait_for_thesis_refresh` in its allowlist so refresh-mid-run is cheap.
@@ -102,7 +102,7 @@ Every thesis lives inside a four-part contract. Doesn't matter if it's a 5-minut
 3. **HOLD** — the premise. Why we keep holding. What we tolerate (noise) vs react to (real change). How often we look.
 4. **EXIT** — what closes the position. Price level / time / event / broken belief.
 
-In the code, these four parts are encoded across **structured triggers** (the actionable predicates) plus **structural belief fields** (the durable claim) plus **horizon** (the discriminator that gives every other field its shape). Triggers are the implementation primitive; the four-part contract is the conceptual frame for reading the system.
+In the code, these four parts are encoded across **structured triggers** (the actionable predicates) plus **structural belief fields** (the durable claim) plus the **playbook** (`setupId`). Triggers are the implementation primitive; the four-part contract is the conceptual frame for reading the system.
 
 ---
 
@@ -233,7 +233,7 @@ Each cell is what a `(direction, status)` pair MEANS in plain language. Empty ce
 
 | Transition | Trigger | Who fires it |
 |---|---|---|
-| `PENDING + WATCHING` → `LONG/SHORT + WATCHING` | Agent commits direction after first research | `update_thesis(direction: 'LONG', horizon, target/stop/entry, belief, key_assumptions, invalidation_conditions, triggers)` |
+| `PENDING + WATCHING` → `LONG/SHORT + WATCHING` | Agent commits direction after first research | `update_thesis(direction: 'LONG', setup_id, belief, key_assumptions, invalidation_conditions, triggers)` |
 | `PENDING + WATCHING` → `PASS + ARCHIVED` | Agent researches, declines | `update_thesis(direction: 'PASS', invalidation_conditions)` — auto-flips status to ARCHIVED + clears triggers |
 | `LONG/SHORT + WATCHING` → `LONG/SHORT + ACTIVE` | Position opens | `place_trade` (auto-flips status) |
 | `LONG/SHORT + ACTIVE` → `LONG/SHORT + CLOSED` | Position closes | `close_position` (auto-flips status) |
@@ -251,7 +251,7 @@ Each cell is what a `(direction, status)` pair MEANS in plain language. Empty ce
 | **Agent can't mint PENDING** | `record_thesis` | Agent calling `record_thesis(direction: 'PENDING')` — reserved for UI/builder/editor |
 | **PASS has no triggers** | `record_thesis` | Passing `triggers[]` on `direction='PASS'` — PASS is terminal, no wake-up |
 | **PASS requires invalidation_conditions** | `record_thesis` | PASS with no flip-criteria — unreadable as institutional memory |
-| **LONG/SHORT requires full structural belief** | `record_thesis` | LONG/SHORT WATCHING without core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions + target/stop/entry + horizon |
+| **LONG/SHORT requires full structural belief** | `record_thesis` | LONG/SHORT WATCHING without core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions; the before-an-event playbook also needs catalyst_date (the company's filing fills a missing one on the Writer's save) |
 | **ENTER trigger required on LONG/SHORT WATCHING** | `record_thesis` | A bullish/bearish watchlist thesis with no entry trigger (would sit inert forever) |
 | **Direction change only from PENDING** | `update_thesis` | `update_thesis(direction: …)` when current direction is LONG/SHORT/PASS — those flips must chain via `record_thesis(parent_thesis_id)` |
 | **PENDING update requires direction** | `update_thesis` | Any `update_thesis` on a PENDING that doesn't include `direction` — forces commitment |
@@ -433,73 +433,15 @@ Analyst has been running in paper for a while. Two open paper positions: $NVDA L
 
 ---
 
-## 6. The horizons
+## 6. The horizons (retired Dec 4, 2026)
 
-Every LONG/SHORT thesis carries `horizon` — the discriminator that gives every other field its shape. Four values:
+The horizon label (CATALYST / TRADE / TARGET / COMPOUNDER) is retired (g-horizons). The playbook (`setupId`) says what it used to:
 
-| Horizon       | What it is                                                                 | Hold                       | Default review cadence | Exit policy |
-|---------------|----------------------------------------------------------------------------|----------------------------|------------------------|-------------|
-| **CATALYST**  | Trade built around a binary event (FDA decision, M&A close, named earnings, court ruling) | Days around event | Daily | Hold to event resolution OR 30d past `catalystDate` |
-| **TRADE**     | Momentum/pattern setup with a tight stop                                    | Days-to-weeks, bounded by `maxHoldDays` | Daily | Stop, target, or maxHoldDays — whichever fires first |
-| **TARGET**    | Swing trade with a defined upside number                                    | Weeks-to-months            | Weekly                 | Stop, target, or thesis invalidation. No time stop. |
-| **COMPOUNDER**| Long-term hold based on durable business quality                            | Months-to-years            | Quarterly              | Broken thesis only. Ignore intra-quarter noise. |
+- **How old the research may get:** each playbook's `researchAgeDays` in `lib/agent/knowledge/setups.ts` (before an event 7, a flag, a gap or a pullback 14, a breakout or drift 30, a compounder 90); a stock with no playbook `NO_PLAYBOOK_RESEARCH_AGE_DAYS` (30); a stock we don't own never past `WATCHLIST_STALE_DAYS_CAP` (35). `classifyResearchAge`, `lib/agent/thesis-research/staleness.ts`.
+- **The event date:** the before-an-event playbook (`PRE_CATALYST`) needs `catalystDate`; the Writer's save refuses it without one, and the company's filing fills a missing one (`catalyst-on-file.ts`).
+- **How it is held and sold:** the playbook's triggers and its numbers.
 
-PENDING and PASS theses carry no horizon (`horizon = null`). PENDING gets one when promoted to LONG/SHORT; PASS never needs one.
-
-**Where DAY fits:** there's no `DAY` horizon enum value today. A day-trader analyst (if reintroduced — none currently active) would use `horizon=TRADE` + the EOD-flatten cron for the no-overnight rule. This is intentional.
-
-The constants live in [`lib/agent/horizon-policy.ts`](../lib/agent/horizon-policy.ts) — `HORIZON_REVIEW_DAYS`, `HORIZON_REVIEW_CADENCE`, `HORIZON_EXIT_POLICY`. `record_thesis` imports the day constants for `nextReviewAt` math; the daily-run prompt imports the cadence + policy strings for per-thesis hint rendering.
-
----
-
-## 7. Per-horizon shape (the matrix)
-
-The horizon doesn't just label the trade — it constrains the shape of every other field. Concrete cells:
-
-### CATALYST / WATCHING / LONG (biotech-event scenario)
-- `catalyst_date` REQUIRED
-- the buy trigger = pre-event accumulation level
-- the floor trigger = invalidation level
-- Default triggers: above the target → ENTER (cd=1), any of the filings → REVIEW (cd=1), earnings beat / miss → REVIEW (cd=7), 14d hygiene
-- `key_assumptions` must include something falsifiable about the event
-- `invalidation_conditions` must include "event canceled / event already played"
-
-### CATALYST / ACTIVE / LONG
-- ENTER fired and the agent promoted via `place_trade`
-- Triggers: below the stop → EXIT (cd=0); any of the filings → REVIEW; "30d past catalystDate" exit policy
-
-### TRADE / ACTIVE / LONG (swing breakout)
-- `max_hold_days` REQUIRED (no default; agent declares the window)
-- Triggers: below the stop → EXIT (cd=0), above the target → EXIT (cd=0), the review clock → REVIEW
-- `core_belief` is setup-specific ("$NVDA breaks $185 base on volume")
-
-### TARGET / ACTIVE / LONG (the 6-month / +150% / -5% anchor)
-- a take-profit trigger at entry × 2.5; the floor trigger at entry × 0.95
-- Triggers: below the stop → EXIT (cd=0), above the target → REVIEW, earnings beat / miss → REVIEW (cd=7), 30d hygiene
-- `max_hold_days` not set (TARGET is open-ended)
-
-### TARGET / WATCHING / SHORT
-- ENTER trigger is below the target — mirror of LONG
-- Note: support-REVIEW path is LONG-only today; SHORT mirror remains a known gap
-
-### COMPOUNDER / ACTIVE / LONG (megacap secular)
-- Wider stop (-15% to -20%)
-- `key_assumptions` are secular drivers (capex, demand, regulatory, moat)
-- `invalidation_conditions` are structural breaks (regulatory, business-model, CFO departure, two consecutive guidance cuts)
-- 90d hygiene cadence
-
-### COMPOUNDER / WATCHING / LONG
-- ENTER trigger uses 7d cooldown (patient — short-term spikes through the breakout level are noise on a multi-year hold)
-
-### PENDING / WATCHING (any seed)
-- No horizon, no target/stop/entry, no triggers, no belief fields
-- `nextReviewAt = createdAt` so the next daily run picks it up via `needsAction.REVIEW_DUE` with `pendingFirstReview: true`
-- `source_kind` is `USER_ADDED` (manual UI), `BUILDER_SEED` (analyst create), or `EDITOR_SEED` (editor chat)
-
-### PASS / ARCHIVED (terminal-at-write institutional memory)
-- No horizon, no target/stop/entry, no triggers
-- `reasoning_summary` REQUIRED — what was researched, why it didn't fit
-- `invalidation_conditions` REQUIRED — what would change the verdict (so a future encounter can compare)
+The column `Thesis.horizon` is dropped in two steps: the code stops reading and writing it, then a migration drops it. The per-horizon matrix that was section 7 described templates deleted on 2026-11-16.
 
 ---
 
@@ -523,12 +465,11 @@ The **Writer's save** (`submit_thesis`, `lib/agent/run-thesis-writer.ts`) refuse
 
 | Field | Notes |
 |---|---|
-| `horizon` | Required for LONG/SHORT. CATALYST/TRADE/TARGET/COMPOUNDER. Null for PENDING/PASS. |
 | (levels) | **No columns (removed 2026-11-16).** A stock has triggers and nothing else; every surface shows the triggers themselves, as their sentences, and nothing sums them into a buy, floor or target ([`lib/agent/triggers/price-levels.ts`](../lib/agent/triggers/price-levels.ts) keeps only the one-per-slot rule, a trigger's own price and the chart's one line per price trigger). What we paid is `Position.avgCost`. Nothing checks one trigger's price against another's, and there is no reward/risk: each trigger means what it says. The house has no price target of its own: "target" is Wall Street's number, read on the row's Street line and watchable as a trigger variable. |
 | `confidenceScore` | 0-100. Calibration tracking. |
 | `triggers` | JSONB array of conditions in one shape — the **living ladder** (§1a), NOT a write-once field: authored at mint, re-earned on every tactical fire, audited every daily run. **Full mechanics — the measures (incl. the move from our entry and the trail), the standing protection minimums, the firing matrix, fire modes (TACTICAL/DIRECT), cooldown, and the per-trigger edit contract — live in [`TRIGGERS.md`](./TRIGGERS.md).** `record_thesis` auto-merges with horizon defaults from [`triggers/defaults.ts`](../lib/agent/triggers/defaults.ts); `update_thesis` edits one trigger at a time by id (`lib/agent/triggers/ops.ts`). **Empty for PENDING and PASS theses.** |
-| `catalystDate` | REQUIRED when `horizon=CATALYST`. |
-| `maxHoldDays` | REQUIRED when `horizon=TRADE` (no silent default). |
+| `catalystDate` | REQUIRED on the before-an-event playbook (`setupId = PRE_CATALYST`). |
+| `maxHoldDays` | Gone (DAV-195 L8): how long a trade may take is a review clock on its triggers. |
 | `nextReviewAt` | Derived from horizon if not supplied. Drives the overdue-review cron (the old review-date trigger kind is removed; stored ones read as a removed condition). For PENDING, set to `createdAt` so first review fires immediately. |
 | `targetSizePct` | Optional. Position sizing intent at full position. (`scalingPlan` was deleted 2026-09-02 — written on 69 rows, read by nothing; scaling in is an ADD rung on the ladder.) |
 
@@ -557,14 +498,13 @@ ARCHIVED transitions write `type='STATUS_CHANGED'` (not a dedicated ARCHIVED typ
 ### `record_thesis` — mints new theses
 
 No agent calls it: the Writer's save and `pass_on_stock` run it in code, and each says where the idea came from (`source_kind` WEB_SEARCH or OUTSIDE_IDEA, with `source_rationale`). The status comes from the direction: LONG/SHORT lands WATCHING, PASS lands PASSED. Required: ticker, direction, reasoning_summary. Plus per-direction:
-- **LONG/SHORT**: horizon, **core_belief**, **kpis**, conviction with its rationale
+- **LONG/SHORT**: **core_belief**, **kpis**, conviction with its rationale
 - **PASS**: reasoning_summary + ≥1 invalidation_condition (the flip-criteria for a future encounter). Triggers[] rejected at write.
 
 **Agents cannot mint `direction='PENDING'`** — the tool rejects with instructions pointing at `update_thesis` (for promoting an existing PENDING seed) or LONG/SHORT/PASS (for net-new coverage). PENDING is reserved for non-agent server actions (`addWatchlistItem`, `createAnalystFromConfig`, editor analyst-update).
 
-Horizon-conditional requireds:
-- **horizon=CATALYST** → catalyst_date REQUIRED
-- **horizon=TRADE** → max_hold_days REQUIRED (no silent default)
+Playbook-conditional requireds:
+- **setup_id=PRE_CATALYST** → catalyst_date REQUIRED (on the Writer's save, the company's filing fills a missing one first)
 
 Gates (in order): shape · belief · no-PASS-on-held · ROUTED_SIGNAL validation · legal-pair · same-direction reject (redirects to update_thesis) · DAY-only cross-analyst overlap · ENTER-trigger guard (LONG/SHORT WATCHING only).
 
@@ -581,7 +521,7 @@ Required: thesis_id, rationale (≥10 chars). Optional: any field on the row, pl
 Gates:
 - **Terminal-status block** — can't update INVALIDATED/CLOSED/SUPERSEDED/ARCHIVED.
 - **Direction-change guard** — `direction` arg is only legal when existing.direction === 'PENDING'. Direction flips on committed (LONG ↔ SHORT) theses go through `record_thesis` with `parent_thesis_id`.
-- **PENDING-promotion structural fields** — flipping PENDING → LONG/SHORT requires horizon + a buy and a floor trigger + core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions in the same call. PENDING → PASS requires ≥1 invalidation_condition (the flip-criteria).
+- **PENDING-promotion structural fields** — flipping PENDING → LONG/SHORT requires a buy and a floor trigger + core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions in the same call. PENDING → PASS requires ≥1 invalidation_condition (the flip-criteria).
 - **Zero-trigger guard** — review-only updates on theses with no triggers are rejected; agent must add triggers OR close via `change_status: 'ARCHIVED'`. PENDING is exempt (zero triggers is the expected state; promotion attaches them).
 - **Shape gate** — post-patch (entry, target, stop) satisfies direction-relative ordering. Uses the resulting direction (after `direction` patch) for the check.
 - **ACTIVE promotion requires** `existing.status === 'WATCHING'` and the stock's floor trigger.
@@ -638,7 +578,7 @@ All ultimately produce Thesis rows; no parallel table.
 | **Tactical-run prompt** ([`intraday-tactical.ts`](../lib/agent/system-prompts/intraday-tactical.ts)) | The stock's row (`ROW_FIELDS`, `lib/agent/row-for-model.ts`): the company, the **belief, the opinion and the KPIs**, the triggers as their sentences, what we paid, the Activity. Plus the firing trigger and signal payload. | Validates the trigger, checks the KPIs and the opinion against today, then acts. |
 | **Discovery, in chat** ([`agents/chat.ts`](../lib/agent/engine/agents/chat.ts), the chat's record, its Batched discovery part) | The analyst's brief and fence; the discovery tools hide stocks it already watches or holds. | New coverage goes to the Writer (`dispatch_thesis_research`); a pass or a watch is `record_thesis`. |
 | **Trigger evaluator** ([`evaluate.ts`](../lib/agent/triggers/evaluate.ts)) | `triggers[]`, `nextReviewAt`, `createdAt`. | Pure predicate matching. No belief reading. PENDING and PASS rows have empty triggers and are naturally skipped. |
-| **Trade evaluator** ([`trade-evaluator.ts`](../lib/inngest/functions/trade-evaluator.ts)) | `direction`, `horizon`, **`coreBelief`, `kpis`, the opinion (`outlookReason`)**, `sourceSignalIds`. | A gpt-4o-mini post-mortem grades the trade against the belief: did each KPI stay on track while we held it, or did one break? |
+| **Trade evaluator** ([`trade-evaluator.ts`](../lib/inngest/functions/trade-evaluator.ts)) | `direction`, **`coreBelief`, `kpis`, the opinion (`outlookReason`)**, `sourceSignalIds`. | A gpt-4o-mini post-mortem grades the trade against the belief: did each KPI stay on track while we held it, or did one break? |
 | **Briefing agent** | Run transcript + portfolio. | Doesn't crack open thesis-level belief fields today. Future enhancement. |
 | **ThesisSheet UI** ([`ThesisSheet.tsx`](../components/agent/sheets/ThesisSheet.tsx)) | direction, confidence, reasoning, bullets, risks, entry/target/stop, hold_duration, signal_types, fundamentals, status. Plus separate fetch for triggers/horizon/nextReviewAt via `/api/theses/[id]/triggers`. | Renders the trade card. |
 | **Analyst sidebar watchlist** ([`AnalystDetailClient.tsx`](../components/analysts/AnalystDetailClient.tsx) + [`WatchlistRow`](../components/ui/trade-row.tsx)) | `Thesis WHERE status='WATCHING'`. Each row renders ticker + price + the day's move ($ and %, same `GainPair` as a trade row) + a subline of "Awaiting review" (unresearched seed) or plain "Watching". Direction is not printed on the row — it only seeds the thesis sheet. | The watchlist UI. Remove action calls `removeWatchlistItem` → flips to ARCHIVED. |

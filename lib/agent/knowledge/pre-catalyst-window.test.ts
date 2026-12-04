@@ -8,7 +8,7 @@
  */
 import { getSetup, preCatalystWindowLine } from "./setups";
 
-const CORT = { setupId: "PRE_CATALYST", horizon: "CATALYST", catalystDate: "2026-12-17T00:00:00.000Z" };
+const CORT = { setupId: "PRE_CATALYST", catalystDate: "2026-12-17T00:00:00.000Z" };
 const at = (iso: string) => new Date(iso);
 
 describe("preCatalystWindowLine", () => {
@@ -48,10 +48,10 @@ describe("preCatalystWindowLine", () => {
     expect([d8.line, d8.summary, ...d8.preconditions, ...d8.entry.confirmation].join(" ")).not.toMatch(/\b14\b|6–8 weeks|1–2 before/);
   });
 
-  it("an unnamed CATALYST stock lives by the window too; a named other setup and a stock with no date do not", () => {
-    expect(preCatalystWindowLine({ ...CORT, setupId: null }, at("2026-09-29T14:30:00Z"))).toMatch(/^79 days to the event date/);
+  // The horizon label is retired (g-horizons): the playbook alone says a stock lives by the window.
+  it("only a stock on the before-an-event playbook lives by the window; another playbook, no playbook and no date do not", () => {
+    expect(preCatalystWindowLine({ ...CORT, setupId: null }, at("2026-09-29T14:30:00Z"))).toBeNull();
     expect(preCatalystWindowLine({ ...CORT, setupId: "PEAD" }, at("2026-09-29T14:30:00Z"))).toBeNull();
-    expect(preCatalystWindowLine({ ...CORT, horizon: "TARGET", setupId: "MA_PULLBACK" }, at("2026-09-29T14:30:00Z"))).toBeNull();
     expect(preCatalystWindowLine({ ...CORT, catalystDate: null }, at("2026-09-29T14:30:00Z"))).toBeNull();
   });
 });

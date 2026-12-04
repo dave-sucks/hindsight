@@ -108,7 +108,7 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
 
   it("a read that reaches its cap says how many it left out, as its last line", async () => {
     const { model } = await read({ limit: 2 });
-    expect(model.left_out).toBe("1 more stock matches this read and is not shown; ask for it by ticker, status or horizon.");
+    expect(model.left_out).toBe("1 more stock matches this read and is not shown; ask for it by ticker or status.");
     expect(Object.keys(model).at(-1)).toBe("left_out");
   });
 
