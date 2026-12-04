@@ -438,7 +438,7 @@ function stockHoldingTriggers(row: Record<string, unknown>): string {
 function stockPlaybook(row: Record<string, unknown>, analystSetups: string[] | undefined): string | null {
   const id = rowSetupId(row);
   const own = id ? setupsForAnalyst([id]) : [];
-  return playbooksBlock(own.length ? own : setupsForAnalyst(analystSetups ?? []), (sid) => playbookTemplates(null, sid)) || null;
+  return (own.length ? playbooksBlock(own, (sid) => playbookTemplates(null, sid), "about") : playbooksBlock(setupsForAnalyst(analystSetups ?? []), (sid) => playbookTemplates(null, sid))) || null;
 }
 
 function systemFor(c: HeroCase, now: Date): string {

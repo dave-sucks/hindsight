@@ -1,0 +1,192 @@
+{
+ "targetprice": {
+  "data": {
+   "symbol": "apmd",
+   "consensusOverview": {
+    "lowPriceTarget": 40.0,
+    "highPriceTarget": 50.0,
+    "priceTarget": 45.0,
+    "buy": 2,
+    "sell": 0,
+    "hold": 0
+   },
+   "historicalConsensus": [
+    {
+     "z": {
+      "buy": 4,
+      "hold": 0,
+      "sell": 0,
+      "date": "08/01/2026",
+      "consensus": "Buy",
+      "latest": null
+     },
+     "x": 1785542400,
+     "y": 25.0
+    },
+    {
+     "z": {
+      "buy": 4,
+      "hold": 0,
+      "sell": 0,
+      "date": "09/01/2026",
+      "consensus": "Buy",
+      "latest": null
+     },
+     "x": 1788220800,
+     "y": 26.85
+    },
+    {
+     "z": {
+      "buy": 4,
+      "hold": 0,
+      "sell": 0,
+      "date": "10/01/2026",
+      "consensus": "Buy",
+      "latest": null
+     },
+     "x": 1790812800,
+     "y": 22.54
+    },
+    {
+     "z": {
+      "buy": 4,
+      "hold": 0,
+      "sell": 0,
+      "date": "11/01/2026",
+      "consensus": "Buy",
+      "latest": {
+       "high": 17.355,
+       "avg": 16.76,
+       "low": 16.1601
+      }
+     },
+     "x": 1793491200,
+     "y": 45.0
+    }
+   ]
+  },
+  "message": null,
+  "status": {
+   "rCode": 200,
+   "bCodeMessage": null,
+   "developerMessage": null
+  }
+ },
+ "earnings-forecast": {
+  "data": {
+   "symbol": "apmd",
+   "quarterlyForecast": {
+    "asOf": null,
+    "headers": {
+     "fiscalEnd": "Fiscal Quarter End",
+     "consensusEPSForecast": "Consensus EPS* Forecast",
+     "highEPSForecast": "High EPS* Forecast",
+     "lowEPSForecast": "Low EPS* Forecast",
+     "noOfEstimates": "Number of Estimates",
+     "up": "Over the Last 4 Weeks Number of Revisions - Up",
+     "down": "Over the Last 4 Weeks Number of Revisions - Down"
+    },
+    "rows": [
+     {
+      "fiscalEnd": "Dec 2026",
+      "consensusEPSForecast": -0.62,
+      "highEPSForecast": -0.62,
+      "lowEPSForecast": -0.62,
+      "noOfEstimates": 1,
+      "up": 0,
+      "down": 0
+     }
+    ]
+   },
+   "yearlyForecast": {
+    "asOf": null,
+    "headers": {
+     "fiscalEnd": "Fiscal Year End",
+     "consensusEPSForecast": "Consensus EPS* Forecast",
+     "highEPSForecast": "High EPS* Forecast",
+     "lowEPSForecast": "Low EPS* Forecast",
+     "noOfEstimates": "Number of Estimates",
+     "up": "Over the Last 4 Weeks Number of Revisions - Up",
+     "down": "Over the Last 4 Weeks Number of Revisions - Down"
+    },
+    "rows": [
+     {
+      "fiscalEnd": "Dec 2026",
+      "consensusEPSForecast": 0.51,
+      "highEPSForecast": 1.07,
+      "lowEPSForecast": -0.06,
+      "noOfEstimates": 2,
+      "up": 1,
+      "down": 0
+     },
+     {
+      "fiscalEnd": "Dec 2027",
+      "consensusEPSForecast": -3.44,
+      "highEPSForecast": -1.33,
+      "lowEPSForecast": -5.55,
+      "noOfEstimates": 2,
+      "up": 1,
+      "down": 0
+     }
+    ]
+   }
+  },
+  "message": null,
+  "status": {
+   "rCode": 200,
+   "bCodeMessage": null,
+   "developerMessage": null
+  }
+ },
+ "estimate-momentum": {
+  "data": {
+   "symbol": "apmd",
+   "changeInConsensus": {
+    "monthData": {
+     "period": "1 Month \n Ago",
+     "qtrMean": 999.0,
+     "yrMean": -0.24
+    },
+    "weekData": {
+     "period": "1 Week \n Ago",
+     "qtrMean": -0.62,
+     "yrMean": 0.51
+    },
+    "currentData": {
+     "period": "Current",
+     "qtrMean": -0.62,
+     "yrMean": 0.51
+    },
+    "fiscalYearEndText": "Fiscal Year End Dec 2026",
+    "fiscalQtrEndText": "Fiscal Quarter End Dec 2026"
+   },
+   "estimatesChanged": {
+    "quarterDataDown": {
+     "changeType": "Down",
+     "changeValue": 0
+    },
+    "quarterDataUp": {
+     "changeType": "Up",
+     "changeValue": 0
+    },
+    "yearDataDown": {
+     "changeType": "Down",
+     "changeValue": 0
+    },
+    "yearDataUp": {
+     "changeType": "Up",
+     "changeValue": 1
+    },
+    "qtrFiscalQtrEndText": "Fiscal QE Dec 2026",
+    "yrFiscalYearEndText": "Fiscal YR Dec 2026"
+   },
+   "textInfo": "Estimate Momentum measures change in analyst sentiment over time and may be an indicator of future price movements. The Change in Consensus chart shows the current, 1 week ago, and 1 month ago consensus earnings per share (EPS*) forecasts.\n For the fiscal quarter endingDec 2026 , the consensus EPS* forecast has remained the same over the past week at -0.62 and decreased over the past month from 999 to -0.62(100.06%). none raised and none lowered their forecast.\n For the fiscal year ending Dec 2026 , the consensus EPS* forecast has remained the same over the past week at 0.51 and increased over the past month from -0.24 to 0.51(312.50%). Of the 1 analysts making yearly forecasts, 1raised and none lowered their forecast."
+  },
+  "message": null,
+  "status": {
+   "rCode": 200,
+   "bCodeMessage": null,
+   "developerMessage": null
+  }
+ }
+}

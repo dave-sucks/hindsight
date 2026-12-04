@@ -335,6 +335,15 @@ describe("computePriceStructure", () => {
     expect(ps.volume.avgDollarVolume50).toBeGreaterThan(0);
   });
 
+  it("gives the sector fund's own 3 months against SPY, how strong the stock's group is (gap g-group-strength)", () => {
+    // A fund up 0.2% a session against a flat SPY: about +13.4 points over 63 sessions.
+    const fund = barsFrom(Array.from({ length: 260 }, (_, i) => 100 * Math.pow(1.002, i)));
+    const ps = computePriceStructure({ bars: stock, spyBars: spy, sectorBars: fund, sectorEtf: "XLK" })!;
+    expect(ps.relativeStrength.vsSector?.etfVsSpy3M).toBeCloseTo(relativeReturns(fund, spy)!.m3!, 5);
+    expect(ps.relativeStrength.vsSector!.etfVsSpy3M!).toBeGreaterThan(10);
+    expect(computePriceStructure({ bars: stock, sectorBars: fund, sectorEtf: "XLK" })!.relativeStrength.vsSector?.etfVsSpy3M).toBeNull();
+  });
+
   it("measures distances from the live price, levels from completed bars", () => {
     const ps = computePriceStructure({ bars: stock, price: 1 })!;
     expect(ps.price).toBe(1);

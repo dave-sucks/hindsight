@@ -118,15 +118,17 @@ export function holdingTriggersText(p: { ticker: string; playbook: string; templ
 /**
  * The playbooks an analyst writes a stock's triggers from, each with its words
  * and its watch triggers as Settings → Playbook lists them. The Writer and the
- * trigger run that answers a watch's review read this one block.
+ * trigger run that answers a watch's review read this one block. The stock's
+ * own playbook in a one-stock run is cut to "about": its row carries what
+ * confirms a buy and what failure looks like (`playbook_checks`).
  */
-export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null): string {
+export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null, cut: "all" | "about" = "all"): string {
   if (!setups.length) return "";
   return `
 ═══════════════════════════════════════════════════════════════════
 YOUR PLAYBOOKS — the ones you write a stock's triggers from
 ═══════════════════════════════════════════════════════════════════
-${setups.map((s) => [...playbookChecks(s), ...playbookTriggerText(playbooks ? playbooks(s.id) : null, "WATCH")].join("\n  ")).join("\n\n")}
+${setups.map((s) => [...playbookChecks(s, cut), ...playbookTriggerText(playbooks ? playbooks(s.id) : null, "WATCH")].join("\n  ")).join("\n\n")}
 `;
 }
 

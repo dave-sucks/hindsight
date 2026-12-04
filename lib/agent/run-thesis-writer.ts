@@ -440,7 +440,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       // Each of the analyst's playbooks, which it picks the stock's from (lib/agent/context/playbooks.ts).
       playbooks: playbooksBlock(setups, opts.playbooks ?? null) || null,
       // The stock's own playbook (each of the analyst's when it has none), and a holding's triggers from it by reference: the Holding refresh's.
-      the_playbook: playbooksBlock(own.length ? own : setups, opts.playbooks ?? null) || null,
+      the_playbook: (own.length ? playbooksBlock(own, opts.playbooks ?? null, "about") : playbooksBlock(setups, opts.playbooks ?? null)) || null,
       holding_triggers: refreshing
         ? holdingTriggersFor({ ticker: T, ...opts.existingThesis }, own[0]?.name ?? null, setupId && opts.playbooks ? opts.playbooks(setupId) : null)
         : null,
