@@ -104,15 +104,14 @@ describe("what comes off: what an agent or code wrote; the owner's, and a trigge
 });
 
 describe("what goes on: the playbook's watch triggers, priced from today's chart, as on a new watch", () => {
-  it("ETN: three of its playbook's four, the pivot's buy not written (no base on the chart)", () => {
+  it("ETN: two of its playbook's three, the pivot's buy not written (no base on the chart)", () => {
     const s = stampFor(ETN, ETN_CHART, playbooks);
     expect(said(stamped(s.add))).toEqual([
-      "Buy if within 2% of the 50-day average and above the 200-day average",
-      "Buy if above the 50-day average and above the 200-day average",
+      "Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average",
       "Review every 30 days",
     ]);
     expect(s.add.every((t) => t.playbook === "WATCH")).toBe(true);
-    expect(s.notWritten.map((n) => n.reason)).toEqual(["{pivot}: the chart has no base"]);
+    expect(s.notWritten.map((n) => n.reason)).toEqual(["{pivot}: the chart has no base; {pivotChase}: the chart has no base"]);
   });
 
   it("MA: its agent's three come off and its playbook's three go on, the buy among them (an agent's buy no longer holds its kind)", () => {
@@ -157,8 +156,8 @@ describe("a line that holds today is named to the Writer before it acts", () => 
 
   it("the triggers the Writer reads after its save name it too", () => {
     const etn = stamped(stampFor(ETN, ETN_CHART, playbooks).add).map((t) => ({ ...t, playbook: "WATCH" as const }));
-    const msg = tailorMessage({ ticker: "ETN", decision: {}, status: "WATCHING", direction: "LONG", triggers: etn, notWritten: [], trueNow: new Set(["stamp-1"]) });
-    expect(msg).toContain("- Buy if above the 50-day average and above the 200-day average (the playbook's; true today: fires at the next check) — ");
+    const msg = tailorMessage({ ticker: "ETN", decision: {}, status: "WATCHING", direction: "LONG", triggers: etn, notWritten: [], trueNow: new Set(["stamp-0"]) });
+    expect(msg).toContain("- Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average (the playbook's; true today: fires at the next check) — ");
     expect(msg.match(/true today/g)).toHaveLength(1);
   });
 });
