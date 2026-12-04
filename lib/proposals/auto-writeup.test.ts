@@ -103,6 +103,15 @@ describe("the run's notes land on its proposals", () => {
     expect((db.store.order as Array<{ id: string; rationale?: string | null }>).find((o) => o.id === "ord_pltr")?.rationale ?? null).toBeNull();
   });
 
+  it("a sale this run found already waiting is not its own: its event is marked kept, and its note stays off that order", async () => {
+    const db = book({}, {
+      runEvent: [{ id: "e_kept", runId: "run_pltr", type: "position_close_proposed", payload: { ticker: "PLTR", orderId: "ord_pltr", kept: true }, createdAt: AT }],
+      thesisUpdate: [{ id: "u_hold", thesisId: "th_pltr", type: "REVIEWED", runId: "run_pltr", rationale: "Holding: the dip is noise.", timestamp: new Date(AT.getTime() + 60_000) }],
+    });
+    expect(await withDb(db, (m) => m.putNotesOnRunProposals({ runId: "run_pltr", analystId: null, since }))).toEqual([]);
+    expect((db.store.order as Array<{ id: string; rationale?: string | null }>).find((o) => o.id === "ord_pltr")?.rationale ?? null).toBeNull();
+  });
+
   it("a trade the run filled is its own (its decision row), and so is an Auto trade the runner made for it", async () => {
     const filled = book({}, {
       runEvent: [],

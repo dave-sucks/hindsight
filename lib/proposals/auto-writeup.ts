@@ -18,37 +18,13 @@
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
 import { WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
+import { ordersOfRun } from "@/lib/proposals/run-orders";
 
 /** Sent when a proposal's note is on its order (or its run ended without one). */
 export const NOTE_WRITTEN = "app/proposal.note.written";
 
 /** How long after the order a note still counts as coming: a morning run can take a quarter of an hour. */
 const WRITEUP_WINDOW_MS = 20 * 60 * 1000;
-
-/** The run events that name the order a run proposed or placed. */
-const ORDER_EVENTS = ["trade_placed", "position_close_proposed", "position_modify_proposed"];
-
-/**
- * The orders a run made, as its own records name them: a trade it filled
- * (its TradeDecision rows) and one it proposed or placed (its run events).
- * An Order carries no run, and another run on the same stock (a trigger run
- * during a morning run, the Portfolio Manager's) can make one in the same
- * minutes.
- */
-async function ordersOfRun(runId: string): Promise<Set<string>> {
-  const [decisions, events] = await Promise.all([
-    prisma.tradeDecision.findMany({ where: { runId, orderId: { not: null } }, select: { orderId: true } }),
-    prisma.runEvent.findMany({ where: { runId, type: { in: ORDER_EVENTS } }, select: { payload: true } }),
-  ]);
-  const ids = new Set<string>();
-  for (const d of decisions) if (d.orderId) ids.add(d.orderId);
-  for (const e of events) {
-    const p = (e.payload ?? {}) as { orderId?: unknown; order_id?: unknown };
-    const id = typeof p.orderId === "string" ? p.orderId : typeof p.order_id === "string" ? p.order_id : null;
-    if (id) ids.add(id);
-  }
-  return ids;
-}
 
 /**
  * Puts the run's notes on the proposals it made: every order this run made

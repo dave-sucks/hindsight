@@ -1,7 +1,7 @@
 /**
  * complete_run — the morning run's close-out: its check list. It checks that
- * every stock the run's read listed as work got a note or a trade, and names
- * any that didn't; once they all did it writes "Run complete" (run_complete),
+ * every stock the run's read listed as work got a note or a trade (its own
+ * order, `ordersOfRun`), and names any that didn't; once they all did it writes "Run complete" (run_complete),
  * which the runner reads when it ends the run (endRun, lib/agent/run-end.ts).
  * It never writes the status (expert review 4.5-1). A podcast segment's run
  * writes its segment briefing here.
@@ -16,6 +16,7 @@ import { loadStockFacts, type FactsContext } from "@/lib/agent/stock-facts";
 import { listsTheStock, situationsFor, SITUATIONS } from "@/lib/agent/situations";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
+import { ordersOfRun } from "@/lib/proposals/run-orders";
 import { updateSegmentBriefing } from "@/lib/podcast/update-segment-briefing";
 
 export const completeRun = defineTool({
@@ -275,6 +276,18 @@ async function runCompleteRunPreflight(
     select: { thesisId: true, fieldChanges: true },
   });
   const answered = new Set<string>(runUpdates.filter((u: { fieldChanges: unknown }) => !isNotelessEdit(u.fieldChanges)).map((u: { thesisId: string }) => u.thesisId));
+  // A trade this run made answers its stock too (its note or its trade, expert review 4.5-1): the run's own
+  // orders (ordersOfRun), made since it started, never one it found already waiting (a run event from before
+  // the "kept" mark names yesterday's waiting sale).
+  const runOrders = [...(await ordersOfRun(runId))];
+  if (runOrders.length > 0) {
+    const run = await prisma.researchRun.findUnique({ where: { id: runId }, select: { startedAt: true } });
+    const traded = await prisma.order.findMany({
+      where: { id: { in: runOrders }, thesisId: { in: theses.map((t) => t.id) }, ...(run?.startedAt ? { createdAt: { gte: run.startedAt } } : {}) },
+      select: { thesisId: true },
+    });
+    for (const o of traded) if (o.thesisId) answered.add(o.thesisId);
+  }
 
   const facts = await loadStockFacts(theses, { ...work, analystId, slots: "rows" });
   // A read that could not see the activity is a failed check, not "nothing fired".
