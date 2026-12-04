@@ -41,6 +41,7 @@ export type ContextId =
   | "the_bets"
   | "stock_data"
   | "this_week"
+  | "headlines"
   | "manager_writeup"
   | "reviewer_last"
   | "earnings_calendar";

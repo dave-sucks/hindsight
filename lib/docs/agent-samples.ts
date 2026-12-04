@@ -36,6 +36,9 @@ import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playb
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
+import { thisWeekText } from "@/lib/agent/context/this-week";
+import { headlinesText } from "@/lib/agent/context/headlines";
+import { priorSessionCloseAt } from "@/lib/market-hours";
 
 
 /** The sample day: the stand-in book's morning, Thu Nov 12, 8 AM ET. */
@@ -96,6 +99,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         pieces: PIECES,
         context: {
           the_cases: CASES,
+          this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
+          headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nWritten for Wed, Nov 11:\n\n### Market overview\nStocks rose.",
         },
       }),

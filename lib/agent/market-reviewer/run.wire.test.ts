@@ -35,10 +35,20 @@ jest.mock("@/lib/prisma", () => ({
         { ticker: "ASML", status: "WATCHING", coreBelief: "Lithography demand recovers next year.", kpis: [] },
       ],
     },
+    position: { findMany: async () => [] },
     marketDigest: { findFirst: async () => ({ date: new Date("2026-11-11T00:00:00Z"), digest: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") }) },
     portfolioDigest: { findFirst: async () => null },
     sharedNote: { findMany: async () => [{ createdAt: new Date("2026-11-10T12:00:00Z"), tickers: ["MU"], impact: "medium", effect: "stronger", body: "Memory prices rose again. More to come." }] },
   },
+}));
+
+// What came out on the book this week and its headlines since the last close: no report or filing, one headline on MU.
+jest.mock("@/lib/agent/triggers/earnings", () => ({ ...jest.requireActual("@/lib/agent/triggers/earnings"), fetchEarningsWindow: async () => ({ reported: new Map() }) }));
+jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
+jest.mock("@/lib/agent/research-helpers", () => ({
+  ...jest.requireActual("@/lib/agent/research-helpers"),
+  finnhub: async (path: string) =>
+    path.startsWith("/company-news?symbol=MU") ? { data: [{ headline: "Memory maker raises its quarter's outlook", source: "Wire", datetime: Date.parse("2026-11-12T11:05:00Z") / 1000 }] } : { data: [] },
 }));
 
 import { writeMarketReview } from "./run";

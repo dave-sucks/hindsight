@@ -49,8 +49,16 @@ jest.mock("@/lib/market-data/live-quote", () => {
 jest.mock("@/lib/agent/research-helpers", () => ({
   ...jest.requireActual("@/lib/agent/research-helpers"),
   finnhub: async (path: string) =>
-    path.startsWith("/calendar/earnings") ? { data: jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_CALENDAR } : { data: null, error: "not stood in" },
+    path.startsWith("/calendar/earnings")
+      ? { data: jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_CALENDAR }
+      : path.startsWith("/company-news?symbol=MU")
+        ? { data: [{ headline: "Memory maker raises its quarter's outlook", source: "Wire", datetime: Date.parse("2026-11-11T11:05:00Z") / 1000 }] }
+        : path.startsWith("/company-news")
+          ? { data: [] }
+          : { data: null, error: "not stood in" },
 }));
+// EDGAR, stood in: no filing on the book this week.
+jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
 /** OpenAI's Responses endpoint, stood in: the bodies it was sent, and its one reply (or a failure the API reports). */
 const mockOpenAI = { bodies: [] as unknown[], reply: null as unknown, fails: null as string | null };
 const realFetch = globalThis.fetch;
@@ -179,10 +187,10 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toMatch(/^You are the Market Intelligence Analyst for an autonomous stock trading system\./);
     expect(body.input[0].content).toContain("Do not make trades.");
     expect(body.input[0].content).toContain("The Market numbers in your first message are the index, sector and earnings numbers to use: search the web for what moved them, not for the numbers.");
-    expect(body.input[0].content).toContain("search the economic calendar for the next two weeks (Fed decisions, CPI, PPI, PCE, the jobs report)");
+    expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
     // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
-    // Market and portfolio reads print them), the cases (each stock's belief in a line and its KPIs), its notes (none yet), then
-    // its last digest. Nothing else.
+    // Market and portfolio reads print them), the cases (each stock's belief in a line and its KPIs), the book's headlines
+    // since the last close (no report or filing this week, so no week), its notes (none yet), then its last digest. Nothing else.
     const snapshot = (await loadPortfolioSnapshot({ accountId: ACCOUNT, environment: "LIVE" })) as PortfolioSnapshot;
     expect(firstMessage).toBe(
       [
@@ -215,6 +223,11 @@ describe("the 7:30 Market Reviewer", () => {
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
         "",
+        // Expert review 5.8-2: each stock's company headlines since the prior close, the stocks with none left out.
+        "## Headlines on our stocks since the last close",
+        "Company news since the close on Tue Nov 10 (4:00 PM ET), up to 3 a stock, newest first. A stock with none is left out.",
+        "- MU: Memory maker raises its quarter's outlook (Wire, Wed 6:05 AM)",
+        "",
         "## Your notes in the last 5 days",
         "- none",
         "",
@@ -241,13 +254,14 @@ describe("the 7:30 Market Reviewer", () => {
       ["Context", "Market numbers", "portfolio"],
       ["Context", "The portfolio", "portfolio"],
       ["Context", "The book, and what each case rests on", "read"],
+      ["Context", "Headlines on our stocks", "read"],
       ["Context", "The Market Reviewer's last digest and notes", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     const sent = (from: number, to: number) => view.categories.slice(from, to).map((c) => c.sections[0].text).join("\n\n");
     expect(sent(0, 1)).toBe(body.input[0].content);
-    expect(sent(1, 6)).toBe(firstMessage);
-    expect(view.categories[6].sections.map((s) => s.label)).toEqual(["web_search"]);
+    expect(sent(1, 7)).toBe(firstMessage);
+    expect(view.categories[7].sections.map((s) => s.label)).toEqual(["web_search"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");
