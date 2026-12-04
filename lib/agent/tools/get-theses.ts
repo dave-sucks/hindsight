@@ -113,7 +113,9 @@ const schema = z.object({
     .min(1)
     .max(50)
     .optional()
-    .describe("Max theses to return. Default 25, or 50 on a read with no analyst; hard cap 50."),
+    .describe(
+      "Max stocks to return. Default 25, or 50 on a read with no analyst; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones.",
+    ),
   detail: z
     .enum(["actionable", "book"])
     .optional()
