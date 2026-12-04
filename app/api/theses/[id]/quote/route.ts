@@ -8,6 +8,8 @@
  * function get_theses calls, so the sheet shows what the morning read shows.
  * All of it needs a live price, so it lives here rather than in the durable
  * dossier (/api/theses/:id), which is pure DB and gates the sheet's first paint.
+ * Also where the price sits today and over the year (`ranges`, the Company
+ * tab's bars on every surface; the 52-week ends are Finnhub's metrics, cached).
  *
  * The sheet fires this in parallel with the dossier: the dossier paints the
  * body in ~50ms; this refines the price header, the position PnL, and the
@@ -18,9 +20,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
-import { getStockQuote } from "@/lib/actions/finnhub.actions";
+import { getStockMetrics, getStockProfile, getStockQuote } from "@/lib/actions/finnhub.actions";
 import { getStockInfo } from "@/lib/actions/stock-info";
-import { getStockProfile } from "@/lib/actions/finnhub.actions";
+import { rangeBars } from "@/lib/stocks/stock-stats";
 import { getAccountId } from "@/lib/auth/account";
 import { loadStockFacts } from "@/lib/agent/stock-facts";
 import { situationLabels } from "@/lib/agent/situations";
@@ -69,10 +71,11 @@ export async function GET(
 
   // The live quote and the StockInfo cache identity. Quote failure is
   // non-fatal — the sheet just omits the price line + PnL.
-  const [liveQuote, identity, profile] = await Promise.all([
+  const [liveQuote, identity, profile, metrics] = await Promise.all([
     getStockQuote(thesis.ticker).catch(() => null),
     getStockInfo(thesis.ticker),
     getStockProfile(thesis.ticker).catch(() => null),
+    getStockMetrics(thesis.ticker).catch(() => null),
   ]);
 
   const currentPrice =
@@ -131,5 +134,6 @@ export async function GET(
     resolved: facts.resolved.get(thesis.id) ?? null,
     needsAction: facts.needs.get(thesis.id)?.[0] ?? null,
     situations: sources ? situationLabels(sources) : [],
+    ranges: rangeBars(liveQuote, metrics),
   });
 }

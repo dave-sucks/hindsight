@@ -37,7 +37,6 @@ import { TradeButton } from "@/components/trade/TradeButton";
 import { agentWatchTooltip } from "@/lib/agent/triggers/agent-watch";
 import { getThesisStatusDisplay, type ThesisStatus } from "@/lib/thesis-status";
 import { cn } from "@/lib/utils";
-import { firstParagraph } from "@/lib/thesis/clean-text";
 
 export type Conviction = "HIGH" | "MEDIUM" | "LOW";
 
@@ -83,41 +82,20 @@ export function StatusPill({
   );
 }
 
-// ── OutlookPill ──
-// What we expect of the stock from here, beside the status pill: Bullish,
-// Neutral or Bearish, with the opinion's summary on hover; "Not rated" until a look or
-// the Writer has judged it. The same status badge as the pill beside it.
+// The outlook's dot: Bullish, Neutral or Bearish.
 const OUTLOOK_DOT: Record<string, string> = { BULLISH: "bg-positive", NEUTRAL: "bg-muted-foreground", BEARISH: "bg-negative" };
 
-export function OutlookPill({ outlook, reason = null }: { outlook: string | null | undefined; reason?: string | null }) {
-  const rated = outlook && OUTLOOK_DOT[outlook] ? outlook : null;
-  const pill = (
-    <Badge variant="status">
-      {rated ? <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", OUTLOOK_DOT[rated])} /> : null}
-      {rated ? `${rated.charAt(0)}${rated.slice(1).toLowerCase()}` : "Not rated"}
-    </Badge>
-  );
-  // The opinion's summary: its first paragraph (the whole opinion is on the stock's Overview).
-  const why = rated ? firstParagraph(reason) : "No look at this stock has set its outlook yet.";
-  if (!why) return pill;
-  return (
-    <Tooltip>
-      <TooltipTrigger render={pill} />
-      <TooltipContent side="bottom">{why}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 // ── OutlookChip ──
-// The outlook as a fact chip, in the row under the opinion beside the
-// conviction (the owner, 2026-12-04): the opinion's two scores side by side.
+// What we expect of the stock from here, as a fact chip at the right of the
+// opinion's label beside the conviction (the owner, 2026-12-04): "Bullish",
+// with its dot; the opinion under the label is its reason, so no tooltip.
 // Nothing until a look or the Writer has set it.
 export function OutlookChip({ outlook }: { outlook: string | null | undefined }) {
   if (!outlook || !OUTLOOK_DOT[outlook]) return null;
   return (
     <Badge variant="fact" shape="square">
       <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", OUTLOOK_DOT[outlook])} />
-      {`${outlook.charAt(0)}${outlook.slice(1).toLowerCase()} outlook`}
+      {`${outlook.charAt(0)}${outlook.slice(1).toLowerCase()}`}
     </Badge>
   );
 }
@@ -125,9 +103,9 @@ export function OutlookChip({ outlook }: { outlook: string | null | undefined })
 // ── ConvictionChip ──
 // The writer's conviction as one chip — "🔥 High conviction" (the owner,
 // 2026-11-03: the tier with the flame, nothing else). The flame marks the top
-// tier; the reason is inside the opinion's Show more. Nothing on legacy rows
-// and passes. Since 2026-12-04 it sits in the row under the opinion, beside
-// the outlook, drawn by the body, not a pill in the header.
+// tier; its reason is the Thesis tab's Conviction section, so no tooltip.
+// Nothing on legacy rows and passes. Since 2026-12-04 it sits at the right of
+// the opinion's label beside the outlook, drawn by the body, not in the header.
 export function ConvictionChip({ conviction }: { conviction: Conviction | null }) {
   if (!conviction) return null;
   const label = `${conviction.charAt(0)}${conviction.slice(1).toLowerCase()} conviction`;
@@ -146,9 +124,6 @@ export interface ThesisHeaderProps {
   agentWatchDays: number | null;
   /** How a retired thesis ended, for the pill (Sold, Dropped). */
   retiredReason?: string | null;
-  /** What we expect of the stock from here, and why. */
-  outlook?: string | null;
-  outlookReason?: string | null;
   /** The owning analyst; with `thesisId`, the menu offers Send to agent. */
   analystId: string | null;
   thesisId?: string;
@@ -211,8 +186,6 @@ export function ThesisHeader({
   status,
   agentWatchDays,
   retiredReason,
-  outlook,
-  outlookReason,
   analystId,
   thesisId,
   onSent,
@@ -236,7 +209,6 @@ export function ThesisHeader({
           </Button>
         ) : null}
         <StatusPill status={status} agentWatchDays={agentWatchDays} retiredReason={retiredReason} />
-        {status === "HOLDING" || status === "WATCHING" ? <OutlookPill outlook={outlook} reason={outlookReason} /> : null}
         <div className="ml-auto flex items-center gap-0.5">
           <PinButton ticker={ticker} />
           <ThesisActionsMenu ticker={ticker} analystId={analystId} thesisId={thesisId} onSent={onSent} closeTrade={closeTrade} />

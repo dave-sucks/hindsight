@@ -83,7 +83,8 @@ export function Fundamentals({
   keyStats: Stat[];
   data: Data;
   facts: Stat[];
-  filings: ReactNode;
+  /** The filings, for a stock with no thesis; with one they are on its Company tab. */
+  filings?: ReactNode;
 }) {
   const hasNumbers = [d.valuation, d.growth, d.priceReturns, d.margins, d.returns, d.balanceSheet, d.perShare].some((g) => g.length > 0);
   return (
@@ -102,10 +103,12 @@ export function Fundamentals({
           ) : null}
         </div>
         {hasNumbers ? <NumberTabs d={d} /> : <p className="text-sm text-muted-foreground">No financial data for {ticker}.</p>}
-        <section className="space-y-2">
-          <SectionLabel>Filings</SectionLabel>
-          {filings}
-        </section>
+        {filings ? (
+          <section className="space-y-2">
+            <SectionLabel>Filings</SectionLabel>
+            {filings}
+          </section>
+        ) : null}
       </div>
     </div>
   );

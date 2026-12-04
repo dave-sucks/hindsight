@@ -296,6 +296,8 @@ export interface QuoteResponse {
   needsAction?: NeedsAction | null;
   /** Every situation the stock is in, lead first (lib/agent/situations.ts `situationLabels`). */
   situations?: Array<{ code: string; name: string; text: string; lead: boolean }>;
+  /** Where the price sits today and over the year: the Company tab's bars (lib/stocks/stock-stats.ts `rangeBars`). */
+  ranges?: Array<{ label: string; low: number | null; high: number | null; current: number | null }>;
 }
 
 // `sourcesUsed` column is Json — agents write `[{provider, title, url}]`
@@ -356,8 +358,8 @@ export interface EarningsResponse {
 }
 
 /**
- * The filings layer (GET /api/theses/:id/filings and
- * /api/stocks/:symbol/filings) — what the company told the SEC, read live
+ * The filings layer (GET /api/stocks/:symbol/filings, the Company tab's
+ * Filings) — what the company told the SEC, read live
  * off EDGAR. `error` is set when EDGAR couldn't be read, which is never the
  * same thing as "nothing filed".
  */

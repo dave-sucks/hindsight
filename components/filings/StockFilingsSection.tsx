@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * One company's SEC filings — the stock page's Filings tab. Newest first:
+ * One company's SEC filings, the one list of them: the Company tab's
+ * Filings everywhere, and the Fundamentals tab of a stock with no thesis. Newest first:
  * the date, what the filing IS in plain words (the 8-K item code named), a
  * label on the ones that deserve a look, and a link to the document. Live
  * off EDGAR; nothing stored. A failed read says so — that is never the same

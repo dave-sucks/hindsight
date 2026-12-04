@@ -97,23 +97,6 @@ export function TriggerGroups({
   );
 }
 
-/**
- * The stock's playbook in one line, "Compounder accumulation · Compounder",
- * with its sentence under it: the triggers' source, over them, and on the
- * stock page (which hides the triggers) under its own label.
- */
-export function PlaybookLine({ name, line, horizon }: { name: string; line: string | null; horizon: string | null }) {
-  return (
-    <div className="space-y-0.5">
-      <p className="text-sm text-foreground">
-        {name}
-        {horizon ? ` · ${horizon.charAt(0)}${horizon.slice(1).toLowerCase()}` : ""}
-      </p>
-      {line ? <p className="text-sm text-muted-foreground">{line}</p> : null}
-    </div>
-  );
-}
-
 // ── Main section ────────────────────────────────────────────────────────
 
 interface Props {
@@ -140,8 +123,6 @@ interface Props {
   onChanged?: () => void;
   /** The sheet has no Street row for the stock (Wall Street's targets). */
   streetMissing?: boolean;
-  /** The playbook the triggers come from, as the line under the label: its name, the horizon, and its sentence. */
-  playbook?: { name: string; line: string | null; horizon: string | null } | null;
 }
 
 export function ThesisTriggersSection({
@@ -153,7 +134,6 @@ export function ThesisTriggersSection({
   refreshKey,
   onChanged,
   streetMissing,
-  playbook = null,
 }: Props) {
   const [internalData, setInternalData] = useState<ThesisDossier | null>(null);
   const data = dataProp !== undefined ? dataProp : internalData;
@@ -207,8 +187,6 @@ export function ThesisTriggersSection({
           Triggers
         </span>
       </SectionLabel>
-      {/* Where the triggers come from: the stock's playbook (the owner, 2026-12-04). */}
-      {playbook ? <PlaybookLine {...playbook} /> : null}
       {shownTriggers.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {editableOnly
