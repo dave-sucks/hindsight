@@ -29,7 +29,10 @@
  *     if" (STOP_WATCHING) for one we don't: the other is refused with the
  *     fix, never converted (./condition/actions);
  *   - on a stock we own, an agent may only tighten a protective sell level
- *     (the ratchet, DAV-185) — the principal is exempt, as before;
+ *     (the ratchet, DAV-185) while the owner's "Agents can only raise a
+ *     stop" is on (`agentsOnlyRaiseStops`) — the principal is exempt;
+ *   - an agent's stop on a stock we own sits inside the analyst's widest
+ *     stop, measured from the buy; a raise always passes (./stop-cap);
  *   - after all ops the list is checked once (`checkLadder`): ordering
  *     everywhere. That one check replaces the argument-path gate and the
  *     derived-tuple gate. (The 2:1 floor it also ran went 2026-11-04.)
@@ -51,6 +54,7 @@ import {
   isLevel,
   isWindowIn,
   levelOf,
+  loosens,
   measureOf,
   settingDefs,
   waitsForClose,
@@ -68,6 +72,7 @@ import { defaultNote } from "./note";
 import { validateEnterTriggerRequired } from "./enter-guard";
 import {
   levelSlotOf,
+  typedPriceOf,
   moveNumberInText,
   predicateFor,
   rationaleFor,
@@ -165,13 +170,13 @@ export interface ApplyTriggerOpsInput {
   ownersWord?: boolean;
   /** Live quote: a refusal states its distances against it. It never picks a trigger's side. */
   currentPrice?: number | null;
-  /** A holding's widest stop (./stop-cap): an agent's or the owner's stop goes no further under the stock. */
+  /** A holding's widest stop (./stop-cap): an agent's stop goes no further under what we paid. */
   stopCap?: StopCap | null;
   /**
-   * The stock's own stops that fired and whose sale the owner declined or let expire (`declinedStops`, ./ratchet):
-   * an agent may move each to a stop under `currentPrice` (expert review 1.11-7).
+   * The owner's "Agents can only raise a stop" (`Account.agentsOnlyRaiseStops`, Settings → Triggers): on, an
+   * agent may move a stop on a stock we hold up, never down or off (./ratchet). Absent means on.
    */
-  declinedStops?: ReadonlySet<string>;
+  agentsOnlyRaiseStops?: boolean;
   mintId: () => string;
 }
 
@@ -297,15 +302,34 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       const w = watchLineViolations({ before: stored, after: next, buyStays });
       return w.length ? w.map(describeWatchLineViolation).join(" ") : null;
     }
-    const v = protectiveRatchetViolations({ direction, before: stored, after: next, inherited, declined: input.declinedStops, price: currentPrice });
+    // The owner's "Agents can only raise a stop"; absent is on.
+    if (input.agentsOnlyRaiseStops === false) return null;
+    const v = protectiveRatchetViolations({ direction, before: stored, after: next, inherited });
     return v.length ? v.map((x) => describeRatchetViolation(x, { price: currentPrice })).join(" ") : null;
   };
 
+  /**
+   * A stop at or above the stock's stop it replaces (same id, else the same kind): it protects more, so the
+   * widest stop never refuses it. NVDA bought at $218.23, the owner's stop $148: an agent may move it to $150.
+   */
+  const raisesStop = (t: Trigger, replacedId: string): boolean => {
+    const floor = levelSlotOf(t, direction) === "FLOOR";
+    const was =
+      stored.find((s) => s.id === replacedId && s.action === "EXIT") ??
+      stored.find((s) => s.action === "EXIT" && (floor ? levelSlotOf(s, direction) === "FLOOR" : triggerSlot(s) === triggerSlot(t)));
+    if (!was) return false;
+    const [a, b] = [typedPriceOf(was), typedPriceOf(t)];
+    if (floor && a != null && b != null) return b >= a;
+    const [p, n] = [shapeOf(was.predicate), shapeOf(t.predicate)];
+    return triggerSlot(was) === triggerSlot(t) && p != null && n != null && !loosens(p, n);
+  };
+
   /** An agent's stop on a stock we hold sits inside the analyst's widest stop, the owner's setting; the owner's own stop passes. A fill writes what the buy approved. */
-  const capReason = (next: Trigger[], id: string): string | null => {
+  const capReason = (next: Trigger[], id: string, replacedId: string = id): string | null => {
     if (actor === "SYSTEM" || !held || !input.stopCap || direction === "SHORT") return null;
     const t = next.find((x) => x.id === id);
-    return t ? stopCapProblem(t, input.stopCap, { owner: actor === "PRINCIPAL", price: currentPrice }) : null;
+    if (!t || raisesStop(t, replacedId)) return null;
+    return stopCapProblem(t, input.stopCap, { owner: actor === "PRINCIPAL", price: currentPrice });
   };
 
   const commit = (next: Trigger[], result: TriggerOpResult) => {
@@ -616,7 +640,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       replaced = { ...fresh, id: mintId(), source: stamp(trigger), ...(target.playbook ? { playbook: target.playbook } : {}) };
     }
     const next = stored.map((t) => (t.id === id ? replaced : t));
-    const blocked = ratchetReason(next) ?? (samePredicate(target.predicate, replaced.predicate) && target.action === replaced.action ? null : capReason(next, replaced.id));
+    const blocked = ratchetReason(next) ?? (samePredicate(target.predicate, replaced.predicate) && target.action === replaced.action ? null : capReason(next, replaced.id, id));
     if (blocked) return refuse("edit", id, text, blocked);
     commit(next, { op: "edit", id: replaced.id, ok: true, text });
   };

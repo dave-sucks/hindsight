@@ -123,7 +123,7 @@ A sale or trim trigger fired. It fired or is true now, or the owner declined its
 3. What is new today in the company, its sector and the market? Is there evidence the stock should go well above what we expected, such as a bid?
 4. Did the owner decline this sale? Read their words.
 
-A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. A declined or expired stop no longer guards: set the next on the playbook's line, inside the analyst's widest stop, and say what it would lose. Propose the sale again only with today's reasons, quoting the owner. You can raise a sale price; only the owner lowers a working stop. Far under the floor in a market flush, sell as the playbook's rules say: at the floor, or the first bounce. Two sales that fired together get one decision.
+A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it. Far under the floor in a market flush, sell as the playbook's rules say: at the floor, or the first bounce. Two sales that fired together get one decision.
 
 Done: one note on why we planned to sell here and what happened today, with the sale, the trim, or the evidence that holds it.
 ```

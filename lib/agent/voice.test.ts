@@ -253,7 +253,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     expect(SAMPLE_PROMPTS.tactical()).not.toMatch(/Floor stays \$X|RE-LADDER|Not acting\s+yet: <reason>|validation (HOLDS|FAILS)/);
     // PLTR's case, 1 of 3 runs, once "Floor stays $X" went: it tried to move a held stock's sale line down.
     // The run's text says it raises and never lowers; naming the price it would suggest is edit_triggers' description (hold-and-floor-texts.test.ts).
-    expect(SAMPLE_PROMPTS.tactical()).toContain("You can raise a floor. Only the owner lowers a working one.");
+    expect(SAMPLE_PROMPTS.tactical()).toContain("You can raise a floor. Only the owner lowers one.");
     expect(SAMPLE_PROMPTS.daily()).not.toContain("what triggered it");
   });
 });
