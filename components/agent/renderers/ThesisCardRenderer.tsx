@@ -44,6 +44,8 @@ interface Props {
    * at the top of its page (lib/agent/book-card.ts). Inside a message, its own parts.
    */
   parts?: readonly unknown[];
+  /** What the run was given at its start (its first message), not a read it made: labelled so, apart from its tool calls. */
+  given?: boolean;
 }
 
 const READ_TOOLS = new Set(["get_theses"]);
@@ -63,7 +65,7 @@ function InMessage(props: Props) {
   return <ThesisCards {...props} content={content} />;
 }
 
-function ThesisCards({ toolName, toolCallId, loading, content }: Props & { content: readonly unknown[] }) {
+function ThesisCards({ toolName, toolCallId, loading, content, given }: Props & { content: readonly unknown[] }) {
   const [openThesis, setOpenThesis] = useState<ThesisCardData | null>(null);
 
   // Split tool-call parts in this message into Read / Write buckets.
@@ -123,13 +125,13 @@ function ThesisCards({ toolName, toolCallId, loading, content }: Props & { conte
           <div className="my-3 space-y-1">
             <div className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
               <HugeiconsIcon icon={MessageSearch01Icon} className="size-3.5 shrink-0" />
-              <span>{`Reading ${count(stocks.rows.length, "stock", "stocks")}`}</span>
+              <span>{`${given ? "Given at the start ·" : "Reading"} ${count(stocks.rows.length, "stock", "stocks")}`}</span>
             </div>
             <StockTable table={stocks} />
           </div>
         ) : null}
         {list(`${listed.length} in a situation`, listed)}
-        {list(stocks || listed.length ? `Opened ${count(opened.length, "stock", "stocks")}` : `Reading ${count(opened.length, "thesis", "theses")}`, opened)}
+        {list(stocks || listed.length ? `Opened ${count(opened.length, "stock", "stocks")}` : given ? `Given at the start · ${count(opened.length, "stock", "stocks")}` : `Reading ${count(opened.length, "thesis", "theses")}`, opened)}
         {openThesis ? (
           <ThesisSheet
             open={openThesis !== null}

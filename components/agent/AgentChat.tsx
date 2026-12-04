@@ -322,7 +322,7 @@ function GivenTable({ given }: { given: unknown }) {
   const result = normalizeToolResult("get_theses", given);
   if (!result.ok) return null;
   const parts = [{ type: "tool-call", toolName: "get_theses", toolCallId: "book", result: given }];
-  return <ThesisCardRenderer toolName="get_theses" toolCallId="book" result={result} loading={false} parts={parts} />;
+  return <ThesisCardRenderer toolName="get_theses" toolCallId="book" result={result} loading={false} parts={parts} given />;
 }
 
 // ── Inner component (inside ChatRuntime — can use thread hooks) ───────────────
