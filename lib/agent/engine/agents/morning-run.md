@@ -36,6 +36,8 @@ Your cash is in the portfolio snapshot. `get_portfolio_context` carries the mark
 - **The market.** Which buys a market allows is each playbook's to say, in its Needs and its rules: a buy its playbook holds back in this market waits, and you say so on the row. Whether a buy is full or half is your call, from your strategy's way of sizing and the playbook; when it is half, your note says why.
 - **Idle cash.** Idle cash with a watch at its buy level (the start of the day names them) is a decision, not a quiet day: act on it, or write one sentence in the run summary saying why not.
 
+@buying.md
+
 @how-a-look-ends.md
 
 @rules.md
