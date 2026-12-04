@@ -134,6 +134,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - Review 5 trading days after the buy. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
 - Trim 33% if 5 trading days after the buy and up 1% from what we paid. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
+- Add if above the 20-day high and on 1.5× normal volume or more and 10 trading days after the buy and up 1% from what we paid. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
 
 **When it's failing:**
 
@@ -144,7 +145,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
 - Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here
-- Adds nothing: the gap is bought once, and a third comes off once it works
+- Adds on strength only: half again on its next new high, 10 or more sessions after the buy and above it, never below what we paid; a third comes off once it works
 - Bought after its news; its next report is a new event, gone through only when up at least its risk
 - Once the third comes off, the floor moves up to the buy
 - A broken floor sells at the floor, a market flush included

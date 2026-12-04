@@ -130,6 +130,7 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 | Review if below $M on the close | M: the gap day's middle. Send to Agent | Proposal |
 | Review 5 sessions after the buy | A gap buy not above the buy by now has failed more often than not | Template |
 | Trim 33% if 5 sessions after the buy and up 1% from what we paid | A third off once the gap has worked; then the floor moves up to the buy | Template |
+| Add if above the 20-day high and on 1.5× normal volume or more and 10 sessions after the buy and up 1% from what we paid | Half again on its next new high, as the flag adds (g-leader-add: on the liquid market 2023–26, 130 adds averaged +5.9%); the floor stays | Template |
 
 *Can't be written:* "not up 30% in the 3 months before the news" and the news itself, which are research.
 

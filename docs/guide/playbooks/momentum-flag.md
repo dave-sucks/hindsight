@@ -93,7 +93,7 @@ On the 21 flag holdings the replay held on the crash day, Nov 5, 2026, the heavy
 
 ## Open questions
 
-- **Adding to a winner.** Answered for the flag Dec 3, 2026 (expert review 1.9a): an add of half on the holding's next new high. The breakout and the pullback don't add yet (gap g-leader-add).
+- **Adding to a winner.** Answered for the flag Dec 3, 2026 (expert review 1.9a): an add of half on the holding's next new high. The gap took the same add Dec 4, 2026 (g-leader-add); on the replay the breakout's lost, so it has none. The pullback doesn't add yet.
 - **An add only within N days of the buy.** Answered Dec 4, 2026 (expert review 1.2-5): days after the buy take a far end ("within the first 3 trading days after the buy") and join an "and".
 - **A gap through the floor.** CRDO passed every line in February 2023 and gapped 40% through its floor on a customer warning. No rule catches that; only the size does.
 - **A give-back in days' ranges.** A 20% give-back is one number for every leader; a give-back measured in the stock's own average daily range would fit a calm one and a wild one alike. That waits on unit 1.2.

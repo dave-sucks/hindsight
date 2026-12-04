@@ -54,6 +54,16 @@ const clock = (days: number, why: string): Template[] => [
   { action: "REVIEW", predicate: every(days), rationale: "The watch's clock, kept on the holding.", writtenOn: "FILL" },
 ];
 
+// A leader's add (expert review 1.9a; g-leader-add for the gap): half again when a holding clears its next high on volume,
+// 10+ sessions in and above the buy. On the liquid market 2023–26 it paid on the flag (326 adds, +4.9%) and the gap
+// (130 adds, +5.9%; the book's return per dollar risked +0.067 → +0.110) and lost on the base breakout (436 adds, −0.2%), which has none.
+const addOnTheNextHigh: Template = {
+  action: "ADD",
+  predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }, afterBuy(10), { watch: "move", is: "above", value: 1, variable: "entry" }] },
+  rationale: "Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.",
+  writtenOn: "FILL",
+};
+
 export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   PRE_CATALYST: [
     { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, inTheRunUp] }, rationale: "A new 20-day high, read live: the market has started pricing the event up.", writtenOn: "WATCH" },
@@ -112,6 +122,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
       rationale: "A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.",
       writtenOn: "FILL",
     },
+    addOnTheNextHigh,
   ],
   // The watch has no price end: a business leaves the list when it breaks, at a look. Every buy waits for the long uptrend.
   COMPOUNDER_ACCUMULATION: [
@@ -138,11 +149,6 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     // A stock holds one floor, so the flag's high is a look sent to the agent at once, as the breakout's pivot is.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{flagHigh}"), rationale: "A close back inside the flag is a failed flag: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(20), rationale: "A flag that has gone nowhere in a month has failed; one that is working is held for the run.", writtenOn: "FILL" },
-    {
-      action: "ADD",
-      predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }, afterBuy(10), { watch: "move", is: "above", value: 1, variable: "entry" }] },
-      rationale: "Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.",
-      writtenOn: "FILL",
-    },
+    addOnTheNextHigh,
   ],
 };

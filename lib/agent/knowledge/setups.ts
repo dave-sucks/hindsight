@@ -414,10 +414,10 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     // The owner's call (expert review 1.7-10): half, until 20 of our own gap buys show they beat the market. A rule, no longer a code multiplier (g-sizing-ways).
     sizing: "Half the analyst's trade size until 20 of our own gap buys beat the market.",
     failureSigns: ["The gap fills", "A close under the gap day's middle", "Not above the buy 5 trading days after it"],
-    line: "A trade of weeks after a big surprise: buy above the gap day's high, sell under its low, and take a third off after a week.",
+    line: "A trade of weeks after a big surprise: buy above the gap day's high, sell under its low, take a third off after a week, and add half on its next new high.",
     rules: [
       "Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here",
-      "Adds nothing: the gap is bought once, and a third comes off once it works",
+      "Adds on strength only: half again on its next new high, 10 or more sessions after the buy and above it, never below what we paid; a third comes off once it works",
       "Bought after its news; its next report is a new event, gone through only when up at least its risk",
       "Once the third comes off, the floor moves up to the buy",
       "A broken floor sells at the floor, a market flush included",

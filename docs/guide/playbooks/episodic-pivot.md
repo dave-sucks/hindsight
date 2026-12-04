@@ -36,6 +36,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - Review 5 trading days after the buy. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
 - Trim 33% if 5 trading days after the buy and up 1% from what we paid. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
+- Add if above the 20-day high and on 1.5× normal volume or more and 10 trading days after the buy and up 1% from what we paid. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
 
 **When it's failing:**
 
@@ -46,7 +47,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
 - Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here
-- Adds nothing: the gap is bought once, and a third comes off once it works
+- Adds on strength only: half again on its next new high, 10 or more sessions after the buy and above it, never below what we paid; a third comes off once it works
 - Bought after its news; its next report is a new event, gone through only when up at least its risk
 - Once the third comes off, the floor moves up to the buy
 - A broken floor sells at the floor, a market flush included
@@ -70,6 +71,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 ## Decisions
 
+- **Dec 4, 2026 (g-leader-add).** A gap holding adds half on its next new high: above its 20-day high on 1.5× normal volume, 10 or more trading days after the buy and up 1% on it, the momentum flag's add. The floor stays where it is. A leader trader builds the position as the stock proves itself; Kullamägi adds to a gap stock when it sets up its first flag. On the liquid market from 2023 to 2026, with Tech Leaders' sale and this playbook's day-5 trim, 130 of 825 gap buys added. The adds averaged +5.9% (median −2.5%, 38% won), and the book's return per dollar risked rose from +0.067 to +0.110. It held for a wait of 5, 10, 15 or 20 days, and without the best and worst three adds (+2.2%). Asking for a pause first (the 20-day high set 3 or more days earlier) did worse: 93 adds, +4.5%. A filled trim doesn't use up the add.
 - **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a playbook still proving itself is now this playbook's first rule, "Buys half until 20 of our own gap buys beat the market", which the run reads and follows, in place of the code's × 0.5 on the risk.
 - **Dec 3, 2026 (expert review 1.7).**
   - **What a buy expects:** +25% from the buy in about 30 trading days, wrong under the gap day's low. A playbook's expectation can now be a gain from the buy in percent as well as a chart level.
@@ -87,4 +89,3 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - **The edge is the news** (gap g-ep-edge). The rules alone lost on the whole market. Whether the agent's reading of the news adds the edge is what our own gap buys, scored against the case set, will show; after 20 of them, the owner decides on full size or no playbook.
 - **PEAD Specialist's sale** (gap g-pead-giveback). It has no sale rules of its own, so its gap buys inherit the account's 6% give-back. That fired on days 1 to 3 on CELH, FSLR 2022, SMCI and HIMS, the playbook's best cases.
-- **No add** (gap g-leader-add). A gap that works has no add of its own yet.
