@@ -46,7 +46,7 @@ const ADD_BELOW = {
 };
 const THE_CALL = [
   { predicate: { watch: "move", is: "above", value: 10, variable: "entry" }, action: "REVIEW", rationale: "Palo Alto jumped after earnings and the numbers were clean, so if we get another 10% from our buy too fast I want to look for a reversal day and decide whether to take some off rather than let a quick win fade.", fireMode: "NEXT_MORNING" },
-  { predicate: { watch: "move", is: "below", value: 12, variable: "entry" }, action: "REVIEW", rationale: "This was a buy for the weeks after a strong earnings report, not for a failed gap. If the stock falls 12% from our entry, I want a fresh look at whether the earnings win was real enough to keep holding.", fireMode: "ASK_NOW" },
+  { predicate: { watch: "move", is: "below", value: 12, variable: "entry" }, action: "REVIEW", rationale: "This was a buy for the weeks after a strong earnings report, not for a failed gap. If the stock falls 12% from what we paid, I want a fresh look at whether the earnings win was real enough to keep holding.", fireMode: "ASK_NOW" },
   { predicate: { watch: "repeat", value: 7 }, action: "REVIEW", rationale: "Palo Alto just reset higher on earnings, guidance, and strong contract growth, and I want a weekly check on whether buyers are still supporting the move and whether the Applied Compute deal is changing the story.", fireMode: "NEXT_MORNING" },
   ADD_BELOW,
 ];
@@ -85,7 +85,7 @@ describe("a buy or add already true at today's price is saved, and the reply say
     expect(r.result.summary).toContain(WARNED);
     const after = triggerSentences(stored(r));
     expect(after).toContain("Add if below $406.88 · only on the close");
-    expect(after).toContain("Review if below 12% from our entry");
+    expect(after).toContain("Review if down 12% from what we paid");
     // The floor the fill wrote is as it was.
     expect(after).toContain("Sell if below $336.01");
   });
@@ -126,6 +126,6 @@ describe("the reply puts each trigger it saved beside its reason", () => {
     const landed = ops(r).filter((o) => o.ok);
     expect(landed.length).toBe(THE_CALL.length);
     for (const o of landed) expect((o as { saved?: string }).saved).toMatch(/^.+ — .+/);
-    expect(landed.map((o) => (o as { saved?: string }).saved)).toContain(`Review if below 12% from our entry · when it fires: Send to Agent: an agent looks right away — ${THE_CALL[1].rationale}`);
+    expect(landed.map((o) => (o as { saved?: string }).saved)).toContain(`Review if down 12% from what we paid · when it fires: Send to Agent: an agent looks right away — ${THE_CALL[1].rationale}`);
   });
 });

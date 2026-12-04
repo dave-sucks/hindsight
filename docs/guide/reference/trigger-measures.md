@@ -12,7 +12,7 @@ Actions are `ENTER` (buy), `ADD`, `TRIM`, `EXIT` (sell) and `REVIEW`. Every trig
 
 ## Price
 
-A level, a line on the chart, or a move from somewhere that matters. Read against the live price every five minutes while the market is open. A level marked only on the close waits for the 4:20 PM pass and the day's closing price, and a floor on a stock you only watch always does. The move from our entry and the give-back from the high read the position itself: its average cost and the highest price since the buy.
+A level, a line on the chart, or a move from somewhere that matters. Read against the live price every five minutes while the market is open. A level marked only on the close waits for the 4:20 PM pass and the day's closing price, and a floor on a stock you only watch always does. The move from what we paid and the give-back from the high read the position itself: its average cost and the highest price since the buy.
 
 ### Price
 
@@ -25,7 +25,7 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 - `prev_close`: Yesterday's close
 - `close_5d`: Close 5 days ago
 - `close_20d`: Close 20 days ago
-- `entry`: Our entry (only once we own the stock)
+- `entry`: What we paid (only once we own the stock)
 - `peak`: High since we bought (only once we own the stock)
 - `sma20`: 20-day average
 - `sma50`: 50-day average
@@ -67,14 +67,14 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 `watch: "move"` · is: `below` / `near` / `above` · value: more than 0% and under 100% · actions: buy, add, trim, sell, stop watching, review · reads: the live quote
 
-`is`: below fires once the price is down that % or more from the line in variable (a drop from a recent close or our buy price; off the high since we bought, the trail); near fires once the price is within that % of the line (near an average, or just under the 52-week high); above fires once the price is up that % or more from the line (a run from a recent close, a gain from our buy price).
+`is`: below fires once the price is down that % or more from the line in variable (a drop from a recent close or what we paid; from the high since we bought, the trail); near fires once the price is within that % of the line (near an average, or just under the 52-week high); above fires once the price is up that % or more from the line (a run from a recent close, a gain from what we paid).
 
 **Variables** (the number is measured from it):
 
 - `prev_close`: Yesterday's close
 - `close_5d`: Close 5 days ago
 - `close_20d`: Close 20 days ago
-- `entry`: Our entry (only once we own the stock)
+- `entry`: What we paid (only once we own the stock)
 - `peak`: High since we bought (only once we own the stock)
 - `sma20`: 20-day average
 - `sma50`: 50-day average
@@ -90,6 +90,7 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 **Settings:**
 
+- `close`: When it is checked, default false
 - `at`: Read at, default price
 
 **Examples:**
@@ -100,19 +101,19 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
   {"action":"ENTER","predicate":{"watch":"move","is":"near","value":2,"variable":"sma20"}}
   ```
 
-- "Sell if below 12% from the high since we bought". A trail. Its line follows the highest price since the buy and never comes down.
+- "Sell if down 12% from the high since we bought". A trail. Its line follows the highest price since the buy and never comes down.
 
   ```json
   {"action":"EXIT","predicate":{"watch":"move","is":"below","value":12,"variable":"peak"}}
   ```
 
-- "Trim 50% if above 15.6% from our entry". Take a partial at twice the risk.
+- "Trim 50% if up 15.6% from what we paid". Take a partial at twice the risk.
 
   ```json
   {"action":"TRIM","predicate":{"watch":"move","is":"above","value":15.6,"variable":"entry"}}
   ```
 
-- "Add if above 7% from yesterday's close". A big up day on a holding asks whether to press it.
+- "Add if up 7% from yesterday's close". A big up day on a holding asks whether to press it.
 
   ```json
   {"action":"ADD","predicate":{"watch":"move","is":"above","value":7,"variable":"prev_close"}}
@@ -120,7 +121,7 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 ## Indicator
 
-The chart's own numbers: volume, RSI, strength against the S&P, gaps, which way an average is heading. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, RSI, strength against the S&P, recent gaps. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
+The chart's own numbers: volume, strength against the S&P, gaps, which way an average is heading. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, strength against the S&P, recent gaps. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
 
 ### Volume
 
@@ -128,28 +129,10 @@ The chart's own numbers: volume, RSI, strength against the S&P, gaps, which way 
 
 **Examples:**
 
-- "Review if above 2× normal volume". Twice the normal volume means someone knows something. Look before it moves.
+- "Review if on 2× normal volume or more". Twice the normal volume means someone knows something. Look before it moves.
 
   ```json
   {"action":"REVIEW","predicate":{"watch":"volume","value":2}}
-  ```
-
-### RSI
-
-`watch: "rsi"` · is: `below` / `above` · value: from 0 to 100 · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
-
-`is`: below fires once RSI is below the number (oversold); above fires once RSI is above the number (overbought).
-
-**Settings:**
-
-- `period`: RSI length, default 14
-
-**Examples:**
-
-- "Buy if below RSI 30". An oversold dip in a stock whose trend is still up.
-
-  ```json
-  {"action":"ENTER","predicate":{"watch":"rsi","is":"below","value":30}}
   ```
 
 ### vs. S&P
@@ -162,7 +145,7 @@ The chart's own numbers: volume, RSI, strength against the S&P, gaps, which way 
 
 **Examples:**
 
-- "Review if above 5 points ahead of the S&P". Leading the market by 5 points over three months: a leader worth a closer look.
+- "Review if ahead of the S&P by 5 points or more over 3 months". Leading the market by 5 points over three months: a leader worth a closer look.
 
   ```json
   {"action":"REVIEW","predicate":{"watch":"strength","value":5,"settings":{"window":"3M"}}}
@@ -174,7 +157,7 @@ The chart's own numbers: volume, RSI, strength against the S&P, gaps, which way 
 
 **Examples:**
 
-- "Buy if above 8% gap up". An 8% gap up at the open: an episodic pivot.
+- "Buy if gapped up 8% or more". An 8% gap up at the open: an episodic pivot.
 
   ```json
   {"action":"ENTER","predicate":{"watch":"gap","value":8}}
@@ -201,13 +184,13 @@ The chart's own numbers: volume, RSI, strength against the S&P, gaps, which way 
 
 ## Earnings
 
-Before a report, after a report, and what the report said. Read from the earnings calendar on every pass, one call for the whole book. A heads-up fires before the report date. A beat or a miss fires at the first open after the report, once per report, with the figures in its Activity line.
+Before a report, and in the days after the first session that traded it. Read from the earnings calendar on every pass, one call for the whole book. A heads-up fires before the report date, once per report. After a report counts trading days from the first session that traded it: the report day for one before the open, the next session for one after the close. Its fire carries the figures in its Activity line.
 
 ### Report date
 
 `watch: "report"` · is: `before` / `after` · value: a whole number from 1 to 14 days · actions: review · reads: earnings
 
-`is`: before fires once the next report is that many days away or fewer (a heads-up); after fires once the last report came out that many days ago or fewer (0: the report day).
+`is`: before fires once the next report is that many days away or fewer (a heads-up); after fires once the last report's first trading day was that many trading days ago or fewer (0: that day itself: the report day for a report before the open, the next session for one after the close).
 
 **Examples:**
 
@@ -217,24 +200,10 @@ Before a report, after a report, and what the report said. Read from the earning
   {"action":"REVIEW","predicate":{"watch":"report","is":"before","value":3}}
   ```
 
-- "Review if within 5 days after earnings". The days right after the print, when the drift starts and the call gets read.
+- "Review if on the report's first trading day". The day the market trades the print: how the stock takes it is the verdict.
 
   ```json
-  {"action":"REVIEW","predicate":{"watch":"report","is":"after","value":5}}
-  ```
-
-### Result
-
-`watch: "surprise"` · is: `miss` / `beat` · value: 0% or more · actions: review · reads: earnings
-
-`is`: miss fires once the last report missed the estimate by that % or more (0: any miss); beat fires once the last report beat the estimate by that % or more (0: any beat).
-
-**Examples:**
-
-- "Review if earnings miss 5% or more". A real miss. Check whether the belief still holds.
-
-  ```json
-  {"action":"REVIEW","predicate":{"watch":"surprise","is":"miss","value":5}}
+  {"action":"REVIEW","predicate":{"watch":"report","is":"after","value":0}}
   ```
 
 ## Filing
@@ -334,7 +303,7 @@ A high note from the Market Reviewer on the stock. Read right after the Market R
 
 ## Schedule
 
-Clocks, not conditions: look again, or leave on time. A clock counts calendar days. Every N days counts from the last real review, so a stock someone just looked at waits its full interval. After the buy and around the event date count from the dates on the position and the thesis.
+Clocks, not conditions: look again, or leave on time. Every N days counts calendar days from the last real review, so a stock someone just looked at waits its full interval. After the buy counts trading days from the fill, the day of the buy being 0, and can shut after a far end (the first 3 trading days after the buy) so it joins a condition. Around the event date counts calendar days from the date on the thesis.
 
 ### Repeat
 
@@ -350,9 +319,9 @@ Clocks, not conditions: look again, or leave on time. A clock counts calendar da
 
 ### From a date
 
-`watch: "from_date"` · is: `after` / `before` · value: a whole number from 1 to 365 days · actions: trim, sell, stop watching, review · a clock, stands alone
+`watch: "from_date"` · is: `after` / `before` · value: a whole number from 0 to 260 days · actions: trim, sell, stop watching, review · a clock, stands alone
 
-`is`: after fires once that many days have passed since the date in variable; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away.
+`is`: after fires once that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away.
 
 **Variables** (the number is measured from it):
 
@@ -361,14 +330,14 @@ Clocks, not conditions: look again, or leave on time. A clock counts calendar da
 
 **Settings:**
 
-- `until`: The near end, in days before the event: the window shuts then (70 to 21 days before), a whole number from 1 to 364 days
+- `until`: When the window shuts: days before the event (70 to 21 days before), or trading days after the buy (the first 3), a whole number from 1 to 364 days
 
 **Examples:**
 
-- "Sell 60 days after the buy". The setup's time limit: out before the next report if it hasn't worked.
+- "Sell 42 trading days after the buy". The setup's time limit, in trading days: out before the next report if it hasn't worked.
 
   ```json
-  {"action":"EXIT","predicate":{"watch":"from_date","is":"after","value":60,"variable":"buy"}}
+  {"action":"EXIT","predicate":{"watch":"from_date","is":"after","value":42,"variable":"buy"}}
   ```
 
 - "Review 10 days before the event date". Ten days before the FDA decision: size up, hold, or step aside.

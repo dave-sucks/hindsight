@@ -44,8 +44,8 @@ const PEAD: Trigger[] = [
   t({ predicate: { watch: "move", is: "below", value: 12, variable: "peak" }, action: "EXIT", source: "PRINCIPAL" }),
 ];
 const ACCOUNT: Trigger[] = [
-  t({ predicate: { watch: "surprise", is: "beat", value: 0 }, action: "REVIEW", source: "DEFAULT" }),
-  t({ predicate: { watch: "surprise", is: "miss", value: 0 }, action: "REVIEW", source: "DEFAULT" }),
+  t({ predicate: { watch: "report", is: "before", value: 5 }, action: "REVIEW", source: "DEFAULT" }),
+  t({ predicate: { watch: "report", is: "after", value: 1 }, action: "REVIEW", source: "DEFAULT" }),
   t({ predicate: { watch: "move", is: "above", value: 7, variable: "prev_close" }, action: "ADD", source: "DEFAULT" }),
   t({ predicate: { watch: "repeat", value: 7 }, action: "REVIEW", source: "DEFAULT" }),
   t({ predicate: { watch: "filing", variable: "tier:MATERIAL" }, action: "REVIEW", source: "DEFAULT" }),
@@ -71,8 +71,8 @@ const ABT: Trigger[] = [
   t({ id: "abt_reviewline", predicate: { watch: "price", is: "below", value: 95.09 }, action: "REVIEW", source: "DEFAULT" }),
   t({ id: "abt_clock10", predicate: { watch: "repeat", value: 10 }, action: "REVIEW", source: "DEFAULT" }),
   t({ id: "abt_clock30", predicate: { watch: "repeat", value: 30 }, action: "REVIEW", source: "AGENT" }),
-  t({ id: "abt_beat", predicate: { watch: "surprise", is: "beat", value: 0 }, action: "REVIEW", rationale: "Re-check the thesis if Abbott beats earnings by at least 1%.", source: "AGENT" }),
-  t({ id: "abt_miss", predicate: { watch: "surprise", is: "miss", value: 3 }, action: "REVIEW", rationale: "Re-check the thesis on a meaningful miss.", source: "AGENT" }),
+  t({ id: "abt_beat", predicate: { watch: "report", is: "after", value: 0 }, action: "REVIEW", rationale: "Re-check the thesis if Abbott beats earnings by at least 1%.", source: "AGENT" }),
+  t({ id: "abt_miss", predicate: { watch: "report", is: "before", value: 3 }, action: "REVIEW", rationale: "Re-check the thesis on a meaningful miss.", source: "AGENT" }),
 ];
 
 const NVDA: Trigger[] = [
@@ -82,14 +82,14 @@ const NVDA: Trigger[] = [
   t({ id: "nvda_add_down", predicate: { watch: "move", is: "below", value: 7, variable: "prev_close" }, action: "ADD", rationale: ADD_DOWN, source: "DEFAULT" }),
   t({ predicate: { watch: "move", is: "below", value: 12, variable: "entry" }, action: "REVIEW", rationale: GAIN_DOWN, source: "DEFAULT" }),
   // Written for NVDA. Same bucket as the account's, and it stays.
-  t({ id: "nvda_beat", predicate: { watch: "surprise", is: "beat", value: 0 }, action: "REVIEW", rationale: "Beat — possibly a reason to extend the target.", source: "DEFAULT" }),
+  t({ id: "nvda_beat", predicate: { watch: "report", is: "after", value: 1 }, action: "REVIEW", rationale: "Beat — possibly a reason to extend the target.", source: "DEFAULT" }),
   t({ id: "nvda_trim", predicate: { watch: "move", is: "above", value: 16.6, variable: "entry" }, action: "TRIM", rationale: "The 2R partial.", source: "DEFAULT" }),
 ];
 
 const BMRN: Trigger[] = [
   t({
     id: "bmrn_miss",
-    predicate: { watch: "surprise", is: "miss", value: 0 },
+    predicate: { watch: "report", is: "after", value: 1 },
     action: "REVIEW",
     rationale: "A meaningful earnings miss could signal VOXZOGO commercial erosion and weaken the post-approval re-rating case.",
     source: "DEFAULT",
@@ -158,7 +158,6 @@ describe("DAV-322 — the copies come off", () => {
   it("7. triggerValue reads the number a rung is set at", () => {
     expect(triggerValue({ predicate: { watch: "move", is: "below", value: 25, variable: "peak" } })).toBe(25);
     expect(triggerValue({ predicate: { watch: "price", is: "below", value: 96 } })).toBe(96);
-    expect(triggerValue({ predicate: { watch: "surprise", is: "beat", value: 0 } })).toBeNull();
   });
 });
 

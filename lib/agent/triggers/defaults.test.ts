@@ -36,12 +36,12 @@ describe("accountStandingRules — the trail on every holding and a look on a bi
     // Each one saves, and each reads as one sentence.
     for (const t of rules) expect([t.rationale, refusalOf(t.predicate)]).toEqual([t.rationale, null]);
     expect(rules.map((t) => triggerText(t.action, t.predicate as When))).toEqual([
-      "Sell if below 15% from the high since we bought",
-      "Review if above 4% from yesterday's close and above 2× normal volume",
-      "Review if below 4% from yesterday's close and above 2× normal volume",
-      "Review if below 5% from our entry",
-      "Review if below 10% from the close 5 days ago and below 10% from the high since we bought",
-      "Review if above 10% from our entry · at the high since we bought and below our entry",
+      "Sell if down 15% from the high since we bought",
+      "Review if up 4% from yesterday's close and on 2× normal volume or more",
+      "Review if down 4% from yesterday's close and on 2× normal volume or more",
+      "Review if down 5% from what we paid",
+      "Review if down 10% from the close 5 days ago and down 10% from the high since we bought",
+      "Review if up 10% from what we paid · at the high since we bought and below what we paid",
     ]);
     // No add on a one-day spike: an add is a playbook's line on the stock.
     expect(rules.some((t) => t.action === "ADD")).toBe(false);

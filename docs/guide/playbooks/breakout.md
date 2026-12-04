@@ -23,7 +23,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 **Triggers on a watch:**
 
-- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase}. The base's pivot plus 0.1–0.3%, and at most 5% past it.
+- Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase}. The base's pivot plus 0.1–0.3%, and at most 5% past it.
 - Review every 7 days. The base can extend and its pivot move.
 - Stop watching if below {baseLow} · only on the close. The base's low.
 
@@ -36,7 +36,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 28 days after the buy. 20 sessions. No progress in 10–20 sessions is a failed breakout.
+- Review 20 trading days after the buy. No progress in 10–20 sessions is a failed breakout.
 
 **When it's failing:**
 

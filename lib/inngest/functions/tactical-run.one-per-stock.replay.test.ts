@@ -1,8 +1,8 @@
 /**
  * One trigger run per stock at a time, on ADI's real morning.
  *
- * ADI (PEAD Specialist, LIVE), 2026-11-24: "Review if on the day of earnings" fired at 9:30:20 and the
- * account's "Review if below 7% from yesterday's close" at 9:30:24. Each started a run. The first stopped
+ * ADI (PEAD Specialist, LIVE), 2026-11-24: "Review if on the report's first trading day" fired at 9:30:20 and the
+ * account's "Review if down 7% from yesterday's close" at 9:30:24. Each started a run. The first stopped
  * watching ADI at 9:30:39; the second, running beside it, could no longer write on the stock and failed.
  * The function allowed 4 runs per stock at once. With one, the second waits, then finds ADI gone and stops.
  */

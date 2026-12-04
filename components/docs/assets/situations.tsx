@@ -157,7 +157,7 @@ const EXAMPLE: Record<SituationCode, string> = {
   BUY_FIRED: "Possible buy · a close above $52.25",
   ADD_FIRED: "Possible add · up 10% on the day",
   REPORT_AHEAD: "Review · earnings within 5 days",
-  REPORT: "Review · reported in the last 1 day",
+  REPORT: "Review · traded its report in the last 1 trading day",
   FILING: "Review · filed something material with the SEC",
   NEWS: "Review · down 7% on the day",
   PROTECTION: "Floor to fix · 2.1% of the account below here",

@@ -49,7 +49,7 @@ export function conditionProblem(c: Condition, ctx: CheckContext): string | null
   if (!m.value.none && !replaced && c.value == null && m.value.zero == null) return m.value.missing ?? "Enter a number.";
   if (m.variables?.required && !c.variable) return m.variables.required;
   if (c.variable && variableDef(c.variable).position && ctx.level === "THESIS" && !ctx.held) {
-    return "Our entry and the high since we bought exist only once we own the stock.";
+    return "What we paid and the high since we bought exist only once we own the stock.";
   }
   const own = m.check?.(c, ctx);
   if (own) return own;

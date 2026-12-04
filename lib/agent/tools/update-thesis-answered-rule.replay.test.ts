@@ -72,7 +72,7 @@ describe("NVDA 10-07: the rule a review answers is kept on the line", () => {
   });
 
   it("two fires open: the save names neither rather than guess", async () => {
-    const second = { id: "fire-trail", triggerId: TRAIL.id, summary: "Sell if below 6% from the high since we bought" };
+    const second = { id: "fire-trail", triggerId: TRAIL.id, summary: "Sell if down 6% from the high since we bought" };
     const { r, note } = await save(UNNAMED, seed({ fires: [FIRE, second], lastReviewedAt: days(2) }));
     expect(r.crashed).toBe(false);
     expect(note.triggerId ?? null).toBeNull();

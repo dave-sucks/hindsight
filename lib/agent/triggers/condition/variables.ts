@@ -39,7 +39,7 @@ export const PRICE_VARIABLES: readonly (VariableDef & { id: PriceVariable })[] =
   { id: "prev_close", label: "Yesterday's close", group: "Recent closes", chip: "yesterday's close", words: "yesterday's close" },
   { id: "close_5d", label: "Close 5 days ago", group: "Recent closes", chip: "5 days ago", words: "the close 5 days ago", snapshot: true },
   { id: "close_20d", label: "Close 20 days ago", group: "Recent closes", chip: "20 days ago", words: "the close 20 days ago", snapshot: true },
-  { id: "entry", label: "Our entry", group: "Our position", chip: "our entry", words: "our entry", position: true },
+  { id: "entry", label: "What we paid", group: "Our position", chip: "what we paid", words: "what we paid", position: true },
   { id: "peak", label: "High since we bought", group: "Our position", chip: "the high", words: "the high since we bought", position: true },
   { id: "sma20", label: "20-day average", group: "Averages", chip: "20-day average", words: "the 20-day average", snapshot: true },
   { id: "sma50", label: "50-day average", group: "Averages", chip: "50-day average", words: "the 50-day average", snapshot: true },

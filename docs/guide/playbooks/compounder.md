@@ -24,7 +24,7 @@ A great business held for years, bought in two equal halves while it is in a lon
 
 **Triggers on a watch:**
 
-- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
+- Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
 - Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
 - Review every 30 days. A monthly look at the business between reports.
 
@@ -35,8 +35,8 @@ A great business held for years, bought in two equal halves while it is in a lon
 **Triggers at the fill:**
 
 - Review every 30 days. The watch's clock, kept on the holding.
-- Review 60 days after the buy. The business checkpoint.
-- Add if above 7% from our entry and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
+- Review 42 trading days after the buy. The business checkpoint.
+- Add if up 7% from what we paid and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
 
 **When it's failing:**
 

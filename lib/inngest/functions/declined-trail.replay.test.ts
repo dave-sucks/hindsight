@@ -4,7 +4,7 @@
  * hasn't been found false at a close since, which the close pass decided with every input in hand.
  *
  * V (Secular Compounder, HOLDING): 27 shares at $369.25, the high since we bought $442.23 (11-05), and the
- * account's "Sell if below 6% from the high since we bought" ($415.69), as stored on 2026-11-17. V's own
+ * account's "Sell if down 6% from the high since we bought" ($415.69), as stored on 2026-11-17. V's own
  * triggers as stored; its $409 floor fired 10-28 and V closed back above it, which the first close pass
  * after the deploy writes as `falseAtCloseAt`. The trail's fire and its decline are staged: V hasn't broken it.
  *
@@ -15,7 +15,7 @@ import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positi
 const SECULAR = "cmmqxola3000004lbj7c11bfn";
 const ACCOUNT = "34f5c589-e216-4afe-9ee8-613c13f300e7";
 const V = "cmum3c2la000704l2nq4rgf8k";
-const TRAIL = { id: "bd941c67-a53a-41b8-918f-d303ec3b5e66", action: "EXIT", source: "PRINCIPAL", fireMode: "ASK_NOW", predicate: { is: "below", value: 6, watch: "move", variable: "peak" }, rationale: "below 6% from the high since we bought — standing rule set by the principal." };
+const TRAIL = { id: "bd941c67-a53a-41b8-918f-d303ec3b5e66", action: "EXIT", source: "PRINCIPAL", fireMode: "ASK_NOW", predicate: { is: "below", value: 6, watch: "move", variable: "peak" }, rationale: "down 6% from the high since we bought — standing rule set by the principal." };
 const t = (id: string, action: string, fireMode: string, predicate: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id, action, source: "AGENT", fireMode, predicate, rationale: "(as set)", ...extra });
 const V_TRIGGERS = [
   t("cf42e448-ec50-40b4-9c33-f1ee60e2522c", "REVIEW", "NEXT_MORNING", { is: "above", value: 4.6, watch: "move", variable: "entry" }, { lastFiredAt: "2026-11-17T14:40:02.893Z" }),

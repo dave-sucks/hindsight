@@ -91,7 +91,7 @@ function FieldBody({ f }: { f: SheetField }) {
     case "triggers":
       return (
         <div className="flex flex-wrap gap-1.5">
-          {["Sell · below $384 on the close", "Review · above 10% from our entry", "Review · above the Street average", "Review · 5 days before earnings", "Review · every 30 days"].map((t) => (
+          {["Sell · below $384 on the close", "Review · up 10% from what we paid", "Review · above the Street average", "Review · 5 days before earnings", "Review · every 30 days"].map((t) => (
             <Badge key={t} variant="secondary" className="font-normal tabular-nums">{t}</Badge>
           ))}
         </div>

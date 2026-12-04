@@ -9,7 +9,7 @@
  * indicator snapshot's helpers.
  */
 
-import { liveRsi, movePctOverSessions, normalVolumeShare, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+import { movePctOverSessions, normalVolumeShare, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { describeCluster, insiderCluster } from "@/lib/market-data/insider-cluster";
 import { SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
 import type { Condition, Watch, When } from "./types";
@@ -90,11 +90,6 @@ const FACTS: Partial<Record<Watch, Facts>> = {
   // Names the buyers (DAV-252).
   insiders: (c, snap, _px, today) =>
     snap.insiderBuys && today?.now ? describeCluster(insiderCluster(snap.insiderBuys, num(c.settings?.days) ?? 30, today.now)) : null,
-  rsi: (c, snap, px) => {
-    const period = num(c.settings?.period) ?? 14;
-    const v = px == null ? null : liveRsi(snap, px, period);
-    return v == null ? null : `RSI(${period}) ${v}`;
-  },
 };
 
 function whenFacts(w: When, snap: IndicatorSnapshot, px: number | null, today: Today | null | undefined): string | null {

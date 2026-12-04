@@ -86,7 +86,7 @@ void _typedValue;
 const writerEdit = z.looseObject({
   ...editShape,
   price: z.string().regex(CHART_KEY).optional().describe("A price trigger's new price, as a chart key ({swingLow}): code writes today's number. To put a price on a line (the 50-day average), remove it and add one."),
-  pct: z.number().optional().describe("The new number when the trigger's is a % or a multiple (a move, RSI, 1.5× volume): never a price."),
+  pct: z.number().optional().describe("The new number when the trigger's is a % or a multiple (a move, 1.5× volume): never a price."),
   days: z.number().optional().describe("The new number when the trigger counts days."),
   condition: predicateInputSchema({ keys: true, noTypedPrices: true }).optional().describe(`${EDIT_CONDITION} A price is a chart key or a line.`),
 });

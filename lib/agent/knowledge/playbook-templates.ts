@@ -43,6 +43,7 @@ const under50OnVolume: TemplatePredicate = { match: "all", conditions: [{ watch:
 const above = (value: `{${string}}`): TemplatePredicate => ({ watch: "price", is: "above", value });
 const onClose = (is: "above" | "below", value: `{${string}}`): TemplatePredicate => ({ watch: "price", is, value, settings: { close: true } });
 const every = (days: number): TemplatePredicate => ({ watch: "repeat", value: days });
+// Trading days after the buy, the unit the playbooks think in (gap g-session-counts).
 const afterBuy = (days: number): TemplateCondition => ({ watch: "from_date", is: "after", value: days, variable: "buy" });
 const sell: TemplatePredicate = { watch: "price", is: "below", value: "{sellPrice}" };
 // A pre-catalyst buy fires only in the run-up: 70 to 21 days before the event (expert review 1.8).
@@ -71,7 +72,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     // A stock holds one floor, so the pivot is a look sent to the agent at once, as the episodic pivot's gap middle is.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{pivot}"), rationale: "A close back under the pivot is a failed breakout: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "TRIM", trimPct: 33, predicate: above("{pivotExpected}"), rationale: "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(28), rationale: "20 sessions. No progress in 10–20 sessions is a failed breakout.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(20), rationale: "No progress in 10–20 sessions is a failed breakout.", writtenOn: "FILL" },
   ],
   MA_PULLBACK: [
     { action: "ENTER", predicate: { match: "all", conditions: [near50, aboveThe200, upOnTheDay] }, rationale: "The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.", writtenOn: "WATCH" },
@@ -80,7 +81,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "EXIT", predicate: sell, rationale: "1 ATR under the average bought, or under the buy if that is lower.", writtenOn: "PROPOSAL" },
     { action: "EXIT", predicate: under50OnVolume, rationale: "A close below the 50-day on volume: the pullback is over.", writtenOn: "FILL" },
     trimAtHigh("The prior high the pullback came from."),
-    { action: "REVIEW", predicate: afterBuy(14), rationale: "10 sessions to reclaim the prior high.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(10), rationale: "10 sessions to reclaim the prior high.", writtenOn: "FILL" },
   ],
   PEAD: [
     // Expert review 1.6: priced from the report day (the first session that traded the report), gap or no gap. No trim and no
@@ -103,11 +104,11 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "EXIT", predicate: sell, rationale: "The gap day's low, at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
     // The watch triggers come off at the fill, so the holding's own copy comes with the buy.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{gapDayMid}"), rationale: "The gap day's middle, on the holding.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(7), rationale: "5 trading days. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(5), rationale: "A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.", writtenOn: "FILL" },
     {
       action: "TRIM",
       trimPct: 33,
-      predicate: { match: "all", conditions: [afterBuy(7), { watch: "move", is: "above", value: 1, variable: "entry" }] },
+      predicate: { match: "all", conditions: [afterBuy(5), { watch: "move", is: "above", value: 1, variable: "entry" }] },
       rationale: "A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.",
       writtenOn: "FILL",
     },
@@ -119,7 +120,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "ENTER", predicate: { match: "all", conditions: [near50, rising50, aboveThe200] }, rationale: "A pullback to a rising 50-day average, in a long uptrend.", writtenOn: "WATCH" },
     ...clock(30, "A monthly look at the business between reports."),
     { action: "EXIT", predicate: sell, rationale: "Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(60), rationale: "The business checkpoint.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(42), rationale: "The business checkpoint.", writtenOn: "FILL" },
     // Expert review 1.0a-4: near its high, so the add and the 15% give-back from the high are never true together.
     {
       action: "ADD",
@@ -136,10 +137,10 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "EXIT", predicate: sell, rationale: "The flag's low, at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.", writtenOn: "PROPOSAL" },
     // A stock holds one floor, so the flag's high is a look sent to the agent at once, as the breakout's pivot is.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{flagHigh}"), rationale: "A close back inside the flag is a failed flag: sell it before the floor.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(28), rationale: "20 sessions. A flag that has gone nowhere in a month has failed; one that is working is held for the run.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(20), rationale: "A flag that has gone nowhere in a month has failed; one that is working is held for the run.", writtenOn: "FILL" },
     {
       action: "ADD",
-      predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }, afterBuy(14), { watch: "move", is: "above", value: 1, variable: "entry" }] },
+      predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }, afterBuy(10), { watch: "move", is: "above", value: 1, variable: "entry" }] },
       rationale: "Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.",
       writtenOn: "FILL",
     },

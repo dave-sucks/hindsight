@@ -41,26 +41,8 @@ jest.mock("@/lib/agent/triggers/load-levels", () => ({
 import { updateThesis } from "./update-thesis";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
-/** ABT's stored triggers, verbatim from production 2026-09-17, with the fire mode the 2026-10-22 migration wrote. */
+/** ABT's stored triggers, verbatim from production 2026-09-17, with the fire mode the 2026-10-22 migration wrote; its two earnings-result reviews off, as the Dec 4 heal leaves it (expert review 1.2-7). */
 const ABT_TRIGGERS = [
-  {
-    "id": "earnbeat1",
-    "action": "REVIEW",
-    "fireMode": "NEXT_MORNING",
-    "source": "AGENT",
-    "predicate": { watch: "surprise", is: "beat", value: 1 },
-    "rationale": "Re-check the thesis if Abbott beats earnings by at least 1%; confirm Libre growth, diagnostics synergy progress, and whether the beat supports a higher-confidence entry.",
-    "cooldownDays": 7
-  },
-  {
-    "id": "earnmiss2",
-    "action": "REVIEW",
-    "fireMode": "NEXT_MORNING",
-    "source": "AGENT",
-    "predicate": { watch: "surprise", is: "miss", value: 2 },
-    "rationale": "Re-check the thesis on a meaningful miss; test whether EPS power or segment execution is slipping enough to threaten the compounding case.",
-    "cooldownDays": 7
-  },
   {
     "id": "exit84",
     "action": "EXIT",
@@ -211,7 +193,7 @@ describe("update_thesis — a held stock gets its playbook's fill templates when
     mockWriteThesisUpdate.mockClear();
   });
 
-  it("ABT: naming compounder accumulation writes the fill templates it lacks (the 60-day checkpoint, the add at 7% from our entry), and touches nothing else", async () => {
+  it("ABT: naming compounder accumulation writes the fill templates it lacks (the 42-session checkpoint, the add at 7% from what we paid), and touches nothing else", async () => {
     mockThesisFindUnique.mockResolvedValueOnce(abtRow());
     const result = await tool().execute({
       thesis_id: "cmspld5md000504l72u7ft9ve",
@@ -234,7 +216,7 @@ describe("update_thesis — a held stock gets its playbook's fill templates when
     expect(next!.slice(0, ABT_TRIGGERS.length)).toEqual(healed);
     // Its own 30-day clock fills the playbook's clock kind, so that one isn't written.
     expect(next!.slice(ABT_TRIGGERS.length).map((t) => [t.action, t.predicate])).toEqual([
-      ["REVIEW", { watch: "from_date", is: "after", value: 60, variable: "buy" }],
+      ["REVIEW", { watch: "from_date", is: "after", value: 42, variable: "buy" }],
       ["ADD", { match: "all", conditions: [{ watch: "move", is: "above", value: 7, variable: "entry" }, { watch: "move", is: "near", value: 10, variable: "high52" }] }],
     ]);
 

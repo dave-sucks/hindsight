@@ -135,7 +135,7 @@ export type Trigger = {
  *     tool context (ToolContext.protectiveExitReason).
  *
  * STOP vs TARGET: adverse move → STOP; favourable → TARGET; a give-back from
- * our entry or the high → STOP. Each measure says which (./condition/measures).
+ * what we paid or the high → STOP. Each measure says which (./condition/measures).
  */
 export function protectiveExitCloseReason(
   predicate: unknown,

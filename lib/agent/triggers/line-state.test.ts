@@ -57,8 +57,8 @@ const CASES: Array<[string, Condition]> = [
   ["above the 200-day", { watch: "price", is: "above", variable: "sma200" }],
   ["within 2% of the 50-day", { watch: "move", is: "near", value: 2, variable: "sma50" }],
   ["within 3% of the 52-week high", { watch: "move", is: "near", value: 3, variable: "high52" }],
-  ["up 10% from our entry", { watch: "move", is: "above", value: 10, variable: "entry" }],
-  ["down 8% from our entry", { watch: "move", is: "below", value: 8, variable: "entry" }],
+  ["up 10% from what we paid", { watch: "move", is: "above", value: 10, variable: "entry" }],
+  ["down 8% from what we paid", { watch: "move", is: "below", value: 8, variable: "entry" }],
   ["8% off the high since we bought", { watch: "move", is: "below", value: 8, variable: "peak" }],
   ["up 1% on the day", { watch: "move", is: "above", value: 1, variable: "prev_close" }],
   ["down 5% over 5 days", { watch: "move", is: "below", value: 5, variable: "close_5d" }],
@@ -94,7 +94,7 @@ describe("a trigger's line on a book row", () => {
   });
 
   it("has no line for a condition that isn't a price, or with nothing to price it from", () => {
-    expect(lineState({ watch: "rsi", is: "below", value: 30 }, ctxAt(100))).toBeNull();
+    expect(lineState({ watch: "strength", value: 5 }, ctxAt(100))).toBeNull();
     expect(lineState({ watch: "move", is: "above", value: 10, variable: "entry" }, ctxAt(100, { position: null }))).toBeNull();
     expect(lineState({ watch: "price", is: "above", variable: "sma50" }, ctxAt(100, { indicators: null }))).toBeNull();
   });

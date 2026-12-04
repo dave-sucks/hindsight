@@ -5,7 +5,7 @@
  * look-back (volume, withinDays) and "after earnings" starting later (fromDay)
  * are deleted; a stored trigger that still carries one reads, fires and saves without it.
  *
- * V (Secular Compounder, LIVE): its "Review if above 4.6% from our entry"
+ * V (Secular Compounder, LIVE): its "Review if up 4.6% from what we paid"
  * (Flag for Review, 7-day wait, last fired 10-16) carries fastWinnerPct 10.
  * Bought at $369.25, its high since is $414.60 (+12.3%), so the switch kept the
  * review silent from 10-23. Now it fires at its level.
@@ -96,7 +96,7 @@ describe("a stored trigger still carrying a deleted key", () => {
       { is: "before", value: 5, watch: "report" },
       { watch: "gap", value: 8 },
     ]);
-    expect(triggers.map((t) => sentenceOf(t))).toEqual(["Review if within 5 days before earnings", "Review if above 8% gap up"]);
+    expect(triggers.map((t) => sentenceOf(t))).toEqual(["Review if within 5 days before earnings", "Review if gapped up 8% or more"]);
   });
 
   it("reads without it, and says only its number", () => {
@@ -105,7 +105,7 @@ describe("a stored trigger still carrying a deleted key", () => {
       { is: "above", value: 4.6, watch: "move", variable: "entry" },
       { watch: "move", is: "below", value: 12, variable: "peak" },
     ]);
-    expect(triggers.map((t) => sentenceOf(t))).toEqual(["Review if above 4.6% from our entry", "Sell if below 12% from the high since we bought"]);
+    expect(triggers.map((t) => sentenceOf(t))).toEqual(["Review if up 4.6% from what we paid", "Sell if down 12% from the high since we bought"]);
   });
 
   it("V 10-26 09:30 ET at $405.73: fired 10-16 and closed above +4.6% since, the review doesn't fire again", async () => {
@@ -121,7 +121,7 @@ describe("a stored trigger still carrying a deleted key", () => {
     const sent = await pass(db, "2026-10-26T14:30:05Z", V_TAPE);
     expect(sent).toEqual([]);
     const fired = (db.store.thesisUpdate as Array<Record<string, unknown>>).filter((u) => u.type === "TRIGGER_FIRED");
-    expect(fired).toMatchObject([{ triggerId: V_REVIEW.id, summary: "Review if above 4.6% from our entry", priceAtTime: 405.725 }]);
+    expect(fired).toMatchObject([{ triggerId: V_REVIEW.id, summary: "Review if up 4.6% from what we paid", priceAtTime: 405.725 }]);
   });
 
   it("an agent's edit saves it without the key", async () => {

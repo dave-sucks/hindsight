@@ -4,8 +4,8 @@
  * every random test. Here each measure's number is set to the situation's own
  * line: the typed level, the variable's number (an average, a high, the close
  * N days back, our entry, the high since we bought), the trail line, the day
- * of the report and N days before and after it, and a count of days to the
- * minute.
+ * of the report and N days before it, N trading days after the first session
+ * that traded it, a count of days to the minute and of trading days since the buy.
  *
  * The answers are the ones the checker this replaced gave (it agreed on every
  * line before it was deleted): a price above or below a level is strict, so
@@ -19,7 +19,8 @@ import { shouldFire, type EvaluationContext } from "../evaluate";
 import type { Trigger } from "../types";
 import type { Condition, VariableId } from "./types";
 import { SHAPE_CHECKER } from "./read";
-import { liveRsi, movePctOverSessions, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+import { movePctOverSessions, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+import { tradingDaysBetween } from "@/lib/market-hours";
 import { insiderCluster } from "@/lib/market-data/insider-cluster";
 import { daysUntilReport } from "../earnings";
 import { trailFireLevel } from "../trail";
@@ -102,12 +103,12 @@ function cases(): Case[] {
       add(`the close ${n} days back`, { watch: "move", is: m > 0 ? "above" : "below", value: Math.abs(m), variable }, ctx, true);
     }
     add("our entry", { watch: "move", is: "above", value: ((price - ctx.position!.avgCost!) / ctx.position!.avgCost!) * 100, variable: "entry" }, ctx, true);
-    // A stop from our entry, and a trail, exactly on the line. A deleted key a stored trigger still carries changes nothing.
+    // A stop from what we paid, and a trail, exactly on the line. A deleted key a stored trigger still carries changes nothing.
     const avg = ctx.position!.avgCost!;
     const down = withPrice(ctx, avg * 0.92);
     const fell = ((avg - down.latestQuote!.price) / avg) * 100;
-    add("the stop from our entry", { watch: "move", is: "below", value: fell, variable: "entry" }, down, true);
-    add("the stop from our entry, a deleted key stored", { watch: "move", is: "below", value: fell, variable: "entry", settings: { fastWinnerPct: 1, fastWinnerDays: 365 } }, down, true);
+    add("the stop from what we paid", { watch: "move", is: "below", value: fell, variable: "entry" }, down, true);
+    add("the stop from what we paid, a deleted key stored", { watch: "move", is: "below", value: fell, variable: "entry", settings: { fastWinnerPct: 1, fastWinnerDays: 365 } }, down, true);
     for (const pct of [5, 12, 25]) {
       const line = withPrice(ctx, trailFireLevel(pct, { peak: ctx.position!.peakPrice, isLong: true })!);
       add("the trail line", { watch: "move", is: "below", value: pct, variable: "peak" }, line, true);
@@ -115,11 +116,6 @@ function cases(): Case[] {
     }
     const ratio = volumeRatio(snap, ctx.today!.volume, ctx.now)!;
     add("the volume ratio", { watch: "volume", value: ratio }, ctx, true);
-    for (const period of [14, 2]) {
-      const rsi = liveRsi(snap, price, period)!;
-      add(`the ${period}-day RSI`, { watch: "rsi", is: "above", value: rsi, settings: { period } }, ctx, false);
-      add(`the ${period}-day RSI`, { watch: "rsi", is: "below", value: rsi, settings: { period } }, ctx, false);
-    }
     add("strength vs the S&P", { watch: "strength", value: 5.5, settings: { window: "1M" } }, ctx, true);
     add("strength vs the S&P", { watch: "strength", value: -2.25, settings: { window: "3M" } }, ctx, true);
     const gapPct = ((ctx.today!.open! - ctx.latestQuote!.prevClose!) / ctx.latestQuote!.prevClose!) * 100;
@@ -129,15 +125,17 @@ function cases(): Case[] {
       const ahead = { ...ctx, upcomingEarnings: { ...REPORT, reportDate: ymd(new Date(NOW.getTime() + n * DAY)) } };
       add(n === 0 ? "the report day, before" : `${n} days before the report`, { watch: "report", is: "before", value: Math.max(1, daysUntilReport(ahead.upcomingEarnings, NOW)) }, ahead, true);
       const behind = { ...ctx, earnings: { ...REPORT, reportDate: ymd(ago(n)) } };
-      const since = -daysUntilReport(behind.earnings, NOW);
+      // Trading days from the first session that traded it (expert review 1.2-4); an unknown hour trades it that day.
+      const since = tradingDaysBetween(new Date(`${behind.earnings.reportDate}T17:00:00Z`), NOW);
       add(n === 0 ? "the report day, after" : `${n} days after the report`, { watch: "report", is: "after", value: since, settings: { fromDay: since } }, behind, true);
       add("the report day through N days after", { watch: "report", is: "after", value: since, settings: { fromDay: 0 } }, behind, true);
     }
-    add("the surprise", { watch: "surprise", is: "beat", value: 4 }, { ...ctx, earnings: { ...REPORT, reportDate: ymd(ago(1)) } }, true);
-    add("the surprise", { watch: "surprise", is: "miss", value: 4 }, { ...ctx, earnings: { ...REPORT, surprisePct: -4, reportDate: ymd(ago(1)) } }, true);
     for (const days of [1, 7, 30]) {
       add("days since the last review", { watch: "repeat", value: days }, { ...ctx, thesis: { ...ctx.thesis, lastReviewedAt: ago(days) } }, true);
-      add("days since the buy", { watch: "from_date", is: "after", value: days, variable: "buy" }, { ...ctx, position: { ...ctx.position!, openedAt: ago(days) } }, true);
+      // Trading days since the buy (gap g-session-counts): on the count it holds, one more it doesn't yet.
+      const sessions = tradingDaysBetween(ago(days), NOW);
+      add("trading days since the buy", { watch: "from_date", is: "after", value: sessions, variable: "buy" }, { ...ctx, position: { ...ctx.position!, openedAt: ago(days) } }, true);
+      add("trading days since the buy", { watch: "from_date", is: "after", value: sessions + 1, variable: "buy" }, { ...ctx, position: { ...ctx.position!, openedAt: ago(days) } }, false);
       add("days before the event", { watch: "from_date", is: "before", value: days, variable: "event" }, { ...ctx, thesis: { ...ctx.thesis, catalystDate: ago(-days) } }, true);
       add("0 days before the event", { watch: "from_date", is: "before", value: days, variable: "event" }, { ...ctx, thesis: { ...ctx.thesis, catalystDate: NOW } }, true);
       add("days after the event", { watch: "from_date", is: "after", value: days, variable: "event" }, { ...ctx, thesis: { ...ctx.thesis, catalystDate: ago(days) } }, true);

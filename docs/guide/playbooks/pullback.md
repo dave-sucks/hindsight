@@ -24,9 +24,9 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Triggers on a watch:**
 
-- Buy if within 2% of the 50-day average and above the 200-day average and above 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
+- Buy if within 2% of the 50-day average and above the 200-day average and up 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
 - Review every 7 days. Re-checks that the average is still rising.
-- Stop watching if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
+- Stop watching if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
 
 **Triggers with the buy:**
 
@@ -36,8 +36,8 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Sell if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
-- Review 14 days after the buy. 10 sessions to reclaim the prior high.
+- Sell if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
+- Review 10 trading days after the buy. 10 sessions to reclaim the prior high.
 
 **When it's failing:**
 

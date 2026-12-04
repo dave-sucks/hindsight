@@ -1,8 +1,8 @@
 /**
  * fire-date.ts — when a trigger with a date in its condition can first fire,
  * counted as the trigger check counts it (`from_date`, condition/read.ts): N
- * days before or after the event date, or N days after the buy, landing on the
- * first session whose check can see it.
+ * days before or after the event date, or N trading days after the buy, landing
+ * on the first session whose check can see it.
  *
  * The Writer reads it beside each trigger after its save (expert review 5.5):
  * SRRK's buys on Nov 19, 2026 could not fire before Apr 21, 2027, and nothing
@@ -12,9 +12,9 @@
  * from (no event date, no buy), a window already open or one already shut.
  * Pure.
  */
-import { isTradingDay } from "@/lib/market-hours";
+import { isTradingDay, tradingDaysBetween } from "@/lib/market-hours";
 import { conditionsOf, shapeOf } from "./condition";
-import { untilOf } from "./condition/measures/schedule";
+import { afterBuyUntilOf, untilOf } from "./condition/measures/schedule";
 
 const DAY = 86_400_000;
 /** The last check of a session: the 16:20 ET close pass. */
@@ -43,7 +43,10 @@ export function firstFireDate(predicate: unknown, at: { now: Date; event: Date |
     if (c.value == null) return null;
     if (c.variable === "buy") {
       if (!at.boughtAt) return null;
-      opens = Math.max(opens, at.boughtAt.getTime() + c.value * DAY);
+      // A window after the buy ("the first 3 trading days") that has shut never fires again.
+      const farEnd = afterBuyUntilOf(c);
+      if (farEnd != null && tradingDaysBetween(at.boughtAt, at.now) > farEnd) return null;
+      opens = Math.max(opens, sessionAfter(at.boughtAt, c.value).getTime());
       continue;
     }
     if (c.variable !== "event" || !at.event) return null;
@@ -55,6 +58,19 @@ export function firstFireDate(predicate: unknown, at: { now: Date; event: Date |
   }
   if (opens <= at.now.getTime()) return null;
   return { on: firstSession(new Date(opens)), dateOnly: dated.length === all.length };
+}
+
+/** The `n`th session after the buy's own day (0: the buy's day), at its open: when "N trading days after the buy" comes true. */
+function sessionAfter(bought: Date, n: number): Date {
+  if (n <= 0) return bought;
+  let day = new Date(bought.getTime());
+  for (let counted = 0, i = 0; counted < n && i < 800; i++) {
+    day = new Date(day.getTime() + DAY);
+    if (isTradingDay(day)) counted++;
+  }
+  // 9:30 ET that day (13:30 or 14:30 UTC): before it, the count still reads the session before.
+  const ymd = day.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return new Date(`${ymd}T13:30:00Z`);
 }
 
 /** The first session whose check runs at or after `t`: its own day unless past the close pass, never a weekend or a holiday. */

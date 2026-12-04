@@ -95,7 +95,7 @@ describe("reading a fire", () => {
     expect(measureLabel({ watch: "move", is: "below", value: 6, variable: "peak" }, null)).toBe("Give-back off the high");
     expect(measureLabel({ watch: "price", is: "below", variable: "sma200" }, null)).toBe("Price vs an average");
     expect(measureLabel({ watch: "price", is: "below", value: 236 }, null)).toBe("Price vs a set price");
-    expect(measureLabel(null, "Sell if below 12% from the high since we bought")).toBe("Give-back off the high");
+    expect(measureLabel(null, "Sell if down 12% from the high since we bought")).toBe("Give-back off the high");
   });
 
   it("gives a trigger run its trigger's action's situation, an Auto trade's write-up too", () => {
@@ -125,7 +125,7 @@ describe("the tab's numbers", () => {
       updates: [
         fire("f1", { at: at("2026-11-10T14:00:00Z"), triggerId: "an1" }),
         fire("f2", { at: at("2026-11-11T15:00:00Z"), runId: "tr1", triggerId: "s1", triggerAction: "EXIT", summary: "Sell if below $236" }),
-        fire("f3", { at: at("2026-11-11T15:00:00Z"), runId: "tr1", triggerId: "ac1", triggerAction: "EXIT", summary: "Sell if below 6% from the high since we bought" }),
+        fire("f3", { at: at("2026-11-11T15:00:00Z"), runId: "tr1", triggerId: "ac1", triggerAction: "EXIT", summary: "Sell if down 6% from the high since we bought" }),
         upd("u1", { runId: "m1", type: "REVIEWED" }),
       ],
       orders: [{ id: "o1", thesisId: "t1", symbol: "CEG", intent: "CLOSE", status: "EXPIRED", createdAt: at("2026-11-11T15:01:00Z") }],

@@ -211,7 +211,7 @@ describe("protectiveRatchetViolations — what is deliberately NOT gated", () =>
 
   it("ignores judgment rungs (earnings/signals) — no deterministic level to ratchet", () => {
     const miss = rung({
-      predicate: { watch: "surprise", is: "miss", value: 0 },
+      predicate: { watch: "report", is: "after", value: 1 },
       action: "EXIT",
     });
     const v = protectiveRatchetViolations({

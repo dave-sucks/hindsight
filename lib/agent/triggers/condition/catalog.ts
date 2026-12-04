@@ -12,8 +12,8 @@
  */
 
 import type { MeasureDef } from "./measure";
-import { gap, rsi, strength, trend, volume } from "./measures/indicator";
-import { report, surprise } from "./measures/earnings";
+import { gap, strength, trend, volume } from "./measures/indicator";
+import { report } from "./measures/earnings";
 import { filing, insiders } from "./measures/filing";
 import { market } from "./measures/market";
 import { note } from "./measures/news";
@@ -27,12 +27,10 @@ export const MEASURES: Readonly<Record<Watch, MeasureDef>> = {
   move,
   market,
   volume,
-  rsi,
   strength,
   gap,
   trend,
   report,
-  surprise,
   filing,
   insiders,
   note,
@@ -81,9 +79,9 @@ export function settingDefs(c: Condition): readonly SettingDef[] {
 /**
  * The condition with only the settings its measure declares. A key a stored
  * trigger still carries after it was deleted (a trail's startOnceUpPct) is dropped on every read and write.
- * A key nothing reads is dropped, never stored: a % move carrying `close`
- * would otherwise be picked for the close pass while its reader ignores it
- * (the old gate dropped such keys the same way).
+ * A key nothing reads is dropped, never stored: a key its measure doesn't
+ * declare would otherwise be picked up (a `close` for the close pass) while its
+ * reader ignores it (the old gate dropped such keys the same way).
  */
 export function declaredOnly<W extends When>(w: W): W {
   if (isGroup(w)) {

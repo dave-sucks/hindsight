@@ -20,12 +20,10 @@ export type Watch =
   | "move"
   | "market"
   | "volume"
-  | "rsi"
   | "strength"
   | "gap"
   | "trend"
   | "report"
-  | "surprise"
   | "filing"
   | "insiders"
   | "note"
@@ -33,7 +31,7 @@ export type Watch =
   | "from_date";
 
 /** A measure's buttons. A measure with one choice has no buttons and no `is`: its input says the word. */
-export type Direction = "below" | "above" | "near" | "before" | "after" | "miss" | "beat";
+export type Direction = "below" | "above" | "near" | "before" | "after";
 
 /** A price a condition can be measured against instead of a typed number. */
 export type PriceVariable =
@@ -67,7 +65,6 @@ export type SettingValue = number | boolean | string;
 /** A condition's settings. Which keys it may carry is declared on its measure. */
 export type Settings = Readonly<Record<string, SettingValue>>;
 
-/** One setting, declared on the measure (the RSI's length) or the variable (the trailing options on the high since we bought). */
 /**
  * Where a number may sit, and how a refusal says so. The form, the save and
  * the agents' schema all read it (./range), so they refuse the same number
@@ -98,7 +95,7 @@ export interface SettingDef {
   /** The select's name, for screen readers. */
   label?: string;
   default?: SettingValue;
-  /** Part of the rule's identity: a 14-day and a 2-day RSI rule are two rules, not one at two values. */
+  /** Part of the rule's identity: strength over 1 month and over 6 months are two rules, not one at two values. */
   identity?: boolean;
   /** Raising it, or turning it on, protects less: on a sale it counts as loosening the stop. */
   looser?: boolean;

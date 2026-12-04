@@ -86,7 +86,7 @@ describe("the situations a stock is in", () => {
   });
 
   it("an earnings review riding inside a fired sale is a report too", () => {
-    const report = trig("er", "REVIEW", { match: "all", conditions: [{ watch: "surprise", is: "beat", value: 0 }, { watch: "move", is: "below", value: 3 }] });
+    const report = trig("er", "REVIEW", { match: "all", conditions: [{ watch: "report", is: "after", value: 0 }, { watch: "move", is: "below", value: 3 }] });
     const i = input({ triggers: [trig("floor", "EXIT", below(80)), report] }, { activity: [fire("floor", 1), fire("er", 3)] });
     expect(situationsFor(sources(i))).toEqual(["SALE_FIRED", "REPORT"]);
   });
@@ -135,14 +135,14 @@ describe("the situations a stock is in", () => {
       look({ watch: "report", is: "before", value: 5 }),
       look({ watch: "report", is: "after", value: 1 }),
       look({ watch: "report", is: "after", value: 0 }),
-      look({ watch: "surprise", is: "miss", value: 0 }),
+      look({ watch: "report", is: "after", value: 1 }),
     ]).toEqual([["REPORT_AHEAD"], ["REPORT"], ["REPORT"], ["REPORT"]]);
   });
 
   it("a filing review is a filing, a report review a report, neither a review; a sale fire on a stock we don't hold falls to REVIEW_DUE", () => {
     const filed = input({ triggers: [trig("8k", "REVIEW", { watch: "filing", value: "tier:MATERIAL" })] }, { activity: [fire("8k")] });
     expect(situationsFor(sources(filed))).toEqual(["FILING"]);
-    const reported = input({ status: "WATCHING", triggers: [trig("er", "REVIEW", { watch: "surprise", is: "beat", value: 0 })] }, { activity: [fire("er")] });
+    const reported = input({ status: "WATCHING", triggers: [trig("er", "REVIEW", { watch: "report", is: "after", value: 0 })] }, { activity: [fire("er")] });
     expect(situationsFor(sources(reported))).toEqual(["REPORT"]);
     const watchedFloor = input({ status: "WATCHING", triggers: [trig("f", "EXIT", below(80))] }, { activity: [fire("f")] });
     expect(situationsFor(sources(watchedFloor))).toEqual(["REVIEW_DUE"]);
@@ -176,8 +176,8 @@ describe("the situations a stock is in", () => {
   });
 
   it("a two-condition group is walked: both measures", () => {
-    const group = { match: "all", conditions: [{ watch: "surprise", is: "beat", value: 0 }, { watch: "move", is: "below", value: 3 }] };
-    expect(measuresOf(group).map((m) => m.id)).toEqual(["surprise", "move"]);
+    const group = { match: "all", conditions: [{ watch: "report", is: "after", value: 0 }, { watch: "move", is: "below", value: 3 }] };
+    expect(measuresOf(group).map((m) => m.id)).toEqual(["report", "move"]);
   });
 });
 
@@ -187,7 +187,7 @@ describe("the situations for a person: the sheet's flag line", () => {
     expect(situationLabels(sources(i))).toEqual([{ code: "REVIEW_DUE", name: "review", detail: "below $95", text: "Review · below $95", lead: true }]);
   });
   it("a sale on an earnings trigger is a sale: the decision was made when it was written", () => {
-    const report = trig("er", "EXIT", { match: "all", conditions: [{ watch: "surprise", is: "miss", value: 0 }, { watch: "price", is: "below", value: 90 }] });
+    const report = trig("er", "EXIT", { match: "all", conditions: [{ watch: "report", is: "after", value: 1 }, { watch: "price", is: "below", value: 90 }] });
     const i = input({ triggers: [report] }, { activity: [fire("er")] });
     expect(situationLabels(sources(i)).map((x) => [x.code, x.lead])).toEqual([["SALE_FIRED", true]]);
   });
@@ -390,10 +390,10 @@ describe("one tag for a situation on a stock: the decision on the table, then wh
   });
   // A review that watches earnings and a filing together is an earnings report and a filing. The stock shows one tag.
   it("one trigger that raises two situations shows one tag, and both codes get it", () => {
-    const both = { match: "all", conditions: [{ watch: "surprise", is: "miss", value: 0 }, { watch: "filing", variable: "tier:MATERIAL" }] };
+    const both = { match: "all", conditions: [{ watch: "report", is: "after", value: 1 }, { watch: "filing", variable: "tier:MATERIAL" }] };
     const i = input({ status: "HOLDING", triggers: [trig("both", "REVIEW", both)] }, { activity: [fire("both")] });
     expect(situationLabels(sources(i)).map((x) => x.code)).toEqual(["REPORT", "FILING"]);
-    expect(situationTags(sources(i))).toEqual(["Review · an earnings miss and filed something material with the SEC"]);
+    expect(situationTags(sources(i))).toEqual(["Review · traded its report in the last 1 trading day and filed something material with the SEC"]);
   });
   // MSFT-style add rule and a 30% trim: the tag says the move as a person would, and a trim keeps its size.
   it("says a move on the day in plain words, and a trim with its size", () => {

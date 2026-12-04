@@ -318,7 +318,7 @@ export const editTriggerOpSchema = z.looseObject({
   action: triggerActionSchema.optional().describe(TRIGGER_ACTION_WORDS),
   fire_mode: z.enum(FIRE_MODES).optional().describe(FIRE_MODE_WORDS),
   rationale: z.string().optional().describe("Your reason, needed when the number changes: a new number gets a new reason."),
-  close: z.boolean().optional().describe("A typed price or an average: true fires only on the 16:20 close pass; false = intraday."),
+  close: z.boolean().optional().describe("A typed price, an average or a % move: true fires only on the 16:20 close pass; false = intraday."),
 });
 
 /**

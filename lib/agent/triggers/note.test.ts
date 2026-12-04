@@ -1,6 +1,6 @@
 /**
  * A trigger's note reaches a run only when someone wrote it. The account's
- * trail rule (set 2026-10-25) carried "below 6% from the high since we bought
+ * trail rule (set 2026-10-25) carried "down 6% from the high since we bought
  * — standing rule set by the principal.", which every sale-signal run was
  * shown as the reason the trigger was set.
  */
@@ -19,7 +19,7 @@ const FLOOR = { action: "EXIT" as const, predicate: { watch: "price", is: "below
 
 describe("a trigger's note", () => {
   it("the account rule's old default is not a note", () => {
-    expect(writtenNote({ ...TRAIL, rationale: "below 6% from the high since we bought — standing rule set by the principal." })).toBeNull();
+    expect(writtenNote({ ...TRAIL, rationale: "down 6% from the high since we bought — standing rule set by the principal." })).toBeNull();
   });
   it("the default the owner's triggers get is not a note (V's floor, 2026-10-28)", () => {
     expect(defaultNote(FLOOR.action, FLOOR.predicate as never)).toBe("Sell if below $401.91. You set this.");

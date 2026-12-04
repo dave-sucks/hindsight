@@ -17,6 +17,9 @@
  * refused it ("Not a condition this app can check."), so the read dropped
  * that one trigger and kept the other five. The answer here must be the same:
  * the one trigger goes, by itself, and nothing throws.
+ *
+ * Since Dec 4 (expert review 1.2-7) AMD's two earnings-result reviews are a
+ * deleted measure too, and go the same way: three dropped, three kept.
  */
 
 // resolveThesisLadder takes the row it is given; the loader's module needs only the import.
@@ -29,7 +32,8 @@ import { sentenceOf } from "./condition";
 
 const raw = stored as Array<{ id: string; action: string; predicate: Record<string, unknown> }>;
 const REMOVED_ID = "259994f7-b1ca-451c-9b57-f1249a0ae76e";
-const others = raw.filter((t) => t.id !== REMOVED_ID);
+const readable = raw.filter((t) => t.id !== REMOVED_ID);
+const others = readable.filter((t) => t.predicate.watch !== "surprise");
 
 let errors: jest.SpyInstance;
 let warnings: jest.SpyInstance;
@@ -46,21 +50,21 @@ describe("AMD (RETIRED): one review-date trigger among five readable ones", () =
   it("the fixture is the stored list: six triggers, the fourth the old review-date kind", () => {
     expect(raw).toHaveLength(6);
     expect(raw[3]).toMatchObject({ id: REMOVED_ID, action: "REVIEW", predicate: { kind: "REVIEW_DATE_HIT" } });
-    expect(others.every((t) => typeof t.predicate.watch === "string")).toBe(true);
+    expect(readable.every((t) => typeof t.predicate.watch === "string")).toBe(true);
   });
 
-  it("the read drops that one trigger, says so once, and keeps the other five as stored", () => {
+  it("the read drops that one trigger and the two on a deleted measure, says so for each, and keeps the other three as stored", () => {
     const r = parseTriggersResilient(raw);
-    expect(r.dropped).toBe(1);
+    expect(r.dropped).toBe(3);
     expect(r.triggers.map((t) => t.id)).toEqual(others.map((t) => t.id));
     expect(r.triggers.map((t) => t.predicate)).toEqual(others.map((t) => t.predicate));
     expect(r.triggers.map((t) => t.lastFiredAt ?? null)).toEqual(others.map((t) => (t as { lastFiredAt?: string }).lastFiredAt ?? null));
-    // One line for the one trigger, naming the old kind.
-    expect(errors).toHaveBeenCalledTimes(1);
+    // One line for each trigger, the first naming the old kind.
+    expect(errors).toHaveBeenCalledTimes(3);
     expect(JSON.stringify(errors.mock.calls[0])).toContain("REVIEW_DATE_HIT");
   });
 
-  it("the ladder every reader resolves (the trigger check, the sheet, get_theses) is the other five, less its sales: AMD is not held", () => {
+  it("the ladder every reader resolves (the trigger check, the sheet, get_theses) is the other three, less its sales: AMD is not held", () => {
     const ladder = resolveThesisLadder({ triggers: raw, status: "RETIRED", horizon: null }, undefined);
     expect(ladder.map((t) => t.id).sort()).toEqual(others.filter((t) => t.action !== "EXIT").map((t) => t.id).sort());
   });
@@ -71,8 +75,8 @@ describe("AMD (RETIRED): one review-date trigger among five readable ones", () =
       "Sell if above $460",
       "Buy if above $460",
       "Review if a removed condition",
-      "Review if earnings beat any amount",
-      "Review if earnings miss 3% or more",
+      "Review if a removed condition",
+      "Review if a removed condition",
     ]);
   });
 });

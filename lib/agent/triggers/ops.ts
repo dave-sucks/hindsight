@@ -444,9 +444,9 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       predicate = group ? { ...group, conditions: group.conditions.map((c, i) => (i === part ? next : c)) } : next;
     }
     // ...unless the caller says when it fires: the edit's own `close`, or
-    // the fill level's basis. It applies to a typed price or an average only.
+    // the fill level's basis. It applies to a typed price, an average or a % move only.
     const close = op.close ?? meta.close;
-    // The close setting goes where the save takes it: a typed price or an average (the measure's own rule).
+    // The close setting goes where the save takes it: a typed price, an average or a % move (the measure's own rule).
     const closeFits = (c: Condition) => settingDefs(c).some((d) => d.key === "close") && measureOf(c).fits({ ...c, settings: { ...c.settings, close: true } });
     const closeNotApplied = close !== undefined && (isGroup(predicate) || !closeFits(predicate as Condition));
     if (close !== undefined && !closeNotApplied) {
@@ -509,7 +509,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     // Said, not dropped: "on the close" means nothing to a trigger that isn't
     // a price level. Alone, it comes back by id with the reason (a no-op the
     // save would drop unseen); with other changes, it rides on their line.
-    const notOnClose = `${name}: on the close is for a typed price or an average, so its timing is as it was`;
+    const notOnClose = `${name}: on the close is for a typed price, an average or a % move, so its timing is as it was`;
     if (parts.length === 0) {
       if (closeNotApplied) return refuse("edit", op.id, `${name}: timing as it was`, `${notOnClose}.`);
       return refuse("edit", op.id, `${name}: no change`, "Nothing to change — the trigger already has these values.", { unchanged: true });

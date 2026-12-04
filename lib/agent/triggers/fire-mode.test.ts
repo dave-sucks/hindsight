@@ -169,20 +169,19 @@ describe("an agent's trigger ops (TRV, watched, 2026-10-22)", () => {
 
 describe("what an Auto-sell closes as when its condition has no close label of its own", () => {
   it.each([
-    ["RSI above 70, a rise", { watch: "rsi", is: "above", value: 70 }, "TARGET"],
-    ["RSI below 30, a fall", { watch: "rsi", is: "below", value: 30 }, "STOP"],
+    ["ahead of the S&P, a rise", { watch: "strength", value: 5 }, "TARGET"],
     ["above the 50-day, a rise", { watch: "price", is: "above", variable: "sma50" }, "TARGET"],
     ["below the 200-day, a fall", { watch: "price", is: "below", variable: "sma200" }, "STOP"],
     ["volume 2×, no direction", { watch: "volume", value: 2 }, "STOP"],
     ["a 4% gap up, a rise", { watch: "gap", value: 4, settings: { volume: 3, withinDays: 1 } }, "TARGET"],
-    ["20 days after the buy, no direction", { watch: "from_date", is: "after", value: 20, variable: "buy" }, "STOP"],
+    ["20 trading days after the buy, no direction", { watch: "from_date", is: "after", value: 20, variable: "buy" }, "STOP"],
   ])("%s → %s for a long", (_name, predicate, label) => {
     expect(autoSellCloseReason(predicate, "LONG")).toBe(label);
   });
 
   it("a short reads it the other way; a protective line keeps its own label", () => {
-    expect(autoSellCloseReason({ watch: "rsi", is: "below", value: 30 }, "SHORT")).toBe("TARGET");
-    expect(autoSellCloseReason({ watch: "rsi", is: "above", value: 70 }, "SHORT")).toBe("STOP");
+    expect(autoSellCloseReason({ watch: "price", is: "below", variable: "sma200" }, "SHORT")).toBe("TARGET");
+    expect(autoSellCloseReason({ watch: "gap", value: 4 }, "SHORT")).toBe("STOP");
     expect(autoSellCloseReason({ watch: "price", is: "below", value: 41.42 }, "LONG")).toBe("STOP");
     expect(autoSellCloseReason({ watch: "move", is: "below", value: 25, variable: "peak" }, "LONG")).toBe("STOP");
   });

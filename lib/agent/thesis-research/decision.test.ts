@@ -133,7 +133,7 @@ describe("look_again: a view with no buy yet says when to look again, instead of
     const event = lookAgainTrigger({ after_event: true, why: "The day after the FDA decision." });
     expect(report).toEqual({ action: "REVIEW", predicate: { watch: "report", is: "after", value: 1 }, rationale: "After the report." });
     expect(event).toEqual({ action: "REVIEW", predicate: { watch: "from_date", is: "after", value: 1, variable: "event" }, rationale: "The day after the FDA decision." });
-    expect([report, event].map((t) => sentenceOf(triggerInputSchema.parse(t) as unknown as Trigger))).toEqual(["Review if within 1 day after earnings", "Review 1 day after the event date"]);
+    expect([report, event].map((t) => sentenceOf(triggerInputSchema.parse(t) as unknown as Trigger))).toEqual(["Review if within 1 trading day after the report's first trading day", "Review 1 day after the event date"]);
     // Neither is a review clock: a note doesn't move it, and it never takes the stock's clock's place.
     expect([report, event].map((t) => triggerSlot(triggerInputSchema.parse(t) as unknown as Trigger))).not.toContain(triggerSlot({ action: "REVIEW", predicate: { watch: "repeat", value: 30 } } as never));
     expect(lookAgainTrigger(undefined)).toBeNull();

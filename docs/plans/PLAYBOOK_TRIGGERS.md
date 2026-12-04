@@ -23,10 +23,10 @@
 
 **What every stock already inherits** (live, 2026-11-16):
 
-- **The account:** Review every 7 days (holdings) · Review within 5 days before earnings · Review if earnings beat or miss · Review if it files something material with the SEC · Add if above 7% from yesterday's close (holdings) · Sell if below 6% from the high since we bought (holdings).
+- **The account:** Review every 7 days (holdings) · Review within 5 days before earnings · Review if it files something material with the SEC · Add if up 7% from yesterday's close (holdings) · Sell if down 6% from the high since we bought (holdings).
 - **Catalyst Event PM:** Review 10 days before the event date · Review 30 days after it · Review if it files an 8-K 8.01 or 7.01.
-- **PEAD Specialist:** Review if above 10% from our entry · Review if below 12% from it.
-- **Secular Compounder:** Sell if below 15% from the high since we bought and above 1% from our entry (Send to Agent; in the account trail's slot, so it replaces that trail on this analyst's stocks).
+- **PEAD Specialist:** Review if up 10% from what we paid · Review if down 12% from it.
+- **Secular Compounder:** Sell if down 15% from the high since we bought and up 1% from what we paid (Send to Agent; in the account trail's slot, so it replaces that trail on this analyst's stocks).
 
 ## The six playbooks the analysts use
 
@@ -56,7 +56,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 
 | On a watch | How the level is picked |
 |---|---|
-| Buy if above $P, above 1.5× normal volume, and below $C | P: the base's pivot plus 0.1–0.3%; C: 5% past P |
+| Buy if above $P, on 1.5× normal volume or more, and below $C | P: the base's pivot plus 0.1–0.3%; C: 5% past P |
 | Review every 7 days | The base can extend and its pivot move |
 | Stop watching if below $L on the close | L: the base's low |
 
@@ -79,14 +79,14 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 
 | On a watch | How the level is picked |
 |---|---|
-| Buy if within 2% of the 50-day average (or the 20-day), above the 200-day average and above 1% from yesterday's close | The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day |
+| Buy if within 2% of the 50-day average (or the 20-day), above the 200-day average and up 1% from yesterday's close | The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day |
 | Review every 7 days | Re-checks that the average is still rising |
-| Stop watching if below the 50-day average on the close and above 1.5× normal volume and below 1% from yesterday's close | A close below the 50-day on volume ends the setup |
+| Stop watching if below the 50-day average on the close and on 1.5× normal volume or more and down 1% from yesterday's close | A close below the 50-day on volume ends the setup |
 
 | On a holding | How the level is picked | From |
 |---|---|---|
 | Sell if below $S | S: 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy | Proposal |
-| Sell if below the 50-day average on the close and above 1.5× normal volume and below 1% from yesterday's close | A close below the 50-day on volume: the setup is over | Template |
+| Sell if below the 50-day average on the close and on 1.5× normal volume or more and down 1% from yesterday's close | A close below the 50-day on volume: the setup is over | Template |
 | Trim 50% if above $H | H: the prior high the pullback came from (decided 1) | Proposal |
 | Review 10 sessions after the buy | Ten sessions to reclaim the prior high | Template |
 | Review every 7 days | | Kept |
@@ -97,7 +97,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 
 | On a watch | How the level is picked |
 |---|---|
-| None before the report | The account's "Review if earnings beat" wakes a run at the first open after the report |
+| None before the report | The account's look after a report wakes a run on the report's first trading day |
 | Buy if above $M | M: the middle of the report day, the first session that traded the report, gap or no gap (expert review 1.6). Written on days 1–3 after a report with EPS 5%+ over, a revenue beat and guidance raised, on a report day that closed above the close before the report, beat the S&P that day and traded 2×+ its 20-day volume, judged once that day has closed; not already 10% past the report day's middle; already true then, so it fires at the next check |
 | Review every 7 days | The first one after day 3 re-writes the stock on the pullback playbook or lets it go |
 | Stop watching if below $L on the close | L: the report day's low |
@@ -119,7 +119,7 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 
 | On a watch | How the level is picked |
 |---|---|
-| Review if above 8% gap up and above 3× normal volume | Send to Agent: the run reads the news and writes the lines below |
+| Review if gapped up 8% or more and on 3× normal volume or more | Send to Agent: the run reads the news and writes the lines below |
 | Buy if above $H | H: the gap day's high (decided in review 1.7: one buy, no second entry on a day-2 hold) |
 | Review every 7 days | The first look moves the levels to the finished gap day; two weeks with no buy and the gap has become a base, re-written on another of the analyst's playbooks that fits, or let go |
 | Stop watching if below $L on the close | L: the gap day's low |
@@ -129,7 +129,7 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 | Sell if below $L | L: the gap day's low, at least 1 ATR under the buy | Proposal |
 | Review if below $M on the close | M: the gap day's middle. Send to Agent | Proposal |
 | Review 5 sessions after the buy | A gap buy not above the buy by now has failed more often than not | Template |
-| Trim 33% if 5 sessions after the buy and above 1% from our entry | A third off once the gap has worked; then the floor moves up to the buy | Template |
+| Trim 33% if 5 sessions after the buy and up 1% from what we paid | A third off once the gap has worked; then the floor moves up to the buy | Template |
 
 *Can't be written:* "not up 30% in the 3 months before the news" and the news itself, which are research.
 
@@ -137,7 +137,7 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 
 | On a watch | How the level is picked |
 |---|---|
-| Buy if above $P and above 1.5× normal volume and below $C and above the 200-day average | P: the base's pivot; C: 5% past P (expert review 1.0a-5) |
+| Buy if above $P and on 1.5× normal volume or more and below $C and above the 200-day average | P: the base's pivot; C: 5% past P (expert review 1.0a-5) |
 | Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average | A pullback to a rising 50-day (expert review g-pullback-rising) |
 | Review every 30 days | |
 
@@ -148,8 +148,8 @@ The watch has no price end: a business leaves the list when it breaks (the named
 | On a holding | How the level is picked | From |
 |---|---|---|
 | Sell if below $S | S: under the last swing low, at most 15% under the buy, at least the playbook's ATR distance under it | Proposal |
-| Review 60 days after the buy | The business checkpoint | Template |
-| Add if above 7% from our entry and within 10% of the 52-week high | The second half, the same dollars as the first, never true on the same day as the 15% give-back from the high (expert review 1.0a-4) | Template |
+| Review 42 sessions after the buy | The business checkpoint | Template |
+| Add if up 7% from what we paid and within 10% of the 52-week high | The second half, the same dollars as the first, never true on the same day as the 15% give-back from the high (expert review 1.0a-4) | Template |
 | Review every 30 days | | Kept |
 
 The buy comes in two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the dollars of the filled first buy (`addSize`). There is no take-profit, and no measure reads a valuation.
@@ -159,9 +159,9 @@ The buy comes in two equal halves: the first sized so a sale at the floor costs 
 ## The others
 
 - **Momentum-leader flag** (`MOMENTUM_FLAG`), on the Tech Leaders analyst (expert review 1.9a):
-  - *Watch:* Buy if above $F and above 1.5× normal volume and below $C (F: the flag's high; C: 5% above it) · Review every 7 days · Stop watching if below $L on the close (L: the flag's low).
+  - *Watch:* Buy if above $F and on 1.5× normal volume or more and below $C (F: the flag's high; C: 5% above it) · Review every 7 days · Stop watching if below $L on the close (L: the flag's low).
   - *With the buy:* Sell if below $S (S: the flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy) · Review if below $F on the close, sent to the agent at once (a close back inside the flag is a failed flag).
-  - *At the fill:* Review 28 days after the buy (20 sessions: gone nowhere in a month has failed) · Add if above the 20-day high and above 1.5× normal volume, 14 days or more after the buy and above 1% from our entry (half again; the floor stays) · Review every 7 days.
+  - *At the fill:* Review 20 sessions after the buy (gone nowhere in a month has failed) · Add if above the 20-day high and on 1.5× normal volume or more, 10 sessions or more after the buy and up 1% from what we paid (half again; the floor stays) · Review every 7 days.
   - No trim: most flags fail small and a few run for months. What a buy expects: +20% from the buy within 30 trading days.
 - The oversold bounce, near the 52-week high, estimate revisions, sector rotation (expert review 1.9c–f) and insider cluster buying (1.9b) were deleted. No playbook is only a screen: each carries its own buy. Insider buying stays in each stock's research, and any trigger can watch it (the `insiders` measure).
 

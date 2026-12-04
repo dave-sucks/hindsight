@@ -121,7 +121,7 @@ describe("WST's buy approved: the watch's lines come off, the approved sale goes
  * The fill writes the approved sale and nothing else (2026-11-19): the
  * playbook's other holding triggers are put on by the run after the fill,
  * tailored to the stock (lib/proposals/after-buy.ts). WST is a Compounder,
- * whose playbook lists "Review 60 days after the buy", "Add if above 7% from
+ * whose playbook lists "Review 60 trading days after the buy", "Add if above 7% from
  * our entry" and "Review every 30 days" for a holding; none is stamped here.
  */
 describe("WST's fill writes the approved sale, and no playbook trigger", () => {

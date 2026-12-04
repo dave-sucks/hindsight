@@ -101,13 +101,13 @@ describe("applyTriggerOps — one trigger per bucket", () => {
         op: "add",
         trigger: {
           id: "",
-          predicate: { watch: "surprise", is: "beat", value: 0 },
+          predicate: { watch: "report", is: "after", value: 0 },
           action: "REVIEW",
           rationale: "A beat re-opens the question.",
         },
       },
     ]);
-    expect(out.results[0]).toEqual({ op: "add", id: "new-1", ok: true, text: "Added: Review if earnings beat any amount", saved: "Review if earnings beat any amount · when it fires: Flag for Review: the next morning review looks — A beat re-opens the question." });
+    expect(out.results[0]).toEqual({ op: "add", id: "new-1", ok: true, text: "Added: Review if on the report's first trading day", saved: "Review if on the report's first trading day · when it fires: Flag for Review: the next morning review looks — A beat re-opens the question." });
     expect(out.triggers.find((t) => t.id === "new-1")?.source).toBe("AGENT");
   });
 });
@@ -361,7 +361,7 @@ describe("describeTrigger", () => {
     expect(describeTrigger(floor)).toBe("Sell if below $150");
     expect(describeTrigger({ ...floor, action: "STOP_WATCHING" })).toBe("Stop watching if below $150");
     expect(describeTrigger(clock)).toBe("Review every 7 days");
-    expect(describeTrigger({ ...clock, predicate: { watch: "surprise", is: "beat", value: 0 } })).toBe("Review if earnings beat any amount");
+    expect(describeTrigger({ ...clock, predicate: { watch: "report", is: "after", value: 0 } })).toBe("Review if on the report's first trading day");
   });
 });
 

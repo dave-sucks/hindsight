@@ -30,9 +30,9 @@ const expiredCopy = (orderId: string) => ({ proposal: { from: { orderId, status:
 const UPDATES: StoredLine[] = [
   // The expiry job's saved copies: the first two are covered by their orders' steps, the third names no order the feed holds.
   { id: "cmvtm32gx001807jtx0nhcii4", type: "PROPOSAL_EXPIRED", timestamp: at("2026-10-29T14:01:16.353Z"), summary: "CLOSE proposal on GEV expired without user decision", rationale: "The sale of 9 GEV expired without an answer.", fieldChanges: expiredCopy("cmvs5x4e5000s07lhq48zqebz") },
-  { id: "cmvtlv8fv000z07jtgj1pt6hg", type: "TRIGGER_FIRED", timestamp: at("2026-10-29T13:55:10.843Z"), triggerId: "06506e39-522f-4ad1-aa62-d7fe10bf7003", priceAtTime: 889.055, summary: "Review if below 15% from the high since we bought", rationale: null },
+  { id: "cmvtlv8fv000z07jtgj1pt6hg", type: "TRIGGER_FIRED", timestamp: at("2026-10-29T13:55:10.843Z"), triggerId: "06506e39-522f-4ad1-aa62-d7fe10bf7003", priceAtTime: 889.055, summary: "Review if down 15% from the high since we bought", rationale: null },
   { id: "cmvtljbyt000u07jtwe1op938", type: "REVIEWED", timestamp: at("2026-10-29T13:45:55.541Z"), triggerId: TRAIL, priceAtTime: 881.14, summary: "Reviewed GEV thesis — no changes", rationale: "GE Vernova is around $883 on Oct. 29 after reporting a strong quarter", ...run("cmvtlisse000k07jtcm2d5e72") },
-  { id: "cmvtlitlc000308l5t8msme4t", type: "TRIGGER_FIRED", timestamp: at("2026-10-29T13:45:31.728Z"), triggerId: TRAIL, priceAtTime: 882.71, summary: "Sell if below 6% from the high since we bought", rationale: null, ...run("cmvtlisse000k07jtcm2d5e72") },
+  { id: "cmvtlitlc000308l5t8msme4t", type: "TRIGGER_FIRED", timestamp: at("2026-10-29T13:45:31.728Z"), triggerId: TRAIL, priceAtTime: 882.71, summary: "Sell if down 6% from the high since we bought", rationale: null, ...run("cmvtlisse000k07jtcm2d5e72") },
   { id: "cmvsfpzci000208l10mo0s5jr", type: "TRIGGER_FIRED", timestamp: at("2026-10-28T18:15:21.906Z"), triggerId: "cf39ff35-5a15-43d4-a0f1-911cb5fd519b", priceAtTime: 884.8332, summary: "Review if below the 200-day average", rationale: "200-day $941.20; price $884.83 (−6.0% from it)" },
   { id: "cmvs6mu59000608l601o6wm90", type: "PROPOSAL_EXPIRED", timestamp: at("2026-10-28T14:00:58.653Z"), summary: "CLOSE proposal on GEV expired without user decision", rationale: "The sale of 9 GEV expired without an answer.", fieldChanges: expiredCopy("cmvqqac8u000b08ijuvnpnrb3") },
   { id: "cmvs5xab6000x07lhxdh577tr", type: "REVIEWED", timestamp: at("2026-10-28T13:41:06.546Z"), triggerId: "8861139d-9300-438c-9903-0aac1e68cc1b", priceAtTime: 841.26, summary: "Reviewed GEV thesis — no changes", rationale: "GE Vernova is at $848.12 on Oct. 28, so the stock is still below the $868 September base low", ...run("cmvs5wied000g07lhe4g9iz6j") },
@@ -203,11 +203,11 @@ describe("a review's verdict and the line it answers: one title on the page, the
     );
   });
 
-  it("the page's title says the same in words people read: Reviewed · Sell if below 6% from the high since we bought · Thesis weaker", () => {
+  it("the page's title says the same in words people read: Reviewed · Sell if down 6% from the high since we bought · Thesis weaker", () => {
     const item = verdictFeed.find((i) => i.id === "cmvtljbyt000u07jtwe1op938")!;
     const row = serializeFeedItem(item) as unknown as TimelineUpdate;
     expect(isLook(row)).toBe(true);
-    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "· Sell if below 6% from the high since we bought · Thesis weaker" });
+    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "· Sell if down 6% from the high since we bought · Thesis weaker" });
     expect(reviewTitle(row)).toEqual({ primary: "Reviewed", secondary: "· Thesis weaker" });
     // A proposal that carries the look keeps its own title, with the verdict after it.
     expect(titleSegments({ ...row, type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { from: null, to: { intent: "CLOSE", quantity: 9 } } } })).toEqual({ primary: "Proposed selling", secondary: "9 shares · Thesis weaker" });
@@ -278,7 +278,7 @@ describe("a card its analyst withdrew: the review that took it down is the Withd
 });
 
 describe("one item per look on the screen (CRWD, Dec 3)", () => {
-  // CRWD's rows as stored, 2026-12-03 (ET): a run fired on "Review if above 8% from yesterday's close", wrote three
+  // CRWD's rows as stored, 2026-12-03 (ET): a run fired on "Review if up 8% from yesterday's close", wrote three
   // trigger edits with no note, and ended its look; a second run fired on the buy line the first wrote and proposed
   // the buy; a Flag for Review fire started no run.
   const R8 = { watch: "move", is: "above", value: 8, variable: "prev_close" };
@@ -290,7 +290,7 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     { id: "edit-3", timestamp: at("2026-12-04T00:30:49Z"), type: "UPDATED", ...run("run-8"), fieldChanges: ops(["Added: Buy if above the 20-day high", "Added: Stop watching if below $380"]) },
     { id: "edit-2", timestamp: at("2026-12-04T00:30:47Z"), type: "UPDATED", ...run("run-8"), fieldChanges: ops(["Review cadence 30 days → 7 days"]) },
     { id: "edit-1", timestamp: at("2026-12-04T00:30:43Z"), type: "UPDATED", ...run("run-8"), fieldChanges: ops(["Removed: Review if earnings beat 5% or more"]) },
-    { id: "fire-8", timestamp: at("2026-12-04T00:30:25Z"), type: "TRIGGER_FIRED", summary: "Review if above 8% from yesterday's close", ...run("run-8"), triggerId: "t-8", triggerAction: "REVIEW", triggerCondition: R8 },
+    { id: "fire-8", timestamp: at("2026-12-04T00:30:25Z"), type: "TRIGGER_FIRED", summary: "Review if up 8% from yesterday's close", ...run("run-8"), triggerId: "t-8", triggerAction: "REVIEW", triggerCondition: R8 },
     { id: "fire-flag", timestamp: at("2026-12-02T15:00:00Z"), type: "TRIGGER_FIRED", summary: "Review if below the 50-day average", triggerId: "t-50" },
     // Nov 27: the inherited "Review if within 5 days before earnings" fired at 9:30 with Flag for Review (no run); the 10:00 morning look answered it.
     { id: "note-earn", timestamp: at("2026-11-27T15:02:26Z"), type: "UPDATED", rationale: "Into the print with the plan unchanged.", ...run("run-morning", "MORNING_PLAN"), triggerId: "t-earn", triggerAction: "REVIEW", triggerCondition: { watch: "report", is: "before", value: 5 }, verdict: "UNCHANGED" },
@@ -317,7 +317,7 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     const [proposal, look] = rows.map((u) => toRow({ kind: "event", row: u }));
     expect(proposal.title).toEqual({ primary: "Proposed buying", secondary: "14 shares · Thesis stronger" });
     expect(proposal.moved).toBe("Outlook now Bullish · Opinion updated");
-    expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "· Above 8% from yesterday's close · Thesis stronger" });
+    expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close · Thesis stronger" });
     expect(look.moved).toBe("Opinion updated · 4 triggers changed");
     expect(look.chips).toHaveLength(4);
     // Opened, the proposal says what fired it, with the check's figures.

@@ -43,7 +43,7 @@ describe("watch_stock", () => {
 
   it("after the next report is the day after it", async () => {
     const { db } = await watch({ look_again_after_next_report: true });
-    expect(triggerSentences(mltx(db)[0])).toEqual(["Review if within 1 day after earnings"]);
+    expect(triggerSentences(mltx(db)[0])).toEqual(["Review if within 1 trading day after the report's first trading day"]);
   }, 30_000);
 
   it("exactly one look-again: none or two is refused, and nothing is written", async () => {

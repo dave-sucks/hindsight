@@ -33,7 +33,7 @@ const REVIEW_HYGIENE: Trigger = {
 
 const SIGNAL_EARNINGS: Trigger = {
   id: "trig-earnings",
-  predicate: { watch: "surprise", is: "beat", value: 0 },
+  predicate: { watch: "report", is: "after", value: 0 },
   action: "REVIEW",
   rationale: "Earnings beat",
 };
@@ -752,7 +752,7 @@ describe("computeNeedsAction — old research alone puts nothing on the list", (
 });
 
 describe("computeNeedsAction — a day count from the buy is not the review clock", () => {
-  // "Review 60 days after the buy" is an ordinary trigger: it fires through
+  // "Review 60 trading days after the buy" is an ordinary trigger: it fires through
   // the evaluator and arrives as TRIGGER_FIRED. It must not make the row
   // REVIEW_DUE on its own, and it must not be mistaken for a review cadence.
   const SIXTY_AFTER_BUY: Trigger = {

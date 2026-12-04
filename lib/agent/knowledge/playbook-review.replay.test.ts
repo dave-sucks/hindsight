@@ -101,7 +101,7 @@ describe("2. The Compounder's watch has no price end; its buys wait for the 200-
     expect(JSON.stringify(triggers)).not.toMatch(/low52/);
     const buys = triggers.filter((t) => t.action === "ENTER");
     expect(buys.map((t) => sentenceOf(t))).toEqual([
-      "Buy if above $271.76 and above 1.5× normal volume and below $285.35 and above the 200-day average",
+      "Buy if above $271.76 and on 1.5× normal volume or more and below $285.35 and above the 200-day average",
       "Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average",
     ]);
     expect(JSON.stringify(buys)).not.toMatch(/close/);
@@ -137,7 +137,7 @@ describe("3. A watch's list has no analyst or account rule on our position", () 
     expect(ruleIds("HELD").sort()).toEqual(COMPOUNDER.map((t) => t.id).sort());
   });
 
-  it("the stock's own triggers are read as stored: a watch's own 'Review 60 days after the buy' stays on its list", () => {
+  it("the stock's own triggers are read as stored: a watch's own 'Review 60 trading days after the buy' stays on its list", () => {
     const withOwn = [...own, rule("own-after-buy", { is: "after", value: 60, watch: "from_date", variable: "buy" })];
     expect(resolveLadder({ thesis: withOwn, analyst: [], account: [], state: "WATCHING", direction: "LONG" }).map((t) => t.id)).toContain("own-after-buy");
   });
@@ -157,7 +157,7 @@ describe("4. edit_triggers sets 'only on the close' on an average, as the save d
 
   it("a high still can't wait for the close: the timing is as it was", () => {
     const high = { ...review, id: "high", predicate: { is: "above", watch: "price", variable: "high52" } } as unknown as Trigger;
-    expect(edit(high, true).results[0]).toMatchObject({ ok: false, reason: expect.stringMatching(/on the close is for a typed price or an average/) });
+    expect(edit(high, true).results[0]).toMatchObject({ ok: false, reason: expect.stringMatching(/on the close is for a typed price, an average or a % move/) });
   });
 });
 

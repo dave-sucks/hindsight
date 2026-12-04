@@ -28,13 +28,13 @@ const LETTERS: Record<string, Record<string, string>> = {
   COMPOUNDER_ACCUMULATION: { "{pivot}": "$P", "{pivotChase}": "$C", "{sellPrice}": "$S" },
 };
 
-/** The spec's English and the app's sentence, said one way: its notes and commas off, sessions as the calendar days stored. */
+/** The spec's English and the app's sentence, said one way: its notes and commas off, its sessions the trading days stored. */
 const said = (s: string) =>
   s
     .replace(/\s*\([^)]*\)/g, "")
     .replace(/, only if .*$/, "")
     .replace(/ · only on the close/g, " on the close")
-    .replace(/(\d+) sessions/g, (_, n) => `${(Number(n) * 7) / 5} days`)
+    .replace(/(\d+) sessions/g, "$1 trading days")
     .replace(/, (and|or) /g, " $1 ")
     .replace(/, /g, " and ");
 
@@ -83,14 +83,14 @@ describe("the seed is the spec's tables, row for row", () => {
 
   it("reads the way the pill does: a chart level by its name", () => {
     expect(PLAYBOOK_TEMPLATES.BASE_BREAKOUT.map((t) => sentenceOf(t as unknown as Trigger))).toEqual([
-      "Buy if above {pivot} and above 1.5× normal volume and below {pivotChase}",
+      "Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase}",
       "Review every 7 days",
       "Review every 7 days",
       "Stop watching if below {baseLow} · only on the close",
       "Sell if below {sellPrice}",
       "Review if below {pivot} · only on the close",
       "Trim 33% if above {pivotExpected}",
-      "Review 28 days after the buy",
+      "Review 20 trading days after the buy",
     ]);
   });
 });
@@ -130,7 +130,7 @@ describe("an account's playbooks", () => {
     let n = 0;
     const has: Trigger = { id: "clock", predicate: { watch: "repeat", value: 14 }, action: "REVIEW", rationale: "Every two weeks." };
     const { ops, notWritten: kept } = fillTemplateOps(PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION, [has], () => `t${++n}`);
-    expect(ops.map((o) => (o.op === "add" ? sentenceOf(o.trigger) : o.op))).toEqual(["Review 60 days after the buy", "Add if above 7% from our entry and within 10% of the 52-week high"]);
+    expect(ops.map((o) => (o.op === "add" ? sentenceOf(o.trigger) : o.op))).toEqual(["Review 42 trading days after the buy", "Add if up 7% from what we paid and within 10% of the 52-week high"]);
     expect(kept).toEqual([{ op: "kept", id: "clock", text: "Kept Review every 14 days; the playbook's Review every 30 days not written" }]);
   });
 });

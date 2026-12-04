@@ -22,14 +22,14 @@
  * off with one audit row; VST's review is recorded with its status untouched.
  */
 import raw from "@/lib/agent/__fixtures__/update-thesis-refusals-2026-09-25.json";
-import { replayTool, thesisRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID } from "@/lib/replay";
+import { healedTriggers, replayTool, thesisRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID } from "@/lib/replay";
 
 type Refused = { error: string; input: Record<string, unknown>; thesis: Record<string, unknown> };
 const fx = raw as unknown as Record<string, { refused: Refused[] }>;
 const gd = fx.COMPOUNDER_0925.refused.find((r) => (r.thesis as { ticker: string }).ticker === "GD")!;
 const vst = fx.COMPOUNDER_0923.refused.find((r) => (r.thesis as { ticker: string }).ticker === "VST")!;
 
-/** The production row, as the run found it, on the replay analyst. */
+/** The production row, as the run found it (healed as on Dec 4: no RSI or earnings-result trigger), on the replay analyst. */
 const rowOf = (r: Refused) => {
   const t = r.thesis;
   return thesisRow({
@@ -44,7 +44,7 @@ const rowOf = (r: Refused) => {
     invalidationConds: t.invalidationConds as string[],
     conviction: t.conviction as string,
     variantView: t.variantView as string | null,
-    triggers: t.triggers as unknown[],
+    triggers: healedTriggers(t.triggers as unknown[]),
     catalystDate: t.catalystDate ? new Date(t.catalystDate as string) : null,
     analystId: REPLAY_ANALYST_ID,
   });

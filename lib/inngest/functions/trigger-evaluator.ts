@@ -62,6 +62,7 @@ import {
   reconcileUpcomingReport,
   rememberReport,
   EARNINGS_LOOKAHEAD_DAYS,
+  TRIGGER_EARNINGS_LOOKBACK_DAYS,
 } from "@/lib/agent/triggers/earnings";
 import type { EarningsWindow } from "@/lib/agent/triggers/earnings";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
@@ -696,6 +697,7 @@ export const triggerEvaluator = inngest.createFunction(
       const earnings: EarningsWindow = wantsEarnings
         ? await fetchEarningsWindow({
             now,
+            lookbackDays: TRIGGER_EARNINGS_LOOKBACK_DAYS,
             lookaheadDays: wantsUpcoming ? EARNINGS_LOOKAHEAD_DAYS : 0,
           })
         : { reported: new Map(), upcoming: new Map() };

@@ -46,7 +46,7 @@ describe("applyTriggerDelete — the line says what it was when it is not a clic
   it("the cleanup's removal names itself, with no paragraph", async () => {
     const { row, left } = await remove("same rung, same number as the rule above it; the analyst's rule governs from here");
     expect(left).toEqual(["floor"]);
-    expect(row.summary).toBe("Removed a copied rule from ABT — Sell if below 25% from the high since we bought");
+    expect(row.summary).toBe("Removed a copied rule from ABT — Sell if down 25% from the high since we bought");
     expect(row.rationale ?? null).toBeNull();
     expect(row.summary).not.toMatch(/^Principal removed/);
   });
@@ -54,7 +54,7 @@ describe("applyTriggerDelete — the line says what it was when it is not a clic
   it("a click in the popover is logged as it always was", async () => {
     const { row, left } = await remove();
     expect(left).toEqual(["floor"]);
-    expect(row.summary).toBe("You removed a trigger on ABT: Sell if below 25% from the high since we bought");
+    expect(row.summary).toBe("You removed a trigger on ABT: Sell if down 25% from the high since we bought");
     // The title is the change; the agents read it from triggerOps, under one header.
     expect(row.rationale ?? null).toBeNull();
   });

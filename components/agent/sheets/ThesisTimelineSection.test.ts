@@ -169,13 +169,12 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
   const triggers = [
     // CEG, its own: the morning run's 09:04 review answered it.
     { id: "ceg-before", action: "REVIEW", predicate: { watch: "report", is: "before", value: 5 } },
-    // MSFT's own.
-    { id: "msft-beat", action: "REVIEW", predicate: { watch: "surprise", is: "beat", value: 0 } },
+    // MSFT's own (its earnings-result review is gone: that measure was deleted Dec 4, expert review 1.2-7).
     { id: "msft-30d", action: "REVIEW", predicate: { watch: "repeat", value: 30 } },
     // WST's own: the Oct 21 60-day checkpoint.
     { id: "wst-60d", action: "REVIEW", predicate: { watch: "from_date", is: "after", value: 60, variable: "buy" } },
-    // IOT's own, written by the Nov 2 morning run: a beat and a 3% drop in one rule.
-    { id: "iot-beat-drop", action: "REVIEW", predicate: { match: "all", conditions: [{ watch: "surprise", is: "beat", value: 0 }, { watch: "move", is: "below", value: 3, variable: "prev_close" }] } },
+    // IOT's own: a report day and a 3% drop in one rule.
+    { id: "iot-report-drop", action: "REVIEW", predicate: { match: "all", conditions: [{ watch: "report", is: "after", value: 0 }, { watch: "move", is: "below", value: 3, variable: "prev_close" }] } },
     // The account's rules every holding inherits.
     { id: "acct-filing", action: "REVIEW", predicate: { watch: "filing", variable: "tier:MATERIAL" } },
     { id: "acct-trail", action: "EXIT", predicate: { watch: "move", is: "below", value: 6, variable: "peak" } },
@@ -186,16 +185,15 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
   ];
   const review = (triggerId: string | null, extra: Record<string, unknown> = {}) => row({ type: "REVIEWED", summary: "Reviewed thesis — no changes", triggerId, ...extra });
 
-  it("earnings: before the report, after the result (a beat and a drop in one rule counts as the result)", () => {
+  it("earnings: before the report, after it (a report day and a drop in one rule counts as after)", () => {
     expect(reviewTitle(review("ceg-before"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Before earnings" });
-    expect(reviewTitle(review("msft-beat"), triggers)).toEqual({ primary: "Reviewed", secondary: "· After earnings" });
-    expect(reviewTitle(review("iot-beat-drop"), triggers)).toEqual({ primary: "Reviewed", secondary: "· After earnings" });
+    expect(reviewTitle(review("iot-report-drop"), triggers)).toEqual({ primary: "Reviewed", secondary: "· After earnings" });
     expect(reviewTitle(review("x"), [{ id: "x", action: "REVIEW", predicate: { watch: "report", is: "after", value: 1 } }])).toEqual({ primary: "Reviewed", secondary: "· After earnings" });
   });
 
   it("the clock, a date after the buy, a filing, the news", () => {
     expect(reviewTitle(review("msft-30d"), triggers)).toEqual({ primary: "Reviewed", secondary: "· On schedule" });
-    expect(reviewTitle(review("wst-60d"), triggers)).toEqual({ primary: "Reviewed", secondary: "· 60 days after the buy" });
+    expect(reviewTitle(review("wst-60d"), triggers)).toEqual({ primary: "Reviewed", secondary: "· 60 trading days after the buy" });
     expect(reviewTitle(review("acct-filing"), triggers)).toEqual({ primary: "Reviewed", secondary: "· New filing" });
     expect(reviewTitle(review("x"), [{ id: "x", action: "REVIEW", predicate: { watch: "note" } }])).toEqual({ primary: "Reviewed", secondary: "· News" });
   });
@@ -206,7 +204,7 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
   });
 
   it("a review after a sale line fired says the sale line whole (GEV's trail, IOT's sale line)", () => {
-    expect(reviewTitle(review("acct-trail"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if below 6% from the high since we bought" });
+    expect(reviewTitle(review("acct-trail"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if down 6% from the high since we bought" });
     expect(reviewTitle(review("iot-sale"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if below $42.70" });
   });
 
@@ -219,13 +217,13 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
   it("the verdict says what it judges: the thesis", () => {
     expect(reviewTitle(review("ceg-before", { verdict: "WEAKER" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Before earnings · Thesis weaker" });
     expect(reviewTitle(review("sma200", { verdict: "UNCHANGED" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Below the 200-day average · Thesis unchanged" });
-    expect(reviewTitle(review("acct-trail", { verdict: "BROKEN" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if below 6% from the high since we bought · Thesis broken" });
+    expect(reviewTitle(review("acct-trail", { verdict: "BROKEN" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if down 6% from the high since we bought · Thesis broken" });
     expect(reviewTitle(review(null, { verdict: "STRONGER" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Thesis stronger" });
   });
 
   it("a look whose own line kept no trigger is titled from the fire folded into it", () => {
     const fire = row({ id: "f1", type: "TRIGGER_FIRED", triggerAction: "REVIEW", triggerCondition: { watch: "move", is: "above", value: 8, variable: "prev_close" } });
-    expect(reviewTitle(review(null, { verdict: "STRONGER", folded: [fire] }))).toEqual({ primary: "Reviewed", secondary: "· Above 8% from yesterday's close · Thesis stronger" });
+    expect(reviewTitle(review(null, { verdict: "STRONGER", folded: [fire] }))).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close · Thesis stronger" });
   });
 });
 
@@ -923,7 +921,7 @@ describe("reviewTitle — the rule kept on the line (2026-11-03)", () => {
   });
   it("the kept rule beats the live list, which may have been edited since", () => {
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "r1", triggerAction: "REVIEW", triggerCondition: { watch: "from_date", is: "after", value: 60, variable: "buy" } }), LIST))
-      .toEqual({ primary: "Reviewed", secondary: "· 60 days after the buy" });
+      .toEqual({ primary: "Reviewed", secondary: "· 60 trading days after the buy" });
   });
   it("an older line with nothing kept still looks its rule up by id; one since removed is Reviewed alone", () => {
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "r1" }), LIST)).toEqual({ primary: "Reviewed", secondary: "· Below $42.70" });
