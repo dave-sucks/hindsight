@@ -59,6 +59,7 @@ import { withReview02 } from "./__fixtures__/review-0-2-text";
 import { withReview41 } from "./__fixtures__/review-4-1-text";
 import { withReview111Morning, withReview111Research } from "./__fixtures__/review-1-11-text";
 import { withStyleMorning, withStyleResearch, withStyleRules } from "./__fixtures__/style-rules-text";
+import { withSizingMorning, withSizingResearch, withTradeSize } from "./__fixtures__/sizing-text";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { TRIGGER_RUN_ASK } from "./agents/trigger-run";
@@ -123,7 +124,8 @@ describe("the morning run", () => {
     const old = before(`morning.${name}`);
     const now = partsOf(build(name));
     const c = MORNING_CASES[name] as { analyst: UniverseAnalyst; runInput: { triggersMatchingNow?: Array<{ action: string; ticker: string }> } };
-    expect(now["instructions:the_analyst"]).toBe(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst));
+    // Gap g-sizing-ways: the brief's band is the trade size and most in one stock (./__fixtures__/sizing-text.ts).
+    expect(now["instructions:the_analyst"]).toBe(withTradeSize(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst), c.analyst));
     // The regime's rules are its own text now; the cash is in the snapshot, the watched stocks at their buy price in the kickoff.
     const regime = old["instructions:regime"]
       .replace(/^(## Regime and cash\n)(?:Your cash is in the portfolio snapshot below\.|Cash is \$[\d,]+\.)/, "$1Your cash is in the portfolio snapshot.")
@@ -138,7 +140,8 @@ describe("the morning run", () => {
     // Expert review 0.2: a turn up buys the watches that lead it (./__fixtures__/review-0-2-text.ts).
     // Expert review 4.1: risk-off halves a buy too; open risk with no cap (./__fixtures__/review-4-1-text.ts).
     // Gap g-style-rules-shared: the market a buy needs and the turn up are the playbooks' (./__fixtures__/style-rules-text.ts).
-    expect(now["instructions:own"]).toBe(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`))))));
+    // Gap g-sizing-ways: the agent picks a full or half buy; the market halves nothing (./__fixtures__/sizing-text.ts).
+    expect(now["instructions:own"]).toBe(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`)))))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["earnings_week", "earnings_this_week"], ["filings_week", "filings_this_week"]]) {
@@ -174,7 +177,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const built = triggerRunRequest(args(name), { more }, NOW);
     const now = partsOf(built);
     const a = args(name);
-    expect(now["instructions:the_analyst"]).toBe(withFence(withPullbackReview(old["instructions:analyst_brief"]), a.analyst as UniverseAnalyst));
+    expect(now["instructions:the_analyst"]).toBe(withTradeSize(withFence(withPullbackReview(old["instructions:analyst_brief"]), a.analyst as UniverseAnalyst), a.analyst as UniverseAnalyst));
     // Each one's text is its file's: the trigger run's (unit 5.4), the write-up's (unit 5.6).
     expect(now["instructions:own"]).toBe(a.autoTrade ? WRITEUP_OWN : TRIGGER_RUN_OWN);
     expect(now["instructions:house_rules"]).toBe(house(old));
@@ -230,12 +233,12 @@ describe("the Writer and the Holding refresh", () => {
     const old = before(`writer.${name}`);
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
     const now = partsOf(writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
-    expect(now["instructions:the_analyst"]).toBe(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst));
+    expect(now["instructions:the_analyst"]).toBe(withTradeSize(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst), c.analyst));
     expect(now["instructions:house_rules"]).toBe(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`);
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withStyleRules(withNewToolNames(old["instructions:playbooks"])));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
-    expect(now["instructions:research_rules"]).toBe(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))));
+    expect(now["instructions:research_rules"]).toBe(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
     expect(now["instructions:own"]).toBe(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))));
     expect(now["message:playbook_record"]).toBe(old["message:setup_record"]);
@@ -258,7 +261,7 @@ describe("the chat", () => {
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     // Pinned: the analyst's text opens with the analyst it is pinned to and its id, the old scope block's first line and its id.
-    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withFence(withPullbackReview(old["instructions:analyst_brief"]), c.scopedAnalyst)}`);
+    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withTradeSize(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.scopedAnalyst), c.scopedAnalyst)}`);
     else expect(now["instructions:the_analyst"]).toBeUndefined();
     // Each analyst's room rides on your newest message, under the heading it had.
     const newest = partsOf({ ...chatRequest({ scopedAnalyst: null }), parts: [] }, chatNewest(NOW, null, "PAPER", { analysts: analystsText(c.roomLines ?? []) }));

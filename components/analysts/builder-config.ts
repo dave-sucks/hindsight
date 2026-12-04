@@ -25,9 +25,7 @@ export function toFormValues(config: AgentConfigData): FormValues {
     holdDurations: config.holdDurations ?? D.holdDurations,
     setupIds: config.setupIds ?? [],
     maxOpenPositions: config.maxOpenPositions ?? D.maxOpenPositions,
-    riskPct: config.riskPct ?? D.riskPct,
-    minPositionSize: config.minPositionSize ?? D.minPositionSize,
-    maxPositionSize: config.maxPositionSize ?? D.maxPositionSize,
+    tradeSize: config.tradeSize ?? D.tradeSize,
     maxPositionTotal: config.maxPositionTotal ?? D.maxPositionTotal,
     sectors: config.sectors ?? [],
     marketCapMin: config.marketCapMin ?? null,
@@ -50,9 +48,7 @@ export function applyChange<K extends keyof FormValues>(
     case "holdDurations":
     case "setupIds":
     case "maxOpenPositions":
-    case "riskPct":
-    case "minPositionSize":
-    case "maxPositionSize":
+    case "tradeSize":
     case "maxPositionTotal":
     case "sectors":
     case "marketCapMin":
@@ -71,7 +67,7 @@ export function applyChange<K extends keyof FormValues>(
 /**
  * The editor panel's starting point: the analyst as it is, with the proposal
  * on top. A field the proposal leaves out (the money, unless the owner named
- * an amount; risk per trade; most in one stock; the direction) starts from
+ * an amount; most in one stock; the direction) starts from
  * the analyst's own, never from a new analyst's default.
  */
 export function editorPanelStart(
@@ -94,9 +90,7 @@ export function toCreateInput(config: AgentConfigData): BuilderConfig {
     holdDurations: (config.holdDurations ?? D.holdDurations) as BuilderConfig["holdDurations"],
     setupIds: config.setupIds,
     sectors: config.sectors ?? [],
-    riskPct: config.riskPct,
-    minPositionSize: config.minPositionSize,
-    maxPositionSize: config.maxPositionSize ?? D.maxPositionSize,
+    tradeSize: config.tradeSize ?? D.tradeSize,
     maxPositionTotal: config.maxPositionTotal,
     maxOpenPositions: config.maxOpenPositions ?? D.maxOpenPositions,
     watchlist: (config.watchlist ?? []) as string[],
@@ -116,9 +110,7 @@ export function toApplyInput(config: AgentConfigData): Partial<BuilderConfig> {
     holdDurations: config.holdDurations as BuilderConfig["holdDurations"] | undefined,
     setupIds: config.setupIds,
     sectors: config.sectors,
-    riskPct: config.riskPct,
-    minPositionSize: config.minPositionSize,
-    maxPositionSize: config.maxPositionSize,
+    tradeSize: config.tradeSize,
     maxPositionTotal: config.maxPositionTotal,
     maxOpenPositions: config.maxOpenPositions,
     watchlist: config.watchlist as string[] | undefined,

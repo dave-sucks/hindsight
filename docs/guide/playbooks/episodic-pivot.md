@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`EPISODIC_PIVOT` · playbook D3 · horizons: trade, target · risk × 0.5
+`EPISODIC_PIVOT` · playbook D3 · horizons: trade, target
 
 A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
 
@@ -45,6 +45,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
+- Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here
 - Adds nothing: the gap is bought once, and a third comes off once it works
 - Bought after its news; its next report is a new event, gone through only when up at least its risk
 - Once the third comes off, the floor moves up to the buy
@@ -69,6 +70,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 ## Decisions
 
+- **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a playbook still proving itself is now this playbook's first rule, "Buys half until 20 of our own gap buys beat the market", which the run reads and follows, in place of the code's × 0.5 on the risk.
 - **Dec 3, 2026 (expert review 1.7).**
   - **What a buy expects:** +25% from the buy in about 30 trading days, wrong under the gap day's low. A playbook's expectation can now be a gain from the buy in percent as well as a chart level.
   - **The buy:** one buy, above the gap day's high. The day-2 clause left its reason.

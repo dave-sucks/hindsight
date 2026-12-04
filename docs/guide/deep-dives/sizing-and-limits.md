@@ -1,29 +1,35 @@
 # Sizing and limits
 
-**A trade is sized by what it can lose.** The size comes from the distance to the floor, not from a number an agent likes, so a tight, honest floor earns a bigger position.
+**A buy spends the analyst's trade size, in full or half.** You set two numbers per analyst; the agent picks full or half on each buy and says why when it is half. The floor decides when we sell, never how much we buy.
 
 This page covers how a buy is sized, who can change the size, and the limits around it.
 
-## The formula
+## The two settings
 
-Each buy risks a share of the account. By default that is 1% of equity, set per analyst. Three things scale it:
+Each analyst has two money settings, on its Settings screen:
 
-- **Conviction:** low 0.5, medium 0.75, high 1, strong 1.25.
-- **An all-or-nothing event:** half, for a bet into a dated event like a trial readout.
-- **A playbook still proving itself:** half, for a gap buy on the episodic pivot, until 20 of our own gap buys show they beat the market (the owner's call, Dec 3, 2026). The buy's sizing line says so. It never stacks with the event cut: the smaller one applies.
-- **A cautious or risk-off market:** half. See below.
+- **Trade size:** what a new buy spends. $8,000 for a new analyst.
+- **Most in one stock:** the most the analyst may hold in one stock, adds included. $16,000 for a new analyst.
 
-The shares are that risk divided by the distance from the entry to the floor. With $100,000, 1%, high conviction, a $50 entry and a $45 floor, the buy risks $1,000 over $5 a share: 200 shares, $10,000.
+Each is saved as you type it. One under $100 is refused, with the reason shown on the form; nothing raises it. The two are not tied: with most in one stock under the trade size, both stay as typed, a full buy is capped at most in one stock, and the form and every buy's reply say so.
 
-With [stop when buying](../concepts/triggers.md) on, the distance is the wider of the stock's floor and the setting's line, because the sale floor will sit on that line. A 4% plan floor with an 8% setting is sized like an 8% stop, and the agent is told so (`sizingStop` in `lib/agent/position-sizing.ts`, for buys and adds).
+With no analyst's trade size (a stock with no analyst, bought from the unpinned chat or by the Portfolio Manager), a buy or an add is refused: no number from code stands in. Your chat can name the dollars instead.
 
-Then the analyst's dollar limits clamp it from above: never over its largest trade, and never over its most in one stock, so a first buy always leaves the room the rule-sized adds need. The agent is told when a limit cut it and what the risk alone had asked for. The smallest trade does not raise it: a buy whose floor is far away stays at the size its risk allows, and the reply says it is under the smallest trade. Raising it would risk more than the risk per trade, on the very buys whose floors are widest. A trader keeps the risk and takes the smaller position. Every buy has a floor (named by the analyst, or priced by code: the playbook's chart line when it is closer than the analyst's widest stop, else the widest), and none an agent names is wider than the analyst's widest stop; with no equity reading, the buy is sized from the analyst's band by conviction (the largest trade for strong or high, the smallest otherwise), and the agent is told why. That is the one place the smallest trade still sizes a buy: when the risk rule can't run. An add risks half the shares a new buy would get, measured to the holding's own floor; a holding with no floor, or one whose floor the price has passed, is sized from the band, halved, and the agent is told which. A playbook that buys in two equal halves (Compounder accumulation) sizes its first add from the filled first buy: the same dollars, halved in a cautious or risk-off market or into an all-or-nothing event, never over the largest trade. Any later add takes the half-risk size.
+## Full or half
+
+On each buy the agent picks `full` (the trade size) or `half` (half of it). Code turns that into dollars at the live price, never over the room left under most in one stock. When half fits is the analyst's to say, in its strategy's way of sizing, and the playbook's: the episodic pivot buys half until 20 of our own gap buys beat the market, a run-up into an all-or-nothing event buys half, and the compounder buys in two halves. When the agent buys half, its note on the stock says why, and that note is the proposal's reason.
+
+An Auto buy (a trigger on Auto, no agent deciding) is a full buy.
+
+An add is half the trade size, trimmed to the room left under most in one stock. An add that would leave no room for one share is refused, with what to do instead.
+
+Nothing else sizes a buy: not the distance to the floor, not conviction, not the market, not the risk per trade. A trader who sizes by a dollar amount keeps the floor for what it is for, the price where the case is wrong.
 
 ## What the reply says
 
-Every buy's reply starts with the position: "The position: 120 shares, $6,000, 5.3% of the account. Floor $45.00, 10.0% under the buy, priced by code from today's chart." A line under it says where that stop sits: on the playbook's line, or at the analyst's widest with how far inside the line. When the agent named the floor itself the line says "set by the agent", and adds ", not the playbook" when the stock has a playbook whose floor it set aside. A stock with no playbook gets one more line: once bought it has only this floor and the account's rules, with no trim, add or time check, and the Writer can pick one first.
+Every buy's reply starts with the position: "The position: 120 shares, $6,000, 5.3% of the account. Floor $45.00, 10.0% under the buy, priced by code from today's chart." A line says where the dollars came from: "A full buy: $10,000, this analyst's trade size, about 200 shares", "A half buy: $5,000, half this analyst's $10,000 trade size, about 100 shares", or "A full buy would be $10,000; capped at the most this analyst may hold in one stock, $8,000: about 21 shares." A line under it says where that stop sits: on the playbook's line, or at the analyst's widest with how far inside the line. When the agent named the floor itself the line says "set by the agent", and adds ", not the playbook" when the stock has a playbook whose floor it set aside. A stock with no playbook gets one more line: once bought it has only this floor and the account's rules, with no trim, add or time check, and the Writer can pick one first.
 
-Every add's reply also says what the whole holding becomes: its new share count and average cost at today's price, and what it would lose at its floor ("At its $92 floor the whole holding sells $1,840 under its cost, 1.6% of the account"), or that it has no working floor.
+Every add's reply says its dollars ("Add: $5,000, half this analyst's $10,000 trade size", or "Add: $3,000, the room left under the most this analyst may hold in one stock ($20,000); half the $10,000 trade size would be $5,000") and what the whole holding becomes: its new share count and average cost at today's price, and what it would lose at its floor ("At its $92 floor the whole holding sells $1,840 under its cost, 1.6% of the account"), or that it has no working floor.
 
 Every proposal is priced at today's price, as its card is: "Proposed selling 31 MU at about $700.00, $21,700, up 1.6% from our $689.05." Our cost is only what the gain is measured from.
 
@@ -33,19 +39,19 @@ An owner's setting in Settings → Trade approvals, on by default. While it is o
 
 ## Who picks the size
 
-No agent. Inside a run, `place_trade` and `add` have no size field at all, so there is nothing to fill in wrongly. Only your own chat may name a dollar amount. It is honored as given, with a line when it sits outside the analyst's band: "Sized by you: $12,000 — above the analyst's largest trade ($10,000)."
+You set the trade size and most in one stock. Inside a run the agent picks full or half, and `place_trade` and `add` have no dollar field, so there is no amount to fill in wrongly. Only your own chat may name a dollar amount. It is honored as given, with a line when it is above the trade size: "Sized by you: $12,000, above the analyst's trade size ($10,000)."
 
-The one limit that still binds you is the most in one stock. An add that would take a position past it is refused, whoever asks. A rule-sized add is trimmed to the room left.
+The one limit that still binds you is the most in one stock. An add that would take a position past it is refused, whoever asks. An add the tool sizes is trimmed to the room left.
 
 ## The market
 
 We read the market from SPY's last close against its 50-day and 200-day averages, with a 1% buffer so a close that barely crosses a line doesn't flip the reading.
 
-- **Cautious:** SPY is more than 1% under its 50-day. New buys and adds are half size.
-- **Risk-off:** SPY is more than 1% under its 200-day. New buys and adds are half size, as in a cautious market: a market under its 200-day is the weaker of the two, and a trader who halves in the first does not go back to full size in the second.
+- **Cautious:** SPY is more than 1% under its 50-day.
+- **Risk-off:** SPY is more than 1% under its 200-day.
 - **Risk-on:** otherwise.
 
-The market is an input, never a gate. Every buy tells the agent the reading in numbers (how far SPY is from each average) and what it does to the buy's size; which setups fit which market is in the agent's instructions and playbooks, not in the reading. Nothing refuses a buy because of it.
+The market is an input, never a gate, and it sizes nothing. Every buy tells the agent the reading in numbers (how far SPY is from each average); which setups fit which market is in each playbook's Needs and rules, and whether a weak market makes a buy half is the agent's call from its strategy. Nothing refuses or halves a buy because of it.
 
 ## Slots
 
@@ -61,16 +67,18 @@ A holding's floor is its own: the tightest sale on its triggers that protects it
 <summary>Technical details</summary>
 
 #### Sizing
-`sizeByRisk` in `lib/agent/position-sizing.ts`: `DEFAULT_RISK_PCT` 1, `CONVICTION_RISK_MULTIPLIER`, `BINARY_RISK_MULTIPLIER` 0.5 (`lib/agent/knowledge/setups.ts`) and a playbook's `riskMultiplier` with its `riskWhy` (`buyRiskCut`, the one cut for what a buy is, read by the entry, the add and the second half), `WEAK_MARKET_SIZE_MULTIPLIER` 0.5 (`regimeSizeMultiplier`: cautious or risk-off), `ADD_RISK_FRACTION` 0.5, and `secondHalfSize` for a playbook with `addSize: "SAME_AS_FIRST"` (`lib/agent/knowledge/setups.ts`). Limits come from `positionBand` (its ceiling is the lower of the largest trade and most in one stock) and `positionTotalCap` (`maxPositionTotal`, 0 means twice the largest trade). `RiskSizing.clampedBy` is `LARGEST_TRADE` or null; `underSmallest` marks a buy the risk rule sized under the smallest trade.
+`lib/agent/position-sizing.ts`: `sizeBuy` (`BUY_SIZES`, full or half of `tradeSizeOf`, capped by `mostInOneStock`) and `sizeAdd` (half the trade size, trimmed to the room left; it refuses when no share fits). `tradeSizeOf` and `mostInOneStock` return the setting or null: no fallback number. With no trade size `sizeBuy` and `sizeAdd` refuse with `NO_TRADE_SIZE`; with no most in one stock, code caps nothing of its own. Every run and the chat pass the analyst's settings (`analystToolSettings`, `lib/agent/tool-context.ts`). New analysts start at `NEW_ANALYST_NUMBERS` and `NEW_ANALYST_DEFAULTS` (`lib/analyst-settings.ts`); every save goes through `moneyFields` in `normalizeAnalystPatch`, which refuses a value `moneyProblem` names (under `MIN_TRADE_SIZE`, $100) and writes the rest as typed; the Settings form shows the same reason.
+
+`AgentConfig.riskPct` sizes nothing. It is read only by the floor-risk check (`lib/agent/floor-risk.ts`, the "Floor to fix" situation), until that check is reviewed (hub gap g-floor-risk-flag).
 
 #### Callers
-`place-trade.ts` and `add.ts` build their schema with `schemaFor`, which drops `notional` unless the run mode is `PRINCIPAL_CHAT` (an add is sized by `changePosition` in `manage-position.ts`). `sizedByPrincipalLine` words the out-of-band note. `positionLine` and `noPlaybookLine` (`place-trade.ts`) are the buy's first lines; `addWholeLine` (`lib/agent/tools/add-sizing.ts`) is the add's. `proposedLine` (`lib/proposals/maybe-await-approval.ts`) words every proposal at today's price.
+`place-trade.ts` takes `size` (`full` | `half`): required in a run, optional in the chat, where it defaults to full and `notional` may name dollars (`schemaFor`). An Auto buy (`doItCall`) passes no size, so it is a full buy. The add is sized by `changePosition` in `manage-position.ts`, which re-checks most in one stock for any amount, the owner's included. `sizedByOwnerLine` words the chat's amount. `positionLine` and `noPlaybookLine` (`place-trade.ts`) are the buy's first lines; `addWholeLine` (`lib/agent/tools/add-sizing.ts`) is the add's. `proposedLine` (`lib/proposals/maybe-await-approval.ts`) words every proposal at today's price. The approval path re-checks most in one stock at the fill (`lib/proposals/execute.ts`, `lib/trading/manual-order.ts`).
 
 #### Buys need a playbook
 `Account.buysNeedPlaybook` (default true), read by `place_trade` from the account; the toggle is in `components/settings/ApprovalTogglesForm.tsx`, saved by `lib/actions/account-settings.actions.ts`.
 
 #### Regime
-`computeRegime` in `lib/agent/regime.ts`, from the daily `TickerIndicators` snapshot; `REGIME_BUFFER_PCT` is 1.
+`computeRegime` in `lib/agent/regime.ts`, from the daily `TickerIndicators` snapshot; `REGIME_BUFFER_PCT` is 1. Its line is the reading only, with no size.
 
 #### Slots
 `maxOpenPositions` on `AgentConfig` (default 5). `place_trade` counts `OPEN` and `PENDING_APPROVAL` positions. `lib/agent/capacity.ts` holds `isFull` and `buyBlockedByFull`; `recordBuyBlockedByFull` writes the Activity line; a buy into a full analyst is refused by the buy tool, which says to name in the note the holding it would replace, or that it waits for room.

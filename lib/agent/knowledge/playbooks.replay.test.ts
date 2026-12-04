@@ -63,8 +63,7 @@ describe.each(LIVE)("$name, built from $playbook", (live) => {
       marketCapMin: big(live.marketCapMin),
       marketCapMax: big(live.marketCapMax),
       directionBias: "LONG",
-      minPositionSize: 3000,
-      maxPositionSize: 8000,
+      tradeSize: 8000,
     });
   });
 });

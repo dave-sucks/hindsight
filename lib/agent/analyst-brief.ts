@@ -20,7 +20,7 @@
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
-import { positionTotalCap } from "@/lib/agent/position-sizing";
+import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
 
 /**
@@ -34,8 +34,7 @@ export interface BriefAnalyst extends UniverseAnalyst {
   analystPrompt?: string | null;
   directionBias?: string | null;
   holdDurations?: readonly string[] | null;
-  minPositionSize?: unknown;
-  maxPositionSize?: unknown;
+  tradeSize?: unknown;
   maxPositionTotal?: unknown;
   maxOpenPositions?: number | null;
   setupIds?: readonly string[] | null;
@@ -53,8 +52,8 @@ export interface UniverseAnalyst {
 
 /** The fields the brief reads, for a script that saves an analyst for a replay. */
 export const BRIEF_FIELDS = [
-  "name", "analystPrompt", "directionBias", "holdDurations", "minPositionSize",
-  "maxPositionSize", "maxPositionTotal", "maxOpenPositions", "setupIds",
+  "name", "analystPrompt", "directionBias", "holdDurations",
+  "tradeSize", "maxPositionTotal", "maxOpenPositions", "setupIds",
   "sectors", "marketCapMin", "marketCapMax", "exclusionList",
 ] as const;
 
@@ -65,6 +64,16 @@ function amount(v: unknown): number | undefined {
 }
 
 const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+/** The brief's two money lines, the settings as stored; one not set says so, and no number stands in. */
+export function sizingLines(sizes: { tradeSize?: number | null; maxPositionTotal?: number | null }): string[] {
+  const trade = tradeSizeOf(sizes);
+  const most = mostInOneStock(sizes);
+  return [
+    trade != null ? `- Trade size: ${dollars(trade)} a full buy, half of it a half buy; an add is half` : "- Trade size: not set; a buy needs the owner to name its dollars",
+    most != null ? `- Most in one stock: ${dollars(most)}, adds included` : "- Most in one stock: not set",
+  ];
+}
 
 function directionLabel(bias: string | null | undefined): string {
   if (!bias || bias === "BOTH") return "Long & Short";
@@ -108,15 +117,11 @@ export function playbookChecks(setup: Setup, cut: "all" | "decision" | "about" =
  * caller has counted (the morning run always; the trigger run on a buy).
  */
 export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | null): string {
-  const min = amount(analyst.minPositionSize) ?? 0;
-  const max = amount(analyst.maxPositionSize) ?? 2500;
+  const sizes = { tradeSize: amount(analyst.tradeSize), maxPositionTotal: amount(analyst.maxPositionTotal) };
   const rules = [
     `- Direction: ${directionLabel(analyst.directionBias)}`,
     `- Hold style: ${analyst.holdDurations?.length ? analyst.holdDurations.join(", ") : "SWING"}`,
-    min > 0
-      ? `- Position size: ${dollars(min)}–${dollars(max)} per entry (place_trade sizes every buy inside this band by risk)`
-      : `- Max position size: ${dollars(max)}`,
-    `- Most in one stock: ${dollars(positionTotalCap({ maxPositionSize: max, maxPositionTotal: amount(analyst.maxPositionTotal) }))}`,
+    ...sizingLines(sizes),
     `- Max open positions: ${analyst.maxOpenPositions ?? 5}`,
     ...fenceLines(analyst).map((l) => `- ${l}`),
   ];

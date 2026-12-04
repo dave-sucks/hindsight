@@ -21,7 +21,7 @@ jest.mock("@/lib/prisma", () => ({
     order: { create: mockOrderCreate, update: jest.fn().mockResolvedValue({}) },
     $transaction: mockTransaction,
     gateRejection: { create: jest.fn().mockResolvedValue({}) },
-    agentConfig: { findUnique: jest.fn().mockResolvedValue({ name: "Catalyst Event PM", enabled: true, maxPositionSize: 50000, maxPositionTotal: 200000 }) },
+    agentConfig: { findUnique: jest.fn().mockResolvedValue({ name: "Catalyst Event PM", enabled: true, tradeSize: 50000, maxPositionTotal: 200000 }) },
     account: { findUnique: jest.fn().mockResolvedValue({ setupOverrides: {} }) },
     tradeDecision: { create: jest.fn().mockResolvedValue({}) },
     positionEvent: { create: jest.fn().mockResolvedValue({}) },
@@ -69,7 +69,7 @@ const tool = (runMode = "PRINCIPAL_CHAT") =>
     runId: "run_1", userId: "user_1", accountId: "account_1", analystId: "analyst_1",
     runMode,
     alpacaCreds: { keyId: "k", secretKey: "s" },
-    maxPositionSize: 50_000, maxPositionTotal: 200_000,
+    tradeSize: 50_000, maxPositionTotal: 200_000,
     groupId: (p: string) => p,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as ToolContext) as unknown as { execute: (a: any) => Promise<any> };
@@ -106,18 +106,16 @@ describe("add writes the order at today's price (the principal's own $5,000, fro
   });
 });
 
-describe("inside a run, the add is sized by the analyst's rules (DAV-317)", () => {
-  it("SMMT at $18.00 with a $12 floor: 1% of $100k × 0.75 (MEDIUM) over a $6 stop distance = 125 shares, halved for an add = 62", async () => {
+describe("inside a run, the add is half the analyst's trade size (DAV-317, g-sizing-ways)", () => {
+  it("SMMT at $18.00: half the $50,000 trade size is $25,000, 1,388 shares; the model's $5,000 is ignored and the $12 floor sizes nothing", async () => {
     lastResult = await tool("INTRADAY_TACTICAL").execute({ ticker: "SMMT", notional: 5000, note: "Pressing the winner on the pullback into the rising 20-day, per the seat's add rule." });
-    expect(orderQty()).toBe(62);
+    expect(orderQty()).toBe(1388);
   });
 
-  it("with no equity reading, half the band by conviction — and the order still lands", async () => {
+  it("with no equity reading, the same half: the size needs no account reading", async () => {
     mockLoadAccountRisk.mockResolvedValue(null);
     lastResult = await tool("MORNING_PLAN").execute({ ticker: "SMMT", note: "Pressing the winner on the pullback into the rising 20-day, per the seat's add rule." });
-    // The band here is $0–$50,000 by conviction MEDIUM; half of it, in shares at $18.
-    expect(orderQty()).toBeGreaterThan(0);
-    expect(orderQty()).not.toBe(277);
+    expect(orderQty()).toBe(1388);
   });
 });
 

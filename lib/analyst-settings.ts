@@ -8,27 +8,23 @@
 import { NEW_ANALYST_STOP_PCT } from "@/lib/agent/triggers/stop-cap";
 import { normalizeSectors } from "@/lib/universe/canonical";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
-import { boundRiskPct, DEFAULT_RISK_PCT } from "@/lib/agent/position-sizing";
+import { MIN_TRADE_SIZE } from "@/lib/agent/position-sizing";
 
 /** A new analyst's numbers. Change them here. */
-export const NEW_ANALYST_NUMBERS = { minPositionSize: 3000, maxPositionSize: 8000, maxOpenPositions: 5 };
+export const NEW_ANALYST_NUMBERS = { tradeSize: 8000, maxOpenPositions: 5 };
 
 export const NEW_ANALYST_DEFAULTS = {
   ...NEW_ANALYST_NUMBERS,
   directionBias: "LONG" as const,
   holdDurations: ["SWING"] as Array<"DAY" | "SWING" | "POSITION">,
-  /** 0 = twice the largest trade, read live, so raising the largest raises it too. */
-  maxPositionTotal: 0,
-  riskPct: DEFAULT_RISK_PCT,
+  /** Most in one stock, adds included: twice the trade size, as 0 used to mean (Dec 4, 2026). */
+  maxPositionTotal: 16000,
   tradingEnvironment: "PAPER" as const,
   runDaysOfWeek: [1, 2, 3, 4, 5],
   emailAlerts: true,
   /** Its widest stop, % under the buy (expert review 1.12-9); the owner's ceiling is 10% (lib/agent/triggers/stop-cap.ts). */
   autoStopPct: NEW_ANALYST_STOP_PCT,
 };
-
-/** The smallest a largest trade can be (suggest_config's own bound). */
-export const MIN_LARGEST_TRADE = 100;
 
 /** A market cap at or above this is the model's "no bound" sentinel. */
 const CAP_SENTINEL = 5e12;
@@ -68,8 +64,7 @@ export function watchlistReasons(proposed: unknown): Map<string, string> {
 export interface StoredAnalyst {
   name?: string | null;
   analystPrompt?: string | null;
-  minPositionSize?: unknown;
-  maxPositionSize?: unknown;
+  tradeSize?: unknown;
   maxPositionTotal?: unknown;
 }
 
@@ -88,46 +83,44 @@ function capBound(v: unknown): bigint | null | undefined {
   return n == null || n <= 0 || n >= CAP_SENTINEL ? null : BigInt(Math.round(n));
 }
 
+const MONEY_LABEL = { tradeSize: "Trade size", maxPositionTotal: "Most in one stock" } as const;
+export type MoneyField = keyof typeof MONEY_LABEL;
+
 /**
- * The three money settings, kept in order: smallest ≤ largest, largest at
- * least $100, most in one stock 0 or at least the largest. When two
- * disagree, the one just changed stands and the other moves to fit it.
+ * Why a money setting can't be saved, or null when it can: a dollar amount of
+ * at least $100 (a fat-fingered 0 would make every buy a few dollars). The
+ * form shows the reason; nothing is raised, lowered or moved to fit.
  */
-function moneyFields(stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, number> {
-  const was = { min: num(stored.minPositionSize) ?? 0, max: num(stored.maxPositionSize) ?? 0, total: num(stored.maxPositionTotal) ?? 0 };
-  // A value no column can hold is not sent: a largest trade under $100 (a
-  // fat-fingered 0 would make every buy $100), a negative smallest or total.
-  const atLeast = (v: number | undefined, floor: number) => (v !== undefined && v >= floor ? v : undefined);
-  const sent = {
-    min: atLeast(num(patch.minPositionSize), 0),
-    max: atLeast(num(patch.maxPositionSize), MIN_LARGEST_TRADE),
-    total: atLeast(num(patch.maxPositionTotal), 0),
-  };
-  if (sent.min === undefined && sent.max === undefined && sent.total === undefined) return {};
-  const changed = (k: keyof typeof was) => sent[k] !== undefined && sent[k] !== was[k];
+export function moneyProblem(field: MoneyField, value: unknown): string | null {
+  const n = num(value);
+  if (n === undefined || n < MIN_TRADE_SIZE) return `${MONEY_LABEL[field]} must be a dollar amount of at least $${MIN_TRADE_SIZE}.`;
+  return null;
+}
 
-  let min = sent.min ?? was.min;
-  let max = sent.max ?? was.max;
-  let total = sent.total ?? was.total;
-  if (changed("min") && !changed("max") && min > max) max = min;
-  if (changed("total") && !changed("max") && total > 0 && total < max) max = total;
-  max = Math.max(MIN_LARGEST_TRADE, max);
-  min = Math.min(min, max);
-  if (total > 0 && total < max) total = max;
-
+/**
+ * The two money settings, as the owner typed them. A value under $100 is
+ * refused with its reason (moneyProblem), never raised. The two are not tied:
+ * most in one stock under the trade size stays as typed, and a full buy is
+ * capped at it (sizeBuy says so on every buy, and the form says so too).
+ */
+function moneyFields(patch: Record<string, unknown>): Record<string, number> {
   const out: Record<string, number> = {};
-  if (sent.min !== undefined || min !== was.min) out.minPositionSize = min;
-  if (sent.max !== undefined || max !== was.max) out.maxPositionSize = max;
-  if (sent.total !== undefined || total !== was.total) out.maxPositionTotal = total;
+  for (const field of ["tradeSize", "maxPositionTotal"] as const) {
+    if (patch[field] === undefined) continue;
+    const problem = moneyProblem(field, patch[field]);
+    if (problem) throw new Error(problem);
+    out[field] = num(patch[field])!;
+  }
   return out;
 }
 
 /**
  * One change to an analyst, as the columns to write. A field left undefined
  * keeps its value; null clears a market-cap bound. A value the column can't
- * hold is dropped, not refused, and the rest of the change lands.
+ * hold is dropped, not refused, and the rest of the change lands; a money
+ * setting under $100 is refused with its reason (moneyProblem), and nothing lands.
  */
-export function normalizeAnalystPatch(stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, unknown> {
+export function normalizeAnalystPatch(_stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const has = (k: string) => patch[k] !== undefined;
 
@@ -153,8 +146,7 @@ export function normalizeAnalystPatch(stored: StoredAnalyst, patch: Record<strin
 
   const slots = num(patch.maxOpenPositions);
   if (slots !== undefined) out.maxOpenPositions = Math.min(20, Math.max(1, Math.round(slots)));
-  Object.assign(out, moneyFields(stored, patch));
-  if (has("riskPct")) out.riskPct = boundRiskPct(patch.riskPct);
+  Object.assign(out, moneyFields(patch));
 
   if (Array.isArray(patch.runDaysOfWeek)) {
     // ISO weekdays, Mon–Fri. Empty is allowed: the cron reads it as every weekday.

@@ -73,7 +73,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 **Buying.** Above the report day's middle, on days 1–3, not more than 10% past it. The numbers are the report day's, gap or no gap: a third of the stocks that pass opened up less than 3%, and a later market-wide jump is not the report (on Nov 23, 2026 the S&P opened +5% and KEYS +8.6%). Waiting 1, 3 or 5 days, or chasing less, made no difference on the whole market.
 
-**The floor and the size.** The report day's low, or 8% under the buy when that is higher, at least one day's range under the buy (Kullamägi and Bonde stop at the low of the earnings day; O'Neil's 7–8%). The buy is sized by risk to it. The report day's low alone did about as well (+0.27 against +0.30 times the risk); the 8% cap keeps the biggest reactions, whose low sits a median 10.5% under the buy, at a size worth holding.
+**The floor and the size.** The report day's low, or 8% under the buy when that is higher, at least one day's range under the buy (Kullamägi and Bonde stop at the low of the earnings day; O'Neil's 7–8%). It decides when we sell; the buy is the analyst's trade size, full or half (Dec 4, g-sizing-ways). The report day's low alone did about as well (+0.27 against +0.30 times the risk); the 8% cap keeps the biggest reactions, whose low sits a median 10.5% under the buy, at a size worth holding.
 
 **What a buy expects.** Twice its risk above the buy in about 60 trading days, wrong under the floor. The drift scales with the report day's move (best move in 60 days: a median 11%, 14% and 22% for report days up 0–10%, 10–20% and 20%+), and so does the floor's distance, so twice the risk is reached about as often whatever the size (35–40%), where a flat +10% is reached 33% to 57%.
 

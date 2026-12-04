@@ -104,7 +104,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 ## Episodic pivot / earnings gap
 
-`EPISODIC_PIVOT` · playbook D3 · horizons: trade, target · risk × 0.5
+`EPISODIC_PIVOT` · playbook D3 · horizons: trade, target
 
 A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
 
@@ -143,6 +143,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
+- Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here
 - Adds nothing: the gap is bought once, and a third comes off once it works
 - Bought after its news; its next report is a new event, gone through only when up at least its risk
 - Once the third comes off, the floor moves up to the buy
@@ -249,7 +250,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 ## Pre-catalyst run-up (PDUFA and dated binaries)
 
-`PRE_CATALYST` · playbook D8 · horizons: catalyst · risk × 0.5
+`PRE_CATALYST` · playbook D8 · horizons: catalyst
 
 A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.
 
@@ -287,6 +288,7 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
+- Buys half: the run-up is a bet into a yes-or-no decision
 - Adds nothing: the run-up is sized once
 - An earnings report inside the window is not the decision: the decision date rules the trade
 - A broken floor sells at the floor, a market flush included
@@ -335,7 +337,7 @@ A great business held for years, bought in two equal halves while it is in a lon
 
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
-- Adds on strength: the second half, where its add trigger says
+- Buys in two halves: the first buy is half, and its add on strength is the second half, where its add trigger says
 - Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never below the analyst's stop
 - Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
 - Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up

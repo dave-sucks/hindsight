@@ -19,12 +19,12 @@ const run = (tool: [string, string], book: Book, args: Record<string, unknown>, 
   replayTool(tool[0], tool[1], {
     seed: {
       account: [accountRow(SWITCHES)],
-      agentConfig: [agentConfigRow({ tradingEnvironment: book, minPositionSize: 2000, maxPositionSize: 8000, maxPositionTotal: 30000 })],
+      agentConfig: [agentConfigRow({ tradingEnvironment: book, tradeSize: 8000, maxPositionTotal: 30000 })],
       thesis: [thesisRow({ id: "t_aaa", ticker: "AAA", status: held ? "HOLDING" : "WATCHING", direction: "LONG", setupId: "PEAD", conviction: "MEDIUM" })],
       position: held ? [positionRow({ symbol: "AAA", environment: book, quantity: 100, avgCost: 100, stopLoss: 90 })] : [],
     },
     args,
-    ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: book, alpacaCreds: KEYS[book], minPositionSize: 2000, maxPositionSize: 8000, maxPositionTotal: 30000, maxOpenPositions: 6 },
+    ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: book, alpacaCreds: KEYS[book], tradeSize: 8000, maxPositionTotal: 30000, maxOpenPositions: 6 },
     quotes: { AAA: 110 },
     mocks: { "@/lib/actions/api-keys.actions": () => ({ resolveAlpacaCredentials: async (_user: string, b: Book) => KEYS[b] }) },
   });

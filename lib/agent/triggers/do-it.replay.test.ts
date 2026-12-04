@@ -17,9 +17,9 @@ import { replayTool, thesisRow, agentConfigRow, accountRow, positionRow, type Re
 import { autoTradeLine, doItCall } from "./do-it";
 import type { Trigger } from "./types";
 
-const SECULAR = { id: "cmmqxola3000004lbj7c11bfn", name: "Secular Compounder", minPositionSize: 4000, maxPositionSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 10, riskPct: 1 };
-const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", minPositionSize: 3000, maxPositionSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 5, riskPct: 1 };
-const PEAD = { id: "cmnhxpjio000004jvox6kl6c7", name: "PEAD Specialist", minPositionSize: 3000, maxPositionSize: 14000, maxPositionTotal: 28000, maxOpenPositions: 6, riskPct: 1 };
+const SECULAR = { id: "cmmqxola3000004lbj7c11bfn", name: "Secular Compounder", tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 10, riskPct: 1 };
+const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", tradeSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 5, riskPct: 1 };
+const PEAD = { id: "cmnhxpjio000004jvox6kl6c7", name: "PEAD Specialist", tradeSize: 14000, maxPositionTotal: 28000, maxOpenPositions: 6, riskPct: 1 };
 const APPROVALS = accountRow({ requireApprovalBuysLive: true, requireApprovalSellsLive: true, requireApprovalBuysPaper: true, requireApprovalSellsPaper: true });
 
 const TRV_BUY: Trigger = { id: "6e111cb3-34f8-4d89-a2f5-f7ceff7f8f4b", action: "ENTER", fireMode: "DO_IT", predicate: { watch: "price", is: "above", value: 398.7, settings: { close: true } }, rationale: "I buy when it breaks above $398.70."};
@@ -54,7 +54,7 @@ const CHARTS: Record<string, { chart: Record<string, unknown>; atr: number }> = 
   CORT: { atr: 4.83, chart: { price: 116.28, sma: { d50: { value: 115.8 } }, swings: { lastHigh: { price: 122.81, date: "2026-10-13" }, lastLow: { price: 108.41, date: "2026-09-18" } }, base: { pivot: 126.38, low: 107.79 }, range: { high20: 122.81, low20: 107.79, high52w: 126.38, low52w: 28.66 }, gaps: [] } },
 };
 
-const analystCtx = (a: typeof SECULAR) => ({ analystId: a.id, runMode: "INTRADAY_TACTICAL", runEnvironment: "LIVE", minPositionSize: a.minPositionSize, maxPositionSize: a.maxPositionSize, maxPositionTotal: a.maxPositionTotal, maxOpenPositions: a.maxOpenPositions });
+const analystCtx = (a: typeof SECULAR) => ({ analystId: a.id, runMode: "INTRADAY_TACTICAL", runEnvironment: "LIVE", tradeSize: a.tradeSize, maxPositionTotal: a.maxPositionTotal, maxOpenPositions: a.maxOpenPositions });
 
 async function buy(stock: typeof TRV, analyst: typeof SECULAR, price: number, extra: Record<string, unknown> = {}, chart: boolean = true): Promise<Replay> {
   const call = doItCall({ trade: "BUY", trigger: stock.triggers[0] as Trigger, thesis: stock, price });
@@ -88,7 +88,7 @@ describe("TRV: an Auto-buy on a base breakout", () => {
 
 describe("CORT: an Auto-buy on a watch with no floor", () => {
   const cort = CORT as unknown as typeof TRV;
-  it("is sized as the analyst's own buy would be, on its stop priced by code, and waits for approval", async () => {
+  it("is a full buy of the analyst's trade size, as the analyst's own full buy would be, with its stop priced by code, and waits for approval", async () => {
     const doIt = await buy(cort, CATALYST, 126.5, { payFromCash: 50_000 });
     expect(doIt.crashed).toBe(false);
     expect(doIt.refused).toBe(false);
@@ -98,16 +98,18 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
     expect(orderOf(doIt)?.quantity).toBe(orderOf(agent)?.quantity);
     expect(orderOf(doIt)).toMatchObject({ status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: CORT.id });
     const cost = Number(orderOf(doIt)?.quantity) * 126.5;
-    expect(cost).toBeGreaterThanOrEqual(CATALYST.minPositionSize - 126.5);
-    expect(cost).toBeLessThanOrEqual(CATALYST.maxPositionSize);
+    // No model picks half on an Auto buy: it is the trade size (g-sizing-ways).
+    expect(cost).toBeGreaterThan(CATALYST.tradeSize - 126.5);
+    expect(cost).toBeLessThanOrEqual(CATALYST.tradeSize);
     // The reason is the trigger's line alone (the write-up replaces it); the sizing is in the reply.
     expect(orderOf(doIt)?.rationale).toBe(autoTradeLine(CORT.triggers[0] as Trigger));
     // The run-up's {swingLow}, $108.41, is 14.3% under the buy, deeper than the analyst's 8% widest stop, so the stop is
-    // the widest, $116.38, sized by risk to it (expert review 1.12-1); the stock's lines were never its sale, and the
-    // stop is priced by code, so it carries no analyst's reason.
+    // the widest, $116.38 (expert review 1.12-1); the stock's lines were never its sale, and the stop is priced by
+    // code, so it carries no analyst's reason. The stop sizes nothing.
     expect(doIt.db.store.position?.[0]).toMatchObject({ stopLoss: 116.38, stopReason: null });
     const sizing = (doIt.result.data?.sizing as string[]).join(" ");
-    expect(sizing).toContain("$10.12 to the stop");
+    expect(sizing).toContain("A full buy: $8,000, this analyst's trade size");
+    expect(sizing).not.toContain("to the stop");
     expect(sizing).toContain("the playbook's line {swingLow} (the last swing low) is $108.41, 14.3% under the buy, so the stop sits $7.97 above that line");
   });
 

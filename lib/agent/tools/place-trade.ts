@@ -8,7 +8,7 @@
 
 import { z } from "zod";
 import { isManagerRun } from "@/lib/agent/portfolio-manager/limits";
-import { getSetup, isBinaryBet, preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
+import { getSetup, preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -34,13 +34,12 @@ import { answers } from "@/lib/proposals/staged";
 import { isInsideMorningBatch } from "@/lib/email-suppression";
 import { armHeldLadderOnFill } from "@/lib/proposals/thesis-flips";
 import {
-  positionBand,
-  entrySizeForConviction,
+  BUY_SIZES,
   autoStopPrice,
   noLegalFloor,
   saleRuleProblem,
-  sizeByRisk,
-  sizingStop,
+  sizeBuy,
+  sizedByOwnerLine,
 } from "@/lib/agent/position-sizing";
 import { FALLBACK_STOP_PCT, loadAutoStop } from "@/lib/trading/auto-stop";
 import { loadAccountRisk, industryOf } from "@/lib/agent/load-account-risk";
@@ -73,14 +72,6 @@ function classifyAlpacaError(err: unknown): "rejected" | "uncertain" {
 
 /** The principal's chat is the one caller that may name a dollar amount. */
 const isPrincipalChat = (ctx: ToolContext) => ctx.runMode === "PRINCIPAL_CHAT";
-
-/** "Sized by you: $11,222 — above the analyst's largest trade ($10,000)." */
-export function sizedByPrincipalLine(notional: number, band: { floor: number; ceiling: number | null }): string {
-  const $ = (n: number) => `$${Math.round(n).toLocaleString()}`;
-  if (band.ceiling != null && notional > band.ceiling) return `Sized by you: ${$(notional)} — above the analyst's largest trade (${$(band.ceiling)}).`;
-  if (band.floor > 0 && notional < band.floor) return `Sized by you: ${$(notional)} — below the analyst's smallest trade (${$(band.floor)}).`;
-  return `Sized by you: ${$(notional)}.`;
-}
 
 /**
  * The position and its floor in the account's terms (expert review 4.1): "The position: 24 shares, $6,934, 6.8% of
@@ -123,6 +114,13 @@ function blocked(ticker: string, direction: "LONG" | "SHORT", why: string, messa
   };
 }
 
+/** Full or half of the analyst's trade size, as the model reads it. */
+const sizeField = z
+  .enum(BUY_SIZES)
+  .describe(
+    "full buys this analyst's trade size; half buys half of it. Your strategy's way of sizing and the stock's playbook say which fits this buy. When it is half, your note on the stock says why.",
+  );
+
 const placeTradeSchema = z.object({
     ticker: z.string(),
     // Long or short is the stock's research (Thesis.direction), read by the tool; no model types it (expert review 4.1).
@@ -132,10 +130,13 @@ const placeTradeSchema = z.object({
     // Every model call names the sale (schemaFor); an Auto-buy, which no model writes, comes without one.
     sell_if_below: z.number().optional(),
     sell_reason: z.string().optional(),
+    // Full or half of the analyst's trade size: the one size a run's model picks (the owner's decision, Dec 3, 2026).
+    // Code callers with no model (an Auto buy) leave it out: a full buy. Required in a run's schema (schemaFor).
+    size: sizeField.optional(),
     // Principal chat only. Inside a run these two fields are not in the
-    // schema at all — the analyst's rules size every buy, and a size the
+    // schema at all — the analyst's trade size sizes every buy, and a size the
     // model typed ($11,222 on PLTR, 2026-09-25) is what killed a fired buy.
-    notional: z.number().optional().describe("The dollar amount you want. Omit it and the buy is sized by the analyst's rules (risk per trade over the stop distance, inside its smallest / largest trade)."),
+    notional: z.number().optional().describe("The dollar amount you want. Omit it and the buy is the analyst's trade size, full or half (size)."),
     shares: z.number().optional().describe("A share count, if you want a specific one; prefer notional."),
     thesis_id: z.string().describe("The thesis this trade is for. Every trade links to one."),
     entry_rationale: z
@@ -148,8 +149,8 @@ const placeTradeSchema = z.object({
 
 /**
  * The holding's sale comes with the buy: "Sell if below $X" is written at the fill from this price (or the
- * one the owner approves), never from a line the stock carried as a watch. It also sizes the buy. Left
- * out, the playbook's floor is priced from the chart (playbookFloor), or the buy is refused.
+ * one the owner approves), never from a line the stock carried as a watch. Left out, the playbook's floor
+ * is priced from the chart (playbookFloor), or the buy is refused. The model's call also names its size, full or half.
  */
 const withSale = <T extends z.ZodObject>(schema: T) =>
   schema.extend({
@@ -157,9 +158,12 @@ const withSale = <T extends z.ZodObject>(schema: T) =>
       .number()
       .positive()
       .optional()
-      .describe("The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It sizes the buy (the risk ÷ the distance to it). Leave it out for the playbook's chart line, which code prices from today's chart; name one, under structure on the chart and never a round number, when you see a better one. It is never further under the buy than this analyst's widest stop (the owner's setting). The owner sees it on the proposal and can change it."),
+      .describe("The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It decides when we sell; it does not size the buy. Leave it out for the playbook's chart line, which code prices from today's chart; name one, under structure on the chart and never a round number, when you see a better one. It is never further under the buy than this analyst's widest stop (the owner's setting). The owner sees it on the proposal and can change it."),
     sell_reason: z.string().min(1).optional().describe("Why the sell price sits there, in one sentence: the structure it is under. Required with sell_if_below; it becomes the note on the holding's \"Sell if below\" trigger."),
   });
+
+/** A run's model always names the size: full or half (the owner's decision, Dec 3, 2026). */
+const withSize = <T extends z.ZodObject>(schema: T) => schema.extend({ size: sizeField });
 
 /**
  * A buy's default stop (expert review 1.12-1): its playbook's chart line on today's chart, never wider than the
@@ -182,10 +186,10 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
 export const placeTrade = defineTool({
   description:
     "Buys a stock we don't own yet, at the live price; long or short comes from its research. " +
-    "Sized by the risk to its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
+    "Spends this analyst's trade size, full or half (size), capped by the most it may hold in one stock; it sells at its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
   schema: placeTradeSchema,
-  // A run's model never sees a size field. The analyst's rules size the
-  // buy; there is one way to size a buy (DAV-317).
+  // A run's model never sees a dollar field: it picks full or half of the
+  // analyst's trade size; there is one way to size a buy (DAV-317, g-sizing-ways).
   // A run's note on the stock (update_thesis, after the buy) is the proposal's reason; only your chat gives the buy its own words.
   // No model names the price (the tool reads the live quote) or long or short (the research's); a trigger run's stock and thesis are code's (fromRun).
   schemaFor: (ctx) =>
@@ -193,8 +197,8 @@ export const placeTrade = defineTool({
       isPrincipalChat(ctx)
         ? placeTradeSchema.omit({ entry_price: true, direction: true })
         : ctx.runMode === "INTRADAY_TACTICAL"
-          ? placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true, ticker: true, thesis_id: true, direction: true })
-          : placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true, direction: true }),
+          ? withSize(placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true, ticker: true, thesis_id: true, direction: true }))
+          : withSize(placeTradeSchema.omit({ notional: true, shares: true, entry_rationale: true, entry_price: true, direction: true })),
     ),
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker, thesis_id: ctx.runStock.thesisId } : null),
   ui: "tool-ui" as const,
@@ -354,7 +358,7 @@ export const placeTrade = defineTool({
       }
 
       // 0b. Analyst config guardrails — maxOpenPositions,
-      // maxPositionSize. Previously these were advisory (passed to the
+      // tradeSize. Previously these were advisory (passed to the
       // prompt) and the model could ignore them. Now they're hard gates:
       // a violation returns a FAILED trade result. This protects the
       // paper book from the model overriding its own stated rules.
@@ -484,44 +488,24 @@ export const placeTrade = defineTool({
         }
       }
 
-      // The analyst's dollar limits: smallest trade to largest trade, and no
-      // more than most in one stock (positionBand, lib/agent/position-sizing.ts).
-      // Nothing is refused for size any more: a run's model can't send one
-      // (the field isn't in its schema), and the principal's own number is
-      // honored with a line when it sits outside the band.
-      const band = positionBand({
-        minPositionSize: ctx.minPositionSize,
-        maxPositionSize: ctx.maxPositionSize,
-        maxPositionTotal: ctx.maxPositionTotal,
-      });
-
-      // 1. Resolve qty — prefer notional (dollar amount), fall back to shares.
-      // With no size from the agent, the risk rule decides (DAV-251):
-      // shares = equity × riskPct × conviction ÷ the stop distance, clamped
-      // to the analyst's dollar limits. Whatever path sized it, the reply and the
-      // run's event carry the arithmetic plus the open-risk, industry and regime
-      // lines — lines the agent reads, never refusals, never on the proposal.
-      const [sizingThesis, sizingAnalyst, accountRisk, autoStop] = await Promise.all([
+      // The size: the analyst's trade size, full or half (the model's pick; an
+      // Auto buy, which no model writes, is full), never over most in one stock
+      // (sizeBuy, lib/agent/position-sizing.ts). Only the owner's chat names
+      // dollars, honored as given with a line. The stop decides when we sell;
+      // it sizes nothing (the owner's decision, Dec 3, 2026). Whatever sized
+      // it, the reply and the run's event carry the open-risk, industry and
+      // market lines: lines the agent reads, never refusals, never on the proposal.
+      const [sizingThesis, accountRisk] = await Promise.all([
         prisma.thesis.findUnique({
           where: { id: args.thesis_id },
-          select: { conviction: true, horizon: true, setupId: true, catalystDate: true },
+          select: { horizon: true, setupId: true, catalystDate: true },
         }),
-        effectiveAnalystId
-          ? prisma.agentConfig.findUnique({ where: { id: effectiveAnalystId }, select: { riskPct: true } })
-          : Promise.resolve(null),
         loadAccountRisk({
           accountId: ctx.accountId,
           environment: ctx.runEnvironment ?? "PAPER",
           creds: ctx.alpacaCreds,
         }).catch(() => null),
-        effectiveAnalystId ? loadAutoStop(effectiveAnalystId) : Promise.resolve(null),
       ]);
-      // A bet into a dated binary event is half the risk (DAV-328). The
-      // answer is `isBinaryBet` — one function for the entry and the add.
-      // The old test here wanted the setup to be PRE_CATALYST or unnamed, so
-      // AIR, KMX and JBL (CATALYST rows wearing the PEAD setup) were sized
-      // in full the day before their print.
-      const binary = sizingThesis ? isBinaryBet(sizingThesis) : false;
       // The setup's sale rules, on the sale: the 06:30 snapshot's ATR, the account's overrides.
       const setup = stop != null && sizingThesis?.setupId ? getSetup(sizingThesis.setupId, await loadSetupOverrides(ctx.accountId)) : undefined;
       if (setup && stop != null) {
@@ -537,30 +521,14 @@ export const placeTrade = defineTool({
       }
       // What the buy expects (expert review 2.4): its playbook's price, in its trading days, wrong under the floor, priced from today's chart and kept on the order.
       const expectation = setup?.expectation && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker), event: sizingThesis?.catalystDate ?? null }) : null;
-      // Sized off the sale this call names; stop when buying on: off the wider of it and the setting's line.
-      const riskStop = stop != null ? sizingStop({ entry: args.entry_price, stop, direction: direction, autoStop }) : null;
-      const riskSized =
-        accountRisk?.equity != null && riskStop
-          ? sizeByRisk({
-              equity: accountRisk.equity,
-              riskPct: sizingAnalyst?.riskPct,
-              conviction: sizingThesis?.conviction,
-              entry: args.entry_price,
-              stop: riskStop.stop,
-              direction: direction,
-              binary,
-              setup,
-              regime: accountRisk.regime?.regime ?? null,
-              band,
-            })
-          : null;
 
       let resolvedShares: number | undefined;
       let resolvedNotional: number | undefined;
       const sizingNotes: string[] = [];
-      // Only the principal's chat may name a size. A size a run's model
-      // passed anyway (an older prompt, a direct call) is ignored, not
-      // refused — the rules size the buy and the reply says so.
+      const sizeSettings = { tradeSize: ctx.tradeSize, maxPositionTotal: ctx.maxPositionTotal };
+      // Only the principal's chat may name dollars. One a run's model passed
+      // anyway (an older prompt, a direct call) is ignored, not refused: the
+      // trade size sizes the buy and the reply says so.
       const principalNotional =
         isPrincipalChat(ctx) && args.notional != null && args.notional > 0
           ? args.notional
@@ -573,21 +541,13 @@ export const placeTrade = defineTool({
           args.shares != null && args.shares > 0 && resolvedNotional == null
             ? args.shares
             : Math.max(1, Math.floor(principalNotional / args.entry_price));
-        sizingNotes.push(sizedByPrincipalLine(principalNotional, band));
-      } else if (riskSized) {
-        resolvedShares = riskSized.shares;
-        resolvedNotional = riskSized.notional;
-        sizingNotes.push(riskSized.line, ...(riskStop?.line ? [riskStop.line] : []));
+        sizingNotes.push(sizedByOwnerLine(principalNotional, sizeSettings));
       } else {
-        // No usable stop distance or no equity reading: the band, placed by
-        // conviction (the pre-DAV-251 rule), and the reply says why.
-        resolvedNotional = entrySizeForConviction({ conviction: sizingThesis?.conviction, band });
-        resolvedShares = Math.max(1, Math.floor(resolvedNotional / args.entry_price));
-        sizingNotes.push(
-          `Sized from the analyst's band by conviction ($${Math.round(resolvedNotional).toLocaleString()}) — ` +
-            (accountRisk?.equity == null ? "account equity unavailable" : stop == null ? "no sell price came with the buy" : "no usable stop distance") +
-            ", so the risk rule couldn't run.",
-        );
+        const sized = sizeBuy({ ...sizeSettings, size: args.size ?? "full", price: args.entry_price });
+        if ("refused" in sized) return blocked(ticker, direction, "no trade size", sized.refused);
+        resolvedShares = sized.shares;
+        resolvedNotional = sized.notional;
+        sizingNotes.push(sized.line);
       }
       // The position and its floor in the account's terms, as an order ticket shows them (expert review 4.1).
       sizingNotes.unshift(
@@ -606,7 +566,8 @@ export const placeTrade = defineTool({
       if (floorNote) sizingNotes.push(floorNote);
       if (research && !playbook) sizingNotes.push(noPlaybookLine(ticker));
       if (accountRisk?.open && accountRisk.equity) {
-        const perShare = !riskStop ? 0 : direction === "SHORT" ? riskStop.stop - args.entry_price : args.entry_price - riskStop.stop;
+        // What this buy adds to the account's loss if every floor hit: its shares over the distance to its own floor.
+        const perShare = stop == null ? 0 : direction === "SHORT" ? stop - args.entry_price : args.entry_price - stop;
         const addedRisk = Math.max(0, perShare) * (resolvedShares ?? 0);
         sizingNotes.push(heatLine(accountRisk.open, accountRisk.equity, addedRisk));
         const ind = industryLine(accountRisk.open, await industryOf(ticker), ticker, {

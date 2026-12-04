@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`PRE_CATALYST` · playbook D8 · horizons: catalyst · risk × 0.5
+`PRE_CATALYST` · playbook D8 · horizons: catalyst
 
 A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.
 
@@ -44,6 +44,7 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
+- Buys half: the run-up is a bet into a yes-or-no decision
 - Adds nothing: the run-up is sized once
 - An earnings report inside the window is not the decision: the decision date rules the trade
 - A broken floor sells at the floor, a market flush included
@@ -80,6 +81,7 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 ## Decisions
 
+- **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a bet into a yes-or-no decision is now this playbook's first rule, "Buys half", which the run reads and follows, in place of the code's × 0.5 on the risk.
 - **Dec 3, 2026 (expert review 1.8).** One buy, the live 20-day high, in a window 70 to 21 days before the event; the breakout buy, the weekly look that moved a typed 20-day high, the Stop watching at 21 days and the trim at the prior high are gone. A look when the window opens and one the day after the decision. Who belongs is a yes-or-no decision on a set date. Held through, the position is sized for a 60% fall. A buy expects +20% by 7 days before the event. The card's words say what its lines do, once. To end a window before the event, a date line can now name both ends ("70 to 21 days before the event date").
 - **Dec 3, 2026 (expert review 1.0b).** Catalyst Event PM's strategy is rewritten around this playbook alone: the run-up into a drug or device decision on a set date, out before the answer, with dates only from the company's own words. The pullback comes off it, its universe is Health Care only, and its two standing reviews' reasons say what they ask. Then it is paused, with Mergers and Index Events: no stop up to the 10% ceiling keeps this trade worth making. The analyst builder's event template matches.
 - **Dec 2, 2026 (expert review 0.3).** The playbook buys only at a new high, never near the 50-day.

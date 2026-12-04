@@ -1,10 +1,10 @@
 # Portfolio Manager
 
-**The one agent that looks at the whole account at once.** Each stock has its own analyst, who decides whether it is worth owning. The Portfolio Manager decides whether it is the best use of the account's money. Twice a week it reads the table of every stock you hold and watch (the stocks in a situation first, then the top and the bottom by the day's move; when the S&P is under its 50-day average or a rise in the S&P woke it, next the watches near their 52-week high and ahead of the S&P over the month, its first buys at a turn, at half size while the market is cautious), gets the thesis on the few it is weighing a trade on, and leaves a write-up plus, at most, three proposals for you.
+**The one agent that looks at the whole account at once.** Each stock has its own analyst, who decides whether it is worth owning. The Portfolio Manager decides whether it is the best use of the account's money. Twice a week it reads the table of every stock you hold and watch (the stocks in a situation first, then the top and the bottom by the day's move; when the S&P is under its 50-day average or a rise in the S&P woke it, next the watches near their 52-week high and ahead of the S&P over the month, its first buys at a turn, full or half as it judges), gets the thesis on the few it is weighing a trade on, and leaves a write-up plus, at most, three proposals for you.
 
 It also runs, on any day, when one of the account's market triggers fires: "Run the Portfolio Manager if the S&P is down 2% on the day", and the same for up 2% (Settings → Triggers).
 
-Every trade it proposes waits for your approval, like any run's. It never rewrites a stock's case or its conviction, and it never sizes a trade: code does.
+Every trade it proposes waits for your approval, like any run's. It never rewrites a stock's case or its conviction, and it names no dollars: a buy is its analyst's trade size, full or half as it picks, and code computes the amount.
 
 ```facts
 Model: gpt-5.4

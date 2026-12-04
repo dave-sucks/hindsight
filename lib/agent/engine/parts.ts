@@ -96,7 +96,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_analysts: {
     title: "The analysts",
-    about: "Each analyst's room: its slots against its limit, its largest trade and the most in one stock.",
+    about: "Each analyst's room: its slots against its limit, its trade size and the most in one stock.",
     source: "lib/agent/analyst-scope.ts (analystRoomLines)",
   },
   the_stock: {

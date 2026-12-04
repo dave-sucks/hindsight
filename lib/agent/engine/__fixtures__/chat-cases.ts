@@ -13,8 +13,7 @@ export const CHAT_ANALYST = {
   marketCapMax: null,
   exclusionList: ["XXX"],
   watchlist: ["AAA", "BBB"],
-  maxPositionSize: 10000,
-  minPositionSize: 3000,
+  tradeSize: 10000,
   maxOpenPositions: 6,
 };
 

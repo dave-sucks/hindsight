@@ -20,7 +20,7 @@ const buy = (runBook: "PAPER" | "LIVE", analyst: Record<string, unknown>) =>
       account: [accountRow(APPROVALS)],
     },
     args: { ticker: "DOCU", direction: "LONG", entry_price: 62.5, sell_if_below: 58.6, sell_reason: "Under the gap-day low.", thesis_id: "thesis_DOCU" },
-    ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: runBook },
+    ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: runBook, tradeSize: 8000, maxPositionTotal: 16000 },
     quotes: { DOCU: 62.5 },
   });
 

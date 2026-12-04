@@ -41,9 +41,7 @@ import { answers, staged as stagedSale } from "@/lib/proposals/staged";
 import { DEFAULT_TRIM_PCT } from "@/lib/agent/triggers/fire-mode";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { positionTotalCap, positionBand, sizeByRisk, sizingStop, entrySizeForConviction, secondHalfSize, ADD_RISK_FRACTION } from "@/lib/agent/position-sizing";
-import { loadAutoStop } from "@/lib/trading/auto-stop";
-import { getSetup, isBinaryBet } from "@/lib/agent/knowledge/setups";
+import { mostInOneStock, sizeAdd } from "@/lib/agent/position-sizing";
 import { cashShortfall } from "@/lib/trading/manual-order-rules";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 
@@ -527,7 +525,6 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         // chat that names none — is sized by the analyst's rules below.
         const principalNotional =
           ctx.runMode === "PRINCIPAL_CHAT" && args.add_notional != null && args.add_notional > 0 ? args.add_notional : null;
-        let analystRiskPct: number | null = null;
 
         // ── PR #359 gate parity: exclusion + enabled ────────────────────
         // add_to_position is a buy that increases dollar exposure — must
@@ -555,9 +552,8 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         if (ctx.analystId) {
           const analystEnabledCheck = await prisma.agentConfig.findUnique({
             where: { id: ctx.analystId },
-            select: { enabled: true, name: true, riskPct: true },
+            select: { enabled: true, name: true },
           });
-          analystRiskPct = analystEnabledCheck?.riskPct ?? null;
           if (analystEnabledCheck && !analystEnabledCheck.enabled) {
             const blockedMsg =
               `Add blocked: analyst "${analystEnabledCheck.name}" is disabled — ` +
@@ -586,26 +582,22 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const addPrice = await getLatestPrice(ticker, creds).catch(() => null);
         const sizingPrice = addPrice != null && addPrice > 0 ? addPrice : position.avgCost;
 
-        // ── The add's size: the analyst's rules, one way (DAV-317) ─────
-        // An add is the entry rule at half the risk (O'Neil's pyramid:
-        // the first add is smaller than the entry), at today's price
-        // against the floor in force, capped by the largest trade. The
-        // smallest-trade floor is an entry rule and doesn't apply here.
-        // No usable floor or no equity reading: half the band by
-        // conviction, and the line says why.
-        let notional: number;
-        let addSizingLine: string;
+        // ── The add's size: half the analyst's trade size (DAV-317, g-sizing-ways) ─────
+        // Trimmed to the room left under most in one stock, the holding valued
+        // at today's price (sizeAdd, lib/agent/position-sizing.ts). The owner's
+        // chat may name dollars; past most in one stock it is refused, whoever
+        // asks. The floor decides when we sell; it sizes nothing.
         const direction = position.direction === "SHORT" ? "SHORT" : "LONG";
-        // The account (equity, the market) and the stock's research (conviction, its triggers), for the size and the reply.
-        const [accountRisk, convictionRow] = await Promise.all([
+        // The account (equity) and the stock's triggers, for the reply's whole-holding line.
+        const [accountRisk, triggerRow] = await Promise.all([
           loadAccountRisk({ accountId: ctx.accountId, environment: position.environment as "PAPER" | "LIVE", creds }).catch(() => null),
           auditThesisId
-            ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { conviction: true, horizon: true, setupId: true, catalystDate: true, triggers: true } }).catch(() => null)
+            ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { triggers: true } }).catch(() => null)
             : Promise.resolve(null),
         ]);
         // The floor is the stock's own: its tightest protective sale on its triggers, never Position.stopLoss,
-        // a copy saved at the buy that drifts (expert review 4.1). Working only while it is on the far side of the price.
-        const storedTriggers: unknown = convictionRow?.triggers;
+        // a copy saved at the buy that drifts (expert review 4.1).
+        const storedTriggers: unknown = triggerRow?.triggers;
         const floor =
           computeLadderHealth({
             direction,
@@ -615,86 +607,38 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             triggers: (Array.isArray(storedTriggers) ? storedTriggers : []) as unknown as Trigger[],
             now: new Date(),
           })?.floor?.price ?? null;
-        const floorWorks = floor != null && (direction === "SHORT" ? floor > sizingPrice : floor < sizingPrice);
+        const sizeSettings = { tradeSize: ctx.tradeSize, maxPositionTotal: ctx.maxPositionTotal };
+        const totalCap = mostInOneStock(sizeSettings);
+        const currentValue = addPositionValue(position.quantity, sizingPrice);
+        let notional: number;
+        let addSizingLine: string;
         if (principalNotional != null) {
           notional = principalNotional;
           addSizingLine = `Sized by you: $${Math.round(notional).toLocaleString()}.`;
         } else {
-          const band = positionBand({ minPositionSize: ctx.minPositionSize, maxPositionSize: ctx.maxPositionSize });
-          const autoStop = analystId ? await loadAutoStop(analystId) : null;
-          // Stop when buying on: the wider of the floor in force and the setting's line, as a new buy.
-          const riskStop = floorWorks && floor != null ? sizingStop({ entry: sizingPrice, stop: floor, direction, autoStop }) : null;
-          const setup = convictionRow?.setupId ? getSetup(convictionRow.setupId) : undefined;
-          const sized =
-            accountRisk?.equity != null && riskStop != null
-              ? sizeByRisk({
-                  equity: accountRisk.equity,
-                  riskPct: analystRiskPct,
-                  conviction: convictionRow?.conviction ?? null,
-                  entry: sizingPrice,
-                  stop: riskStop.stop,
-                  direction,
-                  // An add into a binary event is a buy into it: the same
-                  // halving the entry took, from the same function.
-                  binary: convictionRow ? isBinaryBet(convictionRow) : false,
-                  setup,
-                  regime: accountRisk.regime?.regime ?? null,
-                  band: { floor: 0, ceiling: band.ceiling, floorClampedByCeiling: false },
-                })
-              : null;
-          // A playbook that buys in two equal halves: the second is the dollars of the filled first buy.
-          const secondHalf =
-            setup?.addSize === "SAME_AS_FIRST" && accountRisk
-              ? secondHalfSize({
-                  orders: await prisma.order
-                    .findMany({ where: { positionId: position.id, status: "FILLED", intent: { in: ["OPEN", "ADD"] } }, select: { intent: true, filledQty: true, filledPrice: true } })
-                    .catch(() => []),
-                  binary: isBinaryBet(convictionRow!),
-                  setup,
-                  regime: accountRisk.regime?.regime ?? null,
-                  ceiling: band.ceiling,
-                })
-              : null;
-          if (secondHalf) {
-            notional = secondHalf.notional;
-            addSizingLine = secondHalf.line;
-          } else if (sized) {
-            const shares = Math.max(1, Math.floor(sized.shares * ADD_RISK_FRACTION));
-            notional = shares * sizingPrice;
-            addSizingLine = `Add: ${shares} shares ($${Math.round(notional).toLocaleString()}), half the size of a new buy. A new buy would be ${sized.line}${riskStop?.line ? ` ${riskStop.line}` : ""}`;
-          } else {
-            notional = Math.max(1, entrySizeForConviction({ conviction: convictionRow?.conviction ?? null, band }) * ADD_RISK_FRACTION);
-            addSizingLine =
-              `Add sized from the analyst's band by conviction, halved ($${Math.round(notional).toLocaleString()}) — ` +
-              (accountRisk?.equity == null
-                ? "account equity unavailable"
-                : floor != null
-                  ? `its $${floor.toFixed(2)} floor is ${direction === "SHORT" ? "below" : "above"} today's $${sizingPrice.toFixed(2)}, passed`
-                  : "the holding has no floor") +
-              ", so the risk rule couldn't run.";
+          const sized = sizeAdd({ ...sizeSettings, heldValue: currentValue, price: sizingPrice });
+          if ("refused" in sized) {
+            return {
+              summary: `Add refused: $${ticker}`,
+              data: {
+                success: false, ticker, action: args.action, status: "FAILED" as const,
+                message: sized.refused,
+                tickers: [{ ticker, tag: "Failed", summary: "Exceeds most-in-one-stock", actionIcon: "failed" }],
+              },
+              sources: [],
+            };
           }
+          notional = sized.notional;
+          addSizingLine = sized.line;
         }
 
-        // ── Most in one stock (the analyst's third sizing setting) ─────
-        // A held winner may grow, by adding, to the analyst's "most in one
-        // stock" — a number the principal sets, not a hidden multiple.
-        // Valued at today's price, like the add itself.
-        const totalCap = positionTotalCap({
-          maxPositionSize: ctx.maxPositionSize,
-          maxPositionTotal: ctx.maxPositionTotal,
-        });
-        const currentValue = addPositionValue(position.quantity, sizingPrice);
-        if (principalNotional == null && currentValue + notional > totalCap && totalCap - currentValue >= sizingPrice) {
-          // A rule-sized add is trimmed to the room left, and says so.
-          notional = totalCap - currentValue;
-          addSizingLine += ` Trimmed to the room left under the most this analyst may hold in one stock ($${Math.round(totalCap).toLocaleString()}): $${Math.round(notional).toLocaleString()}.`;
-        }
-        if (currentValue + notional > totalCap) {
+        // ── Most in one stock binds the owner's own number too ─────
+        if (totalCap != null && currentValue + notional > totalCap + 0.005) {
           return {
             summary: `Add would exceed the most this analyst may hold in one stock`,
             data: {
               success: false, ticker, action: args.action, status: "FAILED" as const,
-              message: `Adding $${notional} to the current $${currentValue.toFixed(0)} position would take it past the most this analyst may hold in one stock ($${totalCap.toFixed(0)}, a setting on the analyst). Trim or wait rather than adding beyond it.`,
+              message: `Adding $${Math.round(notional).toLocaleString()} to the current $${currentValue.toFixed(0)} position would take it past the most this analyst may hold in one stock ($${totalCap.toFixed(0)}, a setting on the analyst). Trim or wait rather than adding beyond it.`,
               tickers: [{ ticker, tag: "Failed", summary: "Exceeds most-in-one-stock", actionIcon: "failed" }],
             },
             sources: [],

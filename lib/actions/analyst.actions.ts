@@ -27,19 +27,16 @@ export interface AnalystConfig {
   enabled: boolean;
   /** PAPER (default) or LIVE — drives which Alpaca account this analyst trades into. */
   tradingEnvironment: "PAPER" | "LIVE";
-  /** Most in one stock — the ceiling for adding to a winner. */
+  /** Most in one stock, adds included. */
   maxPositionTotal: number;
-  /** Risk per trade, % of equity — sizes a buy from the stop distance (DAV-251). */
-  riskPct: number;
   analystPrompt: string | null;
   description: string | null;
   sectors: string[];
   holdDurations: string[];
   directionBias: string;
   maxOpenPositions: number;
-  /** Per-entry floor; 0 = no floor. Enforced in place_trade. */
-  minPositionSize: number;
-  maxPositionSize: number;
+  /** What a full buy spends (lib/agent/position-sizing.ts). */
+  tradeSize: number;
   watchlist: string[];
   exclusionList: string[];
   marketCapMin: number | null;
@@ -408,15 +405,13 @@ export async function getAnalystDetail(
     enabled: config.enabled,
     tradingEnvironment: (config.tradingEnvironment as "PAPER" | "LIVE") ?? "PAPER",
     maxPositionTotal: config.maxPositionTotal,
-    riskPct: config.riskPct,
     analystPrompt: config.analystPrompt,
     description: config.description,
     sectors: config.sectors as string[],
     holdDurations: config.holdDurations as string[],
     directionBias: config.directionBias,
     maxOpenPositions: config.maxOpenPositions,
-    minPositionSize: config.minPositionSize,
-    maxPositionSize: config.maxPositionSize,
+    tradeSize: config.tradeSize,
     watchlist: watchlistTheses.map((t) => t.ticker),
     exclusionList: (config.exclusionList as string[]) ?? [],
     marketCapMin: config.marketCapMin != null ? Number(config.marketCapMin) : null,
@@ -496,13 +491,10 @@ export interface BuilderConfig {
   /** The setups this analyst runs (DAV-280); the first is its signature setup. */
   setupIds?: string[];
   sectors: string[];
-  /** Per-entry floor; omit or 0 for no floor. */
-  minPositionSize?: number;
-  maxPositionSize: number;
-  /** Most in one stock; omit for twice the largest trade. */
+  /** What a full buy spends. */
+  tradeSize: number;
+  /** Most in one stock, adds included; omit for the new analyst's default. */
   maxPositionTotal?: number;
-  /** Risk per trade, % of equity; omit for the default. */
-  riskPct?: number;
   maxOpenPositions: number;
   watchlist?: string[];
   exclusionList?: string[];
@@ -536,7 +528,7 @@ export async function createAnalystFromBuilder(
   // the proposal on top of a new analyst's defaults.
   const fields = { ...NEW_ANALYST_ROW, ...normalizeAnalystPatch(NEW_ANALYST_ROW, data as unknown as Record<string, unknown>) };
 
-  console.log(`[analyst] Creating analyst: name="${fields.name}" sectors=${fields.sectors.join(",") || "all"} bias=${fields.directionBias} posSize=${fields.maxPositionSize}`);
+  console.log(`[analyst] Creating analyst: name="${fields.name}" sectors=${fields.sectors.join(",") || "all"} bias=${fields.directionBias} posSize=${fields.tradeSize}`);
 
   // The watchlist seeds: each name cleaned and once (watchlistAdds), with its reason.
   const reasons = watchlistReasons(data.watchlist);
@@ -644,15 +636,10 @@ type UpdatableField =
   | "name"
   | "description"
   | "directionBias"
-  // Position-size band. minPositionSize is the floor (0 = off); place_trade
-  // rejects an entry below it rather than resizing — see Guardrail 5b in
-  // lib/agent/tools/place-trade.ts and lib/agent/position-sizing.ts.
-  | "minPositionSize"
-  | "maxPositionSize"
-  // Most in one stock — how far adding to a winner may grow a position.
+  // Trade size, what a full buy spends, and most in one stock, adds
+  // included (lib/agent/position-sizing.ts).
+  | "tradeSize"
   | "maxPositionTotal"
-  // Risk per trade, % of equity — the one sizing setting (DAV-251).
-  | "riskPct"
   | "maxOpenPositions"
   | "holdDurations"
   | "watchlist"
@@ -674,7 +661,7 @@ type UpdatableField =
   | "emailAlerts";
 
 /** The stored values a Settings or editor change is checked against. */
-const STORED_FOR_PATCH = { name: true, analystPrompt: true, minPositionSize: true, maxPositionSize: true, maxPositionTotal: true } as const;
+const STORED_FOR_PATCH = { name: true, analystPrompt: true, tradeSize: true, maxPositionTotal: true } as const;
 
 export async function updateAnalystField(
   id: string,
@@ -691,8 +678,8 @@ export async function updateAnalystField(
   });
   if (!stored) throw new Error("Analyst not found");
 
-  // The same normalizer as Create and Apply. It can move a second money
-  // setting to fit the one just set (lib/analyst-settings.ts).
+  // The same normalizer as Create and Apply (lib/analyst-settings.ts). A money
+  // setting under $100 is refused with its reason; the form checks it first.
   const data = normalizeAnalystPatch(stored, { [field]: value });
   if (Object.keys(data).length > 0) {
     await prisma.agentConfig.update({ where: { id }, data });

@@ -94,7 +94,7 @@ async function main() {
   const watch = await getWatchlistSymbols(analyst.id);
   const toolCtx = {
     analystId: analyst.id, watchlist: watch,
-    minPositionSize: Number(analyst.minPositionSize), maxPositionSize: Number(analyst.maxPositionSize),
+    tradeSize: Number(analyst.tradeSize),
     maxPositionTotal: Number((analyst as { maxPositionTotal?: unknown }).maxPositionTotal), maxOpenPositions: analyst.maxOpenPositions, minConfidence: analyst.minConfidence,
   };
 
@@ -159,7 +159,7 @@ const caseJson = (o: unknown) => JSON.stringify(o, (_k, v) => (typeof v === "big
 
 /** The analyst as the brief reads it (lib/agent/analyst-brief.ts), money columns as numbers. */
 function briefOf(analyst: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(BRIEF_FIELDS.map((k) => [k, ["minPositionSize", "maxPositionSize", "maxPositionTotal"].includes(k) ? Number(analyst[k] ?? 0) : analyst[k] ?? null]));
+  return Object.fromEntries(BRIEF_FIELDS.map((k) => [k, ["tradeSize", "maxPositionTotal"].includes(k) ? Number(analyst[k] ?? 0) : analyst[k] ?? null]));
 }
 
 /**

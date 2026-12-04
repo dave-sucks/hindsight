@@ -573,19 +573,18 @@ model AgentConfig {
   // AND status = 'WATCHING'`. See docs/WATCHLIST_COLLAPSE_PLAN.md.
   sectors                String[] // canonical GICS sectors
   exclusionList          String[]
-  // Sizing: smallest trade (a normal buy; 0 = no floor) and largest trade
-  // (a STRONG/HIGH conviction buy). Both enforced in place_trade; the third
-  // number, maxPositionTotal, sits below. See lib/agent/position-sizing.ts.
-  // The defaults are a new analyst's: NEW_ANALYST_DEFAULTS in lib/analyst-settings.ts.
-  minPositionSize        Float                @default(3000)
-  maxPositionSize        Float                @default(8000)
+  // Sizing (the owner's decision, Dec 3, 2026): Trade size, what a new buy
+  // spends; the agent buys it in full or half, and an add is half. The other
+  // number, maxPositionTotal (most in one stock), sits below. See
+  // lib/agent/position-sizing.ts. The defaults are a new analyst's:
+  // NEW_ANALYST_DEFAULTS in lib/analyst-settings.ts.
+  tradeSize              Float                @default(8000)
   maxOpenPositions       Int                  @default(5)
   minConfidence          Int                  @default(60)
-  // Risk per trade, % of account equity (DAV-251). A buy with no explicit
-  // size is shares = equity × riskPct × conviction multiplier ÷ the stop
-  // distance, clamped inside the three dollar limits above.
-  // lib/agent/position-sizing.ts sizeByRisk. It replaced the orphan
-  // maxRiskPct, whose column was dropped 2026-12-01.
+  // Was risk per trade, % of equity, which sized buys until Dec 4, 2026. It
+  // sizes nothing now and is not on the Settings screen; the floor-risk flag
+  // (lib/agent/floor-risk.ts, 1.5 times this) still reads it, kept as it was
+  // until that flag's own review (expert review gap g-floor-risk-flag).
   riskPct                Float                @default(1)
   holdDurations          String[]             @default(["SWING"])
   directionBias          String               @default("LONG")
@@ -620,11 +619,11 @@ model AgentConfig {
   // paper positions for the analyst (theses are preserved with no position,
   // re-evaluated on first live run). See docs/PROD_DEPLOYMENT_PLAN.md.
   tradingEnvironment     String               @default("PAPER") // "PAPER" | "LIVE"
-  // Most in one stock — the ceiling for adding to a winner (cost basis +
-  // pending add). Enforced in manage_position; 0 = twice the largest trade.
-  // Replaced the hidden ×2 constant and the LIVE-only `realMaxPosition`
-  // "promotion cap" on 2026-09-08 — see lib/agent/position-sizing.ts.
-  maxPositionTotal       Float                @default(0)
+  // Most in one stock, adds included: a buy is capped at it and an add is
+  // trimmed to the room left under it (the holding at today's price). The
+  // migration of Dec 4, 2026 wrote twice the trade size where it was 0, the
+  // value 0 used to mean. See lib/agent/position-sizing.ts.
+  maxPositionTotal       Float                @default(16000)
   emailAlerts            Boolean              @default(true)
   signalRoutes           AnalystSignalRoute[]
   monitors               Monitor[]

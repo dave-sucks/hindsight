@@ -77,7 +77,7 @@ export const readAnalystConfig = defineTool({
       },
       {
         kind: "generic" as const,
-        text: `Sizing: position band ${analyst.minPositionSize > 0 ? `$${analyst.minPositionSize.toLocaleString()}–` : "up to "}$${analyst.maxPositionSize.toLocaleString()} · maxOpenPositions ${analyst.maxOpenPositions}`,
+        text: `Sizing: trade size $${analyst.tradeSize.toLocaleString()} · most in one stock $${analyst.maxPositionTotal.toLocaleString()} · maxOpenPositions ${analyst.maxOpenPositions}`,
       },
       {
         kind: "generic" as const,
@@ -102,8 +102,8 @@ export const readAnalystConfig = defineTool({
           marketCapMax: analyst.marketCapMax?.toString() ?? null,
           watchlist,
           exclusionList: analyst.exclusionList,
-          minPositionSize: analyst.minPositionSize,
-          maxPositionSize: analyst.maxPositionSize,
+          tradeSize: analyst.tradeSize,
+          maxPositionTotal: analyst.maxPositionTotal,
           maxOpenPositions: analyst.maxOpenPositions,
           openPositions: analyst._count.positions,
           watchlistItemCount: watchlist.length,

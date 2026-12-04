@@ -78,9 +78,8 @@ interface ToolCtx {
   sectors?: string[];
   marketCapMin?: number | null;
   marketCapMax?: number | null;
-  /** Per-entry floor — see ToolContext.minPositionSize. 0/undefined = off. */
-  minPositionSize?: number;
-  maxPositionSize?: number;
+  /** Trade size — see ToolContext.tradeSize. */
+  tradeSize?: number;
   /** Most in one stock — see ToolContext.maxPositionTotal. */
   maxPositionTotal?: number;
   maxOpenPositions?: number;

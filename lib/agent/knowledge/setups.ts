@@ -34,15 +34,9 @@ export const CHASE_LIMIT_PCT = 5;
 export const BREAKOUT_EXPECTED_PCT = 20;
 /** A flag buy expects the stock this far above the buy within 30 trading days (expert review 1.9a). */
 export const FLAG_EXPECTED_PCT = 20;
-/** Sum of open risk if every stop hits, as % of equity (Elder). */
-export const PORTFOLIO_HEAT_PCT = 6;
-/** Most names held in one industry group. */
-export const MAX_NAMES_PER_INDUSTRY = 2;
 /** A compounder that is still up on the buy and gives back this much from its high is a sale (the Secular Compounder's rule). */
 export const COMPOUNDER_GIVEBACK_PCT = 15;
 
-/** Binary catalysts (PDUFA, readouts) risk this share of normal (DAV-245 ruling 2). */
-export const BINARY_RISK_MULTIPLIER = 0.5;
 /** Held through a binary decision, a fall of HOLD_THROUGH_GAP_PCT may not cost more than this % of equity. */
 export const BINARY_MAX_GAP_LOSS_PCT = 0.5;
 /** The fall a position held through a yes-or-no decision is sized for: rejections fell a median 62% the next day (expert review 1.8, 40 FDA decisions 2022–25). */
@@ -157,12 +151,11 @@ export interface Setup {
    * stock on a playbook with none says nothing about it (lib/agent/expectation.ts).
    */
   expectation?: { to: ExpectedTo; by: ExpectedBy };
-  /** How an add is sized: half a new buy by risk (unset), or for the second half the dollars of the filled first buy (secondHalfSize). */
-  addSize?: "SAME_AS_FIRST";
-  /** Multiplies the risk-per-trade (1.0 normal; binary events 0.5). */
-  riskMultiplier: number;
-  /** Why a playbook below 1 is cut, as the buy's sizing line says it ("for a gap buy, …"); the cut applies only with it (lib/agent/position-sizing.ts buyRiskCut). */
-  riskWhy?: string;
+  /**
+   * How a buy on it is sized, in words: the analyst's trade size, full or half
+   * (lib/agent/position-sizing.ts). A playbook that buys half says so in its
+   * rules too, which every run that trades it reads.
+   */
   sizing: string;
   failureSigns: string[];
   /**
@@ -273,31 +266,6 @@ export function isPreCatalystPlay(row: BinaryRow): boolean {
   return row.setupId === "PRE_CATALYST" || (!isNamedSetup(row.setupId) && row.horizon === "CATALYST");
 }
 
-/**
- * Is a buy on this stock, today, a bet into a dated binary event — half the
- * risk (playbook E4)? ONE answer for every path that sizes a buy: the entry
- * (place_trade) and the add (manage_position).
- *
- *   - A pre-catalyst play: always.
- *   - Any other CATALYST-horizon stock: until its event date is behind it.
- *     AIR, KMX and JBL are CATALYST rows wearing the PEAD setup. Bought the
- *     day before the print they are a bet on the print — half. Bought on
- *     days 1–3 after it they are the drift entry, which the setup sizes in
- *     full; the coin has landed.
- *   - Everything else: no. HPE and DOCU carry their next print in
- *     `catalystDate` too (64 and 66 days out) and are TARGET-horizon drift
- *     names — the date alone never halves a buy.
- *
- * "Behind" is the whole event day: a print is before the open or after the
- * close, and the row stores the day, not the hour.
- */
-export function isBinaryBet(row: BinaryRow, asOf: Date = new Date()): boolean {
-  if (isPreCatalystPlay(row)) return true;
-  if (row.horizon !== "CATALYST") return false;
-  if (!row.catalystDate) return true;
-  const eventDayEnds = new Date(row.catalystDate).getTime() + 86_400_000;
-  return asOf.getTime() < eventDayEnds;
-}
 
 /**
  * Where a pre-catalyst stock's event date sits against this setup's buying
@@ -378,8 +346,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     sale: { minAtr: MIN_STOP_ATR, floor: { key: "{baseLow}" } },
     // Its trim: a third at 20% above the pivot, in about 8 weeks (O'Neil).
     expectation: { to: "{pivotExpected}", by: { tradingDays: 40 } },
-    riskMultiplier: 1,
-    sizing: "Sized by risk.",
+    sizing: "The analyst's trade size, full or half, the analyst's call on each buy; an add is half.",
     failureSigns: ["Closes back under the pivot", "Breakout-day volume below average"],
     line: `A trade of weeks to months: buy the breakout from a tight base on heavy volume, sell on a close back under the pivot or at the floor (the base's low), and trim a third at ${BREAKOUT_EXPECTED_PCT}% above the pivot.`,
     rules: [
@@ -413,8 +380,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     sale: { minAtr: MIN_STOP_ATR, floor: { key: "{flagLow}" } },
     // Expert review 1.9a: 27% of 1,077 flag buys (2023–2026) reached +20% before the floor within 30 sessions, a median 13 sessions in.
     expectation: { to: { pct: FLAG_EXPECTED_PCT }, by: { tradingDays: 30 } },
-    riskMultiplier: 1,
-    sizing: "Sized by risk.",
+    sizing: "The analyst's trade size, full or half, the analyst's call on each buy; an add is half.",
     failureSigns: ["Closes back inside the flag", "Gone nowhere a month after the buy"],
     line: "A trade of weeks to months: buy a leader clearing its flag's high on heavy volume, at most 5% past it; sell on a close back inside the flag or at the floor (the flag's low); no trim, and an add of half on its next new high.",
     rules: [
@@ -444,13 +410,12 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     },
     sale: { minAtr: MIN_STOP_ATR, floor: { key: "{gapDayLow}" } },
     expectation: { to: { pct: 25 }, by: { tradingDays: 30 } },
-    // The owner's call (expert review 1.7-10): half, until 20 of our own gap buys show they beat the market.
-    riskMultiplier: 0.5,
-    riskWhy: "for a gap buy, until 20 of our own beat the market",
-    sizing: "Sized by risk, at half the usual risk until 20 of our own gap buys beat the market; a wide gap-day low means fewer shares.",
+    // The owner's call (expert review 1.7-10): half, until 20 of our own gap buys show they beat the market. A rule, no longer a code multiplier (g-sizing-ways).
+    sizing: "Half the analyst's trade size until 20 of our own gap buys beat the market.",
     failureSigns: ["The gap fills", "A close under the gap day's middle", "Not above the buy 5 trading days after it"],
     line: "A trade of weeks after a big surprise: buy above the gap day's high, sell under its low, and take a third off after a week.",
     rules: [
+      "Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here",
       "Adds nothing: the gap is bought once, and a third comes off once it works",
       "Bought after its news; its next report is a new event, gone through only when up at least its risk",
       "Once the third comes off, the floor moves up to the buy",
@@ -480,8 +445,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     sale: { minAtr: MIN_STOP_ATR, floor: { key: "{reportDayLow}" } },
     // Expert review 1.6: the drift scales with the report day's move, and so does the floor's distance, so twice the risk is reached about as often (35–40%) whatever the size.
     expectation: { to: "{twiceRisk}", by: { tradingDays: 60 } },
-    riskMultiplier: 1,
-    sizing: "Sized by risk.",
+    sizing: "The analyst's trade size, full or half, the analyst's call on each buy; an add is half.",
     failureSigns: [
       "The report day's low breaks",
       "A beat with flat or vague guidance",
@@ -518,8 +482,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     sale: { minAtr: MIN_STOP_ATR, floor: { atrUnderBuyAverage: true } },
     // Its trim and its 10-session review: back to the prior high the pullback came from.
     expectation: { to: "{priorHigh}", by: { tradingDays: 10 } },
-    riskMultiplier: 1,
-    sizing: "Sized by risk.",
+    sizing: "The analyst's trade size, full or half, the analyst's call on each buy; an add is half.",
     failureSigns: ["Closes below the 50-day on heavy volume", "The pullback comes on rising volume"],
     line: "A trade of weeks to months: buy the day the stock turns up off a rising average, sell 1 ATR under that average or on a heavy close below the 50-day, and trim half at the prior high.",
     rules: [
@@ -552,11 +515,11 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     },
     sale: { minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}" } },
     expectation: { to: { pct: PRE_CATALYST_EXPECTED_PCT }, by: { daysBeforeEvent: PRE_CATALYST_SELL_DAYS } },
-    riskMultiplier: BINARY_RISK_MULTIPLIER,
-    sizing: `Half the normal risk for the run-up. Held through the decision, a ${HOLD_THROUGH_GAP_PCT}% fall may cost at most ${BINARY_MAX_GAP_LOSS_PCT}% of the account: about a quarter of a run-up position.`,
+    sizing: `Half the analyst's trade size for the run-up. Held through the decision, a ${HOLD_THROUGH_GAP_PCT}% fall may cost at most ${BINARY_MAX_GAP_LOSS_PCT}% of the account: about a quarter of a run-up position.`,
     failureSigns: ["Run-up stalls inside the window", "Negative read-across from a peer's decision"],
-    line: `A trade into a dated decision: buy a new 20-day high ${CATALYST_WINDOW_DAYS[1]} to ${CATALYST_WINDOW_DAYS[0]} days before it at half the normal risk, and sell ${PRE_CATALYST_SELL_DAYS} days before it unless we choose to hold through.`,
+    line: `A trade into a dated decision: buy a new 20-day high ${CATALYST_WINDOW_DAYS[1]} to ${CATALYST_WINDOW_DAYS[0]} days before it at half size, and sell ${PRE_CATALYST_SELL_DAYS} days before it unless we choose to hold through.`,
     rules: [
+      "Buys half: the run-up is a bet into a yes-or-no decision",
       "Adds nothing: the run-up is sized once",
       "An earnings report inside the window is not the decision: the decision date rules the trade",
       "A broken floor sells at the floor, a market flush included",
@@ -580,9 +543,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       chaseLimitPct: null,
     },
     sale: { minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}" } },
-    addSize: "SAME_AS_FIRST",
-    riskMultiplier: 1,
-    sizing: "Two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the same dollars once the stock is up 7% from the buy and within 10% of its 52-week high.",
+    sizing: "Two equal halves: the first buy is half the analyst's trade size, the add the other half, once the stock is up 7% from the buy and within 10% of its 52-week high.",
     failureSigns: [
       "The named invalidation happens",
       "Guidance cut",
@@ -590,7 +551,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "Failure is the business, never the price: a watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average",
     ],
     rules: [
-      "Adds on strength: the second half, where its add trigger says",
+      "Buys in two halves: the first buy is half, and its add on strength is the second half, where its add trigger says",
       "Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never below the analyst's stop",
       "Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low",
       "Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up",

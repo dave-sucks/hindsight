@@ -112,14 +112,13 @@
    "watchlist": [],
    "exclusionList": [],
    "minConfidence": 70,
-   "maxPositionSize": 10000,
+   "tradeSize": 10000,
    "maxOpenPositions": 8
   }
  },
  "toolCtx": {
   "analystId": "cmmqxola3000004lbj7c11bfn",
-  "minPositionSize": 4000,
-  "maxPositionSize": 10000,
+  "tradeSize": 10000,
   "maxPositionTotal": 20000,
   "maxOpenPositions": 8,
   "minConfidence": 70

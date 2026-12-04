@@ -176,13 +176,14 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(thesisOf()).not.toHaveProperty("entryPrice");
   });
 
-  it("2. the buy fires: place_trade names its sale; the pending position holds it and the size reads it", async () => {
+  it("2. the buy fires: place_trade names its sale; the pending position holds it; the size is the analyst's trade size", async () => {
     const buy = triggersOf().find((t) => t.action === "ENTER")!;
     const r = await tool(
       "place-trade",
       "placeTrade",
-      { ticker: T, direction: "LONG", entry_price: 52.1, thesis_id: thesisOf().id, entry_rationale: "HTFL closed back above its 50-day at $52.10 on volume: the pullback held. Buying at $52.10, sell if below $48.61.", sell_if_below: SALE, sell_reason: SALE_REASON },
-      { runMode: "INTRADAY_TACTICAL", analystId: REPLAY_ANALYST_ID, firedTrigger: { id: buy.id, action: buy.action, ticker: T } },
+      { ticker: T, direction: "LONG", entry_price: 52.1, thesis_id: thesisOf().id, entry_rationale: "HTFL closed back above its 50-day at $52.10 on volume: the pullback held. Buying at $52.10, sell if below $48.61.", sell_if_below: SALE, sell_reason: SALE_REASON, size: "full" },
+      // The trigger run's tools carry the analyst's two settings (tactical-run.ts).
+      { runMode: "INTRADAY_TACTICAL", analystId: REPLAY_ANALYST_ID, firedTrigger: { id: buy.id, action: buy.action, ticker: T }, tradeSize: 14000, maxPositionTotal: 28000 },
       52.1,
     );
     expect(r.refused).toBe(false);
@@ -191,12 +192,12 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     const position = rows("position").find((p) => p.id === order.positionId)!;
     expect(position).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: SALE, stopReason: SALE_REASON });
     expect(position.targetPrice ?? null).toBeNull();
-    // Sized by risk to the sale: $1,000 at risk over the $3.49 a share between the buy ($52.10) and the sale ($48.61).
-    expect(position.quantity).toBe(286);
-    // The reply opens with the position in the account's terms (expert review 4.1), then the risk math.
+    // A full buy of the analyst's $14,000 trade size at $52.10; the sale decides when it sells, not how much.
+    expect(position.quantity).toBe(268);
+    // The reply opens with the position in the account's terms (expert review 4.1), then the size.
     const sizing = r.result.data?.sizing as string[];
-    expect(sizing[0]).toBe("The position: 286 shares, $14,901, 14.9% of the account. Floor $48.61, 6.7% under the buy, set by the agent, not the playbook.");
-    expect(sizing.join(" ")).toContain("over $3.49 to the stop");
+    expect(sizing[0]).toBe("The position: 268 shares, $14,000, 14.0% of the account. Floor $48.61, 6.7% under the buy, set by the agent, not the playbook.");
+    expect(sizing.join(" ")).toContain("A full buy: $14,000, this analyst's trade size, about 268 shares.");
     // The thesis is still a watch until the fill.
     expect(thesisOf().status).toBe("WATCHING");
   });
@@ -291,13 +292,13 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     // 1. the mint: one watch line (5. the sale retires the stock; the Just sold look decides the rest).
     expect(of(T, "watching")).toHaveLength(1);
     // 2–3. the buy, once, at its outcome, with the proposal's reason; and the stock becoming a holding.
-    expect(of(T, "bought").map((l) => l.text)).toEqual(["Bought 286 shares at $52.18"]);
+    expect(of(T, "bought").map((l) => l.text)).toEqual(["Bought 268 shares at $52.18"]);
     expect(of(T, "bought")[0].detail).toContain("sell if below $48.61");
     expect(of(T, "holding")).toHaveLength(1);
     // 4. the sale, once, at its fill, with its loss on the $52.18 cost.
     const sold = of(T, "sold");
     expect(sold).toHaveLength(1);
-    expect(sold[0].gain?.dollar).toBeCloseTo((48.2 - 52.18) * 286, 2);
+    expect(sold[0].gain?.dollar).toBeCloseTo((48.2 - 52.18) * 268, 2);
     // 6. the other watch, ended by its own line.
     expect(of("ANGX", "stopped-watching").map((l) => l.text)).toEqual(["Trigger: Stop watching if below $4 · only on the close"]);
     // Nothing on the page names a level of ours.

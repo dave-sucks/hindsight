@@ -23,7 +23,7 @@ export type PromotionPreview = {
   analystName: string;
   currentEnvironment: "PAPER" | "LIVE";
   liveCredsVerified: boolean;
-  maxPositionSize: number;
+  tradeSize: number;
   openPaperPositions: Array<{
     id: string;
     symbol: string;
@@ -60,7 +60,7 @@ export async function getPromotionPreview(
       id: true,
       name: true,
       tradingEnvironment: true,
-      maxPositionSize: true,
+      tradeSize: true,
     },
   });
   if (!analyst) return { error: "Analyst not found" };
@@ -121,7 +121,7 @@ export async function getPromotionPreview(
     analystName: analyst.name,
     currentEnvironment: (analyst.tradingEnvironment as "PAPER" | "LIVE") ?? "PAPER",
     liveCredsVerified: liveKey?.verified ?? false,
-    maxPositionSize: analyst.maxPositionSize,
+    tradeSize: analyst.tradeSize,
     openPaperPositions: openPaper,
     openLivePositions: openLive,
     orphanActiveTheses,
@@ -165,7 +165,7 @@ export type PromotionResult =
  */
 export async function promoteAnalystToLive(
   analystId: string,
-  options?: { maxPositionSize?: number },
+  options?: { tradeSize?: number },
 ): Promise<PromotionResult> {
   const who = await editorOrWhy();
   if (who.error !== undefined) return { ok: false, error: who.error, closedBeforeFailure: 0 };
@@ -197,9 +197,9 @@ export async function promoteAnalystToLive(
   }
 
   // The size the dialog sends is checked before anything is closed: a bad one failed the last write, after the paper positions were sold.
-  const size = options?.maxPositionSize;
+  const size = options?.tradeSize;
   if (size !== undefined && !(typeof size === "number" && Number.isFinite(size) && size > 0)) {
-    return { ok: false, error: "The largest trade must be a dollar amount above zero.", closedBeforeFailure: 0 };
+    return { ok: false, error: "The trade size must be a dollar amount above zero.", closedBeforeFailure: 0 };
   }
 
   // 1. Validate live creds are reachable BEFORE we start closing paper positions.
@@ -307,14 +307,14 @@ export async function promoteAnalystToLive(
     if (promoted) promotedTheses.push(promoted);
   }
 
-  // 4. Flip the env flag. Optionally set the largest trade in the same write
+  // 4. Flip the env flag. Optionally set the trade size in the same write
   //    — the dialog offers it so a freshly-live seat can start small.
   await prisma.agentConfig.update({
     where: { id: analystId },
     data: {
       tradingEnvironment: "LIVE",
-      ...(options?.maxPositionSize !== undefined
-        ? { maxPositionSize: options.maxPositionSize }
+      ...(options?.tradeSize !== undefined
+        ? { tradeSize: options.tradeSize }
         : {}),
     },
   });

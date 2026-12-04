@@ -156,7 +156,7 @@ export function resetDb(position: Row, over: { account?: Row; analyst?: Row; the
   db.events = [];
   db.onAccountRead = null;
   db.account = over.account ?? { requireApprovalSellsLive: true, requireApprovalBuysLive: true };
-  db.analyst = over.analyst ?? { emailAlerts: false, maxPositionSize: 5000, maxPositionTotal: 10000 };
+  db.analyst = over.analyst ?? { emailAlerts: false, tradeSize: 5000, maxPositionTotal: 10000 };
   db.thesisId = over.thesisId ?? "thesis-1";
   db.positions = new Map([[position.id as string, { ...position }]]);
 }

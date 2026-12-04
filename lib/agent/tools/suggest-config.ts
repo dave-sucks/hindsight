@@ -121,8 +121,7 @@ const editorShape = {
   ...styleShape,
   marketCapMin: clearableCap("Minimum market cap"),
   marketCapMax: clearableCap("Maximum market cap"),
-  minPositionSize: ownerAmount("The smallest trade", 0),
-  maxPositionSize: ownerAmount("The largest trade", 100),
+  tradeSize: ownerAmount("The trade size, what a full buy spends,", 100),
 };
 
 // The builder names a playbook and writes the words; the style comes from the playbook.

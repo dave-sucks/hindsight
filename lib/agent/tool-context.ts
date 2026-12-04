@@ -62,19 +62,11 @@ export interface ToolContext {
   sectors?: string[];
   marketCapMin?: number | null;
   marketCapMax?: number | null;
+  /** The analyst's trade size (AgentConfig.tradeSize): what a full buy spends. See lib/agent/position-sizing.ts. */
+  tradeSize?: number;
   /**
-   * Floor of the per-entry position band. Wired from
-   * AgentConfig.minPositionSize; 0/undefined = no floor. place_trade rejects
-   * an entry below it (Guardrail 5b) rather than resizing the order — the
-   * agent either commits real size or skips the name. Does NOT apply to
-   * add_to_position scale-ins. See lib/agent/position-sizing.ts.
-   */
-  minPositionSize?: number;
-  maxPositionSize?: number;
-  /**
-   * The most this analyst may hold in one stock (AgentConfig.maxPositionTotal)
-   * — the ceiling for adding to a winner. 0/undefined = twice the largest
-   * trade. See lib/agent/position-sizing.ts.
+   * The most this analyst may hold in one stock, adds included
+   * (AgentConfig.maxPositionTotal). See lib/agent/position-sizing.ts.
    */
   maxPositionTotal?: number;
   maxOpenPositions?: number;
@@ -164,21 +156,20 @@ export interface ToolContext {
 /** The analyst's fence and limits, as the tools read them off ToolContext. */
 export type AnalystToolSettings = Pick<
   ToolContext,
-  "watchlist" | "exclusionList" | "sectors" | "marketCapMin" | "marketCapMax" | "minPositionSize" | "maxPositionSize" | "maxPositionTotal" | "maxOpenPositions"
+  "watchlist" | "exclusionList" | "sectors" | "marketCapMin" | "marketCapMax" | "tradeSize" | "maxPositionTotal" | "maxOpenPositions"
 >;
 
 /**
  * An analyst's row as the tools read it, written once for every door that
  * loads the row (the Run button and the chat). Two hand copies drifted: the
- * chat's lost the smallest trade and the most in one stock, so a scoped
- * chat's buy had no floor and its add took twice the largest trade as the cap.
+ * chat's lost a sizing setting, so a scoped chat's add read the wrong cap.
  */
 export function analystToolSettings(
   row: {
     exclusionList: string[]; sectors: string[];
     marketCapMin: bigint | number | null; marketCapMax: bigint | number | null;
     maxOpenPositions: number;
-    minPositionSize: unknown; maxPositionSize: unknown; maxPositionTotal: unknown;
+    tradeSize: unknown; maxPositionTotal: unknown;
   },
   watchlist: string[],
 ): AnalystToolSettings {
@@ -189,8 +180,7 @@ export function analystToolSettings(
     sectors: row.sectors,
     marketCapMin: row.marketCapMin != null ? Number(row.marketCapMin) : null,
     marketCapMax: row.marketCapMax != null ? Number(row.marketCapMax) : null,
-    minPositionSize: money(row.minPositionSize),
-    maxPositionSize: money(row.maxPositionSize),
+    tradeSize: money(row.tradeSize),
     maxPositionTotal: money(row.maxPositionTotal),
     maxOpenPositions: row.maxOpenPositions,
   };

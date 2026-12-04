@@ -47,7 +47,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: +6,393, gap g-style-rules-shared: the regime and cash-duty rules leave the morning run's text for the playbooks, and the run reads its analyst's playbooks' Needs and rules once, under its own heading after the book's week (the playbook_rules fact).
   // 2026-12-03: +14, gap g-heavy-close-up-day: the pullback's heavy close under the 50-day sells on a down day.
   // 2026-12-04: −10, the owner: a stop he declined the sale of stays, and only he lowers one (no "working" floor).
-  daily: 23_188,
+  // 2026-12-04: +213, g-sizing-ways: the brief's trade size and most in one stock, and the agent picks a full or half buy (the market halves nothing).
+  daily: 23_401,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -82,7 +83,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: +8, expert review 1.11-8, 1.12-8: only the owner lowers a working floor; a declined stop is replaced under today's price; what a look after a fall ends in (each skill cut back under 1,500).
   // 2026-12-03: −21, gap g-style-rules-shared: the sale skill sets the next floor on the playbook's line and sells a flush as the playbook's rules say.
   // 2026-12-04: −133, the owner: after he declines the sale the stop stays; the agent raises it or proposes the sale again, never lowers it.
-  tactical: 16_829,
+  // 2026-12-04: +58, g-sizing-ways: the brief's trade size and most in one stock; the buy-fired skill's full or half.
+  // 2026-12-04: −20, the sample's bare analyst has no money settings: its brief says "not set" where the $5,000 fallback stood.
+  tactical: 16_867,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -111,7 +114,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: −54, expert review 1.11-5: a stock's own earnings trigger is a trade, never a second look.
   // 2026-12-03: −276, expert review 5.5-12 and g-kpi-dropped: the promotion paragraph leaves writer.md for the stock's situations (the promoted skill), and research-rules' KPI line says a refresh keeps, strikes or adds each KPI.
   // 2026-12-03: −80, gap g-style-rules-shared: each playbook carries its rules under its Needs; research-rules leaves the outlook and the compounder's heads-up to the playbooks.
-  writer: 20_269,
+  // 2026-12-04: −32, g-sizing-ways: the brief's trade size and most in one stock; research rules say the buying run picks full or half.
+  // 2026-12-04: −20, the sample's bare analyst has no money settings: its brief says "not set" where the $5,000 fallback stood.
+  writer: 20_217,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -131,7 +136,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-24: +266, the same.
   // 2026-11-30: +108, the opinion has a length (300 to 450 words) and says each thing once; the chat's old words (invalidation, target) go.
   // 2026-12-03: −19,679, unit 5.2: the chat's text is its job as the owner's advisor (a call moves only on a new fact, the whole book with every trade, a sale judged against the plan made at the buy, the plan in a panic); the app's database, job names and the step-by-step routine for a pasted list are gone.
-  chat: 18_059,
+  // 2026-12-04: +81, g-sizing-ways: the brief's trade size and most in one stock; place_trade buys the trade size, in full unless half is picked.
+  chat: 18_140,
 };
 
 /**
@@ -195,7 +201,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +289 each, expert review 5.5-12: set_catalyst_date's date is one the company or a regulator set; a window it guides to is not a date.
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
   // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
-  "research-run": 34_574,
+  // 2026-12-04: +430, g-sizing-ways: place_trade's size (full or half) replaces sizing by risk; add and place_trade describe the trade size.
+  "research-run": 35_004,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -229,7 +236,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
   // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
-  tactical: 30_820,
+  // 2026-12-04: +443, g-sizing-ways: the same place_trade size field and add words.
+  tactical: 31_263,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -276,7 +284,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +289, the same set_catalyst_date text.
   // 2026-12-03: +405 each, expert review g-pullback-rising: the trend measure (an average rising or falling) joins the conditions.
   // 2026-12-03: −18 each, expert review 1.9b: the insider-buying playbook leaves the playbook list.
-  principal: 49_456,
+  // 2026-12-04: +371, g-sizing-ways: the same place_trade and add words (the chat's size is optional; it may still name dollars).
+  principal: 49_827,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

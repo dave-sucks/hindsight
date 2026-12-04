@@ -96,7 +96,7 @@ function setupSection(s: Setup): string[] {
   const out = [
     `## ${s.name}`,
     "",
-    [`\`${s.id}\``, `playbook ${s.code}`, `horizons: ${s.horizons.map((h) => h.toLowerCase()).join(", ")}`, s.riskMultiplier !== 1 ? `risk × ${s.riskMultiplier}` : null]
+    [`\`${s.id}\``, `playbook ${s.code}`, `horizons: ${s.horizons.map((h) => h.toLowerCase()).join(", ")}`]
       .filter(Boolean)
       .join(" · "),
     "",

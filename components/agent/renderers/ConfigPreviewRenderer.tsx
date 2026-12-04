@@ -41,8 +41,7 @@ const GROUPS: Record<GroupId, { label: string; fields: FieldSpec[] }> = {
       { key: "directionBias", label: "Direction" },
       { key: "holdDurations", label: "Hold Duration" },
       { key: "setupIds", label: "Setups" },
-      { key: "minPositionSize", label: "Min Position Size" },
-      { key: "maxPositionSize", label: "Max Position Size" },
+      { key: "tradeSize", label: "Trade Size" },
       { key: "maxOpenPositions", label: "Max Positions" },
     ],
   },
@@ -75,8 +74,7 @@ function formatValue(key: FieldKey, val: unknown): string {
   if (Array.isArray(val)) return val.length === 0 ? "—" : val.join(", ");
 
   if (
-    (key === "minPositionSize" ||
-      key === "maxPositionSize" ||
+    (key === "tradeSize" ||
       key === "marketCapMin" ||
       key === "marketCapMax") &&
     typeof val === "number"

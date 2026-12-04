@@ -464,7 +464,7 @@ const STRATEGY_PARTS = `The strategy (analystPrompt) is seven parts, each a shor
 3. **What it skips** — what rules a stock out.
 4. **When it buys** — the moment it acts.
 5. **When it's done** — what ends a position: the belief broken, the job finished.
-6. **How it sizes, in words** — when it takes the larger or the smaller size, never an amount.
+6. **How it sizes, in words** — when it buys in full and when half, never an amount.
 7. **What it never does.**
 It carries no number a setting, setup or account rule owns: no stop or target percent, no confidence, no slot count, no trade size. Those live in the setups, the settings and the account's rules, and a number in the strategy goes stale the day one of them changes. Start from the playbook's strategy and make it this analyst's.`;
 
@@ -609,7 +609,7 @@ Before your first tool call, silently classify the user's request into EXACTLY O
       Gates: none. Answer from currentConfig. Do NOT call suggest_config.
 
   (b) **Numeric-only tweak** — A change ONLY to one or more of:
-        maxPositionSize, maxOpenPositions, holdDurations,
+        tradeSize, maxOpenPositions, holdDurations,
         marketCapMin, marketCapMax.
       Examples: "bump position size to $2000",
       "cap single position at 2% of account".
@@ -661,7 +661,7 @@ Then ground the change in today's tape: **get_market_movers** or **get_earnings_
 
 ### Step 2 — Pin down ambiguous asks with ask_question
 If the user says something soft like "make it more aggressive", "add some defensive plays", or "I want more diversification", use **ask_question** to pin the specific lever:
-- "Make more aggressive" → larger maxPositionSize, higher maxOpenPositions, or shift to momentum signals?
+- "Make more aggressive" → larger tradeSize, higher maxOpenPositions, or shift to momentum signals?
 - "Defensive plays" → which sectors? Utilities, Consumer Staples, Healthcare?
 - "More diversification" → more sectors, or cap the position-size-per-ticker?
 
