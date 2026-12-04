@@ -102,6 +102,45 @@ describe("one read, two versions", () => {
     expect(asked).toEqual([{}]);
   });
 
+  it("the table on the page is the text the model was sent, stock for stock: one read feeds both", async () => {
+    const rows = [
+      ceg(),
+      thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
+      thesisRow({ id: "t_now", ticker: "NOW", status: "WATCHING", direction: "LONG" }),
+    ];
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: {}, quotes: { CEG: 260, MU: 700, NOW: 900 } });
+    const { asked, tool } = await getThesesOver(result);
+    const run = runWith(tool);
+    const { theBook, bookOnScreen } = await import("./context/the-book");
+    const text = (await theBook.analyst!(run as never))!;
+    const sent = JSON.parse(text.slice(text.indexOf("{"))) as { theses: Array<{ stock: string }>; stocks: string[] };
+    const table = (bookOnScreen(run) as Promise<{ data: { stocks: { rows: Array<{ ticker: string; status: string; situations: string[] }> } } }>);
+    const shown = (await table).data.stocks.rows;
+
+    // Every stock the page draws is a line of the text, in the same group, with the same situation, and no other.
+    const group = (status: string) => (status === "held" ? "Held" : "Watching");
+    const lines = new Map<string, { group: string; situation: string }>();
+    let at = "";
+    for (const l of sent.stocks) {
+      if (/^(Held|Watching) \(\d+\)$/.test(l)) at = l.split(" ")[0];
+      else if (at && !l.startsWith("Stock |")) {
+        const [ticker, situation] = l.split(" | ");
+        lines.set(ticker, { group: at, situation });
+      }
+    }
+    expect(shown.length).toBe(3);
+    expect(shown.filter((r) => r.situations.length > 0).map((r) => r.ticker)).toEqual(["CEG"]);
+    expect([...lines.keys()].sort()).toEqual(shown.map((r) => r.ticker).sort());
+    for (const r of shown) {
+      expect(lines.get(r.ticker)?.group).toBe(group(r.status));
+      expect(lines.get(r.ticker)?.situation === "—").toBe(r.situations.length === 0);
+    }
+    // A stock in a situation is a full row in the text too.
+    for (const r of shown.filter((x) => x.situations.length > 0)) expect(JSON.stringify(sent.theses)).toContain(r.ticker);
+    // One read: get_theses ran once for both.
+    expect(asked).toEqual([{}]);
+  });
+
   it("the saved thread has no get_theses call: the replay opens with the run's own first message", async () => {
     const ui = convertPersistedToUIMessages(await saved([kickoff]));
     expect(ui.map((m) => m.role)).toEqual(["user", "assistant"]);
