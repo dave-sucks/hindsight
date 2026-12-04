@@ -110,6 +110,7 @@ function setupSection(s: Setup): string[] {
     if (lines.length) out.push(`**Triggers ${label}:**`, "", ...lines.map((t) => `- ${sentenceOf(t as unknown as Trigger)}. ${t.rationale}`), "");
   }
   if (s.failureSigns.length) out.push("**When it's failing:**", "", ...s.failureSigns.map((f) => `- ${f}`), "");
+  if (s.rules?.length) out.push("**Its rules** (how it adds, a report, the floor, a flush, after a sale):", "", ...s.rules.map((r) => `- ${r}`), "");
   return out;
 }
 

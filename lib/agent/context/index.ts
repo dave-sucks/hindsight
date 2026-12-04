@@ -16,7 +16,7 @@ import { filingsThisWeek } from "./filings-this-week";
 import { lastOutput } from "./last-output";
 import { managerWriteup } from "./manager-writeup";
 import { playbookRecord } from "./playbook-record";
-import { holdingTriggers, playbooks, thePlaybook } from "./playbooks";
+import { holdingTriggers, playbookRules, playbooks, thePlaybook } from "./playbooks";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
 import { quality } from "./quality";
@@ -39,6 +39,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   playbooks,
   the_playbook: thePlaybook,
   holding_triggers: holdingTriggers,
+  playbook_rules: playbookRules,
   situations,
   the_stock: theStock,
   stock_data: stockData,

@@ -218,7 +218,10 @@ describe("playbookChecks", () => {
     const decision = playbookChecks(pullback, "decision");
     expect(all[0]).toBe(`MA_PULLBACK — ${pullback.name}: ${pullback.summary}`);
     expect(all[1]).toBe(`Needs: ${pullback.preconditions.join("; ")}`);
-    expect(decision).toEqual(all.slice(2));
+    // Its own rules, with what it is: how it adds, a report, the floor, a flush, after a sale (gap g-style-rules-shared).
+    expect(all[2]).toBe(`Its rules: ${pullback.rules!.join("; ")}`);
+    expect(playbookChecks(pullback, "about")).toEqual(all.slice(0, 3));
+    expect(decision).toEqual(all.slice(3));
     expect(decision[0]).toMatch(/^Confirm a buy by: /);
     expect(decision.at(-1)).toMatch(/^Failure looks like: /);
   });

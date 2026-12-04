@@ -46,8 +46,10 @@ describe("the morning run — the daily run as a portfolio manager", () => {
     expect(prompt).toContain("## Regime and cash");
     expect(prompt).toContain("Your cash is in the portfolio snapshot.");
     expect(prompt).toContain("Watched stocks at their buy price this morning: IOT.");
-    expect(prompt).toContain("Cautious** (SPY more than 1% under its 50-day)");
-    expect(prompt).toContain("Risk-off** (SPY more than 1% under its 200-day)");
+    // Gap g-style-rules-shared: which buys a market allows is each playbook's; the run's text keeps code's half size and the idle-cash duty.
+    expect(prompt).toContain("**The market.** In a cautious market (SPY more than 1% under its 50-day) or a risk-off one (more than 1% under its 200-day), place_trade halves the suggested size on its own.");
+    expect(prompt).toContain("**Idle cash.**");
+    expect(prompt).not.toContain("25% of equity");
   });
   it("filings on the book this week are listed, and a held name's review runs its setup's checklist", () => {
     expect(prompt).toContain("## Filings on your book this week");

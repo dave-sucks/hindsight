@@ -123,7 +123,7 @@ A sale or trim trigger fired. It fired or is true now, or the owner declined its
 3. What is new today in the company, its sector and the market? Is there evidence the stock should go well above what we expected, such as a bid?
 4. Did the owner decline this sale? Read their words.
 
-A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. A declined or expired stop no longer guards: set the next just under the recent low or nearest support, or about 5% under today's price, and say what it would lose. Propose the sale again only with today's reasons, quoting the owner. You can raise a sale price; only the owner lowers a working stop. Far under the floor in a market flush, sell the first bounce at the broken floor or the 20-day, the nearer. Two sales that fired together get one decision.
+A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. A declined or expired stop no longer guards: set the next on the playbook's line, inside the analyst's widest stop, and say what it would lose. Propose the sale again only with today's reasons, quoting the owner. You can raise a sale price; only the owner lowers a working stop. Far under the floor in a market flush, sell as the playbook's rules say: at the floor, or the first bounce. Two sales that fired together get one decision.
 
 Done: one note on why we planned to sell here and what happened today, with the sale, the trim, or the evidence that holds it.
 ```
@@ -146,7 +146,7 @@ A buy trigger fired: one written in advance to buy this stock fired or is true n
 1. What is new today? A report or news since the last close, its sector, the market. Fresh bad news isn't the buy the playbook meant.
 2. Did it confirm by the playbook's checks?
 3. How did it get there? A quiet pullback's buy crossed by a big gap isn't that buy: wait for the gap to settle. If it touched the buy and slipped back, say so.
-4. Is a report due before the trade can build a cushion? A trade meant for weeks skips the two weeks before one; one meant for years buys through it.
+4. Is a report due before the trade can build a cushion? The playbook's rules say whether a buy waits it out.
 5. Was this buy passed or declined before? If that reason hasn't changed, pass again.
 
 A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and conviction set the size, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near: keep the buy, add a review after it. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: buy a pullback at a chart level. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
@@ -169,14 +169,14 @@ Done: one note on what is new and whether now is the time to buy, with the buy o
 ```text
 An add trigger fired: a line written in advance to buy more of this holding is true now. Check that it still fits.
 
-1. Are we up from what we paid? An add needs a gain, on a trade meant for weeks and on one meant for years: below our cost it is averaging into a loser, and a falling stock is telling us something.
-2. Why did the stock move? Check the news, sector and market. A rise counts when it confirms the case: the event playing out, estimates rising, the stock above its rising averages. For a trade meant for weeks, a bounce in a fall is not strength. One meant for years never adds under a falling 200-day average.
+1. Does the playbook add here? Its rules say whether it adds on strength, on weakness, or not at all, and on what terms. Does the case say why we would own more?
+2. Why did the stock move, and whose move was it: the company's, its group's or the market's? Check the news, sector and market. A rise counts when it confirms the case: the event playing out, estimates rising, the stock above its rising averages. A fall counts only where the playbook adds on weakness, on its terms.
 3. Where does the floor go under the bigger position?
 4. Did the owner decline this add? If nothing they named has changed since, pass.
 
-A stock we hold. The move confirms the case: propose the add. A trade meant for weeks then raises the floor so the whole holding can't turn into a loss; one meant for years keeps its playbook's floor. It doesn't: raise the floor to lock in a real share of the gain, under structure on the chart. A floor at the buy price only guards against a loss. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim. Not today, though the plan holds: keep the add and say what you wait for (a near report on a weeks-long trade: a review after it).
+A stock we hold. The playbook adds here and the case confirms it: propose the add, with the floor the playbook's rules give the bigger position. It doesn't: leave the add, and set the floor where the playbook's rules put it. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim. Not today, though the plan holds: keep the add and say what you wait for (a near report the playbook doesn't buy into: a review after it).
 
-Done: one note on why the stock moved and whether it confirms why we own it, with the add and the raised floor, the trim, or the kept add and what it waits for.
+Done: one note on why the stock moved and whether it confirms why we own it, with the add and its floor, the trim, or the kept add and what it waits for.
 ```
 
 ## Report coming
@@ -198,9 +198,9 @@ A report is coming. A trigger on this company's earnings report fired: it report
 2. Which KPI must the report clear? Your note sets that bar.
 3. How far does this stock usually move on a report day? Previews often quote the move the options market expects.
 
-A stock we hold. A floor does not hold through a report: the stock can open past it, and the gap is the loss. A trade meant for weeks with less gain than that usual move: trim before the report. One meant for years holds through it. Add nothing into the report.
+A stock we hold. A floor does not hold through a report: the stock can open past it, and the gap is the loss. Do what the playbook's rules say before a report, set against the gain and that usual move: hold through it, or sell or trim before it. Add into a report only where the playbook's rules buy before one.
 
-A stock we watch. A trade meant for weeks waits for the report. One meant for years may buy before it.
+A stock we watch. The playbook's rules say whether a buy waits out the report or may come before it.
 
 Done: one note that names the bar the report must clear and the move this stock usually makes on one, with what you did about it.
 ```
@@ -225,7 +225,7 @@ A report is out. A trigger on this company's earnings report fired: it reported 
 3. How did the stock take it: the gap, the volume, and where it closed in the day's range?
 4. Which KPI does it touch, and did it clear the bar your note set before the report?
 
-A stock we hold. A broken KPI is a sale: propose it. A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss. On a trade meant for weeks, propose the sale. One meant for years stays only if every line of the case cleared, floored under that day's low. A miss the stock shrugged off stays, floored under structure: say what would change your mind. A beat on both lines, guidance raised: raise the floor, and add if the playbook allows it. A profit beat with revenue short came from costs: raise nothing on it. A beat the stock fell on: raise the floor.
+A stock we hold. A broken KPI is a sale: propose it. A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss: do what the playbook's rules say, a sale or a stay floored under that day's low. A miss the stock shrugged off stays, floored under structure: say what would change your mind. A beat on both lines, guidance raised: set the floor where the playbook's rules put it, and add if the playbook adds. A profit beat with revenue short came from costs: raise nothing on it. A beat the stock fell on: the floor moves up where the playbook's rules move it.
 
 A stock we watch. The case is stronger and the playbook's buy is true today: propose the buy. A KPI broke: stop watching, or send it to the Writer. Otherwise move the buy price to where the chart now puts it, or leave it.
 
@@ -278,9 +278,9 @@ News or a big move: company news, or a day far outside its normal. Activity says
 3. Which line of the case does it touch? Name it, or say none.
 4. What follows?
 
-A stock we hold. Proved the case wrong: propose the sale. Weakened it: raise the floor, and say what would make it a sale. Strengthened it: add if the playbook allows. A fall ends in a hold, a raised floor, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move. A fall with its group touches no line: the floor and sell triggers stand. A working floor only moves up.
+A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it, and say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move. A working floor only moves up.
 
-A stock we watch. Broke the case: stop watching. Ended what the playbook waited for: send it to the Writer. The case is stronger and the playbook's buy is true today: propose the buy. A pullback is bought at the playbook's turn up, never on the falling day; under a falling 200-day, leave it. Otherwise move the buy to where the chart puts it.
+A stock we watch. Broke the case: stop watching. Ended what the playbook waited for: send it to the Writer. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy to where the chart puts it.
 
 No line touched: do nothing, and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
 ```
@@ -304,7 +304,7 @@ The floor needs fixing. This holding has no working floor, or its floor would lo
 2. What does the floor lock in, and what would it lose? A floor that fired with the price still past it sells nothing more.
 3. Where is real structure on the chart? The 20-day low, a swing low, the breakout price, an average.
 
-A stock we hold. A floor that fired and stayed passed is the plan saying sell: propose the sale. On a day the whole market flushes, sell the first bounce instead, at the broken floor or the 20-day average, whichever is nearer, and say the floor you would set if it is kept. Otherwise raise the floor to just under that structure, or set one there, or propose a trim to the size that floor allows. A trade meant for years gets more room than one meant for weeks. When the floor is the owner's, move the size, not the floor. Leave both only for an event in the next few days that a tight floor would shake out, and name it. A round number is not structure, nor is the buy price by reflex. That the business is intact says whether to own the stock, not how much it can lose.
+A stock we hold. A floor that fired and stayed passed is the plan saying sell: propose the sale. On a day the whole market flushes, do what the playbook's rules say: sell at the floor, or sell the first bounce where its rules name one, and say the floor you would set if it is kept. Otherwise set the floor just under that structure where the playbook's rules put it, or propose a trim to the size that floor allows. The playbook's line and rules set how much room it gets, inside the analyst's widest stop. When the floor is the owner's, move the size, not the floor. Leave both only for an event in the next few days that a tight floor would shake out, and name it. A round number is not structure, nor is the buy price by reflex. That the business is intact says whether to own the stock, not how much it can lose.
 
 Done: one note on how the stock got here and what drives it now, with the new floor and what it locks in, the trim, the sale, or the event that holds it.
 ```
@@ -357,7 +357,7 @@ Just sold. This analyst sold the stock in the last two weeks and no run has look
 
 What can follow: watch it again with a buy priced off today's chart; watch it again on a review clock; watch it again with nothing set, which costs nothing; or let it go. A sold stock nobody looks at again is research already paid for and thrown away.
 
-Whatever sold it, its floor, a give-back or the owner: when the reason we owned it survived, the price that proves the sale wrong is the stock back over the level it broke, the floor or its 20-day average, on good volume. Watch it again with the buy there. A stock that fell with the whole market was sold to protect the money, not because the case broke; letting it go throws away a case that still stands. When the reason broke, let it go however far it has bounced.
+Whatever sold it, its floor, a give-back or the owner: when the reason we owned it survived, watch it again on its playbook's buy, as its rules say after a sale. A stock that fell with the whole market was sold to protect the money, not because the case broke; letting it go throws away a case that still stands. When the reason broke, let it go however far it has bounced.
 
 Done: one note that says what the stock has done since the sale and whether the reason we owned it survived, with whether you watch it again and for what, or let it go.
 ```

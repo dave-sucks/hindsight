@@ -44,7 +44,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-02: +339, expert review 0.2: at a turn up, a watch whose buy fires near its 52-week high and ahead of the S&P over the month is bought at the cautious market's half size, breakout or not.
   // 2026-12-03: +19, expert review 4.1: a risk-off market halves place_trade's size too; open risk is said with no cap.
   // 2026-12-03: +10, expert review 1.11-8: only the owner lowers a working floor.
-  daily: 16_791,
+  // 2026-12-03: +6,393, gap g-style-rules-shared: the regime and cash-duty rules leave the morning run's text for the playbooks, and the run reads its analyst's playbooks' Needs and rules once, under its own heading after the book's week (the playbook_rules fact).
+  daily: 23_184,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -77,7 +78,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: −4, the sample's fired sale, tightened to fit a flush-day line under the skill's cap: far under the floor on a flush, sell the first bounce (expert review 0.4).
   // 2026-12-03: +5, expert review 2.4: the sample row's stock line names its direction and playbook in plain words.
   // 2026-12-03: +8, expert review 1.11-8, 1.12-8: only the owner lowers a working floor; a declined stop is replaced under today's price; what a look after a fall ends in (each skill cut back under 1,500).
-  tactical: 16_983,
+  // 2026-12-03: −21, gap g-style-rules-shared: the sale skill sets the next floor on the playbook's line and sells a flush as the playbook's rules say.
+  tactical: 16_962,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -105,7 +107,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: −16, expert review 2.4: the Writer checks each number against the stock's data (one number per fact, no verdict).
   // 2026-12-03: −54, expert review 1.11-5: a stock's own earnings trigger is a trade, never a second look.
   // 2026-12-03: −276, expert review 5.5-12 and g-kpi-dropped: the promotion paragraph leaves writer.md for the stock's situations (the promoted skill), and research-rules' KPI line says a refresh keeps, strikes or adds each KPI.
-  writer: 20_349,
+  // 2026-12-03: −80, gap g-style-rules-shared: each playbook carries its rules under its Needs; research-rules leaves the outlook and the compounder's heads-up to the playbooks.
+  writer: 20_269,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.

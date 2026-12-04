@@ -45,6 +45,14 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 - Closes back under the pivot
 - Breakout-day volume below average
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds on strength only: a second buy on a new base above the first, never below what we paid
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each new tight stretch, keeping part of the gain
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again for a new base and its pivot
+
 ## Momentum-leader flag
 
 `MOMENTUM_FLAG` · playbook D2 · horizons: trade
@@ -85,6 +93,15 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 - Closes back inside the flag
 - Gone nowhere a month after the buy
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds on strength only: half again on its next new high, never below what we paid
+- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up, at the size place_trade gives a cautious market, without waiting for risk-on
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each new flag's low, keeping part of the gain
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again for a new flag's high
+
 ## Episodic pivot / earnings gap
 
 `EPISODIC_PIVOT` · playbook D3 · horizons: trade, target · risk × 0.5
@@ -124,6 +141,14 @@ A neglected stock reprices on unexpected news with volume many times average; in
 - A close under the gap day's middle
 - Not above the buy 5 trading days after it
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds nothing: the gap is bought once, and a third comes off once it works
+- Bought after its news; its next report is a new event, gone through only when up at least its risk
+- Once the third comes off, the floor moves up to the buy
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again only on a new gap of its own
+
 ## Post-earnings drift
 
 `PEAD` · playbook D4 · horizons: target, trade
@@ -162,6 +187,16 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 - The report day's low breaks
 - A beat with flat or vague guidance
 - Revisions don't follow in the 1–10 days after the print
+
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds nothing: the drift is bought once and held to the next report
+- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
+- Goes through the next report only when up at least its risk, else it is sold before it
+- After a report, a gap down on heavy volume that closes near the day's low is a sale, beat or miss: a drift reverses that way
+- The floor stays at the report day's low until new structure forms above it
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is let go until its next report
 
 ## Pullback to a rising moving average
 
@@ -203,6 +238,15 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - Closes below the 50-day on heavy volume
 - The pullback comes on rising volume
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone
+- Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each higher low on the average, keeping part of the gain
+- A broken floor, or a close below the 50-day on heavy volume, sells, a market flush included
+- After a sale, it is watched again at its next pullback to a rising average
+
 ## Pre-catalyst run-up (PDUFA and dated binaries)
 
 `PRE_CATALYST` · playbook D8 · horizons: catalyst · risk × 0.5
@@ -240,6 +284,13 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 - Run-up stalls inside the window
 - Negative read-across from a peer's decision
+
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds nothing: the run-up is sized once
+- An earnings report inside the window is not the decision: the decision date rules the trade
+- A broken floor sells at the floor, a market flush included
+- After the decision, an approval can start a new trade on another playbook
 
 ## Compounder accumulation
 
@@ -281,3 +332,12 @@ A great business held for years, bought in two equal halves while it is in a lon
 - Guidance cut
 - Margin break
 - Failure is the business, never the price: a watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
+
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds on strength: the second half, where its add trigger says
+- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never below the analyst's stop
+- Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
+- Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
+- In a market flush that breaks the floor, it sells the first bounce at the broken floor or the 20-day average, whichever is nearer
+- After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average

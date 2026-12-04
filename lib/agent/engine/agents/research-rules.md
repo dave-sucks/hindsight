@@ -26,7 +26,7 @@ On a PASS, send the rationale and one or more KPI lines: what would change your 
 
 Cite every bull and bear line, and anything in the opinion a reader might doubt: [STRUCTURED:<field>] for the stock's data, [WEB:<url>] for a filing or a search. Write the date of anything recent.
 
-Wall Street's targets inform your view and set none of our prices: "target" always means Wall Street's number, never ours. An average target far above the price, with estimates revised up in the last four weeks, is a reason for a bullish outlook. A wide spread between the low and the high says the Street is unsettled, not that the midpoint is right.
+Wall Street's targets inform your view and set none of our prices: "target" always means Wall Street's number, never ours. What they mean for the outlook is the playbook's to say. A wide spread between the low and the high says the Street is unsettled, not that the midpoint is right.
 
 You do not size the trade. The run that buys names the holding's sale, and the buy is sized by risk to it, scaled by conviction.
 
@@ -36,7 +36,7 @@ Two measures, both live (they read the earnings calendar, not news):
 - `{ watch: "report", is: "before", value: N }` — N days before the report, the heads-up. Fires once per approaching report.
 - `{ watch: "surprise", is: "beat" | "miss", value: % (0 = any) }` — reported EPS against the estimate, at the first open after it.
 
-The account already looks at every stock before each report and the day after it, so a stock's own earnings trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look: one look per report is how a desk reads it. A long-dated compounder may want a wider heads-up (7 days before). A beat alone is never a buy: a beat the stock sold off on is the market saying it wanted more.
+The account already looks at every stock before each report and the day after it, so a stock's own earnings trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look: one look per report is how a desk reads it. A playbook whose rules want a wider heads-up says so. A beat alone is never a buy: a beat the stock sold off on is the market saying it wanted more.
 
 ## When the save refuses
 

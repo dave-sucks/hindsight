@@ -7,6 +7,9 @@
  * - the_playbook: the stock's own, the one a run deciding on it checks,
  *   without what confirms a buy and what failure looks like (the stock's row
  *   carries those); a stock with none yet gets each of its analyst's in full.
+ * - playbook_rules: each playbook's Needs and its own rules (how it adds, a
+ *   report, the floor, a flush, after a sale), for the runs that read no
+ *   playbook in full (gap g-style-rules-shared).
  * - holding_triggers: the stock's playbook's triggers for a holding, by
  *   reference (H1, H2…), as edit_triggers takes them.
  */
@@ -16,7 +19,7 @@ import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
-import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { getSetup, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
 import type { ContextRun, Fact } from "./fact";
 import { analystOf, thesisOf } from "./rows";
 
@@ -55,6 +58,25 @@ export const holdingTriggers: Fact = {
     if (!t.setupId) return holdingTriggersFor(t, null, null);
     const { loadPlaybook } = await import("@/lib/agent/knowledge/load-playbook");
     return holdingTriggersFor(t, getSetup(t.setupId, a.setupOverrides)?.name ?? null, await loadPlaybook(a.accountId, t.setupId));
+  },
+};
+
+/** Each playbook's Needs and rules, a block each, under one heading. */
+export function playbookRulesText(setups: readonly Setup[]): string | null {
+  if (!setups.length) return null;
+  return (setups.length === 1 ? "## The playbook's rules\n" : "## Your playbooks' rules\n") + setups.map((s) => [`${s.id} — ${s.name}`, `Needs: ${s.preconditions.join("; ")}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : [])].join("\n")).join("\n\n");
+}
+
+/** The analyst's playbooks' rules; on a one-stock run the stock's own playbook's, or each of its analyst's when it has none yet. */
+export const playbookRules: Fact = {
+  analyst: async (run) => {
+    const a = await analystOf(run, run.subject.analystId);
+    return a ? playbookRulesText(setupsForAnalyst(a.setupIds, a.setupOverrides)) : null;
+  },
+  thesis: async (run) => {
+    const [a, t] = await Promise.all([analystOf(run, run.subject.analystId), thesisOf(run, run.subject.thesisId)]);
+    if (!a) return null;
+    return playbookRulesText(setupsForAnalyst(t?.setupId ? [t.setupId] : a.setupIds, a.setupOverrides));
   },
 };
 

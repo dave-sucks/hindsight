@@ -42,6 +42,13 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 - Run-up stalls inside the window
 - Negative read-across from a peer's decision
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds nothing: the run-up is sized once
+- An earnings report inside the window is not the decision: the decision date rules the trade
+- A broken floor sells at the floor, a market flush included
+- After the decision, an approval can start a new trade on another playbook
+
 ## Why
 
 

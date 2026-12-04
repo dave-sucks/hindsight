@@ -45,6 +45,15 @@ A great business held for years, bought in two equal halves while it is in a lon
 - Margin break
 - Failure is the business, never the price: a watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds on strength: the second half, where its add trigger says
+- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never below the analyst's stop
+- Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
+- Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
+- In a market flush that breaks the floor, it sells the first bounce at the broken floor or the 20-day average, whichever is nearer
+- After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
+
 ## Why
 
 **Who belongs.** Two quality investors set the bar. Buffett's [1987 letter](https://www.berkshirehathaway.com/letters/1987.html) counted the few large companies that averaged over 20% on their capital for ten years with no year under 15%. Terry Smith's [Fundsmith](https://www.fundsmith.eu/factsheet/) reports return on capital employed and how much of its profit a business turns into free cash. The playbook asks the same three things of the last five filed fiscal years: return on capital (operating income ÷ (total assets − current liabilities)) averaging at least 20% with no year under 15%, free cash flow at least 80% of net income, and a gross margin within 5 points of its five-year high. Free cash flow margin was dropped as a test because it fails Costco (about 2.5%), which passes all three. The Writer reads the numbers as a fact, worked out from the filed statements by code (`quality`, `lib/market-data/business-quality.ts`), and picks the playbook. No tool refuses on them. Where a company files no operating income line (LLY, ETN, GE, PH, ADP, ZTS, TJX, SHW and NKE among them), return on capital is worked from income before tax plus interest expense, the usual stand-in, or from income before tax alone where no interest expense is filed on its own line (the return then reads a little low), and the numbers say which. Where a number still isn't filed, they name it: an insurer such as TRV or PGR files no current liabilities, so its return on capital can't be worked out.

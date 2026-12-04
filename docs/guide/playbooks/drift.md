@@ -43,6 +43,16 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 - A beat with flat or vague guidance
 - Revisions don't follow in the 1–10 days after the print
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds nothing: the drift is bought once and held to the next report
+- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
+- Goes through the next report only when up at least its risk, else it is sold before it
+- After a report, a gap down on heavy volume that closes near the day's low is a sale, beat or miss: a drift reverses that way
+- The floor stays at the report day's low until new structure forms above it
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is let go until its next report
+
 ## Why
 
 **What the drift is now.** Bernard and Thomas found stocks keep moving the way a surprise pushed them for about 60 trading days, up to the next report. Chan, Jegadeesh and Lakonishok found the surprise, the price's reaction and estimate revisions each predict the next six to twelve months. Since about 2005 the drift from the surprise alone has faded in large stocks (Martineau 2022); what is left follows the price's reaction (Brandt and others 2008). So the playbook's edge is the size of the market's reaction on heavy volume, and the beat is a test, not the ranking.
