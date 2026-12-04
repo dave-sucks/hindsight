@@ -70,7 +70,7 @@ describe("the lines the app writes under a buy", () => {
         { symbol: "GEV", riskDollars: 1_117 },
       ],
       unstopped: [],
-      byIndustry: new Map(),
+      byBet: new Map(),
     };
     const line = heatLine(open, 114_480, 672.3);
     expect(line).toBe("If every floor hit after this buy, the account would lose 9.1% ($10,418). Biggest: ASML $1,429, NVDA $1,268, GEV $1,117.");

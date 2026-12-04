@@ -61,6 +61,7 @@ const recordFields = z.object({
     .describe("One line on how you got to this ticker. Required with source_kind."),
   horizon: F.horizon,
   core_belief: F.core_belief.optional(),
+  bet: F.bet.optional(),
   kpis: F.kpis.optional(),
   outlook: F.outlook.optional(),
   opinion: F.opinion.optional(),
@@ -493,6 +494,7 @@ export const recordThesis = defineTool({
         horizon: args.horizon ?? null,
         setupId: args.setup_id ?? null,
         coreBelief: args.core_belief ?? null,
+        bet: args.bet?.trim() || null,
         kpis: args.kpis ?? [],
         // ── Conviction Expression v4 ─────────────────────────────────
         // See docs/plans/CONVICTION_EXPRESSION.md §3-§4. Layer-1 gates

@@ -82,11 +82,11 @@ export function triggerMeasuresMarkdown(): string {
   out.push(
     "## The account's own",
     "",
-    "A trigger on the market belongs to the account (`Account.marketTriggers`, `lib/agent/triggers/market.ts`), not to a stock: no stock inherits it, and no Add trigger menu or agent's tool offers it. Its one action is `RUN_PORTFOLIO_MANAGER`: when it fires it starts one Portfolio Manager run for the account. Checked every 5 minutes in market hours, never on a quote older than 15 minutes.",
+    "A trigger on the market belongs to the account (`Account.marketTriggers`, `lib/agent/triggers/market.ts`), not to a stock: no stock inherits it, and no Add trigger menu or agent's tool offers it. Its one action is `RUN_PORTFOLIO_MANAGER`: when it fires it starts one Portfolio Manager run for the account. Checked every 5 minutes in market hours, never on a quote older than 15 minutes; the turn is read on the 4:20 PM close pass, from two years of SPY's daily closes.",
     "",
   );
   for (const m of Object.values(MEASURES).filter((x) => x.account)) {
-    const example = { action: "RUN_PORTFOLIO_MANAGER", predicate: { ...m.fresh(), value: 2 } };
+    const example = { action: "RUN_PORTFOLIO_MANAGER", predicate: { value: 2, ...m.fresh() } };
     out.push(...measureSection(m), "**Example:**", "", `- "${sentenceOf(example)}".`, "", "  ```json", `  ${JSON.stringify(example)}`, "  ```", "");
   }
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";

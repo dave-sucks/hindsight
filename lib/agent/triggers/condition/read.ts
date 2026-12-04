@@ -16,6 +16,7 @@ import { snapshotLevel, variableLevel } from "../distance";
 import { movePctOverSessions, volumeRatio } from "@/lib/market-data/indicator-snapshot";
 import { tradingDaysBetween } from "@/lib/market-hours";
 import { insiderCluster } from "@/lib/market-data/insider-cluster";
+import { marketTurned } from "../market-turn";
 import { unfiredMatches } from "@/lib/market-data/sec-events";
 import { shapeOf } from "./valid";
 import type { Condition, Watch, When } from "./types";
@@ -114,6 +115,15 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
       const move = ctx.market?.changePct;
       if (move == null || c.value == null) return false;
       return c.is === "above" ? move >= c.value : move <= -c.value;
+    },
+  },
+
+  market_turn: {
+    // Read on the close: SPY's daily closes, today's close last.
+    holds: (c, ctx) => {
+      const closes = ctx.market?.closes;
+      if (ctx.session === "INTRADAY" || !closes || c.value == null) return false;
+      return marketTurned(closes, c.value);
     },
   },
 

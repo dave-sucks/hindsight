@@ -59,7 +59,6 @@ const mockGetAccount = jest.fn();
 // it is unreadable, so only the sizing line rides on the proposal.
 jest.mock("@/lib/agent/load-account-risk", () => ({
   loadAccountRisk: jest.fn().mockResolvedValue({ equity: null, holdings: [], open: null, regime: null }),
-  industryOf: jest.fn().mockResolvedValue(null),
 }));
 
 // No stored keys: the account's cash is read on the default keys (getAccount below).

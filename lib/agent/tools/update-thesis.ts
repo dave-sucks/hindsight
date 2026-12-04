@@ -107,6 +107,7 @@ const updateSchema = z.object({
     ),
   price_at_time: F.live_price.optional(),
   core_belief: F.core_belief.optional(),
+  bet: F.bet.optional(),
   kpis: F.kpis.optional(),
   kpis_struck: F.kpis_struck.optional(),
   setup_id: F.setup_id_or_none.optional(),
@@ -164,6 +165,7 @@ type UpdatePatch = Partial<{
   bearCase: object;
   researchUpdatedAt: Date;
   coreBelief: string | null;
+  bet: string | null;
   kpis: string[];
   outlook: string | null;
   outlookReason: string | null;
@@ -302,7 +304,7 @@ export function inOwnWords<T extends { data: unknown }>(saved: T, door: string):
 
 /** Each field update_thesis compares with the stored row, and the column that stores it. */
 const FIELD_COLUMNS: Array<[keyof UpdateArgs, string]> = [
-  ["direction", "direction"], ["core_belief", "coreBelief"], ["company", "company"], ["kpis", "kpis"],
+  ["direction", "direction"], ["core_belief", "coreBelief"], ["bet", "bet"], ["company", "company"], ["kpis", "kpis"],
   ["outlook", "outlook"], ["opinion", "outlookReason"], ["conviction", "conviction"],
   ["conviction_rationale", "convictionRationale"], ["horizon", "horizon"], ["setup_id", "setupId"],
   ["bull_case", "bullCase"], ["bear_case", "bearCase"],
@@ -461,6 +463,7 @@ export async function saveThesis(
       bearCase: true,
       company: true,
       coreBelief: true,
+      bet: true,
       kpis: true,
       outlook: true,
       outlookReason: true,
@@ -949,6 +952,7 @@ export async function saveThesis(
   }
 
   if (args.core_belief !== undefined) patch.coreBelief = args.core_belief;
+  if (args.bet !== undefined) patch.bet = args.bet.trim() || null;
   if (args.kpis !== undefined) patch.kpis = args.kpis;
   // A refresh's KPIs against the last thesis's: struck with a reason, or gone with none (g-kpi-dropped). Never a refusal.
   const kpiCheck = args.kpis !== undefined ? kpiChanges(existing.kpis, args.kpis, args.kpis_struck) : null;
@@ -1370,6 +1374,7 @@ export async function saveThesis(
     "bearCase",
     // Belief
     "coreBelief",
+    "bet",
     "kpis",
     "outlook",
     "outlookReason",

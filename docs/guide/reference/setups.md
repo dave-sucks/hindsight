@@ -17,7 +17,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 - Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
 - A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
 - The next report at least 10 trading days away
-- A risk-on market: breakouts fail most in a cautious one
+- The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market
 
 **A buy is confirmed by:**
 
@@ -96,7 +96,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
 - Adds on strength only: half again on its next new high, never below what we paid
-- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up, at the size place_trade gives a cautious market, without waiting for risk-on
+- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up (its first close back over its 20-day since its low) at half, without waiting for risk-on
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
 - As it works, the floor moves up under each new flag's low, keeping part of the gain
 - A broken floor sells at the floor, a market flush included

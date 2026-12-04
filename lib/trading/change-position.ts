@@ -28,6 +28,7 @@ import { addPositionValue, addShareCount, addWholeLine } from "@/lib/agent/tools
 import { computeLadderHealth } from "@/lib/agent/ladder-health";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { loadAccountRisk } from "@/lib/agent/load-account-risk";
+import { betLine } from "@/lib/agent/portfolio-risk";
 import { isExcluded } from "@/lib/agent/universe";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import {
@@ -594,7 +595,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const [accountRisk, triggerRow] = await Promise.all([
           loadAccountRisk({ accountId: ctx.accountId, environment: position.environment as "PAPER" | "LIVE", creds }).catch(() => null),
           auditThesisId
-            ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { triggers: true } }).catch(() => null)
+            ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { triggers: true, bet: true } }).catch(() => null)
             : Promise.resolve(null),
         ]);
         // The floor is the stock's own: its tightest protective sale on its triggers, never Position.stopLoss,
@@ -668,6 +669,9 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const afterQty = position.quantity + approxQty;
         const afterAvg = afterQty > 0 ? (position.quantity * position.avgCost + approxQty * sizingPrice) / afterQty : position.avgCost;
         const wholeLine = addWholeLine({ ticker, direction, qty: afterQty, avgCost: afterAvg, price: sizingPrice, floor, equity: accountRisk?.equity ?? null, added: approxQty });
+        // The stock's bet and what the account would have in it after the add (expert review 1.10-2).
+        const addBetLine = accountRisk?.open ? betLine(accountRisk.open, triggerRow?.bet, ticker, { equity: accountRisk.equity, tradeNotional: approxQty * sizingPrice, trade: "add" }) : null;
+        const addSizing = [addSizingLine, wholeLine, ...(addBetLine ? [addBetLine] : [])];
 
         // 1. DB tx — create PENDING order, do not mutate Position yet.
         const order = await prisma.order.create({
@@ -720,7 +724,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
               ticker,
               orderId: awaiting.orderId,
               title: `Proposed adding to ${ticker}`,
-              payload: { sizing: [addSizingLine, wholeLine] },
+              payload: { sizing: addSizing },
             });
             return {
               summary: `Add proposed: ${ticker} +$${notional}`,
@@ -730,7 +734,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
                 newTotalQty: afterQty,
                 fillPrice: sizingPrice,
                 newAvgCost: Math.round(afterAvg * 100) / 100,
-                sizing: [addSizingLine, wholeLine],
+                sizing: addSizing,
                 tickers: [],
                 ...awaitingApprovalEnvelope({
                   awaiting,
@@ -901,7 +905,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
                 type: "position_modified",
                 title: `Added to ${ticker}`,
                 message: `Added ${fillQty} shares at $${fillPrice!.toFixed(2)}. Now ${newTotalQty} shares @ avg $${newAvgCost.toFixed(2)}.`,
-                payload: { ticker, action: "add_to_position", addedQty: fillQty, newTotalQty, fillPrice, newAvgCost, sizing: [addSizingLine, wholeLine] } as object,
+                payload: { ticker, action: "add_to_position", addedQty: fillQty, newTotalQty, fillPrice, newAvgCost, sizing: addSizing } as object,
               },
             });
           }
@@ -928,7 +932,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           data: {
             success: true, ticker, action: args.action, status: "ADDED" as const,
             addedQty: fillQty, newTotalQty, fillPrice, newAvgCost,
-            sizing: [addSizingLine, wholeLine],
+            sizing: addSizing,
             message: `Added ${fillQty} shares of ${ticker} at $${fillPrice.toFixed(2)}. Position is now ${newTotalQty} shares at avg cost $${newAvgCost.toFixed(2)}.`,
             tickers: [{ ticker, tag: "Added", summary: `+${fillQty} shares @ $${fillPrice.toFixed(2)}. ${newTotalQty} total.`, actionIcon: "buy" }],
           },

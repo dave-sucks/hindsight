@@ -114,7 +114,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   const theses = await prisma.thesis
     .findMany({
       where: { status: "HOLDING", researchRun: { agentConfig: { accountId, tradingEnvironment: environment } } },
-      select: { ticker: true, status: true, conviction: true, outlook: true },
+      select: { ticker: true, status: true, conviction: true, outlook: true, bet: true },
       orderBy: { createdAt: "asc" },
     })
     // The account's numbers never wait on these: a holding's line is whole without them.
@@ -152,6 +152,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
         move20dPct: move(t, price, 20),
         conviction: heldThesis.get(t)?.conviction ?? null,
         outlook: heldThesis.get(t)?.outlook ?? null,
+        bet: heldThesis.get(t)?.bet ?? null,
       };
     }),
     trades: fills

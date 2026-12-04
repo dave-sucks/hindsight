@@ -348,7 +348,7 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 ## The account's own
 
-A trigger on the market belongs to the account (`Account.marketTriggers`, `lib/agent/triggers/market.ts`), not to a stock: no stock inherits it, and no Add trigger menu or agent's tool offers it. Its one action is `RUN_PORTFOLIO_MANAGER`: when it fires it starts one Portfolio Manager run for the account. Checked every 5 minutes in market hours, never on a quote older than 15 minutes.
+A trigger on the market belongs to the account (`Account.marketTriggers`, `lib/agent/triggers/market.ts`), not to a stock: no stock inherits it, and no Add trigger menu or agent's tool offers it. Its one action is `RUN_PORTFOLIO_MANAGER`: when it fires it starts one Portfolio Manager run for the account. Checked every 5 minutes in market hours, never on a quote older than 15 minutes; the turn is read on the 4:20 PM close pass, from two years of SPY's daily closes.
 
 ### S&P move
 
@@ -361,5 +361,17 @@ A trigger on the market belongs to the account (`Account.marketTriggers`, `lib/a
 - "Run the Portfolio Manager if the S&P is down 2% on the day".
 
   ```json
-  {"action":"RUN_PORTFOLIO_MANAGER","predicate":{"watch":"market","is":"below","value":2}}
+  {"action":"RUN_PORTFOLIO_MANAGER","predicate":{"value":2,"watch":"market","is":"below"}}
+  ```
+
+### S&P turn
+
+`watch: "market_turn"` · value: more than 0% and up to 50% · actions: run the Portfolio Manager · reads: closes
+
+**Example:**
+
+- "Run the Portfolio Manager if the S&P closes back over its 20-day average for the first time after closing 8% or more under its high".
+
+  ```json
+  {"action":"RUN_PORTFOLIO_MANAGER","predicate":{"value":8,"watch":"market_turn"}}
   ```

@@ -43,6 +43,11 @@ jest.mock("@/lib/prisma", () => ({
     },
     thesis: {
       findFirst: async () => null,
+      // The account's bets (the_bets).
+      findMany: async () => [
+        { ticker: "NVDA", status: "HOLDING", bet: "AI data-center spending" },
+        { ticker: "GLW", status: "WATCHING", bet: "AI data-center spending" },
+      ],
       findUnique: async () => ({
         id: "thesis_mu",
         ticker: "MU",

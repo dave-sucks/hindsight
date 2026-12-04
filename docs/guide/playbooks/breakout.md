@@ -15,7 +15,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 - Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
 - A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
 - The next report at least 10 trading days away
-- A risk-on market: breakouts fail most in a cautious one
+- The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market
 
 **A buy is confirmed by:**
 
@@ -86,4 +86,4 @@ The Secular Compounder's review (1.0a) took the playbook off that seat on Dec 3,
 
 - **Bases the chart doesn't see.** The chart's Base line finds sideways bases inside a 15% range; a cup or a deeper base with a tight handle is not on it. NVDA's May 2023 and MU's Nov 2023 breakouts had last stretches of 11.9% and 12.7%, looser than a tight base, and worked, so tightness stays a judgment at the buy, not a gate (gap g-chart-bases).
 - **A retest of the pivot.** A breakout that dips to the pivot and holds is the buy point a second time; whether the agent adds there is open (gap g-already-working).
-- **The market.** A breakout bought with the S&P above a rising 50-day hit its floor before +20% a little less often (80% against 86% on the whole market, 60% against 70% on the chip stocks). Modest, so the words say "a risk-on market" and the agent weighs it (gap g-breakout-market).
+- **The market.** A breakout bought with the S&P above a rising 50-day hit its floor before +20% a little less often (80% against 86% on the whole market, 60% against 70% on the chip stocks). Modest, so the words ask for the market in an uptrend and the agent weighs it (gap g-breakout-market). Since expert review 1.10-6 (Dec 4) a market that has turned up (the S&P's first close back over its 20-day since its low) counts, as O'Neil buys once the market confirms a new uptrend: risk-on (the S&P back within 1% of its 50-day) came weeks after the turn, and on Dec 1 the S&P was 7% off its low and over its 20-day and still read cautious.

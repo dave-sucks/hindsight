@@ -72,7 +72,7 @@ export interface LineContext {
 }
 
 /** What the trigger check loads for a condition beyond the live quote. */
-export type Source = "snapshot" | "volume" | "earnings" | "filings" | "street" | "notes";
+export type Source = "snapshot" | "volume" | "earnings" | "filings" | "street" | "notes" | "closes";
 
 /**
  * The moment a look this measure wakes is about, when it is more than a routine look
@@ -134,6 +134,8 @@ export interface MeasureDef {
   rises?: (c: Condition) => boolean | null;
   /** Where it sits on the chart, when it has one price: a typed level, a % from our position. Absent or null: no line. */
   line?: (c: Condition, ctx: LineContext) => Line | null;
+  /** Read only on the day's close (the 4:20 PM pass), whatever its settings: a measure about closes. */
+  onTheClose?: boolean;
   /** The review clock: counted from the last review. The one schedule a watched stock opts into, and what "review due" reads. */
   clock?: boolean;
   /** What the trigger check loads for it beyond the live quote. A variable or setting read off the snapshot adds it (./variables). */

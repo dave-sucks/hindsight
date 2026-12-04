@@ -56,7 +56,7 @@ import { Section } from "@/components/analysts/config-section";
 import { AutoStopSetting } from "@/components/settings/AutoStopSetting";
 import { SECTORS } from "@/lib/universe/canonical";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
-import { MAX_OPEN_POSITIONS_RANGE, moneyProblem, slotsProblem, type MoneyField } from "@/lib/analyst-settings";
+import { MIN_OPEN_POSITIONS, moneyProblem, slotsProblem, type MoneyField } from "@/lib/analyst-settings";
 import { setupIndex } from "@/lib/agent/knowledge/setups";
 
 // ─── Form value shape ────────────────────────────────────────────────────────
@@ -396,7 +396,7 @@ function SettingsTab({
     const n = parseFloat(raw);
     if (!problem && n !== was) onChange(field, n);
   };
-  // Max positions outside 1 to 20 is not saved, the same way: its reason shows, and it is never moved into the range.
+  // Max positions under 1, or not whole, is not saved, the same way: its reason shows, and it is never moved to fit. There is no top.
   const [slotsError, setSlotsError] = useState<string | undefined>();
   const saveSlots = (raw: string) => {
     const problem = slotsProblem(raw === "" ? undefined : Number(raw));
@@ -499,15 +499,13 @@ function SettingsTab({
 
           <RowLabel
             label="Max Positions"
-            tooltip={`Most stocks this analyst can hold at once, from ${MAX_OPEN_POSITIONS_RANGE.min} to ${MAX_OPEN_POSITIONS_RANGE.max}. A buy waiting for your approval counts; adding to a stock it already holds doesn't.`}
+            tooltip="Most stocks this analyst can hold at once. A buy waiting for your approval counts; adding to a stock it already holds doesn't."
           />
           <Input
             type="number"
             defaultValue={values.maxOpenPositions}
-            min={MAX_OPEN_POSITIONS_RANGE.min}
-            max={MAX_OPEN_POSITIONS_RANGE.max}
+            min={MIN_OPEN_POSITIONS}
             step={1}
-            placeholder={`${MAX_OPEN_POSITIONS_RANGE.min}–${MAX_OPEN_POSITIONS_RANGE.max}`}
             className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
             onBlur={(e) => saveSlots(e.target.value)}
           />

@@ -37,6 +37,8 @@ export interface SnapshotHolding {
   conviction?: string | null;
   /** What its analyst expects of the stock from here, one word; left off the line when not loaded or not rated. The paragraph behind it is on the stock's own row (expert review 2.5-7). */
   outlook?: string | null;
+  /** The one bet the stock rides, from its research (expert review 1.10-2); null until it is named. */
+  bet?: string | null;
 }
 
 export interface SnapshotTrade {
@@ -282,6 +284,33 @@ export function firstSentence(text: string | null | undefined): string | null {
 /** The read "portfolio" (lib/agent/engine/parts.ts): the snapshot under its heading, or the line that says it couldn't be read. */
 export const portfolioPieceText = (s: PortfolioSnapshot | null): string => `### Portfolio snapshot\n${s ? snapshotText(s) : "The portfolio snapshot couldn't be read for this request."}`;
 
+/**
+ * Each bet the holdings ride with its stocks and their share of the account,
+ * largest first (expert review 1.10-2): stocks that rise and fall for one
+ * reason, whatever their industry. Empty when no holding's bet is named.
+ */
+export function betLines(s: Pick<PortfolioSnapshot, "holdings" | "value">): string[] {
+  const bets = new Map<string, { tickers: string[]; value: number }>();
+  const unnamed: string[] = [];
+  for (const h of s.holdings) {
+    const name = h.bet?.trim();
+    if (!name) {
+      unnamed.push(h.ticker);
+      continue;
+    }
+    const b = bets.get(name) ?? { tickers: [], value: 0 };
+    b.tickers.push(h.ticker);
+    b.value += h.value;
+    bets.set(name, b);
+  }
+  if (!bets.size) return [];
+  const out = ["Bets (the reason each stock would rise and fall with others, from its research), largest first:"];
+  for (const [name, b] of [...bets.entries()].sort((a, c) => Math.abs(c[1].value) - Math.abs(a[1].value)))
+    out.push(`- ${name}: ${b.tickers.join(", ")} · ${s.value > 0 ? `${ratio(b.value, s.value).toFixed(1)}% of the account` : usd(b.value)}`);
+  if (unnamed.length) out.push(`- No bet named yet: ${unnamed.join(", ")}`);
+  return out;
+}
+
 /** The snapshot as every reader gets it: plain lines, no ids. */
 export function snapshotText(s: PortfolioSnapshot): string {
   const out: string[] = [`The account, ${snapshotWhen(s)}`];
@@ -294,6 +323,8 @@ export function snapshotText(s: PortfolioSnapshot): string {
   out.push("");
   out.push(s.holdings.length ? `Holdings (${s.holdings.length}), largest first:` : "Holdings: none.");
   for (const h of s.holdings) out.push(holdingLine(h, dayName));
+  const bets = betLines(s);
+  if (bets.length) out.push("", ...bets);
   out.push("");
   const on = s.live ? "today" : `on ${dayName}`;
   if (!s.trades.length) out.push(`Bought or sold ${on}: nothing.`);
