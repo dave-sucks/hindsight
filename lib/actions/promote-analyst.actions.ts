@@ -185,7 +185,7 @@ export async function promoteAnalystToLive(
   // before any tool call; if one is in flight we wait it out rather than
   // promoting against a moving target.
   const runningRun = await prisma.researchRun.findFirst({
-    where: { agentConfigId: analystId, status: "RUNNING" },
+    where: { agentConfigId: analystId, status: { in: ["PENDING", "RUNNING"] } },
     select: { id: true },
   });
   if (runningRun) {
@@ -531,7 +531,8 @@ async function fanOutPromotionRewrites(input: {
             accountId: input.accountId,
             agentConfigId: input.analystId,
             source: "AGENT",
-            status: "RUNNING",
+            // Waiting: the Writer job runs five at a time, and its clock starts when it starts (startWaitingRun).
+            status: "PENDING",
             mode: "THESIS_WRITER",
             environment: input.runEnvironment,
             parameters: {

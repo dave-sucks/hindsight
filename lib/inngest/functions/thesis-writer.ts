@@ -19,6 +19,7 @@
  */
 
 import { inngest } from "@/lib/inngest/client";
+import { startWaitingRun } from "@/lib/agent/run-end";
 import {
   writerIdempotencyCheck,
   writerPullPhase,
@@ -91,6 +92,12 @@ export const thesisWriter = inngest.createFunction(
     if (payload.mode === "refresh" && !payload.existingThesisId) {
       return { skipped: "refresh-without-thesis-id", payload };
     }
+
+    // A Writer waits in this job's queue (five at a time) as PENDING; its
+    // clock starts now that it starts. One that waited past its limit was
+    // ended and doesn't run late (lib/agent/run-end.ts).
+    const started = await step.run("start", () => startWaitingRun(payload.childRunId as string));
+    if (!started) return { skipped: "timed-out-waiting", childRunId: payload.childRunId };
 
     const t0 = Date.now();
     const args: RunThesisWriterArgs = {

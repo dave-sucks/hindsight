@@ -8,7 +8,7 @@
  * Thesis row (e.g. place_trade on a thesis whose researchUpdatedAt was
  * stale), it must wait for the worker to land first. This tool is the
  * wait primitive — it polls ResearchRun.status until the row leaves the
- * RUNNING state.
+ * PENDING (waiting to start) and RUNNING states.
  *
  * Used by:
  *   - Daily run: stale thesis about to be traded → dispatch refresh →
@@ -328,21 +328,23 @@ export const waitForThesisRefresh = defineTool({
       };
     }
 
-    // Timeout — still RUNNING. Say where the writer is, in its own phase
-    // words, so the chat can tell the owner why there is no thesis yet.
+    // Timeout — still RUNNING, or still waiting in the Writer job's queue
+    // (PENDING). Say where the writer is, in its own phase words, so the
+    // chat can tell the owner why there is no thesis yet.
+    const state = lastStatus === "PENDING" ? "waiting to start" : "RUNNING";
     const lastStep = await prisma.runEvent
       .findFirst({ where: { runId: childRunId }, orderBy: { createdAt: "desc" }, select: { title: true, createdAt: true } })
       .catch(() => null);
     const doing = lastStep ? ` Its last step: "${lastStep.title}", ${Math.round((Date.now() - lastStep.createdAt.getTime()) / 1000)} s ago.` : "";
     return {
-      summary: `Writer for ${ticker ?? childRunId.slice(0, 8)} still running after ${args.timeout_seconds ?? 300}s.${doing}`,
+      summary: `Writer for ${ticker ?? childRunId.slice(0, 8)} still ${lastStatus === "PENDING" ? "waiting to start" : "running"} after ${args.timeout_seconds ?? 300}s.${doing}`,
       data: {
         status: "TIMEOUT" as const,
         childRunId,
         ticker,
         thesisExcerpt,
         note:
-          `The thesis-writer is still RUNNING after the timeout, so there is no new thesis yet.${doing} It keeps going and saves on its own; check again with timeout_seconds: 0 before saying it landed or failed. Same options as a failure meanwhile: proceed on existing research with explicit acknowledgement, or defer with a write_note.`,
+          `The thesis-writer is still ${state} after the timeout, so there is no new thesis yet.${doing} It keeps going and saves on its own; check again with timeout_seconds: 0 before saying it landed or failed. Same options as a failure meanwhile: proceed on existing research with explicit acknowledgement, or defer with a write_note.`,
         items: [
           ...(ticker
             ? [
@@ -350,7 +352,7 @@ export const waitForThesisRefresh = defineTool({
                   kind: "ticker" as const,
                   ticker,
                   tag: "wait timeout",
-                  text: `Worker still RUNNING after ${args.timeout_seconds ?? 300}s.`,
+                  text: `Worker still ${state} after ${args.timeout_seconds ?? 300}s.`,
                 },
               ]
             : []),

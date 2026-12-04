@@ -69,7 +69,9 @@ export const listRuns = defineTool({
           ? `${Math.round((r.completedAt.getTime() - r.startedAt.getTime()) / 1000)}s`
           : r.status === "RUNNING"
             ? "running"
-            : "—";
+            : r.status === "PENDING"
+              ? "waiting to start"
+              : "—";
       return {
         kind: "generic" as const,
         text: `${ts} · ${analyst} · ${r.mode} · ${r.status} · ${r._count.theses} theses · ${r._count.decisions} decisions · ${duration}`,

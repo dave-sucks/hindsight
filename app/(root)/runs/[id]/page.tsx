@@ -7,7 +7,7 @@ import type { UIMessage } from "ai";
 import type { TranscriptRowData } from "@/components/ui/transcript-row";
 import { ACCOUNT_RUN_NAMES, READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
 import { loadRunRequests } from "@/lib/agent/run-requests";
-import { failedEnding, leftOpen } from "@/lib/runs/ending";
+import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -79,7 +79,8 @@ export default async function RunPage({
     }
   }
 
-  const isLive = run.status === "RUNNING" && !open;
+  // A waiting run (a Writer in its job's queue) is live too: its page shows it as it starts.
+  const isLive = (run.status === "RUNNING" || isWaiting(run)) && !open;
   const hasReplay = persistedMessages !== null;
 
   // Tactical runs (mode=INTRADAY_TACTICAL) execute server-side via the
@@ -171,10 +172,10 @@ export default async function RunPage({
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground gap-2 px-6">
             <div className="h-2.5 w-2.5 rounded-full bg-negative" />
             <p className="text-sm font-medium text-foreground">
-              {run.status === "FAILED" ? (ending ? `Run failed · ${ending.title}` : "Run failed") : "No replay data available"}
+              {run.status === "FAILED" || open ? (ending ? `Run failed · ${ending.title}` : "Run failed") : "No replay data available"}
             </p>
             <p className="text-xs max-w-xs">
-              {run.status === "FAILED"
+              {run.status === "FAILED" || open
                 ? (ending?.note ?? "This run stopped before completing. It may have timed out or encountered an error.")
                 : "This run completed before message persistence was enabled."}
             </p>

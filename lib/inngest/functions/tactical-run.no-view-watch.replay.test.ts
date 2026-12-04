@@ -62,7 +62,7 @@ describe("MA 2026-10-09: the strength wake fired on a watch with no view", () =>
     expect(r.modelCalls).toBe(0);
     expect(r.returned).toMatchObject({ skipped: "no-view-watch", thesisId: MA_ID, triggerId: WAKE.id });
     expect(r.runs).toHaveLength(1);
-    expect(r.runs[0]).toMatchObject({ mode: "THESIS_WRITER", status: "RUNNING", agentConfigId: ANALYST, source: "AGENT" });
+    expect(r.runs[0]).toMatchObject({ mode: "THESIS_WRITER", status: "PENDING", agentConfigId: ANALYST, source: "AGENT" });
     expect(r.runs[0].parameters).toMatchObject({ ticker: "MA", mode: "refresh", existingThesisId: MA_ID, dispatchedBy: "no-view-watch-fire" });
     expect(r.sent).toHaveLength(1);
     expect(r.sent[0]).toMatchObject({ name: "app/thesis.write.requested", data: { ticker: "MA", analystId: ANALYST, mode: "refresh", existingThesisId: MA_ID, childRunId: r.runs[0].id } });

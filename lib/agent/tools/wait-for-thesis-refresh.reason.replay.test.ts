@@ -62,4 +62,15 @@ describe("wait_for_thesis_refresh with timeout_seconds: 0 — a status check, wi
     expect(result.data?.status).toBe("TIMEOUT");
     expect(String(result.data?.note)).toContain("still RUNNING");
   });
+
+  it("still waiting in the Writer job's queue: says it hasn't started", async () => {
+    const waiting = { ...running, id: "child_waiting", status: "PENDING" };
+    const { result } = await replayTool("wait-for-thesis-refresh", "waitForThesisRefresh", {
+      seed: { researchRun: [waiting] },
+      args: { child_run_id: waiting.id, timeout_seconds: 0 },
+    });
+    expect(result.data?.status).toBe("TIMEOUT");
+    expect(result.summary).toContain("still waiting to start");
+    expect(String(result.data?.note)).toContain("still waiting to start");
+  });
 });
