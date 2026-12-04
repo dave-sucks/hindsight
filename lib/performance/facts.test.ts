@@ -10,7 +10,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { AGENTS } from "@/lib/agent/engine/agents";
 import type { GateRow, OrderRow, Raw, RunRow, UpdateRow } from "./agent-work";
-import { COMPLETED, NO_REASON, buildFacts, lookKind, proposalEnd, refusalReason, runEndOf, toTradeFact } from "./facts";
+import { COMPLETED, NO_REASON, buildFacts, gainPct, lookKind, peakGainPct, proposalEnd, reasonName, refusalReason, runEndOf, toTradeFact } from "./facts";
 import { byStock, byTrigger, funnelOf, runStats, sameDayPairs, tally, unanswered } from "./slice";
 
 const FIXTURE = join(__dirname, "__fixtures__", "facts-rows-2026-12-04.json");
@@ -268,6 +268,17 @@ describe("a closed trade's row", () => {
       id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", playbook: "Unlabelled", closedOn: "2026-10-20", endedBy: t.endedBy,
       gainPct: 12, bestPct: 20, giveBackPts: 8, r: 1.5, days: 19, realizedPnl: 240, trimmed: true,
     });
-    expect(t.endedBy).toBeTruthy();
+    expect(t.endedBy).toBe("Target");
+  });
+
+  it("measures a short the other way round, and never calls a best gain negative", () => {
+    const short = { direction: "SHORT", entry: 100, close: 90, peak: 104 };
+    expect(gainPct(short as never)).toBe(10);
+    expect(peakGainPct(short as never)).toBe(0);
+    expect(peakGainPct({ direction: "LONG", entry: 100, close: 90, peak: null } as never)).toBeNull();
+  });
+
+  it("names how a trade ended from its close reason", () => {
+    expect([reasonName("STOP"), reasonName("THESIS_INVALIDATED"), reasonName(null)]).toEqual(["Stop", "Thesis invalidated", "Unknown"]);
   });
 });

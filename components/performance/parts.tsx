@@ -204,6 +204,19 @@ export function SimpleTable({ head, rows, empty }: { head: Array<string | [strin
   );
 }
 
+/** A long list cut to its first rows, with the button that opens the rest. */
+export function useShort<T>(rows: T[], short = 10): { rows: T[]; more: ReactNode } {
+  const [whole, setWhole] = useState(false);
+  return {
+    rows: whole ? rows : rows.slice(0, short),
+    more: rows.length > short && (
+      <div className="flex justify-center">
+        <Button variant="ghost" size="sm" onClick={() => setWhole((w) => !w)}>{whole ? `Show the first ${short}` : `Show all ${rows.length}`}</Button>
+      </div>
+    ),
+  };
+}
+
 const ALL = "all";
 /**
  * The analyst picker, starting on "All analysts". Its list is kept while the

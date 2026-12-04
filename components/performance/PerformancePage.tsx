@@ -5,8 +5,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TradingTab } from '@/components/performance/TradingTab';
 import { AgentWorkTab } from '@/components/performance/AgentWorkTab';
 import { HealthTab } from '@/components/performance/HealthTab';
-import { AnalystFilter, useRanges } from '@/components/performance/parts';
-import type { Facts } from '@/lib/performance/facts';
+import { AnalystFilter, useLoad, useRanges } from '@/components/performance/parts';
+import type { AccountLoad } from '@/lib/performance/account';
+import type { Facts, Trades } from '@/lib/performance/facts';
 
 /**
  * /performance: how the closed trades did (Trading), what the agents looked at
@@ -17,6 +18,10 @@ export default function PerformancePage({ analysts }: { analysts: Array<{ id: st
   const [analyst, setAnalyst] = useState<string | null>(null);
   // The agents' rows, loaded once per date range and shared by the tabs that read them.
   const facts = useRanges<Facts>((days) => `/api/performance/facts?days=${days}`);
+  // Every closed trade, loaded once: the Trading tab's range and group-by are counted in the browser.
+  const trades = useLoad<Trades>('/api/performance/trades');
+  // The account's value less the money put in waits on the broker, so it is its own load.
+  const account = useLoad<AccountLoad>('/api/performance/account');
 
   return (
     <div className="px-4 sm:px-6 py-6 max-w-7xl mx-auto space-y-6">
@@ -31,7 +36,7 @@ export default function PerformancePage({ analysts }: { analysts: Array<{ id: st
           <TabsTrigger value="health">Health</TabsTrigger>
         </TabsList>
         <TabsContent value="trading">
-          <TradingTab analyst={analyst} />
+          <TradingTab analyst={analyst} load={trades} account={account} />
         </TabsContent>
         <TabsContent value="agent-work">
           <AgentWorkTab analyst={analyst} ranges={facts} />

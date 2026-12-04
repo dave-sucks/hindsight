@@ -46,6 +46,11 @@ export function bucketOf(ymd: string, by: Bucket): string {
   return ymdOf(new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * DAY));
 }
 
+/** The day `days` before a day. */
+export function daysBefore(ymd: string, days: number): string {
+  return ymdOf(new Date(noon(ymd).getTime() - days * DAY));
+}
+
 /** Every weekday (or week) from `since` to `until`, so a quiet day is an empty bar, not a missing one. */
 export function bucketsBetween(since: string, until: string, by: Bucket): string[] {
   const out: string[] = [];

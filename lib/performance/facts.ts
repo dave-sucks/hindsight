@@ -19,7 +19,6 @@ import {
 } from "@/lib/performance/agent-work";
 import { loadClosedTrades } from "@/lib/performance/load-setup-scorecard";
 import { giveBackPts, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
-import { daysHeld, gainPct, peakGainPct, reasonName } from "@/lib/performance/trading";
 
 // ── The rows ─────────────────────────────────────────────────────────────
 
@@ -128,6 +127,18 @@ export function refusalReason(g: Pick<GateRow, "gateCode" | "summary">): { reaso
   return { reason: plain.length > 70 ? `${plain.slice(0, 67)}…` : plain || "No reason given", thrown: false };
 }
 
+/** A closed trade's result, in % of what we paid. */
+export const gainPct = (t: ClosedTrade) => ((t.direction === "SHORT" ? t.entry - t.close : t.close - t.entry) / t.entry) * 100;
+/** The best the trade was up while held, from the tracked high (low for a short). */
+export const peakGainPct = (t: ClosedTrade) =>
+  t.peak == null ? null : Math.max(0, ((t.direction === "SHORT" ? t.entry - t.peak : t.peak - t.entry) / t.entry) * 100);
+export const daysHeld = (t: ClosedTrade) => Math.max(0, Math.round((t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000));
+
+const REASONS: Record<string, string> = { STOP: "Stop", TARGET: "Target", MANUAL: "Manual", TIME: "Time", PROMOTED: "Promoted" };
+/** How a trade ended, from its close reason. */
+export const reasonName = (r: string | null | undefined) =>
+  !r ? "Unknown" : REASONS[r] ?? r.charAt(0) + r.slice(1).toLowerCase().replace(/_/g, " ");
+
 export function toTradeFact(t: ClosedTrade): TradeFact {
   return {
     id: t.id ?? `${t.symbol}-${t.closedAt.toISOString()}`, symbol: t.symbol ?? "?", thesisId: t.thesisId ?? null,
@@ -229,12 +240,15 @@ export async function loadFacts(opts: { accountId: string; days: RangeDays; now?
   return buildFacts(await loadRaw(opts.accountId, since), { days: opts.days, since, now });
 }
 
-/** Every closed trade on the book the app is set to, for the Trading tab; its date range is applied in the browser. */
-export async function loadTrades(opts: { accountId: string; environment: string }) {
+/** Every closed trade on the book the app is set to, for the Trading tab; its date range is counted back from `asOf` in the browser. */
+export async function loadTrades(opts: { accountId: string; environment: string; now?: Date }) {
   const [analysts, all] = await Promise.all([
     prisma.agentConfig.findMany({ where: { accountId: opts.accountId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     loadClosedTrades({ accountId: opts.accountId, environment: opts.environment }),
   ]);
-  return { environment: opts.environment, analysts, trades: all.map(toTradeFact).sort((a, b) => a.closedOn.localeCompare(b.closedOn)) };
+  return {
+    environment: opts.environment, asOf: etDateOf(opts.now ?? new Date()), analysts,
+    trades: all.map(toTradeFact).sort((a, b) => a.closedOn.localeCompare(b.closedOn)),
+  };
 }
 export type Trades = Awaited<ReturnType<typeof loadTrades>>;
