@@ -3,7 +3,9 @@
  * POST /api/levels/:level/:ownerId/triggers  — add a standing rule there
  *
  * `:level` is "account" or "analyst"; `:ownerId` is the accountId or the
- * AgentConfig id. One route family for both so the trigger UI is a single
+ * AgentConfig id. "market" is the account's own triggers on the market
+ * (Account.marketTriggers, lib/agent/triggers/market.ts): its `:ownerId` is
+ * the accountId, and GET returns them as stored, since no level stacks on them. One route family for both so the trigger UI is a single
  * component pointed at a different base URL — the thesis sheet, the
  * analyst Triggers tab and /settings/triggers all render the same pills
  * from the same shape.
@@ -29,10 +31,11 @@ import { statusForEditError, ThesisEditError } from "@/lib/actions/thesis-edit";
 import type { TriggerAction } from "@/lib/agent/triggers/types";
 import type { When } from "@/lib/agent/triggers/condition";
 
-/** "account" | "analyst" → the cascade level. Anything else is a 404. */
+/** "account" | "analyst" → the cascade level; "market" → the account's market triggers. Anything else is a 404. */
 function parseLevel(raw: string): WritableLevel | null {
   if (raw === "account") return "ACCOUNT";
   if (raw === "analyst") return "ANALYST";
+  if (raw === "market") return "MARKET";
   return null;
 }
 
@@ -60,6 +63,15 @@ export async function GET(
   const auth = await authorize(level);
   if (auth.error) return auth.error;
   const { accountId } = auth;
+
+  const role = await getUserRole(auth.user.id, accountId);
+  // The account's market triggers: its own, as stored. No stock or level inherits them.
+  if (auth.level === "MARKET") {
+    if (ownerId !== accountId) return new Response("Forbidden", { status: 403 });
+    const row = await prisma.account.findUnique({ where: { id: accountId }, select: { name: true, marketTriggers: true } });
+    if (!row) return new Response("Not found", { status: 404 });
+    return Response.json({ level: auth.level, ownerId, ownerLabel: row.name, canEdit: role !== "VIEWER", triggers: parseLevelTriggers(row.marketTriggers, `market account=${accountId}`) });
+  }
 
   // Both levels resolve the same way; they differ only in which stored
   // arrays sit above them.
@@ -114,7 +126,6 @@ export async function GET(
   // than passed in by each surface: the analyst Triggers tab has no role
   // in scope and was rendering edit controls to a VIEWER that the write
   // routes then refused.
-  const role = await getUserRole(auth.user.id, accountId);
   return Response.json({
     level: auth.level,
     ownerId,
