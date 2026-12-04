@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TradingTab } from '@/components/performance/TradingTab';
 import { AgentWorkTab } from '@/components/performance/AgentWorkTab';
-import { SystemHealthSection } from '@/components/performance/SystemHealthSection';
+import { HealthTab } from '@/components/performance/HealthTab';
 import { AnalystFilter, useRanges } from '@/components/performance/parts';
 import type { Facts } from '@/lib/performance/facts';
 
 /**
- * /performance: how the closed trades did (Trading), and what the agents
- * looked at and what came of it (Agent work). One analyst filter for the whole
- * page; each tab keeps its own date range.
+ * /performance: how the closed trades did (Trading), what the agents looked at
+ * and what came of it (Agent work), and whether the machinery ran (Health).
+ * One analyst filter for the whole page; each tab keeps its own date range.
  */
 export default function PerformancePage({ analysts }: { analysts: Array<{ id: string; name: string }> }) {
   const [analyst, setAnalyst] = useState<string | null>(null);
@@ -28,16 +28,16 @@ export default function PerformancePage({ analysts }: { analysts: Array<{ id: st
         <TabsList>
           <TabsTrigger value="trading">Trading</TabsTrigger>
           <TabsTrigger value="agent-work">Agent work</TabsTrigger>
+          <TabsTrigger value="health">Health</TabsTrigger>
         </TabsList>
         <TabsContent value="trading">
           <TradingTab analyst={analyst} />
         </TabsContent>
         <TabsContent value="agent-work">
-          <div className="space-y-6">
-            <AgentWorkTab analyst={analyst} ranges={facts} />
-            {/* How the machine ran: the Alpaca ↔ DB sync, tool usage, recent runs. */}
-            <SystemHealthSection />
-          </div>
+          <AgentWorkTab analyst={analyst} ranges={facts} />
+        </TabsContent>
+        <TabsContent value="health">
+          <HealthTab analyst={analyst} ranges={facts} />
         </TabsContent>
       </Tabs>
     </div>

@@ -4,6 +4,7 @@
  * fetches nothing. Every view on the page is one of these over one list of rows.
  */
 import { marketHolidays } from "@/lib/market-hours";
+import { COMPLETED } from "@/lib/performance/agent-work-terms";
 import type { FireFact, LookFact, ProposalFact, RunFact, TradeFact } from "@/lib/performance/facts";
 
 // ── Groups ───────────────────────────────────────────────────────────────
@@ -235,7 +236,7 @@ export interface RunStats {
 }
 
 export function runStats(runs: readonly RunFact[]): RunStats {
-  const completed = runs.filter((r) => r.end === "Completed").length;
+  const completed = runs.filter((r) => r.end === COMPLETED).length;
   const failed = runs.filter((r) => r.failed).length;
   const seconds = nums(runs.map((r) => r.seconds));
   const tokens = nums(runs.map((r) => r.tokens));

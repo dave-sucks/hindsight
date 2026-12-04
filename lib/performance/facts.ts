@@ -14,7 +14,7 @@ import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { END_REASON_LABEL, leftOpen, type EndReason } from "@/lib/runs/ending";
 import {
-  ACTION_WORDS, MERGED_CODE, MODE_LABEL, fireAction, fireModeOf, indexOf, levelOf, loadRaw, measureLabel, outcomeOf, triggerRunCode,
+  ACTION_WORDS, COMPLETED, MERGED_CODE, MODE_LABEL, NO_REASON, fireAction, fireModeOf, indexOf, levelOf, loadRaw, measureLabel, outcomeOf, triggerRunCode,
   type FireMode, type GateRow, type Outcome, type OrderRow, type RangeDays, type Raw, type RunRow,
 } from "@/lib/performance/agent-work";
 import { loadClosedTrades } from "@/lib/performance/load-setup-scorecard";
@@ -85,9 +85,7 @@ const AGENT_OF_MODE: Readonly<Record<string, string>> = {
 };
 const stepLimitOf = (mode: string): number | null => AGENTS.find((a) => a.id === AGENT_OF_MODE[mode])?.maxSteps ?? null;
 
-export const COMPLETED = "Completed";
-/** A failed run from before reasons were kept (December 2026). */
-export const NO_REASON = "Failed, reason not kept";
+export { COMPLETED, NO_REASON };
 
 /** How a run ended, in the run page's words; one left open past its time limit reads as timed out, as it does there. */
 export function runEndOf(r: Pick<RunRow, "status" | "startedAt" | "createdAt" | "endReason">, now: Date): { end: string; failed: boolean } {

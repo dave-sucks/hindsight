@@ -3,7 +3,7 @@
 // Sync Health panel — renders the latest Alpaca↔DB heartbeat snapshot AND
 // surfaces the live diff with one-click reconciliation actions per row. One
 // block per trading environment (Paper / Live), each reconciled against its own
-// Alpaca account. Mounted at the top of the intelligence Health tab.
+// Alpaca account. Mounted on the Performance page's Health tab.
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
