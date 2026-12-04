@@ -59,7 +59,7 @@ The market is an input, never a gate, and it sizes nothing. Every buy tells the 
 
 ## Slots
 
-Each analyst holds at most a set number of stocks, 5 by default. A buy awaiting your approval already holds its slot, so counting only open positions would say there is room when the tool would refuse the buy. When an analyst is full, `place_trade` refuses a new buy until one closes. The refusal writes a line in Activity and tells the agent what to do instead: name, in its note on the stock, the holding it would replace and why this is the better use of the money, or say it waits for room. Replacing a holding is your decision.
+Each analyst holds at most a set number of stocks, 5 by default, from 1 to 20 (a number outside that is refused with its reason on the form, never moved into the range). A buy awaiting your approval already holds its slot, so counting only open positions would say there is room when the tool would refuse the buy. When an analyst is full, `place_trade` refuses a new buy until one closes. The refusal writes a line in Activity and tells the agent what to do instead: name, in its note on the stock, the holding it would replace and why this is the better use of the money, or say it waits for room. Replacing a holding is your decision.
 
 ## Account-wide lines
 
@@ -88,7 +88,7 @@ A holding's floor is its own: the tightest sale on its triggers that protects it
 `computeRegime` in `lib/agent/regime.ts`, from the daily `TickerIndicators` snapshot; `REGIME_BUFFER_PCT` is 1. Its line is the reading only, with no size.
 
 #### Slots
-`maxOpenPositions` on `AgentConfig` (default 5). `place_trade` counts `OPEN` and `PENDING_APPROVAL` positions. `lib/agent/capacity.ts` holds `isFull` and `buyBlockedByFull`; `recordBuyBlockedByFull` writes the Activity line; a buy into a full analyst is refused by the buy tool, which says to name in the note the holding it would replace, or that it waits for room.
+`maxOpenPositions` on `AgentConfig` (default 5), saved only from 1 to 20 (`slotsProblem`, `MAX_OPEN_POSITIONS_RANGE`, `lib/analyst-settings.ts`). `place_trade` counts `OPEN` and `PENDING_APPROVAL` positions. `lib/agent/capacity.ts` holds `isFull` and `buyBlockedByFull`; `recordBuyBlockedByFull` writes the Activity line; a buy into a full analyst is refused by the buy tool, which says to name in the note the holding it would replace, or that it waits for room.
 
 #### Account lines
 `openRisk`, `heatLine`, `noFloorLine` and `industryLine` in `lib/agent/portfolio-risk.ts`. `loadAccountRisk` (`lib/agent/load-account-risk.ts`) reads each holding's floor from its HOLDING thesis's triggers with `computeLadderHealth`, never `Position.stopLoss`, a copy saved at the buy that drifts. `place_trade` adds them to its sizing notes: the reply's `sizing` and the `trade_placed` run event, never the proposal's reason. So does the buy-trigger line (`buyTriggersLine`, `lib/agent/triggers/true-now.ts`): how far the nearest of the stock's buy triggers is when none is true now, a fact and never a refusal.

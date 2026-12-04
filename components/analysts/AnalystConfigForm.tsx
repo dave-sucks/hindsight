@@ -56,7 +56,7 @@ import { Section } from "@/components/analysts/config-section";
 import { AutoStopSetting } from "@/components/settings/AutoStopSetting";
 import { SECTORS } from "@/lib/universe/canonical";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
-import { moneyProblem, type MoneyField } from "@/lib/analyst-settings";
+import { MAX_OPEN_POSITIONS_RANGE, moneyProblem, slotsProblem, type MoneyField } from "@/lib/analyst-settings";
 import { setupIndex } from "@/lib/agent/knowledge/setups";
 
 // ─── Form value shape ────────────────────────────────────────────────────────
@@ -396,6 +396,14 @@ function SettingsTab({
     const n = parseFloat(raw);
     if (!problem && n !== was) onChange(field, n);
   };
+  // Max positions outside 1 to 20 is not saved, the same way: its reason shows, and it is never moved into the range.
+  const [slotsError, setSlotsError] = useState<string | undefined>();
+  const saveSlots = (raw: string) => {
+    const problem = slotsProblem(raw === "" ? undefined : Number(raw));
+    setSlotsError(problem ?? undefined);
+    const n = Number(raw);
+    if (!problem && n !== values.maxOpenPositions) onChange("maxOpenPositions", n);
+  };
   return (
     <div className="flex flex-col">
       {/* Trading rules ─────────────────────────────────────────── */}
@@ -491,20 +499,17 @@ function SettingsTab({
 
           <RowLabel
             label="Max Positions"
-            tooltip="Most stocks this analyst can hold at once. A buy waiting for your approval counts; adding to a stock it already holds doesn't."
+            tooltip={`Most stocks this analyst can hold at once, from ${MAX_OPEN_POSITIONS_RANGE.min} to ${MAX_OPEN_POSITIONS_RANGE.max}. A buy waiting for your approval counts; adding to a stock it already holds doesn't.`}
           />
           <Input
             type="number"
             defaultValue={values.maxOpenPositions}
-            min={1}
-            max={20}
+            min={MAX_OPEN_POSITIONS_RANGE.min}
+            max={MAX_OPEN_POSITIONS_RANGE.max}
+            step={1}
+            placeholder={`${MAX_OPEN_POSITIONS_RANGE.min}–${MAX_OPEN_POSITIONS_RANGE.max}`}
             className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
-            onBlur={(e) => {
-              const n = parseInt(e.target.value, 10);
-              if (!isNaN(n) && n !== values.maxOpenPositions) {
-                onChange("maxOpenPositions", Math.min(20, Math.max(1, n)));
-              }
-            }}
+            onBlur={(e) => saveSlots(e.target.value)}
           />
 
           {/* Sizing (the owner's decision, Dec 3, 2026): two dollar settings,
@@ -540,7 +545,7 @@ function SettingsTab({
 
         {/* What the two numbers mean in practice, resolved by the same
             helpers the tools use so the sentence can't drift from a buy. */}
-        {Object.values(moneyErrors).filter(Boolean).map((error) => (
+        {[slotsError, ...Object.values(moneyErrors)].filter(Boolean).map((error) => (
           <p key={error} className="text-xs text-destructive">{error}</p>
         ))}
         {values.tradeSize > 0 && (
