@@ -83,7 +83,9 @@ describe("the block: the stock's Activity as one list", () => {
 
   it("09-30 morning read: the last 3 reviews and the owner's decline, newest first", () => {
     const { text } = buildStockContext({ ticker: "CEG", feed: feedBefore("2026-09-30T12:04:25Z") });
-    expect(text!.split("\n")[0]).toBe("Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.");
+    expect(text!.split("\n")[0]).toBe(
+      "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.",
+    );
     expect(body(text).map((l) => l.slice(0, l.indexOf(": ")))).toEqual([
       "  Review by its analyst, Sep 28, 8:04 AM at $261.23",
       "  Review by its analyst, Sep 25, 8:02 AM at $261.62",
@@ -94,7 +96,35 @@ describe("the block: the stock's Activity as one list", () => {
     expect(text).not.toContain("Trailing 15% from high");
     expect(text).not.toContain("Trailing 8% from high");
     expect(text).not.toContain("copied rule");
-    expect(text!.split("\n").at(-1)).toBe('Full history: get_theses(tickers: ["CEG"], include_history: true)');
+    // Expert review 5.3-8: the third review reads as its first sentence, its id the way to read it whole.
+    const [, , third] = body(text);
+    expect(third).toMatch(/^  Review by its analyst, Sep 23, 8:04 AM at \$263\.46: .+? … \[id [^\]]+\]$/);
+    expect(text!.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]). The raw log: include_history: true.');
+  });
+
+  it("a line asked for by its id reads whole (get_theses' note_ids)", () => {
+    const feed = feedBefore("2026-09-30T12:04:25Z");
+    const cut = body(buildStockContext({ ticker: "CEG", feed }).text)[2];
+    const id = /\[id ([^\]]+)\]$/.exec(cut)![1];
+    const asked = body(buildStockContext({ ticker: "CEG", feed, full: new Set([id]) }).text);
+    const whole = asked.find((l) => l.endsWith(`[id ${id}]`))!;
+    expect(whole.length).toBeGreaterThan(cut.length);
+    expect(whole).not.toContain(" … [id");
+    expect(whole.startsWith(cut.slice(0, cut.indexOf(" … [id")))).toBe(true);
+  });
+
+  it("the newest two of the runs' lines read whole, older ones by their first sentence; the owner's notes always whole", () => {
+    const at = (d: number) => new Date(Date.UTC(2026, 9, d, 14));
+    const review = (id: string, d: number) =>
+      toFeedItem({ id, type: "UPDATED", timestamp: at(d), runId: `run_${id}`, summary: "Review", rationale: `First of ${id}. Second sentence of ${id}.`, priceAtTime: 100 });
+    const mine = toFeedItem({ id: "mine", type: "NOTE", timestamp: at(1), runId: "chat", summary: "x", rationale: "Hold it. I mean it.", priceAtTime: 100 });
+    const lines = body(buildStockContext({ ticker: "X", feed: [review("c", 9), review("b", 8), review("a", 7), mine] }).text);
+    expect(lines.map((l) => l.slice(l.indexOf(": ") + 2))).toEqual([
+      "First of c. Second sentence of c. [id c]",
+      "First of b. Second sentence of b. [id b]",
+      "First of a. … [id a]",
+      "Hold it. I mean it. [id mine]",
+    ]);
   });
 
   it("09-14 15:30 trigger run: the principal's decline, every one of its 709 characters", () => {

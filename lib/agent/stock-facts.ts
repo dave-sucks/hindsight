@@ -45,6 +45,8 @@ export interface FactsContext extends WorkContext {
    * filtered to some tickers, whose held list is partial, skips the check).
    */
   slots: "rows" | "positions" | null;
+  /** Activity lines a read asked for by id, read whole (get_theses' note_ids). */
+  fullNotes?: readonly string[];
 }
 
 /** A protective sale the principal declined or let lapse, the price still past the floor: what both doors show under this name. */
@@ -132,6 +134,7 @@ export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Pro
         notes,
         shares,
         now: notesAt,
+        full: ctx.fullNotes?.length ? new Set(ctx.fullNotes) : undefined,
       }),
     );
     needs.set(t.id, computeNeedsAction(input));

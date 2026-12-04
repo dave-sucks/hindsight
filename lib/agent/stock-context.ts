@@ -11,6 +11,11 @@
  *   out — trigger edits, trigger fires, proposal steps with no words, and
  *         low-impact news.
  *
+ * The newest two of the runs' reviews and the news read in full (`FULL`);
+ * an older one reads as its first sentence with its id, one read away by
+ * that id (get_theses' note_ids). The owner's notes and declines are always
+ * whole (expert review 5.3-8).
+ *
  * Every sentence has the same parts: what it is, who wrote it, when, the
  * price then, the verdict when it has one, and the note. Every agent reads
  * the same list; it is built here and nowhere else.
@@ -145,6 +150,8 @@ export function asTimelineUpdate(item: FeedItem): TimelineUpdate {
 /** How many of each kind of line an agent reads, the newest of each. Every kind has a number. */
 export const READ = { review: 3, news: 3, note: 3, decline: 1 } as const;
 type Kind = keyof typeof READ;
+/** How many of the newest reviews and news lines read in full; an older one is its first sentence. */
+export const FULL = 2;
 /** How far back an agent reads: nothing older than this many days. */
 export const READ_DAYS = 45;
 /** The Market Reviewer's news an agent reads: a low note is background, left on the Activity tab. */
@@ -187,35 +194,59 @@ function readOf(i: FeedItem): Read | null {
   return { kind: "review", what: "Review", who: WRITERS[i.runMode ?? ""] ?? "an agent", verdict: i.verdict ? i.verdict.toLowerCase() : null, note };
 }
 
+/** The id a later note answers, and a read asks for the line by. */
+const lineId = (i: FeedItem) => i.noteId ?? (i.id.startsWith("order:") || i.id.startsWith("note:") ? null : i.id);
+
+/** A note's first sentence, with "…" when there is more. */
+function firstSentence(note: string): string {
+  const m = /^.+?[.!?](?=\s+[A-Z$"(])/.exec(note);
+  return m && m[0].length < note.length ? `${m[0]} …` : note;
+}
+
 /** "Review by its analyst, Nov 18, 8:01 AM at $39.27: weaker. <note> [id …]" — the id is the one a later note answers. */
-function sentence(i: FeedItem, r: Read): string {
+function sentence(i: FeedItem, r: Read, whole = true): string {
   const price = i.priceAtTime != null ? ` at ${money(i.priceAtTime)}` : "";
-  const id = i.noteId ?? (i.id.startsWith("order:") || i.id.startsWith("note:") ? null : i.id);
-  return `  ${r.what} by ${r.who}, ${WHEN.format(i.timestamp)}${price}: ${r.verdict ? `${r.verdict}. ` : ""}${r.note}${id ? ` [id ${id}]` : ""}`;
+  const id = lineId(i);
+  return `  ${r.what} by ${r.who}, ${WHEN.format(i.timestamp)}${price}: ${r.verdict ? `${r.verdict}. ` : ""}${whole ? r.note : firstSentence(r.note)}${id ? ` [id ${id}]` : ""}`;
 }
 
 /** The stock's Activity as every agent reads it (see the top of the file). */
-export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Date }): string | null {
+export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Date; full?: ReadonlySet<string> }): string | null {
   const oldest = args.now ? args.now.getTime() - READ_DAYS * 86_400_000 : -Infinity;
   const runs = new Set<string>();
   const read: Record<Kind, number> = { review: 0, news: 0, note: 0, decline: 0 };
   const lines: string[] = [];
+  let whole = 0;
+  let cut = false;
   for (const i of args.feed) {
-    if (i.timestamp.getTime() < oldest) continue;
     const r = readOf(i);
+    const id = lineId(i);
+    // A line asked for by its id reads whole, wherever it falls.
+    if (r && id && args.full?.has(id)) {
+      lines.push(sentence(i, r));
+      continue;
+    }
+    if (i.timestamp.getTime() < oldest) continue;
     if (!r || read[r.kind] === READ[r.kind]) continue;
     // A run that saved its note on two lines is one review.
     if (r.kind === "review" && runs.has(i.runId!)) continue;
     if (r.kind === "review") runs.add(i.runId!);
     read[r.kind] += 1;
-    lines.push(sentence(i, r));
+    // The owner's lines are whole; the runs' and the news, the newest FULL.
+    const mine = r.kind === "note" || r.kind === "decline";
+    const full = mine || whole < FULL;
+    if (!mine && full) whole += 1;
+    if (!full && firstSentence(r.note) !== r.note) cut = true;
+    lines.push(sentence(i, r, full));
   }
   if (lines.length === 0) return null;
   const T = args.ticker.toUpperCase();
   return [
-    `Activity on $${T} in the last ${READ_DAYS} days, newest first: the last ${READ.review} reviews, ${READ.news} news notes and ${READ.note} of your notes, and your last decline.`,
+    `Activity on $${T} in the last ${READ_DAYS} days, newest first: the last ${READ.review} reviews, ${READ.news} news notes and ${READ.note} of your notes, and your last decline. Your notes whole; of the rest, the newest ${FULL} in full and the older by their first sentence.`,
     ...lines,
-    `Full history: get_theses(tickers: ["${T}"], include_history: true)`,
+    cut
+      ? `A line in full: get_theses(tickers: ["${T}"], note_ids: ["<its id>"]). The raw log: include_history: true.`
+      : `Full history: get_theses(tickers: ["${T}"], include_history: true)`,
   ].join("\n");
 }
 
@@ -245,6 +276,6 @@ export function ownerSets(feed: FeedItem[]): Map<string, OwnerSet> {
 }
 
 /** What a run is handed on a stock, and the fires no run has answered, read off the whole feed. */
-export function buildStockContext(args: { ticker: string; feed: FeedItem[]; now?: Date }): StockContext {
+export function buildStockContext(args: { ticker: string; feed: FeedItem[]; now?: Date; full?: ReadonlySet<string> }): StockContext {
   return { text: activityRead(args), openFires: openFires(args.feed), ownerSets: ownerSets(args.feed) };
 }
