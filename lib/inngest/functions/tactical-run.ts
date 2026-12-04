@@ -397,7 +397,7 @@ export const tacticalRun = inngest.createFunction(
     const triggerTrade = firedTrigger(thesis.ticker, trigger as Trigger, coFired);
 
     // The analyst's limits and keys, as every tool reads them: the same for the agent's run and an Auto trade.
-    const toolsFor = async (extra: { protectiveExitReason?: "STOP" | "TARGET"; protectiveExitTriggerLabel?: string; firedTrim?: { ticker: string; pct: number }; payFromCash?: number | null; afterAutoTrade?: boolean } = {}) =>
+    const toolsFor = async (extra: { protectiveExitReason?: "STOP" | "TARGET"; protectiveExitTriggerLabel?: string; firedTrim?: { ticker: string; pct: number }; afterAutoTrade?: boolean } = {}) =>
       createResearchTools({
         firedTrigger: triggerTrade,
         runStock: { ticker: thesis.ticker, thesisId: thesis.id, triggerId: fired.triggerId },
@@ -497,14 +497,12 @@ export const tacticalRun = inngest.createFunction(
     }
 
     // An Auto-trim of its %, an Auto-buy or an Auto-add: the tool the agent would have called, with the
-    // trigger's own arguments. The tool sizes and gates it; a buy is paid from cash, as the Trade button's is.
+    // trigger's own arguments. The tool sizes and gates it; with Use margin off a buy is paid from cash, as every buy is.
     // A one-time order: once tried (proposed, sent or refused) the trigger comes off the stock.
     if (doIt === "TRIM" || doIt === "BUY" || doIt === "ADD") {
       const done = await step.run("do-it", async () => {
         try {
-          const buys = doIt !== "TRIM";
-          const payFromCash = buys ? await (await import("@/lib/trading/manual-order")).accountCash(agentConfig.userId, runEnvironment) : undefined;
-          const tools = await toolsFor(buys ? { payFromCash } : {});
+          const tools = await toolsFor();
           // The buy fired on a live price (a buy never fires on a stale one); without one, read it now.
           const price =
             doIt === "BUY"

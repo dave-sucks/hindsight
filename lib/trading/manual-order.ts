@@ -15,6 +15,7 @@
 
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { loadUseMargin, waitingBuys, type Waiting } from "@/lib/trading/margin";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { freshQuotePrice, staleForTrading } from "@/lib/market-data/quote-age";
 import { isMarketOpen } from "@/lib/market-hours";
@@ -49,8 +50,12 @@ export interface TradeTicket {
   priceLive: boolean;
   /** The market is open and the quote is older than 15 minutes — no buy acts on it. */
   priceStale: boolean;
-  /** The account's cash — what a buy may spend (never margin). Null when it couldn't be read. */
+  /** The account's cash — what a buy may spend with Use margin off. Null when it couldn't be read. */
   cash: number | null;
+  /** The owner's Use margin setting (lib/trading/margin.ts): on, a buy isn't held to the cash. */
+  useMargin: boolean;
+  /** The buys not yet paid for (waiting for approval on other stocks, or sent and not filled), counted against the cash. */
+  waiting: Waiting;
   marketOpen: boolean;
   lanes: TradeLane[];
 }
@@ -199,12 +204,14 @@ export async function getTradeTicket(opts: {
   environment: Environment;
 }): Promise<TradeTicket> {
   const ticker = opts.ticker.toUpperCase();
-  const [quote, cash] = await Promise.all([
+  const [quote, cash, useMargin, waiting] = await Promise.all([
     livePrice(ticker, opts.userId, opts.environment),
     accountCash(opts.userId, opts.environment),
+    loadUseMargin(opts.accountId),
+    waitingBuys({ userId: opts.userId, environment: opts.environment, symbol: ticker }),
   ]);
   const lanes = await loadLanes({ ...opts, ticker, price: quote.price });
-  return { ticker, environment: opts.environment, marketOpen: isMarketOpen(), ...quote, cash, lanes };
+  return { ticker, environment: opts.environment, marketOpen: isMarketOpen(), ...quote, cash, useMargin, waiting, lanes };
 }
 
 export type ManualOrderResult =
@@ -246,7 +253,9 @@ export async function placeManualOrder(opts: {
   if (!lane) return { ok: false, error: "That analyst isn't on this account." };
 
   const cash = opts.order.side === "BUY" ? await accountCash(opts.userId, environment) : null;
-  const plan = planManualOrder(lane, opts.order, { price: quote.price, stale: quote.priceStale, cash });
+  const useMargin = opts.order.side === "BUY" ? await loadUseMargin(opts.accountId) : false;
+  const waiting = opts.order.side === "BUY" && !useMargin ? await waitingBuys({ userId: opts.userId, environment, symbol: ticker }) : undefined;
+  const plan = planManualOrder(lane, opts.order, { price: quote.price, stale: quote.priceStale, cash, useMargin, waiting });
   if (!plan.ok) return plan;
 
   const idempotencyKey = randomUUID();

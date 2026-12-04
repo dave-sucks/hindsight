@@ -6,7 +6,8 @@
  * Four switches in two groups: LIVE (real money — review required for
  * disclosure) and PAPER (fake money — auto-executes; flip on only to test
  * the approval flow). Each group has a buys + sells switch. Then Buys need
- * a playbook (expert review 4.1), read by place_trade. OWNER-only.
+ * a playbook (expert review 4.1), read by place_trade, and Use margin
+ * (lib/trading/margin.ts). OWNER-only.
  *
  * The gate (lib/proposals/maybe-await-approval.ts) reads the column matching
  * the trade's Position.environment, so PAPER and LIVE behave independently —
@@ -57,6 +58,10 @@ const HUMAN: Record<ApprovalToggleField, { on: string; off: string }> = {
     on: "A stock needs a playbook before it is bought",
     off: "A stock with no playbook can be bought",
   },
+  useMargin: {
+    on: "Buys can use margin",
+    off: "Buys are paid from cash only",
+  },
 };
 
 const ROWS: Array<{
@@ -88,6 +93,11 @@ const ROWS: Array<{
     field: "buysNeedPlaybook",
     label: "Buys need a playbook",
     description: "A stock whose research names no playbook isn't bought, by an agent, an Auto trigger or your chat: it goes to the Writer to pick one. Off, it can be bought with only its floor and the account's rules.",
+  },
+  {
+    field: "useMargin",
+    label: "Use margin",
+    description: "Off: every buy and add is paid from the account's cash, whoever places it (an agent, an Auto trigger, your chat, the Trade button). Buys waiting for your approval or not yet filled count against it. A buy bigger than what's left is refused, and says how much is left and what can be done instead. A short isn't a buy, so this doesn't check it; Alpaca sells short only on a margin account. On: buys can borrow, up to what Alpaca allows.",
   },
 ];
 

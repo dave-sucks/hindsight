@@ -37,6 +37,10 @@ Every proposal is priced at today's price, as its card is: "Proposed selling 31 
 
 An owner's setting in Settings → Trade approvals, on by default. While it is on, a buy on a stock whose research has no playbook is refused, and the agent is told to send the stock to the Writer to pick one, then buy it. With it off, the buy goes through and the reply says what the stock goes without. A playbook is what puts the trims, adds and time check on a holding after the buy; a buy without one has only its floor.
 
+## Use margin
+
+An owner's setting in Settings → Trade approvals, off by default. While it is off, a buy or add is paid from the account's cash, the same for every way a buy is made (an agent, an Auto trigger, your chat, the Trade button) and again when you approve a proposal. The buys Alpaca's cash hasn't paid for yet are counted against it first: those waiting for your approval on other stocks, and those sent and not filled (three buys approved before the open all show in the cash until they fill). One bigger than what is left is refused, in numbers, with what can be done instead: "The account has $10,000.00 in cash; $7,000.00 of it is held for 2 buys waiting for approval or not yet filled, which leaves $3,000.00, and this buy is $4,000.00. … Half ($2,000.00) fits: propose it at half, or wait for cash. Or the owner turns Use margin on." A short is a sale, not a buy: it spends no cash, so the setting never checks it, and its reply says so; Alpaca sells short only on a margin account, by its own rules. On, buys can borrow, up to what Alpaca allows.
+
 ## Who picks the size
 
 You set the trade size and most in one stock. Inside a run the agent picks full or half, and `place_trade` and `add` have no dollar field, so there is no amount to fill in wrongly. Only your own chat may name a dollar amount. It is honored as given, with a line when it is above the trade size: "Sized by you: $12,000, above the analyst's trade size ($10,000)."
@@ -55,7 +59,7 @@ The market is an input, never a gate, and it sizes nothing. Every buy tells the 
 
 ## Slots
 
-Each analyst holds at most a set number of stocks, 5 by default. A buy awaiting your approval already holds its slot, so counting only open positions would say there is room when the tool would refuse the buy. When an analyst is full, `place_trade` refuses a new buy until one closes. The refusal writes a line in Activity and tells the agent what to do instead: name, in its note on the stock, the holding it would replace and why this is the better use of the money, or say it waits for room. Replacing a holding is your decision.
+Each analyst holds at most a set number of stocks, 5 by default, from 1 to 20 (a number outside that is refused with its reason on the form, never moved into the range). A buy awaiting your approval already holds its slot, so counting only open positions would say there is room when the tool would refuse the buy. When an analyst is full, `place_trade` refuses a new buy until one closes. The refusal writes a line in Activity and tells the agent what to do instead: name, in its note on the stock, the holding it would replace and why this is the better use of the money, or say it waits for room. Replacing a holding is your decision.
 
 ## Account-wide lines
 
@@ -77,11 +81,14 @@ A holding's floor is its own: the tightest sale on its triggers that protects it
 #### Buys need a playbook
 `Account.buysNeedPlaybook` (default true), read by `place_trade` from the account; the toggle is in `components/settings/ApprovalTogglesForm.tsx`, saved by `lib/actions/account-settings.actions.ts`.
 
+#### Use margin
+`Account.useMargin` (default false). `cashProblem` in `lib/trading/margin.ts` reads it, Alpaca's `cash` (never `buying_power`) and the buys not yet paid for (`waitingBuys`: BUY-side OPEN and ADD orders in the book, AWAITING_APPROVAL on other stocks, since one trade per stock waits, and PENDING on any, the part not filled; shares × the proposed price, or the position's cost); a SELL (a short) returns null, and its reply carries `SHORT_CASH_LINE`; `place_trade`, `add`, the Trade button (`planManualOrder`, `MarketNow.useMargin` and `MarketNow.waiting`) and `approveProposal` (`NOT_ENOUGH_CASH`) each ask it. A cash read that fails, with the setting off, refuses the buy.
+
 #### Regime
 `computeRegime` in `lib/agent/regime.ts`, from the daily `TickerIndicators` snapshot; `REGIME_BUFFER_PCT` is 1. Its line is the reading only, with no size.
 
 #### Slots
-`maxOpenPositions` on `AgentConfig` (default 5). `place_trade` counts `OPEN` and `PENDING_APPROVAL` positions. `lib/agent/capacity.ts` holds `isFull` and `buyBlockedByFull`; `recordBuyBlockedByFull` writes the Activity line; a buy into a full analyst is refused by the buy tool, which says to name in the note the holding it would replace, or that it waits for room.
+`maxOpenPositions` on `AgentConfig` (default 5), saved only from 1 to 20 (`slotsProblem`, `MAX_OPEN_POSITIONS_RANGE`, `lib/analyst-settings.ts`). `place_trade` counts `OPEN` and `PENDING_APPROVAL` positions. `lib/agent/capacity.ts` holds `isFull` and `buyBlockedByFull`; `recordBuyBlockedByFull` writes the Activity line; a buy into a full analyst is refused by the buy tool, which says to name in the note the holding it would replace, or that it waits for room.
 
 #### Account lines
 `openRisk`, `heatLine`, `noFloorLine` and `industryLine` in `lib/agent/portfolio-risk.ts`. `loadAccountRisk` (`lib/agent/load-account-risk.ts`) reads each holding's floor from its HOLDING thesis's triggers with `computeLadderHealth`, never `Position.stopLoss`, a copy saved at the buy that drifts. `place_trade` adds them to its sizing notes: the reply's `sizing` and the `trade_placed` run event, never the proposal's reason. So does the buy-trigger line (`buyTriggersLine`, `lib/agent/triggers/true-now.ts`): how far the nearest of the stock's buy triggers is when none is true now, a fact and never a refusal.

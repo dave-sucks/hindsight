@@ -5,7 +5,7 @@
  * account behaves: the four Trade-as-Proposal toggles (require approval
  * for agent-initiated buys / sells, split per environment so PAPER can
  * auto-execute while LIVE requires review) and Buys need a playbook
- * (expert review 4.1). Single chokepoint
+ * (expert review 4.1), and Use margin. Single chokepoint
  * so future settings (notification channel, default expiry window, etc.)
  * land in the same place.
  *
@@ -24,6 +24,8 @@ export interface AccountApprovalSettings {
   requireApprovalSellsPaper: boolean;
   /** Buys need a playbook (expert review 4.1): on, a buy of a stock with no playbook is refused, whoever places it. */
   buysNeedPlaybook: boolean;
+  /** Use margin: off, every buy and add is paid from the account's cash, whoever places it (lib/trading/margin.ts). */
+  useMargin: boolean;
 }
 
 export type ApprovalToggleField = keyof AccountApprovalSettings;
@@ -35,6 +37,7 @@ const DEFAULTS: AccountApprovalSettings = {
   requireApprovalBuysPaper: false,
   requireApprovalSellsPaper: false,
   buysNeedPlaybook: true,
+  useMargin: false,
 };
 
 const SELECT = {
@@ -43,6 +46,7 @@ const SELECT = {
   requireApprovalBuysPaper: true,
   requireApprovalSellsPaper: true,
   buysNeedPlaybook: true,
+  useMargin: true,
 } as const;
 
 /**
@@ -67,6 +71,7 @@ export async function getAccountApprovalSettings(): Promise<AccountApprovalSetti
     requireApprovalBuysPaper: account?.requireApprovalBuysPaper ?? DEFAULTS.requireApprovalBuysPaper,
     requireApprovalSellsPaper: account?.requireApprovalSellsPaper ?? DEFAULTS.requireApprovalSellsPaper,
     buysNeedPlaybook: account?.buysNeedPlaybook ?? DEFAULTS.buysNeedPlaybook,
+    useMargin: account?.useMargin ?? DEFAULTS.useMargin,
   };
 }
 
@@ -117,5 +122,6 @@ export async function setAccountApprovalToggle(input: {
     requireApprovalBuysPaper: updated.requireApprovalBuysPaper,
     requireApprovalSellsPaper: updated.requireApprovalSellsPaper,
     buysNeedPlaybook: updated.buysNeedPlaybook,
+    useMargin: updated.useMargin,
   };
 }

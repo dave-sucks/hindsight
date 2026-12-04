@@ -32,10 +32,11 @@
  * owner, Dec 4 2026): it fires again like any trigger, once a close finds it
  * false and the price crosses it again. Only the owner lowers it.
  *
- * The gate is the owner's setting "Agents can only raise a stop"
- * (`Account.agentsOnlyRaiseStops`, Settings → Triggers, on by default),
- * the same for every stock and analyst. Off, ops.ts skips it on a stock we
- * hold; the widest stop (./stop-cap) still binds.
+ * The gate is the owner's setting "Agents can only tighten a stop or a Stop
+ * watching line" (`Account.agentsOnlyRaiseStops`, Settings → Triggers, on by
+ * default), the same for every stock and analyst, and for a watch's Stop
+ * watching lines (watchLineViolations below). Off, ops.ts skips both; the
+ * widest stop (./stop-cap) still binds a stock we hold.
  *
  * Pure module — no DB, no context. Run per trigger op by
  * lib/agent/triggers/ops.ts for agent edits only; the principal's edits
@@ -192,7 +193,8 @@ export function describeRatchetViolation(v: RatchetViolation, at: { price?: numb
 }
 
 /**
- * A watch's Stop watching lines, the same one-way rule (the owner, 2026-11-25):
+ * A watch's Stop watching lines, the same one-way rule under the same switch
+ * (the owner, 2026-11-25; one switch since 2026-12-04, g-audit-watch-line):
  * an agent may tighten one, never remove or loosen it. On Nov 19 the watch
  * rewrite's Writer runs took the line off ETN, BWXT, CORT, ESTC and NVDA,
  * loosened WST's and TRV's, and a Writer lowered CGEM's from $12.77 to $8.47 in
@@ -234,5 +236,5 @@ function lineChange(prev: When, next: When): "REMOVED" | "LOWERED" | null {
 export function describeWatchLineViolation(v: RatchetViolation): string {
   const line = sentenceOf(v.before);
   const what = v.reason === "LOWERED" && v.after ? `"${line}" → "${sentenceOf(v.after)}" loosens it` : `"${line}": your edit takes it off while the stock keeps a buy`;
-  return `${what}. A Stop watching line only tightens, and comes off only with the stock's buy; the owner changes it on the stock's sheet. Leave it or tighten it, or stop watching the stock if the case is over.`;
+  return `${what}. A Stop watching line only tightens, and comes off only with the stock's buy (the owner's setting); the owner changes it on the stock's sheet. Leave it or tighten it, or stop watching the stock if the case is over.`;
 }

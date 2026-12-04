@@ -44,6 +44,8 @@ Each account has its own switches and its own broker keys, and neither stands in
 
 The same section holds one more switch, **Buys need a playbook**, on by default. While it's on, an agent's buy on a stock whose research has no playbook is refused, and the agent is told to have the Writer pick one first. A playbook is what puts trims, adds and a time check on a holding after the buy; without one a stock has only its floor and the account's rules. Turn it off and such a buy goes through, with the reply saying what the stock goes without. See [Sizing and limits](../deep-dives/sizing-and-limits.md).
 
+And **Use margin**, off by default. While it's off, every buy and add is paid from the account's cash, whoever places it: an agent, an Auto trigger, your chat or the Trade button. The buys the cash hasn't paid for yet are counted against it first: those waiting for your approval on other stocks, and those sent and not filled. A buy bigger than what is left is refused; the reply says how much cash there is, how much those buys hold, and what can be done instead (half, if half fits; waiting; or turning this on). A short is a sale, not a buy, so this never checks it; Alpaca sells short only on a margin account. It is checked again when you approve a proposal, since cash can be spent while it waits. Turn it on and buys can borrow, up to what Alpaca allows.
+
 Until it's approved, a proposal isn't a holding, and it isn't counted in your positions or your P&L.
 
 A trade's whole path, from the agent's call through the gate, the broker and the fill: [From proposal to fill](../deep-dives/proposal-to-fill.md).
@@ -67,7 +69,7 @@ A trade's whole path, from the agent's call through the gate, the broker and the
 An email (`lib/emails/proposal-pending.ts`) and a phone push through ntfy (`lib/notify/proposal-push.ts`).
 
 #### Settings
-`requireApprovalBuysLive` and `requireApprovalSellsLive` default on; the paper pair defaults off. `buysNeedPlaybook` defaults on and covers both books. The save takes only those five names (`setAccountApprovalToggle`).
+`requireApprovalBuysLive` and `requireApprovalSellsLive` default on; the paper pair defaults off. `buysNeedPlaybook` defaults on and covers both books. `useMargin` defaults off: `cashProblem` in `lib/trading/margin.ts` holds a buy or add to Alpaca's `cash` (never `buying_power`), run by `place_trade`, `add` (`manage-position.ts`), the Trade button (`planManualOrder`, `lib/trading/manual-order-rules.ts`) and `approveProposal` (`NOT_ENOUGH_CASH`). The save takes only those six names (`setAccountApprovalToggle`).
 
 #### Paper and Live
 A trade's book (the position's `environment`, or the run's for a new buy) picks both its switch and its keys. Every function that sends, closes or cancels an order takes that book, and `orderKeys` in `lib/alpaca.ts` refuses it unless the keys are that book's own, on that book's address; an order never falls back to the env keys. A saved key's address is always its slot's (`lib/actions/api-keys.actions.ts`). `place_trade` refuses a buy whose run's book is not its analyst's `tradingEnvironment`, or whose analyst is on another account, and `approveProposal` refuses a new buy whose position's book is not its analyst's (`WRONG_BOOK`).

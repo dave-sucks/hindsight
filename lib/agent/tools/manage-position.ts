@@ -42,7 +42,7 @@ import { DEFAULT_TRIM_PCT } from "@/lib/agent/triggers/fire-mode";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { mostInOneStock, sizeAdd } from "@/lib/agent/position-sizing";
-import { cashShortfall } from "@/lib/trading/manual-order-rules";
+import { cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 
 /**
@@ -645,8 +645,8 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           };
         }
 
-        // An add no analyst placed (an Auto trigger) is paid from cash, never margin, as the Trade button's is.
-        const short = ctx.payFromCash !== undefined ? cashShortfall(notional, ctx.payFromCash) : null;
+        // Use margin off (the owner's setting): the add is paid from cash, whoever places it (lib/trading/margin.ts).
+        const short = await cashProblem({ accountId: ctx.accountId, userId: ctx.userId, environment: runEnvironment, creds, symbol: ticker, side: position.direction === "LONG" ? "BUY" : "SELL", cost: notional });
         if (short) {
           return {
             summary: `Add blocked: $${ticker} — not enough cash`,

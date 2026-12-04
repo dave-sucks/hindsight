@@ -43,14 +43,14 @@ export default async function TriggerSettingsPage() {
 
       <SettingsSection
         title="Stop when buying"
-        description="A new holding gets a stop this far under its buy price, or on the chart line its playbook names when that is closer. It is also the widest stop: no agent sets one further under the buy. Your own stops on a stock are yours. An analyst can set its own."
+        description="A new holding gets a stop this far under its buy price, or on the chart line its playbook names when that is closer. It is also the widest stop: no agent sets one further under the buy. When it fires, the sale goes straight to you, or sells if sales don't need your approval. Your own stops on a stock are yours. An analyst can set its own."
       >
         <AutoStopSetting level="account" ownerId={accountId} />
       </SettingsSection>
 
       <SettingsSection
         title="Moving a stop"
-        description="Who may move a stop on a stock we hold, the same for every stock and every analyst. After you say No to a stop's sale, the stop stays where it is until you or an agent moves it."
+        description="Who may move a stop on a stock we hold, or a Stop watching line on a stock we watch, the same for every stock and every analyst. After you say No to a stop's sale, the stop stays where it is until you or an agent moves it."
       >
         <AgentsRaiseStopsSetting initial={account?.agentsOnlyRaiseStops ?? true} canEdit={role === "OWNER" || role === "EDITOR"} />
       </SettingsSection>

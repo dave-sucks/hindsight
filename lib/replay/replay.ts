@@ -65,6 +65,8 @@ export interface ReplayOptions {
   mocks?: Record<string, () => unknown>;
   /** The broker account's equity. Absent ⇒ $100,000. */
   equity?: number;
+  /** Alpaca's `cash` for the account (default $40,000); null is a cash read that fails. */
+  cash?: number | null;
 }
 
 /** What a tool hands back — `ToolResult`, narrowed here to what tests read. */
@@ -205,7 +207,7 @@ export async function replayTool(
       getTodaySessionBars: jest.fn(async () => ({})),
       getBars: jest.fn(async () => []),
       getAccount: jest.fn(async () => ({
-        equity: String(opts.equity ?? 100000), cash: "40000", buying_power: "80000", portfolio_value: String(opts.equity ?? 100000),
+        equity: String(opts.equity ?? 100000), cash: opts.cash === null ? "unreadable" : String(opts.cash ?? 40000), buying_power: "80000", portfolio_value: String(opts.equity ?? 100000),
       })),
       getPositions: jest.fn(async () => []),
       getOrder: jest.fn(async () => null),

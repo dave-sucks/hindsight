@@ -18,7 +18,7 @@ jest.mock("@/lib/prisma", () => ({
     position: { findFirst: mockPositionFindFirst, count: jest.fn().mockResolvedValue(1) },
     // SMMT's research: its floor is its own trigger, "Sell if below $12" (expert review 4.1).
     thesis: { findUnique: jest.fn().mockResolvedValue({ conviction: null, horizon: null, setupId: null, catalystDate: null, triggers: [{ id: "floor", action: "EXIT", source: "AGENT", predicate: { watch: "price", is: "below", value: 12 }, rationale: "The floor." }] }), update: jest.fn() },
-    order: { create: mockOrderCreate, update: jest.fn().mockResolvedValue({}) },
+    order: { create: mockOrderCreate, update: jest.fn().mockResolvedValue({}), findMany: jest.fn().mockResolvedValue([]) },
     $transaction: mockTransaction,
     gateRejection: { create: jest.fn().mockResolvedValue({}) },
     agentConfig: { findUnique: jest.fn().mockResolvedValue({ name: "Catalyst Event PM", enabled: true, tradeSize: 50000, maxPositionTotal: 200000 }) },
@@ -30,7 +30,7 @@ jest.mock("@/lib/prisma", () => ({
 }));
 const mockGetLatestPrice = jest.fn();
 jest.mock("@/lib/alpaca", () => ({
-  getAccount: jest.fn().mockResolvedValue({ buying_power: "1000000" }),
+  getAccount: jest.fn().mockResolvedValue({ buying_power: "1000000", cash: "1000000" }),
   getOrder: jest.fn(),
   getLatestPrice: mockGetLatestPrice,
   closePositionPartial: jest.fn(),

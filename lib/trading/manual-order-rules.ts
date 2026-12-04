@@ -4,8 +4,8 @@
  *
  * The rules are the ones the agent paths already obey, nothing new: a sale
  * sells only what is held and never races a sale already sent; an add stays
- * inside the analyst's "most in one stock". One is the account's own: a buy is
- * paid from cash, never margin. A stop or target is optional (the analyst sets
+ * inside the analyst's "most in one stock". One is the owner's account setting:
+ * with Use margin off, a buy is paid from cash (lib/trading/margin.ts). A stop or target is optional (the analyst sets
  * what's missing); one given sits below / above the price, as a sell trigger.
  */
 
@@ -62,6 +62,10 @@ export interface MarketNow {
   stale: boolean;
   /** The account's cash (Alpaca `cash`, never `buying_power`); null when it couldn't be read. */
   cash: number | null;
+  /** The owner's Use margin setting: on, a buy isn't held to the cash. Absent is off. */
+  useMargin?: boolean;
+  /** The buys not yet paid for (waiting for approval on other stocks, or sent and not filled), counted against the cash (lib/trading/margin.ts `waitingBuys`). */
+  waiting?: { count: number; cost: number };
 }
 
 export function planManualOrder(
@@ -100,7 +104,7 @@ export function planManualOrder(
   // can be served as "now", and the stop would be checked against it.
   if (priceStale) return { ok: false, error: "The price isn't live right now — try again in a minute." };
   if (!Number.isInteger(shares)) return { ok: false, error: "Buy whole shares." };
-  const short = cashShortfall(shares * livePrice, market.cash);
+  const short = market.useMargin ? null : cashShortfall(shares * livePrice, market.cash, market.waiting);
   if (short) return { ok: false, error: short };
   const buy = lane.buy;
   if (buy.kind === "NONE") return { ok: false, error: buy.reason };
@@ -127,10 +131,13 @@ export function planManualOrder(
   return { ok: true, intent: "OPEN", shares };
 }
 
-/** A buy is paid from cash, never margin: why this one can't be, or null. The Trade button and an Auto trigger ask this. */
-export function cashShortfall(cost: number, cash: number | null): string | null {
+/** With Use margin off, a buy is paid from cash: why this one can't be, or null. The Trade button asks this; the agent's tools ask lib/trading/margin.ts. */
+export function cashShortfall(cost: number, cash: number | null, waiting: { count: number; cost: number } = { count: 0, cost: 0 }): string | null {
   if (cash == null) return "Couldn't read the account's cash — try again.";
-  return cost > cash ? `You have ${usd(cash)} in cash; this buy is ${usd(cost)}.` : null;
+  if (cost <= cash - waiting.cost) return null;
+  if (waiting.count === 0) return `You have ${usd(cash)} in cash; this buy is ${usd(cost)}.`;
+  const buys = waiting.count === 1 ? "a buy" : `${waiting.count} buys`;
+  return `You have ${usd(cash)} in cash, ${usd(waiting.cost)} of it held for ${buys} waiting for your approval or not yet filled (${usd(cash - waiting.cost)} left); this buy is ${usd(cost)}.`;
 }
 
 /**

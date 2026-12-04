@@ -83,6 +83,16 @@ function capBound(v: unknown): bigint | null | undefined {
   return n == null || n <= 0 || n >= CAP_SENTINEL ? null : BigInt(Math.round(n));
 }
 
+/** The range Max positions holds: at least one stock, and no more than 20 (the form says so). */
+export const MAX_OPEN_POSITIONS_RANGE = { min: 1, max: 20 } as const;
+
+/** Why a Max positions value can't be saved, or null: a whole number in the range, never moved to fit. */
+export function slotsProblem(value: unknown): string | null {
+  const n = num(value);
+  const { min, max } = MAX_OPEN_POSITIONS_RANGE;
+  return n !== undefined && Number.isInteger(n) && n >= min && n <= max ? null : `Max positions must be a whole number from ${min} to ${max}.`;
+}
+
 const MONEY_LABEL = { tradeSize: "Trade size", maxPositionTotal: "Most in one stock" } as const;
 export type MoneyField = keyof typeof MONEY_LABEL;
 
@@ -118,7 +128,8 @@ function moneyFields(patch: Record<string, unknown>): Record<string, number> {
  * One change to an analyst, as the columns to write. A field left undefined
  * keeps its value; null clears a market-cap bound. A value the column can't
  * hold is dropped, not refused, and the rest of the change lands; a money
- * setting under $100 is refused with its reason (moneyProblem), and nothing lands.
+ * setting under $100 (moneyProblem) or a Max positions outside 1 to 20
+ * (slotsProblem) is refused with its reason, and nothing lands.
  */
 export function normalizeAnalystPatch(_stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -144,8 +155,12 @@ export function normalizeAnalystPatch(_stored: StoredAnalyst, patch: Record<stri
   }
   if (Array.isArray(patch.exclusionList)) out.exclusionList = normalizeTickers(patch.exclusionList);
 
-  const slots = num(patch.maxOpenPositions);
-  if (slots !== undefined) out.maxOpenPositions = Math.min(20, Math.max(1, Math.round(slots)));
+  if (patch.maxOpenPositions !== undefined) {
+    // Refused with its reason, never moved into the range (g-audit-leave).
+    const problem = slotsProblem(patch.maxOpenPositions);
+    if (problem) throw new Error(problem);
+    out.maxOpenPositions = num(patch.maxOpenPositions)!;
+  }
   Object.assign(out, moneyFields(patch));
 
   if (Array.isArray(patch.runDaysOfWeek)) {

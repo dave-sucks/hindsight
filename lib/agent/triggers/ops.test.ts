@@ -404,6 +404,18 @@ describe("applyTriggerOps — a watch's Stop watching line only tightens (the ow
     expect(edit(1.2, 1).results[0]).toEqual(expect.objectContaining({ ok: true }));
   });
 
+  it("the owner's switch covers it: off, an agent may lower it or take it off with the buy still there (g-audit-watch-line)", () => {
+    const off = (ops: Parameters<typeof applyTriggerOps>[0]["ops"]) =>
+      applyTriggerOps({ stored: [buy, line(150), clock], ops, direction: "LONG", status: "WATCHING", actor: "AGENT", agentsOnlyRaiseStops: false, mintId });
+    const lower = off([{ op: "edit", id: "floor", value: 120, rationale: "Room to breathe." }]);
+    expect(lower.results[0]).toEqual(expect.objectContaining({ ok: true }));
+    expect(lower.triggers.find((t) => t.id === "floor")!.predicate).toEqual(expect.objectContaining({ value: 120 }));
+    expect(off([{ op: "remove", id: "floor" }]).results[0]).toEqual(expect.objectContaining({ ok: true }));
+    // On (and absent) is today's rule.
+    const on = applyTriggerOps({ stored: [buy, line(150), clock], ops: [{ op: "edit", id: "floor", value: 120, rationale: "Room." }], direction: "LONG", status: "WATCHING", actor: "AGENT", agentsOnlyRaiseStops: true, mintId });
+    expect(on.results[0]).toEqual(expect.objectContaining({ ok: false }));
+  });
+
   it("an agent can't lower it, and can raise it", () => {
     const lower = onWatch([{ op: "edit", id: "floor", value: 120, rationale: "Room to breathe." }]);
     expect(lower.results[0]).toEqual(expect.objectContaining({ ok: false, reason: expect.stringContaining("loosens it") }));

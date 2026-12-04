@@ -26,6 +26,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { cashProblem } from "@/lib/trading/margin";
 import {
   placeMarketOrder,
   closePositionPartial,
@@ -87,7 +88,8 @@ export class ProposalExecutionError extends Error {
     | "NOTHING_HELD"
     | "NO_ROOM_IN_POSITION"
     | "POSITION_CLOSED"
-    | "WRONG_BOOK";
+    | "WRONG_BOOK"
+    | "NOT_ENOUGH_CASH";
   retryable: boolean;
   constructor(code: ProposalExecutionError["code"], message: string, retryable = false) {
     super(message);
@@ -219,6 +221,18 @@ export async function approveProposal(
   if (intent === "ADD" || intent === "OPEN") {
     livePrice = await getLatestPrice(order.symbol, creds).catch(() => null);
     if (livePrice == null || !Number.isFinite(livePrice) || livePrice <= 0) livePrice = null;
+    // Use margin off (the owner's setting): the buy is paid from the cash there is now. It was checked when it was
+    // proposed; cash spent while it waited is checked here, before anything is sent (lib/trading/margin.ts).
+    const short = await cashProblem({
+      accountId: order.position.accountId,
+      userId: order.position.userId,
+      environment: positionEnvironment,
+      creds,
+      symbol: order.symbol,
+      side: order.side === "SELL" ? "SELL" : "BUY",
+      cost: effectiveQty * (livePrice ?? Number(order.position.avgCost)),
+    });
+    if (short) throw new ProposalExecutionError("NOT_ENOUGH_CASH", `${short} Nothing was bought.`);
   }
   const staged = await prisma.$transaction(async (tx) => {
     let submitQty = effectiveQty;

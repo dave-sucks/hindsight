@@ -13,7 +13,7 @@
  * buy, the higher of the two (expert review 1.3; until 2026-12-03 it was refused).
  * IOT (PEAD Specialist, held 300 @ $42.695, LIVE): an Auto-trim.
  */
-import { replayTool, thesisRow, agentConfigRow, accountRow, positionRow, type Replay } from "@/lib/replay";
+import { replayTool, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_USER_ID, type Replay } from "@/lib/replay";
 import { autoTradeLine, doItCall } from "./do-it";
 import type { Trigger } from "./types";
 
@@ -56,14 +56,16 @@ const CHARTS: Record<string, { chart: Record<string, unknown>; atr: number }> = 
 
 const analystCtx = (a: typeof SECULAR) => ({ analystId: a.id, runMode: "INTRADAY_TACTICAL", runEnvironment: "LIVE", tradeSize: a.tradeSize, maxPositionTotal: a.maxPositionTotal, maxOpenPositions: a.maxOpenPositions });
 
-async function buy(stock: typeof TRV, analyst: typeof SECULAR, price: number, extra: Record<string, unknown> = {}, chart: boolean = true): Promise<Replay> {
+/** `cash` is Alpaca's cash (null: it can't be read); `useMargin` the owner's setting, off unless a test turns it on. */
+async function buy(stock: typeof TRV, analyst: typeof SECULAR, price: number, money: { cash?: number | null; useMargin?: boolean; waiting?: Record<string, unknown>[] } = {}, chart: boolean = true): Promise<Replay> {
   const call = doItCall({ trade: "BUY", trigger: stock.triggers[0] as Trigger, thesis: stock, price });
   expect(call.tool).toBe("place_trade");
   const c = CHARTS[stock.ticker];
   return replayTool("place-trade", "placeTrade", {
-    seed: { thesis: [thesisRow(stock)], agentConfig: [agentConfigRow({ ...analyst, tradingEnvironment: "LIVE" })], account: [APPROVALS] },
+    seed: { thesis: [thesisRow(stock)], agentConfig: [agentConfigRow({ ...analyst, tradingEnvironment: "LIVE" })], account: [{ ...APPROVALS, useMargin: money.useMargin ?? false }], ...(money.waiting ? { order: money.waiting, position: [positionRow({ id: "pos_nvda", symbol: "NVDA", status: "PENDING", environment: "LIVE", avgCost: 180 })] } : {}) },
     args: call.args,
-    ctx: { ...analystCtx(analyst), ...extra },
+    ctx: analystCtx(analyst),
+    cash: money.cash === undefined ? 50_000 : money.cash,
     quotes: { [stock.ticker]: price },
     // The chart and ATR the floor is priced from; `chart: false` is a chart that can't be read.
     mocks: {
@@ -77,7 +79,7 @@ const orderOf = (r: Replay) => (r.db.store.order ?? [])[0] as Record<string, unk
 
 describe("TRV: an Auto-buy on a base breakout", () => {
   it("gets its floor 8% under the buy, $367.03: its base low, $341.52, is 14.4% under, and the floor is the higher of the two", async () => {
-    const r = await buy(TRV, SECULAR, 398.95, { payFromCash: 50_000 });
+    const r = await buy(TRV, SECULAR, 398.95);
     expect(r.crashed).toBe(false);
     expect(r.refused).toBe(false);
     expect(r.result.data?.status).toBe("PROPOSED");
@@ -89,12 +91,12 @@ describe("TRV: an Auto-buy on a base breakout", () => {
 describe("CORT: an Auto-buy on a watch with no floor", () => {
   const cort = CORT as unknown as typeof TRV;
   it("is a full buy of the analyst's trade size, as the analyst's own full buy would be, with its stop priced by code, and waits for approval", async () => {
-    const doIt = await buy(cort, CATALYST, 126.5, { payFromCash: 50_000 });
+    const doIt = await buy(cort, CATALYST, 126.5);
     expect(doIt.crashed).toBe(false);
     expect(doIt.refused).toBe(false);
     expect(doIt.result.data?.status).toBe("PROPOSED");
-    // The same call with no cash rule: what the trigger run's place_trade does.
-    const agent = await buy(cort, CATALYST, 126.5);
+    // The same call with Use margin on: the cash plays no part in the size.
+    const agent = await buy(cort, CATALYST, 126.5, { useMargin: true });
     expect(orderOf(doIt)?.quantity).toBe(orderOf(agent)?.quantity);
     expect(orderOf(doIt)).toMatchObject({ status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: CORT.id });
     const cost = Number(orderOf(doIt)?.quantity) * 126.5;
@@ -113,26 +115,41 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
     expect(sizing).toContain("the playbook's line {swingLow} (the last swing low) is $108.41, 14.3% under the buy, so the stop sits $7.97 above that line");
   });
 
-  it("is refused cleanly when the cash doesn't cover it, and nothing is written", async () => {
-    const r = await buy(cort, CATALYST, 126.5, { payFromCash: 1000 });
+  it("is refused cleanly when the cash doesn't cover it and Use margin is off, and nothing is written", async () => {
+    const r = await buy(cort, CATALYST, 126.5, { cash: 1000 });
     expect(r.refused).toBe(true);
-    expect(r.refusal?.message).toMatch(/^Trade blocked: You have \$1,000\.00 in cash; this buy is \$[\d,]+\.\d\d\.$/);
+    expect(r.refusal?.message).toMatch(/^Trade blocked: The account has \$1,000\.00 in cash and this buy is \$[\d,]+\.\d\d\. Use margin is off \(the owner's setting\), so a buy is paid from cash only\. Wait for cash: a sale, or a waiting buy withdrawn or declined\. Or the owner turns Use margin on \(Settings → Trade approvals\)\.$/);
     expect(r.db.store.position ?? []).toHaveLength(0);
     expect(r.db.store.order ?? []).toHaveLength(0);
     // The refusal is the Activity line: the attempt feed reads it (attempt-outcomes.ts).
     expect(r.db.store.gateRejection?.[0]).toMatchObject({ tool: "place_trade", ticker: "CORT" });
   });
 
-  it("is refused when the account's cash can't be read", async () => {
-    const r = await buy(cort, CATALYST, 126.5, { payFromCash: null });
+  it("is refused when the account's cash can't be read and Use margin is off", async () => {
+    const r = await buy(cort, CATALYST, 126.5, { cash: null });
     expect(r.refusal?.message).toContain("Couldn't read the account's cash");
+  });
+
+  it("counts a buy waiting for approval on another stock against the cash", async () => {
+    const nvda = { id: "ord_nvda", positionId: "pos_nvda", userId: REPLAY_USER_ID, environment: "LIVE", symbol: "NVDA", side: "BUY", status: "AWAITING_APPROVAL", intent: "OPEN", quantity: 250, proposedPrice: 180 };
+    const r = await buy(cort, CATALYST, 126.5, { waiting: [nvda] });
+    expect(r.refused).toBe(true);
+    expect(r.refusal?.message).toContain("The account has $50,000.00 in cash; $45,000.00 of it is held for a buy waiting for approval or not yet filled, which leaves $5,000.00, and this buy is $8,000.00. Use margin is off (the owner's setting), so a buy is paid from cash only. Half ($4,000.00) fits: propose it at half, or wait for cash.");
+    // The same buy waiting on the same stock is the one this replaces or checks: it isn't counted twice.
+    expect((await buy(cort, CATALYST, 126.5, { waiting: [{ ...nvda, symbol: cort.ticker }] })).refused).toBe(false);
+  });
+
+  it("goes through on margin when the owner's Use margin is on", async () => {
+    const r = await buy(cort, CATALYST, 126.5, { cash: 1000, useMargin: true });
+    expect(r.refused).toBe(false);
+    expect(orderOf(r)).toMatchObject({ status: "AWAITING_APPROVAL", intent: "OPEN" });
   });
 });
 
 // Expert review 1.12-1: with no chart line to read, the stop is the analyst's widest, and the reply says why.
 describe("an Auto-buy whose playbook line can't be read gets the analyst's widest stop", () => {
   it("TRV with a chart that can't be read: 8% under the $398.95 buy", async () => {
-    const r = await buy(TRV, SECULAR, 398.95, { payFromCash: 50_000 }, false);
+    const r = await buy(TRV, SECULAR, 398.95, {}, false);
     expect(r.refused).toBe(false);
     expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03 });
     expect((r.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $367.03: the playbook's line is {baseLow} (the base's low), and the chart couldn't be read.");
@@ -156,11 +173,11 @@ describe("IOT: an Auto-trim", () => {
     expect(doItCall({ trade: "TRIM", trigger: noSize, thesis: IOT, price: 0 }).args).toMatchObject({ percent: 50 });
   });
 
-  it("an Auto-add is paid from cash too", async () => {
+  it("an add is paid from cash too while Use margin is off", async () => {
     const call = doItCall({ trade: "ADD", trigger: { ...IOT_TRIM, action: "ADD" }, thesis: IOT, price: 0 });
-    const r = await replayTool("add", "add", { seed: seed(), args: call.args, ctx: { ...analystCtx(PEAD), payFromCash: 500 }, quotes: { IOT: 47.6 } });
+    const r = await replayTool("add", "add", { seed: seed(), args: call.args, ctx: analystCtx(PEAD), quotes: { IOT: 47.6 }, cash: 500 });
     expect(r.refused).toBe(true);
-    expect(r.refusal?.message).toMatch(/^You have \$500\.00 in cash; this buy is \$/);
+    expect(r.refusal?.message).toMatch(/^The account has \$500\.00 in cash and this buy is \$/);
     expect(r.db.store.order ?? []).toHaveLength(0);
   });
 });
