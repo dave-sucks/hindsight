@@ -214,6 +214,10 @@ export async function GET(
   // the trade it had and the way to it.
   const pinnedPositionId = new URL(req.url).searchParams.get("position");
   const lookupAnalystId = thesis.researchRun?.agentConfigId ?? null;
+  // Paper and live inventories never mix: the card and the Transactions tab
+  // both take the trades in the environment the switcher is on (CRWD,
+  // 2026-12-04: on Live, the card showed a July paper trade).
+  const environment = await getCurrentEnvironment();
   if (pinnedPositionId || lookupAnalystId) {
     const select = {
         id: true,
@@ -257,8 +261,8 @@ export async function GET(
     const wheres: Prisma.PositionWhereInput[] = pinnedPositionId
       ? [{ id: pinnedPositionId, accountId, symbol: thesis.ticker }]
       : [
-          { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
-          { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, status: "CLOSED" },
+          { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
+          { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment, status: "CLOSED" },
         ];
     let pos: Prisma.PositionGetPayload<{ select: typeof select }> | null = null;
     for (const where of wheres) {
@@ -318,7 +322,6 @@ export async function GET(
   // position this analyst has had in the stock. Their fills are the
   // Transactions tab; their closed results, summed, are the all-trades number.
   // Paper and live inventories never mix: the thesis's trades are the ones in the environment the switcher is on.
-  const environment = await getCurrentEnvironment();
   const txPositions =
     pinnedPositionId || lookupAnalystId
       ? await prisma.position.findMany({
