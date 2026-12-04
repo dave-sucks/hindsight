@@ -35,6 +35,7 @@ export const OUTCOME_LABEL: Record<Outcome | "pending", string> = {
 export const MODE_LABEL: Record<string, string> = {
   MORNING_PLAN: "Morning", INTRADAY_TACTICAL: "Trigger", THESIS_WRITER: "Writer", PRINCIPAL_CHAT: "Chat",
   PORTFOLIO_DIGEST: "Portfolio Digest", MARKET_REVIEWER: "Market Reviewer", AFTER_BUY: "After the buy",
+  PORTFOLIO_MANAGER: "Portfolio Manager", DISCOVERY: "Discovery",
 };
 
 /** How a proposal can stand or end, as the Order's status: the Proposals by stock columns, in order. */

@@ -13,11 +13,11 @@ import { buildScorecard, giveBackPts, setupName, tradeR, type ClosedTrade } from
 
 export type TradingRange = "30" | "90" | "all";
 
-const gainPct = (t: ClosedTrade) => ((t.direction === "SHORT" ? t.entry - t.close : t.close - t.entry) / t.entry) * 100;
+export const gainPct = (t: ClosedTrade) => ((t.direction === "SHORT" ? t.entry - t.close : t.close - t.entry) / t.entry) * 100;
 /** The best the trade was up while held, from the tracked high (low for a short). */
-const peakGainPct = (t: ClosedTrade) =>
+export const peakGainPct = (t: ClosedTrade) =>
   t.peak == null ? null : Math.max(0, ((t.direction === "SHORT" ? t.entry - t.peak : t.peak - t.entry) / t.entry) * 100);
-const daysHeld = (t: ClosedTrade) => Math.max(0, Math.round((t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000));
+export const daysHeld = (t: ClosedTrade) => Math.max(0, Math.round((t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000));
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const round1 = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10);
 const sumPnl = (ts: ClosedTrade[]) => ts.reduce((s, t) => s + (t.realizedPnl ?? 0), 0);

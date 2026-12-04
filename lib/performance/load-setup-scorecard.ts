@@ -55,7 +55,7 @@ export async function loadClosedTrades(opts: {
     select: {
       id: true, symbol: true, direction: true, avgCost: true, initialStop: true, closePrice: true, peakPrice: true,
       realizedPnl: true, closeReason: true,
-      openedAt: true, closedAt: true, environment: true, analyst: { select: { name: true } },
+      openedAt: true, closedAt: true, environment: true, analystId: true, analyst: { select: { name: true } },
     },
   });
   const lookup = await thesisByPosition(positions.map((p) => p.id));
@@ -81,6 +81,8 @@ export async function loadClosedTrades(opts: {
   return positions.map((p) => {
     const t = lookup(p.id);
     return {
+      id: p.id,
+      analystId: p.analystId,
       symbol: p.symbol,
       thesisId: t.thesisId,
       realizedPnl: p.realizedPnl,
