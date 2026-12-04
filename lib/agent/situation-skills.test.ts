@@ -97,20 +97,20 @@ describe("what the skills say", () => {
       expect([c, situationText(c, true).includes("propose the buy")]).toEqual([c, false]);
     }
   });
-  it("news or a big move: what happened and when, whose move it was, which line of the case, what follows; a fall with the group leaves the floor; it never lowers a floor", () => {
+  it("news or a big move: what happened and when, whose move it was, which line of the case, what follows; a fall with the group leaves the floor; a working floor only moves up", () => {
     const news = file("NEWS");
     for (const words of [
       "1. What happened, and when?",
-      "check it against the stock's own price and volume",
+      "against the stock's price and volume since",
       "A report or filing since the last close is usually why.",
       "2. Whose move was it? Set the stock's day beside its group's and the S&P's.",
       "A move far past its group's is the company's own, headline or not.",
-      "Heavy volume with no news found still means big holders are buying or selling",
+      "Heavy volume with no news still means big holders are trading",
       "3. Which line of the case does it touch?",
-      "Name the one line, or say it touches none",
+      "Name it, or say none",
       "4. What follows?",
-      "A fall with its group touches no line, and the floor and sell triggers still stand.",
-      "Never lower a floor.",
+      "A fall with its group touches no line: the floor and sell triggers stand.",
+      "A working floor only moves up.",
     ]) expect([words, news.includes(words)]).toEqual([words, true]);
   });
   it("a filing: a late report or a sudden exit at the top with an investigation, the auditor or the numbers behind it is a sale", () => {
@@ -127,10 +127,10 @@ describe("what the skills say", () => {
     expect(review.match(/report|filing|no view|write-up|Writer reads|restatement/gi)).toBeNull();
     expect(review).toContain("If you gave the same answer last time, change a trigger or say what is different now.");
   });
-  it("a sale: the trigger was the decision; the look says why we planned to sell there, holds only on evidence the stock should go well higher, and a floor is raised, not lowered", () => {
-    for (const words of ["The trigger was the decision, made while calm.", "1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "\"Nothing in the business broke\" is no reason", "Did the owner decline this sale? Read their words.", "only the owner moves a floor down"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
+  it("a sale: the trigger was the decision; the look says why we planned to sell there, holds only on evidence the stock should go well higher; a working stop only goes up, and a declined one is replaced under today's price (expert review 1.11-7, 1.11-8)", () => {
+    for (const words of ["The trigger was the decision, made while calm.", "1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "\"Nothing in the business broke\" is no reason", "Did the owner decline this sale? Read their words.", "only the owner lowers a working stop", "A declined or expired stop no longer guards: set the next just under the recent low or nearest support, or about 5% under today's price"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
     expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse/);
-    for (const c of SKILLS) expect([c, /lower (the|a) (floor|sale price)|move the floor down|loosen/i.test(file(c).replace("Never lower a floor.", ""))]).toEqual([c, false]);
+    for (const c of SKILLS) expect([c, /lower (the|a) (floor|sale price)|move the floor down|loosen/i.test(file(c))]).toEqual([c, false]);
   });
   it("a report coming: a floor doesn't hold through it, so a short trade with a thin cushion trims; a long one holds; nothing is added; a watch for weeks waits", () => {
     const held = situationText("REPORT_AHEAD", true);
