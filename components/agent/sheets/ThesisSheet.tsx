@@ -10,7 +10,6 @@
  *    programmatically without the card trigger.
  */
 
-import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLivePoll } from "@/hooks/useLivePoll";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -52,6 +51,7 @@ import { StockFilingsSection } from "@/components/filings/StockFilingsSection";
 import { RangeBar } from "@/components/stocks/RangeBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionLabel } from "@/components/domain/section-label";
+import { READING_TEXT } from "@/components/domain/reading-text";
 import {
   AnalystCards,
   researchCitationSources,
@@ -237,7 +237,7 @@ function Bullets({ items }: { items: ReadonlyArray<CaseBullet> }) {
   return (
     <ul className="space-y-1.5">
       {items.map((b, i) => (
-        <li key={i} className="flex gap-2 text-sm text-foreground leading-relaxed">
+        <li key={i} className={cn("flex gap-2", READING_TEXT.body)}>
           <span className="text-muted-foreground/50 select-none">•</span>
           <span className="flex-1">
             <Prose text={b.text} />
@@ -273,12 +273,13 @@ const FOLD_SLACK_PX = 48;
  * thinks, in one piece. Its label says when the opinion was written and the
  * price then, with the outlook and the conviction at the right; the opinion is
  * the outlook's reason, so neither chip has a tooltip. Under it: the opinion,
- * its first paragraph large; the core belief and the KPIs that test it; the
- * conviction's reason under its level. Closed, it shows its first part over a
+ * its first paragraph in the tab's one large style and the rest in the body
+ * style (READING_TEXT); the core belief and the KPIs that test it; the
+ * conviction's reason under its level, all in the body style. Closed, it shows its first part over a
  * fade; the fade and the button under it open the rest, the height easing open,
  * and Show less brings the label back into view. Every paragraph is the analyst's own.
  */
-function ThesisFold({ state, href }: { state: ThesisDossier; href: string | null }) {
+function ThesisFold({ state }: { state: ThesisDossier }) {
   const [lead, ...rest] = (state.outlookReason ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const belief = clean(state.coreBelief);
   const kpis = (state.kpis ?? []).filter(Boolean).map((text) => ({ text }));
@@ -334,11 +335,11 @@ function ThesisFold({ state, href }: { state: ThesisDossier; href: string | null
         <div ref={innerRef} className="space-y-8">
           {lead ? (
             <div className="space-y-3">
-              <p className="text-lg font-normal text-foreground leading-relaxed">
+              <p className={READING_TEXT.lead}>
                 <Prose text={lead} />
               </p>
               {rest.map((p, i) => (
-                <p key={i} className="text-sm text-foreground leading-relaxed">
+                <p key={i} className={READING_TEXT.body}>
                   <Prose text={p} />
                 </p>
               ))}
@@ -347,18 +348,10 @@ function ThesisFold({ state, href }: { state: ThesisDossier; href: string | null
 
           {belief ? (
             <div className="space-y-2">
-              <SectionLabel
-                action={
-                  href ? (
-                    <Link href={href} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
-                      View thesis
-                    </Link>
-                  ) : undefined
-                }
-              >
+              <SectionLabel>
                 <span className="tabular-nums">{beliefAt ? `Core belief · Written ${beliefAt}` : "Core belief"}</span>
               </SectionLabel>
-              <p className="text-base text-foreground leading-relaxed">{belief}</p>
+              <p className={READING_TEXT.body}>{belief}</p>
             </div>
           ) : null}
 
@@ -370,7 +363,7 @@ function ThesisFold({ state, href }: { state: ThesisDossier; href: string | null
 
           {reason ? (
             <Section label={conviction ? `Conviction · ${titleCase(conviction)}` : "Conviction"}>
-              <p className="text-sm text-foreground leading-relaxed">{reason}</p>
+              <p className={READING_TEXT.body}>{reason}</p>
             </Section>
           ) : null}
         </div>
@@ -402,11 +395,11 @@ function ThesisFold({ state, href }: { state: ThesisDossier; href: string | null
 function PlaybookLine({ name, line, horizon }: { name: string; line: string | null; horizon: string | null }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-sm text-foreground">
+      <p className={READING_TEXT.body}>
         {name}
         {horizon ? ` · ${titleCase(horizon)}` : ""}
       </p>
-      {line ? <p className="text-sm text-muted-foreground">{line}</p> : null}
+      {line ? <p className={READING_TEXT.body}>{line}</p> : null}
     </div>
   );
 }
@@ -422,15 +415,12 @@ function PlaybookLine({ name, line, horizon }: { name: string; line: string | nu
 function ThesisView({
   state,
   flag,
-  href,
   triggers,
   insights,
 }: {
   state: ThesisDossier;
   /** The work flag line. */
   flag: ReactNode;
-  /** Where View thesis goes; null when this is the thesis's fullest page. */
-  href: string | null;
   /** The stock's triggers. */
   triggers: ReactNode;
   /** The newest Activity lines with a paragraph. */
@@ -442,7 +432,7 @@ function ThesisView({
     <>
       <div className="space-y-4">
         {flag}
-        {viewed ? <ThesisFold state={state} href={href} /> : <p className="text-sm text-muted-foreground">No research on this stock yet.</p>}
+        {viewed ? <ThesisFold state={state} /> : <p className="text-sm text-muted-foreground">No research on this stock yet.</p>}
       </div>
 
       {triggers}
@@ -490,7 +480,7 @@ function CompanyView({
     <>
       <div className="space-y-2">
         {company ? (
-          <p className="text-lg font-normal text-foreground leading-relaxed">{company}</p>
+          <p className={READING_TEXT.lead}>{company}</p>
         ) : bull.length === 0 && bear.length === 0 ? (
           <p className="text-sm text-muted-foreground">No research on this company yet.</p>
         ) : null}
@@ -982,8 +972,6 @@ export function ThesisBody({
       quoteFailed={!quoteLoading && quote == null}
     />
   );
-  // Where the Thesis tab's View thesis goes: the stock's page (the owner, 2026-11-06: the trade's own page opens only from the sheet's expand); nothing when this is the stock's page.
-  const thesisHref = stockHref === null ? null : `/stocks/${ticker}`;
   const sideColumn =
     surface === "page" ? (
       <div className="hidden lg:block space-y-4">
@@ -1008,7 +996,6 @@ export function ThesisBody({
     <ThesisView
       state={state}
       flag={workFlag}
-      href={thesisHref}
       triggers={triggers}
       insights={
         // Agent insights: the newest 5 Activity lines with a written paragraph, in the Activity tab's own design.
