@@ -48,7 +48,7 @@ describe("every stored condition", () => {
   });
 
   // RSI and the earnings result were deleted in expert review 1.2 (6 and 7); in production on Dec 4 they sat on retired and passed
-  // theses only, and prisma/manual-sql/trigger_measures_1_2_2026_12_04.sql removes them. This snapshot is older.
+  // theses only, and the migration 20261204200000_trigger_measures_1_2 removes them. This snapshot is older.
   const deleted = (p: unknown) => /"watch":"(rsi|surprise)"/.test(JSON.stringify(p));
 
   it("is in the shape, except the one condition removed in August, on retired theses only, and the two measures deleted in December", () => {

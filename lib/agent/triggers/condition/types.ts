@@ -97,8 +97,11 @@ export interface SettingDef {
   default?: SettingValue;
   /** Part of the rule's identity: strength over 1 month and over 6 months are two rules, not one at two values. */
   identity?: boolean;
-  /** Raising it, or turning it on, protects less: on a sale it counts as loosening the stop. */
-  looser?: boolean;
+  /**
+   * true: raising it, or turning it on, protects less, so on a sale it counts as loosening the stop.
+   * A function, for a setting whose direction depends on the condition: does moving it from `was` to `now` protect less?
+   */
+  looser?: boolean | ((was: SettingValue | undefined, now: SettingValue | undefined, c: Condition) => boolean);
   /** Added to the sentence when set: ", counting from the day after". */
   words?: (v: SettingValue, s: Settings) => string;
 }

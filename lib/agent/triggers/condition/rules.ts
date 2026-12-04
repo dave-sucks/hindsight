@@ -112,7 +112,11 @@ export function loosens(prev: When, next: When): boolean {
   const fewerIsLooser = prev.is === "before";
   if (level ? (level.above ? b > a : b < a) : fewerIsLooser ? b < a : b > a) return true;
   const n = (v: unknown) => (typeof v === "number" ? v : v === true ? 1 : 0);
-  return settingDefs(next).some((s) => s.looser === true && n(next.settings?.[s.key]) > n(prev.settings?.[s.key]));
+  return settingDefs(next).some((s) => {
+    const was = prev.settings?.[s.key];
+    const now = next.settings?.[s.key];
+    return typeof s.looser === "function" ? s.looser(was, now, next) : s.looser === true && n(now) > n(was);
+  });
 }
 
 /** A review schedule's days (every N days, or N days from the buy or the event date), or null. */

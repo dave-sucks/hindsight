@@ -65,8 +65,16 @@ export const fromDate: MeasureDef = {
       key: "until",
       label: "When the window shuts: days before the event (70 to 21 days before), or trading days after the buy (the first 3)",
       range: { what: "A window's end", unit: " days", integer: true, min: 1, max: 364 },
-      // A sale window before the event that shuts earlier can miss the day it was for.
-      looser: true,
+      // A sale window that is open for fewer days protects less. Before the event, a later near end (more days
+      // before it) shuts it earlier; after the buy, a sooner far end does, and no far end means it never shuts.
+      looser: (was, now, c) => {
+        if (c.variable === "buy") {
+          const end = (v: unknown) => (typeof v === "number" ? v : Infinity);
+          return end(now) < end(was);
+        }
+        const start = (v: unknown) => (typeof v === "number" ? v : 0);
+        return start(now) > start(was);
+      },
     },
   ],
   actions: ["TRIM", "EXIT", "STOP_WATCHING", "REVIEW"],

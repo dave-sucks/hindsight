@@ -112,7 +112,7 @@ buy's own day is 0, and holidays and weekends don't count, so a playbook's
 time limit is the sessions its reason says ("no progress in 10–20 sessions is
 a failed breakout" is `afterBuy(20)`; `lib/agent/knowledge/playbook-templates.ts`).
 The review clock and days around the event date stay calendar days. Stored
-counts were converted once (`prisma/manual-sql/trigger_measures_1_2_2026_12_04.sql`).
+counts were converted with the deploy, by the migration `20261204200000_trigger_measures_1_2`.
 
 **Two conditions.** The dialog takes a second condition and posts
 `{ match: "all", conditions: [a, b] }` — "on the report's first trading day and down 3% on the day
