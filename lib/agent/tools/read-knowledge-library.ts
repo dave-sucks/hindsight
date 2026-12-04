@@ -405,13 +405,11 @@ function formatSetupText(entry: NonNullable<SetupEntry>, templates: Template[] |
   lines.push(`${entry.name} (${entry.code})`);
   lines.push(entry.summary);
   lines.push("");
-  lines.push(`Role: ${entry.role === "ENTRY" ? "a buy pattern with its own entry" : "a screen — the entry comes from another setup"}`);
   lines.push(`Horizons: ${entry.horizons.map(humanizeToken).join(", ")}`);
   lines.push("");
   lines.push("Must be true first:");
   entry.preconditions.forEach((p) => lines.push(`  • ${p}`));
   lines.push("");
-  if (entry.entry.entryVia?.length) lines.push(`Entered via: ${entry.entry.entryVia.join(", ")}`);
   entry.entry.confirmation.forEach((c) => lines.push(`Confirm: ${c}`));
   if (entry.entry.chaseLimitPct != null) lines.push(`Chase limit: ${entry.entry.chaseLimitPct}% past the buy trigger's price`);
   lines.push(`Size: ${entry.sizing}${entry.riskMultiplier !== 1 ? ` (risk × ${entry.riskMultiplier})` : ""}`);

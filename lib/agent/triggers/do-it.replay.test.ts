@@ -135,13 +135,6 @@ describe("an Auto-buy whose playbook line can't be read gets the analyst's wides
     expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03 });
     expect((r.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $367.03: the playbook's line is {baseLow} (the base's low), and the chart couldn't be read.");
   });
-
-  it("TRV on a playbook that names no chart line (insider buying)", async () => {
-    const r = await buy({ ...TRV, setupId: "INSIDER_CLUSTER" }, SECULAR, 398.95, { payFromCash: 50_000 });
-    expect(r.refused).toBe(false);
-    expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03 });
-    expect((r.result.data?.sizing as string[]).join(" ")).toContain("the playbook names no chart line for it");
-  });
 });
 
 describe("IOT: an Auto-trim", () => {

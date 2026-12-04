@@ -36,7 +36,7 @@ const ANALYSTS = [
 
 /** The playbooks with a buy of their own, one accordion each: what it is, what it needs, how it fails, and its triggers. */
 export function Playbook() {
-  const setups = useDocsSetups().filter((s) => s.role === "ENTRY");
+  const setups = useDocsSetups();
   if (setups.length === 0) return null;
   return (
     <DocAccordions>

@@ -62,7 +62,9 @@ describe("the stop a buy gets when it names none: the playbook's chart line, nev
 
   it("no line to read: the widest, saying why", () => {
     const why = (r: ReturnType<typeof playbookFloor>) => ("note" in r ? r.note : r.refused);
-    expect(why(at("INSIDER_CLUSTER"))).toBe("The stop is this analyst's widest, 10% under the buy at $359.06: the playbook names no chart line for it.");
+    // No catalog playbook lacks a line since the insider playbook went (expert review 1.9b): one with its line taken off.
+    const noLine = { ...getSetup("PRE_CATALYST")!, sale: { minAtr: getSetup("PRE_CATALYST")!.sale.minAtr } };
+    expect(why(playbookFloor({ setup: noLine, entry: 398.95, chart: TRV, atr: 7.78, buyAverage: "sma50", widestPct: 10 }))).toBe("The stop is this analyst's widest, 10% under the buy at $359.06: the playbook names no chart line for it.");
     expect(why(at("PRE_CATALYST", { atr: null, chart: { ...TRV, atr14: null } as PriceStructure }))).toMatch(/^The stop is this analyst's widest.*the ATR couldn't be read/);
     expect(why(at("MA_PULLBACK", { buyAverage: null }))).toMatch(/one ATR under the average bought, couldn't be read/);
     expect(why(at("EPISODIC_PIVOT", { chart: { ...TRV, gaps: [] } as unknown as PriceStructure }))).toMatch(/^The stop is this analyst's widest.*no gap up of 3% or more/);

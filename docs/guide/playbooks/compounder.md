@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`COMPOUNDER_ACCUMULATION` · playbook D11 · a buy pattern · horizons: compounder
+`COMPOUNDER_ACCUMULATION` · playbook D11 · horizons: compounder
 
 A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
 
@@ -16,8 +16,6 @@ A great business held for years, bought in two equal halves while it is in a lon
 - Free cash flow at least 80% of net income over those five years
 - The latest gross margin within 5 points of its five-year high, where the company reports one
 - A business that will be structurally more valuable in 3–5 years
-
-Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 **A buy is confirmed by:**
 

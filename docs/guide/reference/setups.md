@@ -1,14 +1,14 @@
 # Playbooks
 
-**Every playbook, with its rules.** The 8 kinds of trade an analyst can take: what must be true first, the triggers each writes, and when it has failed.
+**Every playbook, with its rules.** The 7 kinds of trade an analyst can take: what must be true first, the triggers each writes, and when it has failed.
 
 This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its sell distance numbers there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).
 
-A buy pattern carries its own buy condition. A screen only finds stocks; its buy comes from one of the buy patterns it names.
+Each playbook carries its own buy condition.
 
 ## Base breakout
 
-`BASE_BREAKOUT` · playbook D1 · a buy pattern · horizons: trade, target
+`BASE_BREAKOUT` · playbook D1 · horizons: trade, target
 
 A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
 
@@ -47,7 +47,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 ## Momentum-leader flag
 
-`MOMENTUM_FLAG` · playbook D2 · a buy pattern · horizons: trade
+`MOMENTUM_FLAG` · playbook D2 · horizons: trade
 
 A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
@@ -87,7 +87,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 ## Episodic pivot / earnings gap
 
-`EPISODIC_PIVOT` · playbook D3 · a buy pattern · horizons: trade, target · risk × 0.5
+`EPISODIC_PIVOT` · playbook D3 · horizons: trade, target · risk × 0.5
 
 A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
 
@@ -126,7 +126,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 ## Post-earnings drift
 
-`PEAD` · playbook D4 · a buy pattern · horizons: target, trade
+`PEAD` · playbook D4 · horizons: target, trade
 
 A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. The drift runs to the next report, about 60 trading days, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
@@ -165,7 +165,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 ## Pullback to a rising moving average
 
-`MA_PULLBACK` · playbook D5 · a buy pattern · horizons: trade, target
+`MA_PULLBACK` · playbook D5 · horizons: trade, target
 
 A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.
 
@@ -205,7 +205,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 ## Pre-catalyst run-up (PDUFA and dated binaries)
 
-`PRE_CATALYST` · playbook D8 · a buy pattern · horizons: catalyst · risk × 0.5
+`PRE_CATALYST` · playbook D8 · horizons: catalyst · risk × 0.5
 
 A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.
 
@@ -241,34 +241,9 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 - Run-up stalls inside the window
 - Negative read-across from a peer's decision
 
-## Insider cluster buying
-
-`INSIDER_CLUSTER` · playbook D9 · a screen · horizons: target, compounder
-
-Three or more insiders buying within a month predicts positive returns over 6–12 months — roughly double a single buy.
-
-**Before it applies:**
-
-- 3+ insiders buying on the open market within 30 days, ideally including independent directors
-- Stronger in small and mid caps
-
-Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
-
-**Triggers on a watch:**
-
-- Review if at least 3 insiders buying. A screen: the run writes the breakout's or pullback's triggers.
-
-**Triggers with the buy:**
-
-- Sell if below {sellPrice}. The lowest insider purchase price.
-
-**When it's failing:**
-
-- Insiders sell into the rally
-
 ## Compounder accumulation
 
-`COMPOUNDER_ACCUMULATION` · playbook D11 · a buy pattern · horizons: compounder
+`COMPOUNDER_ACCUMULATION` · playbook D11 · horizons: compounder
 
 A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
 
@@ -278,8 +253,6 @@ A great business held for years, bought in two equal halves while it is in a lon
 - Free cash flow at least 80% of net income over those five years
 - The latest gross margin within 5 points of its five-year high, where the company reports one
 - A business that will be structurally more valuable in 3–5 years
-
-Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 **A buy is confirmed by:**
 

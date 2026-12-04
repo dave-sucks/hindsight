@@ -96,7 +96,7 @@ function setupSection(s: Setup): string[] {
   const out = [
     `## ${s.name}`,
     "",
-    [`\`${s.id}\``, `playbook ${s.code}`, s.role === "ENTRY" ? "a buy pattern" : "a screen", `horizons: ${s.horizons.map((h) => h.toLowerCase()).join(", ")}`, s.riskMultiplier !== 1 ? `risk × ${s.riskMultiplier}` : null]
+    [`\`${s.id}\``, `playbook ${s.code}`, `horizons: ${s.horizons.map((h) => h.toLowerCase()).join(", ")}`, s.riskMultiplier !== 1 ? `risk × ${s.riskMultiplier}` : null]
       .filter(Boolean)
       .join(" · "),
     "",
@@ -104,7 +104,6 @@ function setupSection(s: Setup): string[] {
     "",
   ];
   if (s.preconditions.length) out.push("**Before it applies:**", "", ...s.preconditions.map((p) => `- ${p}`), "");
-  if (s.entry.entryVia?.length) out.push(`Entered through ${s.entry.entryVia.map((id) => `\`${id}\``).join(", ")}.`, "");
   if (s.entry.confirmation.length) out.push("**A buy is confirmed by:**", "", ...s.entry.confirmation.map((c) => `- ${c}`), "");
   for (const [on, label] of [["WATCH", "on a watch"], ["PROPOSAL", "with the buy"], ["FILL", "at the fill"]] as const) {
     const lines = s.triggers.filter((t) => t.writtenOn === on);
@@ -144,7 +143,7 @@ export function setupsMarkdown(): string {
     "",
     "This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its sell distance numbers there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).",
     "",
-    "A buy pattern carries its own buy condition. A screen only finds stocks; its buy comes from one of the buy patterns it names.",
+    "Each playbook carries its own buy condition.",
     "",
   ];
   for (const s of SETUPS) out.push(...setupSection(s));

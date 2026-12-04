@@ -78,9 +78,6 @@ export const PRE_CATALYST_ENTRY_CUTOFF_DAYS = 21;
  * 2026-09-29): this said 14 while the cutoff stopped every buy at 21.
  */
 export const CATALYST_WINDOW_DAYS: [number, number] = [PRE_CATALYST_ENTRY_CUTOFF_DAYS, 70];
-/** Insider cluster: buyers within the window. */
-export const INSIDER_MIN_BUYERS = 3;
-export const INSIDER_WINDOW_DAYS = 30;
 // ── Types ─────────────────────────────────────────────────────────────────
 
 export type Horizon = "TRADE" | "TARGET" | "CATALYST" | "COMPOUNDER";
@@ -129,17 +126,10 @@ export interface Setup {
   /** The playbook section, e.g. "D1". */
   code: string;
   name: string;
-  /**
-   * ENTRY: a buy pattern with its own entry condition.
-   * SCREEN: finds names; the entry comes from one of `entryVia`.
-   */
-  role: "ENTRY" | "SCREEN";
   horizons: Horizon[];
   /** What must be true before the pattern applies (trend, regime, fundamentals). */
   preconditions: string[];
   entry: {
-    /** For a SCREEN: the playbooks with a buy of their own whose triggers it uses. */
-    entryVia?: SetupId[];
     /** What else must be true on the day (checked by the tactical run). */
     confirmation: string[];
     /** Max % past the level a buy may be placed; null = no chase rule. */
@@ -246,7 +236,6 @@ export const SETUP_IDS = [
   "PEAD",
   "MA_PULLBACK",
   "PRE_CATALYST",
-  "INSIDER_CLUSTER",
   "COMPOUNDER_ACCUMULATION",
 ] as const;
 export type SetupId = (typeof SETUP_IDS)[number];
@@ -368,7 +357,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "BASE_BREAKOUT",
     code: "D1",
     name: "Base breakout",
-    role: "ENTRY",
     horizons: ["TRADE", "TARGET"],
     preconditions: [
       trendTemplate,
@@ -395,7 +383,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "MOMENTUM_FLAG",
     code: "D2",
     name: "Momentum-leader flag",
-    role: "ENTRY",
     horizons: ["TRADE"],
     // Expert review 1.9a: five facts the chart can check (Kullamägi's flag, Minervini's leader).
     preconditions: [
@@ -424,7 +411,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "EPISODIC_PIVOT",
     code: "D3",
     name: "Episodic pivot / earnings gap",
-    role: "ENTRY",
     horizons: ["TRADE", "TARGET"],
     preconditions: [
       "Not up 30% or more in the 3 months before the news",
@@ -450,7 +436,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "PEAD",
     code: "D4",
     name: "Post-earnings drift",
-    role: "ENTRY",
     horizons: ["TARGET", "TRADE"],
     preconditions: [
       `Reported in the last ${PEAD_ENTRY_WINDOW[0]}–${PEAD_ENTRY_WINDOW[1]} sessions`,
@@ -482,7 +467,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "MA_PULLBACK",
     code: "D5",
     name: "Pullback to a rising moving average",
-    role: "ENTRY",
     horizons: ["TRADE", "TARGET"],
     preconditions: [
       trendTemplate,
@@ -508,7 +492,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     id: "PRE_CATALYST",
     code: "D8",
     name: "Pre-catalyst run-up (PDUFA and dated binaries)",
-    role: "ENTRY",
     horizons: ["CATALYST"],
     preconditions: [
       // Expert review 1.8: a run-up exists because a binary lands on a known day.
@@ -531,33 +514,9 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     summary: `A dated yes-or-no decision. Trade the run-up (buy ${CATALYST_WINDOW_DAYS[1]} to ${CATALYST_WINDOW_DAYS[0]} days before, sell ${PRE_CATALYST_SELL_DAYS} before, never holding the coin flip by accident) or hold through at a size that survives a ${HOLD_THROUGH_GAP_PCT}% fall.`,
   },
   {
-    id: "INSIDER_CLUSTER",
-    code: "D9",
-    name: "Insider cluster buying",
-    role: "SCREEN",
-    horizons: ["TARGET", "COMPOUNDER"],
-    preconditions: [
-      `${INSIDER_MIN_BUYERS}+ insiders buying on the open market within ${INSIDER_WINDOW_DAYS} days, ideally including independent directors`,
-      "Stronger in small and mid caps",
-    ],
-    entry: {
-      entryVia: ["BASE_BREAKOUT", "MA_PULLBACK"],
-      confirmation: [],
-      chaseLimitPct: null,
-    },
-    sale: { minAtr: MIN_STOP_ATR },
-    riskMultiplier: 1,
-    sizing: "Sized by risk.",
-    failureSigns: ["Insiders sell into the rally"],
-    line: "A screen for stocks where three or more insiders bought in a month. A breakout or pullback does the buying, and it sells under the insiders' lowest price.",
-    summary:
-      "Three or more insiders buying within a month predicts positive returns over 6–12 months — roughly double a single buy.",
-  },
-  {
     id: "COMPOUNDER_ACCUMULATION",
     code: "D11",
     name: "Compounder accumulation",
-    role: "ENTRY",
     horizons: ["COMPOUNDER"],
     preconditions: [
       "Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%",
@@ -566,7 +525,6 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "A business that will be structurally more valuable in 3–5 years",
     ],
     entry: {
-      entryVia: ["BASE_BREAKOUT", "MA_PULLBACK"],
       confirmation: ["The thesis intact", "A stock at new highs on a working thesis is working, not extended"],
       chaseLimitPct: null,
     },
@@ -610,8 +568,8 @@ export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefi
   return s && overrides ? applySetupOverride(s, overrides[s.id]) : s;
 }
 
-export function setupIndex(): { id: SetupId; code: string; name: string; role: Setup["role"]; horizons: Horizon[] }[] {
-  return SETUPS.map(({ id, code, name, role, horizons }) => ({ id, code, name, role, horizons }));
+export function setupIndex(): { id: SetupId; code: string; name: string; horizons: Horizon[] }[] {
+  return SETUPS.map(({ id, code, name, horizons }) => ({ id, code, name, horizons }));
 }
 
 const conditionsOfTemplate = (p: TemplatePredicate): TemplateCondition[] => ("match" in p ? p.conditions : [p]);

@@ -415,7 +415,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
 export interface DocsSetup {
   id: string;
   name: string;
-  role: "ENTRY" | "SCREEN";
   summary: string;
   preconditions: readonly string[];
   /** What confirms a buy on the day. */
