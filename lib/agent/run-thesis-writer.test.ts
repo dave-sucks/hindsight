@@ -61,6 +61,7 @@ import {
   type WriterResearchPromptOpts,
 } from "./run-thesis-writer";
 import { writerSent } from "./__fixtures__/writer-sent";
+import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { prisma } from "@/lib/prisma";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
@@ -553,6 +554,19 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     const r = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA", quality: "THE RETURNS" });
     const ids = r.parts.map((p) => p.id);
     expect(ids).not.toContain("the_playbook");
+  });
+
+  // g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged with Tech Leaders' base breakout, and no run could say so.
+  const others = [{ name: "Tech Leaders", enabled: true, analystPrompt: "**The edge.** The leaders of a new technology cycle.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }];
+  it("the Holding refresh reads the other analysts in the book last in its first message; the Writer doesn't", () => {
+    const held = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
+    expect(held.parts.map((p) => p.id).at(-1)).toBe("other_analysts");
+    expect(held.message.trimEnd().endsWith(otherAnalystsText(others)!)).toBe(true);
+    expect(held.message).toContain("## The other analysts in this book\n\n### Tech Leaders\n\n**The edge.** The leaders of a new technology cycle.\n\nPlaybooks:\n- BASE_BREAKOUT — ");
+    expect(held.instructions).toContain("After the save, propose the move with propose_move");
+    const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING"), otherAnalysts: others }, { dataBlock: "DATA" });
+    expect(watch.parts.map((p) => p.id)).not.toContain("other_analysts");
+    expect(watch.instructions).not.toContain("propose_move");
   });
 });
 

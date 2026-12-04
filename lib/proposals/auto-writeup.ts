@@ -104,7 +104,7 @@ export async function sendNoteWritten(orderId: string): Promise<void> {
 /**
  * Whether the analyst is still writing up this order: no note is on it yet,
  * and a run of its analyst that started before the order is still running
- * (a trigger run on its stock, or the morning run). The card shows that it
+ * (a trigger run or a Writer on its stock, or the morning run). The card shows that it
  * is being written; the approval email waits for it. Your chat's proposals
  * carry your chat's words at once.
  */
@@ -124,6 +124,8 @@ export async function writeupComing(orderId: string, now: Date = new Date()): Pr
       OR: [
         { mode: "MORNING_PLAN" },
         { mode: "INTRADAY_TACTICAL", parameters: { path: ["ticker"], equals: order.position.symbol } },
+        // The Holding refresh proposes a move after its save; its note is the card's reason (g-writer-move).
+        { mode: "THESIS_WRITER", parameters: { path: ["ticker"], equals: order.position.symbol } },
       ],
     },
     select: { id: true },

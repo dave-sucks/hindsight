@@ -45,6 +45,8 @@ import { stockDataText } from "@/lib/agent/context/stock-data";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
+import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
+import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
@@ -358,6 +360,8 @@ export interface WriterResearchPromptOpts {
   setupRecord?: Record<string, string> | null;
   /** The account's bets (lib/agent/context/the-bets.ts), as a run reads them. */
   bets?: string | null;
+  /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
+  otherAnalysts?: readonly OtherAnalyst[] | null;
   /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in full (playbookChecks), with its watch triggers. */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
@@ -441,6 +445,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       situations: refreshing ? situationsText(T, opts.situations) : null,
       the_bets: opts.bets ?? null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
+      other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts) : null,
     },
   };
 }
@@ -1487,7 +1492,10 @@ async function writerTailorPhase(input: {
       ? await prisma.position.findFirst({ where: { analystId: input.ctx.analystId, symbol: row.ticker, status: "OPEN" }, select: { openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
       : null;
   const dates = { now: new Date(), event: row.catalystDate ?? null, boughtAt: opened?.openedAt ?? null };
-  const tools = { edit_triggers: (createResearchTools({ ...input.ctx, runStock: { ticker: row.ticker, thesisId, triggerId: "" } }) as ToolSet).edit_triggers };
+  // The tools its record gives it after the save (afterSave): the Writer's edit_triggers, and the Holding refresh's propose_move too.
+  const all = createResearchTools({ ...input.ctx, runStock: { ticker: row.ticker, thesisId, triggerId: "" } }) as ToolSet;
+  const record = research.requestAgent === HOLDING_REFRESH.id ? HOLDING_REFRESH : WRITER;
+  const tools = Object.fromEntries((record.afterSave ?? []).filter((name) => all[name]).map((name) => [name, all[name]])) as ToolSet;
   const modeConfig = MODES["thesis-writer"];
   const model = modelFor(modeConfig.model, { runId: args.childRunId, call: "Tailor triggers", source: "thesis-writer", parts: research.requestParts, agent: research.requestAgent });
   const messages: ModelMessage[] = [
@@ -1642,7 +1650,15 @@ export async function writerPersistPhase(
       );
       // A watch refreshed on the same playbook had none of its playbook's triggers written: it sees the ones it lacks.
       const samePlaybook = saveExisting?.status === "WATCHING" && !!saveExisting.setupId && saveExisting.setupId === d.setup_id ? (playbooks?.(saveExisting.setupId) ?? null) : null;
-      if (thesisId && !saveExisting?.keep) tailored = await writerTailorPhase({ args, research, ctx, thesisId, decision: d, notWritten, samePlaybook });
+      if (thesisId && !saveExisting?.keep) {
+        tailored = await writerTailorPhase({ args, research, ctx, thesisId, decision: d, notWritten, samePlaybook });
+        // A move proposed after the save takes the save's note as its reason, as a run's trade does (auto-writeup.ts).
+        try {
+          for (const orderId of await putNotesOnRunProposals({ runId: args.childRunId, analystId: args.analystId, since: new Date(t0) })) await sendNoteWritten(orderId);
+        } catch (err) {
+          console.error(`[thesis-writer] could not put the note on run ${args.childRunId}'s proposals:`, err instanceof Error ? err.message : err);
+        }
+      }
     }
   } catch (err) {
     persistError = err instanceof Error ? err.message : String(err);

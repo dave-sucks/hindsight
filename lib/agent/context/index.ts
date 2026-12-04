@@ -12,6 +12,7 @@ import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
 import { earningsCalendarFact } from "./earnings-calendar";
 import { managerWriteup } from "./manager-writeup";
+import { otherAnalysts } from "./other-analysts";
 import { playbookRules, playbooks, thePlaybook } from "./playbooks";
 import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
@@ -49,6 +50,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   earnings_calendar: earningsCalendarFact,
   manager_writeup: managerWriteup,
   reviewer_last: reviewerLast,
+  other_analysts: otherAnalysts,
 };
 
 /** The facts a record reads that its subject's bundle doesn't have. */

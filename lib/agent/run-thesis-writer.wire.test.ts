@@ -14,6 +14,10 @@
  * returns, its playbook's holding triggers). The held stock now carries its
  * ticker and playbook, as every real holding does, so the golden shows the
  * one playbook and its holding triggers rather than every playbook.
+ *
+ * Rewritten for g-writer-move: the Holding refresh's new words, the other
+ * analysts in the book last in its first message, and propose_move after its
+ * save (not on the research call, so not in this body).
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
@@ -40,6 +44,8 @@ jest.mock("@/lib/prisma", () => ({
         tradeSize: 8000,
         maxPositionTotal: 16000,
       }),
+      // The other analysts in the book (other_analysts), which the Holding refresh reads (g-writer-move).
+      findMany: async () => [{ name: "Tech Leaders", enabled: true, analystPrompt: "I buy the leaders of a new technology cycle as they break out.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }],
     },
     thesis: {
       findFirst: async () => null,
