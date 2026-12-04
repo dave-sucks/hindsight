@@ -56,11 +56,15 @@ import {
   missingPlaybookTriggers,
   runThesisWriterAgent,
   tailorMessage,
+  afterSaveTools,
   writerRecordFor,
   writerRequest,
   type WriterResearchPromptOpts,
 } from "./run-thesis-writer";
 import { writerSent } from "./__fixtures__/writer-sent";
+import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
+import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
+import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { prisma } from "@/lib/prisma";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
@@ -554,6 +558,19 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     const ids = r.parts.map((p) => p.id);
     expect(ids).not.toContain("the_playbook");
   });
+
+  // g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged with Tech Leaders' base breakout, and no run could say so.
+  const others = [{ name: "Tech Leaders", enabled: true, analystPrompt: "**The edge.** The leaders of a new technology cycle.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }];
+  it("the Holding refresh reads the other analysts in the book last in its first message; the Writer doesn't", () => {
+    const held = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
+    expect(held.parts.map((p) => p.id).at(-1)).toBe("other_analysts");
+    expect(held.message.trimEnd().endsWith(otherAnalystsText(others)!)).toBe(true);
+    expect(held.message).toContain("## The other analysts in this book\n\n### Tech Leaders\n\n**The edge.** The leaders of a new technology cycle.\n\nPlaybooks:\n- BASE_BREAKOUT — ");
+    expect(held.instructions).toContain("After the save, propose the move with propose_move");
+    const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING"), otherAnalysts: others }, { dataBlock: "DATA" });
+    expect(watch.parts.map((p) => p.id)).not.toContain("other_analysts");
+    expect(watch.instructions).not.toContain("propose_move");
+  });
 });
 
 describe("after the save: when each trigger can fire, and the playbook's triggers the stock lacks (expert review 5.5)", () => {
@@ -584,5 +601,19 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
 
   it("says nothing of missing triggers when none are given", () => {
     expect(tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [buy], notWritten: [] })).not.toContain("aren't on the stock now");
+  });
+});
+
+describe("after the save, as the record says (review of #1251)", () => {
+  it("the refresh gets edit_triggers and propose_move; one the owner's chat started keeps its levels and still gets propose_move", () => {
+    expect(afterSaveTools(HOLDING_REFRESH.id, false).names).toEqual(["edit_triggers", "propose_move"]);
+    expect(afterSaveTools(HOLDING_REFRESH.id, true).names).toEqual(["propose_move"]);
+    expect(afterSaveTools(WRITER.id, true).names).toEqual([]);
+    expect(afterSaveTools(WRITER.id, false).record).toBe(WRITER);
+  });
+  it("the chat's refresh is told its triggers stay, not to tailor them", () => {
+    const msg = tailorMessage({ ticker: "CSCO", decision: {}, status: "HOLDING", direction: "LONG", triggers: [], notWritten: [], levelsKept: true });
+    expect(msg.endsWith("These stay as the owner's chat left them.")).toBe(true);
+    expect(msg).not.toContain("edit_triggers");
   });
 });

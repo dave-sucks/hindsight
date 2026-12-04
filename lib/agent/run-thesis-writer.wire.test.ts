@@ -14,6 +14,10 @@
  * returns, its playbook's holding triggers). The held stock now carries its
  * ticker and playbook, as every real holding does, so the golden shows the
  * one playbook and its holding triggers rather than every playbook.
+ *
+ * Rewritten for g-writer-move: the Holding refresh's new words, the other
+ * analysts in the book last in its first message, and propose_move after its
+ * save (not on the research call, so not in this body).
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
@@ -40,6 +44,8 @@ jest.mock("@/lib/prisma", () => ({
         tradeSize: 8000,
         maxPositionTotal: 16000,
       }),
+      // The other analysts in the book (other_analysts), which the Holding refresh reads (g-writer-move).
+      findMany: async () => [{ name: "Tech Leaders", enabled: true, analystPrompt: "I buy the leaders of a new technology cycle as they break out.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }],
     },
     thesis: {
       findFirst: async () => null,
@@ -61,7 +67,7 @@ jest.mock("@/lib/prisma", () => ({
       }),
     },
     thesisUpdate: { findFirst: async () => null },
-    position: { findFirst: async () => null },
+    position: { findFirst: async () => null, findMany: async () => [] },
     runEvent: { create: async () => ({}) },
     researchRun: { update: async () => ({}), updateMany: async () => ({ count: 1 }), findUnique: async () => ({ parameters: {} }) },
     runMessage: { create: async ({ data }: { data: { content: string } }) => void saved.push(data.content), deleteMany: async () => ({}) },
@@ -167,6 +173,7 @@ afterAll(() => {
 
 it("a new stock: sends the same body and keeps the same record of it", async () => {
   await writerResearchPhase({ childRunId: "writer_wire_aaon", analystId: "analyst_pead", ticker: "AAON", mode: "mint", reason: "A clean beat-and-raise on Nov 17, from the PEAD screen." }, pullOutput("AAON", 78.71));
+  expect(sent).toHaveLength(1);
   wires.mint = { calls: sent, kept: saved.map(keptOf) };
   if (!process.env.UPDATE_WIRE) expect(wires.mint).toEqual(golden().mint);
 });
@@ -176,6 +183,8 @@ it("a stock we hold: sends the same body and keeps the same record of it", async
     { childRunId: "writer_wire_mu", analystId: "analyst_pead", ticker: "MU", mode: "refresh", existingThesisId: "thesis_mu", reason: "Its report is in: refresh the thesis." },
     pullOutput("MU", 650),
   );
+  // The run reaches its model call: a database read missing from the mock above throws before it, and UPDATE_WIRE would save an empty wire (review of #1251).
+  expect(sent).toHaveLength(1);
   wires.held = { calls: sent, kept: saved.map(keptOf) };
   if (!process.env.UPDATE_WIRE) expect(wires.held).toEqual(golden().held);
 });

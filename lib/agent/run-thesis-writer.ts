@@ -45,7 +45,10 @@ import { stockDataText } from "@/lib/agent/context/stock-data";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
+import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
+import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
+import { AGENTS } from "@/lib/agent/engine/agents";
 import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -358,6 +361,8 @@ export interface WriterResearchPromptOpts {
   setupRecord?: Record<string, string> | null;
   /** The account's bets (lib/agent/context/the-bets.ts), as a run reads them. */
   bets?: string | null;
+  /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
+  otherAnalysts?: readonly OtherAnalyst[] | null;
   /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in full (playbookChecks), with its watch triggers. */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
@@ -441,6 +446,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       situations: refreshing ? situationsText(T, opts.situations) : null,
       the_bets: opts.bets ?? null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
+      other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
     },
   };
 }
@@ -1425,6 +1431,8 @@ export function tailorMessage(o: {
   /** The stock's event date and our buy, for when a dated trigger can first fire (fire-date.ts). */
   dates?: { now: Date; event: Date | null; boughtAt?: Date | null };
   missing?: MissingPlaybookTrigger[];
+  /** The owner's chat started the refresh: its triggers stay as they are. */
+  levelsKept?: boolean;
 }): string {
   const directional = o.direction === "LONG" || o.direction === "SHORT";
   // A line that holds today is named, so the Writer keeps it or takes it off with its reason (ETN 11-19, true-now.ts);
@@ -1450,9 +1458,11 @@ export function tailorMessage(o: {
         ]
       : []),
     "",
-    !o.triggers.length && o.status !== "HOLDING" && directional
-      ? nothingCanFire(o.ticker, o.direction!)
-      : "Tailor them with edit_triggers where this stock needs it, with your reason for each change; if they fit, say so in one line.",
+    o.levelsKept
+      ? "These stay as the owner's chat left them."
+      : !o.triggers.length && o.status !== "HOLDING" && directional
+        ? nothingCanFire(o.ticker, o.direction!)
+        : "Tailor them with edit_triggers where this stock needs it, with your reason for each change; if they fit, say so in one line.",
   ].join("\n");
 }
 
@@ -1463,6 +1473,12 @@ export function tailorMessage(o: {
  * once. Not on a refresh the chat asked for: its levels stay as set (ruling
  * 2026-10-15). Returns the replies, for the run's thread.
  */
+/** The tools a Writer run gets after its save: its record's afterSave, without edit_triggers when the owner's chat kept the levels. */
+export function afterSaveTools(agentId: string | null | undefined, levelsKept: boolean): { record: AgentRecord; names: string[] } {
+  const record = AGENTS.find((a) => a.id === agentId) ?? WRITER;
+  return { record, names: (record.afterSave ?? []).filter((name) => !(levelsKept && name === "edit_triggers")) };
+}
+
 async function writerTailorPhase(input: {
   args: RunThesisWriterArgs;
   research: WriterResearchPhaseOutput;
@@ -1472,6 +1488,8 @@ async function writerTailorPhase(input: {
   notWritten: DroppedItem[];
   /** On a watch refreshed on the same playbook, that playbook's templates: the save wrote none of them. */
   samePlaybook?: Template[] | null;
+  /** The owner's chat started the refresh: its levels stay, so no edit_triggers (keepsExistingLevels). */
+  levelsKept?: boolean;
 }): Promise<ModelMessage[]> {
   const { args, research, thesisId } = input;
   const read = () => prisma.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, status: true, direction: true, triggers: true, catalystDate: true } });
@@ -1487,7 +1505,14 @@ async function writerTailorPhase(input: {
       ? await prisma.position.findFirst({ where: { analystId: input.ctx.analystId, symbol: row.ticker, status: "OPEN" }, select: { openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
       : null;
   const dates = { now: new Date(), event: row.catalystDate ?? null, boughtAt: opened?.openedAt ?? null };
-  const tools = { edit_triggers: (createResearchTools({ ...input.ctx, runStock: { ticker: row.ticker, thesisId, triggerId: "" } }) as ToolSet).edit_triggers };
+  // The tools its record gives it after the save (afterSave): the Writer's edit_triggers, and the Holding refresh's propose_move too.
+  // On a refresh the owner's chat started, the levels are the chat's: everything but edit_triggers.
+  const all = createResearchTools({ ...input.ctx, runStock: { ticker: row.ticker, thesisId, triggerId: "" } }) as ToolSet;
+  const { record, names: named } = afterSaveTools(research.requestAgent, !!input.levelsKept);
+  const unknown = named.filter((name) => !all[name]);
+  if (unknown.length) console.warn(`[thesis-writer] ${record.id}'s afterSave names no tool: ${unknown.join(", ")} (run ${args.childRunId})`);
+  const tools = Object.fromEntries(named.filter((name) => all[name]).map((name) => [name, all[name]])) as ToolSet;
+  if (!Object.keys(tools).length) return [];
   const modeConfig = MODES["thesis-writer"];
   const model = modelFor(modeConfig.model, { runId: args.childRunId, call: "Tailor triggers", source: "thesis-writer", parts: research.requestParts, agent: research.requestAgent });
   const messages: ModelMessage[] = [
@@ -1505,6 +1530,7 @@ async function writerTailorPhase(input: {
         trueNow: await trueNowIds(thesisId, { userId: input.ctx.userId, analystId: input.ctx.analystId, alpacaCreds: input.ctx.alpacaCreds }, triggers),
         dates,
         missing: input.samePlaybook ? missingPlaybookTriggers(input.samePlaybook, triggers, dates) : [],
+        levelsKept: input.levelsKept,
       }),
     },
   ];
@@ -1642,7 +1668,15 @@ export async function writerPersistPhase(
       );
       // A watch refreshed on the same playbook had none of its playbook's triggers written: it sees the ones it lacks.
       const samePlaybook = saveExisting?.status === "WATCHING" && !!saveExisting.setupId && saveExisting.setupId === d.setup_id ? (playbooks?.(saveExisting.setupId) ?? null) : null;
-      if (thesisId && !saveExisting?.keep) tailored = await writerTailorPhase({ args, research, ctx, thesisId, decision: d, notWritten, samePlaybook });
+      if (thesisId) {
+        tailored = await writerTailorPhase({ args, research, ctx, thesisId, decision: d, notWritten, samePlaybook, levelsKept: !!saveExisting?.keep });
+        // A move proposed after the save takes the save's note as its reason, as a run's trade does (auto-writeup.ts).
+        try {
+          for (const orderId of await putNotesOnRunProposals({ runId: args.childRunId, analystId: args.analystId, since: new Date(t0) })) await sendNoteWritten(orderId);
+        } catch (err) {
+          console.error(`[thesis-writer] could not put the note on run ${args.childRunId}'s proposals:`, err instanceof Error ? err.message : err);
+        }
+      }
     }
   } catch (err) {
     persistError = err instanceof Error ? err.message : String(err);
