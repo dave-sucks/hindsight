@@ -17,6 +17,9 @@
 import { getSetup, NO_SETUP_FITS } from "@/lib/agent/knowledge/setups";
 
 export interface ClosedTrade {
+  /** The position's id and its analyst's, for the Performance page's rows. */
+  id?: string;
+  analystId?: string | null;
   /** The ticker, for naming a trade in a list. */
   symbol?: string;
   /** The thesis the buy came from, for opening its sheet. */

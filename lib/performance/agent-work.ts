@@ -17,9 +17,10 @@ import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
 import { CATEGORIES, MERGED_CODE, MODE_LABEL, SITUATION_CATEGORY, type Outcome, type RangeDays } from "@/lib/performance/agent-work-terms";
 import { conditionsOf, shapeOf } from "@/lib/agent/triggers/condition";
 import { etDateOf } from "@/lib/market-data/intraday-window";
-import { marketHolidays } from "@/lib/market-hours";
+import { longestStreak } from "@/lib/performance/slice";
 
 export * from "@/lib/performance/agent-work-terms";
+export { longestStreak };
 
 /** Where a saved morning thread keeps the read's codes: tool-result → output.value.data.<list>[].situations. */
 export const THREAD_SHAPE = {
@@ -40,16 +41,25 @@ const RESEARCH_KEYS = ["researchData", "bullCase", "bearCase", "fundamentals", "
 
 // ── Rows as the queries return them ──────────────────────────────────────
 
-export interface RunRow { id: string; mode: string; analystId: string | null; status: string; createdAt: Date; completedAt: Date | null; parentRunId: string | null; thesisId: string | null; action: string | null; auto: boolean }
+export interface RunRow {
+  id: string; mode: string; analystId: string | null; status: string; createdAt: Date; completedAt: Date | null; parentRunId: string | null; thesisId: string | null; action: string | null; auto: boolean;
+  /** How it ended and what it used (./facts): absent on rows built by older tests. */
+  startedAt?: Date; endReason?: string | null; endNote?: string | null;
+  tokens?: number | null; inputTokens?: number | null; cachedTokens?: number | null; outputTokens?: number | null; steps?: number | null; model?: string | null;
+}
 export interface ReadRow { runId: string; list: "read" | "work" | "quiet" | "sold"; thesisId: string | null; ticker: string | null; codes: string[] }
 export interface UpdateRow { id: string; thesisId: string; at: Date; type: string; runId: string | null; tradeId: string | null; triggerId: string | null; triggerAction: string | null; condition: unknown; summary: string | null; keys: string[]; realOps: boolean }
-export interface OrderRow { id: string; thesisId: string; symbol: string; intent: string; status: string; createdAt: Date }
+export interface OrderRow { id: string; thesisId: string; symbol: string; intent: string; status: string; createdAt: Date; /** It went through the approval seam (wasProposed, lib/proposals/staged.ts). */ proposed?: boolean }
 export interface ThesisRow { id: string; ticker: string; status: string; analystId: string | null; triggerIds: string[]; inheritedIds: string[] }
 export interface RefusalRow { runId: string; thesisId: string | null; ticker: string | null }
+/** A tool's refusal or thrown error, any tool (the GateRejection row). */
+export interface GateRow extends RefusalRow { id: string; tool: string; gateCode: string | null; summary: string; at: Date; resolvedAt: Date | null; analystId: string | null }
 export interface Raw {
   analysts: Array<{ id: string; name: string }>;
   levels: { analyst: string[]; account: string[] };
   runs: RunRow[]; reads: ReadRow[]; updates: UpdateRow[]; orders: OrderRow[]; theses: ThesisRow[]; refusals: RefusalRow[];
+  /** Every refusal in the range's runs; `refusals` is the trade tools' among them. */
+  gates?: GateRow[];
 }
 
 // ── The outcome rules ────────────────────────────────────────────────────
@@ -120,7 +130,7 @@ export function outcomeOf(runId: string, thesisId: string, ix: Index): { outcome
 
 // ── Reading a fire ───────────────────────────────────────────────────────
 
-const ACTION_WORDS: Record<string, string> = { EXIT: "Sell", TRIM: "Trim", ADD: "Add", ENTER: "Buy", REVIEW: "Review" };
+export const ACTION_WORDS: Record<string, string> = { EXIT: "Sell", TRIM: "Trim", ADD: "Add", ENTER: "Buy", REVIEW: "Review" };
 
 /** A fire's action; lines written before the rule was kept on them are read from their sentence. */
 export function fireAction(u: Pick<UpdateRow, "triggerAction" | "summary">): string {
@@ -174,30 +184,6 @@ export function triggerRunCode(run: Pick<RunRow, "action">): SituationCode {
   return "REVIEW_DUE";
 }
 
-function isTradingDay(ymd: string): boolean {
-  const d = new Date(`${ymd}T12:00:00Z`);
-  return d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !marketHolidays(d.getUTCFullYear()).has(ymd);
-}
-
-/** The longest run of consecutive trading days in a set of ET dates. */
-export function longestStreak(days: string[]): number {
-  const sorted = [...new Set(days)].sort();
-  let best = sorted.length ? 1 : 0;
-  let cur = best;
-  for (let i = 1; i < sorted.length; i++) {
-    let gap = 0;
-    for (let d = new Date(`${sorted[i - 1]}T12:00:00Z`); ; ) {
-      d = new Date(d.getTime() + 86_400_000);
-      const ymd = d.toISOString().slice(0, 10);
-      if (isTradingDay(ymd)) gap++;
-      if (ymd >= sorted[i]) break;
-    }
-    cur = gap === 1 ? cur + 1 : 1;
-    best = Math.max(best, cur);
-  }
-  return best;
-}
-
 // ── The queries ──────────────────────────────────────────────────────────
 
 export async function loadRaw(accountId: string, since: Date, analystId: string | null): Promise<Raw> {
@@ -209,7 +195,11 @@ export async function loadRaw(accountId: string, since: Date, analystId: string 
       union all select 'account', coalesce(array_agg(x->>'id'), '{}') from "Account" c, jsonb_array_elements(case when jsonb_typeof(c.triggers) = 'array' then c.triggers else '[]' end) x where c.id = ${accountId}`,
     prisma.$queryRaw<RunRow[]>`
       select r.id, r.mode, r."agentConfigId" as "analystId", r.status, r."createdAt", r."completedAt", r."parentRunId",
-        r.parameters->>'thesisId' as "thesisId", r.parameters->>'action' as action, coalesce(r.parameters->>'autoTrade', '') = 'true' as auto
+        r.parameters->>'thesisId' as "thesisId", r.parameters->>'action' as action, coalesce(r.parameters->>'autoTrade', '') = 'true' as auto,
+        r."startedAt", r."endReason", r."endNote", r.parameters->'tokenUsage'->>'model' as model,
+        (r.parameters->'tokenUsage'->>'total')::float8 as tokens, (r.parameters->'tokenUsage'->>'input')::float8 as "inputTokens",
+        (r.parameters->'tokenUsage'->>'cachedInput')::float8 as "cachedTokens", (r.parameters->'tokenUsage'->>'output')::float8 as "outputTokens",
+        (r.parameters->'tokenUsage'->>'requests')::float8 as steps
       from "ResearchRun" r where r."accountId" = ${accountId} and r."createdAt" >= ${since} and (${a}::text is null or r."agentConfigId" = ${a})`,
     prisma.$queryRaw<ReadRow[]>`
       with th as (
@@ -241,7 +231,7 @@ export async function loadRaw(accountId: string, since: Date, analystId: string 
   ]);
   const ids = theses.map((t) => t.id);
   const runIds = runs.map((r) => r.id);
-  const [updates, orders, refusals] = await Promise.all([
+  const [updates, orders, gates] = await Promise.all([
     prisma.$queryRaw<UpdateRow[]>`
       select u.id, u."thesisId", u.timestamp as at, u.type, u."runId", u."tradeId", u."triggerId", u."triggerAction", u."triggerCondition" as condition,
         case when u.type = 'TRIGGER_FIRED' then u.summary end as summary,
@@ -250,14 +240,17 @@ export async function loadRaw(accountId: string, since: Date, analystId: string 
           where coalesce(e->>'text', '') not like '%wording updated') as "realOps"
       from "ThesisUpdate" u where u."thesisId" = any(${ids}) and u.timestamp >= ${since} order by u.timestamp, u.id`,
     prisma.$queryRaw<OrderRow[]>`
-      select o.id, o."thesisId", o.symbol, o.intent, o.status, o."createdAt" from "Order" o where o."thesisId" = any(${ids}) and o."createdAt" >= ${since}`,
-    prisma.$queryRaw<RefusalRow[]>`
-      select g."runId", g."thesisId", g.ticker from "GateRejection" g where g."runId" = any(${runIds}) and g.tool = any(${TRADE_TOOLS})`,
+      select o.id, o."thesisId", o.symbol, o.intent, o.status, o."createdAt",
+        (o."proposedAt" is not null or o."expiresAt" is not null or cardinality(o."triggerIds") > 0) as proposed
+      from "Order" o where o."thesisId" = any(${ids}) and o."createdAt" >= ${since}`,
+    prisma.$queryRaw<GateRow[]>`
+      select g.id, g."runId", g."thesisId", g.ticker, g.tool, g."gateCode", g.summary, g."createdAt" as at, g."resolvedAt", g."analystId"
+      from "GateRejection" g where g."runId" = any(${runIds}) order by g."createdAt", g.id`,
   ]);
   return {
     analysts,
     levels: { analyst: levelRows.find((l) => l.level === "analyst")?.ids ?? [], account: levelRows.find((l) => l.level === "account")?.ids ?? [] },
-    runs, reads, updates, orders, theses, refusals,
+    runs, reads, updates, orders, theses, gates, refusals: gates.filter((g) => TRADE_TOOLS.includes(g.tool)),
   };
 }
 
