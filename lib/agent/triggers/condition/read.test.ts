@@ -161,3 +161,24 @@ describe("exactly on the line", () => {
     expect(new Set(all.map((x) => x.on)).size).toBeGreaterThanOrEqual(30);
   });
 });
+
+describe("an average's direction", () => {
+  // CRWD, Dec 2: its 50-day was $245 ten days earlier and $244 then, so a pullback to it was no pullback to a rising average (g-pullback-rising).
+  const at = (slope: "RISING" | "FLAT" | "FALLING" | undefined): EvaluationContext => {
+    const ctx = live(244);
+    return { ...ctx, indicators: { ...ctx.indicators!, smaSlope: slope ? { 50: slope, 200: "RISING" } : undefined } };
+  };
+  it.each([
+    ["RISING", "above", true],
+    ["FLAT", "above", false],
+    ["FALLING", "above", false],
+    ["FALLING", "below", true],
+    ["FLAT", "below", false],
+    [undefined, "above", false],
+  ] as const)("a 50-day %s reads %s as %s", (slope, is, holds) => {
+    expect(SHAPE_CHECKER.holds({ watch: "trend", is, variable: "sma50" }, at(slope))).toBe(holds);
+  });
+  it("reads the 200-day's own direction", () => {
+    expect(SHAPE_CHECKER.holds({ watch: "trend", is: "above", variable: "sma200" }, at("FALLING"))).toBe(true);
+  });
+});

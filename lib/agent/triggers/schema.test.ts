@@ -107,6 +107,7 @@ describe("the condition a model writes", () => {
       gap: [],
       report: [],
       surprise: [],
+      trend: [],
       filing: [],
       insiders: ["days"],
       repeat: [],

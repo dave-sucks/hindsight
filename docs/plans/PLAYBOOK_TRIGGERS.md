@@ -137,10 +137,11 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 
 | On a watch | How the level is picked |
 |---|---|
-| Buy if above $P and above 1.5× normal volume and above the 200-day average | P: the base's pivot |
-| Buy if within 2% of the 50-day average and above the 200-day average | A pullback to a rising 50-day |
-| Buy if above the 50-day average and above the 200-day average | Back above the 50-day |
+| Buy if above $P and above 1.5× normal volume and below $C and above the 200-day average | P: the base's pivot; C: 5% past P (expert review 1.0a-5) |
+| Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average | A pullback to a rising 50-day (expert review g-pullback-rising) |
 | Review every 30 days | |
+
+A gap is not a compounder's buy: the old "back above the 50-day" line was true at once on any stock above both averages, so it bought the day a watch was written and on gaps (expert review 1.0a-5).
 
 The watch has no price end: a business leaves the list when it breaks (the named invalidation, a cut forecast, a margin break), at a look.
 
@@ -148,12 +149,12 @@ The watch has no price end: a business leaves the list when it breaks (the named
 |---|---|---|
 | Sell if below $S | S: under the last swing low, at most 15% under the buy, at least the playbook's ATR distance under it | Proposal |
 | Review 60 days after the buy | The business checkpoint | Template |
-| Add if above 7% from our entry | The second half, the same dollars as the first | Template |
+| Add if above 7% from our entry and within 10% of the 52-week high | The second half, the same dollars as the first, never true on the same day as the 15% give-back from the high (expert review 1.0a-4) | Template |
 | Review every 30 days | | Kept |
 
 The buy comes in two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the dollars of the filled first buy (`addSize`). There is no take-profit, and no measure reads a valuation.
 
-*Can't be written:* the quality tests and the named invalidation, which the reviews read; the 50-day's slope, which the run answering the buy checks (no measure reads an average's slope yet).
+*Can't be written:* the quality tests and the named invalidation, which the reviews read.
 
 ## The others
 

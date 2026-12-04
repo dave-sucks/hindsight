@@ -284,14 +284,12 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 **A buy is confirmed by:**
 
 - The thesis intact
-- The 50-day average rising
 - A stock at new highs on a working thesis is working, not extended
 
 **Triggers on a watch:**
 
-- Buy if above {pivot} and above 1.5× normal volume and above the 200-day average. Above the base's high on heavy volume, in a long uptrend.
-- Buy if within 2% of the 50-day average and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
-- Buy if above the 50-day average and above the 200-day average. Back above the 50-day average, in a long uptrend.
+- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
+- Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
 - Review every 30 days. A monthly look at the business between reports.
 
 **Triggers with the buy:**
@@ -302,7 +300,7 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 - Review every 30 days. The watch's clock, kept on the holding.
 - Review 60 days after the buy. The business checkpoint.
-- Add if above 7% from our entry. The second half.
+- Add if above 7% from our entry and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
 
 **When it's failing:**
 

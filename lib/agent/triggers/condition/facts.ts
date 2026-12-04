@@ -11,6 +11,7 @@
 
 import { liveRsi, movePctOverSessions, normalVolumeShare, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { describeCluster, insiderCluster } from "@/lib/market-data/insider-cluster";
+import { SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
 import type { Condition, Watch, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { shapeOf } from "./valid";
@@ -79,6 +80,12 @@ const FACTS: Partial<Record<Watch, Facts>> = {
     }
     const g = snap.gaps.find((x) => x.pct >= min);
     return g ? `gapped ${pct(g.pct)} ${g.sessionsAgo} session${g.sessionsAgo === 1 ? "" : "s"} ago (gap-day low ${$(g.low)}, high ${$(g.high)})` : null;
+  },
+  trend: (c, snap) => {
+    const period = c.variable === "sma200" ? 200 : 50;
+    const slope = snap.smaSlope?.[period];
+    const avg = snap.sma[period];
+    return slope == null || avg == null ? null : `${period}-day ${$(avg)}, ${slope.toLowerCase()} over the last ${SLOPE_LOOKBACK} sessions`;
   },
   // Names the buyers (DAV-252).
   insiders: (c, snap, _px, today) =>

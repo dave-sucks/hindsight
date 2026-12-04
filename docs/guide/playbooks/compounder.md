@@ -22,14 +22,12 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 **A buy is confirmed by:**
 
 - The thesis intact
-- The 50-day average rising
 - A stock at new highs on a working thesis is working, not extended
 
 **Triggers on a watch:**
 
-- Buy if above {pivot} and above 1.5× normal volume and above the 200-day average. Above the base's high on heavy volume, in a long uptrend.
-- Buy if within 2% of the 50-day average and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
-- Buy if above the 50-day average and above the 200-day average. Back above the 50-day average, in a long uptrend.
+- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
+- Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
 - Review every 30 days. A monthly look at the business between reports.
 
 **Triggers with the buy:**
@@ -40,7 +38,7 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 - Review every 30 days. The watch's clock, kept on the holding.
 - Review 60 days after the buy. The business checkpoint.
-- Add if above 7% from our entry. The second half.
+- Add if above 7% from our entry and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
 
 **When it's failing:**
 
@@ -70,7 +68,7 @@ Entered through `BASE_BREAKOUT`, `MA_PULLBACK`.
 
 A stock on the playbook that misses moves to the playbook that fits at its next rewrite. Nothing is moved in bulk, and for a stock we hold this is only which playbook fits, never whether to sell.
 
-**Buying.** Every buy waits for the stock above its 200-day average: Weinstein buys a base's breakout only above a rising 30-week average, and Minervini's trend template asks the same. Then the first of a breakout on heavy volume (O'Neil wants volume well over normal on the day), a pullback to a rising 50-day, or a move back above the 50-day. The buy comes in two equal halves, as a quality investor builds a planned position; a trader pyramids smaller.
+**Buying.** Every buy waits for the stock above its 200-day average: Weinstein buys a base's breakout only above a rising 30-week average, and Minervini's trend template asks the same. Then a breakout on heavy volume, at most 5% over the base's high (O'Neil wants volume well over normal on the day, and never pays more than 5% past the buy point), or a pullback to the 50-day while the 50-day itself is rising (higher than a month ago by more than half a percent). A compounder buys a great business on a quiet pullback or a clean breakout, never a gap: a gap is the event analysts' trade. The buy comes in two equal halves, as a quality investor builds a planned position; a trader pyramids smaller. The second half waits for the stock to be up 7% on the first and within 10% of its 52-week high: O'Neil and Minervini add to a winner as it proves itself near its highs, never on a bounce inside a fall.
 
 **Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, when that is closer than the analyst's widest stop (the Secular Compounder's 10%); a deeper low puts the stop at the widest. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a look and never the end of a watch: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
 
@@ -84,10 +82,10 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 - **Dec 3, 2026 (expert review 1.12-1, 1.12-6).** The playbook names its chart line and no % of its own. A buy's stop sits on that line when it is closer than the analyst's widest stop (its Stop when buying %, at most 10%); with no line on the chart, at the widest; with a deeper line, at the widest, and the buy's reply says how far inside the line it sits. A closer line is never widened. The Secular Compounder's widest is 10% (expert review 1.12-9).
 
 - **Dec 3, 2026 (expert review 1.0a-8).** The quality numbers no longer tell the Writer a filing is missing when the company files full statements: where there is no operating income line they use income before tax plus interest expense, and where a number is missing they name it. LLY, on this playbook since Dec 1, now gets its test (23.1% average return, 17.9% lowest, from income before tax alone).
+- **Dec 3, 2026 (expert review 1.0a-4, 1.0a-5, g-pullback-rising).** The "back above the 50-day" buy comes off: it was true at once on any stock already above both averages, so it bought the day a watch was written and on gaps (CRWD at the open of a +12% day after its report, Dec 3). The breakout buy pays at most 5% over the base. The pullback buy needs the 50-day rising, read by a new measure (an average's direction, the snapshot's slope over 20 sessions): on 99 quality names from September to December the old line fired about 7 times a stock as prices wobbled across it, and CRWD's 50-day was falling. The add needs the stock within 10% of its 52-week high, so it can never be true on the same day as the 15% give-back from the high (MU, Dec 1: the sale fired at 9:30 and the add at 3:35). A stock keeps its old lines until the Writer's next look at it.
 
 ## Open questions
 
-- **A rising 50-day.** No measure reads an average's slope, so the pullback's "rising" is checked by the run answering the buy. Expert review unit 1.2.
 - **The floor following the lows.** A floor moves up only when an analyst raises it at a look. A live "last swing low" line would move it with no run. Unit 1.2.
 - **Stop when buying.** The account's 6% applies to the Secular Compounder, so a new compounder buy still gets a sale 6% under it until the setting is off on that analyst. The owner's setting.
 - **WST** misses only on cash and margin, while its capital spending ran high. Look again after its fiscal 2026 report in February.

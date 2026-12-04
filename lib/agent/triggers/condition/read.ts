@@ -151,6 +151,14 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     },
   },
 
+  trend: {
+    // The snapshot's direction over the last month; a snapshot written before it kept one reads false.
+    holds: (c, ctx) => {
+      const slope = ctx.indicators?.smaSlope?.[c.variable === "sma200" ? 200 : 50];
+      return c.is === "above" ? slope === "RISING" : c.is === "below" ? slope === "FALLING" : false;
+    },
+  },
+
   report: {
     holds: (c, ctx) => {
       if (c.value == null) return false;
