@@ -4,9 +4,9 @@ import { autoStopPctProblem, effectiveAutoStop } from "./auto-stop";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
 
 describe("stop when buying — the setting", () => {
-  it("saves 0.5% to 50%, nothing else", () => {
-    expect([0.5, 8, 50].map(autoStopPctProblem)).toEqual([null, null, null]);
-    expect([0.4, 50.1, 0, -8, NaN, "8"].map((p) => autoStopPctProblem(p) != null)).toEqual([true, true, true, true, true, true]);
+  it("saves 0.5% to 10%, nothing else: the owner's ceiling (expert review 1.12-2)", () => {
+    expect([0.5, 8, 10].map(autoStopPctProblem)).toEqual([null, null, null]);
+    expect([0.4, 10.1, 15, 25, 0, -8, NaN, "8"].map((p) => autoStopPctProblem(p) != null)).toEqual([true, true, true, true, true, true, true, true]);
   });
 
   it("an analyst's own value beats the account's, one field at a time", () => {

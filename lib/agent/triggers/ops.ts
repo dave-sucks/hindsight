@@ -80,6 +80,7 @@ import {
   watchLineViolations,
   protectiveRatchetViolations,
 } from "./ratchet";
+import { stopCapProblem, type StopCap } from "./stop-cap";
 import type { When } from "@/lib/agent/triggers/condition";
 
 export type TriggerOp =
@@ -162,6 +163,8 @@ export interface ApplyTriggerOpsInput {
   ownersWord?: boolean;
   /** Live quote: a refusal states its distances against it. It never picks a trigger's side. */
   currentPrice?: number | null;
+  /** A holding's widest stop (./stop-cap): an agent's or the owner's stop goes no further under the stock. */
+  stopCap?: StopCap | null;
   mintId: () => string;
 }
 
@@ -289,6 +292,13 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     }
     const v = protectiveRatchetViolations({ direction, before: stored, after: next, inherited });
     return v.length ? v.map((x) => describeRatchetViolation(x, { price: currentPrice })).join(" ") : null;
+  };
+
+  /** A stop on a stock we hold sits inside the analyst's widest stop (the owner's: 12% on one stock). A fill writes what the buy approved. */
+  const capReason = (next: Trigger[], id: string): string | null => {
+    if (actor === "SYSTEM" || !held || !input.stopCap || direction === "SHORT") return null;
+    const t = next.find((x) => x.id === id);
+    return t ? stopCapProblem(t, input.stopCap, { owner: actor === "PRINCIPAL", price: currentPrice }) : null;
   };
 
   const commit = (next: Trigger[], result: TriggerOpResult) => {
@@ -467,7 +477,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     if (closeNotApplied) parts.push(notOnClose);
     const text = parts.join("; ");
 
-    const blocked = ratchetReason(next);
+    const blocked = ratchetReason(next) ?? (changed ? capReason(next, op.id) : null);
     if (blocked) return refuse("edit", op.id, text, blocked, moves ? { to: wanted!.value } : {});
     commit(next, { op: "edit", id: op.id, ok: true, text });
   };
@@ -525,7 +535,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       return refuse("add", id, text, `A thesis carries at most ${MAX_TRIGGERS} triggers.`);
     }
     const next = [...stored, { ...trigger, id, source: stamp(trigger) }];
-    const blocked = ratchetReason(next);
+    const blocked = ratchetReason(next) ?? capReason(next, id);
     if (blocked) return refuse("add", id, text, blocked);
     commit(next, { op: "add", id, ok: true, text });
   };
@@ -589,7 +599,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       replaced = { ...fresh, id: mintId(), source: stamp(trigger), ...(target.playbook ? { playbook: target.playbook } : {}) };
     }
     const next = stored.map((t) => (t.id === id ? replaced : t));
-    const blocked = ratchetReason(next);
+    const blocked = ratchetReason(next) ?? (samePredicate(target.predicate, replaced.predicate) && target.action === replaced.action ? null : capReason(next, replaced.id));
     if (blocked) return refuse("edit", id, text, blocked);
     commit(next, { op: "edit", id: replaced.id, ok: true, text });
   };
@@ -635,7 +645,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       rationale: extra.rationale?.trim() || rationaleFor(slot, price, direction, held, predicate.is === "above"),
     };
     const next = [...stored, { ...fresh, source: stamp(fresh) }];
-    const blocked = ratchetReason(next);
+    const blocked = ratchetReason(next) ?? capReason(next, id);
     if (blocked) return refuse("add", id, text, blocked);
     commit(next, { op: "add", id, ok: true, text });
   };

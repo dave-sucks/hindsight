@@ -16,6 +16,8 @@
  * whose `fieldChanges.triggerOps` IS the change. No Alpaca, no approval.
  */
 
+import { loadStopCap } from "@/lib/trading/auto-stop";
+import type { StopCap } from "@/lib/agent/triggers/stop-cap";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { triggerSchema, triggersArraySchema } from "@/lib/agent/triggers/schema";
@@ -118,6 +120,8 @@ interface EditableThesis {
   triggers: Trigger[];
   inherited: ReturnType<typeof resolveThesisLadder>;
   position: { id: string; avgCost: number | null } | null;
+  /** The owner's stop limit on this holding: 12% under what we paid (lib/agent/triggers/stop-cap.ts). */
+  stopCap: StopCap | null;
 }
 
 async function loadEditableThesis(
@@ -197,6 +201,7 @@ async function loadEditableThesis(
     position: position
       ? { id: position.id, avgCost: position.avgCost != null ? Number(position.avgCost) : null }
       : null,
+    stopCap: position?.avgCost != null ? await loadStopCap({ analystId, ticker: thesis.ticker, direction: thesis.direction, avgCost: Number(position.avgCost) }).catch(() => null) : null,
   };
 }
 
@@ -228,6 +233,7 @@ async function runPrincipalOp(
     direction: thesis.direction,
     status: thesis.status,
     actor: "PRINCIPAL",
+    stopCap: thesis.stopCap,
     mintId: () => randomUUID(),
   });
   const result = applied.results[0];
