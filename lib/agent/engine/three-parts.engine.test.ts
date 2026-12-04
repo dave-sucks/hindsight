@@ -54,6 +54,7 @@ import { withReview55 } from "./__fixtures__/review-5-5-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
 import { withReview41 } from "./__fixtures__/review-4-1-text";
+import { withReview111Morning, withReview111Research } from "./__fixtures__/review-1-11-text";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { TRIGGER_RUN_ASK } from "./agents/trigger-run";
@@ -132,7 +133,7 @@ describe("the morning run", () => {
       .replace("the one-line entries in `quiet_theses` are not today's work", "the `stocks` table lists every stock you cover, a line each, and a line is not today's work");
     // Expert review 0.2: a turn up buys the watches that lead it (./__fixtures__/review-0-2-text.ts).
     // Expert review 4.1: risk-off halves a buy too; open risk with no cap (./__fixtures__/review-4-1-text.ts).
-    expect(now["instructions:own"]).toBe(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`))));
+    expect(now["instructions:own"]).toBe(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`)))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["earnings_week", "earnings_this_week"], ["filings_week", "filings_this_week"]]) {
@@ -227,7 +228,7 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withNewToolNames(old["instructions:playbooks"]));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
-    expect(now["instructions:research_rules"]).toBe(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))));
+    expect(now["instructions:research_rules"]).toBe(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts).
     expect(now["instructions:own"]).toBe(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))));
     expect(now["message:playbook_record"]).toBe(old["message:setup_record"]);
