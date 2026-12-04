@@ -23,7 +23,10 @@ jest.mock("@/lib/prisma", () => ({
       findUnique: async () => ({ parameters: { date: "2026-11-18" } }),
       update: async (args: { data: { parameters: Record<string, unknown> } }) => void errors.push(args.data.parameters),
     },
-    runEvent: { create: async ({ data }: { data: Record<string, unknown> }) => (shownEvents.push(data), data) },
+    runEvent: {
+      create: async ({ data }: { data: Record<string, unknown> }) => (shownEvents.push(data), data),
+      findFirst: async ({ where }: { where: { runId: string; type: string } }) => shownEvents.find((e) => e.runId === where.runId && e.type === where.type) ?? null,
+    },
   },
 }));
 jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
