@@ -97,7 +97,7 @@ const ROWS: Array<{
   {
     field: "useMargin",
     label: "Use margin",
-    description: "Off: every buy and add is paid from the account's cash, whoever places it (an agent, an Auto trigger, your chat, the Trade button). A buy bigger than the cash is refused and says how much cash is left. On: buys can borrow, up to what Alpaca allows.",
+    description: "Off: every buy and add is paid from the account's cash, whoever places it (an agent, an Auto trigger, your chat, the Trade button). Buys waiting for your approval or not yet filled count against it. A buy bigger than what's left is refused, and says how much is left and what can be done instead. A short isn't a buy, so this doesn't check it; Alpaca sells short only on a margin account. On: buys can borrow, up to what Alpaca allows.",
   },
 ];
 

@@ -46,7 +46,7 @@ import { loadAccountRisk, industryOf } from "@/lib/agent/load-account-risk";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
-import { cashProblem } from "@/lib/trading/margin";
+import { SHORT_CASH_LINE, cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 import { alreadyWaits } from "@/lib/proposals/one-card";
 
@@ -583,7 +583,10 @@ export const placeTrade = defineTool({
         environment: ctx.runEnvironment ?? "PAPER",
         creds: ctx.alpacaCreds,
         symbol: ticker,
+        side: direction === "LONG" ? "BUY" : "SELL",
         cost: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
+        // A run's full buy may be proposed at half; the owner's chat named its own amount.
+        canHalve: principalNotional == null && (args.size ?? "full") === "full",
       });
       if (short) {
         return {
@@ -592,6 +595,7 @@ export const placeTrade = defineTool({
           sources: [],
         };
       }
+      if (direction === "SHORT") sizingNotes.push(SHORT_CASH_LINE);
       if (accountRisk?.regime) sizingNotes.push(accountRisk.regime.line);
       // Where the event date sits against a pre-catalyst setup's buying
       // window (DAV-338): a line the agent reads, never a refusal.

@@ -118,7 +118,7 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
   it("is refused cleanly when the cash doesn't cover it and Use margin is off, and nothing is written", async () => {
     const r = await buy(cort, CATALYST, 126.5, { cash: 1000 });
     expect(r.refused).toBe(true);
-    expect(r.refusal?.message).toMatch(/^Trade blocked: The account has \$1,000\.00 in cash and this buy is \$[\d,]+\.\d\d\. Use margin is off \(the owner's setting\), so a buy is paid from cash only\.$/);
+    expect(r.refusal?.message).toMatch(/^Trade blocked: The account has \$1,000\.00 in cash and this buy is \$[\d,]+\.\d\d\. Use margin is off \(the owner's setting\), so a buy is paid from cash only\. Wait for cash: a sale, or a waiting buy withdrawn or declined\. Or the owner turns Use margin on \(Settings → Trade approvals\)\.$/);
     expect(r.db.store.position ?? []).toHaveLength(0);
     expect(r.db.store.order ?? []).toHaveLength(0);
     // The refusal is the Activity line: the attempt feed reads it (attempt-outcomes.ts).
@@ -134,7 +134,7 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
     const nvda = { id: "ord_nvda", positionId: "pos_nvda", userId: REPLAY_USER_ID, environment: "LIVE", symbol: "NVDA", side: "BUY", status: "AWAITING_APPROVAL", intent: "OPEN", quantity: 250, proposedPrice: 180 };
     const r = await buy(cort, CATALYST, 126.5, { waiting: [nvda] });
     expect(r.refused).toBe(true);
-    expect(r.refusal?.message).toContain("The account has $50,000.00 in cash, $45,000.00 of it for the buy waiting for approval ($5,000.00 left)");
+    expect(r.refusal?.message).toContain("The account has $50,000.00 in cash; $45,000.00 of it is held for a buy waiting for approval or not yet filled, which leaves $5,000.00, and this buy is $8,000.00. Use margin is off (the owner's setting), so a buy is paid from cash only. Half ($4,000.00) fits: propose it at half, or wait for cash.");
     // The same buy waiting on the same stock is the one this replaces or checks: it isn't counted twice.
     expect((await buy(cort, CATALYST, 126.5, { waiting: [{ ...nvda, symbol: cort.ticker }] })).refused).toBe(false);
   });

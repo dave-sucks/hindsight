@@ -54,7 +54,7 @@ export interface TradeTicket {
   cash: number | null;
   /** The owner's Use margin setting (lib/trading/margin.ts): on, a buy isn't held to the cash. */
   useMargin: boolean;
-  /** The buys waiting for approval on other stocks, counted against the cash. */
+  /** The buys not yet paid for (waiting for approval on other stocks, or sent and not filled), counted against the cash. */
   waiting: Waiting;
   marketOpen: boolean;
   lanes: TradeLane[];

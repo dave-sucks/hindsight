@@ -64,7 +64,7 @@ export interface MarketNow {
   cash: number | null;
   /** The owner's Use margin setting: on, a buy isn't held to the cash. Absent is off. */
   useMargin?: boolean;
-  /** The buys waiting for approval on other stocks, counted against the cash (lib/trading/margin.ts `waitingBuys`). */
+  /** The buys not yet paid for (waiting for approval on other stocks, or sent and not filled), counted against the cash (lib/trading/margin.ts `waitingBuys`). */
   waiting?: { count: number; cost: number };
 }
 
@@ -136,8 +136,8 @@ export function cashShortfall(cost: number, cash: number | null, waiting: { coun
   if (cash == null) return "Couldn't read the account's cash — try again.";
   if (cost <= cash - waiting.cost) return null;
   if (waiting.count === 0) return `You have ${usd(cash)} in cash; this buy is ${usd(cost)}.`;
-  const buys = waiting.count === 1 ? "the buy" : `the ${waiting.count} buys`;
-  return `You have ${usd(cash)} in cash, ${usd(waiting.cost)} of it for ${buys} waiting for your approval (${usd(cash - waiting.cost)} left); this buy is ${usd(cost)}.`;
+  const buys = waiting.count === 1 ? "a buy" : `${waiting.count} buys`;
+  return `You have ${usd(cash)} in cash, ${usd(waiting.cost)} of it held for ${buys} waiting for your approval or not yet filled (${usd(cash - waiting.cost)} left); this buy is ${usd(cost)}.`;
 }
 
 /**
