@@ -81,6 +81,31 @@ import { openFires } from "@/lib/agent/stock-context";
 import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
 import { reviewDue } from "@/lib/agent/needs-action";
 import { NO_NOTE } from "@/lib/agent/no-note";
+import { declinedStops, type StockSale } from "@/lib/agent/triggers/ratchet";
+
+/**
+ * The sales on a held stock that say whether a fired stop still guards (expert review 1.11-7): any waiting for
+ * the owner, and those proposed since its earliest fire. None when no stop has fired. A read that fails is none:
+ * the stop then stays as it was.
+ */
+async function salesSinceFires(thesis: { id: string; userId: string; ticker: string }, stored: Trigger[]): Promise<StockSale[]> {
+  const fired = stored.map((t) => (t.lastFiredAt ? Date.parse(t.lastFiredAt) : NaN)).filter(Number.isFinite);
+  if (fired.length === 0) return [];
+  try {
+    return await prisma.order.findMany({
+      where: {
+        userId: thesis.userId,
+        symbol: thesis.ticker,
+        side: "SELL",
+        OR: [{ thesisId: thesis.id }, { thesisId: null }],
+        AND: [{ OR: [{ status: "AWAITING_APPROVAL" }, { createdAt: { gte: new Date(Math.min(...fired) - 60_000) } }] }],
+      },
+      select: { status: true, triggerIds: true, createdAt: true },
+    });
+  } catch {
+    return [];
+  }
+}
 
 // The fields update_thesis shares with record_thesis and submit_thesis are defined once (thesis-fields.ts).
 const F = thesisFields();
@@ -993,6 +1018,8 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       const levelDirection = ("direction" in patch ? patch.direction : existing.direction) as string | null;
       const levelStatus = (patch.status ?? existing.status) as string | null;
       const existingTriggers = parseTriggersResilient(existing.triggers).triggers as Trigger[];
+      // A fired stop whose sale the owner declined or let expire may be moved under today's price (expert review 1.11-7).
+      const declined = levelStatus === "HOLDING" ? declinedStops(existingTriggers, await salesSinceFires(existing, existingTriggers), levelDirection) : undefined;
       // The old playbook's watch triggers come off as code's removal (the save's, not the model's), then the rest of the call as the agent's.
       const isOff = (o: TriggerOp) => o.op === "remove" && playbookOff.has(o.id);
       const off = triggerOps.some(isOff)
@@ -1010,6 +1037,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
         // The live price, for the refusals' distances; it never picks a trigger's side.
         currentPrice: resolvedPriceAtTime,
         stopCap,
+        declinedStops: declined,
         mintId: () => randomUUID(),
       });
       const rest = apply(triggerOps);

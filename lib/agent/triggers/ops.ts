@@ -165,6 +165,11 @@ export interface ApplyTriggerOpsInput {
   currentPrice?: number | null;
   /** A holding's widest stop (./stop-cap): an agent's or the owner's stop goes no further under the stock. */
   stopCap?: StopCap | null;
+  /**
+   * The stock's own stops that fired and whose sale the owner declined or let expire (`declinedStops`, ./ratchet):
+   * an agent may move each to a stop under `currentPrice` (expert review 1.11-7).
+   */
+  declinedStops?: ReadonlySet<string>;
   mintId: () => string;
 }
 
@@ -290,7 +295,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       const w = watchLineViolations({ before: stored, after: next, buyStays });
       return w.length ? w.map(describeWatchLineViolation).join(" ") : null;
     }
-    const v = protectiveRatchetViolations({ direction, before: stored, after: next, inherited });
+    const v = protectiveRatchetViolations({ direction, before: stored, after: next, inherited, declined: input.declinedStops, price: currentPrice });
     return v.length ? v.map((x) => describeRatchetViolation(x, { price: currentPrice })).join(" ") : null;
   };
 

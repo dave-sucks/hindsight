@@ -583,7 +583,10 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   `days` has it read as the value, and the edit is refused when the trigger
   holds a different kind of number, as before.
 - On a held stock an agent may only tighten a protective sell level (§ the
-  ratchet, DAV-185); the principal is exempt.
+  ratchet, DAV-185); the principal is exempt. A stop that fired and whose
+  sale the owner declined or let expire no longer guards: an agent may move it
+  to a stop under today's price (`declinedStops`, ratchet.ts, expert review
+  1.11-7). Nothing moves while a sale on the stock waits.
 - On a held long, a stop an agent adds or moves ("Sell if below $X", or a
   sale on the move down from our buy) sits no more than its analyst's widest
   stop (the stop-when-buying %, at most 10) under the lower of what we paid
