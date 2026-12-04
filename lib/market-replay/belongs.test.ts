@@ -1,4 +1,4 @@
-import { WHO_BELONGS, belongs, belongsLines } from "./belongs";
+import { WHO_BELONGS, belongs, belongsLines, verdict } from "./belongs";
 import { getSetup, SETUPS } from "@/lib/agent/knowledge/setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Quality } from "@/lib/market-data/business-quality";
@@ -64,6 +64,26 @@ describe("the who-belongs checks", () => {
     expect(belongs(setup, { chart, quality: q({ marginUnderHigh: 5.1 }) })).toBe(false);
     expect(belongs(setup, { chart, quality: q({ years: years.slice(1) }) })).toBe(false);
     expect(belongs(setup, { chart, quality: null })).toBe(false);
+  });
+
+  it("a stock whose filings give no quality numbers has \"no numbers\", counted apart from a fail and never watched (expert review 1.0a-7)", () => {
+    const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
+    const chart = {} as PriceStructure;
+    const good = { from: "OPERATING", returnOnCapital: 25, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 };
+    const years = Array.from({ length: 5 }, (_, i) => ({ ...good, year: String(2021 + i) })) as Quality["years"];
+    const q = (o: Partial<Quality>): Quality => ({ years, averageReturn: 25, lowestReturn: 18, cashPct: 100, marginUnderHigh: 1, ...o });
+    expect(verdict(setup, { chart, quality: q({}) })).toBe("passes");
+    expect(verdict(setup, { chart, quality: null })).toBe("no numbers");
+    // One year's free cash flow isn't filed: the cash line is unknown, the rest pass.
+    const gap = years.map((y, i) => (i === 2 ? { ...y, freeCashFlow: null } : y));
+    expect(verdict(setup, { chart, quality: q({ years: gap, cashPct: null }) })).toBe("no numbers");
+    expect(belongs(setup, { chart, quality: q({ years: gap, cashPct: null }) })).toBe(false);
+    // A line it has the numbers for fails: a fail, whatever is unknown.
+    expect(verdict(setup, { chart, quality: q({ years: gap, cashPct: null, lowestReturn: 10 }) })).toBe("fails");
+    // Net income that adds up to a loss is a number: the cash line fails.
+    expect(verdict(setup, { chart, quality: q({ cashPct: null }) })).toBe("fails");
+    // A playbook that reads no filings is never "no numbers".
+    expect(verdict(getSetup("BASE_BREAKOUT")!, { chart: { trendTemplate: { pass: false } } as unknown as PriceStructure })).toBe("fails");
   });
 });
 

@@ -2,7 +2,9 @@
  * The who-belongs test a market replay runs for a playbook: its "Needs"
  * (`preconditions`, lib/agent/knowledge/setups.ts) that numbers can decide,
  * each tied to the line it decides by its index. A line with no check here is
- * judgment (a Writer's call) and the replay says it wasn't checked. Pure.
+ * judgment (a Writer's call) and the replay says it wasn't checked. A line
+ * whose numbers aren't filed is neither passed nor failed: the stock has "no
+ * numbers", counted apart (expert review 1.0a-7). Pure.
  */
 import { EP_GAP_MIN_PCT, EP_GAP_MIN_VOLUME_RATIO, type SetupId, type Setup } from "@/lib/agent/knowledge/setups";
 import { M3, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
@@ -23,7 +25,12 @@ interface Check {
   /** The line's opening words, held to the setup's text by the tests. */
   says: string;
   pass: (f: BelongsFacts) => boolean;
+  /** Whether the numbers the line reads are there at all; without them the line is unknown, not failed. Always there when absent. */
+  known?: (f: BelongsFacts) => boolean;
 }
+
+/** A stock's who-belongs test on a morning: it passes, it fails a line, or a line's numbers aren't filed and none fails. */
+export type Verdict = "passes" | "fails" | "no numbers";
 
 /** Five fiscal years, as the compounder's lines say. */
 const FIVE = 5;
@@ -72,11 +79,18 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   EPISODIC_PIVOT: [
     { need: 1, says: "Gap ≥ 8%", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },
   ],
+  // No year worked out of the filings, or a year's free cash flow or net income not filed, is "no numbers":
+  // a compounder investor reads the annual report then, and doesn't call the business bad.
   COMPOUNDER_ACCUMULATION: [
-    { need: 0, says: "Return on capital", pass: (f) => !!f.quality && f.quality.years.length >= FIVE && f.quality.averageReturn >= 20 && f.quality.lowestReturn >= 15 },
-    { need: 1, says: "Free cash flow at least 80%", pass: (f) => !!f.quality && f.quality.years.length >= FIVE && f.quality.cashPct != null && f.quality.cashPct >= 80 },
+    { need: 0, says: "Return on capital", known: (f) => !!f.quality, pass: (f) => !!f.quality && f.quality.years.length >= FIVE && f.quality.averageReturn >= 20 && f.quality.lowestReturn >= 15 },
+    {
+      need: 1,
+      says: "Free cash flow at least 80%",
+      known: (f) => !!f.quality && f.quality.years.every((y) => y.freeCashFlow != null && y.netIncome != null),
+      pass: (f) => !!f.quality && f.quality.years.length >= FIVE && f.quality.cashPct != null && f.quality.cashPct >= 80,
+    },
     // "where the company reports one": no gross margin filed passes.
-    { need: 2, says: "The latest gross margin", pass: (f) => !!f.quality && (f.quality.marginUnderHigh == null || f.quality.marginUnderHigh <= 5) },
+    { need: 2, says: "The latest gross margin", known: (f) => !!f.quality, pass: (f) => !!f.quality && (f.quality.marginUnderHigh == null || f.quality.marginUnderHigh <= 5) },
   ],
 };
 
@@ -93,7 +107,15 @@ export function belongsLines(setup: Setup): { checked: string[]; notChecked: str
   };
 }
 
-/** Does the stock pass every checked line this morning. */
+/** The stock's test this morning: it fails when a line it has the numbers for fails, has "no numbers" when none fails but a line's numbers aren't filed. */
+export function verdict(setup: Setup, f: BelongsFacts): Verdict {
+  const checks = WHO_BELONGS[setup.id] ?? [];
+  const known = checks.filter((c) => !c.known || c.known(f));
+  if (!known.every((c) => c.pass(f))) return "fails";
+  return known.length < checks.length ? "no numbers" : "passes";
+}
+
+/** Does the stock pass every checked line this morning. A stock with no numbers isn't watched: nothing says it belongs. */
 export function belongs(setup: Setup, f: BelongsFacts): boolean {
-  return (WHO_BELONGS[setup.id] ?? []).every((c) => c.pass(f));
+  return verdict(setup, f) === "passes";
 }

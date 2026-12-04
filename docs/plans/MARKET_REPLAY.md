@@ -26,7 +26,11 @@ against it; the nightly replay (T4) runs it.
   sessions the chart was drawn from, expert review 1.9a), and the compounder's
   filed-statement numbers (`businessQuality`, filed by the day before). Lines
   that are judgment, or need data the replay doesn't hold (a report date), are
-  listed as not checked.
+  listed as not checked. A stock whose filings give no number for a line (no
+  year's return on capital, a year's free cash flow or net income not filed),
+  and that fails no line it has numbers for, has "no numbers": it isn't
+  watched, and the report counts it apart from the stocks that failed
+  (`verdict`, expert review 1.0a-7).
 - **The watch:** written the morning a stock belongs, its WATCH triggers priced
   from the chart the way `pricedTemplate` prices them; re-tested and re-priced at
   the playbook's review clock; ended by Stop watching (which keeps it off for the
@@ -98,7 +102,8 @@ SPY −3.7% over the range. Full tables, endings, the best ten and every pick:
   with Finnhub filings, 352 give no quality numbers at all, 200 have under five
   years, and 432 have no free-cash-flow number for the cash line; 231 have a
   latest year filed without a balance sheet (MU's FY2026 among them). A stock
-  with a gap fails the test on the data, not the business.
+  with a gap fails the test on the data, not the business. Since expert review
+  1.0a-7 the report counts those stocks apart, as "no numbers".
 
 ## Findings: the MU and NVDA test (2023-01-03 to 2026-12-01)
 
