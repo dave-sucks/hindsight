@@ -71,6 +71,15 @@ function numOrNull(json: unknown, path: string, where: StreetEndpoint): number |
   return at(json, path, where) == null ? null : num(json, path, where);
 }
 
+/** Nasdaq's mark for an estimate it doesn't have: APMD's month-ago quarter came back as 999.0 (expert review gap g-street-999). */
+export const NASDAQ_NO_ESTIMATE = 999;
+
+/** An EPS estimate, or null when Nasdaq has none: missing, or its 999 mark. A real EPS of $999 a share doesn't exist on our book. */
+function epsOrNull(json: unknown, path: string, where: StreetEndpoint): number | null {
+  const v = numOrNull(json, path, where);
+  return v === NASDAQ_NO_ESTIMATE ? null : v;
+}
+
 /** The targets and the rating counts. Throws when a key is gone, or there are no analysts or no target. */
 export function readTargets(json: unknown) {
   const w = "targetprice";
@@ -121,16 +130,16 @@ export function parseStreet(ticker: string, r: StreetResponses, asOf: string): S
     buy: t.buy,
     hold: t.hold,
     sell: t.sell,
-    epsNextQuarter: q == null ? null : numOrNull(q, "consensusEPSForecast", ef),
+    epsNextQuarter: q == null ? null : epsOrNull(q, "consensusEPSForecast", ef),
     epsNextQuarterEstimates: q == null ? null : numOrNull(q, "noOfEstimates", ef),
     epsNextQuarterUp: q == null ? null : numOrNull(q, "up", ef),
     epsNextQuarterDown: q == null ? null : numOrNull(q, "down", ef),
     epsNextQuarterFiscalEnd: typeof fiscalEnd === "string" ? fiscalEnd : null,
-    epsFiscalYear: y == null ? null : numOrNull(y, "consensusEPSForecast", ef),
+    epsFiscalYear: y == null ? null : epsOrNull(y, "consensusEPSForecast", ef),
     epsFiscalYearUp: y == null ? null : numOrNull(y, "up", ef),
     epsFiscalYearDown: y == null ? null : numOrNull(y, "down", ef),
-    epsNextQuarter1wAgo: moved == null ? null : numOrNull(moved, "weekData.qtrMean", em),
-    epsNextQuarter1mAgo: moved == null ? null : numOrNull(moved, "monthData.qtrMean", em),
+    epsNextQuarter1wAgo: moved == null ? null : epsOrNull(moved, "weekData.qtrMean", em),
+    epsNextQuarter1mAgo: moved == null ? null : epsOrNull(moved, "monthData.qtrMean", em),
   };
 }
 

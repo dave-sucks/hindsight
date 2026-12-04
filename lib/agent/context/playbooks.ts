@@ -4,8 +4,9 @@
  * - playbooks: each of the analyst's. The Writer picks a stock's playbook
  *   from them as it writes (sent only its stock's own, it wrote worse: the
  *   bwxt refresh, 8 runs a side, PR 2's scores).
- * - the_playbook: the stock's own, the one a run deciding on it checks; a
- *   stock with none yet gets each of its analyst's.
+ * - the_playbook: the stock's own, the one a run deciding on it checks,
+ *   without what confirms a buy and what failure looks like (the stock's row
+ *   carries those); a stock with none yet gets each of its analyst's in full.
  * - holding_triggers: the stock's playbook's triggers for a holding, by
  *   reference (H1, H2…), as edit_triggers takes them.
  */
@@ -19,9 +20,9 @@ import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import type { ContextRun, Fact } from "./fact";
 import { analystOf, thesisOf } from "./rows";
 
-async function playbooksOf(accountId: string, setups: ReturnType<typeof setupsForAnalyst>): Promise<string | null> {
+async function playbooksOf(accountId: string, setups: ReturnType<typeof setupsForAnalyst>, cut: "all" | "about" = "all"): Promise<string | null> {
   const { loadPlaybooks } = await import("@/lib/agent/knowledge/load-playbook");
-  return playbooksBlock(setups, await loadPlaybooks(accountId)) || null;
+  return playbooksBlock(setups, await loadPlaybooks(accountId), cut) || null;
 }
 
 /** Each of the analyst's playbooks. */
@@ -62,6 +63,7 @@ export const thePlaybook: Fact = {
     const [a, t] = await Promise.all([analystOf(run, run.subject.analystId), thesisOf(run, run.subject.thesisId)]);
     if (!a) return null;
     const own = t?.setupId ? setupsForAnalyst([t.setupId], a.setupOverrides) : [];
-    return playbooksOf(a.accountId, own.length ? own : setupsForAnalyst(a.setupIds, a.setupOverrides));
+    // The stock's own playbook leaves its checks to the stock's row, which every one-stock run reads (gap g-playbook-checks-twice).
+    return own.length ? playbooksOf(a.accountId, own, "about") : playbooksOf(a.accountId, setupsForAnalyst(a.setupIds, a.setupOverrides));
   },
 };

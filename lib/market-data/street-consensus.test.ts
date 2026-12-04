@@ -5,12 +5,20 @@
  */
 import msft from "./__fixtures__/nasdaq-street-MSFT-2026-11-02.json";
 import smmt from "./__fixtures__/nasdaq-street-SMMT-2026-11-02.json";
+import apmd from "./__fixtures__/nasdaq-street-APMD-2026-12-03.json";
 import { epsDetail, parseStreet, streetLine, type StreetResponses } from "@/lib/market-data/street-consensus";
 import { rowForModel } from "@/lib/agent/row-for-model";
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 describe("parseStreet", () => {
+  it("reads Nasdaq's 999 as no estimate: APMD's month-ago quarter, Dec 3 (g-street-999)", () => {
+    const row = parseStreet("APMD", apmd, "2026-12-03");
+    expect(row).toMatchObject({ epsNextQuarter: -0.62, epsNextQuarter1wAgo: -0.62, epsNextQuarter1mAgo: null });
+    expect(epsDetail(row)).not.toContain("999");
+    expect(epsDetail(row)).toContain("was -$0.62 a week ago");
+  });
+
   it("builds MSFT's row from the three replies", () => {
     expect(parseStreet("msft", msft, "2026-11-02")).toEqual({
       ticker: "MSFT",

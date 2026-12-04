@@ -73,7 +73,7 @@ describe("one set of market numbers", () => {
 
   it("the block's first part is the numbers, read for this book: its held and watched stocks' coming reports", async () => {
     const text = await block();
-    expect(text.split("\n").slice(0, 11).join("\n")).toBe(
+    expect(text.split("\n").slice(0, 12).join("\n")).toBe(
       [
         "## Market and portfolio",
         "",
@@ -84,13 +84,14 @@ describe("one set of market numbers", () => {
         "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
         "- Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, XLV health care +0.50%, XLP staples +0.30%, XLRE real estate +0.10%, XLB materials −0.10%, XLI industrials −0.30%, XLF financials −0.40%, XLC communications −0.60%, XLY discretionary −0.90%, XLK tech −1.40%.",
         "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
+        "- The sector funds over 3 months couldn't be read: none is in the morning chart snapshot.",
         "- VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.",
         // ZZZZ reports too, but it isn't ours.
         "- Our stocks reporting in the next 14 days: MU (held) Tue, Nov 17 after the close.",
         "",
       ].join("\n"),
     );
-    expect(marketNumbersText(STANDIN_MARKET_NUMBERS)).toBe(text.split("\n").slice(3, 10).join("\n"));
+    expect(marketNumbersText(STANDIN_MARKET_NUMBERS)).toBe(text.split("\n").slice(3, 11).join("\n"));
   });
 
   it("a calendar that can't be read says so; it never reads as no reports", async () => {
@@ -156,6 +157,14 @@ describe("the market around the fall's low", () => {
   it("the lines are facts: no advice, no word for what the agent should make of them", () => {
     const text = [...lines(SPY_NOV_20, FUNDS_NOV_20), ...lines(SPY_DEC_1, FUNDS_DEC_1)].join("\n");
     expect(text).not.toMatch(/breakouts? fail|only for|turn(ed|s)? up|should|sit out/i);
+  });
+
+  it("ranks the sector funds over 3 months against the S&P, best to worst (gap g-group-strength)", () => {
+    const vs: Record<string, number> = { XLU: 9.2, XLV: 4.1, XLP: 3.5, XLRE: 1.2, XLB: 0.4, XLF: -0.6, XLI: -1.1, XLC: -2.3, XLE: -3.0, XLY: -4.4, XLK: -7.8 };
+    const ranked = new Map([...FUNDS_DEC_1].map(([symbol, snap]) => [symbol, { ...snap, rsVsSpy: { ...snap.rsVsSpy, "3M": vs[symbol] } }]));
+    expect(lines(SPY_DEC_1, ranked)[5]).toBe(
+      "- Sectors over 3 months against the S&P (the fund's return minus the S&P's, in points), best to worst, as of Tuesday's close, Dec 1: XLU utilities +9.2, XLV health care +4.1, XLP staples +3.5, XLRE real estate +1.2, XLB materials +0.4, XLF financials −0.6, XLI industrials −1.1, XLC communications −2.3, XLE energy −3.0, XLY discretionary −4.4, XLK tech −7.8.",
+    );
   });
 
   it("a sector fund with no snapshot is left out of the count, and the line says how many were read", () => {

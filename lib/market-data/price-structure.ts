@@ -183,7 +183,8 @@ export interface PriceStructure {
   reportDay?: ReportDay | null;
   relativeStrength: {
     vsSpy: RelativeReturns | null;
-    vsSector: (RelativeReturns & { etf: string }) | null;
+    /** The stock against its sector fund, and the fund's own 3 months against SPY: how strong the stock's group is (expert review gap g-group-strength). */
+    vsSector: (RelativeReturns & { etf: string; etfVsSpy3M?: number | null }) | null;
   };
   /** Retracement/extension of the last up-leg. Candidates, never a reason on their own. */
   fib: FibLevels | null;
@@ -664,7 +665,10 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
     reportDay: input.report ? reportDayOf(bars, input.report, input.spyBars) : null,
     relativeStrength: {
       vsSpy,
-      vsSector: vsSectorRaw && input.sectorEtf ? { etf: input.sectorEtf, ...vsSectorRaw } : null,
+      vsSector:
+        vsSectorRaw && input.sectorEtf
+          ? { etf: input.sectorEtf, ...vsSectorRaw, etfVsSpy3M: input.sectorBars && input.spyBars ? (relativeReturns(input.sectorBars, input.spyBars)?.m3 ?? null) : null }
+          : null,
     },
     fib: lastUpLegFib(bars),
     trendTemplate: tt,

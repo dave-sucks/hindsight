@@ -367,7 +367,8 @@ function buildPriceStructure(s: StockDataInput): string {
     `${label}: 1M ${x.m1 != null ? sp(x.m1) : "—"} · 3M ${x.m3 != null ? sp(x.m3) : "—"} · 6M ${x.m6 != null ? sp(x.m6) : "—"}`;
   const rsBits: string[] = [];
   if (t.relativeStrength.vsSpy) rsBits.push(rs("vs SPY", t.relativeStrength.vsSpy));
-  if (t.relativeStrength.vsSector) rsBits.push(rs(`vs ${t.relativeStrength.vsSector.etf}`, t.relativeStrength.vsSector));
+  const sector = t.relativeStrength.vsSector;
+  if (sector) rsBits.push(rs(`vs ${sector.etf}`, sector) + (sector.etfVsSpy3M != null ? ` (${sector.etf} itself vs SPY: 3M ${sp(sector.etfVsSpy3M)})` : ""));
   if (rsBits.length) lines.push(`Relative strength (stock return minus benchmark, percentage points) — ${rsBits.join(" | ")}`);
 
   if (t.fib) {

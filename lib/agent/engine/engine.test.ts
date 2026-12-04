@@ -14,6 +14,7 @@ import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
 import { withReview04 } from "./__fixtures__/review-0-4-text";
 import { withReview23 } from "./__fixtures__/review-2-3-text";
+import { withGroupStrength } from "./__fixtures__/group-strength-text";
 import GOLDEN from "./__fixtures__/portfolio-manager.golden.json";
 import DIGEST_GOLDEN from "./__fixtures__/portfolio-digest.golden.json";
 import REVIEWER_GOLDEN from "./__fixtures__/market-reviewer.golden.json";
@@ -108,7 +109,7 @@ describe("the Portfolio Manager", () => {
     const role = old.slice(0, old.indexOf("\n\n"));
     const houseAndWrite = between(old, "The principal's words", "\n\n## Market and portfolio");
     // Expert review 2.3: the market line's new wording and its two new lines (./__fixtures__/review-2-3-text.ts).
-    const market = withReview23(between(old, "## Market and portfolio", "\n\n## Your job"));
+    const market = withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job")));
     const job = old.slice(old.indexOf("## Your job"));
     // Its own text now names where the holdings and watches are (the one sentence that moved with them).
     const ownJob = job.replace(

@@ -2,8 +2,8 @@
  * market-numbers.ts — the market's numbers, written by code: the S&P 500 and
  * the Nasdaq 100 (SPY, QQQ), the regime sizing uses (SPY against its 50- and
  * 200-day, lib/agent/regime.ts), how SPY has traded since its lowest close of
- * the last 20 sessions, the 11 sector funds best to worst on the day and how
- * many are over their 50-day, VIXY's move (a fund of VIX futures: no plan we
+ * the last 20 sessions, the 11 sector funds best to worst on the day and over
+ * 3 months against the S&P, how many are over their 50-day, VIXY's move (a fund of VIX futures: no plan we
  * hold serves the VIX index), and the book's stocks reporting in the next 14
  * days. get_market_context, every agent's Market and portfolio block and the
  * Market Reviewer's first message read these numbers, so none of them can
@@ -58,6 +58,8 @@ export interface MarketNumbers {
   sinceLow: SinceLow | null;
   /** The sector funds over and under their 50-day, from the 06:30 snapshot; null when none was read. */
   breadth: Breadth | null;
+  /** The sector funds over 3 months against the S&P, best to worst, from the 06:30 snapshot (expert review gap g-group-strength); null when none was read. */
+  sectors3m?: SectorsOver3M | null;
   /** Held and watched stocks reporting in the next 14 days, soonest first; null when the calendar couldn't be read; absent when no book was asked. */
   reporting?: { ticker: string; held: boolean; date: string; hour: string | null }[] | null;
   /** Why a symbol has no price, in the vendor's words. */
@@ -77,6 +79,27 @@ export interface SinceLow {
   /** The 20-day average now, which side the last close is on, how many closes in a row on that side, and the last close on that side before the run (null when not in the sessions read). */
   sma20: { value: number; above: boolean; run: number; runStart: string; before: string | null; read: number } | null;
   high52w: number;
+}
+
+/** Each sector fund's 3-month return minus SPY's, in percentage points, best to worst. */
+export interface SectorsOver3M {
+  asOf: string;
+  funds: { symbol: string; vsSpy: number }[];
+}
+
+/** The sector funds ranked over 3 months against the S&P, from their snapshots. Null when none was read. */
+export function sectorsOver3MOf(funds: Map<string, IndicatorSnapshot> | null | undefined): SectorsOver3M | null {
+  if (!funds) return null;
+  let asOf = "";
+  const ranked: { symbol: string; vsSpy: number }[] = [];
+  for (const symbol of Object.keys(SECTORS)) {
+    const s = funds.get(symbol);
+    const v = s?.rsVsSpy?.["3M"];
+    if (!s || v == null) continue;
+    ranked.push({ symbol, vsSpy: v });
+    if (s.asOf > asOf) asOf = s.asOf;
+  }
+  return ranked.length ? { asOf, funds: ranked.sort((a, b) => b.vsSpy - a.vsSpy) } : null;
 }
 
 export interface Breadth {
@@ -200,6 +223,7 @@ export function buildMarketNumbers(i: {
     sinceLow: sinceLowOf(i.spy),
     sectors,
     breadth: breadthOf(i.funds),
+    sectors3m: sectorsOver3MOf(i.funds),
     vixy,
     reporting,
     errors,
@@ -287,6 +311,9 @@ export function marketNumbersText(n: MarketNumbers): string {
       ? `- Sectors on the day, best to worst${n.sectors.length < sectorCount ? ` (${n.sectors.length} of ${sectorCount} priced)` : ""}: ${n.sectors.map((s) => `${s.symbol} ${SECTORS[s.symbol]} ${pct(s.changePct)}`).join(", ")}.`
       : "- The sector funds couldn't be priced.",
     n.breadth ? `- ${breadthText(n.breadth)}` : "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
+    n.sectors3m
+      ? `- Sectors over 3 months against the S&P (the fund's return minus the S&P's, in points), best to worst, as of ${closeOf(n.sectors3m.asOf)}: ${n.sectors3m.funds.map((f) => `${f.symbol} ${SECTORS[f.symbol]} ${signedPct(f.vsSpy).replace("%", "")}`).join(", ")}${n.sectors3m.funds.length < sectorCount ? ` (${n.sectors3m.funds.length} of ${sectorCount} read)` : ""}.`
+      : "- The sector funds over 3 months couldn't be read: none is in the morning chart snapshot.",
     n.vixy?.changePct != null ? `- VIXY, a fund of VIX futures (not the VIX itself): ${pct(n.vixy.changePct)} on the day.` : "- VIXY's day move couldn't be read.",
   ];
   if (n.reporting === null) lines.push("- Report dates for our stocks couldn't be read for this request.");

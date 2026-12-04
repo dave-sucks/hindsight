@@ -47,6 +47,7 @@ On a real day, Tuesday Dec 1, the regime and the two lines on the market's turn 
 - **The regime:** the one that sizes every buy, SPY against its 50- and 200-day averages, from the 6:30 snapshot, so as of the last close. The line says how far SPY is from each average and what the app does to a new buy's size in this market (half size when cautious; nothing when it does nothing). It gives no advice: which setups work in which market is in each agent's instructions and playbooks.
 - **The S&P since its low:** from SPY's last 60 dated closes in the 6:30 snapshot. When the last close is the lowest of the last 20 sessions, the day's move and volume against its 20-day average. Otherwise how far it is up since that low and in how many sessions, its best day since and that day's volume, then whether it is over or under its 20-day average and since when. Then how far it is from its 52-week high.
 - **Breadth:** how many of the 11 sector funds closed over their 50-day average, from their own 6:30 snapshots, naming the fewer side. The book's own stocks are not counted: what we hold is not the market.
+- **Sectors over 3 months:** the 11 sector funds ranked by their 3-month return against the S&P's, in points, from the same snapshots. O'Neil and Minervini buy the leader of a leading group; this is the cheap fact for which groups lead. It is a fact to weigh, never a rule: over 1 to 3 months the strongest fifth of groups has beaten the average stock, and at a turn it reverses (expert review 1.9d). A stock's own data says its sector fund's 3-month number beside the stock's strength against it.
 - **VIXY** is a fund of VIX futures, reported by its day's move. No plan we hold serves the VIX index.
 - **Reports:** the held and watched stocks on the earnings calendar's next 14 days, the same call the trigger check makes. A calendar that can't be read says so, never "none".
 - About 1,300 characters on the live book; the report line grows with the stocks reporting. Anything that can't be read is named in its line, never left out.
@@ -102,6 +103,7 @@ Its run page is read only: your first message, then one line with the searches i
 
 ## Decisions
 
+- **Dec 3, 2026 (gap g-group-strength).** The market numbers rank the 11 sector funds over 3 months against the S&P as well as on the day, and a stock's chart data adds its sector fund's 3-month strength against the S&P. No industry rank across the market: that comes only if scoring shows agents use these.
 - **Dec 3, 2026 (expert review 2.3).** You said yes to all five changes: the market line states the numbers and the size, with no advice; the S&P since its low; the sector funds over their 50-day average (SPY's volume and the 11 sector funds join the 6:30 snapshot for them); the market digest without its links, for every agent that reads it; and the morning run no longer reads the 8 PM portfolio digest. You also said yes to a risk-off market halving a buy as a cautious one does (expert review 4.1, built in its own change); the market line's size sentence comes from the same function, so it reads right once that lands.
 
 ## Technical details
