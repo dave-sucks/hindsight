@@ -332,6 +332,17 @@ describe("this_week and headlines on the account: every stock it holds and watch
     }
   });
 
+  it("industries: the strongest industries with ours in each, and a ranking that can't be read is said", async () => {
+    const actual = jest.requireActual("@/lib/market-data/industry-leaders");
+    const leaders = { from: "2026-08-19", to: "2026-11-17", ranked: [{ industry: "Semiconductors", vsSpy: 9, stocks: 30 }], industryOf: new Map([["AMD", "Semiconductors"], ["NVDA", "Semiconductors"]]) };
+    const read = (loadIndustryLeaders: () => Promise<unknown>) =>
+      withVendors({ "@/lib/market-data/industry-leaders": { ...actual, loadIndustryLeaders } }, () => withDb(seed, async ({ FACTS }) => FACTS.industries.account!(accountRun as never)));
+    expect(await read(async () => leaders)).toContain("1. Semiconductors +9.0 (30 stocks): AMD, NVDA");
+    expect(await read(async () => Promise.reject(new Error("the Nasdaq screener returned 503")))).toBe(
+      "## Industries leading the market\nThe industries couldn't be ranked this run: the Nasdaq screener returned 503.",
+    );
+  });
+
   it("headlines: after a half day the news runs from its 1:00 PM close", async () => {
     // Mon Nov 30, 9:00 AM ET: the last session was Fri Nov 27, the half day after Thanksgiving.
     const text = await headlinesWith(jest.fn(async () => ({ data: [] })), new Date("2026-11-30T14:00:00Z"));

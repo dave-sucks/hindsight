@@ -119,6 +119,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Each stock we hold and watch with its company headlines since the last close, up to 3 each, newest first: the title, the outlet and the time. One line counts the stocks with none, and one names those whose news couldn't be read.",
     source: "lib/agent/context/headlines.ts (Finnhub company news)",
   },
+  industries: {
+    title: "Industries leading the market",
+    about: "The 10 strongest industries by their stocks' median 3-month return against the S&P (every industry with 5 or more U.S.-listed stocks of $300 million or more), each with the stocks we hold or watch in it.",
+    source: "lib/agent/context/industries.ts (lib/market-data/industry-leaders.ts: Nasdaq's industries, Alpaca's closes)",
+  },
   earnings_calendar: {
     title: "The earnings calendar",
     about: "Who reported in the last 7 days and who reports in the next 14, outside the analyst's book, as get_earnings_calendar reads it.",

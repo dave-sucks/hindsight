@@ -23,6 +23,11 @@ import { join } from "path";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
+// The industries leading the market: a stand-in ranking (gap g-industry-leaders).
+jest.mock("@/lib/market-data/industry-leaders", () => ({
+  ...jest.requireActual("@/lib/market-data/industry-leaders"),
+  loadIndustryLeaders: async () => jest.requireActual("@/lib/market-data/__fixtures__/industry-leaders-standin").STANDIN_INDUSTRY_LEADERS,
+}));
 jest.mock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => STANDIN_MARKET_NUMBERS }));
 jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: async () => STANDIN_SNAPSHOT }));
 const saved: string[] = [];

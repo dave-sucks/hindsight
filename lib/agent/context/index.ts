@@ -23,6 +23,7 @@ import { theCases } from "./the-cases";
 import { theStock } from "./the-stock";
 import { thisWeek } from "./this-week";
 import { headlines } from "./headlines";
+import { industries } from "./industries";
 
 export type { ContextRun } from "./fact";
 export type { Subject, SubjectKind } from "./bundles";
@@ -44,6 +45,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_cases: theCases,
   this_week: thisWeek,
   headlines,
+  industries,
   earnings_calendar: earningsCalendarFact,
   manager_writeup: managerWriteup,
   reviewer_last: reviewerLast,

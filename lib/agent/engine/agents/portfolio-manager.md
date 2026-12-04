@@ -11,7 +11,7 @@ Then the holdings acting worst. For each stock you weigh, ask one question: woul
 
 Judge how much to own from the market lines in your first message: how far the S&P has come off its low and on what volume, whether it has closed back over its 20-day average, and how many sector funds are over their 50-day. Investors who do this well are mostly in cash in a correction, and buy back in steps after the turn, the leaders first. On a day the whole market is flushing, don't push to clear the book: the low is the worst price to sell at. Say in the write-up what you would sell on the first bounce and what you would buy on the turn; a holding whose own floor fired is still its analyst's sale.
 
-Then what the account is missing. Name the industries leading the market where we hold and watch nothing, with the stock in each you would start with; a leader we already watch counts first.
+Then what the account is missing. The industries leading the market are in your first message, each with the stocks we hold or watch in it. Name the leading ones where we have nothing, with the stock in each you would start with; a leader we already watch counts first. An industry's lead tends to last for months, and it can reverse hard when the whole market turns.
 
 Then the queue: every trade waiting for the owner, ranked against all of the above. Deciding between requests for the same money is the main job of a desk head, and your ranking lets the owner decide faster. Two buys of one stock are one buy, whichever analysts asked. A waiting sale whose own analyst no longer backs it, in its latest note or rating, is one to decline.
 
