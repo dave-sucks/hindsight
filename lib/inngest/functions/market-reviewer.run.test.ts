@@ -197,6 +197,7 @@ describe("the 7:30 Market Reviewer", () => {
         "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
         "- Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, XLV health care +0.50%, XLP staples +0.30%, XLRE real estate +0.10%, XLB materials −0.10%, XLI industrials −0.30%, XLF financials −0.40%, XLC communications −0.60%, XLY discretionary −0.90%, XLK tech −1.40%.",
         "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
+        "- The sector funds over 3 months couldn't be read: none is in the morning chart snapshot.",
         "- VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.",
         "- Our stocks reporting in the next 14 days: MU (held) Tue, Nov 17 after the close.",
         "",
