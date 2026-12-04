@@ -103,6 +103,31 @@ describe("evaluateTrigger", () => {
     });
   });
 
+  // Expert review 1.11-4: a holding that was up 10% or more since we bought and is now under what we paid.
+  describe("a gain that's gone: our best gain since the buy, and below our entry", () => {
+    const best10: When = { watch: "move", is: "above", value: 10, variable: "entry", settings: { at: "peak" } };
+    const underEntry: When = { watch: "price", is: "below", variable: "entry" };
+    const gone: When = { match: "all", conditions: [best10, underEntry] };
+
+    it("reads the high since we bought, not today's price", () => {
+      // Up 12% at its high, 3% under the buy today.
+      const ctx = makeCtx({ latestQuote: { price: 97, changePct: -2 }, position: { avgCost: 100, peakPrice: 112 } });
+      expect(evaluateTrigger(best10, ctx)).toBe(true);
+      expect(evaluateTrigger({ watch: "move", is: "above", value: 10, variable: "entry" }, ctx)).toBe(false);
+      expect(evaluateTrigger(underEntry, ctx)).toBe(true);
+      expect(evaluateTrigger(gone, ctx)).toBe(true);
+    });
+
+    it("is silent when the high never reached 10%, or the price is still above the buy", () => {
+      expect(evaluateTrigger(gone, makeCtx({ latestQuote: { price: 97, changePct: -2 }, position: { avgCost: 100, peakPrice: 108 } }))).toBe(false);
+      expect(evaluateTrigger(gone, makeCtx({ latestQuote: { price: 101, changePct: -2 }, position: { avgCost: 100, peakPrice: 115 } }))).toBe(false);
+    });
+
+    it("is silent with no position", () => {
+      expect(evaluateTrigger(gone, makeCtx({ latestQuote: { price: 97, changePct: -2 } }))).toBe(false);
+    });
+  });
+
   describe("move from entry", () => {
     const up10: When = { watch: "move", is: "above", value: 10, variable: "entry" };
     const down10: When = { watch: "move", is: "below", value: 10, variable: "entry" };

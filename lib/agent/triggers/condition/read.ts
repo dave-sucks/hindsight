@@ -67,8 +67,8 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
       if (price == null) return false;
       // "Only on the close" waits for the 16:20 pass.
       if (setting(c, "close") === true && ctx.session === "INTRADAY") return false;
-      const line = c.variable ? variableLevel(c.variable, ctx) : c.value;
-      if (line == null) return false;
+      const line = c.variable === "entry" ? (ctx.position?.avgCost ?? null) : c.variable ? variableLevel(c.variable, ctx) : c.value;
+      if (line == null || (c.variable === "entry" && line <= 0)) return false;
       return c.is === "above" ? price > line : price < line;
     },
   },
@@ -88,8 +88,10 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
       }
       if (variable === "entry") {
         const avg = ctx.position?.avgCost;
-        if (avg == null || avg <= 0 || price == null) return false;
-        const gain = gainFrom(avg, price, ctx);
+        // Read at the high since we bought: our best gain since the buy (expert review 1.11-4).
+        const at = setting(c, "at") === "peak" ? ctx.position?.peakPrice : price;
+        if (avg == null || avg <= 0 || at == null || at <= 0) return false;
+        const gain = gainFrom(avg, at, ctx);
         return c.is === "above" ? gain >= v : gain <= -v;
       }
       if (variable === "peak") {

@@ -73,14 +73,18 @@ export function scaleInOnPullbackTrigger(): Trigger {
 // ── Account-wide standing rules ──────────────────────────────────────────
 //
 // What every stock on the account gets, whatever its playbook (expert review
-// unit 1.1, docs/plans/EXPERT_REVIEW_1_1.md):
-// - the sale off the high, for every holding: "the account's 6% off the high
-//   governs every holding" (the owner, 2026-10-27). In the 12 weeks to
-//   2026-11-19 it would have sold 15 of the 18 positions, 14 of them for
-//   more than they fetched or are worth now.
-// - a look on a big day: 7% from yesterday's close on twice the normal
-//   volume, up or down ("either one" is two triggers). 41 such days on the
-//   book in 12 weeks outside report days, 21 with no other trigger that day.
+// unit 1.1, docs/plans/EXPERT_REVIEW_1_1.md, and 1.11 / 1.12):
+// - the sale off the high, for every holding: 15% off the high since we
+//   bought (1.12-4; 6% until Dec 3, 2026, which sold quality holdings on
+//   ordinary dips). An analyst's own number stays.
+// - a look on a big day: 4% from yesterday's close on twice the normal
+//   volume, up or down ("either one" is two triggers) (1.11-1, 1.11-2; 7%
+//   down and 8% up, with no volume, until Dec 3).
+// - a look at a holding 5% under what we paid (1.12-5).
+// - a look at a fast fall: a holding down 10% from the close 5 days ago and
+//   10% under its high since we bought (1.11-3).
+// - a look at a gain that's gone: a holding that was up 10% or more since we
+//   bought and is now under what we paid (1.11-4).
 // It no longer carries the up-7% add: a one-day spike is a reason to look,
 // not to buy more (an add is the playbook's, on its own line). The rule is
 // one trigger per stock, never stamped onto a thesis: a thesis trigger in the
@@ -88,11 +92,20 @@ export function scaleInOnPullbackTrigger(): Trigger {
 // holding (ASML/CEG/WST, 2026-09-08).
 
 /** The give-back off the high since we bought that sells a holding (the account's trail). */
-export const ACCOUNT_TRAIL_PCT = 6;
+export const ACCOUNT_TRAIL_PCT = 15;
 /** A big day: this % from yesterday's close, up or down. */
-export const BIG_DAY_MOVE_PCT = 7;
+export const BIG_DAY_MOVE_PCT = 4;
 /** A big day: at least this many times the normal (20-day average) volume. */
 export const BIG_DAY_VOLUME_X = 2;
+/** A look at a holding this % under what we paid. */
+export const UNDER_THE_BUY_PCT = 5;
+/** A fast fall: this % from the close 5 days ago, and this % under the high since we bought. */
+export const FAST_FALL_PCT = 10;
+/** A gain that's gone: our best gain since the buy was at least this %, and the price is now under what we paid. */
+export const GAIN_GONE_PCT = 10;
+
+/** Notes these rules carried before Dec 3, 2026: still code's on the rows that hold them (templateNotes). */
+const OLD_NOTES = ["A big day up on heavy volume: something happened.", "A big day down on heavy volume: something happened."];
 
 function bigDayTrigger(is: "above" | "below"): Trigger {
   return {
@@ -108,12 +121,51 @@ function bigDayTrigger(is: "above" | "below"): Trigger {
     fireMode: "ASK_NOW",
     rationale:
       is === "above"
-        ? "A big day up on heavy volume: something happened."
-        : "A big day down on heavy volume: something happened.",
+        ? "Up 4% on the day on twice normal volume: something happened."
+        : "Down 4% on the day on twice normal volume: something happened.",
   };
 }
 
-/** The account's universal rules: the trail on every holding, and a look on a big day. Fresh ids per call. */
+/** The looks at a holding that is losing: 5% under the buy, a fast fall, a gain that's gone. */
+function losingLooks(): Trigger[] {
+  return [
+    {
+      id: createId(),
+      predicate: { watch: "move", is: "below", value: UNDER_THE_BUY_PCT, variable: "entry" },
+      action: "REVIEW",
+      fireMode: "ASK_NOW",
+      rationale: "5% under what we paid: a look at whether the case still holds.",
+    },
+    {
+      id: createId(),
+      predicate: {
+        match: "all",
+        conditions: [
+          { watch: "move", is: "below", value: FAST_FALL_PCT, variable: "close_5d" },
+          { watch: "move", is: "below", value: FAST_FALL_PCT, variable: "peak" },
+        ],
+      },
+      action: "REVIEW",
+      fireMode: "ASK_NOW",
+      rationale: "Down 10% in 5 days and 10% under its high since we bought: a fast fall, something happened.",
+    },
+    {
+      id: createId(),
+      predicate: {
+        match: "all",
+        conditions: [
+          { watch: "move", is: "above", value: GAIN_GONE_PCT, variable: "entry", settings: { at: "peak" } },
+          { watch: "price", is: "below", variable: "entry" },
+        ],
+      },
+      action: "REVIEW",
+      fireMode: "ASK_NOW",
+      rationale: "Was up 10% or more since we bought and is now under what we paid: the gain is gone.",
+    },
+  ];
+}
+
+/** The account's universal rules: the trail on every holding, the big-day looks, and the looks at a losing holding. Fresh ids per call. */
 export function accountStandingRules(): Trigger[] {
   const trail: Trigger = {
     id: createId(),
@@ -122,7 +174,7 @@ export function accountStandingRules(): Trigger[] {
     fireMode: "ASK_NOW",
     rationale: "Protects the gain off the high since we bought.",
   };
-  return [trail, bigDayTrigger("above"), bigDayTrigger("below")].map((t) => ({ ...t, source: "DEFAULT" as const }));
+  return [trail, bigDayTrigger("above"), bigDayTrigger("below"), ...losingLooks()].map((t) => ({ ...t, source: "DEFAULT" as const }));
 }
 
 /**
@@ -205,7 +257,7 @@ export function resolvedCadenceDays(
 
 /** Every note the code in this file writes. Older rows carry them with no source, so note.ts matches the words. */
 export function templateNotes(): string[] {
-  return [...accountStandingRules(), scaleInOnStrengthTrigger(), scaleInOnPullbackTrigger(), reviewCadenceTrigger(1), reviewCadenceTrigger(2)].map((t) => t.rationale ?? "");
+  return [...[...accountStandingRules(), scaleInOnStrengthTrigger(), scaleInOnPullbackTrigger(), reviewCadenceTrigger(1), reviewCadenceTrigger(2)].map((t) => t.rationale ?? ""), ...OLD_NOTES];
 }
 
 /** Every write path saves each trigger with its fire mode: the one it names, else its action's default (./fire-mode). */

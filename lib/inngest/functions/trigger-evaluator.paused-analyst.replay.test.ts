@@ -20,7 +20,7 @@ async function pass(opts: { enabled: boolean; held: Record<string, unknown>[]; w
     ],
     agentConfig: [agentConfigRow({ id: MOMENTUM, accountId: REPLAY_ACCOUNT_ID, triggers: [], enabled: opts.enabled })],
     account: [accountRow({ triggers: [] })],
-    position: [positionRow({ id: "pos_mrvl", analystId: MOMENTUM, symbol: "MRVL", avgCost: 293.98, quantity: 13, peakPrice: 299.5, openedAt: new Date("2026-06-15T13:49:53Z") })],
+    position: [positionRow({ id: "pos_mrvl", analystId: MOMENTUM, symbol: "MRVL", avgCost: 293.98, quantity: 13, peakPrice: 310, openedAt: new Date("2026-06-15T13:49:53Z") })],
   });
   const sent: Array<{ name: string; data: Record<string, unknown> }> = [];
   jest.useFakeTimers({
@@ -61,8 +61,10 @@ async function pass(opts: { enabled: boolean; held: Record<string, unknown>[]; w
   };
 }
 
-/** The built-in trail under the floor, a sale that fires with it and folds into its run. */
+/** The built-in trail under the floor, a sale that fires with it and folds into its run: $255.90 is 17.5% under a $310 high. */
 const TRAIL = "fallback:move:below:peak::EXIT";
+/** The account's look 5% under what we paid ($293.98): a review, so only an active analyst's is checked (expert review 1.12-5). */
+const UNDER_BUY = "fallback:move:below:entry::REVIEW";
 
 describe("the five-minute check, paused analyst", () => {
   it("MRVL's floor fires; the review on it and the watched stock's review are not checked", async () => {
@@ -70,6 +72,6 @@ describe("the five-minute check, paused analyst", () => {
   });
 
   it("under an active analyst the review is checked too, and both go to one trigger run, the floor leading", async () => {
-    expect(await pass({ enabled: true, held: [FLOOR, LOOK] }, 255.9)).toEqual({ events: [FLOOR.id], coFired: [TRAIL, LOOK.id].sort(), firedRows: [] });
+    expect(await pass({ enabled: true, held: [FLOOR, LOOK] }, 255.9)).toEqual({ events: [FLOOR.id], coFired: [TRAIL, LOOK.id, UNDER_BUY].sort(), firedRows: [] });
   });
 });

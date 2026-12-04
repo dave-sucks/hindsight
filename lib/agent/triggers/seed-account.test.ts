@@ -17,7 +17,7 @@ describe("accountSeedTriggers", () => {
   it("carries the trail as its one sale and no add — an add is a playbook's line on the stock (expert review 1.1)", () => {
     const seed = accountSeedTriggers();
     expect(seed.filter((t) => t.action === "ADD")).toEqual([]);
-    expect(seed.filter((t) => t.action === "EXIT").map((t) => t.predicate)).toEqual([{ watch: "move", is: "below", value: 6, variable: "peak" }]);
+    expect(seed.filter((t) => t.action === "EXIT").map((t) => t.predicate)).toEqual([{ watch: "move", is: "below", value: 15, variable: "peak" }]);
   });
 
   it("looks before a report in time for a morning run, and the day after at once", () => {

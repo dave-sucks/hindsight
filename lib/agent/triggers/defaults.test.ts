@@ -6,6 +6,8 @@
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
+import { refusalOf } from "./condition/valid";
+import { triggerText } from "./condition/describe";
 import { shapeName } from "@/lib/agent/triggers/condition/__fixtures__/shape-name";
 import type { Condition, When } from "@/lib/agent/triggers/condition";
 import {
@@ -21,12 +23,25 @@ import { triggerSlot } from "./condition/slot";
 import type { Trigger } from "./types";
 
 describe("accountStandingRules — the trail on every holding and a look on a big day (expert review 1.1)", () => {
-  it("is the 6% trail off the high, sent to the agent, and the big day up and down on twice the normal volume", () => {
+  it("is the 15% trail off the high, sent to the agent, the big day up and down 4% on twice the normal volume, and the three looks at a losing holding (expert review 1.11, 1.12)", () => {
     const rules = accountStandingRules();
     expect(rules.map((t) => [t.action, t.fireMode, t.predicate])).toEqual([
-      ["EXIT", "ASK_NOW", { watch: "move", is: "below", value: 6, variable: "peak" }],
-      ["REVIEW", "ASK_NOW", { match: "all", conditions: [{ watch: "move", is: "above", value: 7, variable: "prev_close" }, { watch: "volume", value: 2 }] }],
-      ["REVIEW", "ASK_NOW", { match: "all", conditions: [{ watch: "move", is: "below", value: 7, variable: "prev_close" }, { watch: "volume", value: 2 }] }],
+      ["EXIT", "ASK_NOW", { watch: "move", is: "below", value: 15, variable: "peak" }],
+      ["REVIEW", "ASK_NOW", { match: "all", conditions: [{ watch: "move", is: "above", value: 4, variable: "prev_close" }, { watch: "volume", value: 2 }] }],
+      ["REVIEW", "ASK_NOW", { match: "all", conditions: [{ watch: "move", is: "below", value: 4, variable: "prev_close" }, { watch: "volume", value: 2 }] }],
+      ["REVIEW", "ASK_NOW", { watch: "move", is: "below", value: 5, variable: "entry" }],
+      ["REVIEW", "ASK_NOW", { match: "all", conditions: [{ watch: "move", is: "below", value: 10, variable: "close_5d" }, { watch: "move", is: "below", value: 10, variable: "peak" }] }],
+      ["REVIEW", "ASK_NOW", { match: "all", conditions: [{ watch: "move", is: "above", value: 10, variable: "entry", settings: { at: "peak" } }, { watch: "price", is: "below", variable: "entry" }] }],
+    ]);
+    // Each one saves, and each reads as one sentence.
+    for (const t of rules) expect([t.rationale, refusalOf(t.predicate)]).toEqual([t.rationale, null]);
+    expect(rules.map((t) => triggerText(t.action, t.predicate as When))).toEqual([
+      "Sell if below 15% from the high since we bought",
+      "Review if above 4% from yesterday's close and above 2× normal volume",
+      "Review if below 4% from yesterday's close and above 2× normal volume",
+      "Review if below 5% from our entry",
+      "Review if below 10% from the close 5 days ago and below 10% from the high since we bought",
+      "Review if above 10% from our entry · at the high since we bought and below our entry",
     ]);
     // No add on a one-day spike: an add is a playbook's line on the stock.
     expect(rules.some((t) => t.action === "ADD")).toBe(false);

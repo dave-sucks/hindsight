@@ -55,8 +55,8 @@ export function variableLevel(variable: string, ctx: Pick<EvaluationContext, "in
  */
 export function lineToday(c: Condition, ctx: LineContext): number | null {
   const long = ctx.thesis.direction !== "SHORT";
-  if (c.watch === "price") return c.variable ? variableLevel(c.variable, ctx) : (c.value ?? null);
-  if (c.watch !== "move" || c.value == null || !c.variable) return null;
+  if (c.watch === "price") return c.variable === "entry" ? (ctx.position?.avgCost ?? null) : c.variable ? variableLevel(c.variable, ctx) : (c.value ?? null);
+  if (c.watch !== "move" || c.value == null || !c.variable || c.settings?.at === "peak") return null;
   if (c.is === "near") return snapshotLevel(c.variable, ctx);
   if (c.variable === "peak") return trailFireLevel(c.value, { peak: ctx.position?.peakPrice, isLong: long });
   if (c.variable === "entry") {
