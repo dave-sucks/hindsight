@@ -183,9 +183,9 @@ export default async function StockDetailPage({ params }: Props) {
     </Suspense>
   );
 
-  // The Overview's block under the company line (the owner, 2026-11-05):
-  // where the price sits today and over the year. With or without a live
-  // thesis. The six key stats moved to the top of Fundamentals.
+  // A stock with no thesis: the Overview's block under the company line (the
+  // owner, 2026-11-05), where the price sits today and over the year. With a
+  // thesis the Company tab draws the same bars from the sheet's quote.
   const overviewStats = (
     <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
       {rangeBars(quote, metrics).map((r) => (
@@ -195,15 +195,16 @@ export default async function StockDetailPage({ params }: Props) {
   );
 
   // The Fundamentals tab: six key stats beside the company's facts, then
-  // the rest in tabs, the filings under them.
+  // the rest in tabs. The filings are under them only for a stock with no
+  // thesis: with one they are on the Company tab, one list (the owner, 2026-12-04).
   const nextReport = (earnings as EarningsResponse | null)?.next?.reportDate ?? null;
-  const financials = (
+  const financials = (withFilings: boolean) => (
     <Fundamentals
       ticker={upperSymbol}
       keyStats={keyStats(metrics, marketCap)}
       data={fundamentals(metrics, marketCap)}
       facts={companyFactRows(profile, identity.exchange, nextReport)}
-      filings={<StockFilingsSection symbol={upperSymbol} />}
+      filings={withFilings ? <StockFilingsSection symbol={upperSymbol} /> : undefined}
     />
   );
 
@@ -248,8 +249,6 @@ export default async function StockDetailPage({ params }: Props) {
               status={thesis.status}
               agentWatchDays={agentWatchDays(thesis.triggers)}
               retiredReason={thesis.retiredReason}
-              outlook={thesis.outlook}
-              outlookReason={thesis.outlookReason}
               analystId={thesis.researchRun?.agentConfigId ?? null}
               thesisId={thesis.id}
               extraActions={<WatchlistDropdown symbol={upperSymbol} analysts={watchlistStatus} />}
@@ -272,20 +271,18 @@ export default async function StockDetailPage({ params }: Props) {
         </div>
 
         {thesis ? (
-          // The stock, not the trade: the thesis's view with no plan on the
-          // Overview, no Activity tab, every trade on the stock under
-          // Transactions, and the stock's Financials and News after.
+          // The thesis's tabs as the sheet and the trade page have them
+          // (the owner, 2026-12-04: each tab the same everywhere), every
+          // trade on the stock under Transactions, and the stock's own
+          // Fundamentals and News after.
           <ThesisPageBody
             thesisId={thesis.id}
             ticker={upperSymbol}
             displayName={identity.companyName}
             stockHref={null}
-            overviewStats={overviewStats}
             transactions={transactions}
-            showTriggers={false}
-            showActivity={false}
             moreTabs={[
-              { label: "Fundamentals", content: financials },
+              { label: "Fundamentals", content: financials(false) },
               { label: "News", content: news },
             ]}
           />
@@ -305,7 +302,7 @@ export default async function StockDetailPage({ params }: Props) {
             transactions={transactions}
             held={open ? { shares: Number(open.quantity), avgCost: Number(open.avgCost) } : null}
             thesis={<NoThesis ticker={upperSymbol} analysts={watchlistStatus} />}
-            financials={financials}
+            financials={financials(true)}
             news={news}
             sidebar={sidebar}
           />

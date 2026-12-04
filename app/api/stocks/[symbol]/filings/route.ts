@@ -2,9 +2,9 @@
  * GET /api/stocks/:symbol/filings
  *
  * One company's SEC filings — what it told the SEC and what each filing is,
- * read live off EDGAR. Nothing stored. Feeds the stock page's Filings tab.
- * The thesis-scoped twin (/api/theses/:id/filings) resolves the ticker and
- * calls the same function. See docs/plans/SEC_FILINGS.md §8.
+ * read live off EDGAR. Nothing stored. Feeds the Company tab's Filings on
+ * the sheet, the trade page and the stock page, and the Fundamentals tab of a
+ * stock with no thesis. See docs/plans/SEC_FILINGS.md §8.
  */
 
 import { NextResponse } from "next/server";
