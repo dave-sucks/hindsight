@@ -84,6 +84,8 @@ import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
 import { stockRowText } from "@/lib/agent/system-prompts/intraday-tactical";
+import { situationsText } from "@/lib/agent/context/situations";
+import type { SituationCode } from "@/lib/agent/situations";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
@@ -347,6 +349,8 @@ export interface WriterResearchPromptOpts {
   existingThesis: (Pick<WriterExistingThesis, "status"> & Partial<Pick<WriterExistingThesis, "setupId" | "direction" | "triggers">>) | null;
   /** On a refresh, the stock as every run reads it (get_theses's short row); null when it couldn't be read. */
   stockRow?: Record<string, unknown> | null;
+  /** On a refresh, the stock's situations and what each asks, as the read gives them (stockFromRead); none when absent. */
+  situations?: { codes: SituationCode[]; guidance: Partial<Record<SituationCode, string>> } | null;
   reason: string;
   /** What the dispatcher found before sending the stock. */
   researchNotes?: string | null;
@@ -441,6 +445,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
         ? holdingTriggersFor({ ticker: T, ...opts.existingThesis }, own[0]?.name ?? null, setupId && opts.playbooks ? opts.playbooks(setupId) : null)
         : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
+      situations: refreshing ? situationsText(T, opts.situations) : null,
       playbook_record: setupRecordText(opts.setupRecord),
       stock_data: first ? stockDataText(first.dataBlock) : null,
       quality: first?.quality ?? null,
@@ -1048,6 +1053,7 @@ export function buildWriterSaveCall(
       conviction_rationale: d.conviction_rationale,
       core_belief: d.core_belief,
       kpis: d.kpis,
+      kpis_struck: d.kpis_struck,
       add_triggers: writes.add.length || refreshLook ? [...writes.add, ...(refreshLook ? [refreshLook] : [])] : undefined,
       playbook_off_ids: writes.remove.length ? writes.remove : undefined,
       price_at_time: pull?.currentPrice ?? undefined,
@@ -1153,6 +1159,8 @@ export interface WriterSaveOutcome {
   issues?: SchemaIssue[];
   /** A check that would save the rest: update_thesis lands the call and writes what it refused on the stock. */
   partial?: boolean;
+  /** Old KPIs the new list leaves out with no reason, in the save's words (g-kpi-dropped). Never a refusal. */
+  kpisNote?: string;
 }
 
 /**
@@ -1197,7 +1205,7 @@ export function readWriterSaveResult(
           .join(" · ")}`,
       };
     }
-    return { thesisId: null, wouldSave: true, error: null, fixable: false };
+    return { thesisId: null, wouldSave: true, error: null, fixable: false, ...(typeof data.kpis_note === "string" ? { kpisNote: data.kpis_note } : {}) };
   }
   if (toolName === "record_thesis") {
     if (typeof data.thesis_id === "string" && data.thesis_id) {
@@ -1303,6 +1311,8 @@ export function makeSubmitThesisTool(opts: {
   held?: boolean;
 }) {
   let handBacks = 0;
+  // Old KPIs left out with no reason are named once, so the Writer can keep or strike each; the next call saves as it stands.
+  let kpisNamed = false;
   return tool({
     description:
       "Submit your final thesis decision. Call ONCE after the research note is fully written. " +
@@ -1347,6 +1357,14 @@ export function makeSubmitThesisTool(opts: {
           accepted: false,
           errors: [`The save refused this decision — ${saved.error}`],
           instruction: "Fix what the save refused and save again; your research note stands as written.",
+        };
+      }
+      if (saved.wouldSave && saved.kpisNote && !kpisNamed) {
+        kpisNamed = true;
+        return {
+          accepted: false,
+          errors: [saved.kpisNote],
+          instruction: "Nothing was refused. Send the decision again with each of these KPIs kept or struck with its reason; whatever you send next saves.",
         };
       }
       // Past the hand-backs, the thesis saves without what was refused: accepted

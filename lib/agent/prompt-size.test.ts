@@ -104,7 +104,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-02: +292, the same, read cold: no field or tool names, and what each trigger does said in words.
   // 2026-12-03: −16, expert review 2.4: the Writer checks each number against the stock's data (one number per fact, no verdict).
   // 2026-12-03: −54, expert review 1.11-5: a stock's own earnings trigger is a trade, never a second look.
-  writer: 20_625,
+  // 2026-12-03: −276, expert review 5.5-12 and g-kpi-dropped: the promotion paragraph leaves writer.md for the stock's situations (the promoted skill), and research-rules' KPI line says a refresh keeps, strikes or adds each KPI.
+  writer: 20_349,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -185,7 +186,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
   // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
-  "research-run": 33_898,
+  // 2026-12-03: +289 each, expert review 5.5-12: set_catalyst_date's date is one the company or a regulator set; a window it guides to is not a date.
+  "research-run": 34_187,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -261,7 +263,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
   // 2026-12-03: +533, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
-  principal: 48_780,
+  // 2026-12-03: +289, the same set_catalyst_date text.
+  principal: 49_069,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

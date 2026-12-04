@@ -43,7 +43,8 @@ export const WRITER: AgentRecord = {
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
   // The analyst's playbooks follow its document, as the trigger run's playbook does (moved there when the rules became its import; scored in PR 2).
-  instructions: ["the_analyst", "writer.md", "playbooks"],
+  // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
+  instructions: ["the_analyst", "writer.md", "playbooks", "situations"],
   // The business's returns come after its data: the numbers a playbook's "Needs" is read against.
   context: [...WRITER_CONTEXT, "quality"],
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts).

@@ -82,6 +82,7 @@ import { openFires } from "@/lib/agent/stock-context";
 import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
 import { reviewDue } from "@/lib/agent/needs-action";
 import { NO_NOTE } from "@/lib/agent/no-note";
+import { kpiChanges, unexplainedKpiText } from "@/lib/agent/thesis-research/kpi-changes";
 import { declinedStops, type StockSale } from "@/lib/agent/triggers/ratchet";
 
 /**
@@ -134,6 +135,7 @@ const updateSchema = z.object({
   price_at_time: F.live_price.optional(),
   core_belief: F.core_belief.optional(),
   kpis: F.kpis.optional(),
+  kpis_struck: F.kpis_struck.optional(),
   setup_id: F.setup_id_or_none.optional(),
   outlook: F.outlook.optional(),
   opinion: F.opinion.optional(),
@@ -240,10 +242,10 @@ export function setDownInstruction(stored: Trigger[], direction: string | null):
  * the call when one trigger edit is refused, so "it saved" alone would hide
  * an edit the writer meant to make. The writer's check reads these.
  */
-function dryRunPassed(ticker: string, triggerOps: TriggerOpResult[], refusedFields: RefusedField[]) {
+function dryRunPassed(ticker: string, triggerOps: TriggerOpResult[], refusedFields: RefusedField[], kpiData: Record<string, unknown> = {}) {
   return {
     summary: `Check only: the update on $${ticker} would save.`,
-    data: { ok: true, dry_run: true, trigger_ops: triggerOps, ...(refusedFields.length ? { refused_fields: forAgent(refusedFields) } : {}) },
+    data: { ok: true, dry_run: true, trigger_ops: triggerOps, ...(refusedFields.length ? { refused_fields: forAgent(refusedFields) } : {}), ...kpiData },
     sources: [],
   };
 }
@@ -938,6 +940,14 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
 
   if (args.core_belief !== undefined) patch.coreBelief = args.core_belief;
   if (args.kpis !== undefined) patch.kpis = args.kpis;
+  // A refresh's KPIs against the last thesis's: struck with a reason, or gone with none (g-kpi-dropped). Never a refusal.
+  const kpiCheck = args.kpis !== undefined ? kpiChanges(existing.kpis, args.kpis, args.kpis_struck) : null;
+  const kpiNote = unexplainedKpiText(kpiCheck?.unexplained ?? []);
+  const kpiData = kpiNote ? { kpis_dropped_without_reason: kpiCheck!.unexplained, kpis_note: kpiNote } : {};
+  const kpiChange: ThesisFieldChanges = {
+    ...(kpiCheck?.struck.length ? { kpisStruck: { from: null, to: kpiCheck.struck } } : {}),
+    ...(kpiCheck?.unexplained.length ? { kpisDropped: { from: null, to: kpiCheck.unexplained } } : {}),
+  };
   // The entry / target / stop columns are NOT written here. A level change
   // is a trigger op; the columns are recomputed from the resulting trigger
   // list in the ops block below. Writing the column directly is
@@ -1271,7 +1281,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   ];
   const notAppliedChange: ThesisFieldChanges = notAppliedList.length ? { notApplied: { from: null, to: notAppliedList } } : {};
   if (changedKeys.length === 0) {
-    if (ctx.dryRun) return dryRunPassed(existing.ticker, opResults, refusedFields);
+    if (ctx.dryRun) return dryRunPassed(existing.ticker, opResults, refusedFields, kpiData);
     // A door with no note that changed nothing writes no line and leaves the review clock, its refusals in the reply.
     if (!isNote) {
       return {
@@ -1366,7 +1376,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   const landedOps = [...acceptedOps(opResults).map((o) => (o.op === "remove" && extra.removeReasons?.[o.id] ? { ...o, reason: extra.removeReasons[o.id] } : o)), ...playbookNotes];
   if (landedOps.length > 0) fieldChanges.triggerOps = { from: null, to: landedOps };
   const changedFields = Object.keys(fieldChanges);
-  Object.assign(fieldChanges, notAppliedChange, isNote ? {} : NO_NOTE);
+  Object.assign(fieldChanges, notAppliedChange, kpiChange, isNote ? {} : NO_NOTE);
 
   // The structural-belief gate that lived here (P0-1) is gone. It refused
   // any change to the target or the floor unless a belief field changed or
@@ -1382,7 +1392,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   // word for word; it went with the voice rules (lib/agent/voice.ts).
 
   // Check-only call: every refusal above has had its chance.
-  if (ctx.dryRun) return dryRunPassed(existing.ticker, opResults, refusedFields);
+  if (ctx.dryRun) return dryRunPassed(existing.ticker, opResults, refusedFields, kpiData);
 
   // Apply.
   try {
@@ -1490,7 +1500,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       : null;
 
   return {
-    summary: [backOnWatchNoBuy, summary, ...claimNotes, ...catalystNotes, notChanged || null].filter(Boolean).join(" "),
+    summary: [backOnWatchNoBuy, summary, ...claimNotes, ...catalystNotes, kpiNote, notChanged || null].filter(Boolean).join(" "),
     data: {
       ok: true,
       thesis_id: existing.id,
@@ -1498,6 +1508,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       changed_fields: changedFields,
       trigger_ops: opResults,
       ...refusedData,
+      ...kpiData,
       ...(means.length ? { what_this_means: means } : {}),
       // Post-update thesis snapshot for the chat renderer. Merges the
       // pre-update record with the patch we just applied — no extra DB

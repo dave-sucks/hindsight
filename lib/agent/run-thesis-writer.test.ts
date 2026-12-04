@@ -61,6 +61,7 @@ import {
   type WriterResearchPromptOpts,
 } from "./run-thesis-writer";
 import { writerSent } from "./__fixtures__/writer-sent";
+import { guidanceFor } from "@/lib/agent/situation-skills";
 import { prisma } from "@/lib/prisma";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 
@@ -87,24 +88,24 @@ function existingThesis(status: string) {
 
 describe("buildWriterResearchPrompt — status branching", () => {
   describe("PROMOTED refresh", () => {
+    const promoted = guidanceFor([{ code: "PROMOTED_AWAITING", held: false }]);
     const prompt = writerSent({
       ...baseOpts,
       mode: "refresh",
       existingThesis: existingThesis("PROMOTED"),
+      situations: { codes: ["PROMOTED_AWAITING"], guidance: promoted },
     });
 
-    it("is the Writer's, with the promotion's rules", () => {
+    it("is the Writer's, and its own text carries no promotion paragraph: the stock's situation does (g-promotion-skill)", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("PROMOTED") }).id).toBe("writer");
-      expect(prompt).toContain("A promotion (the stock's row shows its paper-trading record: this refresh is part of moving it from paper to live money)");
+      expect(writerSent({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") })).not.toContain("paper position");
+      expect(prompt).toContain("PROMOTED_AWAITING — promoted to live");
+      expect(prompt).toContain(promoted.PROMOTED_AWAITING!);
     });
 
-    it("says there is no position to manage", () => {
-      expect(prompt).toContain("so there is no position to manage");
-    });
-
-    it("keeps the role split — the writer does not decide re-entry, status stays PROMOTED", () => {
-      expect(prompt).toContain("You don't decide whether to buy it again");
-      expect(prompt).toContain("the stock stays promoted");
+    it("the situations end its instructions, after its playbooks", () => {
+      const { instructions } = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("PROMOTED"), situations: { codes: ["PROMOTED_AWAITING"], guidance: promoted } });
+      expect(instructions.trimEnd().endsWith(promoted.PROMOTED_AWAITING!.trimEnd())).toBe(true);
     });
 
     it("does NOT include the holding's triggers", () => {

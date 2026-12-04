@@ -30,6 +30,8 @@
  * - the buy side's review (0.3, 2026-12-02): the earnings drift's, the
  *   pullback's and before an event's words on who belongs, and before an
  *   event's buy near the 50-day dropped (./__fixtures__/t1-text.ts).
+ * - the Writer's leftovers (5.5, 2026-12-03): the KPI sentence on a refresh,
+ *   and the promotion paragraph moved to its skill (./__fixtures__/review-leftovers-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { before, partsOf } from "./__fixtures__/before";
@@ -51,6 +53,7 @@ import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { withReview55 } from "./__fixtures__/review-5-5-text";
+import { withLeftovers } from "./__fixtures__/review-leftovers-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
 import { withReview41 } from "./__fixtures__/review-4-1-text";
@@ -228,9 +231,9 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:how_you_write"]).toBe(withThesisFields(old["instructions:how_you_write"]));
     expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withNewToolNames(old["instructions:playbooks"]));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
-    expect(now["instructions:research_rules"]).toBe(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))));
-    // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts).
-    expect(now["instructions:own"]).toBe(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))));
+    expect(now["instructions:research_rules"]).toBe(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))));
+    // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
+    expect(now["instructions:own"]).toBe(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))));
     expect(now["message:playbook_record"]).toBe(old["message:setup_record"]);
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
     expect(now["message:stock_data"]).toBe(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, ""));

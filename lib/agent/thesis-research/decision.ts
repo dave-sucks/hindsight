@@ -47,6 +47,7 @@ export const thesisDecisionSchema = z.object({
   outlook: W.outlook.optional(),
   opinion: W.opinion.optional(),
   kpis: W.kpis.optional(),
+  kpis_struck: W.kpis_struck.optional(),
   bull_case: W.bull_points.optional(),
   bear_case: W.bear_points.optional(),
   conviction: W.conviction.optional(),

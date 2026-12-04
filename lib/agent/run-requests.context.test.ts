@@ -13,7 +13,7 @@ const NOW = new Date("2026-11-18T15:00:00Z");
 it("the Writer: one instructions row, its imports marked, then every fact under Context with where it was sent", () => {
   const built = composeAgentRequest(WRITER, { now: NOW, environment: "PAPER", message: "## Why you were dispatched\nA re-scan." }, {
     pieces: [{ id: "market_numbers", text: "### Market numbers\nn" }],
-    context: { the_analyst: "## Analyst: Case\n\nI buy growth.", playbooks: "YOUR PLAYBOOKS\np", the_stock: null, playbook_record: null, stock_data: "## GROUND-TRUTH DATA\nd", quality: "## $CASE's returns, from its filed annual statements\nq" },
+    context: { the_analyst: "## Analyst: Case\n\nI buy growth.", playbooks: "YOUR PLAYBOOKS\np", situations: "## The stock's situations\ns", the_stock: null, playbook_record: null, stock_data: "## GROUND-TRUTH DATA\nd", quality: "## $CASE's returns, from its filed annual statements\nq" },
   });
   const record: RequestRecord = {
     v: 1,
@@ -31,6 +31,7 @@ it("the Writer: one instructions row, its imports marked, then every fact under 
     ["Instructions", "Its instructions (writer.md)", ""],
     ["Context", "The analyst", "instructions"],
     ["Context", "The playbooks", "instructions"],
+    ["Context", "The stock's situations", "instructions"],
     ["Context", "The date and account", "first message"],
     ["Message", "The message", ""],
     ["Context", "Market numbers", "first message"],

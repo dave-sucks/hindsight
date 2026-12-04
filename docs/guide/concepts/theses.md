@@ -86,7 +86,7 @@ Each part has its writers, and each agent gets what its job needs. An agent that
 |---|---|---|---|
 | **Company** | The Writer, the Holding refresh | Each write-up; sent again unchanged unless the business changed | Every row |
 | **Belief** | The Writer, the Holding refresh | Each write-up | Every row; the trade's grade at a sale |
-| **KPIs** | The Writer, the Holding refresh | Each write-up | Every row; the Market Reviewer; the trade's grade. A look starts its verdict from them |
+| **KPIs** | The Writer, the Holding refresh | Each write-up: each old KPI is kept, struck with its reason (a line on the stock's Activity) or replaced | Every row; the Market Reviewer; the trade's grade. A look starts its verdict from them |
 | **Bull and bear cases** | The Writer, the Holding refresh | Each write-up, from its research | The stock's page; a read that asks for the research |
 | **Opinion** | The Writer and the Holding refresh; a look; chat at your word | Each write-up; a look whose call changed (always with a broken case or a new outlook) | Every row; the first paragraph in the portfolio snapshot, on the Overview's outlook pill, on the proposals list and in the emails; the trade's grade |
 | **Outlook** | The same as the opinion, always with it | The same | The stock table, every row, the pill |

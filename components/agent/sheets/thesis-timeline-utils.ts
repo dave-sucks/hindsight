@@ -718,6 +718,25 @@ export function notAppliedLines(u: TimelineUpdate): LadderChange[] {
   });
 }
 
+/**
+ * The KPIs a refresh took off the stock, one chip each (g-kpi-dropped): "KPI
+ * struck: Net new ARR over $200M a quarter — missed at $185M", or one that
+ * left with no reason given. From the row's `fieldChanges.kpisStruck` and
+ * `kpisDropped` (update_thesis).
+ */
+export function kpiLines(u: TimelineUpdate): LadderChange[] {
+  const fc = u.fieldChanges as { kpisStruck?: { to?: unknown }; kpisDropped?: { to?: unknown } } | null;
+  const struck = Array.isArray(fc?.kpisStruck?.to) ? fc.kpisStruck.to : [];
+  const dropped = Array.isArray(fc?.kpisDropped?.to) ? fc.kpisDropped.to : [];
+  return [
+    ...struck.flatMap((e) => {
+      const { kpi, reason } = (e ?? {}) as { kpi?: unknown; reason?: unknown };
+      return typeof kpi === "string" ? [{ kind: "remove" as const, text: `KPI struck: ${kpi}${typeof reason === "string" && reason ? ` — ${reason}` : ""}` }] : [];
+    }),
+    ...dropped.flatMap((k) => (typeof k === "string" ? [{ kind: "remove" as const, text: `KPI dropped, no reason given: ${k}` }] : [])),
+  ];
+}
+
 function askedFor(field: string, to: unknown): string {
   const price = typeof to === "number" ? ` $${to}` : "";
   const word = typeof to === "string" ? to.toLowerCase() : null;
@@ -824,7 +843,7 @@ export function toRow(item: TimelineItem): TimelineRow {
       dot: dotFor(u),
       title: signal ? { ...title, secondary: title.secondary?.split(" · ")[0] ?? null } : title,
       signal,
-      chips: [...ladderChangeLines(u), ...notAppliedLines(u)],
+      chips: [...ladderChangeLines(u), ...kpiLines(u), ...notAppliedLines(u)],
       // A Bought/Sold title already reads "… at $832.84" — don't repeat it.
       price: u.type === "PROPOSAL_APPROVED" || u.type === "ORDER_FILLED" ? null : u.priceAtTime,
       description: text,
@@ -877,7 +896,7 @@ export function toRow(item: TimelineItem): TimelineRow {
 export function isPlainReview(u: TimelineUpdate): boolean {
   const kind = eventKind(u);
   if (kind === "reviewed") return true;
-  return kind === "updated" && updatedSecondary(u) == null && ladderChangeLines(u).length === 0 && notAppliedLines(u).length === 0;
+  return kind === "updated" && updatedSecondary(u) == null && ladderChangeLines(u).length === 0 && kpiLines(u).length === 0 && notAppliedLines(u).length === 0;
 }
 
 /**
