@@ -141,10 +141,11 @@ describe("the price a typed buy move reads for itself (the owner's chat)", () =>
     expect(buy?.predicate).toMatchObject({ is: "below", value: 96 });
   });
 
-  it("no quote: the buy still moves on its own side; with no price, nothing is said of now", async () => {
+  // Since the agent's copy has no card (expert review 4.3-1), a missing price shows the bare triggers and says so: no distance is guessed.
+  it("no quote: the buy still moves on its own side; with no price, the triggers come back as sentences and no distance is guessed", async () => {
     const r = await replayTool("edit-triggers", "editTriggers", { seed: { thesis: [watch()] }, args: moveTheBuy, ctx: chat, quotes: {} });
     expect(r.result.data?.trigger_ops).toEqual([expect.objectContaining({ id: "buy", ok: true })]);
-    expect(r.result.data?.now).toBeUndefined();
+    expect(r.result.data?.now).toEqual(["AAA: no price right now, so the distances are missing:", "Buy if below $96.", "Review if above $140.", "Sell if below $90."]);
     const buy = (r.db.store.thesis[0].triggers as Array<{ id: string; predicate: { is: string; value: number } }>).find((t) => t.id === "buy");
     expect(buy?.predicate).toMatchObject({ is: "below", value: 96 });
   });

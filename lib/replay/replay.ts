@@ -111,6 +111,8 @@ export interface Replay {
   db: PrismaDouble;
   /** Every database call the tool made, in order. */
   calls: string[];
+  /** What the model reads of the result: the tool's `forModel` copy when it has one, else the result itself. */
+  modelSaw: unknown;
 }
 
 /**
@@ -189,6 +191,7 @@ export async function replayTool(
   const quotes = opts.quotes ?? {};
   let result: ReplayResult = { ok: false, error: "replay did not run" };
   let refusal: { error: string; message: string } | null = null;
+  let modelSaw: unknown = undefined;
 
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
@@ -281,11 +284,15 @@ export async function replayTool(
       ...opts.ctx,
     };
 
-    const tool = (factory as (c: unknown) => { execute: (a: unknown) => Promise<unknown> })(ctx);
+    const tool = (factory as (c: unknown) => {
+      execute: (a: unknown) => Promise<unknown>;
+      toModelOutput?: (o: { output: unknown; input: unknown }) => { value: unknown } | Promise<{ value: unknown }>;
+    })(ctx);
     if (typeof tool?.execute !== "function") {
       throw new Error(`[replay] "${exportName}" is not a defineTool factory — no execute()`);
     }
     result = (await tool.execute(opts.args ?? {})) as ReplayResult;
+    modelSaw = tool.toModelOutput ? (await tool.toModelOutput({ output: result, input: opts.args ?? {} })).value : result;
     // The wrapper's own classifier, loaded here so its prisma import sees
     // the double rather than the real client.
     const classifier = (await import("@/lib/agent/gate-rejections")) as Classifier;
@@ -297,5 +304,5 @@ export async function replayTool(
     result.ok === false &&
     typeof result.error === "string" &&
     (result as { data?: unknown }).data === undefined;
-  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends };
+  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw };
 }
