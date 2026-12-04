@@ -73,7 +73,9 @@ const isPrincipalChat = (ctx: ToolContext) => ctx.runMode === "PRINCIPAL_CHAT";
 
 /**
  * The position and its floor in the account's terms (expert review 4.1): "The position: 24 shares, $6,934, 6.8% of
- * the account. Floor $257.93, 10.7% under the buy, set by the agent, not the playbook." Facts; nothing is refused on them.
+ * the account. Floor $257.93, 10.7% under the buy, set by the agent, not the playbook. It loses $742 at the floor
+ * ($257.93)." The dollars are worked out here, so a trade's reason never does the sum (the lead, LUXE Dec 4).
+ * Facts; nothing is refused on them.
  */
 export function positionLine(p: {
   shares: number;
@@ -95,7 +97,8 @@ export function positionLine(p: {
     p.floorBy === "playbook"
       ? "priced by code from today's chart"
       : `set ${p.floorBy === "chat" ? "in the chat" : "by the agent"}${p.hasPlaybook ? ", not the playbook" : ""}`;
-  return `${head} Floor $${p.stop.toFixed(2)}, ${pct.toFixed(1)}% ${side} the buy, ${by}.`;
+  const loss = Math.abs(p.entry - p.stop) * p.shares;
+  return `${head} Floor $${p.stop.toFixed(2)}, ${pct.toFixed(1)}% ${side} the buy, ${by}. It loses ${$(loss)} at the floor ($${p.stop.toFixed(2)}).`;
 }
 
 /** A buy on a stock with no playbook: what the holding won't get (expert review 4.1). */

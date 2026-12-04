@@ -7,4 +7,4 @@ An add trigger fired: a line written in advance to buy more of this holding is t
 
 A stock we hold. The playbook adds here and the case confirms it: propose the add, with the floor the playbook's rules give the bigger position. It doesn't: leave the add, and set the floor where the playbook's rules put it. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim. Not today, though the plan holds: keep the add and say what you wait for (a near report the playbook doesn't buy into: a review after it).
 
-Done: one note on why the stock moved and whether it confirms why we own it, with the add and its floor, the trim, or the kept add and what it waits for.
+Done: one note. With the add or the trim, it is that trade's reason, by "A trade's reason" in How you write; with the add kept, why the stock moved and what it waits for.

@@ -101,7 +101,9 @@ describe("the instruction files", () => {
       const own = r.instructions.filter(isFile);
       expect([r.id, own.length]).toEqual([r.id, 1]);
       expect([r.id, ownFile(r)]).toEqual([r.id, `${r.id.replace(/_/g, "-")}.md`]);
-      for (const e of r.instructions) if (isFile(e)) for (const f of [e, ...importsOf(e)]) named.add(f);
+      // A file imported by an imported file counts too (opinion-rules.md, by the research rules and how a look ends).
+      const deep = (f: string): string[] => [f, ...importsOf(f).flatMap(deep)];
+      for (const e of r.instructions) if (isFile(e)) for (const f of deep(e)) named.add(f);
     }
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });
@@ -116,7 +118,8 @@ describe("the instruction files", () => {
       post_trade_writeup: ["rules.md"],
       after_buy: ["rules.md"],
       morning_run: ["buying.md", "how-a-look-ends.md", "rules.md"],
-      chat: ["rules.md"],
+      // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
+      chat: ["rules.md", "opinion-rules.md"],
       market_reviewer: [],
       portfolio_digest: [],
       discovery: [],

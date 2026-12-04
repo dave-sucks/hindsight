@@ -341,8 +341,9 @@ export async function recordProposalRunEvent(opts: {
 
 /**
  * The proposal in the reply, at today's price (expert review 4.1): "Proposed selling 31 MU at about $700.00,
- * $21,700, up 1.6% from our $689.05." The card the owner approves is priced the same way (Order.proposedPrice);
- * our cost is only what the gain is measured from. With no live price it says so and gives no gain.
+ * $21,700, up 1.6% from our $689.05: a $339 gain on these shares." The card the owner approves is priced the same
+ * way (Order.proposedPrice); our cost is only what the gain is measured from. A sale or trim says the dollars it
+ * realizes, so a trade's reason never does the sum (the lead, Dec 4). With no live price it says so and gives no gain.
  */
 export function proposedLine(p: {
   intent: ProposalIntent;
@@ -376,6 +377,10 @@ export function proposedLine(p: {
     const pct = ((short ? cost - p.price : p.price - cost) / cost) * 100;
     const words = `${Math.abs(pct) < 0.05 ? "flat" : `${pct > 0 ? "up" : "down"} ${Math.abs(pct).toFixed(1)}%`} from our $${cost.toFixed(2)}`;
     gain = p.intent === "ADD" ? `; the holding is ${words}` : `, ${words}`;
+    if (p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE") {
+      const realized = (short ? cost - p.price : p.price - cost) * p.shares;
+      if (Math.round(realized) !== 0) gain += `: a ${usd(Math.abs(realized))} ${realized > 0 ? "gain" : "loss"} on these shares`;
+    }
   }
   return `Proposed ${verb} ${p.shares} ${p.ticker} at about $${p.price.toFixed(2)}, ${usd(dollars)}${gain}.`;
 }

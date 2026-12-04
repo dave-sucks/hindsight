@@ -25,7 +25,8 @@ export function addPositionValue(quantity: number, price: number): number {
  * The whole holding after an add (expert review 4.1): its new average cost at today's price, and what it loses
  * at its floor against that cost, in dollars and as a share of the account. O'Neil and Minervini add only when
  * the whole position can't turn into a loss; the agent can't check that without these numbers. A floor the
- * price has passed is named as passed, with its price; no floor is named too.
+ * price has passed is named as passed, with its price; no floor is named too. With the add's own shares, what
+ * this add loses at the floor from today's price, so a trade's reason never does the sum (the lead, LUXE Dec 4).
  */
 export function addWholeLine(p: {
   ticker: string;
@@ -35,6 +36,8 @@ export function addWholeLine(p: {
   price: number;
   floor: number | null;
   equity: number | null;
+  /** The add's own shares, bought at `price`. */
+  added?: number;
 }): string {
   const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
   const short = p.direction === "SHORT";
@@ -47,7 +50,8 @@ export function addWholeLine(p: {
   const perShare = short ? p.floor - p.avgCost : p.avgCost - p.floor;
   const dollars = Math.abs(perShare * p.qty);
   const share = p.equity != null && p.equity > 0 ? `, ${((dollars / p.equity) * 100).toFixed(1)}% of the account` : "";
+  const own = p.added != null && p.added > 0 ? ` This add loses ${usd(Math.abs(p.price - p.floor) * p.added)} at the floor ($${p.floor.toFixed(2)}).` : "";
   return perShare > 0
-    ? `${head} At its $${p.floor.toFixed(2)} floor the whole holding sells ${usd(dollars)} under its cost${share}.`
-    : `${head} At its $${p.floor.toFixed(2)} floor the whole holding still sells ${usd(dollars)} over its cost${share}.`;
+    ? `${head} At its $${p.floor.toFixed(2)} floor the whole holding sells ${usd(dollars)} under its cost${share}.${own}`
+    : `${head} At its $${p.floor.toFixed(2)} floor the whole holding still sells ${usd(dollars)} over its cost${share}.${own}`;
 }

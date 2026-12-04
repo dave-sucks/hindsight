@@ -2,7 +2,7 @@
 
 **Right after buying, a trader writes the plan for the holding: where we're wrong, when we lose patience, where we take some off, what lets the rest run, and where we'd add.** After the buy does that on every buy and add, minutes after it fills.
 
-It reads the stock's playbook's holding triggers and puts them on the stock, each fitted to the thesis with its reason. It writes the trade's note when nobody has, or a note to you when the holding needs you. It can't trade.
+It reads the stock's playbook's holding triggers and puts them on the stock, each fitted to the thesis with its reason. It writes the trade's note when nobody has, as a [trade's reason](../concepts/theses.md), or a note to you when the holding needs you. It can't trade.
 
 ```facts
 Model: gpt-5.4

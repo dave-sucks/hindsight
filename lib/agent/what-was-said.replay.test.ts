@@ -206,7 +206,8 @@ describe("the 09-14 trigger runs", () => {
     expect(prompt).toContain("Activity on $CEG in the last 45 days, newest first");
     expect(context.split("\n")[1].startsWith("  Declined sell 30 shares by you, Sep 14, 11:43 AM: ")).toBe(true);
     expect(prompt).toContain(DECLINE_ENDS);
-    expect(prompt).toContain("The principal's words outrank everything else about a stock.");
+    // Expert review 5.1-1: the owner's decisions are final; their views are weighed, not obeyed.
+    expect(prompt).toContain("What the owner thinks of a stock is weighed like any other fact: when your call differs, say so, with the numbers.");
     expect(prompt).toContain("When the owner wrote on the stock or declined a trade since your last note");
     expect(prompt).not.toContain("RECENT THESIS ACTIVITY");
   });

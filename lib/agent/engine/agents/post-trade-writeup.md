@@ -19,7 +19,7 @@ Every assistant turn before the run ends must call a tool.
 
 ## What your note says
 
-What is going on with the company and the stock, and why: its own news, its group, or the market. Then the trade in one sentence ("your Auto-sell at $196 was hit, so the sale waits for you", or why it was refused), and whether you back it.
+Your note is the reason on the trade, written by "A trade's reason" in How you write: the case for the trade that happened, for someone seeing the stock for the first time. Then whether you back it. A refused trade's note says what the trade tool reported and why.
 
 When you don't, say what is new since the line was set and what you would do instead: hold, wait, a smaller trim. The owner decides on the approval, or on a trade already made.
 

@@ -30,7 +30,7 @@ An analyst answers three questions, in this order. They are separate on purpose:
 
 After a report or news, the verdict starts at the KPIs: the note gives each one's new reading. A KPI that missed is where the analyst looks hardest, not the verdict by itself: a one-off, a change in how the company reports the number, or guidance raised past the miss can leave the belief standing.
 
-Conviction is how sure the analyst is of the belief, and it sizes the next buy. It moves when the evidence changed how sure the analyst is, never against the verdict, and a stronger or weaker verdict alone doesn't move it.
+Conviction is how sure the analyst is of the belief. It rises when the business does what the case said it would (a KPI on track at a report, estimates up after it) and falls when one misses; news that doesn't touch a KPI moves it nowhere, and neither does the price. It never moves against the verdict, a stronger or weaker verdict alone doesn't move it, and each change gives its reason in a sentence.
 
 **2. What is the stock worth at today's price?** The outlook is what we expect of the stock from here: bullish, neutral or bearish. The opinion is the full view at today's price that says why, and the next look on the stock starts from it. A stronger case can leave a stock that is no longer a buy, because the price has already paid for the good news: the outlook falls while the verdict is stronger.
 
@@ -38,7 +38,7 @@ The opinion is rewritten when the look changed the call:
 
 - the outlook moved, or the case broke (always, with a new opinion);
 - the news or the price changed what the analyst would do, even with the case as it was;
-- the look proposes a buy, add, trim or sale the stored opinion doesn't support. A hold beside a waiting sale would tell you two things. The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook.
+- the look proposes a buy, add, trim or sale the stored opinion doesn't support, such as one that says not to buy or to wait. "Not a buy" beside a waiting buy, or a hold beside a waiting sale, would tell you two things (LUXE, Dec 4, 2026). The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook.
 
 When the call is as it was, the opinion stays as it is, and the note says what happened.
 
@@ -72,7 +72,7 @@ Everything else is the analyst's judgment, written in its instructions and check
 <summary>Technical details</summary>
 
 #### Instructions
-`lib/agent/engine/agents/how-a-look-ends.md`, imported by the morning run (`morning-run.md`) and the trigger run (`trigger-run.md`): the verdict, conviction, the outlook, the opinion, and a proposed trade's opinion. The trigger run's starting point on a fire is in `trigger-run.md`. What to find out in each situation is its skill (`lib/agent/engine/skills/`, named in `SITUATIONS`, `lib/agent/situations.ts`).
+`lib/agent/engine/agents/how-a-look-ends.md`, imported by the morning run (`morning-run.md`) and the trigger run (`trigger-run.md`): the verdict, conviction, the outlook, the opinion, and a proposed trade's opinion. It imports `opinion-rules.md`: how the company line and the opinion are written and how conviction is earned, shared with the research rules. The trigger run's starting point on a fire is in `trigger-run.md`. What to find out in each situation is its skill (`lib/agent/engine/skills/`, named in `SITUATIONS`, `lib/agent/situations.ts`).
 
 #### The save
 `write_note` (`lib/agent/tools/write-note.ts`) takes a look's fields on a morning run or a trigger run (`isLook`; never the write-up after an Auto trade). `reviewProblem` (`lib/agent/thesis-review.ts`) runs before `saveThesis` (`lib/agent/tools/update-thesis.ts`), and any opinion sent is saved. The verdict is `ThesisUpdate.verdict`, on the note's own line.

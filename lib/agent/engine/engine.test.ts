@@ -10,6 +10,7 @@
  * (lib/agent/__fixtures__): ./__fixtures__/*.golden.json.
  */
 import { withNewToolNames } from "./__fixtures__/tool-renames";
+import { withReview51Rules } from "./__fixtures__/review-5-1-text";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
 import { withReview04 } from "./__fixtures__/review-0-4-text";
@@ -136,7 +137,7 @@ describe("the Portfolio Manager", () => {
         "\n\nYou may also start a watch on a stock no analyst holds or watches. When you judge one a really good opportunity, or the account lacks its sector or its kind of stock, look it up, then send it to research for the analyst it fits and say why in the brief; the Writer may still pass on it. One new stock a run: the rest of what is missing goes under What the account needs.\n\n## Rules",
       );
     // Expert review 0.2: the watches that lead a turn up are read next (./__fixtures__/review-0-2-text.ts); 0.4: no clearing the book on a flush (./__fixtures__/review-0-4-text.ts).
-    expect(built.instructions).toBe(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`));
+    expect(built.instructions).toBe(withReview51Rules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`)));
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));

@@ -198,7 +198,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(position.quantity).toBe(268);
     // The reply opens with the position in the account's terms (expert review 4.1), then the size.
     const sizing = r.result.data?.sizing as string[];
-    expect(sizing[0]).toBe("The position: 268 shares, $14,000, 14.0% of the account. Floor $48.61, 6.7% under the buy, set by the agent, not the playbook.");
+    expect(sizing[0]).toBe("The position: 268 shares, $14,000, 14.0% of the account. Floor $48.61, 6.7% under the buy, set by the agent, not the playbook. It loses $935 at the floor ($48.61).");
     expect(sizing.join(" ")).toContain("A full buy: $14,000, this analyst's trade size, about 268 shares.");
     // The thesis is still a watch until the fill.
     expect(thesisOf().status).toBe("WATCHING");

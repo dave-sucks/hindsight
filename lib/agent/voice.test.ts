@@ -20,6 +20,8 @@ import { instructionText } from "@/lib/agent/engine/instructions";
 
 /** The writing rules: rules.md from its "## How you write" heading, after the heading. */
 const VOICE_RULES = instructionText("rules.md").split("\n\n## How you write\n\n")[1];
+/** How the company line and the opinion are written: its own file since expert review 5.1-5, read by the four agents that write one. */
+const OPINION_RULES = instructionText("opinion-rules.md");
 import { sizeBuy, sizeAdd } from "@/lib/agent/position-sizing";
 import { heatLine, type OpenRisk } from "@/lib/agent/portfolio-risk";
 import { computeRegime } from "@/lib/agent/regime";
@@ -184,15 +186,27 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     for (const term of ["catalyst", '"thesis intact"', "constructive", "re-rate", "multiple", "risk/reward", "exposure", "positioning"]) expect(VOICE_RULES).toContain(term);
     expect(VOICE_RULES).not.toMatch(/three to six sentences/);
     // The company line and the belief: a company page. The opinion: a buy-side analyst's view at today's price (2026-11-24).
-    expect(VOICE_RULES).toContain("The company line and the belief read like a research site's company page: what the company does, and what has to stay true. Sourced, never a trade formula.");
-    expect(VOICE_RULES).toContain("The opinion is your full view of the stock at today's price, and the owner and every later run on the stock start from it.");
+    expect(OPINION_RULES).toContain("The company line and the belief read like a research site's company page: what the company does, and what has to stay true. Sourced, never a trade formula.");
+    expect(OPINION_RULES).toContain("The opinion is your full view of the stock at today's price, and the owner and every later run on the stock start from it.");
     // 2026-11-30: every run reads the whole opinion, so it has a length and says each thing once.
-    expect(VOICE_RULES).toContain("in about 300 to 450 words, because every run on the stock reads all of it");
-    expect(VOICE_RULES).toContain("- Say each thing once.");
+    expect(OPINION_RULES).toContain("in about 300 to 450 words, because every run on the stock reads all of it");
+    expect(OPINION_RULES).toContain("- Say each thing once.");
+    expect(VOICE_RULES).not.toContain("The opinion is your full view");
     expect(VOICE_RULES).toContain("5. Write about the company and the stock, never about the app.");
-    expect(VOICE_RULES).toMatch(/never the reason by itself: "the stop at \$41\.42", not "the floor fired"/);
-    // Always look it up, one search per stock.
-    expect(VOICE_RULES).toContain("Before a decision note on a stock, run one web_search for its latest news. One per stock per run.");
+    // A fired sale's note names the level once, with what it was set to protect (expert review 5.1-2).
+    expect(VOICE_RULES).toContain('Name a level once, with what it was set to protect: a note on a fired sale says "it closed under $41.42, where I said the idea was wrong", not "the floor fired".');
+    // Always look it up first; no tool name or count in a writing rule (expert review 5.1-4).
+    expect(VOICE_RULES).toContain("1. Know why the stock moved before you write: look up its latest news first, and if you still can't say why, say so.");
+    expect(VOICE_RULES).not.toMatch(/web_search|One per stock per run/);
+    // A trade's reason is the case for the trade, for someone new to the stock (the lead, LUXE Dec 4):
+    // the trade and why now, the business with its number, what the price means, where it's wrong in dollars;
+    // no process ("it now waits for you") and no absence as a reason ("no fresh bad news").
+    expect(VOICE_RULES).toContain("A trade's reason is its own shape.");
+    expect(VOICE_RULES).toContain("- Where it's wrong: the price, how far from here, and what this trade loses there, in dollars.");
+    expect(VOICE_RULES).toContain('never tell the process ("I proposed the buy; it now waits for you")');
+    expect(VOICE_RULES).toContain('Never give something that didn\'t happen as a reason ("no fresh bad news")');
+    expect(VOICE_RULES).not.toMatch(/it waits for you"\)|I sent the order to sell/);
+    expect(instructionText("how-a-look-ends.md")).toContain('so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale');
     for (const term of ["PEAD", "drift", "time-hold", "Trend Template", "setup names", "R/R", "ATR", "ladder", "rung", "fire mode", "slot", "ids"]) expect(VOICE_RULES).toContain(term);
     expect(VOICE_RULES).not.toMatch(/Open with the call/);
   });
