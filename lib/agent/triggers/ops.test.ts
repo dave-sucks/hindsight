@@ -487,28 +487,35 @@ describe("an edit keeps the side (the live price never picks it)", () => {
   });
 });
 
-describe("a stop whose sale the owner declined (expert review 1.11-7)", () => {
+describe("a stop after the owner says No to its sale, and the owner's \"Agents can only raise a stop\" (Dec 4)", () => {
   const fired: Trigger = { ...floor, lastFiredAt: "2026-12-01T15:00:00.000Z" };
-  const held = (value: number, declinedStops?: ReadonlySet<string>, stopCap?: { buy: number; pct: number }) =>
-    applyTriggerOps({ stored: [fired], ops: [{ op: "edit", id: floor.id, value, rationale: "The owner kept it: the next stop goes under the recent low." }], direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 140, declinedStops, stopCap, mintId });
+  const edit = (value: number, extra: Partial<Parameters<typeof applyTriggerOps>[0]> = {}, stored: Trigger[] = [fired]) =>
+    applyTriggerOps({ stored, ops: [{ op: "edit", id: floor.id, value, rationale: "The next stop goes under the recent low." }], direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 140, mintId, ...extra }).results[0];
 
-  it("an agent moves it under today's price, and it fires as new", () => {
-    const out = held(130, new Set([floor.id]));
-    expect(out.results[0]).toMatchObject({ ok: true });
-    const moved = out.triggers.find((t) => t.id === floor.id)!;
-    expect(moved.lastFiredAt).toBeUndefined();
-    expect(describeTrigger(moved)).toContain("$130");
+  it("stays where it is: an agent may not lower it or take it off", () => {
+    expect(edit(130)).toMatchObject({ ok: false });
+    const off = applyTriggerOps({ stored: [fired], ops: [{ op: "remove", id: floor.id }], direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 140, mintId }).results[0];
+    expect(off).toMatchObject({ ok: false });
   });
 
-  it("not at or above today's price, and a working stop not at all", () => {
-    expect(held(145, new Set([floor.id])).results[0]).toMatchObject({ ok: false });
-    expect(held(130).results[0]).toMatchObject({ ok: false });
+  it("an agent may raise it, past the widest stop too: a raise protects more", () => {
+    // NVDA: bought at $218.23, 8% widest ($200.77), the owner's stop at $148 and the price at $149.50.
+    const owners: Trigger = { ...floor, predicate: { watch: "price", is: "below", value: 148 }, source: "PRINCIPAL" };
+    const nvda = { stopCap: { buy: 218.23, pct: 8 }, currentPrice: 149.5 };
+    expect(edit(150, nvda, [owners])).toMatchObject({ ok: true });
   });
 
-  it("the replacement still sits inside the analyst's widest stop (expert review 1.12-2)", () => {
-    // Bought at $160, 10% widest: the lower of the buy and today's $140 is $140, so no lower than $126.
-    expect(held(130, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: true });
-    expect(held(120, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: false });
+  it("off, an agent may lower it inside the analyst's widest stop, measured from the buy", () => {
+    const off = { agentsOnlyRaiseStops: false, stopCap: { buy: 160, pct: 10 }, currentPrice: 158 };
+    expect(edit(145, off)).toMatchObject({ ok: true });
+    expect(edit(140, off)).toMatchObject({ ok: false, reason: expect.stringContaining("no lower than $144.00") });
+  });
+
+  it("off, with the price already under the lowest stop allowed, says no stop fits, in numbers", () => {
+    const owners: Trigger = { ...floor, predicate: { watch: "price", is: "below", value: 148 }, source: "PRINCIPAL" };
+    const r = edit(140, { agentsOnlyRaiseStops: false, stopCap: { buy: 218.23, pct: 8 }, currentPrice: 149.5 }, [owners]);
+    expect(r).toMatchObject({ ok: false });
+    expect(r.reason).toContain("No stop under today's $149.50 fits: 8% under our $218.23 buy is $200.77. Propose the sale, or the owner sets the stop.");
   });
 });
 

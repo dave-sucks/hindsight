@@ -25,11 +25,12 @@ export interface StopCap {
 }
 
 /**
- * Why a stop sits too far under the stock, or null. A long's "Sell if below
- * $X" is measured from the lower of what we paid and today's price, so a stop
- * set after a declined sale, under a price that already fell, is measured from
- * where the stock is; "Sell if down N% from our buy" from the buy. Anything
- * else is no stop and passes.
+ * Why a stop sits too far under what we paid, or null. A long's "Sell if below
+ * $X" and "Sell if down N% from our buy" are both measured from the buy, never
+ * from a price that has fallen since. Anything else is no stop and passes. A
+ * stop an agent raises never reaches here (ops.ts: a raise protects more).
+ * When even the lowest stop allowed sits at or above today's price, the
+ * refusal says no stop under today's price fits, in numbers.
  */
 export function stopCapProblem(t: Trigger, cap: StopCap, who: { owner: boolean; price?: number | null }): string | null {
   // The owner's own stop is his: his setting binds the agents, never him.
@@ -46,11 +47,13 @@ export function stopCapProblem(t: Trigger, cap: StopCap, who: { owner: boolean; 
   if (levelSlotOf(t, "LONG") !== "FLOOR") return null;
   const price = levelOf(shape)?.value;
   if (price == null) return null;
-  const fallen = who.price != null && who.price > 0 && who.price < cap.buy;
-  const from = fallen ? (who.price as number) : cap.buy;
-  const lowest = Math.round(from * (1 - pct / 100) * 100) / 100;
+  const buy = cap.buy;
+  const lowest = Math.round(buy * (1 - pct / 100) * 100) / 100;
   if (price >= lowest) return null;
-  const off = (((from - price) / from) * 100).toFixed(1);
-  const what = fallen ? `today's $${from.toFixed(2)}, under our $${cap.buy.toFixed(2)} buy` : `our $${from.toFixed(2)} buy`;
-  return `"${sentenceOf(t)}" is ${off}% under ${what}, and ${rule}: no lower than $${lowest.toFixed(2)}.${instead}`;
+  const off = (((buy - price) / buy) * 100).toFixed(1);
+  const said = `"${sentenceOf(t)}" is ${off}% under our $${buy.toFixed(2)} buy`;
+  if (who.price != null && who.price > 0 && lowest >= who.price) {
+    return `${said}, wider than this analyst's widest stop (the owner's "Stop when buying" setting). No stop under today's $${who.price.toFixed(2)} fits: ${pct}% under our $${buy.toFixed(2)} buy is $${lowest.toFixed(2)}. Propose the sale, or the owner sets the stop.`;
+  }
+  return `${said}, and ${rule}: no lower than $${lowest.toFixed(2)}.${instead}`;
 }

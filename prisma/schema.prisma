@@ -81,6 +81,11 @@ model Account {
   // (lib/trading/auto-stop.ts). An analyst may override both.
   autoStopOnBuy Boolean @default(false)
   autoStopPct   Float   @default(8)
+  // Agents can only raise a stop (Settings → Triggers): on, an agent may move
+  // a stop on a stock we hold up, never down or off; only the owner lowers
+  // one (lib/agent/triggers/ratchet.ts, run by applyTriggerOps). Every stock
+  // and analyst the same way.
+  agentsOnlyRaiseStops Boolean @default(true)
 
   // ── The playbook's numbers, as settings (DAV-273) ─────────────────────
   // Per-setup overrides of the setup catalog's numbers (lib/agent/knowledge/

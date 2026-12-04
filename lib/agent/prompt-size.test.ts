@@ -46,7 +46,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: +10, expert review 1.11-8: only the owner lowers a working floor.
   // 2026-12-03: +6,393, gap g-style-rules-shared: the regime and cash-duty rules leave the morning run's text for the playbooks, and the run reads its analyst's playbooks' Needs and rules once, under its own heading after the book's week (the playbook_rules fact).
   // 2026-12-03: +14, gap g-heavy-close-up-day: the pullback's heavy close under the 50-day sells on a down day.
-  daily: 23_198,
+  // 2026-12-04: −10, the owner: a stop he declined the sale of stays, and only he lowers one (no "working" floor).
+  daily: 23_188,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -80,7 +81,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: +5, expert review 2.4: the sample row's stock line names its direction and playbook in plain words.
   // 2026-12-03: +8, expert review 1.11-8, 1.12-8: only the owner lowers a working floor; a declined stop is replaced under today's price; what a look after a fall ends in (each skill cut back under 1,500).
   // 2026-12-03: −21, gap g-style-rules-shared: the sale skill sets the next floor on the playbook's line and sells a flush as the playbook's rules say.
-  tactical: 16_962,
+  // 2026-12-04: −133, the owner: after he declines the sale the stop stays; the agent raises it or proposes the sale again, never lowers it.
+  tactical: 16_829,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

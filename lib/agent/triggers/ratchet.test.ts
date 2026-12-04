@@ -1,7 +1,6 @@
 import {
   protectiveRatchetViolations,
   describeRatchetViolation,
-  declinedStops,
 } from "./ratchet";
 import type { Trigger } from "./types";
 
@@ -291,43 +290,16 @@ describe("describeRatchetViolation", () => {
   });
 });
 
-describe("a stop whose sale the owner declined or let expire (expert review 1.11-7)", () => {
-  const FIRED = "2026-12-01T15:00:00.000Z";
-  const stop = (level: number, over: Partial<Trigger> = {}) => floor(level, { id: "stop-1", fireMode: "ASK_NOW", lastFiredAt: FIRED, ...over });
-  const sale = (status: string, createdAt = "2026-12-01T15:01:00.000Z", triggerIds: string[] = ["stop-1"]) => ({ status, createdAt, triggerIds });
+describe("a stop whose sale the owner said No to stays (the owner, Dec 4)", () => {
+  const stop = (level: number, over: Partial<Trigger> = {}) => floor(level, { id: "stop-1", fireMode: "ASK_NOW", lastFiredAt: "2026-12-01T15:00:00.000Z", ...over });
 
-  it("no longer guards once its sale is declined or let expire", () => {
-    expect([...declinedStops([stop(100)], [sale("REJECTED")], "LONG")]).toEqual(["stop-1"]);
-    expect([...declinedStops([stop(100)], [sale("EXPIRED")], "LONG")]).toEqual(["stop-1"]);
-    // A sale an agent proposed after the fire, with no trigger ids, answers it too.
-    expect([...declinedStops([stop(100)], [sale("REJECTED", "2026-12-01T16:00:00.000Z", [])], "LONG")]).toEqual(["stop-1"]);
+  it("an agent may not lower it or take it off, even with the price under it", () => {
+    const base = { direction: "LONG", inherited: [] };
+    expect(protectiveRatchetViolations({ ...base, before: [stop(100)], after: [stop(85, { lastFiredAt: undefined })] }).map((v) => v.reason)).toEqual(["LOWERED"]);
+    expect(protectiveRatchetViolations({ ...base, before: [stop(100)], after: [] }).map((v) => v.reason)).toEqual(["REMOVED"]);
   });
 
-  it("still guards while a sale waits, before it fired, once a close re-armed it, or after a sale from before the fire", () => {
-    expect(declinedStops([stop(100)], [sale("REJECTED"), sale("AWAITING_APPROVAL", "2026-11-20T15:00:00.000Z", [])], "LONG").size).toBe(0);
-    expect(declinedStops([stop(100, { lastFiredAt: undefined })], [sale("REJECTED")], "LONG").size).toBe(0);
-    expect(declinedStops([stop(100, { falseAtCloseAt: "2026-12-01T21:20:00.000Z" })], [sale("REJECTED")], "LONG").size).toBe(0);
-    expect(declinedStops([stop(100)], [sale("REJECTED", "2026-11-30T15:00:00.000Z")], "LONG").size).toBe(0);
-    // Another trigger's sale is not this stop's.
-    expect(declinedStops([stop(100)], [sale("REJECTED", undefined, ["other"])], "LONG").size).toBe(0);
-  });
-
-  it("may be moved to a stop under today's price, not at or above it, and not taken off", () => {
-    const declined = new Set(["stop-1"]);
-    const base = { direction: "LONG", inherited: [], declined, price: 90 };
-    expect(protectiveRatchetViolations({ ...base, before: [stop(100)], after: [stop(85, { lastFiredAt: undefined })] })).toEqual([]);
-    const above = protectiveRatchetViolations({ ...base, before: [stop(100)], after: [stop(95, { lastFiredAt: undefined })] });
-    expect(above.map((v) => [v.reason, v.declined])).toEqual([["LOWERED", true]]);
-    expect(describeRatchetViolation(above[0], { price: 90 })).toContain("is not under today's price ($90.00)");
-    const off = protectiveRatchetViolations({ ...base, before: [stop(100)], after: [] });
-    expect(off.map((v) => [v.reason, v.declined])).toEqual([["REMOVED", true]]);
-    expect(describeRatchetViolation(off[0], { price: 90 })).toContain("a holding keeps a stop");
-    // Slowing it is still the owner's alone.
-    expect(protectiveRatchetViolations({ ...base, before: [stop(100)], after: [stop(85, { fireMode: "NEXT_MORNING" })] }).map((v) => v.reason)).toEqual(["FIREMODE_DEMOTED"]);
-  });
-
-  it("a working stop still only moves up", () => {
-    const v = protectiveRatchetViolations({ direction: "LONG", inherited: [], before: [stop(100)], after: [stop(85)], declined: new Set(), price: 90 });
-    expect(v.map((x) => [x.reason, x.declined])).toEqual([["LOWERED", undefined]]);
+  it("an agent may raise it", () => {
+    expect(protectiveRatchetViolations({ direction: "LONG", inherited: [], before: [stop(100)], after: [stop(102)] })).toEqual([]);
   });
 });

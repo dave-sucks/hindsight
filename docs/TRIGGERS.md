@@ -588,14 +588,19 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   `days` has it read as the value, and the edit is refused when the trigger
   holds a different kind of number, as before.
 - On a held stock an agent may only tighten a protective sell level (§ the
-  ratchet, DAV-185); the principal is exempt. A stop that fired and whose
-  sale the owner declined or let expire no longer guards: an agent may move it
-  to a stop under today's price (`declinedStops`, ratchet.ts, expert review
-  1.11-7). Nothing moves while a sale on the stock waits.
+  ratchet, DAV-185) while the owner's "Agents can only raise a stop" is on
+  (`Account.agentsOnlyRaiseStops`, Settings → Triggers, on by default, the
+  same for every stock and analyst; passed to `applyTriggerOps` by the save);
+  the principal is exempt. After the owner says No to a stop's sale, the stop
+  stays as it is and fires again like any trigger (the owner, Dec 4; the
+  1.11-7 exception that let an agent move it under today's price is gone).
 - On a held long, a stop an agent adds or moves ("Sell if below $X", or a
   sale on the move down from our buy) sits no more than its analyst's widest
-  stop (the stop-when-buying %, the owner's setting) under the lower of what
-  we paid and today's price; the owner's own stops pass, with no number in
+  stop (the stop-when-buying %, the owner's setting) under what we paid,
+  never under a price that fell since; a stop at or above the one it replaces
+  is a raise and always passes. When even the lowest stop allowed is at or
+  above today's price, the refusal says no stop under today's price fits, in
+  numbers. The owner's own stops pass, with no number in
   code over them (`stopCapProblem`, `stop-cap.ts`, expert review 1.12-2, Dec 4). A fill's levels
   (SYSTEM) are what the buy approved; a wider stop already stored is left.
 - On a watch an agent may only tighten a Stop watching line: lowering it,
