@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 const ACCOUNT = "34f5c589-e216-4afe-9ee8-613c13f300e7";
 const TECH = "tech_leaders";
-const MOVED = new Date("2026-12-04T02:57:00Z"); // Dec 3, 9:57 PM ET
+const MOVED = new Date("2026-12-04T07:57:30Z"); // Dec 4, 2:57 AM ET
 
 describe("the trade we're in, as the three refreshes would have read it", () => {
   it("MU: bought by Secular Compounder on the compounder playbook, moved to Tech Leaders, which set it to none", () => {
@@ -27,7 +27,7 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
       [
         "## The trade we're in",
         "Bought Oct 15, 2026 at $689.05 by Secular Compounder, on Compounder accumulation; 31 shares now.",
-        "Moved from Secular Compounder to Tech Leaders on Dec 3, 2026, on the owner's approval.",
+        "Moved from Secular Compounder to Tech Leaders on Dec 4, 2026, on the owner's approval.",
         "Its playbook now: none.",
       ].join("\n"),
     );
@@ -39,7 +39,7 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
       changes: [{ at: MOVED, analyst: { from: "PEAD Specialist", to: "Tech Leaders" } }],
     });
     expect(text).toContain("Bought Aug 31, 2026 at $218.23 by PEAD Specialist, with no playbook named; 33 shares now.");
-    expect(text).toContain("Moved from PEAD Specialist to Tech Leaders on Dec 3, 2026");
+    expect(text).toContain("Moved from PEAD Specialist to Tech Leaders on Dec 4, 2026");
   });
 
   it("the playbook at the buy: the Order's first, then the switch around the buy, then today's", () => {

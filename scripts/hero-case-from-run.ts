@@ -225,7 +225,9 @@ function briefOf(analyst: Record<string, unknown>): Record<string, unknown> {
 async function writerRun(runId: string, run: { startedAt: Date; parameters: unknown; agentConfigId: string | null }, name: string) {
   const p = (run.parameters ?? {}) as Record<string, unknown>;
   const rows = await prisma.runMessage.findMany({ where: { runId, role: "request" }, select: { content: true } });
-  const record = rows.map((r) => JSON.parse(r.content) as { call: string; requests: Array<{ messages?: Array<{ role: string; content: unknown }> }> }).find((r) => r.call === "Research");
+  const record = rows.map((r) => JSON.parse(r.content) as { call: string; requests: Array<{ messages?: Array<{ role: string; content: unknown }> }> })
+    // The engine's Writer saves its call as "Main"; runs before it, as "Research".
+    .find((r) => r.call === "Main" || r.call === "Research");
   const first = record?.requests[0]?.messages?.find((m) => m.role === "user");
   if (!first) throw new Error("no Research request saved on this run");
   const text = typeof first.content === "string" ? first.content : (first.content as Array<{ text?: string }>).map((x) => x.text ?? "").join("\n\n");
