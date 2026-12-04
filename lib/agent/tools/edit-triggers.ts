@@ -31,6 +31,7 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { conditionsOf, sentenceOf } from "@/lib/agent/triggers/condition";
+import { etDay } from "@/lib/agent/triggers/condition/read";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { collision, type TriggerOpResult } from "@/lib/agent/triggers/ops";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
@@ -130,7 +131,7 @@ const BUYS: ReadonlySet<string> = new Set(["ENTER", "ADD"]);
 
 /** A named day this call landed that has already passed (in New York) is saved, and the reply says it fires at the next check. Pure. */
 export function pastDayWarnings(stored: Trigger[], landed: ReadonlySet<string>, now: Date): string[] {
-  const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const today = etDay(now);
   return stored.flatMap((t) => {
     if (!landed.has(t.id)) return [];
     const days = conditionsOf(t.predicate).flatMap((c) => {

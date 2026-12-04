@@ -104,7 +104,7 @@ describe("review of #1252", () => {
     expect(isSpentDay(look)).toBe(false);
     const withPrice = { ...spentDec7, predicate: { match: "all", conditions: [ON_DEC_7, { watch: "price", is: "below", value: 1000 }] } } as unknown as Trigger;
     expect(isSpentDay(withPrice)).toBe(false);
-    expect(firesAgainWords(spentDec7)).toBe("never (a named day fires once; it comes off at the close)");
+    expect(firesAgainWords(spentDec7)).toBe("never (a named day fires once; it comes off at the close after its fire is answered)");
   });
 
   it("a date goes only with On, On takes no window, and a day more than two years out is refused", () => {

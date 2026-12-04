@@ -57,8 +57,8 @@ export function firedSinceFalseClose(t: { lastFiredAt?: string | null; falseAtCl
 /** When a fired trigger can fire again, in words: "after a close back above $150". */
 export function firesAgainWords(t: { predicate: unknown }): string {
   const w = shapeOf(t.predicate);
-  // A named day stays true once it has come: it fires once, and comes off at the next close (spent-days.ts).
-  if (w && !isGroup(w) && namedDayOf(w)) return "never (a named day fires once; it comes off at the close)";
+  // A named day stays true once it has come: it fires once, and comes off at the close after its fire is answered (spent-days.ts).
+  if (w && !isGroup(w) && namedDayOf(w)) return "never (a named day fires once; it comes off at the close after its fire is answered)";
   const level = w ? levelOf(w) : null;
   return level ? `after a close back ${level.above ? "below" : "above"} ${money(level.value)}` : "after a close where it no longer holds";
 }

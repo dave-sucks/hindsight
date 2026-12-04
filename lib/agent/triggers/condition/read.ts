@@ -58,7 +58,8 @@ const isLong = (ctx: EvaluationContext) => ctx.thesis.direction !== "SHORT";
 const setting = (c: Condition, key: string) => c.settings?.[key];
 /** "Only on the close" waits for the 16:20 pass, on every measure that offers it. */
 const waitsForTheClose = (c: Condition, ctx: EvaluationContext) => setting(c, "close") === true && ctx.session === "INTRADAY";
-const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+/** The day in New York, "2026-12-07": one "today" for every named day. */
+export const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 /** Our gain from the entry, a short's being a fall. */
 function gainFrom(base: number, price: number, ctx: EvaluationContext): number {
