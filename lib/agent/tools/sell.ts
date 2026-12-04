@@ -7,6 +7,7 @@
  * Until 2026-11-18 these were close_position and manage_position(partial_close).
  */
 
+import { slotCount } from "@/lib/agent/slots";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { forHeldStock } from "@/lib/agent/analyst-scope";
@@ -289,9 +290,7 @@ export const sell = defineTool({
       try {
         // Trade-as-Proposal: count PENDING_APPROVAL positions toward the
         // slot total so the agent's view of remainingSlots is accurate.
-        const currentOpenCount = await prisma.position.count({
-          where: { analystId, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
-        });
+        const currentOpenCount = await slotCount(analystId, ctx.runEnvironment ?? "PAPER");
         const postAccount = await getAccount(ctx.alpacaCreds);
         portfolioUpdate = {
           remainingSlots: (ctx.maxOpenPositions ?? 5) - currentOpenCount,

@@ -35,7 +35,7 @@ describe("ISRG 2026-09-17 — blocked at 4 of 4", () => {
   });
 
   it("writes one Activity line on the watched thesis", async () => {
-    expect(await recordBuyBlockedByFull({ ticker: "ISRG", analystId: "compounder", open: 4, max: 4, runId: "run1" })).toBe(true);
+    expect(await recordBuyBlockedByFull({ ticker: "ISRG", analystId: "compounder", environment: "PAPER", open: 4, max: 4, runId: "run1" })).toBe(true);
     const row = mockWrite.mock.calls[0][0];
     expect(row.thesisId).toBe("isrg_thesis");
     expect(row.summary).toMatch(/^Buy blocked — analyst full \(4 of 4\): \$ISRG wants in/);
@@ -44,12 +44,12 @@ describe("ISRG 2026-09-17 — blocked at 4 of 4", () => {
 
   it("one line per day, not one per pass — the second block that day writes nothing", async () => {
     mockUpdateFindFirst.mockResolvedValue({ id: "earlier" });
-    expect(await recordBuyBlockedByFull({ ticker: "ISRG", analystId: "compounder", open: 4, max: 4 })).toBe(false);
+    expect(await recordBuyBlockedByFull({ ticker: "ISRG", analystId: "compounder", environment: "PAPER", open: 4, max: 4 })).toBe(false);
     expect(mockWrite).not.toHaveBeenCalled();
   });
 
   it("never turns a blocked buy into an error", async () => {
     mockThesisFindFirst.mockRejectedValue(new Error("db down"));
-    expect(await recordBuyBlockedByFull({ ticker: "ISRG", analystId: "compounder", open: 4, max: 4 })).toBe(false);
+    expect(await recordBuyBlockedByFull({ ticker: "ISRG", analystId: "compounder", environment: "PAPER", open: 4, max: 4 })).toBe(false);
   });
 });

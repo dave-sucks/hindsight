@@ -6,6 +6,7 @@
  * shows what the read shows. Moved from get_theses, which assembled it this
  * way; the price and the work-flag inputs come from work-inputs.ts.
  */
+import { capacityFrom, slotRows, slotsWhere } from "@/lib/agent/slots";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
 import { computeNeedsAction, type NeedsAction } from "@/lib/agent/needs-action";
@@ -84,12 +85,7 @@ async function slotCount(theses: FactsRow[], ctx: FactsContext): Promise<Analyst
   if (ctx.slots === "positions") {
     if (!ctx.analystId) return null;
     try {
-      const rows = await prisma.position.findMany({
-        where: { analystId: ctx.analystId, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
-        select: { symbol: true, status: true },
-      });
-      const held = rows.filter((r) => r.status === "OPEN").map((r) => r.symbol);
-      return { open: rows.length, max: ctx.maxOpenPositions, held, awaitingApproval: rows.length - held.length };
+      return capacityFrom(await slotRows([ctx.analystId], ctx.runEnvironment ?? "PAPER"), { id: ctx.analystId, maxOpenPositions: ctx.maxOpenPositions });
     } catch {
       return null;
     }
@@ -98,7 +94,7 @@ async function slotCount(theses: FactsRow[], ctx: FactsContext): Promise<Analyst
   let queued = 0;
   if (ctx.analystId) {
     try {
-      queued = await prisma.position.count({ where: { analystId: ctx.analystId, status: "PENDING_APPROVAL" } });
+      queued = await prisma.position.count({ where: { ...slotsWhere([ctx.analystId], ctx.runEnvironment ?? "PAPER"), status: "PENDING_APPROVAL" } });
     } catch {
       /* fail-soft to the held count */
     }

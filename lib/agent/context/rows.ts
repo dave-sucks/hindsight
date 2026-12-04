@@ -17,7 +17,7 @@ export function analystOf(run: ContextRun, analystId: string) {
 }
 
 /** An analyst's room: its slots, counted as place_trade counts them. Null when they can't be counted: no line is better than no run. */
-export async function roomOf(a: { id: string; maxOpenPositions: number | null }) {
+export async function roomOf(a: { id: string; maxOpenPositions: number | null; tradingEnvironment: string }) {
   const { analystRoom } = await import("@/lib/agent/analyst-scope");
   return analystRoom(a).catch((err) => {
     console.warn(`[context] the room of analyst ${a.id} couldn't be counted:`, err instanceof Error ? err.message : err);

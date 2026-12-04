@@ -52,6 +52,34 @@ describe("place_trade: the run's book is the analyst's book", () => {
   });
 });
 
+describe("place_trade: an analyst's slots are counted in the run's book", () => {
+  // A live analyst, its limit 2, with two paper positions left from before it moved to real money.
+  const liveBuyBeside = (held: "PAPER" | "LIVE") =>
+    replayTool("place-trade", "placeTrade", {
+      seed: {
+        thesis: [thesisRow({ id: "thesis_DOCU", ticker: "DOCU", status: "WATCHING", direction: "LONG", setupId: "PEAD", conviction: "MEDIUM" })],
+        agentConfig: [agentConfigRow({ name: "PEAD Specialist", tradingEnvironment: "LIVE", maxOpenPositions: 2 })],
+        account: [accountRow(APPROVALS)],
+        position: ["AAPL", "MSFT"].map((symbol) => positionRow({ id: `pos_${symbol}`, symbol, status: "OPEN", environment: held })),
+      },
+      args: { ticker: "DOCU", direction: "LONG", entry_price: 62.5, sell_if_below: 58.6, sell_reason: "Under the gap-day low.", thesis_id: "thesis_DOCU" },
+      ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "LIVE", tradeSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 2 },
+      quotes: { DOCU: 62.5 },
+    });
+
+  it("a live buy beside two paper positions takes no paper slot: it is proposed", async () => {
+    const r = await liveBuyBeside("PAPER");
+    expect(String(r.result.data?.message ?? "")).not.toMatch(/limit/);
+    expect((r.db.store.order as Array<{ environment: string; status: string }>).map((o) => [o.environment, o.status])).toEqual([["LIVE", "AWAITING_APPROVAL"]]);
+  });
+
+  it("the same buy beside two live positions is at the limit: refused", async () => {
+    const r = await liveBuyBeside("LIVE");
+    expect(r.result.data?.message).toMatch(/already has 2 open positions, which is its limit of 2/);
+    expect(r.db.store.order ?? []).toEqual([]);
+  });
+});
+
 describe("approving a buy proposed before a demote", () => {
   it("WST, proposed on Live, its analyst now on Paper: refused, the proposal is left waiting, nothing is sent", async () => {
     const position = positionRow({ id: "pos_wst", symbol: "WST", status: "PENDING_APPROVAL", environment: "LIVE", analyst: { name: "PEAD Specialist", tradingEnvironment: "PAPER" } });
