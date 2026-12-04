@@ -43,7 +43,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-01: +194, what you can do with a trade that waits for the owner: leave it, withdraw it, or replace it (one card per stock).
   // 2026-12-02: +339, expert review 0.2: at a turn up, a watch whose buy fires near its 52-week high and ahead of the S&P over the month is bought at the cautious market's half size, breakout or not.
   // 2026-12-03: +19, expert review 4.1: a risk-off market halves place_trade's size too; open risk is said with no cap.
-  daily: 16_781,
+  // 2026-12-03: +10, expert review 1.11-8: only the owner lowers a working floor.
+  daily: 16_791,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -75,7 +76,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-02: +327, the sample's fired sale: its look says why we planned to sell there and holds only on evidence the stock should go well higher (expert review 3.2); the codes are named for what fired.
   // 2026-12-03: −4, the sample's fired sale, tightened to fit a flush-day line under the skill's cap: far under the floor on a flush, sell the first bounce (expert review 0.4).
   // 2026-12-03: +5, expert review 2.4: the sample row's stock line names its direction and playbook in plain words.
-  tactical: 16_975,
+  // 2026-12-03: +275, expert review 1.11-8, 1.12-8: only the owner lowers a working floor; a declined stop is replaced under today's price; what a look after a fall ends in.
+  tactical: 17_250,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -101,7 +103,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-02: −1,935, expert review 5.5: plain words, no rules code already enforces (a watch's actions, a trigger's shape, the save's refusals); a playbook chosen by what the stock is doing now; the triggers carry out the opinion.
   // 2026-12-02: +292, the same, read cold: no field or tool names, and what each trigger does said in words.
   // 2026-12-03: −16, expert review 2.4: the Writer checks each number against the stock's data (one number per fact, no verdict).
-  writer: 20_679,
+  // 2026-12-03: −54, expert review 1.11-5: a stock's own earnings trigger is a trade, never a second look.
+  writer: 20_625,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
