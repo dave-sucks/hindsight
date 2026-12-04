@@ -10,7 +10,9 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import fixture from "./__fixtures__/morning-codes-30d-2026-11-15.json";
 import { SITUATIONS } from "@/lib/agent/situations";
-import { MERGED_CODE, buildAgentWork, type Raw } from "./agent-work";
+import { MERGED_CODE, type Raw } from "./agent-work";
+import { buildFacts } from "./facts";
+import { tally } from "./slice";
 
 type Row = [string, string, string[]];
 const runs = (fixture as unknown as { runs: Array<{ at: string; rows: Row[] }> }).runs;
@@ -42,14 +44,13 @@ describe("48 morning reads, 2026-10-19 to 2026-11-13", () => {
     expect([listed.length, before, after]).toEqual([124, 141, 141]);
   });
 
-  it("the Agent work tab counts each saved code as the situation it is now", () => {
+  it("the Performance page counts each saved code as the situation it is now", () => {
     const reads = runs.flatMap((r, i) => r.rows.map(([ticker, list, codes]) => ({ runId: `m${i}`, list: list as "work", thesisId: `${ticker}-${i}`, ticker, codes })));
     const raw: Raw = { analysts: [], levels: { analyst: [], account: [] }, runs: [], reads, updates: [], orders: [], theses: [], refusals: [] };
-    const w = buildAgentWork(raw, { days: 30, analystId: null, since: new Date("2026-10-16T00:00:00Z"), now: new Date("2026-11-15T00:00:00Z") });
-    expect(Object.fromEntries(w.situations.codes.map((c) => [c.code, c.shown]))).toEqual({
-      // A report (saved as EARNINGS) and a filing from before the 2026-11-15 merge are their own again; one saved as a review since then stays a review.
-      // The report split in two (expert review 3.3, 2026-12-03): a saved REPORT or EARNINGS counts as the report out, and the report coming starts at 0.
-      PROMOTED_AWAITING: 0, SALE_FIRED: 31, BUY_FIRED: 5, ADD_FIRED: 4, REPORT_AHEAD: 0, REPORT: 9, FILING: 7, NEWS: 0, PROTECTION: 4, REVIEW_DUE: 79, SOLD_ONE_REVIEW: 2,
-    });
+    const f = buildFacts(raw, { days: 30, since: new Date("2026-10-16T00:00:00Z"), now: new Date("2026-11-15T00:00:00Z") });
+    const named = (counts: Partial<Record<keyof typeof SITUATIONS, number>>) => Object.fromEntries(Object.entries(counts).map(([code, n]) => [SITUATIONS[code as keyof typeof SITUATIONS].name, n]));
+    // A report (saved as EARNINGS) and a filing from before the 2026-11-15 merge are their own again; one saved as a review since then stays a review.
+    // The report split in two (expert review 3.3, 2026-12-03): a saved REPORT or EARNINGS counts as the report out.
+    expect(tally(f.looks, (l) => l.situations)).toEqual(named({ SALE_FIRED: 31, BUY_FIRED: 5, ADD_FIRED: 4, REPORT: 9, FILING: 7, PROTECTION: 4, REVIEW_DUE: 79, SOLD_ONE_REVIEW: 2 }));
   });
 });

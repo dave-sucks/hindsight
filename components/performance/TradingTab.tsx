@@ -6,7 +6,7 @@ import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartToo
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
-import { AnalystFilter, Empty, Loading, Section, SimpleTable, Tiles, chartSize, useLoad, type Tile } from "@/components/performance/parts";
+import { Empty, Loading, Section, SimpleTable, Tiles, chartSize, useLoad, type Tile } from "@/components/performance/parts";
 import { formatSignedCurrency } from "@/lib/format";
 import type { Trading, TradingRange } from "@/lib/performance/trading";
 
@@ -21,9 +21,8 @@ const money = (x: number | null) => (x == null ? "—" : <span className={`tabul
 const r = (x: number | null) => (x == null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(1)}R`);
 const shortDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-export function TradingTab() {
+export function TradingTab({ analyst }: { analyst: string | null }) {
   const [range, setRange] = useState<TradingRange>("90");
-  const [analyst, setAnalyst] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ id: string; ticker: string } | null>(null);
   const q = new URLSearchParams({ range, ...(analyst ? { analyst } : {}) });
   const { data, error, retry } = useLoad<Trading>(`/api/performance/trading?${q}`);
@@ -38,7 +37,6 @@ export function TradingTab() {
           <Tabs value={range} onValueChange={(v) => setRange(v as TradingRange)}>
             <TabsList size="sm">{RANGES.map(([v, label]) => <TabsTrigger key={v} value={v}>{label}</TabsTrigger>)}</TabsList>
           </Tabs>
-          <AnalystFilter analysts={data?.analysts} value={analyst} onChange={setAnalyst} />
         </div>
       </div>
       {!data ? <Loading error={error} what="trading numbers" onRetry={retry} /> : <Body t={data} open={(id, ticker) => setSheet({ id, ticker })} />}

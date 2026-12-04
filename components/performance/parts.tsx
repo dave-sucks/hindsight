@@ -1,8 +1,11 @@
 "use client";
 
-/** The pieces both /performance tabs are built from: a fetch with its states, figure tiles, a titled card, a plain table. */
-import { useEffect, useState, type ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/** The pieces the /performance tabs are built from: a fetch with its states, figure tiles, a titled card, a plain table, a picker, a chart of groups over time. */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import type { Bucket, Series } from "@/lib/performance/slice";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,6 +35,41 @@ export function useLoad<T>(url: string) {
   return { data, error, retry: () => setAttempt((n) => n + 1) };
 }
 
+type Got<T> = { data?: T; error?: string };
+
+/**
+ * One GET per date range, kept for the page's life: two tabs on the same range
+ * share one load, and going back to a range already loaded fetches nothing.
+ */
+export function useRanges<T>(urlOf: (days: number) => string) {
+  const [got, setGot] = useState<Record<number, Got<T>>>({});
+  const asked = useRef(new Set<number>());
+  const ask = useCallback((days: number) => {
+    if (asked.current.has(days)) return;
+    asked.current.add(days);
+    fetch(urlOf(days))
+      .then(async (r) => (r.ok ? { data: (await r.json()) as T } : { error: ((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? `The server answered ${r.status}.` }))
+      .catch(() => ({ error: "Couldn't reach the server." }))
+      .then((g: Got<T>) => setGot((all) => ({ ...all, [days]: g })));
+  // The URL is a fixed pattern per page.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const retry = useCallback((days: number) => {
+    asked.current.delete(days);
+    setGot((all) => ({ ...all, [days]: {} }));
+    ask(days);
+  }, [ask]);
+  return { got, ask, retry };
+}
+export type Ranges<T> = ReturnType<typeof useRanges<T>>;
+
+/** A tab's rows for its range, asked for when the tab first shows it. */
+export function useRange<T>(ranges: Ranges<T>, days: number) {
+  const { ask, retry, got } = ranges;
+  useEffect(() => ask(days), [ask, days]);
+  return { data: got[days]?.data ?? null, error: got[days]?.error ?? null, retry: () => retry(days) };
+}
+
 /** What a tab shows until its numbers arrive, or when they can't. */
 export function Loading({ error, what, onRetry }: { error: string | null; what: string; onRetry: () => void }) {
   if (error) {
@@ -55,10 +93,11 @@ export function Loading({ error, what, onRetry }: { error: string | null; what: 
 }
 
 export type Tile = { label: string; value: string; sub?: string; tone?: "positive" | "negative" };
+const TILE_COLUMNS: Record<number, string> = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
 export function Tiles({ tiles }: { tiles: Tile[] }) {
   const tone = { positive: "text-positive", negative: "text-negative" } as const;
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+    <div className={`grid grid-cols-2 gap-4 sm:grid-cols-3 ${TILE_COLUMNS[tiles.length] ?? "lg:grid-cols-6"}`}>
       {tiles.map((t) => (
         <Card key={t.label} size="sm">
           <CardHeader>
@@ -72,15 +111,72 @@ export function Tiles({ tiles }: { tiles: Tile[] }) {
   );
 }
 
-export function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+/** A titled card. `actions` are the view's own controls (what it counts, how it is grouped), at the top right. */
+export function Section({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
+        {actions && <CardAction><div className="flex flex-wrap items-center justify-end gap-3">{actions}</div></CardAction>}
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
+  );
+}
+
+/** One labelled picker for a view setting: what a chart counts, what it is grouped by. */
+export function Choose<T extends string>({ label, items, value, onChange }: { label: string; items: ReadonlyArray<{ value: T; label: string }>; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+      <Select items={items} value={value} onValueChange={(v) => v && onChange(v as T)}>
+        <SelectTrigger size="sm" aria-label={label}><SelectValue /></SelectTrigger>
+        <SelectContent>{items.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}</SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+/** A group's colour beside its name, so a table row reads against the chart above it. */
+export function Swatch({ color, children }: { color?: string; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-2">
+      {color && <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: color }} />}
+      <span>{children}</span>
+    </span>
+  );
+}
+
+const dayLabel = (ymd: string, opts: Intl.DateTimeFormatOptions) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
+
+/**
+ * Groups over time as stacked bars: one bar per day or week, one segment per
+ * group, in the colours given. `format` writes a figure in the tooltip and on
+ * the axis (a count by default).
+ */
+export function StackedBars({ series, colors, by, height = 260, empty, format }: {
+  series: Series; colors: Record<string, string>; by: Bucket; height?: number; empty: string; format?: (n: number) => string;
+}) {
+  if (!series.keys.length || !series.data.length) return <Empty>{empty}</Empty>;
+  // A group's name can hold spaces, so each gets a plain id for the chart's own variables.
+  const ids = series.keys.map((_, i) => `g${i}`);
+  const config = Object.fromEntries(series.keys.map((k, i) => [ids[i], { label: k, color: colors[k] ?? "var(--muted-foreground)" }])) satisfies ChartConfig;
+  // A group with nothing that day is left out of the bar and its tooltip.
+  const data = series.data.map((row) => ({ bucket: row.bucket, ...Object.fromEntries(series.keys.map((k, i) => [ids[i], row[k] || null])) }));
+  return (
+    <ChartContainer config={config} style={chartSize(height)}>
+      <BarChart data={data} margin={{ left: 0, right: 8, top: 8 }} barCategoryGap="20%">
+        <CartesianGrid vertical={false} />
+        <XAxis dataKey="bucket" axisLine={false} tickLine={false} tickMargin={8} minTickGap={24} tickFormatter={(d: string) => dayLabel(d, { month: "short", day: "numeric" })} />
+        <YAxis axisLine={false} tickLine={false} allowDecimals={false} width={format ? 48 : 32} tickFormatter={format ? (n: number) => format(n) : undefined} />
+        <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent indicator="dot"
+          labelFormatter={(d) => (by === "week" ? `Week of ${dayLabel(String(d), { month: "short", day: "numeric" })}` : dayLabel(String(d), { weekday: "short", month: "short", day: "numeric" }))}
+          />} />
+        {series.keys.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+        {ids.map((id) => <Bar key={id} dataKey={id} stackId="s" fill={`var(--color-${id})`} stroke="var(--card)" strokeWidth={1} radius={2} maxBarSize={36} isAnimationActive={false} />)}
+      </BarChart>
+    </ChartContainer>
   );
 }
 

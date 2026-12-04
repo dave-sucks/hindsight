@@ -59,25 +59,32 @@ export function bucketsBetween(since: string, until: string, by: Bucket): string
 export const OTHER = "Other";
 export interface Series { keys: string[]; data: Array<Record<string, number | string>> }
 
+/** The `top` biggest groups by name, for a chart that keeps its named groups (and their colours) while a filter narrows the rows. */
+export function topKeys<T>(rows: readonly T[], of: KeyOf<T>, top = 5): string[] {
+  return groupBy(rows, of).slice(0, top).map((g) => g.key);
+}
+
 /**
- * One row per day or week, one figure per group: a chart's data. The `top`
- * biggest groups keep their name and the rest fold into "Other". The figure is
- * the count unless `measure` says otherwise (a sum of tokens, a typical time).
+ * One row per day or week, one figure per group: a chart's data. The groups in
+ * `keep` hold their name and order (the `top` biggest when none are given); the
+ * rest fold into "Other". The figure is the count unless `measure` says
+ * otherwise (a sum of tokens, a typical time).
  */
 export function overTime<T extends { date: string }>(
   rows: readonly T[],
   of: KeyOf<T>,
-  opts: { by: Bucket; since: string; until: string; top?: number; measure?: (rows: T[]) => number | null },
+  opts: { by: Bucket; since: string; until: string; keep?: readonly string[]; top?: number; measure?: (rows: T[]) => number | null },
 ): Series {
-  const ranked = groupBy(rows, of).map((g) => g.key);
-  const kept = new Set(ranked.slice(0, opts.top ?? 6));
-  const keys = ranked.length > kept.size ? [...kept, OTHER] : [...kept];
+  const present = new Set(rows.flatMap((r) => keysOf(r, of)));
+  const named = (opts.keep ?? topKeys(rows, of, opts.top ?? 5)).filter((k) => present.has(k));
+  const kept = new Set(named);
+  const keys = present.size > kept.size ? [...named, OTHER] : named;
   const cell = new Map<string, T[]>();
   for (const row of rows) {
     const b = bucketOf(row.date, opts.by);
     for (const k of new Set(keysOf(row, of).map((x) => (kept.has(x) ? x : OTHER)))) cell.set(`${b}|${k}`, [...(cell.get(`${b}|${k}`) ?? []), row]);
   }
-  // A weekend day with rows (a chat's run, a Sunday discovery) gets its bar too.
+  // A weekend day with rows (a Sunday discovery) gets its bar too.
   const buckets = [...new Set([...bucketsBetween(opts.since, opts.until, opts.by), ...rows.map((r) => bucketOf(r.date, opts.by))])].sort();
   const figure = (rs: T[] | undefined) => (rs?.length ? (opts.measure ? opts.measure(rs) ?? 0 : rs.length) : 0);
   return { keys, data: buckets.map((bucket) => ({ bucket, ...Object.fromEntries(keys.map((k) => [k, figure(cell.get(`${bucket}|${k}`))])) })) };

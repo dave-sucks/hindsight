@@ -75,7 +75,7 @@ There are no waits. A filing fires once per filing, an earnings heads-up once pe
 
 What happens next is the trigger's **On fire**, in the next section. The whole path from the price check to the run, with every rule that holds a fire back: [From fire to run](../deep-dives/trigger-fire-to-run.md).
 
-Which triggers fired, how often the same one fired again, and what each fire led to are on Performance, under Agent work.
+Which triggers fired, how often the same one fired again, and what each fire led to are on Performance, under Agent work: one chart of fires you can group by action, On fire, what it measures or level, the steps from a fire to a fill, and the triggers that fired most.
 
 ## On fire
 
