@@ -486,3 +486,28 @@ describe("an edit keeps the side (the live price never picks it)", () => {
     expect(out.results[0]).toMatchObject({ ok: true, text: "Buy $350.52 → $345" });
   });
 });
+
+describe("a stop whose sale the owner declined (expert review 1.11-7)", () => {
+  const fired: Trigger = { ...floor, lastFiredAt: "2026-12-01T15:00:00.000Z" };
+  const held = (value: number, declinedStops?: ReadonlySet<string>, stopCap?: { buy: number; pct: number }) =>
+    applyTriggerOps({ stored: [fired], ops: [{ op: "edit", id: floor.id, value, rationale: "The owner kept it: the next stop goes under the recent low." }], direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 140, declinedStops, stopCap, mintId });
+
+  it("an agent moves it under today's price, and it fires as new", () => {
+    const out = held(130, new Set([floor.id]));
+    expect(out.results[0]).toMatchObject({ ok: true });
+    const moved = out.triggers.find((t) => t.id === floor.id)!;
+    expect(moved.lastFiredAt).toBeUndefined();
+    expect(describeTrigger(moved)).toContain("$130");
+  });
+
+  it("not at or above today's price, and a working stop not at all", () => {
+    expect(held(145, new Set([floor.id])).results[0]).toMatchObject({ ok: false });
+    expect(held(130).results[0]).toMatchObject({ ok: false });
+  });
+
+  it("the replacement still sits inside the analyst's widest stop (expert review 1.12-2)", () => {
+    // Bought at $160, 10% widest: the lower of the buy and today's $140 is $140, so no lower than $126.
+    expect(held(130, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: true });
+    expect(held(120, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: false });
+  });
+});

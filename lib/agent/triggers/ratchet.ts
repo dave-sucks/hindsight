@@ -28,6 +28,13 @@
  * the sneaky version of lowering: removing a thesis override so a weaker
  * inherited value shows through.
  *
+ * A stop that fired and whose sale the owner declined or let expire no longer
+ * guards (expert review 1.11-7, Dec 3 2026): the owner chose to keep the
+ * holding, and a line the price is already under protects nothing. An agent
+ * may replace it with a stop under today's price (`declinedStops` names them;
+ * the save reads the sales). A working stop still only moves up, and nothing
+ * moves while a sale on the stock waits for the owner.
+ *
  * Pure module — no DB, no context. Run per trigger op by
  * lib/agent/triggers/ops.ts for agent edits only; the principal's edits
  * (the trigger popover, lib/actions/level-triggers.ts) deliberately do NOT
@@ -46,6 +53,8 @@ import type { When } from "@/lib/agent/triggers/condition";
 export type RatchetViolation = {
   bucket: string;
   reason: "REMOVED" | "LOWERED" | "FIREMODE_DEMOTED";
+  /** The stop fired and its sale was declined or let expire: it may be replaced with one under today's price. */
+  declined?: boolean;
   /** The protective rung that was in force before the update. */
   before: Trigger;
   /** The rung now occupying the bucket, when one survives. */
@@ -118,6 +127,10 @@ export function protectiveRatchetViolations(args: {
   before: Trigger[];
   after: Trigger[];
   inherited: Trigger[];
+  /** The stock's own stops that no longer guard (`declinedStops`): each may be lowered to a stop under `price`. */
+  declined?: ReadonlySet<string>;
+  /** Today's price, which a replacing stop must sit under. */
+  price?: number | null;
 }): RatchetViolation[] {
   const beforeEff = effectiveByBucket(args.before, args.inherited);
   const afterEff = effectiveByBucket(args.after, args.inherited);
@@ -126,17 +139,59 @@ export function protectiveRatchetViolations(args: {
   for (const [bucket, prev] of beforeEff) {
     if (!isProtectiveStop(prev, args.direction)) continue;
     const next = afterEff.get(bucket);
+    const declined = args.declined?.has(prev.id) ? { declined: true } : {};
     if (!next) {
-      out.push({ bucket, reason: "REMOVED", before: prev });
+      out.push({ bucket, reason: "REMOVED", before: prev, ...declined });
       continue;
     }
-    if (weakens(prev.predicate, next.predicate)) {
-      out.push({ bucket, reason: "LOWERED", before: prev, after: next });
+    if (weakens(prev.predicate, next.predicate) && !(declined.declined && underPrice(next, args.price))) {
+      out.push({ bucket, reason: "LOWERED", before: prev, after: next, ...declined });
       continue;
     }
     if (FIRE_MODE_SPEED[fireModeOf(next)] < FIRE_MODE_SPEED[fireModeOf(prev)]) {
       out.push({ bucket, reason: "FIREMODE_DEMOTED", before: prev, after: next });
     }
+  }
+  return out;
+}
+
+/** A replacing stop sits under today's price: a line at or above it would fire at once. A line with no typed price (an average) says its own distance. */
+function underPrice(t: Trigger, price: number | null | undefined): boolean {
+  const line = typedPriceOf(t);
+  return line == null || price == null || !(price > 0) || line < price;
+}
+
+/** A sale on the stock, as the save reads it for `declinedStops`. */
+export interface StockSale {
+  status: string;
+  /** The triggers a fire's proposal answers; empty on a sale an agent proposed on its own. */
+  triggerIds: readonly string[];
+  createdAt: Date | string;
+}
+
+/** A proposal made in the minute before its trigger's fire was stamped still answers that fire. */
+const FIRE_SLACK_MS = 60_000;
+
+/**
+ * The stock's own stops that no longer guard (expert review 1.11-7): each fired, no close has found it false
+ * since (so it is not working again), and a sale proposed since its fire, its own or one an agent proposed, was
+ * declined (REJECTED) or let expire (EXPIRED). None while a sale on the stock waits for the owner. Pure.
+ */
+export function declinedStops(stored: Trigger[], sales: readonly StockSale[], direction: string | null): Set<string> {
+  const out = new Set<string>();
+  if (sales.some((s) => s.status === "AWAITING_APPROVAL")) return out;
+  for (const t of stored) {
+    if (!isWellFormed(t) || !isProtectiveStop(t, direction) || !t.lastFiredAt) continue;
+    const fired = Date.parse(t.lastFiredAt);
+    if (!Number.isFinite(fired)) continue;
+    if (t.falseAtCloseAt && Date.parse(t.falseAtCloseAt) > fired) continue;
+    const answered = sales.some(
+      (s) =>
+        (s.status === "REJECTED" || s.status === "EXPIRED") &&
+        new Date(s.createdAt).getTime() >= fired - FIRE_SLACK_MS &&
+        (s.triggerIds.length === 0 || s.triggerIds.includes(t.id)),
+    );
+    if (answered) out.add(t.id);
   }
   return out;
 }
@@ -170,6 +225,14 @@ const NEXT_MOVE = "If you'd set it elsewhere, keep it and give the price you'd s
 export function describeRatchetViolation(v: RatchetViolation, at: { price?: number | null } = {}): string {
   const rung = describeProtectiveRung(v.before);
   const numbers = floorNumbers(v.before, at.price);
+  const today = at.price != null && at.price > 0 ? ` ($${at.price.toFixed(2)})` : "";
+  if (v.declined && v.reason === "REMOVED") {
+    return `"${rung}" fired and the owner declined or let expire its sale, so it no longer guards, but a holding keeps a stop: move this one to a price under today's${today}, with your reason.${numbers}`;
+  }
+  if (v.declined && v.reason === "LOWERED") {
+    const to = v.after ? describeProtectiveRung(v.after) : "the new stop";
+    return `"${to}" is not under today's price${today}: a stop there sells at the next check. "${rung}" fired and its sale was declined or let expire, so put its replacement under today's price.${numbers}`;
+  }
   switch (v.reason) {
     case "REMOVED":
       return `"${rung}" stays: only the owner removes a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
