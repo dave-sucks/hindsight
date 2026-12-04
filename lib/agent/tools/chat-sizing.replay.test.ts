@@ -37,14 +37,16 @@ describe("the tools' settings off the analyst's row", () => {
 });
 
 describe("a scoped chat's new buy, sized by the rules", () => {
-  // $100 entry, $50 floor: 1% of $100,000 over a $50 distance is 20 shares
-  // before conviction, under $2,000, below the smallest trade.
+  // $100 entry, $90 floor at the analyst's 10% widest stop (expert review 1.12-1, 1.12-2: no stop sits further
+  // under the buy): 0.2% of $100,000 over a $10 distance is 20 shares before conviction, under $2,000, below the
+  // smallest trade. Until Dec 3 the case was a $50 floor at 1% risk, which the widest stop now refuses.
   const seed = () => ({
     ...seedBase(),
+    agentConfig: [agentConfigRow({ minPositionSize: 3000, maxPositionSize: 8000, maxPositionTotal: 12000, maxOpenPositions: 5, riskPct: 0.2, autoStopPct: 10 })],
     // No playbook, so its 50% sale meets no widest sale: the case is about the size.
     thesis: [thesisRow({ id: "t_buy", ticker: "AAA", status: "WATCHING", direction: "LONG", setupId: "NONE", conviction: "MEDIUM", entryPrice: 100, targetPrice: 200, stopLoss: 50, analystId: REPLAY_ANALYST_ID, triggers: planTriggers({ entry: 100, target: 200, stop: 50 }) })],
   });
-  const buy = { ticker: "AAA", direction: "LONG", entry_price: 100, sell_if_below: 50, sell_reason: "Under the base.", thesis_id: "t_buy" };
+  const buy = { ticker: "AAA", direction: "LONG", entry_price: 100, sell_if_below: 90, sell_reason: "Under the base.", thesis_id: "t_buy" };
 
   // Expert review 4.1-5: the risk per trade decides the size; the smallest trade no longer lifts it, and the reply says it is under it.
   it("stays at its risk size, $1,500, and says it is under the analyst's smallest trade, $3,000", async () => {
