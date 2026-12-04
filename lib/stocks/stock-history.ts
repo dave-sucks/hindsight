@@ -90,7 +90,11 @@ export function fillFacts(positions: FillPosition[]): FillFacts[] {
     const hasOpen = orders.some((o) => o.status === "FILLED" && o.side === "BUY" && (o.intent === "OPEN" || o.intent == null));
     const hasClose = orders.some((o) => o.status === "FILLED" && o.side === "SELL" && (o.intent === "CLOSE" || o.intent == null));
     // The position's own open and close stand in where the order rows are missing (positions from before they were kept).
-    const synthOpen: FillOrder | null = !hasOpen && p.status !== "PENDING_APPROVAL"
+    // Only a position that opened has a buy to stand in for: a proposal still waiting (PENDING_APPROVAL) or
+    // declined or expired (CANCELLED) never bought a share, so it makes no Bought row (CRWD, 2026-12-04: a
+    // declined 16-share buy showed as "Bought 16 shares @ $265.70").
+    const opened = p.status === "OPEN" || p.status === "CLOSED";
+    const synthOpen: FillOrder | null = !hasOpen && opened
       ? { id: `open-${p.id}`, side: "BUY", intent: "OPEN", status: "FILLED", quantity: p.quantity, filledQty: p.quantity, filledPrice: p.avgCost, filledAt: p.openedAt, createdAt: p.openedAt, rationale: null, closeReason: null }
       : null;
     const synthClose: FillOrder | null = !hasClose && p.status === "CLOSED" && p.closedAt
