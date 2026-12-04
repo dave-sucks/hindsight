@@ -619,6 +619,17 @@ describe("toRow — one shape for every item", () => {
     });
     expect(declined.description).toBe("Submitted by you: “Holding this one.”");
 
+    // CRWD, Dec 3: every step of a declined order carries your words; the Proposed line keeps its analyst's note.
+    const proposed = toRow({
+      kind: "event",
+      row: row({
+        type: "PROPOSAL_PROPOSED",
+        rationale: "CrowdStrike is up about 10% this morning and I proposed the buy.",
+        fieldChanges: { proposal: { to: { intent: "OPEN", quantity: 16, status: "REJECTED", userMessage: "Declined: this was a +12% earnings gap." } } },
+      }),
+    });
+    expect(proposed.description).toBe("CrowdStrike is up about 10% this morning and I proposed the buy.");
+
     const edit = toRow({
       kind: "event",
       row: row({ type: "UPDATED", rationale: "[USER] Set the floor at $64." }),

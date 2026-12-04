@@ -891,6 +891,16 @@ export interface TimelineRow {
   hot?: boolean;
 }
 
+/**
+ * The check's figures on each fire folded into a look. One fire's need no
+ * name: the title or the line under it already says the trigger. Two or more
+ * each lead with their own ("Buy if above the 50-day average: 50-day $244.08; …").
+ */
+function firedFigures(u: TimelineUpdate): string[] {
+  const fires = (u.folded ?? []).filter((f) => f.type === "TRIGGER_FIRED" && f.rationale?.trim());
+  return fires.map((f) => (fires.length > 1 ? `${triggerPhrase(f.summary)}: ${f.rationale!.trim()}` : f.rationale!.trim()));
+}
+
 /** The kinds whose changes are said on the line under the title; any other row says it there only when it carries a look. */
 const SAYS_CHANGES: ReadonlySet<EventKind> = new Set(["reviewed", "updated", "edited-by-you"]);
 
@@ -900,9 +910,15 @@ export function isYourEdit(u: { rationale?: string | null; fieldChanges?: unknow
   return source?.to === "USER" || (u.rationale?.startsWith("[USER]") ?? false);
 }
 
-/** The prose for a row. Your words on a decline are said to be yours, in the paragraph's own style. */
+/**
+ * The prose for a row. Your words on a decline are said to be yours, in the
+ * paragraph's own style, on the Declined line. Every step of the order
+ * carries them, so the Proposed line keeps its analyst's note (until
+ * 2026-12-04 it showed your words too, and the repeat was then dropped,
+ * leaving the proposal with no note at all).
+ */
 function describe(u: TimelineUpdate): string | null {
-  const note = proposalUserMessage(u);
+  const note = u.type === "PROPOSAL_REJECTED" ? proposalUserMessage(u) : null;
   if (note) return `Submitted by you: “${note}”`;
   const r = u.rationale?.trim();
   if (!r) return null;
@@ -925,7 +941,7 @@ export function toRow(item: TimelineItem): TimelineRow {
       title: titleSegments(u),
       moved: moved.length > 0 ? moved.join(" · ") : null,
       hot: newsOf(u)?.impact === "high",
-      fired: (u.folded ?? []).flatMap((f) => (f.type === "TRIGGER_FIRED" && f.rationale?.trim() ? [`${triggerPhrase(f.summary)}: ${f.rationale.trim()}`] : [])),
+      fired: firedFigures(u),
       // What changed, a chip each: the row's own trigger ops and the ones folded into it.
       chips: [...sets.flatMap(ladderChangeLines), ...sets.flatMap(kpiLines), ...sets.flatMap(notAppliedLines)],
       // A Bought/Sold title already reads "… at $832.84" — don't repeat it.

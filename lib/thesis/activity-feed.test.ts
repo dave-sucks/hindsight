@@ -321,7 +321,7 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     expect(look.moved).toBe("Opinion updated · 4 triggers changed");
     expect(look.chips).toHaveLength(4);
     // Opened, the proposal says what fired it, with the check's figures.
-    expect(proposal.fired).toEqual(["Buy if above the 20-day high: 20-day high $480.10; price $482.00"]);
+    expect(proposal.fired).toEqual(["20-day high $480.10; price $482.00"]);
     expect(look.fired).toEqual([]);
   });
 
