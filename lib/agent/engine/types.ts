@@ -42,6 +42,7 @@ export type ContextId =
   | "stock_data"
   | "this_week"
   | "headlines"
+  | "industries"
   | "manager_writeup"
   | "reviewer_last"
   | "earnings_calendar";

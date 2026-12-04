@@ -25,6 +25,11 @@ import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-st
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
 const saved: string[] = [];
+// The industries leading the market: a stand-in ranking (gap g-industry-leaders).
+jest.mock("@/lib/market-data/industry-leaders", () => ({
+  ...jest.requireActual("@/lib/market-data/industry-leaders"),
+  loadIndustryLeaders: async () => jest.requireActual("@/lib/market-data/__fixtures__/industry-leaders-standin").STANDIN_INDUSTRY_LEADERS,
+}));
 jest.mock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => STANDIN_MARKET_NUMBERS }));
 jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: async () => STANDIN_SNAPSHOT }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
@@ -34,6 +39,9 @@ jest.mock("@/lib/prisma", () => ({
     marketDigest: { findFirst: async () => ({ digest: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") }) },
     runEvent: { findFirst: async () => ({ message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") }) },
     thesis: { findMany: async () => [{ ticker: "AAA", status: "HOLDING", coreBelief: "The company sells a product people keep buying.", triggers: [], researchRun: { agentConfig: { name: "Case Analyst" } } }] },
+    // No open position; one analyst, so its room is in the first message (expert review 5.7-5).
+    position: { findMany: async () => [], count: async () => 0, groupBy: async () => [] },
+    agentConfig: { findMany: async () => [{ id: "a1", name: "Case Analyst", enabled: true, maxOpenPositions: 4, tradeSize: 5000, maxPositionTotal: 10000 }] },
     runMessage: { create: async ({ data }: { data: { content: string } }) => void saved.push(data.content), deleteMany: async () => ({}) },
   },
 }));

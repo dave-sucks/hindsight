@@ -58,6 +58,11 @@ jest.mock("@/lib/agent/research-helpers", () => ({
           : { data: null, error: "not stood in" },
 }));
 // EDGAR, stood in: no filing on the book this week.
+// The industries leading the market: a stand-in ranking (gap g-industry-leaders).
+jest.mock("@/lib/market-data/industry-leaders", () => ({
+  ...jest.requireActual("@/lib/market-data/industry-leaders"),
+  loadIndustryLeaders: async () => jest.requireActual("@/lib/market-data/__fixtures__/industry-leaders-standin").STANDIN_INDUSTRY_LEADERS,
+}));
 jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
 /** OpenAI's Responses endpoint, stood in: the bodies it was sent, and its one reply (or a failure the API reports). */
 const mockOpenAI = { bodies: [] as unknown[], reply: null as unknown, fails: null as string | null };
@@ -229,6 +234,12 @@ describe("the 7:30 Market Reviewer", () => {
         "- MU: Memory maker raises its quarter's outlook (Wire, Wed 6:05 AM)",
         "1 stock more had none.",
         "",
+        // Gap g-industry-leaders: the industries leading the market (a stand-in ranking), with ours in each.
+        "## Industries leading the market",
+        "The 2 industries with 5 or more U.S.-listed stocks of $300 million or more (Nasdaq's industry names), ranked by their stocks' median 3-month return minus the S&P's, in points, from the close on Fri Aug 7 to the close on Tue Nov 10. The 2 strongest, with the stocks we hold or watch in each:",
+        "1. Semiconductors +12.4 (40 stocks): MU",
+        "2. Biotechnology: Pharmaceutical Preparations +8.1 (210 stocks): none of ours",
+        "",
         "## Your notes in the last 5 days",
         "- none",
         "",
@@ -256,13 +267,14 @@ describe("the 7:30 Market Reviewer", () => {
       ["Context", "The portfolio", "portfolio"],
       ["Context", "The book, and what each case rests on", "read"],
       ["Context", "Headlines on our stocks", "read"],
+      ["Context", "Industries leading the market", "read"],
       ["Context", "The Market Reviewer's last digest and notes", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     const sent = (from: number, to: number) => view.categories.slice(from, to).map((c) => c.sections[0].text).join("\n\n");
     expect(sent(0, 1)).toBe(body.input[0].content);
-    expect(sent(1, 7)).toBe(firstMessage);
-    expect(view.categories[7].sections.map((s) => s.label)).toEqual(["web_search"]);
+    expect(sent(1, 8)).toBe(firstMessage);
+    expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");

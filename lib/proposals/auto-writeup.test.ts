@@ -145,8 +145,11 @@ describe("a card a later run withdrew carries that run's note", () => {
   const since = new Date("2026-12-04T15:00:00Z");
   const WHY = "Nvidia's reinstated CEO and the beat change the case; I no longer want the 33 shares sold.";
   const note = (extra: Record<string, unknown> = {}) => ({ id: "u_why", thesisId: "th_nvda", type: "REVIEWED", runId: "run_nvda", rationale: WHY, tradeId: null, timestamp: new Date(since.getTime() + 90_000), ...extra });
-  function card(order: Record<string, unknown>, updates: Record<string, unknown>[]) {
+  /** withdraw_trade's own record: run_nvda withdrew ord_nvda. */
+  const withdrewIt = (runId = "run_nvda") => ({ id: `ev_${runId}`, runId, type: "trade_withdrawn", payload: { ticker: "NVDA", orderIds: ["ord_nvda"] } });
+  function card(order: Record<string, unknown>, updates: Record<string, unknown>[], events: Record<string, unknown>[] = [withdrewIt()]) {
     return prismaDouble({
+      runEvent: events,
       position: [positionRow({ id: "pos_nvda", symbol: "NVDA", analystId: SECULAR })],
       order: [{ id: "ord_nvda", positionId: "pos_nvda", symbol: "NVDA", thesisId: "th_nvda", status: "WITHDRAWN", withdrawnReason: "its analyst withdrew it", rationale: "The reason it was proposed with.", createdAt: PROPOSED, updatedAt: new Date(since.getTime() + 120_000), position: { id: "pos_nvda", analystId: SECULAR, symbol: "NVDA" }, ...order }],
       thesisUpdate: updates,
@@ -166,17 +169,17 @@ describe("a card a later run withdrew carries that run's note", () => {
     await put(db);
     expect(stampOf(db)).toBeNull();
   });
-  it("a note already on a proposal stays there, and another analyst's card is left alone", async () => {
+  it("a note already on a proposal stays there", async () => {
     const onProposal = card({}, [note({ tradeId: "ord_new" })]);
     await put(onProposal);
     expect(stampOf(onProposal)).toBe("ord_new");
-    const other = card({ position: { id: "pos_nvda", analystId: "someone_else", symbol: "NVDA" } }, [note()]);
-    await put(other);
-    expect(stampOf(other)).toBeNull();
   });
-  it("a card withdrawn before the run started is not this run's", async () => {
-    const db = card({ updatedAt: new Date(since.getTime() - 60_000) }, [note()]);
-    await put(db);
+  it("a card another run withdrew is not this run's, even one withdrawn while this run wrote on the stock", async () => {
+    // CRWD, the #1250 review's case: the Portfolio Manager (no analyst to filter on) writes "decline the waiting
+    // sale" while a trigger run on CRWD withdraws that sale in the same minutes. The withdrawal is the trigger
+    // run's, so the Portfolio Manager's note stays its own line.
+    const db = card({}, [note()], [withdrewIt("run_trigger")]);
+    expect(await withDb(db, (m) => m.putNotesOnRunProposals({ runId: "run_nvda", analystId: null, since }))).toEqual([]);
     expect(stampOf(db)).toBeNull();
   });
 });

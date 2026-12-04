@@ -17,6 +17,20 @@ import { prisma } from "@/lib/prisma";
 /** The run events that name the order a run proposed or placed. */
 const ORDER_EVENTS = ["trade_placed", "position_close_proposed", "position_modify_proposed", "move_proposed"];
 
+/** The run event withdraw_trade writes, naming the orders the run withdrew. */
+export const TRADE_WITHDRAWN_EVENT = "trade_withdrawn";
+
+/** The orders a run withdrew, as its own withdraw_trade events name them. */
+export async function ordersWithdrawnByRun(runId: string): Promise<Set<string>> {
+  const events = await prisma.runEvent.findMany({ where: { runId, type: TRADE_WITHDRAWN_EVENT }, select: { payload: true } });
+  const ids = new Set<string>();
+  for (const e of events) {
+    const p = (e.payload ?? {}) as { orderIds?: unknown };
+    if (Array.isArray(p.orderIds)) for (const id of p.orderIds) if (typeof id === "string") ids.add(id);
+  }
+  return ids;
+}
+
 export async function ordersOfRun(runId: string): Promise<Set<string>> {
   const [decisions, events] = await Promise.all([
     prisma.tradeDecision.findMany({ where: { runId, orderId: { not: null } }, select: { orderId: true } }),

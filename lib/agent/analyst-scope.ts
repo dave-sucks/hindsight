@@ -70,9 +70,15 @@ export async function analystRoom(a: { id: string; maxOpenPositions: number | nu
   return (await slotsOf([a.id]))(a);
 }
 
-/** "Secular Compounder: Positions: 8 of 8 — this analyst is FULL. … Trade size $10,000; most in one stock $20,000." */
-export async function analystRoomLines(accountId: string, holders: string[]): Promise<string[]> {
-  const analysts: RoomAnalyst[] = await prisma.agentConfig.findMany({ where: { accountId, OR: [{ enabled: true }, { id: { in: holders } }] }, orderBy: { createdAt: "asc" } });
+/**
+ * "Secular Compounder: Positions: 8 of 8 — this analyst is FULL. … Trade size $10,000; most in one stock $20,000."
+ * The analysts of one book (paper or live): those on, and `holders` (paused ones with stocks in it).
+ */
+export async function analystRoomLines(book: { accountId: string; environment: Book }, holders: string[]): Promise<string[]> {
+  const analysts: RoomAnalyst[] = await prisma.agentConfig.findMany({
+    where: { accountId: book.accountId, tradingEnvironment: book.environment, OR: [{ enabled: true }, { id: { in: holders } }] },
+    orderBy: { createdAt: "asc" },
+  });
   const room = await slotsOf(analysts.map((a) => a.id));
   const money = (n: number | null) => (n == null ? "not set" : `$${Math.round(n).toLocaleString("en-US")}`);
   return analysts.map((a) => {

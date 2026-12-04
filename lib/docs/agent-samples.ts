@@ -25,7 +25,7 @@ import type { AgentId, AgentRecord, BuiltNewest, BuiltRequest } from "@/lib/agen
 import { portfolioPieceText, type PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { writerRequest } from "@/lib/agent/run-thesis-writer";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
-import { chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
+import { analystsText, chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
 import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
@@ -38,6 +38,8 @@ import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { headlinesText } from "@/lib/agent/context/headlines";
+import { industryLeadersText } from "@/lib/market-data/industry-leaders";
+import { STANDIN_INDUSTRY_LEADERS } from "@/lib/market-data/__fixtures__/industry-leaders-standin";
 import { priorSessionCloseAt } from "@/lib/market-hours";
 
 
@@ -88,7 +90,12 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { the_book: STOCKS, manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet." },
+        context: {
+          the_analyst: analystsText(["Case Analyst: Positions: 2 of 4 — 2 free. Trade size $5,000; most in one stock $10,000."]),
+          industries: industryLeadersText(STANDIN_INDUSTRY_LEADERS, ["AAA", "BBB", "CCC"]),
+          the_book: STOCKS,
+          manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet.",
+        },
       }),
     }),
   },
@@ -101,6 +108,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_cases: CASES,
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
+          industries: industryLeadersText(STANDIN_INDUSTRY_LEADERS, ["AAA", "BBB", "CCC"]),
           reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nWritten for Wed, Nov 11:\n\n### Market overview\nStocks rose.",
         },
       }),

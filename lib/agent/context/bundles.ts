@@ -42,8 +42,8 @@ export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
   thesis: ["the_bets", "the_stock", "stock_data", "the_analyst", "the_playbook", "playbooks", "situations", "market_numbers"],
   /** An analyst: the analyst, its playbooks, its stocks, the market and the portfolio, what came out on its stocks this week, and the earnings calendar outside them. */
   analyst: ["the_analyst", "playbooks", "playbook_rules", "the_book", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "this_week", "earnings_calendar"],
-  /** The account: the market, the portfolio, our stocks, what each case rests on, what came out on them this week and their headlines since the last close, and what the Portfolio Manager and the Market Reviewer wrote last. */
-  account: ["market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "the_cases", "this_week", "headlines", "manager_writeup", "reviewer_last"],
+  /** The account: each analyst's room, the market, the portfolio, our stocks, what each case rests on, what came out on them this week and their headlines since the last close, the industries leading the market, and what the Portfolio Manager and the Market Reviewer wrote last. */
+  account: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "the_cases", "this_week", "headlines", "industries", "manager_writeup", "reviewer_last"],
   /** The chat: the market and the portfolio; pinned, the analyst and its stocks; at the portfolio level, each analyst's room. */
   chat: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],
 };

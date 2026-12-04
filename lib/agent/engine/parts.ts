@@ -18,7 +18,7 @@ export interface PartDef {
 const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
-    about: "The analyst it works for: its strategy in its own words, its rules (direction, hold style, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each. The chat at the portfolio level reads each analyst's room instead: its slots against its limit, its trade size and the most in one stock.",
+    about: "The analyst it works for: its strategy in its own words, its rules (direction, hold style, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
     source: "lib/agent/analyst-brief.ts",
   },
   playbooks: {
@@ -118,6 +118,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     title: "Headlines on our stocks",
     about: "Each stock we hold and watch with its company headlines since the last close, up to 3 each, newest first: the title, the outlet and the time. One line counts the stocks with none, and one names those whose news couldn't be read.",
     source: "lib/agent/context/headlines.ts (Finnhub company news)",
+  },
+  industries: {
+    title: "Industries leading the market",
+    about: "The 10 strongest industries by their stocks' median 3-month return against the S&P (every industry with 5 or more U.S.-listed stocks of $300 million or more), each with the stocks we hold or watch in it.",
+    source: "lib/agent/context/industries.ts (lib/market-data/industry-leaders.ts: Nasdaq's industries, Alpaca's closes)",
   },
   earnings_calendar: {
     title: "The earnings calendar",

@@ -4,7 +4,8 @@
  * book (run by lib/agent/portfolio-manager/run.ts), and once more when the
  * account's market trigger fires (lib/agent/triggers/market.ts). Its
  * instructions: portfolio-manager.md, which imports the rules. Its context:
- * the market and the portfolio, our stocks (the stock table), and its last write-up.
+ * the market and the portfolio, each analyst's room, our stocks (the stock
+ * table), and its last write-up.
  * The schedule writes it no message: the date line is its start. A market
  * trigger writes it one line: the S&P's move and the trigger it fired.
  */
@@ -14,7 +15,7 @@ import type { RunnableRecord } from "../types";
 export const PORTFOLIO_MANAGER: RunnableRecord = {
   id: "portfolio_manager",
   name: "Portfolio Manager",
-  does: "Looks across the whole account and may propose up to three trades, each waiting for you.",
+  does: "Looks across the whole account: ranks the trades waiting for you, names the stocks acting best and why we don't own them, and may propose trades, each waiting for you.",
   runsWhen: "Also when the account's market trigger fires (Settings → Triggers).",
   messageFrom: "The schedule, which writes it no message: the date line is its start. The account's market trigger, when it fires: one line with the S&P's move today and the trigger.",
   subject: "account",
@@ -24,8 +25,8 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["portfolio-manager.md"],
-  context: ["market_numbers", "market_digest", "portfolio", "the_book", "manager_writeup", "message"],
-  // get_theses by ticker, a limited number of stocks a run (lib/agent/portfolio-manager/limits.ts); a note goes with its trade, research request or trigger edit.
+  context: ["market_numbers", "market_digest", "portfolio", "the_analyst", "the_book", "industries", "manager_writeup", "message"],
+  // get_theses by ticker, 8 watched stocks a run, and 1 new stock to research a run: read and research budgets (lib/agent/portfolio-manager/limits.ts).
   tools: ["get_theses", "get_stock_data", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "dispatch_thesis_research", "propose_move"],
-  output: "Its write-up: where the money is, its ranking, what it did, its open questions and what the account needs. Its next run reads it first.",
+  output: "Its write-up: the queue of trades waiting for you, ranked, where the money is, the stocks acting best and why we don't own them, its ranking, what it did, its open questions and what the account needs. Its next run reads it first.",
 };

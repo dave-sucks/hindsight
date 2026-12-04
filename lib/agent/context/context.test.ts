@@ -227,6 +227,29 @@ describe("this_week: what came out on the analyst's stocks", () => {
   });
 });
 
+describe("the_analyst on the account: each analyst's room, as the chat at the portfolio level reads it (expert review 5.7-5)", () => {
+  it("lists every analyst of this book that is on, and a paused one only while it holds or watches a stock in it", async () => {
+    const inBook = (agentConfigId: string) => ({ researchRun: { agentConfigId, agentConfig: { accountId: REPLAY_ACCOUNT_ID, tradingEnvironment: "PAPER" } } });
+    const seed = {
+      agentConfig: [
+        agentConfigRow({ id: "a_on", name: "Tech Leaders", enabled: true, maxOpenPositions: 4 }),
+        agentConfigRow({ id: "a_paused", name: "Catalyst Event PM", enabled: false, maxOpenPositions: 5 }),
+        agentConfigRow({ id: "a_gone", name: "Old Desk", enabled: false }),
+        // The other book's analyst: a paper run lists no live analyst (the #1250 review).
+        agentConfigRow({ id: "a_live", name: "Live Desk", enabled: true, tradingEnvironment: "LIVE" }),
+      ],
+      thesis: [thesisRow({ id: "t1", ticker: "PRAX", status: "WATCHING", ...inBook("a_paused") }), thesisRow({ id: "t2", ticker: "OLD", status: "PASSED", ...inBook("a_gone") })],
+      position: [],
+    };
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.account!({ subject: { kind: "account", ...IN_BOOK }, now: NOW } as never));
+    expect(text).toMatch(/^## Each analyst's room/);
+    expect(text).toContain("Tech Leaders:");
+    expect(text).toContain("Catalyst Event PM (paused: no new buys):");
+    expect(text).not.toContain("Old Desk");
+    expect(text).not.toContain("Live Desk");
+  });
+});
+
 describe("this_week and headlines on the account: every stock it holds and watches (expert review 5.8)", () => {
   const inBook = (agentConfigId: string, accountId = REPLAY_ACCOUNT_ID, tradingEnvironment = "PAPER") => ({ researchRun: { agentConfigId, agentConfig: { accountId, tradingEnvironment } } });
   const seed = {
@@ -310,6 +333,17 @@ describe("this_week and headlines on the account: every stock it holds and watch
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("industries: the strongest industries with ours in each, and a ranking that can't be read is said", async () => {
+    const actual = jest.requireActual("@/lib/market-data/industry-leaders");
+    const leaders = { from: "2026-08-19", to: "2026-11-17", ranked: [{ industry: "Semiconductors", vsSpy: 9, stocks: 30 }], industryOf: new Map([["AMD", "Semiconductors"], ["NVDA", "Semiconductors"]]) };
+    const read = (loadIndustryLeaders: () => Promise<unknown>) =>
+      withVendors({ "@/lib/market-data/industry-leaders": { ...actual, loadIndustryLeaders } }, () => withDb(seed, async ({ FACTS }) => FACTS.industries.account!(accountRun as never)));
+    expect(await read(async () => leaders)).toContain("1. Semiconductors +9.0 (30 stocks): AMD, NVDA");
+    expect(await read(async () => Promise.reject(new Error("the Nasdaq screener returned 503")))).toBe(
+      "## Industries leading the market\nThe industries couldn't be ranked this run: the Nasdaq screener returned 503.",
+    );
   });
 
   it("headlines: after a half day the news runs from its 1:00 PM close", async () => {
