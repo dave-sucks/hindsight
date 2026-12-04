@@ -49,7 +49,7 @@ It plans each exit once, at the buy, so none is decided in the heat of a move: t
 - **Add its own where the thesis needs one:** an earnings review, a level to look again at. It prices from the chart, as the Writer does: a price is a chart key (`{swingLow}`, `{priorHigh}`) or a line (the 50-day average), never a typed number; its `edit_triggers` takes no other. A number that isn't a price (a %, days) stays a number.
 - **Leave one off, with a reason:** its closing line names any holding trigger it didn't put on, and why.
 - **On an add:** the stock already has its holding's triggers; it changes only what the add changes.
-- **No trade now:** a buy or add it writes that is already true at today's price is refused, since it would fire at the next check. It writes the condition it means (an add on a break above uses "above").
+- **A trade now is said:** a buy or add it writes that is already true at today's price is saved, and the reply warns that it fires at the next check and proposes the trade (expert review 4.2-9). Its instructions say to fix any it didn't mean as a trade now (an add on a break above uses "above").
 - **The floor:** it leaves it as it is, by its instructions. It can raise it, as any agent can; only you lower or remove a floor, the same rule for every agent and every trigger.
 - **The note:** an Auto buy or add sent at once has none yet: it writes it, and that note is the trade's reason. A proposal you approved already carries the analyst's note, so it writes a note only when the holding needs you: always when the price is already past the floor, saying where it would put the floor and why, since lowering it is yours.
 

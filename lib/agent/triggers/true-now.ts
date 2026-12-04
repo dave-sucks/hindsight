@@ -7,8 +7,8 @@
  *
  * Every edit_triggers reply ends with the stock's triggers against the price
  * (`triggersNow`): each line's distance, which already hold, and a watch with
- * no buy or a holding with no working floor. A planner's buy or add that holds
- * is refused (edit_triggers, TRADE_NOW). A
+ * no buy or a holding with no working floor. Any agent's buy or add that holds
+ * is saved, and the reply says it trades at the next check (edit_triggers, `tradeNowWarning`). A
  * line the watch rewrite puts on that holds is named to the Writer, in its
  * brief and in the triggers it reads after its save (TRUE_NOW), and the
  * Writer keeps it or removes it with its reason: ETN 2026-11-19 sat under its
