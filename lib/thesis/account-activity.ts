@@ -44,7 +44,7 @@ export interface AccountActivityLine {
   positionId: string | null;
   /** The run an attempt was made in; the row opens it. */
   runId: string | null;
-  /** An attempt or a proposal names itself: "Held, not sold", "Buy blocked", "Sell proposed", "Buy withdrawn". */
+  /** An attempt or a proposal names itself: "Held, not sold", "Buy blocked", "Proposed selling", "Buy withdrawn". */
   label: string | null;
 }
 

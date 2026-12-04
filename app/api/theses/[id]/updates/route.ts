@@ -15,7 +15,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
-import { serializeFeedItem } from "@/lib/thesis/activity-feed";
+import { foldLooks, serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
 
 export async function GET(
@@ -59,5 +59,6 @@ export async function GET(
     { id: thesis.id, ticker: thesis.ticker, createdAt: thesis.createdAt, closedAt: thesis.closedAt, invalidatedAt: thesis.invalidatedAt, analystId: thesis.researchRun?.agentConfigId ?? null },
     limit,
   );
-  return NextResponse.json({ updates: feed.map(serializeFeedItem) });
+  // One item per look on the screen: its fire and trigger edits inside it (foldLooks).
+  return NextResponse.json({ updates: foldLooks(feed).map(serializeFeedItem) });
 }

@@ -128,7 +128,7 @@ describe("the homepage Activity, from the live account's rows", () => {
       "IOT bought",
       "CEG sold", // your own click: its fill is its one line
     ]);
-    expect(feed.find((l) => l.ticker === "MU")).toMatchObject({ waiting: true, label: "Sell proposed", text: "11 shares — awaiting your review" });
+    expect(feed.find((l) => l.ticker === "MU")).toMatchObject({ waiting: true, label: "Proposed selling", text: "11 shares" });
   });
 
   it("gives a sale its price and its gain on the cost it sold from", async () => {
@@ -252,13 +252,13 @@ describe("a proposal's line names its trade and how it ended, from its order", (
   const line = (o: ProposalOrder) => accountActivityLine(oneRowPerProposal(activityFeed({ updates: [], orders: [o] }))[0], o.symbol)!;
   const named = (o: ProposalOrder) => [line(o).label, line(o).text];
 
-  it("Buy withdrawn, Sell withdrawn, Add expired, Sell declined, Sell proposed: the reason stays in words", () => {
+  it("Buy withdrawn, Sell withdrawn, Add expired, Sell declined, Proposed selling: the reason stays in words", () => {
     expect([PANW, PLTR, CEG, KEYS, MU].map(named)).toEqual([
       ["Buy withdrawn", "14 shares — closed back above $350.52 at $403.96"],
       ["Sell withdrawn", "38 shares — closed back above $172.23 at $180.55"],
       ["Add expired", "13 shares — no decision"],
       ["Sell declined", "28 shares"],
-      ["Sell proposed", "31 shares — awaiting your review"],
+      ["Proposed selling", "31 shares"],
     ]);
     // The hover keeps the paragraph: the proposal's reason, or your words on a decline.
     expect([line(PANW).detail, line(KEYS).detail]).toEqual(["Palo Alto got back above the post-earnings gap floor today,", "(your comment)"]);
@@ -274,6 +274,6 @@ describe("a proposal's line names its trade and how it ended, from its order", (
   it("an approved order waiting for the open is Sell approved; once it fills it is the fill; a trim is a trim", () => {
     expect(line({ ...MU, status: "PENDING", alpacaConfirmedAt: at("2026-12-02T01:00:00Z") })).toMatchObject({ kind: "approved", label: "Sell approved", text: "31 shares" });
     expect(line({ ...MU, status: "FILLED", filledPrice: 404.5, alpacaConfirmedAt: at("2026-12-02T14:30:01Z") })).toMatchObject({ kind: "sold", label: null, text: "Sold 31 shares at $404.50" });
-    expect(named({ ...MU, intent: "PARTIAL_CLOSE", quantity: 10 })).toEqual(["Trim proposed", "10 shares — awaiting your review"]);
+    expect(named({ ...MU, intent: "PARTIAL_CLOSE", quantity: 10 })).toEqual(["Proposed trimming", "10 shares"]);
   });
 });

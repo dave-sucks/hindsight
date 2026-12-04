@@ -4,9 +4,9 @@
  * (Secular Compounder): three sale proposals, three trigger-run notes, four
  * fires and the expiry job's lines, as stored. Text cut to its opening.
  */
-import { activityFeed, hasWrittenParagraph, notedItems, proposalSteps, serializeFeedItem, NOTED_ITEMS, type ProposalOrder, type StoredLine } from "./activity-feed";
+import { activityFeed, foldLooks, hasWrittenParagraph, notedItems, proposalSteps, serializeFeedItem, NOTED_ITEMS, type ProposalOrder, type StoredLine } from "./activity-feed";
 import { activityRead } from "@/lib/agent/stock-context";
-import { isPlainReview, reviewTitle, titleSegments, toRow, withPriceChanges, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
+import { buildTimeline, isLook, reviewTitle, titleSegments, toRow, withPriceChanges, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
 
 const at = (iso: string) => new Date(iso);
 const run = (id: string, mode = "INTRADAY_TACTICAL") => ({ runId: id, run: { mode } });
@@ -203,14 +203,14 @@ describe("a review's verdict and the line it answers: one title on the page, the
     );
   });
 
-  it("the page's title is the same: Sale review below 6% from the high since we bought · weaker", () => {
+  it("the page's title says the same in words people read: Reviewed · Sell if below 6% from the high since we bought · Thesis weaker", () => {
     const item = verdictFeed.find((i) => i.id === "cmvtljbyt000u07jtwe1op938")!;
     const row = serializeFeedItem(item) as unknown as TimelineUpdate;
-    expect(isPlainReview(row)).toBe(true);
-    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Sale review", secondary: "below 6% from the high since we bought · weaker" });
-    expect(reviewTitle(row)).toEqual({ primary: "Review", secondary: "· weaker" });
-    // A line with its own title keeps it, with the word after it.
-    expect(titleSegments({ ...row, type: "UPDATED", fieldChanges: { targetPrice: { from: 80, to: 95 } } })).toEqual({ primary: "Updated", secondary: "upside $80.00 → $95.00 · weaker" });
+    expect(isLook(row)).toBe(true);
+    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "· Sell if below 6% from the high since we bought · Thesis weaker" });
+    expect(reviewTitle(row)).toEqual({ primary: "Reviewed", secondary: "· Thesis weaker" });
+    // A proposal that carries the look keeps its own title, with the verdict after it.
+    expect(titleSegments({ ...row, type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { from: null, to: { intent: "CLOSE", quantity: 9 } } } })).toEqual({ primary: "Proposed selling", secondary: "9 shares · Thesis weaker" });
   });
 
   it("a note stamped with the proposal it wrote up gives the Proposed step its verdict", () => {
@@ -258,7 +258,7 @@ describe("a card its analyst withdrew: the review that took it down is the Withd
     const [withdrawn, proposed] = feed;
     expect(withdrawn).toMatchObject({ timestamp: why.timestamp, rationale: why.rationale, runId: "run-why", verdict: "STRONGER", priceAtTime: 171.4, noteId: "note-why" });
     expect(proposed).toMatchObject({ rationale: opening.rationale, runId: "run-open", noteId: "note-open" });
-    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toMatchObject({ primary: "Sell withdrawn", secondary: "33 shares — its analyst withdrew it · stronger" });
+    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toMatchObject({ primary: "Sell withdrawn", secondary: "33 shares — its analyst withdrew it · Thesis stronger" });
   });
 
   it("the agent's read is the same before and after the stamp: the same review, time, price and id", () => {
@@ -274,5 +274,74 @@ describe("a card its analyst withdrew: the review that took it down is the Withd
     expect(feed.find((i) => i.type === "PROPOSAL_WITHDRAWN")?.rationale).toBeNull();
     const noStart = activityFeed({ updates: [{ ...why, tradeId: "card-nvda", run: { mode: "MORNING_PLAN" } }], orders: [card] });
     expect(noStart.find((i) => i.type === "PROPOSAL_PROPOSED")?.noteId).toBe("note-why");
+  });
+});
+
+describe("one item per look on the screen (CRWD, Dec 3)", () => {
+  // CRWD's rows as stored, 2026-12-03 (ET): a run fired on "Review if above 8% from yesterday's close", wrote three
+  // trigger edits with no note, and ended its look; a second run fired on the buy line the first wrote and proposed
+  // the buy; a Flag for Review fire started no run.
+  const R8 = { watch: "move", is: "above", value: 8, variable: "prev_close" };
+  const ops = (texts: string[]) => ({ noNote: { from: null, to: true }, triggerOps: { from: null, to: texts.map((text) => ({ op: "add", text })) } });
+  const LINES: StoredLine[] = [
+    { id: "note-buy", timestamp: at("2026-12-04T00:35:34Z"), type: "UPDATED", rationale: "Cleared the 20-day high on volume.", ...run("run-buy"), triggerId: "t-buy", triggerAction: "ENTER", triggerCondition: { watch: "price", is: "above", variable: "high20" }, verdict: "STRONGER", tradeId: "o-buy", fieldChanges: { outlook: { from: "NEUTRAL", to: "BULLISH" }, outlookReason: { from: "a", to: "b" } } },
+    { id: "fire-buy", timestamp: at("2026-12-04T00:35:08Z"), type: "TRIGGER_FIRED", summary: "Buy if above the 20-day high", rationale: "20-day high $480.10; price $482.00", ...run("run-buy"), triggerId: "t-buy", triggerAction: "ENTER" },
+    { id: "note-8", timestamp: at("2026-12-04T00:31:03Z"), type: "UPDATED", rationale: "The move is the report, not the tape.", ...run("run-8"), triggerId: "t-8", triggerAction: "REVIEW", triggerCondition: R8, verdict: "STRONGER", fieldChanges: { outlookReason: { from: "a", to: "b" } } },
+    { id: "edit-3", timestamp: at("2026-12-04T00:30:49Z"), type: "UPDATED", ...run("run-8"), fieldChanges: ops(["Added: Buy if above the 20-day high", "Added: Stop watching if below $380"]) },
+    { id: "edit-2", timestamp: at("2026-12-04T00:30:47Z"), type: "UPDATED", ...run("run-8"), fieldChanges: ops(["Review cadence 30 days → 7 days"]) },
+    { id: "edit-1", timestamp: at("2026-12-04T00:30:43Z"), type: "UPDATED", ...run("run-8"), fieldChanges: ops(["Removed: Review if earnings beat 5% or more"]) },
+    { id: "fire-8", timestamp: at("2026-12-04T00:30:25Z"), type: "TRIGGER_FIRED", summary: "Review if above 8% from yesterday's close", ...run("run-8"), triggerId: "t-8", triggerAction: "REVIEW", triggerCondition: R8 },
+    { id: "fire-flag", timestamp: at("2026-12-02T15:00:00Z"), type: "TRIGGER_FIRED", summary: "Review if below the 50-day average", triggerId: "t-50" },
+    // Nov 27: the inherited "Review if within 5 days before earnings" fired at 9:30 with Flag for Review (no run); the 10:00 morning look answered it.
+    { id: "note-earn", timestamp: at("2026-11-27T15:02:26Z"), type: "UPDATED", rationale: "Into the print with the plan unchanged.", ...run("run-morning", "MORNING_PLAN"), triggerId: "t-earn", triggerAction: "REVIEW", triggerCondition: { watch: "report", is: "before", value: 5 }, verdict: "UNCHANGED" },
+    { id: "fire-earn", timestamp: at("2026-11-27T14:30:40Z"), type: "TRIGGER_FIRED", summary: "Review if within 5 days before earnings", triggerId: "t-earn" },
+    // Nov 20: the same rule fired and no look followed before it fired again.
+    { id: "fire-earn-old", timestamp: at("2026-11-20T14:30:00Z"), type: "TRIGGER_FIRED", summary: "Review if within 5 days before earnings", triggerId: "t-earn" },
+  ];
+  const BUY: ProposalOrder = { id: "o-buy", status: "AWAITING_APPROVAL", intent: "OPEN", side: "BUY", quantity: 14, symbol: "CRWD", rationale: null, rejectionMessage: null, expiresAt: at("2026-12-05T21:00:00Z"), alpacaConfirmedAt: null, filledPrice: null, createdAt: at("2026-12-04T00:35:30Z"), updatedAt: at("2026-12-04T00:35:30Z"), positionId: null, proposedAt: at("2026-12-04T00:35:30Z") };
+  const feed = activityFeed({ updates: LINES, orders: [BUY] });
+  const screen = foldLooks(feed);
+
+  it("each look carries its run's fire and trigger edits, and a flagged fire the look that answered it; a fire no look followed keeps its own line", () => {
+    expect(screen.map((i) => [i.id, (i.folded ?? []).map((f) => f.id)])).toEqual([
+      ["order:o-buy:proposed", ["fire-buy"]],
+      ["note-8", ["edit-3", "edit-2", "edit-1", "fire-8"]],
+      ["fire-flag", []],
+      ["note-earn", ["fire-earn"]],
+      ["fire-earn-old", []],
+    ]);
+  });
+
+  it("reads as the owner's design: the title, then what moved", () => {
+    const rows = screen.map((i) => serializeFeedItem(i) as unknown as TimelineUpdate);
+    const [proposal, look] = rows.map((u) => toRow({ kind: "event", row: u }));
+    expect(proposal.title).toEqual({ primary: "Proposed buying", secondary: "14 shares · Thesis stronger" });
+    expect(proposal.moved).toBe("Outlook now Bullish · Opinion updated");
+    expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "· Above 8% from yesterday's close · Thesis stronger" });
+    expect(look.moved).toBe("Opinion updated · 4 triggers changed");
+    expect(look.chips).toHaveLength(4);
+    // Opened, the proposal says what fired it, with the check's figures.
+    expect(proposal.fired).toEqual(["20-day high $480.10; price $482.00"]);
+    expect(look.fired).toEqual([]);
+  });
+
+  it("the Triggers filter keeps every look a fire folded into, the proposal as much as the review", () => {
+    const rows = screen.map((i) => serializeFeedItem(i) as unknown as TimelineUpdate);
+    expect(buildTimeline(rows, "triggers").map((t) => (t.kind === "event" ? t.row.id : ""))).toEqual(["order:o-buy:proposed", "note-8", "fire-flag", "note-earn", "fire-earn-old"]);
+  });
+
+  it("folding leaves the feed the agents read as it was", () => {
+    const fresh = activityFeed({ updates: LINES, orders: [BUY] });
+    expect(feed.map((i) => i.id)).toEqual(fresh.map((i) => i.id));
+    expect(feed.some((i) => "folded" in i)).toBe(false);
+    expect(activityRead({ ticker: "CRWD", feed })).toBe(activityRead({ ticker: "CRWD", feed: fresh }));
+  });
+
+  it("the Thesis tab's newest noted lines are the looks, each with what it carries", () => {
+    expect(notedItems(screen).map((i) => [i.id, i.folded?.length ?? 0])).toEqual([
+      ["order:o-buy:proposed", 1],
+      ["note-8", 4],
+      ["note-earn", 1],
+    ]);
   });
 });

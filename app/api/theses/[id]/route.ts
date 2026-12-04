@@ -33,7 +33,7 @@ import { priceLines } from "@/lib/agent/triggers/price-levels";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { pickProposalOrder } from "@/lib/trade-status";
 import type { ThesisPendingProposal } from "@/lib/types/thesis-sheet";
-import { notedItems, serializeFeedItem } from "@/lib/thesis/activity-feed";
+import { foldLooks, notedItems, serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { fillFacts } from "@/lib/stocks/stock-history";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 
@@ -162,12 +162,12 @@ export async function GET(
 
   // The stock's Activity, newest first: `noted` is the newest 5 with a
   // written paragraph, what the Thesis tab shows as Agent insights
-  // (lib/thesis/activity-feed.ts).
+  // (lib/thesis/activity-feed.ts), each look with its fire and trigger edits inside it.
   const feed = await loadActivityFeed(
     { id: thesis.id, ticker: thesis.ticker, createdAt: thesis.createdAt, closedAt: thesis.closedAt, invalidatedAt: thesis.invalidatedAt, analystId: thesis.researchRun?.agentConfigId ?? null },
     FEED_WINDOW,
   ).catch(() => []);
-  const noted = notedItems(feed);
+  const noted = notedItems(foldLooks(feed));
 
 
   // The write-up's own date: the newest row a research-writer run saved, never

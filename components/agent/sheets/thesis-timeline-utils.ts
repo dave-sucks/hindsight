@@ -7,6 +7,12 @@
  *   - NO badges. Every row is one consistently-worded title in two tones:
  *     `primary` (medium weight — the core event) + `secondary` (light
  *     weight — the variable values). titleSegments() owns that grammar.
+ *   - One item per look (the owner's design, 2026-12-03): a title that says
+ *     what happened, why and the verdict ("Reviewed · Before earnings ·
+ *     Thesis weaker", "Proposed buying 14 shares · Thesis stronger"), a
+ *     quieter line with what it changed ("Outlook now Bullish · Opinion
+ *     updated · 3 triggers changed", movedParts), then the note. Every
+ *     judgment word says what it judges: the thesis.
  *   - Colored rail dots carry the money semantics: green = bought,
  *     red = sold, amber = a proposal that did NOT trade (declined /
  *     expired / awaiting).
@@ -18,7 +24,7 @@
  *   - buildTimeline: each line itself; identical neighbours fold into one ×N row
  */
 
-import { conditionsOf, shapeOf, whenText, type Condition, type Watch } from "@/lib/agent/triggers/condition";
+import { conditionsOf, shapeOf, triggerText, whenText, type Condition, type Watch, type When } from "@/lib/agent/triggers/condition";
 
 export type FieldChange = { from: unknown; to: unknown };
 
@@ -44,6 +50,28 @@ export interface TimelineUpdate {
   /** The rule the line answered, as it stood then: the title reads these first, the live list by id second. */
   triggerAction?: string | null;
   triggerCondition?: unknown;
+  /** On a step that carries a run's note: what the note changed (lib/thesis/activity-feed.ts). */
+  noteChanges?: unknown;
+  /** On a look: its run's fire and trigger edits, folded into it (`foldLooks`, lib/thesis/activity-feed.ts). */
+  folded?: TimelineUpdate[];
+}
+
+/**
+ * Every judgment word says what it judges: a review's verdict, and a news
+ * note's effect, are on the thesis (the owner's design, 2026-12-03). A news
+ * note's "neutral" is a thesis unchanged.
+ */
+const THESIS_WORDS: Record<string, string> = {
+  stronger: "Thesis stronger",
+  unchanged: "Thesis unchanged",
+  neutral: "Thesis unchanged",
+  weaker: "Thesis weaker",
+  broken: "Thesis broken",
+};
+
+/** "Thesis stronger", from a verdict (STRONGER) or a news note's effect (stronger); null for none. */
+export function thesisWord(verdictOrEffect: string | null | undefined): string | null {
+  return verdictOrEffect ? (THESIS_WORDS[verdictOrEffect.toLowerCase()] ?? null) : null;
 }
 
 // ── Proposal metadata (Order-derived rows) ───────────────────────────────────
@@ -82,13 +110,21 @@ const NOT_FILLED: ReadonlySet<string> = new Set(["PENDING", "CANCELLED"]);
 
 /** The trade a proposal is, by its order's intent. */
 const TRADE_OF_INTENT: Record<string, string> = { OPEN: "Buy", ADD: "Add", CLOSE: "Sell", PARTIAL_CLOSE: "Trim" };
+/** The same trade in a sentence: "Proposed buying 14 shares". */
+const TRADING_OF_INTENT: Record<string, string> = { OPEN: "buying", ADD: "adding", CLOSE: "selling", PARTIAL_CLOSE: "trimming" };
 
-/** "Sell withdrawn", "Add proposed": a proposal's title names its trade, then how it ended. */
+function intentOf(u: TimelineUpdate): string {
+  return String((u.fieldChanges as { proposal?: { to?: { intent?: unknown } } } | null)?.proposal?.to?.intent);
+}
+
+/** "Sell withdrawn", "Buy expired": a proposal's ending names its trade, then how it ended. */
 function proposalTitle(outcome: string): (u: TimelineUpdate) => string {
-  return (u) => {
-    const intent = (u.fieldChanges as { proposal?: { to?: { intent?: unknown } } } | null)?.proposal?.to?.intent;
-    return `${TRADE_OF_INTENT[String(intent)] ?? "Trade"} ${outcome}`;
-  };
+  return (u) => `${TRADE_OF_INTENT[intentOf(u)] ?? "Trade"} ${outcome}`;
+}
+
+/** "Proposed buying": the proposal itself, in the past tense like every look. */
+function proposedTitle(u: TimelineUpdate): string {
+  return `Proposed ${TRADING_OF_INTENT[intentOf(u)] ?? "a trade"}`;
 }
 
 /** The order this row belongs to, when it's an Order-derived proposal row. */
@@ -247,13 +283,14 @@ export function eventKind(u: TimelineUpdate): EventKind {
  */
 const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => string); secondary: (u: TimelineUpdate) => string | null }> = {
   fired:              { primary: "Trigger:",         secondary: (u) => triggerPhrase(u.summary) },
-  reviewed:           { primary: "Reviewed",         secondary: () => "no changes" },
+  // A look's reason and verdict are reviewTitle's; what it changed is the line under the title (movedParts).
+  reviewed:           { primary: "Reviewed",         secondary: () => null },
   note:               { primary: "Note added",       secondary: (u) => stripTicker(u.summary) || null },
   // Its summary names who wrote it and to whom; titleSegments splits it ("Your note" + "to the whole account").
   "shared-note":      { primary: "Note",             secondary: (u) => u.summary || null },
   created:            { primary: "Created",          secondary: (u) => stripTicker(u.summary) || null },
-  updated:            { primary: "Updated",          secondary: updatedSecondary },
-  "edited-by-you":    { primary: "Edited by you",    secondary: updatedSecondary },
+  updated:            { primary: "Updated",          secondary: () => null },
+  "edited-by-you":    { primary: "Edited by you",    secondary: () => null },
   invalidated:        { primary: "Invalidated",      secondary: () => "belief broken" },
   superseded:         { primary: "Superseded",       secondary: () => "replaced by a newer thesis" },
   opened:             { primary: "Position opened",  secondary: () => "watching → holding" },
@@ -264,13 +301,14 @@ const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => stri
   closed:             { primary: "Position closed",  secondary: closedSecondary },
   bought:             { primary: "Bought",           secondary: tradeSentence },
   "sold-fill":        { primary: "Sold",             secondary: tradeSentence },
-  // A proposal names its trade and how it ended ("Sell proposed", "Buy expired"); the rest is the shares and why.
+  // A proposal's ending names its trade and how it ended ("Sell declined", "Buy expired"); the rest is the shares and why.
   approved:           { primary: proposalTitle("approved"),  secondary: tradeSentence },
   declined:           { primary: proposalTitle("declined"),  secondary: proposalShares },
   expired:            { primary: proposalTitle("expired"),   secondary: (u) => dashed(proposalShares(u), "no decision") },
   // Taken down with its reason, whoever wrote it: its summary is "Withdrawn: closed back above $236 at $238.10".
   withdrawn:          { primary: proposalTitle("withdrawn"), secondary: (u) => dashed(proposalShares(u), (u.summary ?? "").replace(/^Withdrawn:?\s*/, "")) },
-  proposed:           { primary: proposalTitle("proposed"),  secondary: proposedSecondary },
+  // Amber on the rail says it waits for you; the title says what was proposed.
+  proposed:           { primary: proposedTitle,              secondary: proposalShares },
   unknown:            { primary: "",                 secondary: () => null },
 };
 
@@ -282,6 +320,9 @@ export function titleSegments(u: TimelineUpdate): TitleSegments {
       primary: u.type.charAt(0) + u.type.slice(1).toLowerCase().replace(/_/g, " "),
       secondary: null,
     });
+  // The Market Reviewer's note is the news, with its effect on the thesis: "News · Thesis stronger".
+  const news = newsOf(u);
+  if (news) return { primary: "News", secondary: dotted(thesisWord(news.effect)) };
   const cut = kind === "shared-note" ? (u.summary ?? "").indexOf(" to ") : -1;
   if (cut > 0) return withVerdict(u, { primary: u.summary!.slice(0, cut), secondary: u.summary!.slice(cut + 1) });
   const t = TITLES[kind];
@@ -305,48 +346,74 @@ export function fireTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigg
   return { ...t, secondary: `${t.secondary ?? ""} (since removed)`.trim() };
 }
 
-/** What a review on a measure is called. A measure not named here titles the review with the trigger's own condition. */
+/** Why a look happened, for a review trigger on a measure that has a plain name. Any other condition says itself. */
 const REVIEW_KINDS: Partial<Record<Watch, (c: Condition) => string>> = {
-  report: (c) => (c.is === "after" ? "Post-earnings review" : "Pre-earnings review"),
-  surprise: () => "Post-earnings review",
-  repeat: () => "Scheduled review",
-  from_date: () => "Checkpoint review",
-  filing: () => "Filing review",
+  report: (c) => (c.is === "after" ? "After earnings" : "Before earnings"),
+  surprise: () => "After earnings",
+  repeat: () => "On schedule",
+  filing: () => "New filing",
+  note: () => "News",
 };
 
-/**
- * A plain review's title (see isPlainReview): what kind of review it was,
- * from the trigger that fired. A review after a sale line fired is a "Sale
- * review" with that line's condition ("Sale review below $42.70"); a review
- * trigger is named by its measure: "Pre-earnings review", "Post-earnings
- * review", "Scheduled review" (the review clock), "Checkpoint review" (so
- * many days after the buy), "Filing review", or "Review" with the price or
- * chart condition ("Review below the 200-day average"); no trigger is
- * "Review". A line keeps its rule's action and condition as they stood
- * (2026-11-03 on), so the title holds after the rule is edited or removed;
- * an older line looks its rule up by id in the live list, and one since
- * removed is "Review". The verdict's word follows ("Pre-earnings review ·
- * weaker"). The agent's own list names every one of them "Review"
- * (lib/agent/stock-context.ts).
- */
-export function reviewTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): TitleSegments {
-  const kept = u.triggerAction && u.triggerCondition != null ? { action: u.triggerAction, predicate: u.triggerCondition } : null;
-  const trigger = kept ?? (u.triggerId ? triggers?.find((t) => t.id === u.triggerId) : undefined);
-  const when = trigger ? shapeOf(trigger.predicate) : null;
-  if (!when) return withVerdict(u, { primary: "Review", secondary: "" });
-  if (trigger!.action === "EXIT") return withVerdict(u, { primary: "Sale review", secondary: whenText(when) });
-  for (const c of conditionsOf(when)) {
-    const kind = REVIEW_KINDS[c.watch];
-    if (kind) return withVerdict(u, { primary: kind(c), secondary: "" });
+/** The trigger a look answered: its own line's, as it stood then; else by id in the live list; else the fire folded into it. */
+export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): { action: string; when: When } | null {
+  for (const line of [u, ...(u.folded ?? [])]) {
+    const kept = line.triggerAction && line.triggerCondition != null ? { action: line.triggerAction, predicate: line.triggerCondition } : null;
+    const t = kept ?? (line.triggerId ? triggers?.find((x) => x.id === line.triggerId) : undefined);
+    const when = t ? shapeOf(t.predicate) : null;
+    if (t && when) return { action: t.action, when };
   }
-  return withVerdict(u, { primary: "Review", secondary: whenText(when) });
+  return null;
 }
 
-/** A review's verdict word after its title, lowercase: "· weaker". */
+/**
+ * A look's title: "Reviewed", why, and its verdict, the way a person says
+ * it. Why is the trigger in its own words: a review trigger says its
+ * condition ("Reviewed · Above 8% from yesterday's close"), or its plain
+ * name on an earnings, schedule, filing or news measure ("Reviewed · Before
+ * earnings", "Reviewed · On schedule"); any other trigger says itself whole
+ * ("Reviewed · Sell if below $42.70"). A look no trigger started (a morning
+ * run, an older line whose rule is gone) is "Reviewed" and its verdict.
+ * The agents' read names each one "Review" (lib/agent/stock-context.ts).
+ */
+export function reviewTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): TitleSegments {
+  const t = lookTrigger(u, triggers);
+  return withVerdict(u, { primary: "Reviewed", secondary: t ? dotted(lookReason(t)) : null });
+}
+
+function lookReason(t: { action: string; when: When }): string {
+  if (t.action !== "REVIEW") return triggerText(t.action, t.when);
+  for (const c of conditionsOf(t.when)) {
+    const kind = REVIEW_KINDS[c.watch];
+    if (kind) return kind(c);
+  }
+  const text = whenText(t.when);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The trigger whole, as it leads the line under a proposal's or a trade's title: "Buy if above the 20-day high". */
+export function lookTriggerText(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): string | null {
+  const t = lookTrigger(u, triggers);
+  return t ? triggerText(t.action, t.when) : null;
+}
+
+/** A look's verdict after its title: "· Thesis weaker". */
 function withVerdict(u: TimelineUpdate, t: TitleSegments): TitleSegments {
-  if (!u.verdict) return t;
-  const word = `· ${u.verdict.toLowerCase()}`;
-  return { ...t, secondary: t.secondary ? `${t.secondary} ${word}` : word };
+  const word = thesisWord(u.verdict);
+  if (!word) return t;
+  return { ...t, secondary: [t.secondary, dotted(word)].filter(Boolean).join(" ") };
+}
+
+/** "· Before earnings": a clause after a title, each with its dot; null when there is none. */
+function dotted(...parts: Array<string | null | undefined>): string | null {
+  return parts.filter(Boolean).map((p) => `· ${p}`).join(" ") || null;
+}
+
+/** The Market Reviewer's note: its effect on the thesis and whether it is high impact. */
+function newsOf(u: TimelineUpdate): { impact: string | null; effect: string | null } | null {
+  if (u.type !== "SHARED_NOTE") return null;
+  const to = (u.fieldChanges as { sharedNote?: { to?: { author?: string; impact?: string | null; effect?: string | null } } } | null)?.sharedNote?.to;
+  return to?.author === "MARKET_REVIEWER" ? { impact: to.impact ?? null, effect: to.effect ?? null } : null;
 }
 
 /** "buy 28 shares" — the side and size of a proposal, as the agents' read names a decline (lib/agent/stock-context.ts). */
@@ -364,10 +431,6 @@ function proposalShares(u: TimelineUpdate): string | null {
 /** "28 shares — no decision"; either part alone when the other is missing. */
 function dashed(...parts: Array<string | null>): string | null {
   return parts.filter(Boolean).join(" — ") || null;
-}
-
-function proposedSecondary(u: TimelineUpdate): string | null {
-  return dashed(proposalShares(u), isAwaiting(u) ? "awaiting your review" : null);
 }
 
 function statusSecondary(u: TimelineUpdate): string | null {
@@ -388,26 +451,40 @@ function closedSecondary(u: TimelineUpdate): string | null {
 }
 
 /**
- * Secondary clause for UPDATED titles: the compact list of what actually
- * moved — "target $80.00 → $95.00, stop $54.00 → $62.00, triggers".
- * Null when nothing derivable (pre-fix rows with empty diffs).
+ * What a look or an edit changed, for the quieter line under its title (the
+ * owner's design, 2026-12-03): "Outlook now Bullish · Conviction now Medium ·
+ * Opinion updated · 3 triggers changed". Read from the line, the note a
+ * proposal carries, and the lines folded into a look. Empty when nothing
+ * changed: a kept opinion leaves the line off. Which triggers changed are the
+ * chips, once the row is open.
  */
-export function updatedSecondary(u: TimelineUpdate): string | null {
-  const fc = u.fieldChanges;
-  if (!fc || typeof fc !== "object") return null;
-  // ONE rule: this line says what the chips don't. A level move (entry /
-  // target / stop) is written as a trigger op and already renders as a chip
-  // under the title, so naming it here too prints the same change twice.
-  const coveredByChips = ladderChangeLines(u).length > 0;
+export function movedParts(u: TimelineUpdate): string[] {
+  const sets = changeSets(u);
+  const fc: Record<string, FieldChange> = {};
+  for (const set of sets) for (const [k, v] of Object.entries(set.fieldChanges ?? {})) if (!(k in fc)) fc[k] = v;
+  const ops = sets.flatMap(ladderChangeLines).length;
   const parts: string[] = [];
   for (const { key, label, fmt } of SCALAR_LINES) {
     const entry = fc[key];
-    if (!entry || (coveredByChips && LEVEL_KEYS.has(key))) continue;
-    parts.push(`${label.toLowerCase()} ${fmt(entry.from)} → ${fmt(entry.to)}`);
+    // A level move (entry / target / stop) on an older line is written as a trigger op too: counted once, there.
+    if (!entry || (ops > 0 && LEVEL_KEYS.has(key))) continue;
+    parts.push(`${label} now ${fmt(entry.to)}`);
   }
-  if (parts.length === 0 && RESEARCH_KEYS.some((k) => fc[k]))
-    parts.push("research refreshed");
-  return parts.length > 0 ? parts.join(", ") : null;
+  // The opinion follows the outlook and conviction it explains.
+  if (fc.outlookReason) parts.splice(["outlook", "conviction"].filter((k) => fc[k]).length, 0, "Opinion updated");
+  if (RESEARCH_KEYS.some((k) => fc[k])) parts.push("Research refreshed");
+  if (ops > 0) parts.push(`${ops} trigger${ops === 1 ? "" : "s"} changed`);
+  const kpis = sets.flatMap(kpiLines).length;
+  if (kpis > 0) parts.push(`${kpis} KPI${kpis === 1 ? "" : "s"} removed`);
+  const refused = sets.flatMap(notAppliedLines).length;
+  if (refused > 0) parts.push(`${refused} not applied`);
+  return parts;
+}
+
+/** The changes a row speaks for: its own, the note it carries, and each line folded into it. */
+function changeSets(u: TimelineUpdate): Array<Pick<TimelineUpdate, "fieldChanges">> {
+  const note = u.noteChanges && typeof u.noteChanges === "object" ? (u.noteChanges as TimelineUpdate["fieldChanges"]) : null;
+  return [u, ...(note ? [{ fieldChanges: note }] : []), ...(u.folded ?? [])];
 }
 
 // `snapshot` (the old summary) is on audit rows written before it left the
@@ -507,6 +584,8 @@ function rowMatchesFilter(row: TimelineUpdate, filter: TimelineFilter): boolean 
     );
   return (
     row.type === "TRIGGER_FIRED" ||
+    // A look a fire folded into, a proposal or a trade as much as a review.
+    (row.folded ?? []).some((f) => f.type === "TRIGGER_FIRED") ||
     // Keep the response rows too, so fire→decision episodes survive the
     // filter instead of collapsing to bare conditions.
     (row.triggerId != null &&
@@ -565,7 +644,7 @@ function foldKey(item: TimelineItem): string {
   const row = toRow(item);
   if (row.description) return `unique:${row.key}`;
   const t = row.title;
-  return `${t.primary}|${t.secondary ?? ""}|${t.outcome ?? ""}`;
+  return `${t.primary}|${t.secondary ?? ""}|${t.outcome ?? ""}|${row.moved ?? ""}`;
 }
 
 /** Newest timestamp an item covers (drives month headers). */
@@ -651,30 +730,32 @@ export function groupLabels(timestamps: string[], now = new Date()): (string | n
 // Level keys on audit rows written before the level columns went (2026-11-16); new rows carry triggerOps.
 const LEVEL_KEYS = new Set(["targetPrice", "stopLoss", "entryPrice"]);
 
+// "Outlook now Bullish". The level keys are on lines written before the level columns went.
 const SCALAR_LINES: Array<{
   key: string;
   label: string;
   fmt: (v: unknown) => string;
 }> = [
-  { key: "targetPrice", label: "Upside", fmt: fmtLevel },
+  { key: "outlook", label: "Outlook", fmt: fmtRating },
+  { key: "conviction", label: "Conviction", fmt: fmtRating },
+  { key: "horizon", label: "Horizon", fmt: fmtWord },
+  { key: "targetPrice", label: "Upside line", fmt: fmtLevel },
   { key: "stopLoss", label: "Floor", fmt: fmtLevel },
-  { key: "entryPrice", label: "Buy", fmt: fmtLevel },
-  { key: "outlook", label: "Outlook", fmt: fmtOutlook },
-  { key: "conviction", label: "Conviction", fmt: fmtPlain },
-  { key: "horizon", label: "Horizon", fmt: fmtPlain },
+  { key: "entryPrice", label: "Buy price", fmt: fmtLevel },
 ];
 
 function fmtLevel(v: unknown): string {
-  return typeof v === "number" ? `$${v.toFixed(2)}` : "—";
+  return typeof v === "number" ? `$${v.toFixed(2)}` : "none";
 }
 
-/** "Bullish"; a stock with no outlook yet reads "not rated". */
-function fmtOutlook(v: unknown): string {
-  return typeof v === "string" && v ? `${v.charAt(0)}${v.slice(1).toLowerCase()}` : "not rated";
+/** "Bullish", "Medium"; none yet reads "not rated". */
+function fmtRating(v: unknown): string {
+  return typeof v === "string" && v ? fmtWord(v) : "not rated";
 }
 
-function fmtPlain(v: unknown): string {
-  return v == null ? "—" : String(v);
+/** "COMPOUNDER" → "Compounder". */
+function fmtWord(v: unknown): string {
+  return typeof v === "string" && v ? `${v.charAt(0)}${v.slice(1).toLowerCase()}` : "none";
 }
 
 /**
@@ -689,7 +770,7 @@ export type LadderChange = {
 };
 
 /** The trigger ops on a row, [] when it has none. */
-export function ladderChangeLines(u: TimelineUpdate): LadderChange[] {
+export function ladderChangeLines(u: Pick<TimelineUpdate, "fieldChanges">): LadderChange[] {
   const ops = u.fieldChanges?.triggerOps?.to;
   if (!Array.isArray(ops)) return [];
   return ops.flatMap((o) => {
@@ -707,7 +788,7 @@ export function ladderChangeLines(u: TimelineUpdate): LadderChange[] {
  * watching — the position is still open". Kept apart from the trigger ops,
  * so a row that changed nothing still reads "no change".
  */
-export function notAppliedLines(u: TimelineUpdate): LadderChange[] {
+export function notAppliedLines(u: Pick<TimelineUpdate, "fieldChanges">): LadderChange[] {
   const list = (u.fieldChanges as { notApplied?: { to?: unknown } } | null)?.notApplied?.to;
   if (!Array.isArray(list)) return [];
   return list.flatMap((e) => {
@@ -724,7 +805,7 @@ export function notAppliedLines(u: TimelineUpdate): LadderChange[] {
  * left with no reason given. From the row's `fieldChanges.kpisStruck` and
  * `kpisDropped` (update_thesis).
  */
-export function kpiLines(u: TimelineUpdate): LadderChange[] {
+export function kpiLines(u: Pick<TimelineUpdate, "fieldChanges">): LadderChange[] {
   const fc = u.fieldChanges as { kpisStruck?: { to?: unknown }; kpisDropped?: { to?: unknown } } | null;
   const struck = Array.isArray(fc?.kpisStruck?.to) ? fc.kpisStruck.to : [];
   const dropped = Array.isArray(fc?.kpisDropped?.to) ? fc.kpisDropped.to : [];
@@ -780,6 +861,10 @@ export interface TimelineRow {
   type: string;
   dot: DotKind;
   title: TitleSegments;
+  /** The quieter line under the title: what a look or an edit changed ("Outlook now Bullish · Opinion updated"); null when nothing did. */
+  moved: string | null;
+  /** The fires folded into a look, each its trigger and the check's figures ("Review if within 1 day after earnings: Reported …"), shown once it is opened. */
+  fired: string[];
   chips: LadderChange[];
   /** Quote at the moment of the event. Null when unknown, and null on
    * trade rows whose title already carries the fill price. */
@@ -802,16 +887,22 @@ export interface TimelineRow {
   orderId: string | null;
   /** Fold row (×N roll-up): the row itself is the control. */
   fold: boolean;
-  /** An agent note's impact and effect, drawn as its flame and Bullish / Bearish / Neutral in place of their words. */
-  signal?: { impact: string | null; effect: string | null } | null;
+  /** High-impact news: the flame after its title (the one level that puts the stock in front of its analyst). */
+  hot?: boolean;
 }
 
-/** An agent note's two fields, off its line (lib/agent/shared-notes.ts noteLine); null on any other line. */
-function noteSignalOf(u: TimelineUpdate): TimelineRow["signal"] {
-  if (u.type !== "SHARED_NOTE") return null;
-  const to = (u.fieldChanges as { sharedNote?: { to?: { impact?: string | null; effect?: string | null } } } | null)?.sharedNote?.to;
-  return to?.impact || to?.effect ? { impact: to.impact ?? null, effect: to.effect ?? null } : null;
+/**
+ * The check's figures on each fire folded into a look. One fire's need no
+ * name: the title or the line under it already says the trigger. Two or more
+ * each lead with their own ("Buy if above the 50-day average: 50-day $244.08; …").
+ */
+function firedFigures(u: TimelineUpdate): string[] {
+  const fires = (u.folded ?? []).filter((f) => f.type === "TRIGGER_FIRED" && f.rationale?.trim());
+  return fires.map((f) => (fires.length > 1 ? `${triggerPhrase(f.summary)}: ${f.rationale!.trim()}` : f.rationale!.trim()));
 }
+
+/** The kinds whose changes are said on the line under the title; any other row says it there only when it carries a look. */
+const SAYS_CHANGES: ReadonlySet<EventKind> = new Set(["reviewed", "updated", "edited-by-you"]);
 
 /** An edit you made by hand: the trigger popover marks it in fieldChanges; older rows carry a [USER] tag on the note. */
 export function isYourEdit(u: { rationale?: string | null; fieldChanges?: unknown }): boolean {
@@ -819,9 +910,15 @@ export function isYourEdit(u: { rationale?: string | null; fieldChanges?: unknow
   return source?.to === "USER" || (u.rationale?.startsWith("[USER]") ?? false);
 }
 
-/** The prose for a row. Your words on a decline are said to be yours, in the paragraph's own style. */
+/**
+ * The prose for a row. Your words on a decline are said to be yours, in the
+ * paragraph's own style, on the Declined line. Every step of the order
+ * carries them, so the Proposed line keeps its analyst's note (until
+ * 2026-12-04 it showed your words too, and the repeat was then dropped,
+ * leaving the proposal with no note at all).
+ */
 function describe(u: TimelineUpdate): string | null {
-  const note = proposalUserMessage(u);
+  const note = u.type === "PROPOSAL_REJECTED" ? proposalUserMessage(u) : null;
   if (note) return `Submitted by you: “${note}”`;
   const r = u.rationale?.trim();
   if (!r) return null;
@@ -834,16 +931,19 @@ export function toRow(item: TimelineItem): TimelineRow {
   if (item.kind === "event") {
     const u = item.row;
     const text = describe(u);
-    const title = titleSegments(u);
-    // An agent note's title ends with its fields in words ("· high impact · weaker", what a run reads); here they are the signal.
-    const signal = noteSignalOf(u);
+    const sets = changeSets(u);
+    const carriesLook = u.verdict != null || u.folded != null || u.noteChanges != null;
+    const moved = SAYS_CHANGES.has(eventKind(u)) || carriesLook ? movedParts(u) : [];
     return {
       key: u.id,
       type: u.type,
       dot: dotFor(u),
-      title: signal ? { ...title, secondary: title.secondary?.split(" · ")[0] ?? null } : title,
-      signal,
-      chips: [...ladderChangeLines(u), ...kpiLines(u), ...notAppliedLines(u)],
+      title: titleSegments(u),
+      moved: moved.length > 0 ? moved.join(" · ") : null,
+      hot: newsOf(u)?.impact === "high",
+      fired: firedFigures(u),
+      // What changed, a chip each: the row's own trigger ops and the ones folded into it.
+      chips: [...sets.flatMap(ladderChangeLines), ...sets.flatMap(kpiLines), ...sets.flatMap(notAppliedLines)],
       // A Bought/Sold title already reads "… at $832.84" — don't repeat it.
       price: u.type === "PROPOSAL_APPROVED" || u.type === "ORDER_FILLED" ? null : u.priceAtTime,
       description: text,
@@ -875,6 +975,8 @@ export function toRow(item: TimelineItem): TimelineRow {
       ...first.title,
       secondary: `${first.title.secondary ?? ""}${first.title.secondary ? " " : ""}×${n}`,
     },
+    moved: first.moved,
+    fired: [],
     chips: [],
     price: null,
     description: null,
@@ -887,16 +989,20 @@ export function toRow(item: TimelineItem): TimelineRow {
 }
 
 /**
- * A plain review: a run looked and left the plan alone. Its title is the one
- * word "Review", on screen and in the agent's read. Everything that happened
- * (a fire, a proposal, a trade, your edit, your note, a plan change) keeps
- * its own title. Every row has a title line (the owner, 2026-10-30: the
- * paragraph never sits beside the price and the actions).
+ * A look: the line a run ended its look at the stock with, carrying its
+ * verdict; or, on a line saved before verdicts, a review that changed
+ * nothing. It is titled by reviewTitle ("Reviewed · Before earnings · Thesis
+ * weaker"), and what it changed is the line under the title. Everything else
+ * that happened (a fire no look followed, a proposal, a trade, your edit,
+ * your note, an edit saved with no note) keeps its own title. A proposal or
+ * a trade that carries a look keeps its title and takes the verdict. Every
+ * row has a title line (the owner, 2026-10-30: the paragraph never sits
+ * beside the price and the actions).
  */
-export function isPlainReview(u: TimelineUpdate): boolean {
+export function isLook(u: TimelineUpdate): boolean {
   const kind = eventKind(u);
   if (kind === "reviewed") return true;
-  return kind === "updated" && updatedSecondary(u) == null && ladderChangeLines(u).length === 0 && kpiLines(u).length === 0 && notAppliedLines(u).length === 0;
+  return kind === "updated" && (u.verdict != null || movedParts(u).length === 0);
 }
 
 /**

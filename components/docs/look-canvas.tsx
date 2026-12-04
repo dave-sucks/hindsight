@@ -72,13 +72,13 @@ const CHECKS: readonly string[] = [
 /** What one look leaves behind. */
 const SAVED: readonly { what: string; says: string; mono?: string }[] = [
   {
-    what: "One Activity line",
-    mono: "Review · stronger",
-    says: "The note: what happened, why, and what the analyst did; after a report, each KPI's reading. Its last word is the verdict.",
+    what: "One Activity item",
+    mono: "Reviewed · Before earnings · Thesis stronger",
+    says: "The title says why the analyst looked and its verdict on the thesis; under it, what moved (\"Outlook now Bullish · Opinion updated\"); then the note: what happened, why, and what the analyst did; after a report, each KPI's reading.",
   },
   { what: "The thesis", says: "The outlook, conviction and opinion as the note set them. The next look starts from the opinion." },
   { what: "A proposal", says: "Only when a trade is proposed. Its reason is this note, and it waits for you." },
-  { what: "Trigger changes", says: "One at a time, each its own Activity line with its reason. A floor only goes up." },
+  { what: "Trigger changes", says: "One at a time, each with its reason. In the Activity they sit inside the look's item, counted under its title (\"3 triggers changed\"). A floor only goes up." },
 ];
 
 interface Wire {

@@ -306,18 +306,16 @@ describe("the 7:30 Market Reviewer", () => {
     // The Activity tab's loader, titled by the tab's own grammar: newest first, the paragraph the model's text, the price MU's when written.
     const feed = await loadActivityFeed({ id: "t_mu", ticker: "MU", createdAt: new Date("2026-10-01T00:00:00Z"), closedAt: null, invalidatedAt: null, analystId: "analyst_1" }, 40);
     const lines = feed.filter((i) => i.type === "SHARED_NOTE");
+    // The Market Reviewer's note is the news, with its effect said on the thesis (a neutral note leaves it unchanged).
     expect(lines.map((i) => [titleSegments(serializeFeedItem(i) as unknown as TimelineUpdate), i.rationale, i.priceAtTime])).toEqual([
-      [expect.objectContaining({ primary: "Agent note", secondary: "to MU · low impact · neutral" }), NOTES[1].text, 650],
-      [expect.objectContaining({ primary: "Agent note", secondary: "to MU, ASML · high impact · weaker" }), NOTES[0].text, 650],
+      [expect.objectContaining({ primary: "News", secondary: "· Thesis unchanged" }), NOTES[1].text, 650],
+      [expect.objectContaining({ primary: "News", secondary: "· Thesis weaker" }), NOTES[0].text, 650],
     ]);
     // On ASML's Activity the same note carries ASML's price.
     const asml = await loadActivityFeed({ id: "t_asml", ticker: "ASML", createdAt: new Date("2026-10-01T00:00:00Z"), closedAt: null, invalidatedAt: null, analystId: "analyst_1" }, 40);
     expect(asml.filter((i) => i.type === "SHARED_NOTE").map((i) => i.priceAtTime)).toEqual([1000]);
-    // As the tab draws them: the stocks in the title, the two fields as the signal (flame on high, then Bullish / Bearish / Neutral).
-    expect(lines.map((i) => toRow({ kind: "event", row: serializeFeedItem(i) as unknown as TimelineUpdate })).map((r) => [r.title.secondary, r.signal])).toEqual([
-      ["to MU", { impact: "low", effect: "neutral" }],
-      ["to MU, ASML", { impact: "high", effect: "weaker" }],
-    ]);
+    // As the tab draws them: the flame after the title on the high one only.
+    expect(lines.map((i) => toRow({ kind: "event", row: serializeFeedItem(i) as unknown as TimelineUpdate })).map((r) => r.hot)).toEqual([false, true]);
 
     // The next run's read (get_theses), on the same two stocks as quiet watches.
     jest.useFakeTimers({ now: new Date(AT.getTime() + 60_000), doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });

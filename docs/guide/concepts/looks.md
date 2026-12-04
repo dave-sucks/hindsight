@@ -51,7 +51,7 @@ Two looks, in short:
 
 ## What is saved
 
-- **One note, one line in the stock's Activity:** what happened and why, what it means for why we own it, and what the analyst did. Its last word is the verdict, shown on the line ("Review · stronger"). The note answers the fire or the due review and restarts the review clock.
+- **One note, one line in the stock's Activity:** what happened and why, what it means for why we own it, and what the analyst did. Its last word is the verdict, which the line's title says of the thesis ("Reviewed · Before earnings · Thesis stronger"), with what the look moved under it ("Outlook now Bullish · Opinion updated"); the run's fire and trigger edits sit inside that item. The note answers the fire or the due review and restarts the review clock.
 - **The thesis's new state, in the same save:** an outlook, a conviction with its reason, an opinion. Nothing else in a look changes them, and nothing adds verdicts up: the next look reads the current outlook and conviction with their reasons.
 - **A trade, if one was proposed:** its reason is the note, so you read one paragraph per trade, in the analyst's words.
 - **Each trigger change:** its own Activity line, with its reason.
