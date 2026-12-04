@@ -229,7 +229,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("sectors", "CHOSEN"),
     f("marketCapMin", "JUDGED", { note: "0, a negative or the $5T sentinel means no bound; the editor's null removes one (normalizeAnalystPatch)." }),
     f("marketCapMax", "JUDGED", { note: "As the floor." }),
-    f("maxOpenPositions", "JUDGED", { note: "1–20, rounded on save." }),
+    f("maxOpenPositions", "JUDGED", { note: "A whole number, 1 or more, saved as given; under 1 or not whole is refused (slotsProblem)." }),
     f("watchlist", "IDENTITY", { note: "Tickers cleaned and each once; Apply adds only what the analyst doesn't hold or watch (watchlistAdds)." }),
     f("exclusionList", "IDENTITY"),
     f("directionBias", "COMPUTED", { note: "A new analyst is long (NEW_ANALYST_DEFAULTS); the owner changes it in Settings." }),

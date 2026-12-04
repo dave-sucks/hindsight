@@ -41,7 +41,7 @@ export function readsSource(w: When, source: Source): boolean {
 
 /** Waits for the day's close: it is checked on the close pass. */
 export function waitsForClose(w: When): boolean {
-  return conditionsOf(w).some((c) => c.settings?.close === true);
+  return conditionsOf(w).some((c) => c.settings?.close === true || measureOf(c).onTheClose === true);
 }
 
 /** A typed price level as its number and side, and whether it waits for the close; null for anything else. */

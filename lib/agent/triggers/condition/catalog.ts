@@ -15,7 +15,7 @@ import type { MeasureDef } from "./measure";
 import { gap, strength, trend, volume } from "./measures/indicator";
 import { report } from "./measures/earnings";
 import { filing, insiders } from "./measures/filing";
-import { market } from "./measures/market";
+import { market, marketTurn } from "./measures/market";
 import { note } from "./measures/news";
 import { move, price } from "./measures/price";
 import { fromDate, repeat } from "./measures/schedule";
@@ -26,6 +26,7 @@ export const MEASURES: Readonly<Record<Watch, MeasureDef>> = {
   price,
   move,
   market,
+  market_turn: marketTurn,
   volume,
   strength,
   gap,

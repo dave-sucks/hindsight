@@ -1,6 +1,8 @@
 /**
  * The account's own triggers, on the market: "Run the Portfolio Manager if
- * the S&P is down 2% on the day", and the same for up 2%. They are stored on the account
+ * the S&P is down 2% on the day", the same for up 2%, and "if the S&P closes
+ * back over its 20-day average after closing 8% or more under its high"
+ * (its turn up, ./market-turn.ts, expert review 1.10-5). They are stored on the account
  * (Account.marketTriggers), in the same shape as every trigger, and no stock
  * inherits them: a stock's ladder reads Account.triggers only. Each one that
  * fires starts one Portfolio Manager run for the account
@@ -9,6 +11,8 @@
  * They are checked by the trigger check (trigger-evaluator.ts) on its
  * five-minute passes, and fire like every trigger (./evaluate): when the
  * condition becomes true, and not again until a 4:20 PM close finds it false.
+ * One that waits for the close (the turn) is read on the close pass, as a
+ * stock's close-only trigger is; that pass also reads SPY's daily closes.
  * The fire state is on the trigger itself. The S&P's move is SPY's quote from
  * lib/market-data/live-quote; with no quote, or one that isn't from the last
  * 15 minutes, the pass checks nothing.
@@ -18,7 +22,9 @@ import { getLiveQuotes, type LiveQuote } from "@/lib/market-data/live-quote";
 import { staleForTrading } from "@/lib/market-data/quote-age";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { conditionHolds, shouldFire, type EvaluationContext } from "./evaluate";
-import { firedSinceFalseClose, sentenceOf } from "./condition";
+import { firedSinceFalseClose, readsSource, sentenceOf, waitsForClose } from "./condition";
+import { getDailyBars } from "@/lib/alpaca";
+import { TURN_CLOSES } from "./market-turn";
 import { parseLevelTriggers } from "./load-levels";
 import type { Trigger } from "./types";
 
@@ -45,32 +51,38 @@ export function marketFireMessage(trigger: Pick<Trigger, "action" | "predicate">
 }
 
 /**
- * The S&P's move a pass may read, or why not. During the session the quote is
- * from the last 15 minutes; on the close pass it is today's close.
+ * The S&P's move a pass may read, or why not, with its price. During the
+ * session the quote is from the last 15 minutes; on the close pass it is
+ * today's close.
  */
-export function marketMove(quote: LiveQuote | null | undefined, session: "INTRADAY" | "CLOSE", now: Date): { changePct: number } | { skipped: string } {
+export function marketMove(quote: LiveQuote | null | undefined, session: "INTRADAY" | "CLOSE", now: Date): { changePct: number; price: number } | { skipped: string } {
   if (!quote || quote.dp == null) return { skipped: "no quote" };
   if (session === "INTRADAY" && staleForTrading(quote, now)) return { skipped: "the quote is stale" };
   if (etDateOf(new Date(quote.t * 1000)) !== etDateOf(now)) return { skipped: "the quote isn't today's" };
-  return { changePct: quote.dp };
+  return { changePct: quote.dp, price: quote.c };
 }
 
+/** What a market trigger reads: the S&P's move on the day, and on the close its daily closes. */
+export type MarketRead = NonNullable<EvaluationContext["market"]>;
+
 /**
- * One account's triggers against the S&P's move. Pure. An intraday pass fires
- * what became true; the close pass fires nothing and marks each fired trigger
- * it finds false, so it can fire again.
+ * One account's triggers against the S&P. Pure. An intraday pass fires what
+ * became true; the close pass fires the triggers that wait for the close, as
+ * it does a stock's, and marks each fired trigger it finds false, so it can
+ * fire again.
  */
 export function readMarketTriggers(
   triggers: Trigger[],
-  changePct: number,
+  market: MarketRead,
   session: "INTRADAY" | "CLOSE",
   now: Date,
 ): { fired: Trigger[]; next: Trigger[] } {
-  const ctx: EvaluationContext = { market: { changePct }, session, thesis: { createdAt: now }, now };
+  const ctx: EvaluationContext = { market, session, thesis: { createdAt: now }, now };
   const at = now.toISOString();
   const fired: Trigger[] = [];
   const next = triggers.map((t) => {
-    if (session === "CLOSE") return firedSinceFalseClose(t) && !conditionHolds(t, ctx) ? { ...t, falseAtCloseAt: at } : t;
+    if (session === "CLOSE" && !waitsForClose(t.predicate)) return firedSinceFalseClose(t) && !conditionHolds(t, ctx) ? { ...t, falseAtCloseAt: at } : t;
+    if (session === "CLOSE" && firedSinceFalseClose(t) && !conditionHolds(t, ctx)) return { ...t, falseAtCloseAt: at };
     if (!shouldFire(t, ctx).fires) return t;
     fired.push(t);
     return { ...t, lastFiredAt: at };
@@ -84,6 +96,18 @@ export function readMarketTriggers(
  * passes can't both fire one trigger; the stamp lands before the fire is
  * handed back, so a failed send loses one run and never starts two.
  */
+/** SPY's daily closes through yesterday, then today's close (the quote's): what the turn reads. Null when the bars can't be read. */
+async function marketCloses(todayClose: number, now: Date): Promise<number[] | null> {
+  try {
+    const today = etDateOf(now);
+    const { bars } = await getDailyBars(MARKET_SYMBOL, TURN_CLOSES, undefined, now);
+    const before = bars.filter((b) => b.date < today).map((b) => b.close);
+    return before.length > 0 ? [...before, todayClose] : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function checkMarketTriggers(session: "INTRADAY" | "CLOSE", now: Date): Promise<MarketFire[]> {
   const accounts = (await prisma.account.findMany({ select: { id: true, marketTriggers: true } })).filter(
     (a) => Array.isArray(a.marketTriggers) && a.marketTriggers.length > 0,
@@ -95,13 +119,18 @@ export async function checkMarketTriggers(session: "INTRADAY" | "CLOSE", now: Da
     console.error(`[market-triggers] not checked this pass: ${move.skipped}${quotes[MARKET_SYMBOL]?.error ? ` (${quotes[MARKET_SYMBOL].error})` : ""}`);
     return [];
   }
+  // The close pass reads SPY's daily closes when a trigger reads them (the turn).
+  const readsCloses = session === "CLOSE" && accounts.some((a) => parseLevelTriggers(a.marketTriggers, `market account=${a.id}`).some((t) => readsSource(t.predicate, "closes")));
+  const closes = readsCloses ? await marketCloses(move.price, now) : null;
+  if (readsCloses && !closes) console.error("[market-triggers] SPY's daily closes couldn't be read: the turn isn't checked this close.");
+  const market: MarketRead = { changePct: move.changePct, closes };
   const fires: MarketFire[] = [];
   for (const { id } of accounts) {
     const fired = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Account" WHERE id = ${id} FOR UPDATE`;
       const row = await tx.account.findUnique({ where: { id }, select: { marketTriggers: true } });
       const triggers = parseLevelTriggers(row?.marketTriggers, `market account=${id}`);
-      const read = readMarketTriggers(triggers, move.changePct, session, now);
+      const read = readMarketTriggers(triggers, market, session, now);
       if (read.next.some((t, i) => t !== triggers[i])) await tx.account.update({ where: { id }, data: { marketTriggers: read.next as unknown as object[] } });
       return read.fired;
     });

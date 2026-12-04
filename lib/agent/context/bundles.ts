@@ -36,9 +36,10 @@ export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
    * A thesis: the row, the stock's data (its returns a section of it), the
    * analyst, the stock's playbook, its situations, and the market numbers;
    * and the analyst's playbooks, with its record on each, which the Writer
-   * and the Holding refresh pick the stock's from.
+   * and the Holding refresh pick the stock's from; and the account's bets,
+   * which they name the stock's from.
    */
-  thesis: ["the_stock", "stock_data", "the_analyst", "the_playbook", "playbooks", "situations", "market_numbers"],
+  thesis: ["the_bets", "the_stock", "stock_data", "the_analyst", "the_playbook", "playbooks", "situations", "market_numbers"],
   /** An analyst: the analyst, its playbooks, its stocks, the market and the portfolio, what came out on its stocks this week, and the earnings calendar outside them. */
   analyst: ["the_analyst", "playbooks", "playbook_rules", "the_book", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "this_week", "earnings_calendar"],
   /** The account: the market, the portfolio, our stocks, what each case rests on, and what the Portfolio Manager and the Market Reviewer wrote last. */

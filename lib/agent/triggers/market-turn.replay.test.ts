@@ -1,0 +1,76 @@
+/**
+ * The market's turn up (expert review 1.10-5) on SPY's own daily closes
+ * (Alpaca, split-adjusted), Nov 18 2024 to Dec 3 2026. SPY closed 11.5% under
+ * its high (779.09, Oct 6) on Nov 20 2026 (689.81), and 5.1% under it on Dec 1,
+ * its first close back over its 20-day average (739.05). On ten years of these closes the
+ * rule comes 11 times from 2017: 2018-02-23, 2018-11-06, 2020-04-06,
+ * 2020-10-01, 2020-11-04, 2022-02-02, 2023-11-02, 2024-08-13, 2025-03-24,
+ * 2026-04-06 and 2026-12-01; higher 60 days later 7 of 10.
+ *
+ * The trigger is the one the migration saves on every account, read out of it.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { marketTurned } from "./market-turn";
+import { readMarketTriggers } from "./market";
+import type { Trigger } from "./types";
+
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+jest.mock("@/lib/alpaca", () => ({ getDailyBars: jest.fn() }));
+
+const CLOSES: Array<[string, number]> = JSON.parse(readFileSync(join(__dirname, "__fixtures__/spy-closes-2024-11-2026-12.json"), "utf8"));
+const MIGRATION = readFileSync(join(process.cwd(), "prisma/migrations/20261205000000_market_turn_trigger/migration.sql"), "utf8");
+const SAVED: Trigger[] = JSON.parse(/SET DEFAULT '(\[.*\])';/.exec(MIGRATION)![1]);
+const TURN = SAVED.find((t) => t.id === "market-turn")!;
+
+/** SPY's closes through `day`, today's last. */
+function through(day: string): number[] {
+  const i = CLOSES.findIndex(([d]) => d === day);
+  if (i < 0) throw new Error(`no close on ${day}`);
+  return CLOSES.slice(0, i + 1).map(([, c]) => c);
+}
+const closeOf = (day: string) => new Date(`${day}T21:20:00Z`);
+const midday = (day: string) => new Date(`${day}T17:00:00Z`);
+
+describe("the S&P's turn up after a fall", () => {
+  it("comes on Dec 1, the first close back over the 20-day after the November fall", () => {
+    expect(marketTurned(through("2026-12-01"), 8)).toBe(true);
+  });
+
+  it("is silent on the fall and the rally inside it, and after the turn", () => {
+    for (const day of ["2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-12-02", "2026-12-03"]) {
+      expect([day, marketTurned(through(day), 8)]).toEqual([day, false]);
+    }
+  });
+
+  it("is silent when the fall it asks for is deeper than the market's", () => {
+    expect(marketTurned(through("2026-12-01"), 12)).toBe(false);
+  });
+
+  it("the saved trigger fires on the Dec 1 close pass, once", () => {
+    const day1 = readMarketTriggers([TURN], { changePct: 0.25, closes: through("2026-12-01") }, "CLOSE", closeOf("2026-12-01"));
+    expect(day1.fired.map((t) => t.id)).toEqual(["market-turn"]);
+
+    // The next close finds it false and marks it, so the next fall's turn can fire.
+    const day2 = readMarketTriggers(day1.next, { changePct: 0.1, closes: through("2026-12-02") }, "CLOSE", closeOf("2026-12-02"));
+    expect(day2.fired).toEqual([]);
+    expect(day2.next[0].falseAtCloseAt).toBe(closeOf("2026-12-02").toISOString());
+  });
+
+  it("is not read on the five-minute passes: only the close counts", () => {
+    const read = readMarketTriggers([TURN], { changePct: 0.25, closes: through("2026-12-01") }, "INTRADAY", midday("2026-12-01"));
+    expect(read.fired).toEqual([]);
+  });
+
+  it("with the closes unread, the close pass fires nothing", () => {
+    const read = readMarketTriggers([TURN], { changePct: 0.25, closes: null }, "CLOSE", closeOf("2026-12-01"));
+    expect(read.fired).toEqual([]);
+  });
+
+  it("the 2% fall and rise still fire on their days beside it", () => {
+    const fall = readMarketTriggers(SAVED, { changePct: -2.09 }, "INTRADAY", midday("2026-11-20"));
+    expect(fall.fired.map((t) => t.id)).toEqual(["market-fall"]);
+    const rise = readMarketTriggers(SAVED, { changePct: 4.17 }, "INTRADAY", new Date("2026-11-23T14:35:00Z"));
+    expect(rise.fired.map((t) => t.id)).toEqual(["market-rise"]);
+  });
+});

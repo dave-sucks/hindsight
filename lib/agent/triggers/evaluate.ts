@@ -40,11 +40,12 @@ export interface EvaluationContext {
   };
 
   /**
-   * The S&P 500's move on the day, in %: SPY against its prior close. Read by
-   * a market trigger, the account's own (./market). Absent on a stock's check
+   * The S&P 500 for the account's own triggers (./market): its move on the
+   * day, in % (SPY against its prior close), and on the close pass its daily
+   * closes, today's last, which its turn up reads. Absent on a stock's check
    * → false.
    */
-  market?: { changePct: number } | null;
+  market?: { changePct: number; closes?: readonly number[] | null } | null;
 
   /**
    * This ticker's most recently reported quarter, when it reported inside

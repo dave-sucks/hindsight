@@ -40,9 +40,9 @@ import {
   sizedByOwnerLine,
 } from "@/lib/agent/position-sizing";
 import { loadAutoStopFor } from "@/lib/trading/auto-stop";
-import { loadAccountRisk, industryOf } from "@/lib/agent/load-account-risk";
+import { loadAccountRisk } from "@/lib/agent/load-account-risk";
 import type { ToolContext } from "@/lib/agent/tool-context";
-import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
+import { betLine, heatLine } from "@/lib/agent/portfolio-risk";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { SHORT_CASH_LINE, cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
@@ -494,12 +494,12 @@ export const placeTrade = defineTool({
       // (sizeBuy, lib/agent/position-sizing.ts). Only the owner's chat names
       // dollars, honored as given with a line. The stop decides when we sell;
       // it sizes nothing (the owner's decision, Dec 3, 2026). Whatever sized
-      // it, the reply and the run's event carry the open-risk, industry and
+      // it, the reply and the run's event carry the open-risk, bet and
       // market lines: lines the agent reads, never refusals, never on the proposal.
       const [sizingThesis, accountRisk] = await Promise.all([
         prisma.thesis.findUnique({
           where: { id: args.thesis_id },
-          select: { horizon: true, setupId: true, catalystDate: true },
+          select: { horizon: true, setupId: true, catalystDate: true, bet: true },
         }),
         loadAccountRisk({
           accountId: ctx.accountId,
@@ -576,11 +576,12 @@ export const placeTrade = defineTool({
         const perShare = stop == null ? 0 : direction === "SHORT" ? stop - args.entry_price : args.entry_price - stop;
         const addedRisk = Math.max(0, perShare) * (resolvedShares ?? 0);
         sizingNotes.push(heatLine(accountRisk.open, accountRisk.equity, addedRisk));
-        const ind = industryLine(accountRisk.open, await industryOf(ticker), ticker, {
+        // The stock's bet (its research names it) and what the account would have in it (expert review 1.10-2).
+        const bet = betLine(accountRisk.open, sizingThesis?.bet, ticker, {
           equity: accountRisk.equity,
-          buyNotional: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
+          tradeNotional: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
         });
-        if (ind) sizingNotes.push(ind);
+        if (bet) sizingNotes.push(bet);
       }
       // Use margin off (the owner's setting): the buy is paid from cash, whoever places it (lib/trading/margin.ts).
       const short = await cashProblem({

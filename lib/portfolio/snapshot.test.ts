@@ -129,3 +129,32 @@ describe("the snapshot's text", () => {
     expect(s).toContain('Its reason: "Palantir is bouncing today, but the stock is still being repriced after earnings because bookings slowed even as revenue and guidance went up, and I would hold rather than approve the sale."');
   });
 });
+
+describe("the bets the holdings ride (expert review 1.10-2)", () => {
+  const withBets = (bets: Array<string | null>) =>
+    buildSnapshot({
+      ...STANDIN_INPUTS,
+      holdings: [
+        { ...STANDIN_INPUTS.holdings[0], bet: bets[0] },
+        { ...STANDIN_INPUTS.holdings[1], bet: bets[1] },
+        { ticker: "CCC", shares: 20, avgCost: 100, price: 250, prevClose: 250, analyst: null, bet: bets[2] },
+      ],
+    });
+
+  it("adds up each bet's stocks and share of the account, largest first, and names the holdings with none", () => {
+    const text = snapshotText(withBets(["AI data-center spending", "Obesity drugs", "AI data-center spending"]));
+    // AAA 25,000 + CCC 5,000 of 85,000; BBB 15,000.
+    expect(text).toContain(
+      [
+        "Bets (the reason each stock would rise and fall with others, from its research), largest first:",
+        "- AI data-center spending: AAA, CCC · 35.3% of the account",
+        "- Obesity drugs: BBB · 17.6% of the account",
+      ].join("\n"),
+    );
+    expect(snapshotText(withBets(["AI data-center spending", null, null]))).toContain("- No bet named yet: BBB, CCC");
+  });
+
+  it("says nothing of bets until one is named", () => {
+    expect(snapshotText(withBets([null, null, null]))).not.toContain("Bets");
+  });
+});

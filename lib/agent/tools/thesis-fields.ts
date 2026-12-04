@@ -93,6 +93,12 @@ export function thesisFields() {
         "What the company sells, to whom, and how it makes money, in three or four plain sentences: the revenue mix and the deal or change that last reshaped the business, with its date. " +
           "Send the stored text again unless the business has changed.",
       ),
+    bet: z
+      .string()
+      .describe(
+        "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. " +
+          "Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account.",
+      ),
     kpis: z
       .array(z.string())
       .describe(

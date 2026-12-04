@@ -83,14 +83,13 @@ function capBound(v: unknown): bigint | null | undefined {
   return n == null || n <= 0 || n >= CAP_SENTINEL ? null : BigInt(Math.round(n));
 }
 
-/** The range Max positions holds: at least one stock, and no more than 20 (the form says so). */
-export const MAX_OPEN_POSITIONS_RANGE = { min: 1, max: 20 } as const;
+/** The fewest stocks Max positions holds: one. There is no top: the owner's number saves as typed (expert review 1.10-8). */
+export const MIN_OPEN_POSITIONS = 1;
 
-/** Why a Max positions value can't be saved, or null: a whole number in the range, never moved to fit. */
+/** Why a Max positions value can't be saved, or null: a whole number, 1 or more, never moved to fit. */
 export function slotsProblem(value: unknown): string | null {
   const n = num(value);
-  const { min, max } = MAX_OPEN_POSITIONS_RANGE;
-  return n !== undefined && Number.isInteger(n) && n >= min && n <= max ? null : `Max positions must be a whole number from ${min} to ${max}.`;
+  return n !== undefined && Number.isInteger(n) && n >= MIN_OPEN_POSITIONS ? null : `Max positions must be a whole number, ${MIN_OPEN_POSITIONS} or more.`;
 }
 
 const MONEY_LABEL = { tradeSize: "Trade size", maxPositionTotal: "Most in one stock" } as const;
@@ -128,8 +127,8 @@ function moneyFields(patch: Record<string, unknown>): Record<string, number> {
  * One change to an analyst, as the columns to write. A field left undefined
  * keeps its value; null clears a market-cap bound. A value the column can't
  * hold is dropped, not refused, and the rest of the change lands; a money
- * setting under $100 (moneyProblem) or a Max positions outside 1 to 20
- * (slotsProblem) is refused with its reason, and nothing lands.
+ * setting under $100 (moneyProblem) or a Max positions under 1 or not
+ * whole (slotsProblem) is refused with its reason, and nothing lands.
  */
 export function normalizeAnalystPatch(_stored: StoredAnalyst, patch: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};

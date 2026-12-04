@@ -3,12 +3,13 @@
  *
  * Heat = Σ over open positions of shares × (price − floor), as % of equity:
  * what the account loses if every floor hits at once. Also the other stocks
- * we hold in the buy's industry and their share of the account.
+ * we hold in the buy's bet and the bet's share of the account.
  *
  * Facts, never refusals (DAV-251), and never called limits (expert review
  * 4.1): nothing applies a cap on either, and a number called a limit that
- * stops nothing teaches the agent that limits can be ignored. Whether they
- * become the owner's settings is the book review's (1.10).
+ * stops nothing teaches the agent that limits can be ignored. The book review
+ * kept them facts (1.10-4, Dec 4): no limit on total risk, an industry or one
+ * bet; cash is the one limit across analysts.
  *
  * The floor is the stock's own: its tightest protective sale on its triggers
  * (load-account-risk.ts). A holding with no floor, or one the price has
@@ -22,7 +23,8 @@ export interface RiskHolding {
   qty: number;
   price: number;
   stop: number | null;
-  industry: string | null;
+  /** The one bet the stock rides, from its research (expert review 1.10-2). */
+  bet: string | null;
 }
 
 /** A holding nothing sells: no floor, or a floor the price has passed (its price). */
@@ -40,18 +42,19 @@ export interface OpenRisk {
   perName: { symbol: string; riskDollars: number }[];
   /** Holdings with no working floor. */
   unstopped: Unfloored[];
-  /** Each industry's holdings, with what we hold at today's price. */
-  byIndustry: Map<string, { symbol: string; value: number }[]>;
+  /** Each bet's holdings, with what we hold at today's price. */
+  byBet: Map<string, { symbol: string; value: number }[]>;
 }
 
 export function openRisk(holdings: RiskHolding[], equity: number): OpenRisk {
   let riskDollars = 0;
   const perName: OpenRisk["perName"] = [];
   const unstopped: Unfloored[] = [];
-  const byIndustry = new Map<string, { symbol: string; value: number }[]>();
+  const byBet = new Map<string, { symbol: string; value: number }[]>();
   for (const h of holdings) {
     const value = Math.abs(h.qty * h.price);
-    if (h.industry) byIndustry.set(h.industry, [...(byIndustry.get(h.industry) ?? []), { symbol: h.symbol, value }]);
+    const bet = h.bet?.trim();
+    if (bet) byBet.set(bet, [...(byBet.get(bet) ?? []), { symbol: h.symbol, value }]);
     if (h.stop == null || !(h.stop > 0)) {
       unstopped.push({ symbol: h.symbol, value, passed: null });
       continue;
@@ -67,7 +70,7 @@ export function openRisk(holdings: RiskHolding[], equity: number): OpenRisk {
     perName.push({ symbol: h.symbol, riskDollars: r });
   }
   perName.sort((a, b) => b.riskDollars - a.riskDollars);
-  return { riskDollars, riskPct: equity > 0 ? (riskDollars / equity) * 100 : 0, perName, unstopped, byIndustry };
+  return { riskDollars, riskPct: equity > 0 ? (riskDollars / equity) * 100 : 0, perName, unstopped, byBet };
 }
 
 const $ = (n: number) => `$${Math.round(n).toLocaleString()}`;
@@ -92,25 +95,25 @@ export function heatLine(current: OpenRisk, equity: number, addedRisk = 0): stri
   );
 }
 
-const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
-
 /**
- * "Our third Technology stock, with IOT and PLTR: together with this buy, 14.2% of the account." The other stocks we
- * hold in the buy's industry and their combined share, as a fact; null when we hold none there.
+ * "In the AI data-center spending bet with MU, NVDA and CEG: with this buy, 54.0% of the account." The other stocks we
+ * hold in the stock's bet (its research names it, expert review 1.10-2) and the bet's whole share after the trade, the
+ * stock's own holding included, as a fact; null when the stock has no bet named or we hold nothing else in it.
  */
-export function industryLine(
+export function betLine(
   current: OpenRisk,
-  industry: string | null | undefined,
+  bet: string | null | undefined,
   symbol: string,
-  opts: { equity?: number | null; buyNotional?: number } = {},
+  opts: { equity?: number | null; tradeNotional?: number; trade?: "buy" | "add" } = {},
 ): string | null {
-  if (!industry) return null;
-  const held = (current.byIndustry.get(industry) ?? []).filter((h) => h.symbol !== symbol);
-  if (held.length === 0) return null;
-  const n = held.length + 1;
-  const names = held.map((h) => h.symbol);
+  const name = bet?.trim();
+  if (!name) return null;
+  const inBet = current.byBet.get(name) ?? [];
+  const others = inBet.filter((h) => h.symbol !== symbol);
+  if (others.length === 0) return null;
+  const names = others.map((h) => h.symbol);
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
-  const total = held.reduce((a, h) => a + h.value, 0) + (opts.buyNotional ?? 0);
-  const share = opts.equity != null && opts.equity > 0 ? `: together with this buy, ${((total / opts.equity) * 100).toFixed(1)}% of the account` : "";
-  return `Our ${ORDINAL[n - 1] ?? `${n}th`} ${industry} stock, with ${list}${share}.`;
+  const total = inBet.reduce((a, h) => a + h.value, 0) + (opts.tradeNotional ?? 0);
+  const share = opts.equity != null && opts.equity > 0 ? `: with this ${opts.trade ?? "buy"}, ${((total / opts.equity) * 100).toFixed(1)}% of the account` : "";
+  return `In the ${name} bet with ${list}${share}.`;
 }

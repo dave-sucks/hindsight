@@ -19,6 +19,7 @@ export type Watch =
   | "price"
   | "move"
   | "market"
+  | "market_turn"
   | "volume"
   | "strength"
   | "gap"

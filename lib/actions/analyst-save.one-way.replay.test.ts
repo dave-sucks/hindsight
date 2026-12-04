@@ -140,12 +140,12 @@ describe("a save never wipes or overflows a setting", () => {
     await updateAnalystFromBuilder(CATALYST.id, toApplyInput({ analystPrompt: "" } as AgentConfigData));
     expect(written()).not.toHaveProperty("analystPrompt");
   });
-  it("slots are a whole number from 1 to 20: one outside is refused with its reason, never moved into the range (g-audit-leave)", async () => {
-    for (const value of [0, 25, 2.5]) {
-      await expect(updateAnalystField(CATALYST.id, "maxOpenPositions", value)).rejects.toThrow("Max positions must be a whole number from 1 to 20.");
+  it("slots save as typed, a whole number, 1 or more, with no top; one under 1 or not whole is refused with its reason (g-audit-leave, expert review 1.10-8)", async () => {
+    for (const value of [0, -3, 2.5]) {
+      await expect(updateAnalystField(CATALYST.id, "maxOpenPositions", value)).rejects.toThrow("Max positions must be a whole number, 1 or more.");
       expect({ value, wrote: update.mock.calls.length }).toEqual({ value, wrote: 0 });
     }
-    expect(await settings(CATALYST, "maxOpenPositions", 20)).toEqual({ maxOpenPositions: 20 });
+    expect(await settings(CATALYST, "maxOpenPositions", 25)).toEqual({ maxOpenPositions: 25 });
   });
 });
 

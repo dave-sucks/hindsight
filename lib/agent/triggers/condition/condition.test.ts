@@ -136,9 +136,9 @@ describe("the catalog", () => {
   /** A sample number for each measure, the way a person would fill it in. */
   const SAMPLE: Record<string, number> = { price: 248, move: 7, volume: 1.5, strength: 0, gap: 4, report: 3, insiders: 3, repeat: 30, from_date: 60 };
 
-  it("has one entry per measure, each in one type of the Add trigger menu, but the account's own (the market)", () => {
+  it("has one entry per measure, each in one type of the Add trigger menu, but the account's own (the market's move and its turn)", () => {
     const listed = TRIGGER_TYPES.flatMap((t) => t.measures.map((m) => m.id));
-    expect([...listed, "market"].sort()).toEqual(Object.keys(MEASURES).sort());
+    expect([...listed, "market", "market_turn"].sort()).toEqual(Object.keys(MEASURES).sort());
     for (const [id, m] of Object.entries(MEASURES)) {
       expect(m.id).toBe(id);
       expect(m.fresh().watch).toBe(id);

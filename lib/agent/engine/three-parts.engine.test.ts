@@ -55,6 +55,7 @@ import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { withReview55 } from "./__fixtures__/review-5-5-text";
+import { withReview110Playbooks } from "./__fixtures__/review-1-10-text";
 import { withLeftovers } from "./__fixtures__/review-leftovers-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
@@ -198,7 +199,9 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withRules(withThesisFields(old["instructions:how_you_write"])));
     // The stock's playbook is sent with the instructions; the situations still end them. Expert review 2.5-1: the stock's own playbook, not each of its analyst's, its lines marked on the stock or not.
-    expect(now["instructions:the_playbook"]).toBe(old["message:playbooks"] === undefined ? undefined : (TRIGGER_CASES[name] as { playbooks?: string }).playbooks);
+    // Expert review 1.10: the base breakout's market need and the momentum flag's buy on the turn (./__fixtures__/review-1-10-text.ts).
+    const casePlaybooks = (TRIGGER_CASES[name] as { playbooks?: string }).playbooks;
+    expect(now["instructions:the_playbook"]).toBe(old["message:playbooks"] === undefined ? undefined : casePlaybooks === undefined ? undefined : withReview110Playbooks(casePlaybooks));
     expect(now["instructions:situations"]).toBe(old["instructions:situations"] === undefined ? undefined : withThesisFields(withNewToolNames(old["instructions:situations"], "INTRADAY_TACTICAL")));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["stock_row", "the_stock"]]) {
       // A run about a thesis reads the market numbers alone of the Market and portfolio reads: the write-up too.
@@ -252,7 +255,7 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:house_rules"]).toBe(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`));
     expect(now["instructions:how_you_write"]).toBe(withRules(withThesisFields(old["instructions:how_you_write"])));
     // Expert review 2.5-3: a plain heading, and each playbook ends with our record on it (./__fixtures__/review-2-5-text.ts).
-    expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withReview25Playbooks(withStyleRules(withNewToolNames(old["instructions:playbooks"])), c.setupRecord, NO_RECORD_LINE));
+    expect(now["instructions:playbooks"]).toBe(old["instructions:playbooks"] === undefined ? undefined : withReview110Playbooks(withReview25Playbooks(withStyleRules(withNewToolNames(old["instructions:playbooks"])), c.setupRecord, NO_RECORD_LINE)));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
