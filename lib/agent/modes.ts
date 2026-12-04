@@ -135,12 +135,11 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     // existing book; minting NEW coverage is Discovery's job, done in chat.
     // record_thesis intentionally excluded.
     toolAllowlist: [
-      // Read
-      "get_portfolio_context",
+      // Read. The account and the market numbers are in its first message, read
+      // once: get_portfolio_context and get_market_context left (expert review 5.3-6).
       "get_theses",
       "get_stock_data",
       "web_search",
-      "get_market_context",
       "get_earnings_data",
       "get_sec_filings",
       // get_earnings_calendar, get_market_movers and get_catalyst_calendar

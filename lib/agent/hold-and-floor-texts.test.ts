@@ -32,10 +32,10 @@ it("the trigger run stops watching a stock we watch (the owner's call, 2026-11-1
   for (const t of ["stop_watching", "watch_again"]) expect(MODES["research-run"].toolAllowlist as readonly string[]).toContain(t);
 });
 
-it("edit_triggers says only the owner lowers or removes a floor, with no exception", () => {
+it("edit_triggers names the owner's stop setting as Settings names it, the same for every run", () => {
   for (const runMode of ["MORNING_PLAN", "INTRADAY_TACTICAL", "PRINCIPAL_CHAT", "PORTFOLIO_MANAGER"]) {
     expect(tool(runMode).description).toContain(
-      "On a stock we hold, only the owner lowers or removes a floor. If you think one is wrong, keep it and give the price you'd suggest in your note.",
+      "Lowering or removing a floor on a stock we hold follows the owner's setting \"Agents can only tighten a stop or a Stop watching line\": with it on, the edit is refused.",
     );
   }
   expect(situationText("SALE_FIRED", true)).not.toMatch(/come down|re-draw/);

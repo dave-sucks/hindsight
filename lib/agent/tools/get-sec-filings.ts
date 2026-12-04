@@ -78,25 +78,14 @@ export function filingsForModel(result: ToolResult<unknown>): ToolResult<unknown
 
 export const getSecFilings = defineTool({
   description:
-    "SEC filings from EDGAR, searchable any way: WHERE — one company (`symbol`), several (`symbols`), your book " +
-    "(`scope: \"coverage\"` = holdings + watches), the whole market (`scope: \"all\"`), or the whole market minus " +
-    "your book (`scope: \"universe\"`, for discovery). WHAT — any EDGAR form (`forms`: \"8-K\", \"SCHEDULE 13D\", " +
-    "\"NT 10-Q\", \"424B5\", \"S-3\", \"10-K\", \"10-Q\"…), 8-K item codes (`items`: \"5.02\" officer change, " +
-    "\"4.02\" past financials unreliable, \"1.01\" major agreement, \"2.01\" acquisition completed, \"2.05\" layoffs, " +
-    "\"8.01\"/\"7.01\" other events / press release — where FDA outcomes land), or a `tier` (\"RED\" = serious only, " +
-    "\"MATERIAL\" = material or serious). WHEN — `days`, 1–365. Each filing comes with what it is in plain words, " +
-    "its tier and a link. New activist stakes (13D) across the market come back grouped with who took the stake. " +
-    "Examples: review the book — {scope:\"coverage\", tier:\"MATERIAL\", days:7}; one name — {symbol:\"MU\", days:30}; " +
-    "discovery — {scope:\"universe\", forms:[\"SCHEDULE 13D\"], days:30}; every restatement this month — " +
-    "{scope:\"all\", items:[\"4.02\"], days:30}. The code says what KIND of event it was, not what happened. " +
-    "READ — `read` (a filing row's `url`, a catalyst-calendar row's, or an accession number) returns the text of that " +
-    `one filing instead of a list: cleaned, 8-K item sections labelled, capped at ${FILING_TEXT_CAP.toLocaleString("en-US")} characters. ` +
-    "An 8-K's own text often just points at its press release; `part:\"press_release\"` reads that exhibit (EX-99), " +
-    "where the detail of an FDA outcome, a deal or a trial result is. Read before you classify a filing, quote it, " +
-    "take a date from it or act on it; quote only words the returned text contains, and if the read failed or was " +
-    "cut, say so. Example — {read:\"https://www.sec.gov/Archives/edgar/data/…/….htm\"}. " +
-    "Market-wide results carry no company size — check it with get_stock_data " +
-    "before researching a name.",
+    "SEC filings from EDGAR. Search one company (`symbol`), several (`symbols`), your book (`scope`) or the market, " +
+    "by form (`forms`), 8-K item (`items`: \"5.02\" officer change, \"4.02\" past financials unreliable, \"2.01\" acquisition, " +
+    "\"8.01\"/\"7.01\" other events, where FDA outcomes land), `tier` and `days`. Each filing comes with the kind of event " +
+    "in plain words, its tier and a link: the kind, not what happened. New activist stakes (13D) come back grouped by who took them. " +
+    `\`read\` (a filing's \`url\` or accession number) returns that filing's text, capped at ${FILING_TEXT_CAP.toLocaleString("en-US")} characters; ` +
+    "`part: \"press_release\"` reads its press release (EX-99), where an 8-K's detail usually is. Read a filing before you " +
+    "quote it, take a date from it or act on it, and quote only words the text contains; say so when a read failed or was cut. " +
+    "Market-wide results carry no company size: check it with get_stock_data.",
   schema: z.object({
     symbol: z.string().optional().describe("One company, e.g. MU."),
     symbols: z.array(z.string()).max(50).optional().describe("Several companies at once."),
