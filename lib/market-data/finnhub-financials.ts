@@ -33,6 +33,10 @@ export interface ReportedPeriod {
   costOfRevenue: number | null;
   grossProfit: number | null;
   operatingIncome: number | null;
+  /** Income before income taxes: where no operating income is filed, it plus interest expense stands in for it (expert review 1.0a-8). */
+  pretaxIncome: number | null;
+  /** Interest expense, gross, when filed on its own line; a net interest figure isn't read. */
+  interestExpense: number | null;
   netIncome: number | null;
   dilutedEps: number | null;
   depreciation: number | null;
@@ -75,6 +79,11 @@ const CONCEPTS = {
   costOfRevenue: ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfServices"],
   grossProfit: ["GrossProfit"],
   operatingIncome: ["OperatingIncomeLoss"],
+  pretaxIncome: [
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+  ],
+  interestExpense: ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseOperating", "InterestExpenseDebt", "InterestAndDebtExpense"],
   netIncome: ["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"],
   dilutedEps: ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted", "EarningsPerShareBasic"],
   depreciation: ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet", "Depreciation"],
@@ -82,7 +91,7 @@ const CONCEPTS = {
     "NetCashProvidedByUsedInOperatingActivities",
     "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
   ],
-  capex: ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsForCapitalImprovements"],
+  capex: ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsForCapitalImprovements", "PaymentsToAcquireOtherPropertyPlantAndEquipment"],
   cash: ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
   totalAssets: ["Assets"],
   currentLiabilities: ["LiabilitiesCurrent"],
@@ -145,6 +154,8 @@ export function normalizeReport(r: FinnhubReport): ReportedPeriod | null {
     costOfRevenue,
     grossProfit,
     operatingIncome: pickConcept(ic, CONCEPTS.operatingIncome),
+    pretaxIncome: pickConcept(ic, CONCEPTS.pretaxIncome),
+    interestExpense: pickConcept(ic, CONCEPTS.interestExpense),
     netIncome: pickConcept(ic, CONCEPTS.netIncome) ?? pickConcept(cf, CONCEPTS.netIncome),
     dilutedEps: pickConcept(ic, CONCEPTS.dilutedEps),
     depreciation: pickConcept(cf, CONCEPTS.depreciation),
@@ -193,6 +204,8 @@ const FLOW_FIELDS = [
   "costOfRevenue",
   "grossProfit",
   "operatingIncome",
+  "pretaxIncome",
+  "interestExpense",
   "netIncome",
   "dilutedEps",
   "depreciation",

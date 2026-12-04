@@ -55,7 +55,7 @@ describe("the who-belongs checks", () => {
   it("the compounder needs five filed years: 20% average return, none under 15%, cash 80% of income, margin within 5 points", () => {
     const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
     const chart = {} as PriceStructure;
-    const years = Array.from({ length: 5 }, (_, i) => ({ year: String(2021 + i), returnOnCapital: 25, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 }));
+    const years = Array.from({ length: 5 }, (_, i) => ({ year: String(2021 + i), returnOnCapital: 25, from: "OPERATING" as const, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 }));
     const q = (o: Partial<Quality>): Quality => ({ years, averageReturn: 25, lowestReturn: 18, cashPct: 100, marginUnderHigh: 1, ...o });
     expect(belongs(setup, { chart, quality: q({}) })).toBe(true);
     expect(belongs(setup, { chart, quality: q({ marginUnderHigh: null }) })).toBe(true);
