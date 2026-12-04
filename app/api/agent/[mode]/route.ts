@@ -40,7 +40,6 @@ import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import { MODES, BUILDER_SYSTEM_PROMPT, buildEditorSystemPrompt } from "@/lib/agent/modes";
 import type { AgentMode } from "@/lib/agent/modes";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage } from "@/lib/agent/token-usage";
-import { getResearchedTickersForRun } from "@/lib/agent/researched-tickers";
 import { suggestConfigFor } from "@/lib/agent/tools/suggest-config";
 import { suggestPodcastConfigTool } from "@/lib/agent/tools/suggest-podcast-config";
 import { PODCAST_BUILDER_SYSTEM_PROMPT } from "@/lib/podcast/builder-prompt";
@@ -660,11 +659,6 @@ export async function POST(
             ? "PODCAST_SEGMENT_RUN"
             : undefined;
 
-    // Tickers this run already researched in EARLIER TURNS. A chat is one
-    // request per turn, so the in-request tracker inside createResearchTools
-    // starts empty every time — see researched-tickers.ts for what that cost.
-    const priorResearchedTickers = await getResearchedTickersForRun(runId);
-
     const allTools = createResearchTools({
       runId: runId || agentMode,
       userId: user.id,
@@ -683,7 +677,7 @@ export async function POST(
       maxOpenPositions: (agentConfig.maxOpenPositions as number) ?? undefined,
       alpacaCreds,
       runEnvironment,
-    }, { researchedTickers: priorResearchedTickers });
+    });
 
     // Filter by allowlist if mode restricts tools
     const filteredTools = modeConfig.toolAllowlist

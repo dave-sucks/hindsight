@@ -8,16 +8,18 @@ import { replayTool, agentConfigRow, positionRow, REPLAY_ANALYST_ID } from "@/li
 
 const REASON = "The chart has no base and no gap to price a buy from, and the readout that would move it is a year out; nothing here fits this analyst's playbooks.";
 
-const pass = (seed: Record<string, unknown[]> = {}, called: Map<string, Set<string>> = new Map([["MLYS", new Set(["get_stock_data"])]])) =>
+const pass = (seed: Record<string, unknown[]> = {}) =>
   replayTool("pass-on-stock", "passOnStock", {
     seed: { agentConfig: [agentConfigRow()], ...seed },
-    ctx: { runMode: "PRINCIPAL_CHAT", analystId: REPLAY_ANALYST_ID, calledTickers: called },
+    ctx: { runMode: "PRINCIPAL_CHAT", analystId: REPLAY_ANALYST_ID },
     args: { ticker: "mlys", reason: REASON },
     quotes: { MLYS: 31.2 },
   });
 
 describe("pass_on_stock", () => {
-  it("saves the researched decline as PASSED, with the reason and no triggers", async () => {
+  // No quote pulled first in this run, and none needed (expert review 4.3-8: on Nov 19 four of
+  // nine passes in chat, GPS, INTU, ESTC and ROST, were refused for that).
+  it("saves the decline as PASSED, with the reason and no triggers", async () => {
     const { refused, db } = await pass();
     expect(refused).toBe(false);
     const t = db.store.thesis.find((x) => x.ticker === "MLYS") as Record<string, unknown> | undefined;
@@ -25,13 +27,6 @@ describe("pass_on_stock", () => {
     // The reason is the stock's first Activity line.
     expect(db.store.thesisUpdate.some((u) => String((u as { rationale?: string }).rationale ?? "").includes("nothing here fits"))).toBe(true);
     expect((t!.triggers as unknown[] | null) ?? []).toEqual([]);
-  }, 30_000);
-
-  // Expert review 4.3-8: on Nov 19 four of nine passes in chat (GPS, INTU, ESTC, ROST) were refused for no quote pulled first.
-  it("saves with no quote pulled first: no trader prices a stock to decline it", async () => {
-    const { refused, db } = await pass({}, new Map());
-    expect(refused).toBe(false);
-    expect(db.store.thesis.find((x) => x.ticker === "MLYS")).toMatchObject({ status: "PASSED" });
   }, 30_000);
 
   it("a stock we hold is refused: a pass can't sit on a position", async () => {

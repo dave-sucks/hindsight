@@ -96,8 +96,6 @@ const ctx = {
   analystId: PEAD,
   runMode: "THESIS_WRITER",
   groupId: (phase: string) => phase,
-  // The pull phase called get_stock_data for the ticker, as the writer ctx records.
-  calledTickers: new Map([["DOCU", new Set(["get_stock_data"])], ["FIVE", new Set(["get_stock_data"])]]),
 } as unknown as ToolContext;
 
 type Fx = (typeof fixtures)["DOCU"];

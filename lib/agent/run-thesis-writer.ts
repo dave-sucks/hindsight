@@ -290,9 +290,6 @@ export async function loadExistingThesis(
  * ToolContext for the pull + persist phases. Mirrors what V1's
  * createResearchTools call threaded through, minus the trading fields the
  * writer never uses (no alpaca creds — the writer cannot trade).
- * `calledTickers` is pre-seeded with the target ticker because the pull
- * phase DID call get_stock_data for it (record_thesis no longer reads it:
- * its researched-first check went with expert review 4.3-8).
  */
 async function buildWriterToolCtx(
   args: RunThesisWriterArgs,
@@ -332,7 +329,6 @@ async function buildWriterToolCtx(
     maxPositionTotal: Number(analyst.maxPositionTotal),
     alpacaCreds,
     groupId: (phase: string) => phase,
-    calledTickers: new Map([[T, new Set(["get_stock_data"])]]),
   };
   return ctx as unknown as ToolContext;
 }

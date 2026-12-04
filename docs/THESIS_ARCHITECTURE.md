@@ -566,7 +566,7 @@ Horizon-conditional requireds:
 - **horizon=CATALYST** → catalyst_date REQUIRED
 - **horizon=TRADE** → max_hold_days REQUIRED (no silent default)
 
-Gates (in order): shape · belief · no-PASS-on-held · researched-before · ROUTED_SIGNAL validation · legal-pair · same-direction reject (redirects to update_thesis) · DAY-only cross-analyst overlap · ENTER-trigger guard (LONG/SHORT WATCHING only).
+Gates (in order): shape · belief · no-PASS-on-held · ROUTED_SIGNAL validation · legal-pair · same-direction reject (redirects to update_thesis) · DAY-only cross-analyst overlap · ENTER-trigger guard (LONG/SHORT WATCHING only).
 
 `parent_thesis_id` chains direction flips. Tool transactionally marks the parent SUPERSEDED (or INVALIDATED if the new thesis is PASS) and writes the audit row.
 

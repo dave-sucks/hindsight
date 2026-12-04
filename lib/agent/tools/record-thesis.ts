@@ -197,10 +197,10 @@ export const recordThesis = defineTool({
 
       // No "researched first" check. It refused a save whose ticker had no
       // get_stock_data call earlier in the run, but the save needs nothing from
-      // that call: it reads its own quote below. The Writer seeded the tracker
-      // only to get past it, so in practice it refused one save, a pass in
-      // chat (expert review 4.3-8: GPS, INTU, ESTC, ROST on Nov 19). A tool
-      // refuses only what is impossible or what an owner's setting forbids.
+      // that call: it reads its own quote below. In practice it refused one
+      // save, a pass in chat (expert review 4.3-8: GPS, INTU, ESTC, ROST on
+      // Nov 19); the tracker it read went with it. A tool refuses only what
+      // is impossible or what an owner's setting forbids.
 
       const inferredSourceKind = args.source_kind ?? "WEB_SEARCH";
       const provenanceNudge: string | null = null;

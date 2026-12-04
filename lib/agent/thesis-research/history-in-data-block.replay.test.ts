@@ -52,7 +52,7 @@ const seed = {
 const pullStockData = (runMode: string) =>
   replayTool("get-stock-data", "getStockData", {
     seed,
-    ctx: { runMode, analystId: REPLAY_ANALYST_ID, accountId: REPLAY_ACCOUNT_ID, calledTickers: new Map() },
+    ctx: { runMode, analystId: REPLAY_ANALYST_ID, accountId: REPLAY_ACCOUNT_ID },
     args: { ticker: "PRAX", include_technicals: true },
     quotes: { PRAX: 324.76 },
   });
