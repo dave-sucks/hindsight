@@ -10,6 +10,7 @@ import { prismaDouble, positionRow, agentConfigRow, thesisRow, REPLAY_ACCOUNT_ID
 import { AGENTS } from "@/lib/agent/engine/agents";
 import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun } from "./fact";
+import { HEADLINES_DEADLINE_MS } from "./headlines";
 
 const NOW = new Date("2026-11-18T14:00:00Z");
 const IN_BOOK = { userId: "user_1", accountId: REPLAY_ACCOUNT_ID, environment: "PAPER" as const };
@@ -278,11 +279,43 @@ describe("this_week and headlines on the account: every stock it holds and watch
     expect(text).toBe(
       [
         "## Headlines on our stocks since the last close",
-        "Company news since the close on Tue Nov 17 (4:00 PM ET), up to 3 a stock, newest first. A stock with none is left out.",
+        "Company news since the close on Tue Nov 17 (4:00 PM ET), up to 3 a stock, newest first.",
         "- AMD: Pre-market (E, Wed 7:00 AM) · Overnight (C, Tue 10:00 PM) · After the close (B, Tue 5:00 PM)",
+        "1 stock more had none.",
         "The news on MSFT couldn't be read this run.",
       ].join("\n"),
     );
+  });
+
+  const headlinesWith = (finnhub: jest.Mock, now = new Date("2026-11-18T14:00:00Z")) =>
+    withVendors({ "@/lib/agent/research-helpers": { finnhub } }, () => withDb(seed, async ({ FACTS }) => FACTS.headlines.account!({ ...accountRun, now } as never)));
+
+  it("headlines: a failed read is said as failed, never as no headlines: an error, a reply that isn't a list, and every read failing", async () => {
+    const someFail = await headlinesWith(jest.fn(async (path: string) => (path.includes("AMD") ? { data: { error: "bad" } } : path.includes("MSFT") ? { data: null, error: "429" } : { data: [] })));
+    expect(someFail).toContain("None of the 1 stock read had a headline since then.");
+    expect(someFail).toContain("The news on AMD, MSFT couldn't be read this run.");
+    const allFail = await headlinesWith(jest.fn(async () => ({ data: null, error: "Finnhub /company-news returned 500" })));
+    expect(allFail).toContain("The news on our stocks couldn't be read this run: none of the 3 stocks came back.");
+    expect(allFail).not.toMatch(/had a headline|had none/);
+  });
+
+  it("headlines: a stock whose news isn't back by the deadline couldn't be read", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    try {
+      const pending = headlinesWith(jest.fn((path: string) => (path.includes("NVDA") ? new Promise(() => {}) : Promise.resolve({ data: [] }))));
+      await jest.advanceTimersByTimeAsync(HEADLINES_DEADLINE_MS);
+      const text = await pending;
+      expect(text).toContain("None of the 2 stocks read had a headline since then.");
+      expect(text).toContain("The news on NVDA couldn't be read this run.");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("headlines: after a half day the news runs from its 1:00 PM close", async () => {
+    // Mon Nov 30, 9:00 AM ET: the last session was Fri Nov 27, the half day after Thanksgiving.
+    const text = await headlinesWith(jest.fn(async () => ({ data: [] })), new Date("2026-11-30T14:00:00Z"));
+    expect(text).toContain("Company news since the close on Fri Nov 27 (1:00 PM ET)");
   });
 });
 

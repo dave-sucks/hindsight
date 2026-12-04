@@ -19,6 +19,7 @@ import { withReview04 } from "./__fixtures__/review-0-4-text";
 import { withStyleManager } from "./__fixtures__/style-rules-text";
 import { withSizingManager } from "./__fixtures__/sizing-text";
 import { withReview23 } from "./__fixtures__/review-2-3-text";
+import { withReview58 } from "./__fixtures__/review-5-8-text";
 import { withReview110Manager } from "./__fixtures__/review-1-10-text";
 import { withGroupStrength } from "./__fixtures__/group-strength-text";
 import { withWhoMovesManager } from "./__fixtures__/who-moves-text";
@@ -120,7 +121,8 @@ describe("the Portfolio Manager", () => {
     const houseAndWrite = between(old, "The principal's words", "\n\n## Market and portfolio");
     // Expert review 2.3: the market line's new wording and its two new lines (./__fixtures__/review-2-3-text.ts).
     // Expert review 2.5-8: a waiting trade in the stock row's words (./__fixtures__/review-2-5-text.ts).
-    const market = withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job"))));
+    // Expert review 5.8: the market line says what it measures (./__fixtures__/review-5-8-text.ts).
+    const market = withReview58(withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job")))));
     const job = old.slice(old.indexOf("## Your job"));
     // Its own text now names where the holdings and watches are (the one sentence that moved with them).
     const ownJob = job.replace(

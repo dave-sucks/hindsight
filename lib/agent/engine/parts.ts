@@ -116,7 +116,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   headlines: {
     title: "Headlines on our stocks",
-    about: "Each stock we hold and watch with its company headlines since the last close, up to 3 each, newest first: the title, the outlet and the time. A stock with none is left out.",
+    about: "Each stock we hold and watch with its company headlines since the last close, up to 3 each, newest first: the title, the outlet and the time. One line counts the stocks with none, and one names those whose news couldn't be read.",
     source: "lib/agent/context/headlines.ts (Finnhub company news)",
   },
   earnings_calendar: {

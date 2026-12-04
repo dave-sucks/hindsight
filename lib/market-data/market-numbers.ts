@@ -292,6 +292,9 @@ export function breadthText(b: Breadth): string {
 }
 
 /** The numbers as lines, one fact a line, each opening with "- " so no line reads as a heading. */
+/** What the regime line measures, in plain words, said on the line itself so no agent's text restates it (expert review 5.8). */
+export const REGIME_WORDS = "That word says where the S&P sits against its 50-day and 200-day averages, and it changes weeks after the market turns: whether the market has turned is in the lines below.";
+
 export function marketNumbersText(n: MarketNumbers): string {
   const priced = n.indexes.filter((x) => x.price != null);
   // One stamp for the line when every index is priced and of the same age; otherwise each carries its own.
@@ -304,7 +307,7 @@ export function marketNumbersText(n: MarketNumbers): string {
   const lines = [
     `- ${n.indexes.map(index).join(" · ")}${one && priced.length ? `, ${whenOf(priced[0])}` : ""}.`,
     n.regime
-      ? `- ${regimeLine(n.regime, n.regimeAsOf ? `as of ${closeOf(n.regimeAsOf)}` : null)}`
+      ? `- ${regimeLine(n.regime, n.regimeAsOf ? `as of ${closeOf(n.regimeAsOf)}` : null)} ${REGIME_WORDS}`
       : "- The regime is unavailable: no SPY reading in the daily indicator snapshot.",
     n.sinceLow ? `- ${sinceLowText(n.sinceLow)}` : "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
     n.sectors.length

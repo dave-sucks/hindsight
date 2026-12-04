@@ -201,7 +201,7 @@ describe("the 7:30 Market Reviewer", () => {
         // The same numbers every agent's reads print: the stand-in closes, the regime from SPY's snapshot row, the book's coming report.
         "### Market numbers (as of Wed, Nov 11, 7:30 AM ET)",
         "- S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Tuesday's close, Nov 10.",
-        "- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10.",
+        "- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10. That word says where the S&P sits against its 50-day and 200-day averages, and it changes weeks after the market turns: whether the market has turned is in the lines below.",
         "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
         "- Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, XLV health care +0.50%, XLP staples +0.30%, XLRE real estate +0.10%, XLB materials −0.10%, XLI industrials −0.30%, XLF financials −0.40%, XLC communications −0.60%, XLY discretionary −0.90%, XLK tech −1.40%.",
         "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
@@ -223,10 +223,11 @@ describe("the 7:30 Market Reviewer", () => {
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
         "",
-        // Expert review 5.8-2: each stock's company headlines since the prior close, the stocks with none left out.
+        // Expert review 5.8-2: each stock's company headlines since the prior close, the stocks with none counted in one line.
         "## Headlines on our stocks since the last close",
-        "Company news since the close on Tue Nov 10 (4:00 PM ET), up to 3 a stock, newest first. A stock with none is left out.",
+        "Company news since the close on Tue Nov 10 (4:00 PM ET), up to 3 a stock, newest first.",
         "- MU: Memory maker raises its quarter's outlook (Wire, Wed 6:05 AM)",
+        "1 stock more had none.",
         "",
         "## Your notes in the last 5 days",
         "- none",
