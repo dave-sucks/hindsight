@@ -665,7 +665,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         // it loses at its floor, so the agent can see whether the add can turn the holding into a loss.
         const afterQty = position.quantity + approxQty;
         const afterAvg = afterQty > 0 ? (position.quantity * position.avgCost + approxQty * sizingPrice) / afterQty : position.avgCost;
-        const wholeLine = addWholeLine({ ticker, direction, qty: afterQty, avgCost: afterAvg, price: sizingPrice, floor, equity: accountRisk?.equity ?? null });
+        const wholeLine = addWholeLine({ ticker, direction, qty: afterQty, avgCost: afterAvg, price: sizingPrice, floor, equity: accountRisk?.equity ?? null, added: approxQty });
 
         // 1. DB tx — create PENDING order, do not mutate Position yet.
         const order = await prisma.order.create({
