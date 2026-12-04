@@ -5,6 +5,7 @@
  * holds each stock. Read only. A broker read that fails throws: the caller
  * says the snapshot couldn't be read.
  */
+import { moveOf } from "@/lib/proposals/move-card";
 import { prisma } from "@/lib/prisma";
 import { getOwnerUserId } from "@/lib/auth/account";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
@@ -78,7 +79,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
     }),
     prisma.order.findMany({
       where: { environment, status: "AWAITING_APPROVAL", position: { accountId } },
-      select: { id: true, symbol: true, side: true, intent: true, quantity: true, rationale: true, positionId: true, createdAt: true, proposedPrice: true, position: { select: { analystId: true, openedAt: true } } },
+      select: { id: true, symbol: true, side: true, intent: true, quantity: true, rationale: true, positionId: true, createdAt: true, proposedPrice: true, move: true, position: { select: { analystId: true, openedAt: true } } },
       orderBy: { createdAt: "asc" },
     }),
   ]);
@@ -106,7 +107,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
       const orders = w.side === "SELL" ? await positionOrders(w) : null;
       const [history, sale] = await Promise.all([proposalHistory(w, { accountId, environment }, names, orders), orders ? firstSaleOn(w, orders, creds) : null]);
       const now = quotes[w.symbol.toUpperCase()]?.quote?.c;
-      return { ...history, intent: w.intent, placedAt: w.createdAt.toISOString(), proposedPrice: priced.get(w.id) ?? null, price: now && now > 0 ? now : null, firstSale: sale };
+      return { ...history, intent: w.intent, ...(w.intent === "MOVE" ? { moveTo: moveOf(w.move)?.toAnalyst ?? null } : {}), placedAt: w.createdAt.toISOString(), proposedPrice: priced.get(w.id) ?? null, price: now && now > 0 ? now : null, firstSale: sale };
     }),
   );
 

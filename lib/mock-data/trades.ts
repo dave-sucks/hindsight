@@ -49,7 +49,7 @@ export interface MockTrade {
   // ── on TradeRow. See docs/plans/TRADE_AS_PROPOSAL.md.
   pendingProposal?: {
     orderId: string;
-    intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
+    intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE" | "MOVE";
     /**
      * Shares THIS PROPOSAL would move — the Order's quantity, not the
      * position's. They differ only on a PARTIAL_CLOSE (trim 13 of a 52-share

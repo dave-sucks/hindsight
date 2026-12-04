@@ -111,7 +111,7 @@ export interface PositionWithThesis {
   // See docs/plans/TRADE_AS_PROPOSAL.md §6.
   pendingProposal?: {
     orderId: string;
-    intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
+    intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE" | "MOVE";
     /** Shares this proposal moves — the Order's qty, not the position's. */
     quantity: number;
     /** ISO — when the proposal lapses; drives the Expired state on the Review control. */
@@ -454,7 +454,8 @@ export async function getAnalystDetail(
               | "OPEN"
               | "ADD"
               | "CLOSE"
-              | "PARTIAL_CLOSE",
+              | "PARTIAL_CLOSE"
+              | "MOVE",
             quantity: proposal.order.quantity ?? p.quantity,
             expiresAt: proposal.order.expiresAt?.toISOString(),
             executing: proposal.executing,

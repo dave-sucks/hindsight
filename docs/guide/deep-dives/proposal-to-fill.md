@@ -31,6 +31,7 @@ Approving checks the order is still waiting and unexpired, then locks the positi
 - **A buy or an add** can be approved at your quantity.
 - **An add** is cut to the room left under the analyst's most-in-one-stock limit, and cancelled if the position has closed or there's no room.
 - **A sale** sells the shares still held, is cancelled if none are left, and is refused if another sale of the position is under way.
+- **A move** to another analyst sends nothing to the broker. It is refused if the stock is no longer held or the analyst no longer trades that book; otherwise the holding becomes the new analyst's, its triggers stay as they were (the floor included), and the new analyst's Writer is sent to file it under one of its playbooks ([Approvals](../concepts/approvals.md)).
 
 Only one click can win. The order goes to the broker with the same key. A definite no (a 4xx) marks it rejected and cancels a pending buy. Anything unclear, like a timeout, leaves it `PENDING` for the next step.
 
@@ -51,7 +52,7 @@ A sale's label is what fired it: stop or target when a protective trigger woke t
 
 ## The run after the fill
 
-Every buy or add that fills gets one run on that stock, [After the buy](../agents/after-the-buy.md): it puts the playbook's holding triggers on by reference, each fitted to the thesis with its reason, and writes the trade's note when nobody has. It can't trade. If it fails, the floor still stands.
+Every buy or add that fills gets one run on that stock, [After the buy](../agents/after-the-buy.md): it files the holding under the playbook the buy actually was (when that is another of its analyst's playbooks, the old playbook's holding lines come off, the new one's go on, and the floor stays), puts the playbook's holding triggers on by reference, each fitted to the thesis with its reason, and writes the trade's note when nobody has. It can't trade. If it fails, the floor still stands.
 
 ## Meanwhile
 

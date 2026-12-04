@@ -41,6 +41,7 @@ import { getTheses } from "./get-theses";
 import { placeTrade } from "./place-trade";
 import { sell } from "./sell";
 import { withdrawTrade } from "./withdraw-trade";
+import { proposeMove } from "./propose-move";
 import { add } from "./add";
 import { completeRun } from "./complete-run";
 import { getPortfolioContext } from "./get-portfolio-context";
@@ -137,6 +138,7 @@ export function createResearchTools(ctx: ToolCtx) {
     place_trade: placeTrade(newCtx),
     sell: sell(newCtx),
     withdraw_trade: withdrawTrade(newCtx),
+    propose_move: proposeMove(newCtx),
     add: add(newCtx),
     get_portfolio_context: getPortfolioContext(newCtx),
     complete_run: completeRun(newCtx),
@@ -186,6 +188,7 @@ export { getTheses } from "./get-theses";
 export { placeTrade } from "./place-trade";
 export { sell } from "./sell";
 export { withdrawTrade } from "./withdraw-trade";
+export { proposeMove } from "./propose-move";
 export { add } from "./add";
 export { getPortfolioContext } from "./get-portfolio-context";
 export { completeRun } from "./complete-run";

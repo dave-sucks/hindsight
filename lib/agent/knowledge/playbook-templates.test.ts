@@ -11,7 +11,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { readFileSync } from "fs";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template, type WrittenOn } from "./playbook-templates";
-import { fillTemplateOps, fillValue, playbookRefs, playbookTemplates, pricedTemplate, templateSchema } from "./playbooks";
+import { fillValue, holdingLineOps, holdingLinesOff, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema } from "./playbooks";
 import { PLACEHOLDERS, SETUPS, templatePlaceholders, type Placeholder } from "./setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -126,12 +126,28 @@ describe("an account's playbooks", () => {
     expect(playbookTemplates({ playbooks: { PEAD: [...mine, { action: "REVIEW", predicate: { kind: "OLD" }, rationale: "x", writtenOn: "FILL" }] }, playbooksSeededAt: new Date() }, "PEAD")).toEqual(mine);
   });
 
-  it("naming a playbook on a holding writes its fill templates; one whose kind the stock has is kept out and named", () => {
+  it("switching a holding's playbook writes the new one's lines but its floor, priced; one whose kind the stock has is kept and named", () => {
     let n = 0;
     const has: Trigger = { id: "clock", predicate: { watch: "repeat", value: 14 }, action: "REVIEW", rationale: "Every two weeks." };
-    const { ops, notWritten: kept } = fillTemplateOps(PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION, [has], () => `t${++n}`);
-    expect(ops.map((o) => (o.op === "add" ? sentenceOf(o.trigger) : o.op))).toEqual(["Review 42 trading days after the buy", "Add if up 7% from what we paid and within 10% of the 52-week high"]);
+    const { ops, notWritten: kept } = holdingLineOps(PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION, [has], { chart: null, buy: 100, sale: 90 }, () => `t${++n}`);
+    expect(ops.map((o) => (o.op === "add" ? `${o.trigger.playbook}: ${sentenceOf(o.trigger)}` : o.op))).toEqual([
+      "FILL: Review 42 trading days after the buy",
+      "FILL: Add if up 7% from what we paid and within 10% of the 52-week high",
+    ]);
     expect(kept).toEqual([{ op: "kept", id: "clock", text: "Kept Review every 14 days; the playbook's Review every 30 days not written" }]);
+  });
+
+  it("a switch takes off the old playbook's holding lines, never the floor or the owner's", () => {
+    const floor: Trigger = { id: "floor", predicate: { watch: "price", is: "below", value: 90 }, action: "EXIT", rationale: "Under the base.", playbook: "PROPOSAL" };
+    const look: Trigger = { id: "look", predicate: { watch: "repeat", value: 30 }, action: "REVIEW", rationale: "A month.", playbook: "FILL" };
+    const mine: Trigger = { id: "mine", predicate: { watch: "repeat", value: 7 }, action: "REVIEW", rationale: "Weekly.", playbook: "FILL", source: "PRINCIPAL" };
+    const own: Trigger = { id: "own", predicate: { watch: "price", is: "above", value: 130 }, action: "REVIEW", rationale: "A look at $130." };
+    expect(holdingLinesOff([floor, look, mine, own], "LONG").map((t) => t.id)).toEqual(["look"]);
+  });
+
+  it("the switch says itself in one line, the floor included", () => {
+    expect(playbookSwitchLine({ from: "EPISODIC_PIVOT", to: "BASE_BREAKOUT", off: 2, on: 3, floor: "Sell if below $90" })).toMatch(/^Playbook now .+, was .+: 2 lines of the old playbook's came off; 3 lines of .+'s went on\. The floor stays: Sell if below \$90\.$/);
+    expect(playbookSwitchLine({ from: "BASE_BREAKOUT", to: null, off: 1, on: 0, floor: null })).toMatch(/^No playbook now, was .+: 1 line of the old playbook's came off\. The stock has no floor\.$/);
   });
 });
 

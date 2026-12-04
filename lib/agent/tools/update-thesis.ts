@@ -44,10 +44,11 @@ import {
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { actionProblem, readsThePosition, shapeOf, type When } from "@/lib/agent/triggers/condition";
+import { actionProblem, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
-import { fillTemplateOps } from "@/lib/agent/knowledge/playbooks";
+import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine } from "@/lib/agent/knowledge/playbooks";
+import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import {
   acceptedOps,
@@ -58,7 +59,7 @@ import {
   type TriggerOp,
   type TriggerOpResult,
 } from "@/lib/agent/triggers/ops";
-import { isPlanLevelOnList, levelSlotOf } from "@/lib/agent/triggers/price-levels";
+import { isPlanLevelOnList, levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import {
   writeThesisUpdate,
   diffThesisFields,
@@ -519,6 +520,8 @@ export async function saveThesis(
   // A level this call moves while the claim still names the old number:
   // one sentence each in the reply (claim-names-level.ts).
   const claimNotes: string[] = [];
+  // A holding's playbook switch, in one line for the reply and the stock's Activity.
+  let switchNote: string | null = null;
   let stillPromoted = false;
 
   // The verdict and the line it answers go on this call's audit row; a wrong word or id comes back by name.
@@ -901,7 +904,15 @@ export async function saveThesis(
   // The owner's "Agents can only tighten a stop or a Stop watching line" (Settings → Triggers), for a holding and a
   // watch alike. A read that fails keeps it on: the line stays.
   let agentsOnlyRaiseStops = true;
-  if (triggerOps.length > 0 && !isTerminalTransition) {
+  // A holding whose playbook this call changes (to another, or to none): its lines follow the playbook, below.
+  const setupOf = (id: string | null | undefined) => (isNamedSetup(id) ? id : null);
+  const switchesHolding =
+    args.setup_id !== undefined &&
+    setupOf(args.setup_id) !== setupOf(existing.setupId) &&
+    existing.status === "HOLDING" &&
+    !isTerminalTransition &&
+    parseTriggersResilient(existing.triggers).dropped === 0;
+  if ((triggerOps.length > 0 || switchesHolding) && !isTerminalTransition) {
     const analystId = existing.researchRun?.agentConfigId ?? null;
     if (existing.status === "HOLDING") {
       stopCap = await loadStopCap({ analystId, ticker: existing.ticker, direction: existing.direction }).catch(() => null);
@@ -1111,34 +1122,47 @@ export async function saveThesis(
     }
   }
 
-  // ── A held stock that just got its setup gets that playbook's fill lines ─
-  // (DAV-285): the templates the fill writes (lib/agent/knowledge/playbooks),
-  // through the same ops core, after the agent's own ops so a bucket it
-  // just filled is left alone.
-  if (
-    args.setup_id !== undefined &&
-    args.setup_id !== existing.setupId &&
-    isNamedSetup(args.setup_id) &&
-    (patch.status ?? existing.status) === "HOLDING" &&
-    !isTerminalTransition &&
-    parseTriggersResilient(existing.triggers).dropped === 0
-  ) {
+  // ── A holding whose playbook changes: its lines follow the playbook ─
+  // (g-who-moves, g-csco-wrong-playbook; DAV-285 wrote only the fill lines on
+  // a held stock's first playbook). After the agent's own ops, so a line it
+  // just wrote is left alone. The old playbook's lines for a holding come off
+  // as an agent's edit, so the owner's "Agents can only tighten a stop" keeps
+  // a protective one on, and the floor never moves (holdingLinesOff). The new
+  // playbook's go on as the fill writes them, priced from today's chart, our
+  // cost and the floor (holdingLineOps). One line on the stock's Activity
+  // says the switch (playbookNotes, on this save's row).
+  if (switchesHolding) {
+    const direction = ("direction" in patch ? patch.direction : existing.direction) as string | null;
     const base = (patch.triggers ?? parseTriggersResilient(existing.triggers).triggers) as Trigger[];
-    const { ops: exitOps, notWritten } = fillTemplateOps(await loadPlaybook(ctx.accountId, args.setup_id), base);
-    playbookNotes.push(...notWritten);
-    if (exitOps.length > 0) {
-      const written = applyTriggerOps({
-        stored: base,
-        inherited: inheritedLadder,
-        ops: exitOps,
-        direction: ("direction" in patch ? patch.direction : existing.direction) as string | null,
-        status: "HOLDING",
-        actor: "SYSTEM",
-        mintId: () => randomUUID(),
-      });
-      opResults.push(...written.results);
-      if (written.results.some((r) => r.ok)) patch.triggers = written.triggers as unknown as object;
-    }
+    const named = isNamedSetup(args.setup_id) ? args.setup_id : null;
+    const templates = named ? await loadPlaybook(ctx.accountId, named) : null;
+    const offLines = holdingLinesOff(base, direction);
+    const off = offLines.length
+      ? applyTriggerOps({ stored: base, inherited: inheritedLadder, ops: offLines.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "AGENT", currentPrice: resolvedPriceAtTime, stopCap, agentsOnlyRaiseStops, mintId: () => randomUUID() })
+      : null;
+    const afterOff = off?.triggers ?? base;
+    const floor = afterOff.find((t) => t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR");
+    const analystId = existing.researchRun?.agentConfigId ?? ctx.analystId ?? null;
+    const position = named && analystId
+      ? await prisma.position.findFirst({ where: { analystId, symbol: existing.ticker, status: "OPEN" }, select: { avgCost: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
+      : null;
+    const at = {
+      chart: holdingLinesNeedTheChart(templates) ? await loadFillChart(existing.ticker) : null,
+      buy: position?.avgCost != null ? Number(position.avgCost) : null,
+      sale: floor ? typedPriceOf(floor) : null,
+    };
+    const { ops: onOps, notWritten } = named ? holdingLineOps(templates, afterOff, at) : { ops: [], notWritten: [] };
+    const on = onOps.length
+      ? applyTriggerOps({ stored: afterOff, inherited: inheritedLadder, ops: onOps, direction, status: "HOLDING", actor: "SYSTEM", mintId: () => randomUUID() })
+      : null;
+    const results = [...(off?.results ?? []), ...(on?.results ?? [])];
+    opResults.push(...results.filter((r) => !r.unchanged));
+    if (results.some((r) => r.ok)) patch.triggers = (on?.triggers ?? afterOff) as unknown as object;
+    switchNote = playbookSwitchLine({ from: existing.setupId, to: named, off: (off?.results ?? []).filter((r) => r.ok).length, on: (on?.results ?? []).filter((r) => r.ok).length, floor: floor ? sentenceOf(floor) : null });
+    playbookNotes.push(
+      { op: "kept", id: "", text: switchNote },
+      ...notWritten,
+    );
   }
 
   // Status transitions get extra paperwork.
@@ -1534,7 +1558,7 @@ export async function saveThesis(
       : null;
 
   return {
-    summary: [backOnWatchNoBuy, extra.noteAnswer ? noteSaved(patch) : summary, ...claimNotes, ...catalystNotes, kpiNote, notChanged || null].filter(Boolean).join(" "),
+    summary: [backOnWatchNoBuy, extra.noteAnswer ? noteSaved(patch) : summary, switchNote, ...claimNotes, ...catalystNotes, kpiNote, notChanged || null].filter(Boolean).join(" "),
     data: {
       ok: true,
       thesis_id: existing.id,

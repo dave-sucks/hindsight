@@ -4,6 +4,7 @@
  * disagree about a stock. get_theses builds its analyst's table from the
  * facts it already loaded; `loadStockTable` reads the account's.
  */
+import { waitingVerb } from "@/lib/proposals/waiting-words";
 import { prisma } from "@/lib/prisma";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { loadStockFacts, type FactsRow, type StockFacts } from "@/lib/agent/stock-facts";
@@ -28,7 +29,7 @@ const STATUS: Record<string, string> = { HOLDING: "held", WATCHING: "watch", PRO
 function waitingLine(proposals: Array<{ side?: string; intent?: string | null; quantity?: number }>): string | null {
   if (proposals.length === 0) return null;
   return proposals
-    .map((p) => `${p.side === "SELL" ? (p.intent === "PARTIAL_CLOSE" ? "trim" : "sell") : p.intent === "ADD" ? "add" : "buy"} ${p.quantity ?? "?"}`)
+    .map((p) => `${waitingVerb(p.side, p.intent)} ${p.quantity ?? "?"}`)
     .join(", ");
 }
 

@@ -70,7 +70,7 @@ export const EXECUTING_TOOLTIP = "Sent to Alpaca — waiting for the fill";
 export function proposalTooltip(intent: string, executing = false, proposed?: string | null): string {
   if (executing) return EXECUTING_TOOLTIP;
   if (proposed) return proposed;
-  const verb = intent === "OPEN" || intent === "ADD" ? "buy" : "exit";
+  const verb = intent === "MOVE" ? "move" : intent === "OPEN" || intent === "ADD" ? "buy" : "exit";
   return `Pending your approval — agent proposed this ${verb}`;
 }
 
@@ -97,6 +97,7 @@ const PROPOSAL_VERB: Record<string, string> = {
   ADD: "Add",
   CLOSE: "Sell",
   PARTIAL_CLOSE: "Trim",
+  MOVE: "Move",
 };
 
 /**

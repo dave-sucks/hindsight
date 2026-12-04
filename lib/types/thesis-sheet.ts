@@ -98,7 +98,7 @@ export interface ThesisStatePosition {
  */
 export interface ThesisPendingProposal {
   orderId: string;
-  intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
+  intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE" | "MOVE";
   quantity: number;
   expiresAt: string | null;
   rationale: string | null;

@@ -39,6 +39,7 @@ import { ACTIVITY_LINES, ACTIVITY_SELECT } from "@/lib/agent/stock-context-for";
 import type { ActivityRow } from "@/lib/agent/stock-context";
 import { FEED_ORDER_SELECT } from "@/lib/thesis/activity-feed.server";
 import type { ProposalOrder } from "@/lib/thesis/activity-feed";
+import { moveOf } from "@/lib/proposals/move-card";
 import type { FireStreakUpdate } from "@/lib/agent/fire-streak";
 import type { FloorStructure } from "@/lib/agent/floor-risk";
 import type { NeedsActionInput } from "@/lib/agent/needs-action";
@@ -78,6 +79,8 @@ export interface PendingProposal {
   proposedPrice: number | null;
   /** The triggers whose fire made it: it stays while one of them holds. Empty when nothing fired. */
   triggerIds: string[];
+  /** A move's card: the analyst it goes to (lib/proposals/move.ts); absent on a trade. */
+  moveTo?: string | null;
 }
 
 /** A trade waiting for the owner on the stock under another thesis: another analyst's, found by the ticker on the account as the one-trade-per-stock rule finds it (lib/proposals/one-card.ts). */
@@ -286,13 +289,14 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
-        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, rationale: true, proposedPrice: true, triggerIds: true },
+        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, rationale: true, proposedPrice: true, triggerIds: true, move: true },
       });
       for (const o of awaiting) {
         if (!o.thesisId) continue;
         const p: PendingProposal = {
           id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null,
           rationale: o.rationale?.trim() || null, proposedPrice: o.proposedPrice ?? null, triggerIds: o.triggerIds ?? [],
+          ...(o.intent === "MOVE" ? { moveTo: moveOf(o.move)?.toAnalyst ?? null } : {}),
         };
         load.proposals.set(o.thesisId, [...(load.proposals.get(o.thesisId) ?? []), p]);
       }

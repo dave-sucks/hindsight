@@ -20,6 +20,7 @@ import {
   type ProposalIntent,
 } from "@/lib/emails/proposal-headline";
 import { getLiveExitPrice } from "@/lib/proposals/exit-quote";
+import { moveOf, moveWords } from "@/lib/proposals/move-card";
 
 export async function sendProposalPendingPush(orderId: string): Promise<void> {
   // Cheap early exit when push is disabled — skips the DB round trip entirely.
@@ -42,10 +43,21 @@ export async function sendProposalPendingPush(orderId: string): Promise<void> {
     });
     if (!order || order.status !== "AWAITING_APPROVAL") return;
 
-    const intent = (order.intent ?? "OPEN") as ProposalIntent;
-    const direction = order.position.direction as "LONG" | "SHORT";
     const environment = order.position.environment as "PAPER" | "LIVE";
     const livePrefix = environment === "LIVE" ? "[LIVE] " : "";
+    // A move to another analyst has no price: the push says the move (lib/proposals/move.ts).
+    const move = order.intent === "MOVE" ? moveOf(order.move) : null;
+    if (move) {
+      await sendNtfy(`${moveWords(move, order.symbol)}? Approve or reject in the app.`, {
+        title: `${livePrefix}Review needed`,
+        priority: environment === "LIVE" ? 5 : 4,
+        tags: ["arrow_right"],
+        clickUrl: tradeDetailUrl(order.position.id),
+      });
+      return;
+    }
+    const intent = (order.intent ?? "OPEN") as ProposalIntent;
+    const direction = order.position.direction as "LONG" | "SHORT";
     const isClose = intent === "CLOSE" || intent === "PARTIAL_CLOSE";
 
     // Same canonical sentence as the email subject (proposalHeadline) —

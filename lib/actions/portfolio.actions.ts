@@ -725,7 +725,8 @@ export async function getDashboardData(
             | "OPEN"
             | "ADD"
             | "CLOSE"
-            | "PARTIAL_CLOSE",
+            | "PARTIAL_CLOSE"
+            | "MOVE",
           // Order quantity, NOT p.quantity. A trim proposes moving a slice of
           // the holding; the row was showing the whole position (52 shares /
           // $15,992 for a 13-share $4k SNOW trim). `shares` below deliberately

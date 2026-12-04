@@ -4,9 +4,9 @@
  * stocks it was not trading).
  *
  *   - get_theses: any holding, and WATCHES_A_RUN watched stocks a run.
- *   - PROPOSALS_A_RUN trade proposals a run.
+ *   - PROPOSALS_A_RUN proposals a run, a move to another analyst counted as one.
  *   - NEW_STOCKS_A_RUN stocks nobody covers sent to research a run.
- *   - A note goes with a trade or a research request this run
+ *   - A note goes with a trade, a move or a research request this run
  *     made on that stock; the rest of its view is its write-up.
  *   - Its trades always wait for the owner (`isManagerRun` at each trade
  *     tool's approval check), whatever the account's switches say.
@@ -47,7 +47,7 @@ export function newStockRefusal(sent: string[], ticker: string): string | null {
 }
 
 const refusal = (error: string) => ({ ok: false as const, error, retryable: false, sources: [] });
-const TRADES: Record<string, string> = { place_trade: "ticker", add: "ticker", sell: "ticker" };
+const TRADES: Record<string, string> = { place_trade: "ticker", add: "ticker", sell: "ticker", propose_move: "ticker" };
 
 /**
  * The run's tools with its proposal limit and its note rule. `tickerOf` reads
@@ -87,7 +87,7 @@ export function withRunLimits(real: ToolSet, tickerOf: (thesisId: string) => Pro
   out.write_note = wrap("write_note", async (input) => {
     const id = String(input.thesis_id ?? "");
     const ticker = (await tickerOf(id))?.toUpperCase();
-    return ticker && (proposed.includes(ticker) || researched.has(ticker)) ? null : "A note goes with a trade or a research request you made on that stock this run. Put this view in your write-up.";
+    return ticker && (proposed.includes(ticker) || researched.has(ticker)) ? null : "A note goes with a trade, a move or a research request you made on that stock this run. Put this view in your write-up.";
   });
   return out as ToolSet;
 }

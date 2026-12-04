@@ -21,7 +21,7 @@ export const AFTER_BUY_ASK =
 export const AFTER_BUY: RunnableRecord = {
   id: "after_buy",
   name: "After the buy",
-  does: "Puts a new holding's triggers on right after a buy or an add fills: the playbook's holding triggers by reference, each fitted to the thesis with its reason, and the trade's note when nobody wrote one, or a note to the owner when the holding needs them.",
+  does: "Puts a new holding's triggers on right after a buy or an add fills: it files the holding under the playbook the buy actually was, puts that playbook's holding triggers on, each fitted to the thesis with its reason, and writes the trade's note when nobody wrote one, or a note to the owner when the holding needs them.",
   runsWhen: "Right after every buy or add fills: an approved proposal, a buy with approvals off, an Auto buy or add, and a buy from the Trade ticket.",
   messageFrom: "The fill (lib/proposals/after-buy.ts): what filled and at what price, the floor, the trigger that led to it and the trade's note, then the ask.",
   subject: "thesis",
@@ -29,8 +29,9 @@ export const AFTER_BUY: RunnableRecord = {
   maxSteps: MODES["tactical"].maxSteps,
   timeoutMs: (MODES["tactical"].maxDuration - 30) * 1000,
   instructions: ["the_analyst", "after-buy.md"],
-  // How the playbook adds and what it does with the floor are its rules (gap g-style-rules-shared).
-  context: ["the_stock", "stock_data", "the_playbook", "market_numbers", "message"],
+  // How the playbook adds and what it does with the floor are its rules (gap g-style-rules-shared). The analyst's
+  // playbooks, so it can file the holding under the playbook the buy actually was (g-csco-wrong-playbook).
+  context: ["the_stock", "stock_data", "the_playbook", "playbooks", "market_numbers", "message"],
   tools: ["get_stock_data", "get_earnings_data", "get_sec_filings", "get_catalyst_calendar", "web_search", "get_theses", "edit_triggers", "write_note"],
   output: "The holding's triggers, through edit_triggers; the trade's note when it had none, or a note to the owner when the holding needs them; then one closing line.",
 };

@@ -55,8 +55,10 @@ export interface SnapshotTrade {
 
 export interface SnapshotProposal {
   side: "BUY" | "SELL";
-  /** A trim or an add (the order's intent); a plain sale or buy otherwise. */
+  /** A trim, an add or a move (the order's intent); a plain sale or buy otherwise. */
   intent?: string | null;
+  /** On a move: the analyst it goes to. */
+  moveTo?: string | null;
   ticker: string;
   shares: number;
   /** When this one was placed (ISO), and the price it was proposed at. */
@@ -237,6 +239,7 @@ function waitingLine(p: SnapshotProposal): string {
   const verb = waitingVerb(p.side, p.intent);
   const words = waitingTradeWords({
     verb,
+    to: p.moveTo ?? null,
     qty: p.shares,
     placed: p.placedAt ? new Date(p.placedAt) : null,
     then: p.proposedPrice ?? null,

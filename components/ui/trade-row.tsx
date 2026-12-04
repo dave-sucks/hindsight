@@ -278,7 +278,7 @@ interface TradeRowProps {
    */
   pendingProposal?: {
     orderId: string;
-    intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
+    intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE" | "MOVE";
     /** Shares this proposal moves — the Order's qty, not the position's. */
     quantity: number;
     /** ISO — when the proposal lapses; drives the Expired state on the Review control. */
@@ -300,8 +300,9 @@ interface TradeRowProps {
 }
 
 /** The verb the row leads with when a proposal is awaiting approval. */
-const PROPOSAL_VERB: Record<"OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE", string> = {
+const PROPOSAL_VERB: Record<"OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE" | "MOVE", string> = {
   OPEN: "Buy",
+  MOVE: "Move",
   ADD: "Add",
   CLOSE: "Sell",
   PARTIAL_CLOSE: "Trim",

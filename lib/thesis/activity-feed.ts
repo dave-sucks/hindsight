@@ -21,6 +21,7 @@
  * lib/agent/work-inputs.ts (the agents' read).
  */
 import { wasProposed } from "@/lib/proposals/staged";
+import { moveOf, moveWords } from "@/lib/proposals/move-card";
 
 /** How many of a stock's newest written-up lines the Overview shows as Agent insights. */
 export const NOTED_ITEMS = 5;
@@ -104,6 +105,8 @@ export interface ProposalOrder {
   filledAt?: Date | null;
   /** The position's cost: a sale's fill carries it, so its gain can be read. */
   position?: { avgCost: number } | null;
+  /** A move's card: the analyst it goes to (lib/proposals/move.ts); absent on a trade and on older loaders' rows. */
+  move?: unknown;
 }
 
 /** The steps of one order: a proposal's "Proposed" anchor, then its outcome when it has one; any other order's fill. */
@@ -111,6 +114,9 @@ export function proposalSteps(o: ProposalOrder): FeedItem[] {
   const intent = o.intent ?? "OPEN";
   const quantity = Number(o.quantity);
   const qty = ` — ${o.side === "BUY" ? "buy" : "sell"} ${quantity} sh`;
+  // A move to another analyst reads as the move, never as shares bought or sold (g-who-moves).
+  const move = intent === "MOVE" ? moveOf(o.move) : null;
+  const what = move ? moveWords(move, o.symbol).replace(/^Move/, "move") : `${intent} on ${o.symbol}${qty}`;
   const sale = intent === "CLOSE" || intent === "PARTIAL_CLOSE";
   const fill = { priceAtTime: o.filledPrice ?? null, positionAtTime: sale && o.position ? { qty: quantity, avgCost: o.position.avgCost, unrealizedPnL: null } : null };
   const base = {
@@ -139,18 +145,18 @@ export function proposalSteps(o: ProposalOrder): FeedItem[] {
     return o.status === "FILLED" ? [{ ...base, ...fill, id: `order:${o.id}:filled`, timestamp: o.filledAt ?? o.updatedAt, type: "ORDER_FILLED", summary: `Filled ${intent} on ${o.symbol}${qty}`, rationale: null }] : [];
   }
   const steps: FeedItem[] = [
-    { ...base, id: `order:${o.id}:proposed`, timestamp: o.createdAt, type: "PROPOSAL_PROPOSED", summary: `Proposed ${intent} on ${o.symbol}${qty}`, rationale: o.rationale },
+    { ...base, id: `order:${o.id}:proposed`, timestamp: o.createdAt, type: "PROPOSAL_PROPOSED", summary: move ? `Proposed: ${moveWords(move, o.symbol)}` : `Proposed ${what}`, rationale: o.rationale },
   ];
   if (o.status === "REJECTED") {
-    steps.push({ ...base, id: `order:${o.id}:rejected`, timestamp: o.alpacaConfirmedAt ?? o.updatedAt, type: "PROPOSAL_REJECTED", summary: `Rejected ${intent} proposal on ${o.symbol}${qty}`, rationale: o.rejectionMessage ?? null });
+    steps.push({ ...base, id: `order:${o.id}:rejected`, timestamp: o.alpacaConfirmedAt ?? o.updatedAt, type: "PROPOSAL_REJECTED", summary: move ? `Rejected the ${what}` : `Rejected ${intent} proposal on ${o.symbol}${qty}`, rationale: o.rejectionMessage ?? null });
   } else if (o.status === "EXPIRED") {
-    steps.push({ ...base, id: `order:${o.id}:expired`, timestamp: o.expiresAt ?? o.updatedAt, type: "PROPOSAL_EXPIRED", summary: `${intent} proposal on ${o.symbol} expired without decision`, rationale: null });
+    steps.push({ ...base, id: `order:${o.id}:expired`, timestamp: o.expiresAt ?? o.updatedAt, type: "PROPOSAL_EXPIRED", summary: move ? `The ${what} expired without decision` : `${intent} proposal on ${o.symbol} expired without decision`, rationale: null });
   } else if (o.status === "WITHDRAWN") {
     // Taken down before you answered, with why in words, whoever took it down (the close pass, a stop-watching fire).
     steps.push({ ...base, id: `order:${o.id}:withdrawn`, timestamp: o.updatedAt, type: "PROPOSAL_WITHDRAWN", summary: o.withdrawnReason ? `Withdrawn: ${o.withdrawnReason}` : "Withdrawn", rationale: null });
   } else if (o.status !== "AWAITING_APPROVAL") {
     // PENDING / FILLED / CANCELLED after approval: the approve moment, with the real fill price when known.
-    steps.push({ ...base, ...fill, id: `order:${o.id}:approved`, timestamp: o.alpacaConfirmedAt ?? o.updatedAt, type: "PROPOSAL_APPROVED", summary: `Approved ${intent} on ${o.symbol}${qty}`, rationale: null });
+    steps.push({ ...base, ...fill, id: `order:${o.id}:approved`, timestamp: o.alpacaConfirmedAt ?? o.updatedAt, type: "PROPOSAL_APPROVED", summary: move ? `Moved ${o.symbol} to ${move.toAnalyst} on your approval` : `Approved ${what}`, rationale: null });
   }
   return steps;
 }

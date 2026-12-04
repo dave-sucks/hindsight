@@ -8,6 +8,7 @@
  * the reason again while the analyst is still writing up an Auto trade.
  */
 
+import { moveOf } from "@/lib/proposals/move-card";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
@@ -38,6 +39,7 @@ export async function GET(
       quantity: true,
       status: true,
       rationale: true,
+      move: true,
       position: {
         select: {
           accountId: true,
@@ -90,6 +92,8 @@ export async function GET(
     thesisDirection: thesis?.direction ?? order.position.direction ?? null,
     // For the card: the reason, and whether the analyst is still writing it.
     rationale: order.rationale,
+    // A move's card: the analyst it goes to (lib/proposals/move-card.ts).
+    move: moveOf(order.move),
     writing: await writeupComing(order.id),
   });
 }

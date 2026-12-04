@@ -1,5 +1,6 @@
 /**
- * One trade per stock waits for the owner (the owner's rule, 2026-12-01).
+ * One trade per stock waits for the owner (the owner's rule, 2026-12-01). A move to
+ * another analyst is a card too (g-who-moves), and the rule is the same for it.
  *
  * Every path that stages a proposal calls `makeRoomFor` inside the
  * transaction that creates it, whoever is proposing: a run's sale, trim, add
@@ -31,12 +32,12 @@ type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" 
 /** The words a card's Activity shows after "Withdrawn" when its analyst withdrew it (withdraw_trade). */
 export const WITHDRAWN_BY_ANALYST = "its analyst withdrew it";
 
-/** The kind of trade an order is: a buy, an add, a trim or a sale. */
-export type TradeKind = "OPEN" | "ADD" | "PARTIAL_CLOSE" | "CLOSE";
+/** The kind of card an order is: a buy, an add, a trim, a sale, or a move to another analyst (lib/proposals/move.ts). */
+export type TradeKind = "OPEN" | "ADD" | "PARTIAL_CLOSE" | "CLOSE" | "MOVE";
 
-const NOUN: Readonly<Record<TradeKind, string>> = { OPEN: "buy", ADD: "add", PARTIAL_CLOSE: "trim", CLOSE: "sale" };
+const NOUN: Readonly<Record<TradeKind, string>> = { OPEN: "buy", ADD: "add", PARTIAL_CLOSE: "trim", CLOSE: "sale", MOVE: "move" };
 
-/** The trade in words: "a sale of 31 shares", "an add of 1 share". */
+/** The card in words: "a sale of 31 shares", "an add of 1 share", "a move of 22 shares". */
 export function tradeWords(intent: string | null | undefined, quantity: number): string {
   const noun = NOUN[(intent ?? "OPEN") as TradeKind] ?? "trade";
   const shares = `${quantity} share${quantity === 1 ? "" : "s"}`;

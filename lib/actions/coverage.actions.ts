@@ -77,7 +77,7 @@ export interface CoverageRow {
 
 export interface CoveragePendingProposal {
   orderId: string;
-  intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
+  intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE" | "MOVE";
   /** Shares THIS proposal moves — the Order's quantity, not the position's. */
   quantity: number;
   /** ISO — when the proposal lapses; drives the Expired state on the Review control. */

@@ -66,11 +66,22 @@ export const thesisDecisionSchema = z.object({
     ),
 });
 
-/** The Holding refresh's: a held stock's playbook was set when it was bought, so its save names none. */
-export const heldDecisionSchema = thesisDecisionSchema.omit({ setup_id: true });
+/**
+ * The Holding refresh's: the playbook is optional, and leaving it out keeps the stock's. Naming another of the
+ * analyst's playbooks, or NONE, switches the holding: the save takes the old playbook's lines for a holding off and
+ * writes the new one's, and the floor stays (g-who-moves; update_thesis, `switchesHolding`).
+ */
+export const heldDecisionSchema = thesisDecisionSchema.extend({
+  setup_id: W.setup_id_or_none
+    .optional()
+    .describe(
+      "The playbook this holding is traded on, when it is no longer the one it has: one of your playbooks, or NONE when none fits. Leave it out to keep its playbook. " +
+        "Naming another takes the old playbook's lines for a holding off and puts the new one's on, priced from today's chart; the floor stays where it is.",
+    ),
+});
 
-/** The decision as the model wrote it. */
-export type ThesisDecisionInput = z.input<typeof thesisDecisionSchema>;
+/** The decision as the model wrote it: the Holding refresh's may name NONE. */
+export type ThesisDecisionInput = Omit<z.input<typeof thesisDecisionSchema>, "setup_id"> & { setup_id?: z.input<typeof heldDecisionSchema>["setup_id"] };
 
 /** submit_thesis's input: the decision schema, the held stock's for the Holding refresh. The SDK parses the call with it, dropping a field it doesn't have. */
 export function submitThesisInput(held = false): Schema<ThesisDecisionInput> {
