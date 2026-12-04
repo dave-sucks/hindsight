@@ -94,7 +94,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     {
       action: "REVIEW",
       predicate: every(7),
-      rationale: "The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on the base breakout or the momentum flag, or lets it go.",
+      rationale: "The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.",
       writtenOn: "WATCH",
     },
     { action: "STOP_WATCHING", predicate: onClose("below", "{gapDayLow}"), rationale: "The gap day's low.", writtenOn: "WATCH" },

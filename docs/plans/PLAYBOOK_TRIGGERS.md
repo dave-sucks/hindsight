@@ -121,7 +121,7 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 |---|---|
 | Review if above 8% gap up and above 3× normal volume | Send to Agent: the run reads the news and writes the lines below |
 | Buy if above $H | H: the gap day's high (decided in review 1.7: one buy, no second entry on a day-2 hold) |
-| Review every 7 days | The first look moves the levels to the finished gap day; two weeks with no buy and the gap has become a base, re-written on the base breakout or the momentum flag, or let go |
+| Review every 7 days | The first look moves the levels to the finished gap day; two weeks with no buy and the gap has become a base, re-written on another of the analyst's playbooks that fits, or let go |
 | Stop watching if below $L on the close | L: the gap day's low |
 
 | On a holding | How the level is picked | From |

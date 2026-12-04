@@ -105,7 +105,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - Review if above 8% gap up and above 3× normal volume. The run reads the news and writes the triggers below.
 - Buy if above {gapDayHigh}. The gap day's high.
-- Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on the base breakout or the momentum flag, or lets it go.
+- Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
 
 **Triggers with the buy:**
