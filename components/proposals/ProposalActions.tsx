@@ -85,7 +85,7 @@ const EXPIRED_TOAST =
   "This proposal expired before a decision landed. The analyst reads the expiry and can re-propose.";
 
 /** The order as the proposal holds it, read when Accept opens. */
-export type ProposedOrder = { intent: string; side: string; symbol: string; quantity: number | null; stopLoss: number | null };
+export type ProposedOrder = { intent: string; side: string; symbol: string; quantity: number | null; stopLoss: number | null; moveTo?: string | null };
 
 /** A buy or an add takes your size; a sale or a trim goes as proposed. */
 const sharesEditable = (intent: string) => intent === "OPEN" || intent === "ADD";
@@ -109,6 +109,7 @@ function acceptTitle(o: ProposedOrder | null): string {
   if (!o) return "Accept";
   if (o.intent === "OPEN") return o.side === "SELL" ? "Accept the short" : "Accept the buy";
   if (o.intent === "ADD") return "Accept the add";
+  if (o.intent === "MOVE") return "Accept the move";
   return o.intent === "PARTIAL_CLOSE" ? "Accept the trim" : "Accept the sale";
 }
 
@@ -147,6 +148,7 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
     stopLoss?: number | null;
     thesisId?: string | null;
     thesisDirection?: string | null;
+    move?: { toAnalyst?: string } | null;
   }> {
     const res = await fetch(`/api/proposals/${orderId}`);
     if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
@@ -166,6 +168,7 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
         symbol: ctx.symbol ?? "",
         quantity: ctx.quantity ?? null,
         stopLoss: ctx.stopLoss ?? null,
+        moveTo: ctx.move?.toAnalyst ?? null,
       });
       setEditShares(ctx.quantity != null ? String(ctx.quantity) : "");
       setEditStop(ctx.stopLoss != null ? String(ctx.stopLoss) : "");
@@ -433,7 +436,9 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
               <DialogTitle>{acceptTitle(order)}</DialogTitle>
               {order ? (
                 <DialogDescription>
-                  {sharesEditable(order.intent)
+                  {order.intent === "MOVE"
+                    ? `Move ${order.symbol} to ${order.moveTo ?? "the other analyst"}: its rules and sizing apply from now on. The stock's triggers stay as they are, the floor included, and its research agent files it under one of its playbooks. Nothing is bought or sold.`
+                    : sharesEditable(order.intent)
                     ? `Change the shares${order.intent === "OPEN" ? " or the sell price" : ""} if you want. The analyst sees what you changed.`
                     : `${order.side === "BUY" ? "Buy back" : "Sell"} ${order.quantity} share${order.quantity === 1 ? "" : "s"} of ${order.symbol} at the market.`}
                 </DialogDescription>

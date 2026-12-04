@@ -333,6 +333,17 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     ],
   },
 
+  propose_move: {
+    name: "Propose a move",
+    kind: "thesis",
+    sources: ["hindsight"],
+    approval: true,
+    summary: "Proposes moving a stock we hold to another analyst, as a card you approve or reject like a trade. Once approved the new analyst's rules and sizing apply, the stock's triggers stay as they were (the floor included), and that analyst's Writer files it under one of its playbooks. The run's note on the stock is the card's reason.",
+    resources: [
+      { source: "hindsight", title: "Stage the card", description: "A move order waits for you, under the one-card rule.", endpoint: "order.create({ intent: MOVE })", example: "Move MU to Tech Leaders, on the compounder playbook" },
+    ],
+  },
+
   // ── Running the run ──────────────────────────────────────────────────
   ask_question: {
     name: "Ask you",

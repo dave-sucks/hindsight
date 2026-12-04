@@ -89,7 +89,10 @@ export class ProposalExecutionError extends Error {
     | "NO_ROOM_IN_POSITION"
     | "POSITION_CLOSED"
     | "WRONG_BOOK"
-    | "NOT_ENOUGH_CASH";
+    | "NOT_ENOUGH_CASH"
+    // A move (lib/proposals/move.ts): the analyst already holds the stock, or research on it is under way.
+    | "ALREADY_HELD"
+    | "RESEARCH_RUNNING";
   retryable: boolean;
   constructor(code: ProposalExecutionError["code"], message: string, retryable = false) {
     super(message);
@@ -120,6 +123,13 @@ export async function approveProposal(
   /** The Trade button's own buy: the stop on its ticket is the owner's. */
   via?: { tradeTicket: true },
 ): Promise<ProposalApprovalResult> {
+  // A move to another analyst sends nothing to the broker: it moves the holding (lib/proposals/move.ts).
+  const kind = await prisma.order.findUnique({ where: { id: orderId }, select: { intent: true } });
+  if (kind?.intent === "MOVE") {
+    const { approveMove } = await import("@/lib/proposals/move");
+    const moved = await approveMove(orderId, actorUserId);
+    return { ok: true, orderId: moved.orderId, positionId: moved.positionId, alpacaOrderId: "", intent: moved.intent };
+  }
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: {

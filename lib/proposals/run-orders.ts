@@ -15,7 +15,7 @@
 import { prisma } from "@/lib/prisma";
 
 /** The run events that name the order a run proposed or placed. */
-const ORDER_EVENTS = ["trade_placed", "position_close_proposed", "position_modify_proposed"];
+const ORDER_EVENTS = ["trade_placed", "position_close_proposed", "position_modify_proposed", "move_proposed"];
 
 export async function ordersOfRun(runId: string): Promise<Set<string>> {
   const [decisions, events] = await Promise.all([

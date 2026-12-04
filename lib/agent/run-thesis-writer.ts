@@ -1301,7 +1301,7 @@ export function makeSubmitThesisTool(opts: {
   onAccept: (d: ValidatedThesisDecision) => void;
   onAttempt: () => number;
   ticker: string;
-  /** The Holding refresh: its save names no playbook (heldDecisionSchema). */
+  /** The Holding refresh: its save may switch the playbook, or leave it out to keep it (heldDecisionSchema). */
   held?: boolean;
 }) {
   let handBacks = 0;

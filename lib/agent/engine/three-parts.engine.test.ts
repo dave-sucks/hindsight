@@ -56,6 +56,7 @@ import { withThesisFields } from "./__fixtures__/thesis-fields-text";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { withReview55 } from "./__fixtures__/review-5-5-text";
 import { withReview110Playbooks } from "./__fixtures__/review-1-10-text";
+import { withWhoMovesHeld, withWhoMovesMorning } from "./__fixtures__/who-moves-text";
 import { withLeftovers } from "./__fixtures__/review-leftovers-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
@@ -153,7 +154,7 @@ describe("the morning run", () => {
     // Gap g-sizing-ways: the agent picks a full or half buy; the market halves nothing (./__fixtures__/sizing-text.ts).
     // Expert review 4.4: get_stock_data has no news; the web search does (./__fixtures__/review-4-4-text.ts).
     // Expert review 4.5: no run summary; complete_run, then the closing lines (./__fixtures__/review-4-5-text.ts).
-    expect(now["instructions:own"]).toBe(withReview45Morning(withReview44Morning(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`)))))))));
+    expect(now["instructions:own"]).toBe(withWhoMovesMorning(withReview45Morning(withReview44Morning(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`))))))))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withRules(withThesisFields(old["instructions:how_you_write"])));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"]]) {
@@ -259,7 +260,7 @@ describe("the Writer and the Holding refresh", () => {
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
-    expect(now["instructions:own"]).toBe(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))));
+    expect(now["instructions:own"]).toBe(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))))));
     expect(now["message:playbook_record"]).toBeUndefined();
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
     expect(now["message:stock_data"]).toBe(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, ""));

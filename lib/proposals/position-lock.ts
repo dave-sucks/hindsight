@@ -103,7 +103,8 @@ export async function cancelOrphanedSellProposals(
         where: {
           positionId,
           status: "AWAITING_APPROVAL",
-          intent: { in: ["CLOSE", "PARTIAL_CLOSE", "ADD"] },
+          // A move of a holding that is gone has nothing left to move (review of #1246).
+          intent: { in: ["CLOSE", "PARTIAL_CLOSE", "ADD", "MOVE"] },
           ...(exceptOrderId ? { id: { not: exceptOrderId } } : {}),
         },
         data: {

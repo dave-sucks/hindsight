@@ -155,4 +155,11 @@ describe("closing a position sweeps its pending adds", () => {
   it("a sweep with nothing pending is a no-op", async () => {
     expect(await cancelOrphanedSellProposals(POSITION_ID)).toBe(0);
   });
+
+  it("a move to another analyst goes with the holding it would have moved (review of #1246)", async () => {
+    db.orders.push(order("move-1", "MOVE", 450));
+
+    expect(await cancelOrphanedSellProposals(POSITION_ID)).toBe(1);
+    expect(byId("move-1").status).toBe("CANCELLED");
+  });
 });

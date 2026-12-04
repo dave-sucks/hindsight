@@ -53,7 +53,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +48, expert review 4.4: get_stock_data has no news; the stock's news is the web search before its note.
   // 2026-12-04: +202, expert review 4.5: no run summary; complete_run checks the work list, then the run ends with a few plain lines; a trade already waiting that a look keeps makes the opinion agree with it.
   // 2026-12-04: +114, expert review 1.10-6/7: the base breakout buys once the market has turned up, and the momentum flag buys a leader on the turn at half.
-  daily: 27_289,
+  // 2026-12-04: +284, g-who-moves: on a holding, send it to the Writer for a new playbook or propose a move to another analyst.
+  daily: 27_573,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -94,7 +95,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −2, expert review 1.2-3: the sample's fired trigger reads in the new words.
   // 2026-12-04: +969, expert review 5.1: the same.
   // 2026-12-04: −14, expert review 4.5: no "trade first" and no complete_run (the run ends with its note); the same clause on a kept trade.
-  tactical: 20_445,
+  // 2026-12-04: +283, g-who-moves: the same.
+  tactical: 20_728,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -223,7 +225,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −45 each, expert review 5.1-5: the opinion field no longer points at a section of the instructions.
   // 2026-12-04: +969, expert review 4.4: get_earnings_data gives each report's move; get_stock_data (a fresh quote before a trade, or a stock with no row) and get_theses say what the row already carries; the market context and the catalyst calendar say what they lack.
   // 2026-12-04: −2,748, expert review 4.5: record_run_summary is deleted; complete_run says it checks the work list; the wait tool says "still working" and how a Writer ended.
-  "research-run": 33_420,
+  // 2026-12-04: +1,363, g-who-moves: propose_move (a move to another analyst, a card for the owner); dispatch_thesis_research's brief may ask for a new playbook; edit_triggers' playbook switches a holding's lines.
+  // 2026-12-04: +64, review of #1246: propose_move says a move never replaces a trade.
+  "research-run": 34_847,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -263,7 +267,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −45, the same.
   // 2026-12-04: +482, expert review 4.4: the same.
   // 2026-12-04: −123, expert review 4.5: complete_run leaves the trigger run; the wait tool's words.
-  tactical: 31_435,
+  // 2026-12-04: +1,363, g-who-moves: the same.
+  // 2026-12-04: +64, review of #1246: the same.
+  tactical: 32_862,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -316,7 +322,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −45, the same.
   // 2026-12-04: −1,098, expert review 4.4: the same, and list_runs, read_run and read_accuracy_reports leave the chat.
   // 2026-12-04: +60, expert review 4.5: the wait tool's words.
-  principal: 48_822,
+  // 2026-12-04: +254, g-who-moves: dispatch_thesis_research's brief and edit_triggers' playbook, the same words.
+  principal: 49_076,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

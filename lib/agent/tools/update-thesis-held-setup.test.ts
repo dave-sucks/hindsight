@@ -220,10 +220,11 @@ describe("update_thesis — a held stock gets its playbook's fill templates when
       ["ADD", { match: "all", conditions: [{ watch: "move", is: "above", value: 7, variable: "entry" }, { watch: "move", is: "near", value: 10, variable: "high52" }] }],
     ]);
 
-    // One Activity line each, and one for the playbook clock it kept out.
+    // One Activity line each, the switch in one line (the floor that stayed), and one for the playbook clock it kept out.
     const audit = mockWriteThesisUpdate.mock.calls[0][0] as { fieldChanges?: { triggerOps?: { to: { text: string }[] } } };
-    expect(audit.fieldChanges?.triggerOps?.to).toHaveLength(3);
-    expect(audit.fieldChanges?.triggerOps?.to[2].text).toBe("Kept Review every 30 days; the playbook's Review every 30 days not written");
+    expect(audit.fieldChanges?.triggerOps?.to).toHaveLength(4);
+    expect(audit.fieldChanges?.triggerOps?.to[2].text).toBe("Playbook now Compounder accumulation: 2 lines of Compounder accumulation's went on. The floor stays: Sell if below $96.");
+    expect(audit.fieldChanges?.triggerOps?.to[3].text).toBe("Kept Review every 30 days; the playbook's Review every 30 days not written");
   });
 
   it("naming the same setup again writes nothing a second time", async () => {

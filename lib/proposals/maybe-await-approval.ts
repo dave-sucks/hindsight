@@ -310,7 +310,7 @@ export async function maybeAwaitApproval(
  */
 export async function recordProposalRunEvent(opts: {
   runId: string | null | undefined;
-  type: "position_close_proposed" | "position_modify_proposed";
+  type: "position_close_proposed" | "position_modify_proposed" | "move_proposed";
   ticker: string;
   orderId: string;
   title: string;

@@ -39,8 +39,8 @@ export async function findInFlightWriter(
   });
 }
 
-/** Create the writer's run row and fire `app/thesis.write.requested`, the event `dispatch_thesis_research` emits. */
-export async function startWriterRun(args: {
+/** What a Writer's run is started with. */
+export interface WriterRunArgs {
   userId: string;
   accountId: string;
   analystId: string;
@@ -55,35 +55,37 @@ export async function startWriterRun(args: {
   dispatchedBy: string;
   /** Keep every level the thesis has; fill only the empty ones (a buy placed by hand). */
   keepLevels?: boolean;
-}): Promise<{ childRunId: string }> {
-  const childRun = await prisma.researchRun.create({
-    data: {
-      userId: args.userId,
-      accountId: args.accountId,
-      agentConfigId: args.analystId,
-      source: args.source,
-      // Waiting: the Writer job runs five at a time, and its clock starts when it starts (startWaitingRun).
-      status: "PENDING",
-      // String column, not an enum — same as dispatch_thesis_research.
-      mode: "THESIS_WRITER",
-      environment: args.environment,
-      parameters: {
-        ticker: args.ticker,
-        mode: args.mode,
-        existingThesisId: args.existingThesisId,
-        reason: args.reason,
-        dispatchedAt: new Date().toISOString(),
-        reviewCadenceDays: args.reviewCadenceDays,
-        dispatchedBy: args.dispatchedBy,
-      } as object,
-    },
-    select: { id: true },
-  });
+}
 
+/** The writer's run row, waiting: the Writer job runs five at a time, and its clock starts when it starts (startWaitingRun). */
+export function writerRunRow(args: WriterRunArgs) {
+  return {
+    userId: args.userId,
+    accountId: args.accountId,
+    agentConfigId: args.analystId,
+    source: args.source,
+    status: "PENDING",
+    // String column, not an enum — same as dispatch_thesis_research.
+    mode: "THESIS_WRITER",
+    environment: args.environment,
+    parameters: {
+      ticker: args.ticker,
+      mode: args.mode,
+      existingThesisId: args.existingThesisId,
+      reason: args.reason,
+      dispatchedAt: new Date().toISOString(),
+      reviewCadenceDays: args.reviewCadenceDays,
+      dispatchedBy: args.dispatchedBy,
+    } as object,
+  };
+}
+
+/** Fire `app/thesis.write.requested` for a writer's run row already made (`writerRunRow`). */
+export async function requestWriterRun(childRunId: string, args: WriterRunArgs): Promise<void> {
   await inngest.send({
     name: "app/thesis.write.requested",
     data: {
-      childRunId: childRun.id,
+      childRunId,
       ticker: args.ticker,
       analystId: args.analystId,
       mode: args.mode,
@@ -95,7 +97,12 @@ export async function startWriterRun(args: {
       keepLevels: args.keepLevels === true,
     },
   });
+}
 
+/** Create the writer's run row and fire `app/thesis.write.requested`, the event `dispatch_thesis_research` emits. */
+export async function startWriterRun(args: WriterRunArgs): Promise<{ childRunId: string }> {
+  const childRun = await prisma.researchRun.create({ data: writerRunRow(args), select: { id: true } });
+  await requestWriterRun(childRun.id, args);
   return { childRunId: childRun.id };
 }
 

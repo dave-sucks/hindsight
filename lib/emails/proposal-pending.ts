@@ -19,10 +19,12 @@ import { getEmailRecipients } from "@/lib/emails/recipients";
 import { proposalHeadline } from "@/lib/emails/proposal-headline";
 import { getLiveExitPrice } from "@/lib/proposals/exit-quote";
 import {
+  escapeHtml,
   renderTradeCard,
   tradeDetailUrl,
   tradesIndexUrl,
 } from "./trade-card";
+import { moveOf, moveWords } from "@/lib/proposals/move-card";
 
 export interface ProposalPendingData {
   analystName: string;
@@ -146,6 +148,20 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
     );
     if (recipients.length === 0) return;
 
+    // A move to another analyst has no price: its email says the move and its reason (lib/proposals/move.ts).
+    const move = order.intent === "MOVE" ? moveOf(order.move) : null;
+    if (move) {
+      const words = moveWords(move, order.symbol);
+      const prefix = order.position.environment === "LIVE" ? "[LIVE] " : "";
+      const html = [
+        `<p>${escapeHtml(words)}${move.fromAnalyst ? ` (from ${escapeHtml(move.fromAnalyst)})` : ""}?</p>`,
+        order.rationale ? `<p>${escapeHtml(order.rationale)}</p>` : "",
+        "<p>Approved, the new analyst's rules and sizing apply, its triggers stay as they are, and its research agent files it under one of its playbooks.</p>",
+        `<p><a href="${tradeDetailUrl(order.position.id)}">Approve or reject in the app</a></p>`,
+      ].join("");
+      await Promise.all(recipients.map((to) => sendEmail({ to, subject: `${prefix}${words}?`, html })));
+      return;
+    }
     const intent = (order.intent ?? "OPEN") as ProposalPendingData["intent"];
     const direction = order.position.direction as "LONG" | "SHORT";
     const environment = order.position.environment as "PAPER" | "LIVE";

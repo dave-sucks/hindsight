@@ -25,7 +25,10 @@ export interface FirstSale {
 }
 
 export interface WaitingTrade {
-  verb: "buy" | "add" | "sell" | "trim";
+  /** "move": a move to another analyst (lib/proposals/move.ts), which has no price. */
+  verb: "buy" | "add" | "sell" | "trim" | "move";
+  /** On a move: the analyst it goes to. */
+  to?: string | null;
   qty: number | null;
   placed: Date | null;
   /** The price it was proposed at. */
@@ -46,6 +49,7 @@ export function sinceWords(then: number, now: number, qty: number | null): strin
 
 /** "sell 33 sh, placed Nov 13 09:50 ET at $162.19: -7.8% since, $417 less on these shares; first proposed Sep 14 at $209.64, 30 sales proposed since: -28.7% since, $1,983 less on these shares". */
 export function waitingTradeWords(w: WaitingTrade): string {
+  if (w.verb === "move") return `move ${w.qty ?? "?"} sh to ${w.to ?? "another analyst"}${w.placed ? `, placed ${etDayTime(w.placed)}` : ""}`;
   let line = `${w.verb} ${w.qty ?? "?"} sh`;
   if (w.placed) line += `, placed ${etDayTime(w.placed)}${w.then != null ? ` at ${money(w.then)}` : ""}`;
   if (w.then != null && w.now != null && w.then > 0) line += `: ${sinceWords(w.then, w.now, w.qty)}`;
@@ -58,7 +62,7 @@ export function waitingTradeWords(w: WaitingTrade): string {
 
 /** The verb of a waiting order. */
 export const waitingVerb = (side: string | null | undefined, intent: string | null | undefined): WaitingTrade["verb"] =>
-  side === "SELL" ? (intent === "PARTIAL_CLOSE" ? "trim" : "sell") : intent === "ADD" ? "add" : "buy";
+  intent === "MOVE" ? "move" : side === "SELL" ? (intent === "PARTIAL_CLOSE" ? "trim" : "sell") : intent === "ADD" ? "add" : "buy";
 
 type PositionOrder = { side: string; intent: string | null; status: string; createdAt: Date; filledAt: Date | null; proposedAt: Date | null };
 

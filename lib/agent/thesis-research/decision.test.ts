@@ -140,12 +140,17 @@ describe("look_again: a view with no buy yet says when to look again, instead of
   });
 });
 
-describe("the Holding refresh's save names no playbook", () => {
-  it("its schema has no setup_id, and a call that sends one, or a trigger list, is parsed without it", () => {
+describe("the Holding refresh's save may name a playbook", () => {
+  it("its setup_id is optional, takes NONE, and a trigger list is parsed without it", () => {
     const json = JSON.stringify(zodSchema(heldDecisionSchema).jsonSchema);
-    expect(json).not.toContain('"setup_id"');
-    const parsed = heldDecisionSchema.parse({ ...validLong, setup_id: "COMPOUNDER_ACCUMULATION", triggers: [{ action: "EXIT" }] });
-    expect("setup_id" in parsed).toBe(false);
+    expect(json).toContain('"setup_id"');
+    expect(json).toContain('"NONE"');
+    const parsed = heldDecisionSchema.parse({ ...validLong, setup_id: "BASE_BREAKOUT", triggers: [{ action: "EXIT" }] });
+    expect(parsed.setup_id).toBe("BASE_BREAKOUT");
     expect("triggers" in parsed).toBe(false);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { setup_id, ...noPlaybook } = validLong;
+    expect("setup_id" in heldDecisionSchema.parse(noPlaybook)).toBe(false);
+    expect(heldDecisionSchema.parse({ ...validLong, setup_id: "NONE" }).setup_id).toBe("NONE");
   });
 });

@@ -10,8 +10,8 @@ Every trade it proposes waits for your approval, like any run's. It never rewrit
 Model: gpt-5.4
 Starts: Tue and Thu · 10:30 AM ET
 Steps: up to 40
-Tools: theses by ticker, stock data, web search, filings, a note, the trades, a research request
-Saves: a write-up, notes on stocks, proposals, research requests
+Tools: theses by ticker, stock data, web search, filings, a note, the trades, a move, a research request
+Saves: a write-up, notes on stocks, proposals (trades and moves), research requests
 ```
 
 ## When the market starts it
@@ -59,11 +59,12 @@ Its note on the stock, written before or after the trade call, is the reason you
 
 ## Its rules
 
-- At most three proposals a run. The rest of its view goes in the write-up.
+- At most three proposals a run, a move counted as one. The rest of its view goes in the write-up.
 - Selling one stock to buy another is two proposals. You may approve one and not the other.
 - A trade you declined, or let lapse, is not proposed again until something new has happened.
 - Where you have written that you are holding a stock, it ranks the stock honestly and proposes no sale.
 - A case that looks wrong goes to research (the [Writer](writer.md)); it does not rewrite the case. The research is for the analyst whose thesis it is; on a stock two analysts hold or watch, the request names which one, or is refused with both listed.
+- A holding on a playbook it no longer fits goes to research the same way, naming the playbook it would put it on; the Writer decides. A holding that belongs with another analyst is a move: `propose_move`, a card you answer like a trade ([Approvals](../concepts/approvals.md)).
 - It may start a watch on a stock no analyst holds or watches: a really good opportunity in its judgment, or a sector or kind of stock the account lacks. It looks the stock up, then sends it to research for the analyst it names. The Writer researches it and may pass, as on any stock sent to it. The new stock's first Activity line is the Portfolio Manager's brief: that it sent it, and why.
 - Its note on a stock is not the analyst's review: the stock's review clock keeps counting.
 - **On a day the whole market flushes, it doesn't push to clear the book.** The low is the worst price to sell at: its write-up names what it would sell on the first bounce and what it would buy on the turn. A holding whose own floor fired is still its analyst's sale. Every style agrees: O'Neil is out before the flush, Weinstein sells the rally back, an owner holds (expert review 0.4).

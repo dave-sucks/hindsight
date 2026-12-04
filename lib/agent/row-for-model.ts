@@ -290,7 +290,7 @@ function floorLine(row: Row): string | null {
  * the stock can leave it, withdraw it or replace it (lib/proposals/one-card.ts).
  */
 function proposalLine(row: Row): string | null {
-  const props = list<{ side?: string; intent?: string | null; quantity?: number; createdAt?: unknown; expiresAt?: unknown; rationale?: unknown; proposedPrice?: unknown; triggerIds?: unknown }>(row.proposals);
+  const props = list<{ side?: string; intent?: string | null; quantity?: number; createdAt?: unknown; expiresAt?: unknown; rationale?: unknown; proposedPrice?: unknown; triggerIds?: unknown; moveTo?: unknown }>(row.proposals);
   if (props.length === 0) return null;
   const now = num(obj(row.price)?.current);
   const says = new Map([...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].map((t) => [t.id, t.says] as const));
@@ -302,6 +302,7 @@ function proposalLine(row: Row): string | null {
       const parts = [
         waitingTradeWords({
           verb: waitingVerb(p.side, p.intent),
+          to: str(p.moveTo),
           qty: num(p.quantity),
           placed: date(p.createdAt),
           then: num(p.proposedPrice),

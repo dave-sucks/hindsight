@@ -36,6 +36,12 @@ describe("fillFacts", () => {
     expect(fillFacts([position({ status: "CANCELLED" })])).toEqual([]);
   });
 
+  it("a move to another analyst, waiting or approved, trades no shares and makes no row (review of #1246: it read \"Buy 12 shares\")", () => {
+    const bought = order({ id: "buy", status: "FILLED", filledQty: 16, filledPrice: 265.7, filledAt: at("2026-12-03T14:36:00Z") });
+    const moves = [order({ id: "m1", side: "MOVE", intent: "MOVE", status: "AWAITING_APPROVAL" }), order({ id: "m2", side: "MOVE", intent: "MOVE", status: "APPROVED" })];
+    expect(fillFacts([position({ orders: [bought, ...moves] })]).map((f) => f.id)).toEqual(["buy"]);
+  });
+
   it("makes no Bought row for a buy still waiting (PENDING_APPROVAL)", () => {
     expect(fillFacts([position({ status: "PENDING_APPROVAL" })])).toEqual([]);
   });

@@ -31,7 +31,8 @@ export async function fireLeft(fire: FailedFire, triedAt: Date): Promise<Left> {
   // Without the try's time nothing can be checked, so the owner is told.
   if (!(triedAt.getTime() > 0)) return "tell";
   const traded = await prisma.order.findFirst({
-    where: { thesisId: fire.thesisId, createdAt: { gte: triedAt }, status: { in: ["AWAITING_APPROVAL", "PENDING", "FILLED"] } },
+    // A move to another analyst is not a trade: it answers no fire (review of #1246).
+    where: { thesisId: fire.thesisId, createdAt: { gte: triedAt }, status: { in: ["AWAITING_APPROVAL", "PENDING", "FILLED"] }, OR: [{ intent: null }, { intent: { not: "MOVE" } }] },
     select: { id: true },
   });
   if (traded) return "done";

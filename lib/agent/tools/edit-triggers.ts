@@ -73,7 +73,10 @@ const schema = z.object({
   setup_id: z
     .enum([...SETUP_IDS, NO_SETUP_FITS])
     .optional()
-    .describe("The playbook these triggers are written on, or NONE when none fits; on a stock we hold, naming one writes its triggers written at the fill."),
+    .describe(
+      "The playbook the stock is traded on, or NONE when none fits. Send it alone, before the triggers you fit to it. " +
+        "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays.",
+    ),
 });
 
 /** Every agent run prices from the chart: a price is a key or a line, never a typed number; any other number stays one. */
@@ -101,8 +104,10 @@ const keyedSchema = schema.extend({
     ),
   edit: z.array(writerEdit).optional().describe(`${TRIGGER_EDITS.edit} A price moves to a chart key, in \`price\`.`),
 });
-/** A run with its stock (a trigger run, the Writer, After the buy): the stock and its playbook are the run's. */
+/** A run with its stock (a trigger run, the Writer): the stock and its playbook are the run's. */
 const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
+/** After the buy names the playbook the buy actually was (g-csco-wrong-playbook): its stock is the run's, its playbook its own call. */
+const afterBuySchema = keyedSchema.omit({ thesis_id: true });
 
 /** Every agent run prices from the chart; the owner's chat types a price from the owner's words. */
 const pricesFromTheChart = (ctx: ToolContext) => ctx.runMode !== "PRINCIPAL_CHAT";
@@ -286,9 +291,11 @@ export const editTriggers = defineTool({
     "The reply ends with the stock's price and each of its triggers' distance from it, says which are already true, and says when a watched stock has no buy left or a held stock has no working floor. " +
     "On a stock we hold, only the owner lowers or removes a floor. If you think one is wrong, keep it and give the price you'd suggest in your note.",
   schema,
-  // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run and the chat, as update_thesis's setup_id was.
+  // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run, the chat
+  // and After the buy, which files the holding under the playbook its buy was; the Writer names it in its save, and a trigger run asks the Writer (dispatch_thesis_research).
   // Every agent run prices from the chart (keyedSchema); the chat types the owner's prices (chatSchema).
-  schemaFor: (ctx) => (!pricesFromTheChart(ctx) ? (ctx.runStock ? chatSchema.omit({ thesis_id: true, setup_id: true }) : chatSchema) : ctx.runStock ? writerSchema : keyedSchema),
+  schemaFor: (ctx) =>
+    !pricesFromTheChart(ctx) ? (ctx.runStock ? chatSchema.omit({ thesis_id: true, setup_id: true }) : chatSchema) : ctx.runStock ? (ctx.runMode === "AFTER_BUY" ? afterBuySchema : writerSchema) : keyedSchema,
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
   ui: "thesis-card" as const,
   gateLog: "edit_triggers",

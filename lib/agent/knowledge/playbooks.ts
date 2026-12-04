@@ -22,6 +22,7 @@ import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
+import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
@@ -162,22 +163,59 @@ export function stockPlaybookText(stock: PlaybookStock, setup: Setup | null, tem
 }
 
 /**
- * A fill's lines from the playbook: each fill template as an ordinary stock
- * trigger, except where the stock already has a line of the same kind. That
- * one is left as it is, and `notWritten` says which template wasn't written.
- * A playbook that couldn't be read (null) writes nothing and says so.
+ * A holding's lines from its old playbook, the ones that come off when its playbook changes (g-who-moves,
+ * g-csco-wrong-playbook): each written from a playbook's lines for a holding (`playbook` PROPOSAL or FILL). The floor
+ * stays, because it came with the buy and only the owner lowers it; a line the owner wrote stays; a line an agent wrote
+ * with no playbook behind it stays. Pure.
  */
-export function fillTemplateOps(templates: Template[] | null, stored: Trigger[], mintId: () => string = randomUUID): { ops: TriggerOp[]; notWritten: Array<{ op: "kept"; id: string; text: string }> } {
+export function holdingLinesOff(stored: Trigger[], direction: string | null): Trigger[] {
+  return stored.filter(
+    (t) => (t.playbook === "PROPOSAL" || t.playbook === "FILL") && t.source !== "PRINCIPAL" && !(t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR"),
+  );
+}
+
+/** The switch, as one line on the stock's Activity: from which playbook to which, how many lines came off and went on, and the floor that stayed. Pure. */
+export function playbookSwitchLine(s: { from: string | null | undefined; to: string | null; off: number; on: number; floor: string | null }): string {
+  const name = (id: string | null | undefined) => (id && SETUPS.find((x) => x.id === id)?.name) || null;
+  const from = name(s.from);
+  const to = name(s.to);
+  const lines = (n: number) => `${n} line${n === 1 ? "" : "s"}`;
+  const head = to ? `Playbook now ${to}${from ? `, was ${from}` : ""}` : `No playbook now${from ? `, was ${from}` : ""}`;
+  const moved = [s.off ? `${lines(s.off)} of the old playbook's came off` : null, s.on ? `${lines(s.on)} of ${to}'s went on` : null].filter(Boolean).join("; ");
+  return `${head}${moved ? `: ${moved}` : ""}. ${s.floor ? `The floor stays: ${s.floor}.` : "The stock has no floor."}`;
+}
+
+/** True when a playbook's lines for a holding name a chart key, so writing them reads the chart. */
+export const holdingLinesNeedTheChart = (templates: Template[] | null) =>
+  (templates ?? []).some((t) => t.writtenOn !== "WATCH" && !isTheFloorTemplate(t) && templatePlaceholders(t.predicate).length > 0);
+
+/**
+ * A new playbook's lines for a holding, as a switch writes them: each that comes with the buy and each written at the
+ * fill, priced from today's chart, our cost and the floor (`pricedTemplate`), except the playbook's own floor (the
+ * stock keeps the one it has). A line whose kind the stock already holds is not written beside it, and one whose key
+ * has no number today is not written; `notWritten` says which and why. A playbook that couldn't be read writes nothing
+ * and says so. Pure.
+ */
+export function holdingLineOps(templates: Template[] | null, stored: Trigger[], at: FillPrices, mintId: () => string = randomUUID): { ops: TriggerOp[]; notWritten: Array<{ op: "kept"; id: string; text: string }> } {
   if (templates == null) return { ops: [], notWritten: [{ op: "kept", id: "", text: PLAYBOOK_UNREAD }] };
   const taken = new Map(stored.map((t) => [triggerSlot(t), t]));
   const ops: TriggerOp[] = [];
   const notWritten: Array<{ op: "kept"; id: string; text: string }> = [];
-  for (const { writtenOn, predicate, ...rest } of templates) {
-    if (writtenOn !== "FILL") continue;
-    const trigger: Trigger = { ...rest, id: mintId(), predicate: predicate as Trigger["predicate"], source: "DEFAULT", playbook: "FILL" };
+  for (const { ref, template } of playbookRefs(templates)) {
+    if (template.writtenOn === "WATCH" || isTheFloorTemplate(template)) continue;
+    const priced = pricedTemplate(template, at);
+    if ("missing" in priced) {
+      notWritten.push({ op: "kept", id: "", text: `${ref} · ${templateSentence(template)} not written: ${missingKeys(priced.missing, at)}` });
+      continue;
+    }
+    const trigger: Trigger = { ...priced.trigger, id: mintId(), source: "DEFAULT" } as Trigger;
     const there = taken.get(triggerSlot(trigger));
-    if (there) notWritten.push({ op: "kept", id: there.id, text: `Kept ${sentenceOf(there)}; the playbook's ${sentenceOf(trigger)} not written` });
-    else ops.push({ op: "add", trigger });
+    if (there) {
+      notWritten.push({ op: "kept", id: there.id, text: `Kept ${sentenceOf(there)}; the playbook's ${sentenceOf(trigger)} not written` });
+      continue;
+    }
+    taken.set(triggerSlot(trigger), trigger);
+    ops.push({ op: "add", trigger });
   }
   return { ops, notWritten };
 }

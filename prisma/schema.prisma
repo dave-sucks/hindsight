@@ -1053,6 +1053,13 @@ model Order {
   // The live price the run read when it proposed this trade; null on a
   // proposal made before 2026-11-14, and on an order that was never one.
   proposedPrice    Float?
+  // A move to another analyst (g-who-moves), the one proposal that isn't a
+  // trade (intent "MOVE", side "MOVE"): { toAnalystId, toAnalyst, fromAnalyst,
+  // setupId }, the analyst it goes to and the playbook its proposer would pick
+  // there. Approving it moves the stock and sends it to the new analyst's
+  // Writer; nothing goes to the broker (lib/proposals/move.ts). Null on every
+  // other order.
+  move             Json?
   // What a buy expected (expert review 2.4): { setupId, from, to, tradingDays,
   // floor }, priced by code from the chart when the buy was proposed, from its
   // playbook's expectation (lib/agent/expectation.ts). Null on a sale, on a buy
@@ -1113,7 +1120,7 @@ model SyncHealthSnapshot {
 model PositionEvent {
   id          String   @id @default(cuid())
   positionId  String
-  eventType   String // "OPENED" | "PRICE_CHECK" | "NEAR_TARGET" | "CLOSED" | "EVALUATED" | "EOD_CHECK" | "MODIFIED" | "PARTIAL_CLOSE" | "TARGET_UPDATED" | "STOP_MOVED" | "ADDED"
+  eventType   String // "OPENED" | "PRICE_CHECK" | "NEAR_TARGET" | "CLOSED" | "EVALUATED" | "EOD_CHECK" | "MODIFIED" | "PARTIAL_CLOSE" | "TARGET_UPDATED" | "STOP_MOVED" | "ADDED" | "MOVED"
   description String
   priceAt     Float?
   pnlAt       Float?

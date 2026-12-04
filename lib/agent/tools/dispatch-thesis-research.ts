@@ -50,7 +50,7 @@ export const dispatchThesisResearch = defineTool({
       .string()
       .min(20)
       .transform((s) => trimTo(s, BRIEF_MAX))
-      .describe("What the Writer reads first: why this stock, what you found (the numbers, the links), whose idea it is, and your own view."),
+      .describe("What the Writer reads first: why this stock, what you found (the numbers, the links), whose idea it is, and your own view. To ask for a new playbook on a stock we hold, name it, say why, and say which of its triggers should change; the Writer decides."),
     source_link: z.string().optional().describe("The link to the post or article the idea came from, when there is one."),
   }),
   // Only the chat with no analyst pinned names one; any other run writes for its own (ETN 10-15: a made-up slug).
