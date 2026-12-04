@@ -106,7 +106,6 @@ The analysts never see this conversation. What reaches them is a note on the sto
 - **Scoring.** The rewrite is scored with the rest of the batch, once: the five chat cases and four new ones cut from these chats where you push back and the right answer has to hold (`docs/PRINCIPLES.md` §7).
 - **A fact for one bet.** No fact groups the stocks that move together; chat judges it from each holding's share (hub gap g-book-one-bet, the review of the book).
 - **The house rules' first line.** Answered Dec 4, 2026 (expert review 5.1-1): they open with "what the owner decides is final" (a trade approved or declined, a setting, a stop) and "what the owner thinks of a stock is weighed like any other fact", so a call that differs says so, with the numbers.
-- **An opinion from chat.** Since Dec 4 (expert review 5.1-5) chat no longer reads how an opinion is written (`opinion-rules.md`), but its `set_conviction` can still save one; the field's own description says the shape.
 
 ## Tools
 

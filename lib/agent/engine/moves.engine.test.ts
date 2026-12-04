@@ -118,7 +118,8 @@ describe("the instruction files", () => {
       post_trade_writeup: ["rules.md"],
       after_buy: ["rules.md"],
       morning_run: ["buying.md", "how-a-look-ends.md", "rules.md"],
-      chat: ["rules.md"],
+      // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
+      chat: ["rules.md", "opinion-rules.md"],
       market_reviewer: [],
       portfolio_digest: [],
       discovery: [],
