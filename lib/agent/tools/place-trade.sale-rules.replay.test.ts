@@ -33,12 +33,12 @@ async function buy(sale: number, opts: { horizon?: string; overrides?: Record<st
     return await replayTool("place-trade", "placeTrade", {
       seed: {
         thesis: [thesisRow({ id: "thesis_DOCU", ticker: "DOCU", status: "WATCHING", direction: "LONG", horizon: opts.horizon ?? "TARGET", setupId: "PEAD", conviction: "MEDIUM" })],
-        agentConfig: [agentConfigRow({ minPositionSize: 2000, maxPositionSize: 8000, maxPositionTotal: 16000, riskPct: 1, ...(opts.widestPct ? { autoStopPct: opts.widestPct } : {}) })],
+        agentConfig: [agentConfigRow({ tradeSize: 8000, maxPositionTotal: 16000, riskPct: 1, ...(opts.widestPct ? { autoStopPct: opts.widestPct } : {}) })],
         account: [accountRow({ ...APPROVALS, setupOverrides: opts.overrides ?? {} })],
         tickerIndicators: [SNAPSHOT],
       },
       args: { ticker: "DOCU", direction: "LONG", entry_price: 62.5, sell_if_below: sale, sell_reason: "Under the gap-day low.", thesis_id: "thesis_DOCU" },
-      ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", minPositionSize: 2000, maxPositionSize: 8000, maxOpenPositions: 6 },
+      ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", tradeSize: 8000, maxOpenPositions: 6 },
       quotes: { DOCU: 62.5 },
     });
   } finally {
@@ -121,12 +121,12 @@ describe("a stock whose minimum distance is past the analyst's widest stop", () 
       const r = await replayTool("place-trade", "placeTrade", {
         seed: {
           thesis: [thesisRow({ id: "thesis_MU", ticker: "MU", status: "WATCHING", direction: "LONG", horizon: "COMPOUNDER", setupId: "COMPOUNDER_ACCUMULATION", conviction: "HIGH" })],
-          agentConfig: [agentConfigRow({ minPositionSize: 4000, maxPositionSize: 10000, maxPositionTotal: 20000, riskPct: 1 })],
+          agentConfig: [agentConfigRow({ tradeSize: 10000, maxPositionTotal: 20000, riskPct: 1 })],
           account: [accountRow({ ...APPROVALS, setupOverrides: { COMPOUNDER_ACCUMULATION: { minAtr: 2 } } })],
           tickerIndicators: [{ ...SNAPSHOT, id: "mu_1120", ticker: "MU", asOf: "2026-11-20", snapshot: { ...SNAPSHOT.snapshot, asOf: "2026-11-20", closes: [594.51], atr14: 61.84 } }],
         },
         args: { ticker: "MU", direction: "LONG", entry_price: 594.51, sell_if_below: 520, sell_reason: "Under the last low.", thesis_id: "thesis_MU" },
-        ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", minPositionSize: 4000, maxPositionSize: 10000, maxOpenPositions: 6 },
+        ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", tradeSize: 10000, maxOpenPositions: 6 },
         quotes: { MU: 594.51 },
       });
       expect(r.refused).toBe(true);

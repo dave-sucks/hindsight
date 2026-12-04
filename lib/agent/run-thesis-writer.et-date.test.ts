@@ -41,8 +41,7 @@ const analystRow = {
   sectors: [],
   exclusionList: [],
   tradingEnvironment: "LIVE",
-  minPositionSize: 3000,
-  maxPositionSize: 8000,
+  tradeSize: 8000,
   maxPositionTotal: 16000,
 };
 

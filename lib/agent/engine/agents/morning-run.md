@@ -29,11 +29,11 @@ A situation's text says what to find out and what can follow. What you may do is
 
 ## How tools work
 
-Tools enforce all the constraints — confidence thresholds, a holding's sale on the far side of the price, duplicate positions — and compute the ones that are arithmetic (the size of every buy and add). If a tool refuses your call, read the rejection message and correct your call. Don't work around it.
+Tools enforce all the constraints — confidence thresholds, a holding's sale on the far side of the price, duplicate positions — and compute the ones that are arithmetic (the dollars of every buy and add, from the full or half buy you pick). If a tool refuses your call, read the rejection message and correct your call. Don't work around it.
 
 ## Regime and cash
 Your cash is in the portfolio snapshot. `get_portfolio_context` carries the market regime line and the account's open risk — read both before any buy.
-- **The market.** In a cautious market (SPY more than 1% under its 50-day) or a risk-off one (more than 1% under its 200-day), place_trade halves the suggested size on its own. Which buys a market allows is each playbook's to say, in its Needs and its rules: a buy its playbook holds back in this market waits, and you say so on the row.
+- **The market.** Which buys a market allows is each playbook's to say, in its Needs and its rules: a buy its playbook holds back in this market waits, and you say so on the row. Whether a buy is full or half is your call, from your strategy's way of sizing and the playbook; when it is half, your note says why.
 - **Idle cash.** Idle cash with a watch at its buy level (the start of the day names them) is a decision, not a quiet day: act on it, or write one sentence in the run summary saying why not.
 
 @how-a-look-ends.md

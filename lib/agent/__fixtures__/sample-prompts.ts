@@ -23,7 +23,7 @@ const runInput = {
 const trailTrigger = { id: "trig_trail", predicate: { watch: "move", is: "below", value: 12, variable: "peak" }, action: "EXIT", rationale: "Protect the gain." };
 
 export const SAMPLE_PROMPTS: Record<PromptName, () => string> = {
-  daily: () => morningRunSent({ name: "Secular Compounder", maxPositionSize: 10000, minPositionSize: 3000, maxOpenPositions: 6 }, runInput),
+  daily: () => morningRunSent({ name: "Secular Compounder", tradeSize: 10000, maxOpenPositions: 6 }, runInput),
   tactical: () =>
     triggerRunSent({
       analyst: { name: "PEAD Specialist", analystPrompt: null },
@@ -41,7 +41,7 @@ export const SAMPLE_PROMPTS: Record<PromptName, () => string> = {
     } as never),
   chat: () =>
     buildPrincipalSystemPrompt({
-      scopedAnalyst: { id: "an", name: "Secular Compounder", analystPrompt: null, directionBias: "LONG_ONLY", holdDurations: ["SWING"], sectors: [], marketCapMin: null, marketCapMax: null, exclusionList: [], maxPositionSize: 10000, maxOpenPositions: 8 },
+      scopedAnalyst: { id: "an", name: "Secular Compounder", analystPrompt: null, directionBias: "LONG_ONLY", holdDurations: ["SWING"], sectors: [], marketCapMin: null, marketCapMax: null, exclusionList: [], tradeSize: 10000, maxOpenPositions: 8 },
       // Its room on 2026-10-15: full (the holdings themselves are in the book block).
       room: { open: 8, max: 8, held: [], awaitingApproval: 0 },
     }),

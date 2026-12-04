@@ -43,8 +43,7 @@ async function main() {
       exclusionList: true,
       minConfidence: true,
       maxOpenPositions: true,
-      minPositionSize: true,
-      maxPositionSize: true,
+      tradeSize: true,
     },
   });
 
@@ -67,7 +66,7 @@ async function main() {
   console.log(`  hold duration:  ${fmtList(config.holdDurations)}`);
   console.log(`  min confidence: ${config.minConfidence ?? 70}%`);
   console.log(`  max positions:  ${config.maxOpenPositions ?? 5} slots`);
-  console.log(`  pos size band:  $${config.minPositionSize ?? 0} \u2013 $${config.maxPositionSize ?? 500}`);
+  console.log(`  trade size:     $${config.tradeSize ?? 500}`);
 
   console.log("");
 

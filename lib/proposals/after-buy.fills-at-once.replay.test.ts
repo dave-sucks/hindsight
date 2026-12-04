@@ -100,7 +100,8 @@ describe("a buy or an add filled at once, approvals off (PAPER)", () => {
     const r = await replayTool("add", "add", {
       seed: { ...PAPER_WATCH, thesis: [thesisRow({ id: THESIS, ticker: "PANW", status: "HOLDING", direction: "LONG", setupId: null, analystId: PEAD, triggers: [FLOOR] } as Partial<Row>)], position: [held] },
       args: { ticker: "PANW", note: "Adding as the drift holds above the gap." },
-      ctx: { runMode: "PRINCIPAL_CHAT", analystId: PEAD, runEnvironment: "PAPER" },
+      // The chat's tools carry the analyst's two settings (analystToolSettings): the add is half the trade size.
+      ctx: { runMode: "PRINCIPAL_CHAT", analystId: PEAD, runEnvironment: "PAPER", tradeSize: 8000, maxPositionTotal: 16000 },
       quotes: { PANW: 359.42 },
       mocks: brokerAndSends(3),
     });

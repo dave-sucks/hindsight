@@ -45,7 +45,7 @@ import {
   lockPositionBuys,
   lockPositionSales,
 } from "@/lib/proposals/position-lock";
-import { positionTotalCap } from "@/lib/agent/position-sizing";
+import { mostInOneStock } from "@/lib/agent/position-sizing";
 
 export interface ProposalApprovalResult {
   ok: true;
@@ -258,11 +258,11 @@ export async function approveProposal(
       const analyst = buys.analystId
         ? await tx.agentConfig.findUnique({
             where: { id: buys.analystId },
-            select: { maxPositionSize: true, maxPositionTotal: true },
+            select: { tradeSize: true, maxPositionTotal: true },
           })
         : null;
-      const cap = positionTotalCap({
-        maxPositionSize: analyst?.maxPositionSize ?? undefined,
+      const cap = mostInOneStock({
+        tradeSize: analyst?.tradeSize ?? undefined,
         maxPositionTotal: analyst?.maxPositionTotal ?? undefined,
       });
       // Held shares at cost (as the limit is checked when the add is queued),

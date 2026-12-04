@@ -412,7 +412,7 @@ function formatSetupText(entry: NonNullable<SetupEntry>, templates: Template[] |
   lines.push("");
   entry.entry.confirmation.forEach((c) => lines.push(`Confirm: ${c}`));
   if (entry.entry.chaseLimitPct != null) lines.push(`Chase limit: ${entry.entry.chaseLimitPct}% past the buy trigger's price`);
-  lines.push(`Size: ${entry.sizing}${entry.riskMultiplier !== 1 ? ` (risk × ${entry.riskMultiplier})` : ""}`);
+  lines.push(`Size: ${entry.sizing}`);
   lines.push("");
   lines.push("Its triggers (Settings → Playbook):");
   for (const on of templates == null ? (["WATCH"] as const) : WRITTEN_ON) lines.push(...playbookTriggerText(templates, on));

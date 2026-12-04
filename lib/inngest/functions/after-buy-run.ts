@@ -33,7 +33,7 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
   }
   const analyst = await prisma.agentConfig.findUnique({
     where: { id: facts.analystId },
-    select: { id: true, userId: true, exclusionList: true, sectors: true, minPositionSize: true, maxPositionSize: true, maxPositionTotal: true, maxOpenPositions: true },
+    select: { id: true, userId: true, exclusionList: true, sectors: true, tradeSize: true, maxPositionTotal: true, maxOpenPositions: true },
   });
   if (!analyst) return { skipped: "no analyst" };
 
@@ -54,8 +54,7 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
           watchlist: await getWatchlistSymbols(analyst.id),
           exclusionList: analyst.exclusionList ?? [],
           sectors: analyst.sectors ?? [],
-          minPositionSize: Number(analyst.minPositionSize),
-          maxPositionSize: Number(analyst.maxPositionSize),
+          tradeSize: Number(analyst.tradeSize),
           maxPositionTotal: Number(analyst.maxPositionTotal),
           maxOpenPositions: analyst.maxOpenPositions,
           alpacaCreds: (await resolveAlpacaCredentials(analyst.userId, facts.environment)) ?? undefined,

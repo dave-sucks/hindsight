@@ -4,7 +4,6 @@
 
 import { heatLine, industryLine, openRisk } from "./portfolio-risk";
 import { computeRegime } from "./regime";
-import { regimeSizeMultiplier } from "./position-sizing";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 
 const holdings = [
@@ -76,20 +75,18 @@ describe("computeRegime", () => {
   it("CAUTION more than 1% under the 50-day, above the 200-day", () => {
     const r = computeRegime(snap(570, 580, 550))!;
     expect(r.regime).toBe("CAUTION");
-    // The reading, how far SPY is from each average, and what the app does to a buy: no advice (expert review 2.3).
-    expect(r.line).toBe("Market cautious: SPY $570.00 is 1.7% under its 50-day ($580.00) and 3.6% over its 200-day ($550.00). New buys are half size.");
+    // The reading and how far SPY is from each average: no advice (expert review 2.3), and nothing about size (g-sizing-ways).
+    expect(r.line).toBe("Market cautious: SPY $570.00 is 1.7% under its 50-day ($580.00) and 3.6% over its 200-day ($550.00).");
   });
   it("RISK_OFF more than 1% under the 200-day", () => {
     expect(computeRegime(snap(540, 580, 550))!.regime).toBe("RISK_OFF");
     expect(computeRegime(snap(546, 580, 550))!.regime).toBe("CAUTION");
   });
-  it("says what the app does to a buy's size in each market, and nothing it doesn't", () => {
+  it("states the reading in every market, and nothing about a buy's size or what to buy", () => {
     for (const [close, regime] of [[600, "RISK_ON"], [570, "CAUTION"], [540, "RISK_OFF"]] as const) {
       const r = computeRegime(snap(close, 580, 550))!;
       expect(r.regime).toBe(regime);
-      const mult = regimeSizeMultiplier(regime);
-      expect(r.size).toBe(mult === 1 ? null : mult === 0.5 ? "New buys are half size." : `New buys are ${Math.round(mult * 100)}% of their normal size.`);
-      expect(r.line).not.toMatch(/breakouts|event trades|mean-reversion|of our stocks/);
+      expect(r.line).not.toMatch(/size|half|breakouts|event trades|mean-reversion|of our stocks/);
     }
   });
   it("null without a SPY snapshot", () => {

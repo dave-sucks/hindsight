@@ -17,9 +17,9 @@ jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: a
 jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }));
 jest.mock("@/lib/agent/triggers/seed-analyst", () => ({ seedAnalystTriggers: async () => {} }));
 
-const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", analystPrompt: "Buys ahead of dated catalysts.", minPositionSize: 3000, maxPositionSize: 8000, maxPositionTotal: 16000 };
-const EV = { id: "cmnc0ezha0000ygy7m5y0pkco", name: "EV Catalyst Event Trader", analystPrompt: "EV catalysts.", minPositionSize: 0, maxPositionSize: 2000, maxPositionTotal: 4000 };
-const COMPOUNDER = { id: "cmmqxola3000004lbj7c11bfn", name: "Secular Compounder", analystPrompt: "Multi-year compounders.", minPositionSize: 4000, maxPositionSize: 10000, maxPositionTotal: 20000 };
+const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", analystPrompt: "Buys ahead of dated catalysts.", tradeSize: 8000, maxPositionTotal: 16000 };
+const EV = { id: "cmnc0ezha0000ygy7m5y0pkco", name: "EV Catalyst Event Trader", analystPrompt: "EV catalysts.", tradeSize: 2000, maxPositionTotal: 4000 };
+const COMPOUNDER = { id: "cmmqxola3000004lbj7c11bfn", name: "Secular Compounder", analystPrompt: "Multi-year compounders.", tradeSize: 10000, maxPositionTotal: 20000 };
 const ROWS: Record<string, object> = { [CATALYST.id]: CATALYST, [EV.id]: EV, [COMPOUNDER.id]: COMPOUNDER };
 const WATCHES = ["AAPL", "ABBV", "ASML", "AVGO", "BWXT", "CRWD", "EME", "ETN", "FTNT", "GD", "ISRG", "MA", "NDAQ", "NOW", "SYK", "TRV"];
 const HOLDS = ["CEG", "GEV", "MSFT", "MU", "PLTR", "V", "WST"];
@@ -63,37 +63,33 @@ const settings = async (row: { id: string }, field: string, value: unknown) => {
 };
 
 describe("a new analyst starts from one set of defaults", () => {
-  it("the panel and Create agree: long, swing, $3,000 → $8,000, confidence 60, 5 slots, most in one stock live", async () => {
+  it("the panel and Create agree: long, swing, an $8,000 trade size, 5 slots, $16,000 in one stock", async () => {
     const proposal = { name: "Drift Hunter", analystPrompt: "Post-earnings drift." } as AgentConfigData;
-    expect(toFormValues(proposal)).toMatchObject({ directionBias: "LONG", holdDurations: ["SWING"], minPositionSize: 3000, maxPositionSize: 8000, maxOpenPositions: 5 });
+    expect(toFormValues(proposal)).toMatchObject({ directionBias: "LONG", holdDurations: ["SWING"], tradeSize: 8000, maxOpenPositions: 5 });
 
     await createAnalystFromBuilder(toCreateInput(proposal));
     expect(create.mock.calls[0][0].data).toMatchObject({
-      directionBias: "LONG", holdDurations: ["SWING"], minPositionSize: 3000, maxPositionSize: 8000, maxOpenPositions: 5,
-      // 0 = twice the largest trade, read live: raising the largest later raises it too.
-      maxPositionTotal: 0, riskPct: 1, tradingEnvironment: "PAPER", runDaysOfWeek: [1, 2, 3, 4, 5], emailAlerts: true,
+      directionBias: "LONG", holdDurations: ["SWING"], tradeSize: 8000, maxOpenPositions: 5,
+      // Twice the trade size, written out (g-sizing-ways): 0 no longer means a hidden multiple.
+      maxPositionTotal: 16000, tradingEnvironment: "PAPER", runDaysOfWeek: [1, 2, 3, 4, 5], emailAlerts: true,
     });
   });
 });
 
 describe("the money settings stay in order, at every door", () => {
-  it("a largest trade under $100 (a fat-fingered 0) or a negative smallest is dropped: $3,000 → $8,000 → $16,000 stay", async () => {
-    for (const [field, value] of [["maxPositionSize", 0], ["maxPositionSize", 50], ["minPositionSize", -500], ["maxPositionTotal", -1]] as const) {
+  it("a trade size under $100 (a fat-fingered 0) or a negative most in one stock is dropped: $8,000 and $16,000 stay", async () => {
+    for (const [field, value] of [["tradeSize", 0], ["tradeSize", 50], ["maxPositionTotal", -1], ["maxPositionTotal", 0]] as const) {
       await updateAnalystField(CATALYST.id, field, value);
       expect({ field, value, wrote: update.mock.calls.length }).toEqual({ field, value, wrote: 0 });
     }
   });
 
-  it("a smallest trade set above the largest raises the largest to it", async () => {
-    expect(await settings(CATALYST, "minPositionSize", 9000)).toEqual({ minPositionSize: 9000, maxPositionSize: 9000 });
+  it("raising the trade size above most in one stock raises most in one stock with it", async () => {
+    expect(await settings(CATALYST, "tradeSize", 20000)).toEqual({ tradeSize: 20000, maxPositionTotal: 20000 });
   });
 
-  it("raising the largest above most in one stock raises most in one stock with it", async () => {
-    expect(await settings(CATALYST, "maxPositionSize", 20000)).toEqual({ maxPositionSize: 20000, maxPositionTotal: 20000 });
-  });
-
-  it("lowering most in one stock below the largest lowers the largest to it", async () => {
-    expect(await settings(CATALYST, "maxPositionTotal", 5000)).toEqual({ maxPositionTotal: 5000, maxPositionSize: 5000 });
+  it("lowering most in one stock below the trade size lowers the trade size to it", async () => {
+    expect(await settings(CATALYST, "maxPositionTotal", 5000)).toEqual({ maxPositionTotal: 5000, tradeSize: 5000 });
   });
 });
 

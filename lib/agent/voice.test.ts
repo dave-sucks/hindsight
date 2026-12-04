@@ -20,7 +20,7 @@ import { instructionText } from "@/lib/agent/engine/instructions";
 
 /** The writing rules: rules.md from its "## How you write" heading, after the heading. */
 const VOICE_RULES = instructionText("rules.md").split("\n\n## How you write\n\n")[1];
-import { sizeByRisk } from "@/lib/agent/position-sizing";
+import { sizeBuy, sizeAdd } from "@/lib/agent/position-sizing";
 import { heatLine, type OpenRisk } from "@/lib/agent/portfolio-risk";
 import { computeRegime } from "@/lib/agent/regime";
 import { autoTradeLine } from "@/lib/agent/triggers/do-it";
@@ -42,24 +42,20 @@ describe("every agent's text carries the rules, once", () => {
 });
 
 describe("the lines the app writes under a buy", () => {
-  it("Visa, 2026-10-05: 27 shares capped at the largest trade, every number kept", () => {
-    const r = sizeByRisk({ equity: 114_480, entry: 368.9, stop: 344, conviction: "HIGH", band: { floor: 3_000, ceiling: 10_000, floorClampedByCeiling: false } } as never)!;
-    expect(r.line).toBe(
-      "27 shares, $9,960, capped at this analyst's largest trade. Risk alone said 45 shares ($16,601): " +
-        "1% of the $114,480 account at high conviction = $1,145 at risk, over $24.90 to the stop. " +
-        "At the stop this loses $672, 0.59% of the account.",
-    );
-    expect(plain(r.line)).toEqual([]);
-  });
-
-  it("AGIO, 2026-10-05: under the smallest trade, kept at the risk rule's size (expert review 4.1), the event halving named in words", () => {
-    const r = sizeByRisk({ equity: 114_249, entry: 31.38, stop: 26, conviction: "MEDIUM", binary: true, band: { floor: 3_000, ceiling: 10_000, floorClampedByCeiling: false } } as never)!;
-    expect(r.line).toBe(
-      "79 shares, $2,479, sized by risk: " +
-        "1% of the $114,249 account × 0.75 for medium conviction × 0.5 for an all-or-nothing event = $428 at risk, over $5.38 to the stop. " +
-        "That is under this analyst's smallest trade ($3,000); the risk per trade decides the size.",
-    );
-    expect(plain(r.line)).toEqual([]);
+  it("a full buy, a half buy and an add say their dollars and where they came from, in plain words (g-sizing-ways)", () => {
+    const lines = [
+      sizeBuy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "full", price: 368.9 }).line,
+      sizeBuy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "half", price: 31.38 }).line,
+      sizeBuy({ tradeSize: 10_000, maxPositionTotal: 8_000, size: "full", price: 368.9 }).line,
+      (sizeAdd({ tradeSize: 10_000, maxPositionTotal: 20_000, heldValue: 17_000, price: 50 }) as { line: string }).line,
+    ];
+    expect(lines).toEqual([
+      "A full buy: $10,000, this analyst's trade size, about 27 shares.",
+      "A half buy: $5,000, half this analyst's $10,000 trade size, about 159 shares.",
+      "A full buy would be $10,000; capped at the most this analyst may hold in one stock, $8,000: about 21 shares.",
+      "Add: $3,000, the room left under the most this analyst may hold in one stock ($20,000); half the $10,000 trade size would be $5,000.",
+    ]);
+    for (const line of lines) expect(plain(line)).toEqual([]);
   });
 
   it("Visa, 2026-10-05: the open-risk line", () => {

@@ -66,7 +66,7 @@ async function main() {
   // ── 1.8-10: the strategy ──
   const analyst = await prisma.agentConfig.findUnique({
     where: { id },
-    select: { id: true, name: true, userId: true, accountId: true, analystPrompt: true, setupIds: true, marketCapMin: true, marketCapMax: true, minPositionSize: true, maxPositionSize: true, maxPositionTotal: true },
+    select: { id: true, name: true, userId: true, accountId: true, analystPrompt: true, setupIds: true, marketCapMin: true, marketCapMax: true, tradeSize: true, maxPositionTotal: true },
   });
   if (!analyst) throw new Error(`No analyst ${id}.`);
   if (analyst.name !== NAME) throw new Error(`Analyst ${id} is "${analyst.name}", not ${NAME}: nothing written.`);

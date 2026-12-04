@@ -18,7 +18,7 @@ jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }))
 jest.mock("@/lib/agent/triggers/seed-analyst", () => ({ seedAnalystTriggers: async () => {} }));
 jest.mock("@/lib/intelligence/sonar", () => ({ searchSignals: jest.fn(async () => ({ signals: [] })) }));
 
-const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", analystPrompt: "Buys ahead of dated catalysts.", minPositionSize: 3000, maxPositionSize: 8000, maxPositionTotal: 16000 };
+const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", analystPrompt: "Buys ahead of dated catalysts.", tradeSize: 8000, maxPositionTotal: 16000 };
 const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: "new-analyst", ...data }));
 const update = jest.fn(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => ({ id: where.id, ...data }));
 jest.mock("@/lib/prisma", () => {
@@ -65,14 +65,14 @@ it("a new row's database defaults are a new analyst's", () => {
   const dflt = (field: string) => MODEL.match(new RegExp(`^\\s+${field}\\s+\\S+\\s+@default\\(([^)]*)\\)`, "m"))?.[1];
   const D = NEW_ANALYST_DEFAULTS;
   expect({
-    minPositionSize: dflt("minPositionSize"), maxPositionSize: dflt("maxPositionSize"),
+    tradeSize: dflt("tradeSize"),
     maxOpenPositions: dflt("maxOpenPositions"), directionBias: dflt("directionBias"), holdDurations: dflt("holdDurations"),
-    riskPct: dflt("riskPct"), maxPositionTotal: dflt("maxPositionTotal"), tradingEnvironment: dflt("tradingEnvironment"),
+    maxPositionTotal: dflt("maxPositionTotal"), tradingEnvironment: dflt("tradingEnvironment"),
     runDaysOfWeek: dflt("runDaysOfWeek"), emailAlerts: dflt("emailAlerts"),
   }).toEqual({
-    minPositionSize: String(D.minPositionSize), maxPositionSize: String(D.maxPositionSize),
+    tradeSize: String(D.tradeSize),
     maxOpenPositions: String(D.maxOpenPositions), directionBias: `"${D.directionBias}"`, holdDurations: `[${D.holdDurations.map((h) => `"${h}"`).join(", ")}]`,
-    riskPct: String(D.riskPct), maxPositionTotal: String(D.maxPositionTotal), tradingEnvironment: `"${D.tradingEnvironment}"`,
+    maxPositionTotal: String(D.maxPositionTotal), tradingEnvironment: `"${D.tradingEnvironment}"`,
     runDaysOfWeek: `[${D.runDaysOfWeek.join(", ")}]`, emailAlerts: String(D.emailAlerts),
   });
   // This change only sets defaults; the columns are dropped later, once it is live.

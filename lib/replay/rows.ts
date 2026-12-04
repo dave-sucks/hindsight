@@ -150,9 +150,9 @@ export function agentConfigRow(over: Row = {}): Row {
     name: "Replay Analyst",
     enabled: true,
     tradingEnvironment: "PAPER",
-    minPositionSize: 3000,
-    maxPositionSize: 14000,
-    maxPositionTotal: 0,
+    tradeSize: 14000,
+    // Twice the trade size, written out: 0 no longer stands for a multiple (g-sizing-ways).
+    maxPositionTotal: 28000,
     maxOpenPositions: 6,
     setupIds: [],
     triggers: [],

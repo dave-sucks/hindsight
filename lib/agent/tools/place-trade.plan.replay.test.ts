@@ -23,7 +23,7 @@ import type { z } from "zod";
 const FIXTURE = "lib/agent/__fixtures__/anet-buy-2026-08-20.json";
 type Entry = { call: Record<string, unknown>; price: number; thesis: Row & { triggers: Array<Record<string, unknown>> } };
 const entry = fixture as unknown as Entry;
-const CTX = { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", minPositionSize: 3000, maxPositionSize: 10000, maxOpenPositions: 6 };
+const CTX = { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", tradeSize: 10000, maxOpenPositions: 6 };
 
 /** The trigger run's real place_trade schema, read without a database. */
 async function buySchema(): Promise<z.ZodTypeAny> {
@@ -47,14 +47,15 @@ const seed = (floor: number | null, target = true) => ({
         .filter((t) => t != null && (target || t.action !== "REVIEW")),
     }),
   ],
-  agentConfig: [agentConfigRow({ minPositionSize: 3000, maxPositionSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 6, riskPct: 1 })],
+  agentConfig: [agentConfigRow({ tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 6, riskPct: 1 })],
   // Buys wait for the principal, so the replay stops at the proposal and never reaches the broker.
   account: [accountRow({ requireApprovalBuysPaper: true, requireApprovalSellsPaper: true, requireApprovalBuysLive: true, requireApprovalSellsLive: true })],
 });
 
 /** The 08-20 call's own sale, in today's fields: its stop_loss and the sentence it gave for it. */
 const REASON = "Under the 50-day at $176.66: below it the earnings-drift setup is broken.";
-const today = (sale = entry.call.stop_loss) => ({ ...entry.call, sell_if_below: sale, sell_reason: REASON });
+/** A run picks a full or half buy of the analyst's trade size (g-sizing-ways); 08-20's call predates the field. */
+const today = (sale = entry.call.stop_loss) => ({ ...entry.call, size: "full", sell_if_below: sale, sell_reason: REASON });
 
 /** A call as the model sent it, through the SDK's loop to the real buy. No buy when the schema refuses it. */
 async function sentVerbatim(call: Record<string, unknown>, floor: number | null, target = true): Promise<{ received?: Record<string, unknown>; buy?: Replay }> {
@@ -97,14 +98,19 @@ async function bought(call: Record<string, unknown>, floor: number | null, targe
 const positionOf = (r: Replay) => (r.db.store.position as Array<Record<string, unknown>>)[0];
 
 describe("ANET 08-20: the trigger run's buy", () => {
-  it("the call as sent on 08-20 names no sale: ANET has no playbook, so the stop is the analyst's widest, 8% under the $186.76 buy (expert review 1.12-1)", async () => {
+  it("the call as sent on 08-20 picks no size: the schema refuses it, since a run picks a full or half buy (g-sizing-ways)", async () => {
     const { buy } = await sentVerbatim(entry.call, 175.99);
+    expect(buy).toBeUndefined();
+  });
+
+  it("the call as sent on 08-20, with its size, names no sale: ANET has no playbook, so the stop is the analyst's widest, 8% under the $186.76 buy (expert review 1.12-1)", async () => {
+    const { buy } = await sentVerbatim({ ...entry.call, size: "full" }, 175.99);
     expect(buy?.refused).toBe(false);
     expect(positionOf(buy!)).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: 171.82 });
     expect((buy!.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $171.82: $ANET has no playbook to name a chart line.");
   });
 
-  it("the same call with its sale: the pending position holds $175.99 and its reason, and the size reads it", async () => {
+  it("the same call with its sale: the pending position holds $175.99 and its reason; the sale sizes nothing", async () => {
     const { received, buy } = await bought(today(), 175.99);
     for (const f of ["target_price", "stop_loss", "notional", "shares"]) expect([f, f in entry.call, f in received]).toEqual([f, true, false]);
     expect(buy.crashed).toBe(false);
@@ -113,8 +119,9 @@ describe("ANET 08-20: the trigger run's buy", () => {
     // No target of our own: the $215 review stays a review on the stock.
     expect(positionOf(buy)).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: 175.99, initialStop: 175.99, stopReason: REASON });
     expect(positionOf(buy).targetPrice ?? null).toBeNull();
-    // Risk ÷ the distance to the sale: $186.76 − $175.99 = $10.77 a share.
-    expect((buy.result.data?.sizing as string[]).join(" ")).toContain("$10.77 to the stop");
+    // The analyst's $10,000 trade size, whatever the distance to the sale.
+    expect((buy.result.data?.sizing as string[]).join(" ")).toContain("A full buy: $10,000, this analyst's trade size, about 53 shares.");
+    expect((buy.result.data?.sizing as string[]).join(" ")).not.toContain("to the stop");
   });
 
   it("the watch's own line is never the sale: with it at $184.50 the position still holds the call's $175.99", async () => {
@@ -144,7 +151,7 @@ describe("ANET 08-20: the trigger run's buy", () => {
     // 08-20's call carried an entry_rationale; inside a run that field no longer exists (the note is the reason, lib/proposals/auto-writeup.ts).
     expect(order).toMatchObject({ status: "AWAITING_APPROVAL", rationale: null });
     const sizing = buy.result.data?.sizing as string[];
-    expect(sizing.join(" ")).toMatch(/sized by risk|capped at this analyst's largest trade/);
+    expect(sizing.join(" ")).toMatch(/A full buy: \$10,000, this analyst's trade size/);
     const placed = (buy.db.store.runEvent as Array<{ type: string; payload: { sizing?: string[] } }>).find((e) => e.type === "trade_placed");
     expect(placed?.payload.sizing).toEqual(sizing);
   });

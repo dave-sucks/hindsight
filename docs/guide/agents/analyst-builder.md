@@ -53,7 +53,7 @@ One proposal, through `suggest_config`, shown beside the chat as a side-by-side 
 - **The strategy:** seven short parts: the edge, what counts, what it skips, when it buys, when it's done, how it sizes in words, and what it never does. Every agent reads it word for word. It names no number a setting, playbook or account rule owns (no stop or take-profit percent, confidence, slot count or trade size), because a number written into the strategy goes stale the day one of them changes.
 - **From the playbook:** the playbooks it writes triggers on, signature first (that playbook's reviews start on the analyst's Triggers tab); how long it holds; the confidence a buy needs; how many stocks it holds at once; and a market-cap band only where its edge needs one. The three live analysts were built on three of the playbooks, and each playbook gives its analyst's style exactly; the sectors an analyst covers are the owner's choice on the panel.
 - **The universe:** the playbook's market-cap band where its edge needs one, the sectors you choose on the panel, and an exclusion list. The industries and themes it hunts are words in its strategy.
-- **The money and the direction** aren't in the proposal: a new analyst starts long-only, buying $3,000 to $8,000 a trade at 1% risk, with most in one stock twice its largest trade, read live.
+- **The money and the direction** aren't in the proposal: a new analyst starts long-only, with an $8,000 trade size and $16,000 in one stock.
 - **A starting watchlist:** names it checked against the universe, never tickers recalled from memory.
 
 You change any of it on the panel before you accept.
@@ -69,7 +69,7 @@ When you accept, the analyst is created in one step:
 
 The editor's proposal saves the same fields, with no direction and the money only when you name an amount; it can remove a market-cap bound. A field it leaves out keeps its value, and changing the playbooks later leaves the Triggers tab as it is (its re-seed shows what the new signature playbook would add). Its watchlist only adds: each new name lands as a seed, a stock the analyst already holds or watches gets nothing beside it, and a stock left out stays watched. Its change list shows only the names Apply adds, and no row for a field it leaves out. A watch is dropped from its own page, or by a run.
 
-Every save goes through one check, whether it comes from Create, the editor or Settings. The smallest trade stays at or under the largest. The largest is at least $100. Most in one stock is at least the largest, or 0 for twice it. A $0 market cap means no bound. Tickers are cleaned and saved once. An empty strategy keeps the one you have. When two money settings disagree, the one you just changed stands and the other moves to fit it.
+Every save goes through one check, whether it comes from Create, the editor or Settings. The trade size is at least $100. Most in one stock is at least the trade size. A $0 market cap means no bound. Tickers are cleaned and saved once. An empty strategy keeps the one you have. When two money settings disagree, the one you just changed stands and the other moves to fit it.
 
 From then on the analyst runs on its run days like any other.
 

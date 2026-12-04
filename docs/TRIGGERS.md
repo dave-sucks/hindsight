@@ -336,8 +336,9 @@ again only after a close finds it false.
 trigger run calls the same tool its agent would (`doItCall`,
 `lib/agent/triggers/do-it.ts`), so the trade is sized and gated exactly as an
 agent's: a buy needs a floor and a target on the plan, the analyst's
-minimum score, a free position slot, and is sized by `sizeByRisk` off the
-floor; an add is half a buy's risk inside the analyst's most in one stock. A
+minimum score, a free position slot, and is a full buy of the analyst's trade
+size (`sizeBuy`); an add is half the trade size inside the analyst's most in
+one stock (`sizeAdd`). A
 buy or an add is also paid from cash, never margin, as the Trade button's is
 (`cashShortfall`, `lib/trading/manual-order-rules.ts`). A buy never fires on a
 stale price (`shouldFire`), and the fired price is the entry. A refused
@@ -554,10 +555,8 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   above it (expert review 1.12-1). A tighter floor the owner set is left
   exactly as it is, and a stop typed on the Trade ticket is the owner's
   (`approveProposal(…, { tradeTicket: true })` → `stopIsOwners`). With the
-  setting on, a buy (and an add) is sized off the
-  wider of the stock's floor and the setting's line (`sizingStop`,
-  `lib/agent/position-sizing.ts`), so a loss at the sale floor stays inside
-  the risk per trade. An add to a holding never moves the lines.
+  setting on, the line decides when we sell; it never sizes the buy or the
+  add (g-sizing-ways). An add to a holding never moves the lines.
 - **A sale** retires the thesis as sold with its triggers as they were; the
   next morning run's Just sold look watches it again (`watch_again`, which
   takes the sale lines off) or lets it go. Code never puts a sold stock back

@@ -17,7 +17,7 @@ Each analyst is one way of trading, run by the agents. It has its own book of [t
 - **Strategy:** its edge in your words: what it buys, what it filters out, what it never does. Every agent reads it word for word.
 - **Universe:** the sectors and market-cap band it looks in. Its exclusion list always wins. The industries and themes it hunts are words in its strategy.
 - **Playbooks:** the kinds of trade it takes, chosen from the playbook below.
-- **Sizing:** its smallest trade, its largest, and the most it will hold in one stock. No agent picks a size: a buy risks 1% of the account by default, scaled by conviction (half at low, 1.25× at strong), halved again for an all-or-nothing event, a gap buy (until our own show an edge) or a cautious market, and sized by the distance to its floor inside this band. An add risks half the first buy, except a compounder's second half, which matches the first in dollars. A tight, honest floor is what earns a bigger position.
+- **Sizing:** its trade size (what a new buy spends) and the most it will hold in one stock, adds included. On each buy the agent picks full or half of the trade size, from its strategy's way of sizing and the playbook, and says why when it is half; code computes the dollars. An add is half the trade size, trimmed to the room left. The floor decides when we sell, never how much we buy.
 - **Slots:** how many stocks it may hold at once, 5 by default. When every slot is held or waiting for approval, a new buy is refused until one frees up. Adding to a stock it already holds needs no slot.
 - **Its rules:** its own [triggers](triggers.md), inherited by every stock it holds, like a review when a stock closes below its 200-day average.
 - **Run days:** which mornings it reviews its book. Every weekday by default.
@@ -63,13 +63,13 @@ text: Enough supply to work with. How close to the decision should it sell: the 
 <summary>Technical details</summary>
 
 #### Stored as
-`AgentConfig`: `analystPrompt`, the universe fields, `exclusionList`, `minPositionSize` / `maxPositionSize` / `maxPositionTotal`, `riskPct`, `maxOpenPositions`, `setupIds`, `runDaysOfWeek`, `triggers`, `enabled` (off = paused; `setAnalystPaused` in `lib/actions/analyst.actions.ts`). Sizing math: `sizeByRisk` in `lib/agent/position-sizing.ts`.
+`AgentConfig`: `analystPrompt`, the universe fields, `exclusionList`, `tradeSize` / `maxPositionTotal`, `riskPct` (read only by the floor-risk check), `maxOpenPositions`, `setupIds`, `runDaysOfWeek`, `triggers`, `enabled` (off = paused; `setAnalystPaused` in `lib/actions/analyst.actions.ts`). Sizing math: `sizeByRisk` in `lib/agent/position-sizing.ts`.
 
 #### The brief
 `analystBrief` in `lib/agent/analyst-brief.ts`, the one text every door puts in its prompt.
 
 #### Sizing
-`sizeByRisk` in `lib/agent/position-sizing.ts`, shared by the trade tools and the Settings screen.
+`sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`, shared by the trade tools and the Settings screen.
 
 #### Setups
 `lib/agent/knowledge/setups.ts`

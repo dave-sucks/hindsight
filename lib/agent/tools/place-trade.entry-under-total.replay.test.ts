@@ -1,17 +1,18 @@
 /**
- * A buy never exceeds the most the analyst may hold in one stock. Its largest
- * trade could sit above that cap (a cap stamped at Create, then the largest
- * raised), and a first buy over the cap refused every add after it.
+ * A buy never exceeds the most the analyst may hold in one stock. Its trade
+ * size could sit above that cap (a cap stamped at Create, then the trade size
+ * raised; a save now raises the cap with it), and a first buy over the cap
+ * refused every add after it.
  *
  * TRV, the Secular Compounder's real watched row (HIGH, buy $398.70, floor
- * $382.40): risk alone says 61 shares, $24,321. The Compounder's $20,000
- * most in one stock, with its largest trade raised to $25,000.
+ * $382.40). The Compounder's $20,000 most in one stock, with its trade size
+ * raised to $25,000.
  */
 import { replayTool, thesisRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers } from "@/lib/replay";
 
-const LIMITS = { minPositionSize: 4000, maxPositionSize: 25000, maxPositionTotal: 20000 };
+const LIMITS = { tradeSize: 25000, maxPositionTotal: 20000 };
 
-it("TRV is capped at the $20,000 most in one stock, not the $25,000 largest trade", async () => {
+it("TRV is capped at the $20,000 most in one stock, not the $25,000 trade size", async () => {
   const { refused, refusal, result, db } = await replayTool("place-trade", "placeTrade", {
     seed: {
       thesis: [
@@ -25,12 +26,11 @@ it("TRV is capped at the $20,000 most in one stock, not the $25,000 largest trad
       account: [accountRow({ requireApprovalBuysPaper: true, requireApprovalBuysLive: true })],
     },
     ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", ...LIMITS, maxOpenPositions: 10 },
-    args: { ticker: "TRV", direction: "LONG", entry_price: 398.7, sell_if_below: 382.4, sell_reason: "Under the swing high turned support.", thesis_id: "thesis_TRV" },
+    args: { ticker: "TRV", direction: "LONG", entry_price: 398.7, sell_if_below: 382.4, sell_reason: "Under the swing high turned support.", thesis_id: "thesis_TRV", size: "full" },
     quotes: { TRV: 398.7 },
   });
   expect([refused, refusal]).toEqual([false, null]);
   const sizing = (result.data?.sizing as string[]).join(" ");
-  expect(sizing).toMatch(/Risk alone said 61 shares/);
-  expect(sizing).toContain("capped at the most this analyst may hold in one stock");
+  expect(sizing).toContain("A full buy would be $25,000; capped at the most this analyst may hold in one stock, $20,000: about 50 shares.");
   expect((db.store.order as Array<{ quantity: number }>)[0].quantity).toBe(50);
 });

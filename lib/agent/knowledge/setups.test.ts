@@ -35,7 +35,6 @@ describe("the setup catalog", () => {
     expect(s.preconditions.length).toBeGreaterThan(0);
     expect(s.entry.confirmation.length).toBeGreaterThan(0);
     expect(s.sale.minAtr).toBeGreaterThan(0);
-    expect(s.riskMultiplier).toBeGreaterThan(0);
     expect(s.sizing.length).toBeGreaterThan(0);
     expect(s.failureSigns.length).toBeGreaterThan(0);
     expect(Array.isArray(s.triggers)).toBe(true);
@@ -99,11 +98,11 @@ describe("the setup catalog", () => {
     }
   });
 
-  it("binary catalysts risk half (DAV-245 ruling 2)", () => {
-    expect(getSetup("PRE_CATALYST")?.riskMultiplier).toBe(0.5);
+  it("the playbooks that buy half say so in their rules, which every run that trades them reads (g-sizing-ways)", () => {
+    expect(getSetup("PRE_CATALYST")?.rules?.[0]).toBe("Buys half: the run-up is a bet into a yes-or-no decision");
     // The gap playbook is half until our own gap buys show an edge (the owner's call, expert review 1.7-10).
-    expect(getSetup("EPISODIC_PIVOT")?.riskMultiplier).toBe(0.5);
-    for (const s of SETUPS.filter((x) => x.id !== "PRE_CATALYST" && x.id !== "EPISODIC_PIVOT")) expect(s.riskMultiplier).toBe(1);
+    expect(getSetup("EPISODIC_PIVOT")?.rules?.[0]).toBe("Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here");
+    expect(getSetup("COMPOUNDER_ACCUMULATION")?.rules?.[0]).toMatch(/^Buys in two halves/);
   });
 
   it("an analyst's setups are its own setting, in its order; none chosen = the whole catalog; an unknown id is ignored (DAV-280)", () => {

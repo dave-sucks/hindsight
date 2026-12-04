@@ -87,7 +87,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Withdrawn:** a proposal a trigger made that came down on its own, because the stock closed back past the trigger's line or the trigger came off the stock.
 - **Fill:** the broker carrying out an order. Its price becomes the position's cost and the thesis's entry.
 - **Sized by risk:** how every buy is sized: the dollars at risk divided by the distance to the floor, scaled by conviction, kept inside the analyst's band. No agent picks a size.
-- **Band:** an analyst's smallest trade, largest trade, and most in one stock.
+- **Trade size:** what an analyst's new buy spends; a buy is full or half of it, an add half. Most in one stock caps the holding, adds included.
 - **Slots:** how many stocks an analyst may hold at once, 5 by default. A buy for a full analyst is refused.
 - **Run summary:** the list a run ends with: every stock it touched, with a one-word action.
 - **Close-out:** the check at the end of a run that every exit, trim or add its summary names on a holding was actually made or proposed.

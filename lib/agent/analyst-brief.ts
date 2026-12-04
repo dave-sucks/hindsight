@@ -20,7 +20,7 @@
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
-import { positionTotalCap } from "@/lib/agent/position-sizing";
+import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
 
 /**
@@ -34,8 +34,7 @@ export interface BriefAnalyst extends UniverseAnalyst {
   analystPrompt?: string | null;
   directionBias?: string | null;
   holdDurations?: readonly string[] | null;
-  minPositionSize?: unknown;
-  maxPositionSize?: unknown;
+  tradeSize?: unknown;
   maxPositionTotal?: unknown;
   maxOpenPositions?: number | null;
   setupIds?: readonly string[] | null;
@@ -53,8 +52,8 @@ export interface UniverseAnalyst {
 
 /** The fields the brief reads, for a script that saves an analyst for a replay. */
 export const BRIEF_FIELDS = [
-  "name", "analystPrompt", "directionBias", "holdDurations", "minPositionSize",
-  "maxPositionSize", "maxPositionTotal", "maxOpenPositions", "setupIds",
+  "name", "analystPrompt", "directionBias", "holdDurations",
+  "tradeSize", "maxPositionTotal", "maxOpenPositions", "setupIds",
   "sectors", "marketCapMin", "marketCapMax", "exclusionList",
 ] as const;
 
@@ -108,15 +107,12 @@ export function playbookChecks(setup: Setup, cut: "all" | "decision" | "about" =
  * caller has counted (the morning run always; the trigger run on a buy).
  */
 export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | null): string {
-  const min = amount(analyst.minPositionSize) ?? 0;
-  const max = amount(analyst.maxPositionSize) ?? 2500;
+  const sizes = { tradeSize: amount(analyst.tradeSize), maxPositionTotal: amount(analyst.maxPositionTotal) };
   const rules = [
     `- Direction: ${directionLabel(analyst.directionBias)}`,
     `- Hold style: ${analyst.holdDurations?.length ? analyst.holdDurations.join(", ") : "SWING"}`,
-    min > 0
-      ? `- Position size: ${dollars(min)}–${dollars(max)} per entry (place_trade sizes every buy inside this band by risk)`
-      : `- Max position size: ${dollars(max)}`,
-    `- Most in one stock: ${dollars(positionTotalCap({ maxPositionSize: max, maxPositionTotal: amount(analyst.maxPositionTotal) }))}`,
+    `- Trade size: ${dollars(tradeSizeOf(sizes))} a full buy, half of it a half buy; an add is half`,
+    `- Most in one stock: ${dollars(mostInOneStock(sizes))}, adds included`,
     `- Max open positions: ${analyst.maxOpenPositions ?? 5}`,
     ...fenceLines(analyst).map((l) => `- ${l}`),
   ];

@@ -42,7 +42,7 @@ The opinion is rewritten when the look changed the call:
 
 When the call is as it was, the opinion stays as it is, and the note says what happened.
 
-**3. Do we act?** The analyst proposes a sale or a trim, a buy or an add, changes a trigger, sends the stock back to the Writer, stops watching it, or leaves it. Code sizes a buy or an add by the risk to its floor and the conviction; the analyst never picks the size. With your approval switch on, the trade waits for you as a [proposal](approvals.md). Triggers change one at a time, each with its reason, and a floor on a stock we hold only goes up. On a trigger run the fired trigger's action is where the analyst starts: when it does something else, the note says why.
+**3. Do we act?** The analyst proposes a sale or a trim, a buy or an add, changes a trigger, sends the stock back to the Writer, stops watching it, or leaves it. A buy is the analyst's trade size, full or half as the analyst picks (its note says why when it is half), and an add is half of it; code computes the dollars. With your approval switch on, the trade waits for you as a [proposal](approvals.md). Triggers change one at a time, each with its reason, and a floor on a stock we hold only goes up. On a trigger run the fired trigger's action is where the analyst starts: when it does something else, the note says why.
 
 Two looks, in short:
 
@@ -81,7 +81,7 @@ Everything else is the analyst's judgment, written in its instructions and check
 `activityRead` in `lib/agent/stock-context.ts`: `READ` and `READ_DAYS`.
 
 #### Trades
-`sizeByRisk` (`lib/agent/position-sizing.ts`) sizes a buy or an add. The note becomes the proposal's reason at the end of the run (`putNotesOnRunProposals`, `lib/proposals/auto-writeup.ts`).
+`sizeBuy` and `sizeAdd` (`lib/agent/position-sizing.ts`) size a buy or an add. The note becomes the proposal's reason at the end of the run (`putNotesOnRunProposals`, `lib/proposals/auto-writeup.ts`).
 
 #### Checked by
 `lib/agent/thesis-review.test.ts`; `lib/agent/tools/write-note.opinion.replay.test.ts`, MU's Dec 1 note replayed; and the scored cases `mu-sale-then-note`, `mp-buy-line-then-note`, `cpa-same-call` and `crwd-stronger-after-jump` (`scripts/hero-cases/`).

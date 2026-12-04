@@ -211,8 +211,7 @@ interface WriterAnalyst {
   marketCapMax: unknown;
   exclusionList: string[];
   tradingEnvironment: string | null;
-  minPositionSize: unknown;
-  maxPositionSize: unknown;
+  tradeSize: unknown;
   maxPositionTotal: unknown;
 }
 
@@ -235,8 +234,7 @@ export async function loadWriterAnalyst(analystId: string): Promise<WriterAnalys
       marketCapMax: true,
       exclusionList: true,
       tradingEnvironment: true,
-      minPositionSize: true,
-      maxPositionSize: true,
+      tradeSize: true,
       maxPositionTotal: true,
     },
   });
@@ -328,8 +326,7 @@ async function buildWriterToolCtx(
     watchlist,
     exclusionList: analyst.exclusionList ?? [],
     sectors: analyst.sectors ?? [],
-    minPositionSize: Number(analyst.minPositionSize),
-    maxPositionSize: Number(analyst.maxPositionSize),
+    tradeSize: Number(analyst.tradeSize),
     maxPositionTotal: Number(analyst.maxPositionTotal),
     alpacaCreds,
     groupId: (phase: string) => phase,

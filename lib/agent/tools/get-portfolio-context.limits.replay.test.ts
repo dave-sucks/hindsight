@@ -28,15 +28,15 @@ async function read(analystId?: string) {
     quotes,
   });
   const { data } = result as unknown as { data: { summaryLines: string[] } };
-  return data.summaryLines.filter((l) => / Largest trade /.test(l));
+  return data.summaryLines.filter((l) => / Trade size /.test(l));
 }
 
 describe("get_portfolio_context — each analyst's room, on the whole book", () => {
-  it("one line per analyst that holds here or can buy, with its slots, largest trade and most in one stock", async () => {
+  it("one line per analyst that holds here or can buy, with its slots, trade size and most in one stock", async () => {
     expect(await read()).toEqual([
-      "Catalyst Event PM: Positions: 1 of 5 — 4 free. Largest trade $8,000; most in one stock $16,000.",
-      "Secular Compounder: Positions: 8 of 8 — this analyst is FULL. place_trade will refuse any new buy until one closes. Largest trade $10,000; most in one stock $20,000.",
-      "PEAD Specialist: Positions: 3 of 6 — 3 free. Largest trade $14,000; most in one stock $28,000.",
+      "Catalyst Event PM: Positions: 1 of 5 — 4 free. Trade size $8,000; most in one stock $16,000.",
+      "Secular Compounder: Positions: 8 of 8 — this analyst is FULL. place_trade will refuse any new buy until one closes. Trade size $10,000; most in one stock $20,000.",
+      "PEAD Specialist: Positions: 3 of 6 — 3 free. Trade size $14,000; most in one stock $28,000.",
     ]);
   });
 

@@ -59,7 +59,7 @@ export function PromoteAnalystDialog({
         setLoadError(result.error);
       } else {
         setPreview(result);
-        setMaxPosition(String(result.maxPositionSize));
+        setMaxPosition(String(result.tradeSize));
       }
     });
   }, [open, analystId]);
@@ -120,7 +120,7 @@ export function PromoteAnalystDialog({
     const parsedCap = Number.isFinite(capValue) && capValue > 0 ? capValue : undefined;
     startTransition(async () => {
       const result = await promoteAnalystToLive(analystId, {
-        maxPositionSize: parsedCap,
+        tradeSize: parsedCap,
       });
       if (result.ok) {
         toast.success(
@@ -263,7 +263,7 @@ export function PromoteAnalystDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="promote-max-position" className="text-xs">
-              Largest trade ($)
+              Trade size ($)
             </Label>
             <Input
               id="promote-max-position"

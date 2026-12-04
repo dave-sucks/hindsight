@@ -154,6 +154,14 @@ const ACTION_ORDER: Record<string, number> = { EXIT: 0, TRIM: 1, ADD: 2, ENTER: 
 const instants = new Map<string, Date>();
 
 /** The instant `h:m` Eastern on `day`. */
+
+/**
+ * What the replay buys first, as a share of the trade size: the half a playbook's rules tell the agent to buy
+ * (lib/agent/knowledge/setups.ts, its rules); every other playbook is bought in full. A stand-in for the agent's
+ * choice in a replay with no model, never read by a trade.
+ */
+const FIRST_BUY_SHARE: Partial<Record<string, number>> = { COMPOUNDER_ACCUMULATION: 0.5, EPISODIC_PIVOT: 0.5, PRE_CATALYST: 0.5 };
+
 export function etAt(day: string, h: number, m: number): Date {
   const key = `${day} ${h}:${m}`;
   const known = instants.get(key);
@@ -448,7 +456,9 @@ export function replayMarket(input: ReplayInput): ReplayResult {
         if (t.level === "THESIS") h.triggers = h.triggers.filter((x) => x !== t);
       } else if (t.action === "ADD") {
         const p = price();
-        const dollars = setup.addSize === "SAME_AS_FIRST" ? h.firstDollars : h.firstDollars / 2;
+        // An add is half the trade size (lib/agent/position-sizing.ts). The replay stands in for the agent's full-or-half
+        // pick with what the playbook's rules tell it to buy first (FIRST_BUY_SHARE), so the compounder's add is its second half.
+        const dollars = (h.firstDollars / (FIRST_BUY_SHARE[setup.id] ?? 1)) * 0.5;
         const shares = dollars / p;
         h.avgCost = (h.avgCost * h.shares + p * shares) / (h.shares + shares);
         h.shares += shares;

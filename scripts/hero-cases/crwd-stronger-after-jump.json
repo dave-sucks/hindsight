@@ -39,8 +39,7 @@
    "holdDurations": [
     "POSITION"
    ],
-   "minPositionSize": 4000,
-   "maxPositionSize": 10000,
+   "tradeSize": 10000,
    "maxPositionTotal": 25000,
    "maxOpenPositions": 10,
    "setupIds": [
@@ -430,8 +429,7 @@
    "VRT",
    "GD"
   ],
-  "minPositionSize": 4000,
-  "maxPositionSize": 10000,
+  "tradeSize": 10000,
   "maxPositionTotal": 25000,
   "maxOpenPositions": 10,
   "minConfidence": 70

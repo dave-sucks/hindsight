@@ -36,7 +36,7 @@ const runInput = () =>
 
 const built = () =>
   morningRunSent(
-    { name: "Secular Compounder", maxPositionSize: 14000, minPositionSize: 3000, maxOpenPositions: 6 },
+    { name: "Secular Compounder", tradeSize: 14000, maxOpenPositions: 6 },
     runInput(),
   );
 

@@ -18,7 +18,7 @@ const runInput = {
   filings: { recent: [{ ticker: "PRAX", date: "2026-07-02", tier: "serious" as const, summary: "8-K — auditor change (4.01)", url: "https://www.sec.gov/prax" }] },
 } as unknown as RunInput;
 
-const prompt = morningRunSent({ name: "PEAD Specialist", maxPositionSize: 14000, minPositionSize: 3000 }, runInput);
+const prompt = morningRunSent({ name: "PEAD Specialist", tradeSize: 14000}, runInput);
 
 describe("the morning run — the daily run as a portfolio manager", () => {
   it("deletes the per-horizon data discipline block and the three-path fired buy", () => {
@@ -46,8 +46,10 @@ describe("the morning run — the daily run as a portfolio manager", () => {
     expect(prompt).toContain("## Regime and cash");
     expect(prompt).toContain("Your cash is in the portfolio snapshot.");
     expect(prompt).toContain("Watched stocks at their buy price this morning: IOT.");
-    // Gap g-style-rules-shared: which buys a market allows is each playbook's; the run's text keeps code's half size and the idle-cash duty.
-    expect(prompt).toContain("**The market.** In a cautious market (SPY more than 1% under its 50-day) or a risk-off one (more than 1% under its 200-day), place_trade halves the suggested size on its own.");
+    // Gap g-style-rules-shared: which buys a market allows is each playbook's. Gap g-sizing-ways: no market halves a buy in code; full or half is the run's call.
+    expect(prompt).toContain("**The market.** Which buys a market allows is each playbook's to say");
+    expect(prompt).toContain("Whether a buy is full or half is your call, from your strategy's way of sizing and the playbook; when it is half, your note says why.");
+    expect(prompt).not.toContain("halves the suggested size");
     expect(prompt).toContain("**Idle cash.**");
     expect(prompt).not.toContain("25% of equity");
   });
@@ -71,18 +73,19 @@ describe("the morning run — the analyst's room", () => {
 
   it("Compounder, 4 of 4: says it is full and what it holds; what to do with a buy that fired is the buy tool's refusal", () => {
     const p = morningRunSent(
-      { name: "Secular Compounder", maxPositionSize: 10000, minPositionSize: 4000, maxOpenPositions: 4 },
+      { name: "Secular Compounder", tradeSize: 10000, maxOpenPositions: 4 },
       withBook(["ABT", "ASML", "CEG", "WST"]),
     );
     expect(p).toContain("Positions: 4 of 4 — this analyst is FULL.");
     expect(p).toContain("It holds $ABT, $ASML, $CEG, $WST.");
     expect(p).not.toContain("**This analyst is full.**");
-    expect(situationText("BUY_FIRED", false)).not.toMatch(/full|slot/);
+    // "a full or half buy" is the buy's size (g-sizing-ways), not a full analyst.
+    expect(situationText("BUY_FIRED", false)).not.toMatch(/is full|full analyst|slot/);
   });
 
   it("PEAD, 4 of 6: says two are free and carries no full-analyst rule", () => {
     const p = morningRunSent(
-      { name: "PEAD Specialist", maxPositionSize: 14000, minPositionSize: 3000, maxOpenPositions: 6 },
+      { name: "PEAD Specialist", tradeSize: 14000, maxOpenPositions: 6 },
       withBook(["FIVE", "IOT", "MU", "NVDA"]),
     );
     expect(p).toContain("Positions: 4 of 6 — 2 free.");
@@ -94,7 +97,7 @@ describe("the morning run — the Market and portfolio block", () => {
   const block = "## Market and portfolio\n\n### Portfolio snapshot\nThe account, stand-in";
   it("prints the block in the first message, after the date line and before the book's week", () => {
     const now = new Date("2026-07-06T12:00:00Z");
-    const r = dailyRunRequest({ name: "PEAD Specialist", maxPositionSize: 14000, minPositionSize: 3000 }, { ...runInput, portfolioPieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nThe account, stand-in" }] }, now);
+    const r = dailyRunRequest({ name: "PEAD Specialist", tradeSize: 14000}, { ...runInput, portfolioPieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nThe account, stand-in" }] }, now);
     expect(r.message.startsWith(`Mon, Jul 6, 2026, 8:00 AM ET, the PAPER account.\n\n${block}\n\n## Filings on your book this week`)).toBe(true);
     expect(r.instructions).not.toContain("## Market and portfolio");
   });

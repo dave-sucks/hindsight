@@ -15,7 +15,7 @@ No agent places a trade by itself. A trade becomes a proposal the moment an agen
 - **An Auto trigger** (Auto-sell, Auto-trim, Auto-buy, Auto-add), with no agent deciding. The analyst writes it up right after.
 - **[Chat](../agents/chat.md)**, when you ask for a trade.
 
-A buy or an add is sized by risk inside the [analyst](analysts.md)'s band; no agent picks a size. Only chat may name one, at your word.
+A buy is the [analyst](analysts.md)'s trade size, full or half as the agent picks; an add is half of it; never past the most in one stock. Only chat may name dollars, at your word.
 
 ## What a proposal carries
 

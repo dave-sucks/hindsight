@@ -137,8 +137,8 @@ describe("the market around the fall's low", () => {
 
   it("Nov 20, the low: the regime, SPY's own day, and 3 of 11 sectors over their 50-day", () => {
     const text = lines(SPY_NOV_20, FUNDS_NOV_20);
-    // A risk-off market halves a buy as a cautious one does (expert review 4.1-4), and the line says so.
-    expect(text[1]).toBe("- Market risk-off: SPY $689.81 is 9.3% under its 50-day ($760.18) and 5.9% under its 200-day ($732.76), as of Friday's close, Nov 20. New buys are half size.");
+    // The reading only: no market halves a buy since g-sizing-ways (Dec 4); full or half is the agent's call.
+    expect(text[1]).toBe("- Market risk-off: SPY $689.81 is 9.3% under its 50-day ($760.18) and 5.9% under its 200-day ($732.76), as of Friday's close, Nov 20.");
     expect(text[2]).toBe(
       "- The S&P since its low: Friday's close, Nov 20, $689.81, was its lowest in 20 sessions, down 3.6% on the day, on 2.9× its 20-day average volume. It has closed under its 20-day average ($747.81) for 17 sessions, since Thu, Oct 29. It is 11.7% under its 52-week high ($781.62).",
     );
@@ -147,7 +147,7 @@ describe("the market around the fall's low", () => {
 
   it("Dec 1: still cautious, but up 7.1% from the low, back over the 20-day, and 9 of 11 sectors over their 50-day", () => {
     const text = lines(SPY_DEC_1, FUNDS_DEC_1);
-    expect(text[1]).toBe("- Market cautious: SPY $739.05 is 2.2% under its 50-day ($755.94) and 0.7% over its 200-day ($733.89), as of Tuesday's close, Dec 1. New buys are half size.");
+    expect(text[1]).toBe("- Market cautious: SPY $739.05 is 2.2% under its 50-day ($755.94) and 0.7% over its 200-day ($733.89), as of Tuesday's close, Dec 1.");
     expect(text[2]).toBe(
       "- The S&P since its low: its lowest close in 20 sessions was $689.81 on Fri, Nov 20, and it is up 7.1% in 6 sessions since. Best day since: +4.7% on Mon, Nov 23, on 1.5× its 20-day average volume. Tue, Dec 1 was its first close above its 20-day average ($736.48) since Wed, Oct 28. It is 5.4% under its 52-week high ($781.62).",
     );

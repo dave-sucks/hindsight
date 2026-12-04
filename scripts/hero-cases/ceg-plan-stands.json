@@ -80,8 +80,7 @@
     "EARNINGS_BEAT"
    ],
    "minConfidence": 70,
-   "minPositionSize": 4000,
-   "maxPositionSize": 10000,
+   "tradeSize": 10000,
    "maxOpenPositions": 8,
    "watchlist": [
     "CRWD",
@@ -212,8 +211,7 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 70,
-    "minPositionSize": 4000,
-    "maxPositionSize": 10000,
+    "tradeSize": 10000,
     "maxOpenPositions": 8,
     "pendingApprovalCount": 0
    },
@@ -435,8 +433,7 @@
    "GD",
    "MSFT"
   ],
-  "minPositionSize": 4000,
-  "maxPositionSize": 10000,
+  "tradeSize": 10000,
   "maxPositionTotal": 20000,
   "maxOpenPositions": 8,
   "minConfidence": 70

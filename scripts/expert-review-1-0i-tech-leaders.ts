@@ -90,7 +90,7 @@ async function read(id: string) {
     select: {
       id: true, name: true, userId: true, accountId: true, analystPrompt: true, setupIds: true,
       marketCapMin: true, triggers: true, autoStopOnBuy: true, autoStopPct: true,
-      minPositionSize: true, maxPositionSize: true, maxPositionTotal: true,
+      tradeSize: true, maxPositionTotal: true,
     },
   });
 }

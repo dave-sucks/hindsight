@@ -107,7 +107,7 @@ function makeCtx(overrides: Partial<ToolContext> = {}): ToolContext {
     analystId: "analyst_1",
     groupId: (phase: string) => phase,
     maxOpenPositions: null,
-    maxPositionSize: null,
+    tradeSize: null,
     runEnvironment: "PAPER",
     ...overrides,
   } as ToolContext;
@@ -546,7 +546,7 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     const callArgs = mockMaybeAwaitApproval.mock.calls[0][0];
     // The reason is the agent's words alone; the sizing line goes to the agent, not the owner's card.
     expect(callArgs.rationale).toBe(tacticalEntryReason);
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized from the analyst's band by conviction/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
     // Critical anti-regression: the stale snapshot text must NOT have leaked
     // through.
     expect(callArgs.rationale).not.toMatch(/not actionable/i);
@@ -571,7 +571,7 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     expect(mockMaybeAwaitApproval).toHaveBeenCalledTimes(1);
     const callArgs = mockMaybeAwaitApproval.mock.calls[0][0];
     expect(callArgs.rationale).toBe("Trigger validated: $NVTS broke above $29.50.");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized from the analyst's band by conviction/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
   });
 
   it("never falls back to thesis.snapshot when entry_rationale is absent: the run's note is the reason", async () => {
@@ -595,7 +595,7 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     const callArgs = mockMaybeAwaitApproval.mock.calls[0][0];
     // No reason at all: the run's note lands at the end of the run. Never the snapshot, never a sizing line.
     expect(callArgs.rationale).toBeNull();
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized from the analyst's band by conviction/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
   });
 
   it("an empty entry_rationale is no reason either", async () => {
@@ -617,7 +617,7 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     expect(mockMaybeAwaitApproval).toHaveBeenCalledTimes(1);
     const callArgs = mockMaybeAwaitApproval.mock.calls[0][0];
     expect(callArgs.rationale).toBeNull();
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized from the analyst's band by conviction/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
   });
 
   it("a whitespace-only entry_rationale is no reason either", async () => {
@@ -639,7 +639,7 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
     expect(mockMaybeAwaitApproval).toHaveBeenCalledTimes(1);
     const callArgs = mockMaybeAwaitApproval.mock.calls[0][0];
     expect(callArgs.rationale).toBeNull();
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized from the analyst's band by conviction/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
   });
 });
 
@@ -651,7 +651,7 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
       equity: 100_000,
       holdings: [],
       open: { riskDollars: 3_000, riskPct: 3, perName: [{ symbol: "MU", riskDollars: 3_000 }], unstopped: [], byIndustry: new Map() },
-      regime: { regime: "RISK_ON", line: "Market risk-on: SPY above both averages, so full size." },
+      regime: { regime: "RISK_ON", line: "Market risk-on: SPY above both averages." },
     });
 
     mockThesisFindUnique.mockReset();
@@ -689,7 +689,7 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
       expiresAt: new Date(Date.now() + 86_400_000),
     });
 
-    const result = await makeTool(makeCtx({ minPositionSize: 5_000, maxPositionSize: 16_000 })).execute({
+    const result = await makeTool(makeCtx({ tradeSize: 10_000, maxPositionTotal: 20_000 })).execute({
       ticker: "ABC",
       direction: "LONG",
       entry_price: 100,
@@ -697,17 +697,18 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
       sell_reason: "Under the pivot's base.",
       thesis_id: "thesis_abc",
       entry_rationale: "Closed above the pivot on 1.8× volume.",
+      size: "full",
     });
 
-    // 1% × 1.0 (HIGH) = $1,000 at risk ÷ $10 = 100 shares ($10,000).
+    // The analyst's $10,000 trade size at $100: 100 shares. The $90 floor decides when it sells, not how much (g-sizing-ways).
     expect(mockPositionCreate.mock.calls[0][0].data.quantity).toBe(100);
     expect(mockMaybeAwaitApproval.mock.calls[0][0].rationale).toBe("Closed above the pivot on 1.8× volume.");
     const lines = [
-      "100 shares, $10,000, sized by risk: 1% of the $100,000 account at high conviction = $1,000 at risk, over $10.00 to the stop.",
+      "A full buy: $10,000, this analyst's trade size, about 100 shares.",
       "The position: 100 shares, $10,000, 10.0% of the account. Floor $90.00, 10.0% under the buy, set by the agent.",
       "If every floor hit after this buy, the account would lose 4.0% ($4,000).",
       "ABC has no playbook: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.",
-      "Market risk-on: SPY above both averages, so full size.",
+      "Market risk-on: SPY above both averages.",
     ];
     const told = (result.data.sizing as string[]).join("\n");
     const kept = (mockRunEventCreate.mock.calls.at(-1)![0].data.payload.sizing as string[]).join("\n");
@@ -716,18 +717,11 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
 });
 
 /**
- * Guardrail 5b — the position-size FLOOR.
- *
- * Config used to express sizing as ceilings only, so nothing stopped an
- * analyst from opening a position far below its intended size. Production:
- * PEAD Specialist proposed a $3,566 HPE entry against a $14,000 ceiling;
- * Secular Compounder opened a 1-share $922 LITE position against a $15,000
- * ceiling. The only workaround was prose floors in `analystPrompt` — Layer 3
- * doing Layer 1's job (docs/PRINCIPLES.md).
- *
- * The gate REJECTS rather than rounding up: the sizing decision stays the
- * agent's (commit real size or skip the name), and code never invents a
- * position size the agent didn't ask for — which matters on LIVE.
+ * The analyst's settings size the buy, never a number the model types
+ * (DAV-317). Production: PEAD Specialist proposed a $3,566 HPE entry against
+ * a $14,000 largest trade. Since g-sizing-ways (Dec 4, 2026) a run picks a
+ * full or half buy of the analyst's trade size and code computes the dollars;
+ * only the owner's chat names an amount.
  */
 describe("place_trade — the analyst's rules size the buy, never the model (DAV-317)", () => {
   /** The thesis row's plan the buy carries (its target and floor triggers). */
@@ -793,19 +787,18 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     thesis_id: "thesis_hpe",
   };
 
-  it("inside a run, a notional the model typed is ignored and the buy is sized by the rules", async () => {
+  it("inside a run, a notional the model typed is ignored and the buy is the analyst's trade size", async () => {
     primeGate();
 
     const result = await makeTool(
-      makeCtx({ minPositionSize: 7000, maxPositionSize: 14000 }),
+      makeCtx({ tradeSize: 14000 }),
     ).execute({ ...baseArgs, notional: 3566 });
 
-    // Not refused, not $3,566: the band by conviction (loadAccountRisk is
-    // mocked with no equity, so the risk formula can't run here).
+    // Not refused, not $3,566: a full buy of the analyst's $14,000 trade size (g-sizing-ways).
     expect(result.data.status).toBe("PROPOSED");
     expect(mockMaybeAwaitApproval).toHaveBeenCalledTimes(1);
     const sizing = (result.data.sizing as string[]).join(" ");
-    expect(sizing).toMatch(/Sized from the analyst's band by conviction/);
+    expect(sizing).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
     expect(sizing).not.toMatch(/Sized by/);
   });
 
@@ -814,43 +807,52 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     mockGetLatestPrice.mockResolvedValue(922);
 
     const result = await makeTool(
-      makeCtx({ minPositionSize: 10000, maxPositionSize: 15000 }),
+      makeCtx({ tradeSize: 15000 }),
     ).execute({ ...baseArgs, ticker: "LITE", entry_price: 922, target_price: 1100, sell_if_below: 830, stop_loss: 800, shares: 1 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized from the analyst's band by conviction/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/A full buy: \$[\d,]+, this analyst's trade size/);
+  });
+
+  it("inside a run, a half buy is half the analyst's trade size", async () => {
+    primeGate();
+
+    const result = await makeTool(makeCtx({ tradeSize: 14000 })).execute({ ...baseArgs, size: "half" });
+
+    expect(result.data.status).toBe("PROPOSED");
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/A half buy: \$7,000, half this analyst's \$14,000 trade size, about 233 shares\./);
   });
 
   it("in the principal chat, the number is honored and an in-band size says so plainly", async () => {
     primeGate();
 
     const result = await makeTool(
-      makeCtx({ runMode: "PRINCIPAL_CHAT", minPositionSize: 7000, maxPositionSize: 14000 }),
+      makeCtx({ runMode: "PRINCIPAL_CHAT", tradeSize: 14000 }),
     ).execute({ ...baseArgs, notional: 9000 });
 
     expect(result.data.status).toBe("PROPOSED");
     expect((result.data.sizing as string[]).join(" ")).toMatch(/^The position: 300 shares, \$9,000\..* Sized by you: \$9,000\./);
   });
 
-  it("in the principal chat, a number below the smallest trade is honored with the line — not refused", async () => {
+  it("in the principal chat, a number below the trade size is honored as named — not refused", async () => {
     primeGate();
 
     const result = await makeTool(
-      makeCtx({ runMode: "PRINCIPAL_CHAT", minPositionSize: 7000, maxPositionSize: 14000 }),
+      makeCtx({ runMode: "PRINCIPAL_CHAT", tradeSize: 14000 }),
     ).execute({ ...baseArgs, notional: 3566 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by you: \$3,566 — below the analyst's smallest trade \(\$7,000\)/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by you: \$3,566\./);
   });
 
-  it("in the principal chat, a number above the largest trade is honored with the line — not refused", async () => {
+  it("in the principal chat, a number above the trade size is honored with the line — not refused", async () => {
     primeGate();
 
     const result = await makeTool(
-      makeCtx({ runMode: "PRINCIPAL_CHAT", minPositionSize: 2000, maxPositionSize: 6000, runEnvironment: "LIVE" }),
+      makeCtx({ runMode: "PRINCIPAL_CHAT", tradeSize: 6000, runEnvironment: "LIVE" }),
     ).execute({ ...baseArgs, notional: 9000 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by you: \$9,000 — above the analyst's largest trade \(\$6,000\)/);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by you: \$9,000, above the analyst's trade size \(\$6,000\)\./);
   });
 });

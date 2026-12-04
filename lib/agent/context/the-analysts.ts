@@ -1,6 +1,6 @@
 /**
  * the_analysts: each analyst's room at the portfolio level (its slots against
- * its limit, its largest trade and the most in one stock), for the chat
+ * its limit, its trade size and the most in one stock), for the chat
  * before it offers a buy. Pinned, the chat has its analyst instead.
  */
 import type { Fact } from "./fact";

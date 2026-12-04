@@ -8,7 +8,7 @@
 import type { RunInput } from "@/lib/agent/run-input";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 
-const analyst = { name: "Case Analyst", analystPrompt: "You buy companies whose sales keep growing.", setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"], maxPositionSize: 10000, minPositionSize: 3000, maxOpenPositions: 6 };
+const analyst = { name: "Case Analyst", analystPrompt: "You buy companies whose sales keep growing.", setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"], tradeSize: 10000, maxOpenPositions: 6 };
 
 const quiet = {
   portfolio: { cash: 31000, buyingPower: 62000, portfolioValue: 100000, positions: [], exposure: { long: 0, short: 0, net: 0, utilizationPct: 0 } },

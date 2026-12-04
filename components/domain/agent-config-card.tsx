@@ -30,12 +30,10 @@ export type AgentConfigData = {
   sectors?: string[];
   marketCapMin?: number | null;
   marketCapMax?: number | null;
-  /** Per-entry floor; 0 = none. Pairs with maxPositionSize as a band. */
-  minPositionSize?: number;
-  maxPositionSize?: number;
-  /** Most in one stock and risk per trade: set on the panel, not by suggest_config. */
+  /** Trade size: what a full buy spends. */
+  tradeSize?: number;
+  /** Most in one stock: set on the panel, not by suggest_config. */
   maxPositionTotal?: number;
-  riskPct?: number;
   maxOpenPositions?: number;
   watchlist?: (string | { symbol: string; reason?: string; priority?: string })[];
   exclusionList?: string[];
@@ -70,8 +68,7 @@ export function AgentConfigCard({
   sectors = [],
   marketCapMin,
   marketCapMax,
-  minPositionSize = D.minPositionSize,
-  maxPositionSize = D.maxPositionSize,
+  tradeSize = D.tradeSize,
   maxOpenPositions = D.maxOpenPositions,
   watchlist = [],
   exclusionList = [],
@@ -129,12 +126,8 @@ export function AgentConfigCard({
       {/* ── Config rows ───────────────────────────────────────────── */}
       <div className="p-3 border-b flex flex-col gap-1">
         <InfoRow
-          label="Position Size"
-          value={
-            minPositionSize > 0
-              ? `$${minPositionSize.toLocaleString()} – $${maxPositionSize.toLocaleString()}`
-              : `$${maxPositionSize.toLocaleString()}`
-          }
+          label="Trade Size"
+          value={`$${tradeSize.toLocaleString()}`}
           mono
         />
         <InfoRow label="Max Positions" value={String(maxOpenPositions)} mono />

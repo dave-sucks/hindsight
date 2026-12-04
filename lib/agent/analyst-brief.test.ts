@@ -40,8 +40,7 @@ const CATALYST = {
   analystPrompt: STRATEGY,
   directionBias: "LONG",
   holdDurations: ["SWING", "POSITION"],
-  minPositionSize: "3000",
-  maxPositionSize: "8000",
+  tradeSize: "8000",
   maxPositionTotal: "16000",
   maxOpenPositions: 5,
   setupIds: ["PRE_CATALYST", "BASE_BREAKOUT", "MA_PULLBACK"],
@@ -97,8 +96,8 @@ describe("the Catalyst Event PM's brief", () => {
           "Rules:",
           "- Direction: LONG",
           "- Hold style: SWING, POSITION",
-          "- Position size: $3,000–$8,000 per entry (place_trade sizes every buy inside this band by risk)",
-          "- Most in one stock: $16,000",
+          "- Trade size: $8,000 a full buy, half of it a half buy; an add is half",
+          "- Most in one stock: $16,000, adds included",
           "- Max open positions: 5",
           "- Sectors: Health Care, Information Technology",
           "- Market cap: $0.5B – $20B",
@@ -128,8 +127,8 @@ describe("the Catalyst Event PM's brief", () => {
     expect(none).not.toContain("BASE_BREAKOUT");
   });
 
-  it("an unset analyst reads as the morning run always rendered one", () => {
-    expect(analystBrief({})).toContain("## Analyst: Research Analyst\n\nRules:\n- Direction: Long & Short\n- Hold style: SWING\n- Max position size: $2,500");
+  it("an unset analyst reads with the trade size place_trade would spend for it", () => {
+    expect(analystBrief({})).toContain("## Analyst: Research Analyst\n\nRules:\n- Direction: Long & Short\n- Hold style: SWING\n- Trade size: $5,000 a full buy, half of it a half buy; an add is half\n- Most in one stock: $5,000, adds included");
   });
 });
 

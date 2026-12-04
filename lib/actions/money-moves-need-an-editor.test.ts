@@ -192,13 +192,13 @@ describe("Cancel takes unfilled orders off and never drops a holding", () => {
 });
 
 describe("Promote checks the size it is sent before it closes anything", () => {
-  it.each([[0], [-5], [Number.NaN], ["9000"]])("a largest trade of %p is refused and no position is touched", async (size) => {
+  it.each([[0], [-5], [Number.NaN], ["9000"]])("a trade size of %p is refused and no position is touched", async (size) => {
     mockDb.mockImplementation((call) => {
       if (call === "agentConfig.findFirst") return { id: "analyst_pead", name: "PEAD Specialist", tradingEnvironment: "PAPER" };
       if (call === "researchRun.findFirst") return null;
       throw new Error(`promote went on to ${call}`);
     });
-    expect(await said(promoteAnalystToLive("analyst_pead", { maxPositionSize: size as number }))).toBe("The largest trade must be a dollar amount above zero.");
+    expect(await said(promoteAnalystToLive("analyst_pead", { tradeSize: size as number }))).toBe("The trade size must be a dollar amount above zero.");
     expect(mockCloseOpenPosition).not.toHaveBeenCalled();
   });
 });

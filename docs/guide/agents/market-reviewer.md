@@ -38,13 +38,13 @@ The market's numbers, written by code, with no view: the same text opens every a
 On a real day, Tuesday Dec 1, the regime and the two lines on the market's turn read:
 
 ```
-- Market cautious: SPY $739.05 is 2.2% under its 50-day ($755.94) and 0.7% over its 200-day ($733.89), as of Tuesday's close, Dec 1. New buys are half size.
+- Market cautious: SPY $739.05 is 2.2% under its 50-day ($755.94) and 0.7% over its 200-day ($733.89), as of Tuesday's close, Dec 1.
 - The S&P since its low: its lowest close in 20 sessions was $689.81 on Fri, Nov 20, and it is up 7.1% in 6 sessions since. Best day since: +4.7% on Mon, Nov 23, on 1.5× its 20-day average volume. Tue, Dec 1 was its first close above its 20-day average ($736.48) since Wed, Oct 28. It is 5.4% under its 52-week high ($781.62).
 - Sector funds above their 50-day average: 9 of 11 (tech and energy under), as of Tuesday's close, Dec 1.
 ```
 
 - **Prices:** the app's one price: live in the session, the close outside it, and how old a price is when it isn't current.
-- **The regime:** the one that sizes every buy, SPY against its 50- and 200-day averages, from the 6:30 snapshot, so as of the last close. The line says how far SPY is from each average and what the app does to a new buy's size in this market (half size when cautious; nothing when it does nothing). It gives no advice: which setups work in which market is in each agent's instructions and playbooks.
+- **The regime:** SPY against its 50- and 200-day averages, from the 6:30 snapshot, so as of the last close. The line says how far SPY is from each average. It sizes nothing: whether a weak market makes a buy half is the run's call (g-sizing-ways). It gives no advice: which setups work in which market is in each agent's instructions and playbooks.
 - **The S&P since its low:** from SPY's last 60 dated closes in the 6:30 snapshot. When the last close is the lowest of the last 20 sessions, the day's move and volume against its 20-day average. Otherwise how far it is up since that low and in how many sessions, its best day since and that day's volume, then whether it is over or under its 20-day average and since when. Then how far it is from its 52-week high.
 - **Breadth:** how many of the 11 sector funds closed over their 50-day average, from their own 6:30 snapshots, naming the fewer side. The book's own stocks are not counted: what we hold is not the market.
 - **Sectors over 3 months:** the 11 sector funds ranked by their 3-month return against the S&P's, in points, from the same snapshots. O'Neil and Minervini buy the leader of a leading group; this is the cheap fact for which groups lead. It is a fact to weigh, never a rule: over 1 to 3 months the strongest fifth of groups has beaten the average stock, and at a turn it reverses (expert review 1.9d). A stock's own data says its sector fund's 3-month number beside the stock's strength against it.

@@ -57,8 +57,7 @@
     "TECHNICAL"
    ],
    "minConfidence": 60,
-   "minPositionSize": 3000,
-   "maxPositionSize": 14000,
+   "tradeSize": 14000,
    "maxOpenPositions": 6,
    "watchlist": [
     "SMCI",
@@ -87,8 +86,7 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 60,
-    "minPositionSize": 3000,
-    "maxPositionSize": 14000,
+    "tradeSize": 14000,
     "maxOpenPositions": 6,
     "pendingApprovalCount": 0
    },
@@ -846,8 +844,7 @@
    "HPE",
    "CRWD"
   ],
-  "minPositionSize": 3000,
-  "maxPositionSize": 14000,
+  "tradeSize": 14000,
   "maxPositionTotal": 28000,
   "maxOpenPositions": 6,
   "minConfidence": 60

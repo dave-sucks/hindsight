@@ -119,11 +119,12 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("direction", "COMPUTED", { note: "The stock's research says long or short; the tool reads it (expert review 4.1)." }),
     f("entry_price", "COMPUTED", { note: "The live quote, read by the tool; it sizes the buy. An Auto buy passes the fire's price." }),
     // The holding's sale comes with the buy (2026-11-16): a watch's line ends the watch and is never the sale.
-    f("sell_if_below", "JUDGED", { rule: "SALE_SIDE", note: "Below the price for a LONG; sizes the buy; the pending position holds it, and the fill writes it as Sell if below." }),
+    f("sell_if_below", "JUDGED", { rule: "SALE_SIDE", note: "Below the price for a LONG; decides when we sell and sizes nothing; the pending position holds it, and the fill writes it as Sell if below." }),
     f("sell_reason", "TEXT", { note: "The note on the holding's Sell if below line." }),
     f("thesis_id", "IDENTITY"),
     f("entry_rationale", "COMPUTED", { principalOnly: true, note: "A run's note on the stock is the buy's reason (auto-writeup.ts); the chat's words are honored." }),
-    f("notional", "COMPUTED", { principalOnly: true, note: "Sized by risk inside the analyst's band (DAV-317). The principal's number is honored with a line." }),
+    f("size", "CHOSEN", { note: "full or half of the analyst's trade size (g-sizing-ways): the analyst's strategy and the playbook say which; code computes the dollars. Optional in the chat, required in a run." }),
+    f("notional", "COMPUTED", { principalOnly: true, note: "The analyst's trade size, full or half, capped by most in one stock (g-sizing-ways). The principal's number is honored with a line." }),
     f("shares", "COMPUTED", { principalOnly: true, note: "As notional." }),
   ],
   sell: [
@@ -133,7 +134,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
   ],
   add: [
     f("ticker", "IDENTITY"),
-    f("notional", "COMPUTED", { principalOnly: true, note: "An add is half the entry's risk, capped (DAV-317)." }),
+    f("notional", "COMPUTED", { principalOnly: true, note: "An add is half the analyst's trade size, trimmed to the room under most in one stock (g-sizing-ways)." }),
     f("note", "COMPUTED", { principalOnly: true, note: "A run's note on the stock is the add's reason (auto-writeup.ts)." }),
   ],
   edit_triggers: [
@@ -238,8 +239,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("watchlist", "IDENTITY", { note: "Tickers cleaned and each once; Apply adds only what the analyst doesn't hold or watch (watchlistAdds)." }),
     f("exclusionList", "IDENTITY"),
     f("directionBias", "COMPUTED", { note: "A new analyst is long (NEW_ANALYST_DEFAULTS); the owner changes it in Settings." }),
-    f("minPositionSize", "COMPUTED", { principalOnly: true, note: "A new analyst's comes from NEW_ANALYST_DEFAULTS; the editor carries one only when the owner names an amount." }),
-    f("maxPositionSize", "COMPUTED", { principalOnly: true, note: "As the smallest trade." }),
+    f("tradeSize", "COMPUTED", { principalOnly: true, note: "A new analyst's comes from NEW_ANALYST_DEFAULTS; the editor carries one only when the owner names an amount." }),
   ],
 };
 

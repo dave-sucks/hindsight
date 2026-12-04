@@ -55,7 +55,7 @@ import { LevelTriggersSection } from "@/components/settings/LevelTriggersSection
 import { Section } from "@/components/analysts/config-section";
 import { AutoStopSetting } from "@/components/settings/AutoStopSetting";
 import { SECTORS } from "@/lib/universe/canonical";
-import { positionBand, positionTotalCap } from "@/lib/agent/position-sizing";
+import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { setupIndex } from "@/lib/agent/knowledge/setups";
 
 // ─── Form value shape ────────────────────────────────────────────────────────
@@ -74,13 +74,10 @@ export type FormValues = {
   directionBias: "LONG" | "SHORT" | "BOTH";
   holdDurations: string[];
   maxOpenPositions: number;
-  // Sizing (lib/agent/position-sizing.ts): risk per trade sizes a buy from
-  // its stop distance; the three dollar limits clamp it — the smallest trade
-  // (0 = no floor), the largest trade, and the most the analyst may hold in
-  // one stock after adding to a winner.
-  riskPct?: number;
-  minPositionSize: number;
-  maxPositionSize: number;
+  // Sizing (lib/agent/position-sizing.ts): the trade size, what a full buy
+  // spends (the agent buys it in full or half, an add is half), and the most
+  // the analyst may hold in one stock, adds included.
+  tradeSize: number;
   maxPositionTotal?: number;
 
   // Read-only context here — promotion / demotion runs through the Promote
@@ -501,68 +498,30 @@ function SettingsTab({
             }}
           />
 
-          {/* Sizing (DAV-251): risk per trade sizes a buy from how far away
-              its stop is; the three dollar limits clamp the result. All four
-              are read by the same helper the tools use
+          {/* Sizing (the owner's decision, Dec 3, 2026): two dollar settings,
+              read by the same helpers the tools use
               (lib/agent/position-sizing.ts). */}
           <RowLabel
-            label="Risk per trade"
-            tooltip="How much of the account a buy may lose if its stop hits, in % of equity. A buy with a tight stop gets more shares, a wide stop fewer. Conviction scales it (LOW ×0.5, MEDIUM ×0.75, HIGH ×1, STRONG ×1.25); a binary event halves it."
+            label="Trade size"
+            tooltip="What a new buy spends. The agent buys it in full, or half when it says why (a weak market, an all-or-nothing event ahead, a less sure idea). An add is half of it."
           />
           <Input
             type="number"
-            defaultValue={values.riskPct ?? 1}
-            min={0.1}
-            max={3}
-            step={0.25}
-            className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
-            onBlur={(e) => {
-              const n = parseFloat(e.target.value);
-              if (!isNaN(n) && n !== values.riskPct) {
-                onChange("riskPct", Math.min(3, Math.max(0.1, n)));
-              }
-            }}
-          />
-
-          <RowLabel
-            label="Smallest trade"
-            tooltip="A buy is never less than this. When the risk rule asks for less (a wide stop), the buy is raised to this and the proposal says the risk is above target. 0 = no minimum."
-          />
-          <Input
-            type="number"
-            defaultValue={values.minPositionSize}
+            defaultValue={values.tradeSize}
             min={0}
             step={100}
             className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
             onBlur={(e) => {
               const n = parseFloat(e.target.value);
-              if (!isNaN(n) && n !== values.minPositionSize) {
-                onChange("minPositionSize", Math.max(0, n));
-              }
-            }}
-          />
-
-          <RowLabel
-            label="Largest trade"
-            tooltip="A single buy is never more than this, whatever the risk rule asks for."
-          />
-          <Input
-            type="number"
-            defaultValue={values.maxPositionSize}
-            min={0}
-            step={100}
-            className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
-            onBlur={(e) => {
-              const n = parseFloat(e.target.value);
-              if (!isNaN(n) && n !== values.maxPositionSize) {
-                onChange("maxPositionSize", Math.max(0, n));
+              if (!isNaN(n) && n !== values.tradeSize) {
+                onChange("tradeSize", Math.max(100, n));
               }
             }}
           />
 
           <RowLabel
             label="Most in one stock"
-            tooltip="The total this analyst may hold in one stock after adding to a winner. Adds that would go past it are rejected. Blank = twice the largest trade."
+            tooltip="The most this analyst may hold in one stock, adds included. A buy is capped at it, and an add is trimmed to the room left under it."
           />
           <Input
             type="number"
@@ -580,15 +539,10 @@ function SettingsTab({
 
         </div>
 
-        {/* What the three numbers mean in practice, resolved by the same
-            helper the tools use so the sentence can't drift from the gate. */}
-        {values.maxPositionSize > 0 && (
-          <PositionBandNote
-            minPositionSize={values.minPositionSize}
-            maxPositionSize={values.maxPositionSize}
-            maxPositionTotal={values.maxPositionTotal}
-            riskPct={values.riskPct}
-          />
+        {/* What the two numbers mean in practice, resolved by the same
+            helpers the tools use so the sentence can't drift from a buy. */}
+        {values.tradeSize > 0 && (
+          <SizingNote tradeSize={values.tradeSize} maxPositionTotal={values.maxPositionTotal} />
         )}
       </Section>
 
@@ -755,48 +709,18 @@ function SetupsControl({
 }
 
 // ─── What the sizing settings do ─────────────────────────────────────────────
-// One sentence in dollars, resolved by the SAME helpers the tool gates use
-// (lib/agent/position-sizing.ts), so what the principal reads is what rejects
-// a trade.
-function PositionBandNote({
-  minPositionSize,
-  maxPositionSize,
-  maxPositionTotal,
-  riskPct,
-}: {
-  minPositionSize: number;
-  maxPositionSize: number;
-  maxPositionTotal?: number;
-  riskPct?: number;
-}) {
-  const band = positionBand({ minPositionSize, maxPositionSize, maxPositionTotal });
-  const total = positionTotalCap({ maxPositionSize, maxPositionTotal });
+// One sentence in dollars, resolved by the SAME helpers the trade tools use
+// (lib/agent/position-sizing.ts), so what the owner reads is what a buy spends.
+function SizingNote({ tradeSize, maxPositionTotal }: { tradeSize: number; maxPositionTotal?: number }) {
+  const trade = tradeSizeOf({ tradeSize });
+  const most = mostInOneStock({ tradeSize, maxPositionTotal });
   const fmt = (n: number) => `$${Math.round(n).toLocaleString()}`;
-
-  if (band.floorClampedByCeiling) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        The smallest trade is set above the largest, so every buy is exactly{" "}
-        <span className="tabular-nums text-foreground">{fmt(band.floor)}</span>.
-        Lower the smallest trade to reopen the range.
-      </p>
-    );
-  }
-
   return (
     <p className="text-xs text-muted-foreground">
-      A buy risks{" "}
-      <span className="tabular-nums text-foreground">{riskPct ?? 1}%</span> of the
-      account at its stop, sized between{" "}
-      <span className="tabular-nums text-foreground">{fmt(band.floor)}</span>
-      {band.ceiling != null && (
-        <>
-          {" "}and{" "}
-          <span className="tabular-nums text-foreground">{fmt(band.ceiling)}</span>
-        </>
-      )}
-      . Adding to a winner stops at{" "}
-      <span className="tabular-nums text-foreground">{fmt(total)}</span>.
+      A full buy spends <span className="tabular-nums text-foreground">{fmt(Math.min(trade, most))}</span>, a half buy{" "}
+      <span className="tabular-nums text-foreground">{fmt(Math.min(trade / 2, most))}</span>, and an add{" "}
+      <span className="tabular-nums text-foreground">{fmt(trade / 2)}</span> until the stock holds{" "}
+      <span className="tabular-nums text-foreground">{fmt(most)}</span>.
     </p>
   );
 }

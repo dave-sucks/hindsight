@@ -55,7 +55,7 @@ const seed = () => ({
     }),
   ],
   // The Secular Compounder's limits on 2026-09-25.
-  agentConfig: [agentConfigRow({ minPositionSize: 4000, maxPositionSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 6, riskPct: 1 })],
+  agentConfig: [agentConfigRow({ tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 6, riskPct: 1 })],
   // Buys wait for the principal, so the replay stops at the proposal and
   // never reaches the broker.
   account: [accountRow({ requireApprovalBuysPaper: true, requireApprovalSellsPaper: true, requireApprovalBuysLive: true, requireApprovalSellsLive: true })],
@@ -69,7 +69,7 @@ describe("PLTR 2026-09-25 — the fired buy the size refusal killed", () => {
   it("inside a run, the model's $11,222 is ignored and the buy is sized by the rules", async () => {
     const { refused, refusal, result, db } = await replayTool("place-trade", "placeTrade", {
       seed: seed(),
-      ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", minPositionSize: 4000, maxPositionSize: 10000, maxOpenPositions: 6 },
+      ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", tradeSize: 10000, maxOpenPositions: 6 },
       args,
       quotes: { PLTR: 192.89 },
     });
@@ -84,13 +84,14 @@ describe("PLTR 2026-09-25 — the fired buy the size refusal killed", () => {
     expect(shares * 192.89).toBeLessThanOrEqual(10000);
     const sizing = (result.data?.sizing as string[]).join(" ");
     expect(sizing).not.toMatch(/Sized by (you|the analyst)/);
-    expect(sizing).toMatch(/sized by risk|Sized from the analyst's band|capped at this analyst's largest trade/);
+    // A full buy of the analyst's $10,000 trade size (g-sizing-ways).
+    expect(sizing).toContain("A full buy: $10,000, this analyst's trade size, about 51 shares.");
   });
 
-  it("in the principal's chat, $11,222 is honored and the line says it is above the largest trade", async () => {
+  it("in the principal's chat, $11,222 is honored and the line says it is above the trade size", async () => {
     const { refused, result, db } = await replayTool("place-trade", "placeTrade", {
       seed: seed(),
-      ctx: { runMode: "PRINCIPAL_CHAT", runEnvironment: "PAPER", minPositionSize: 4000, maxPositionSize: 10000, maxOpenPositions: 6 },
+      ctx: { runMode: "PRINCIPAL_CHAT", runEnvironment: "PAPER", tradeSize: 10000, maxOpenPositions: 6 },
       args: { ...args, shares: undefined },
       quotes: { PLTR: 192.89 },
     });
@@ -99,6 +100,6 @@ describe("PLTR 2026-09-25 — the fired buy the size refusal killed", () => {
     const orders = db.store.order as Array<Record<string, unknown>>;
     expect(orders[0].quantity).toBe(58);
     const sizing = (result.data?.sizing as string[]).join(" ");
-    expect(sizing).toMatch(/Sized by you: \$11,222 — above the analyst's largest trade \(\$10,000\)/);
+    expect(sizing).toContain("Sized by you: $11,222, above the analyst's trade size ($10,000).");
   });
 });

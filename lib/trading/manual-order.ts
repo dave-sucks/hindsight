@@ -18,7 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { freshQuotePrice, staleForTrading } from "@/lib/market-data/quote-age";
 import { isMarketOpen } from "@/lib/market-hours";
-import { positionTotalCap } from "@/lib/agent/position-sizing";
+import { mostInOneStock } from "@/lib/agent/position-sizing";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getAccount } from "@/lib/alpaca";
 import {
@@ -109,7 +109,7 @@ async function loadLanes(opts: {
         quantity: true,
         avgCost: true,
         analystId: true,
-        analyst: { select: { name: true, maxPositionSize: true, maxPositionTotal: true } },
+        analyst: { select: { name: true, tradeSize: true, maxPositionTotal: true } },
         orders: {
           where: { status: "PENDING", intent: { in: ["ADD", "CLOSE", "PARTIAL_CLOSE"] } },
           select: { intent: true, quantity: true },
@@ -136,8 +136,8 @@ async function loadLanes(opts: {
   const lanes = new Map<string, TradeLane>();
   for (const p of positions) {
     if (lanes.has(p.analystId)) continue; // one holding per analyst; the oldest
-    const cap = positionTotalCap({
-      maxPositionSize: p.analyst.maxPositionSize,
+    const cap = mostInOneStock({
+      tradeSize: p.analyst.tradeSize,
       maxPositionTotal: p.analyst.maxPositionTotal,
     });
     const sentAdds = p.orders.filter((o) => o.intent === "ADD").reduce((n, o) => n + o.quantity, 0);

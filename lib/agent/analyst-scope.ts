@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystToolSettings, type AnalystToolSettings, type ToolContext } from "@/lib/agent/tool-context";
-import { positionBand, positionTotalCap } from "@/lib/agent/position-sizing";
+import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
@@ -70,15 +70,14 @@ export async function analystRoom(a: { id: string; maxOpenPositions: number | nu
   return (await slotsOf([a.id]))(a);
 }
 
-/** "Secular Compounder: Positions: 8 of 8 — this analyst is FULL. … Largest trade $10,000; most in one stock $20,000." */
+/** "Secular Compounder: Positions: 8 of 8 — this analyst is FULL. … Trade size $10,000; most in one stock $20,000." */
 export async function analystRoomLines(accountId: string, holders: string[]): Promise<string[]> {
   const analysts: RoomAnalyst[] = await prisma.agentConfig.findMany({ where: { accountId, OR: [{ enabled: true }, { id: { in: holders } }] }, orderBy: { createdAt: "asc" } });
   const room = await slotsOf(analysts.map((a) => a.id));
   const $ = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
   return analysts.map((a) => {
-    // The numbers the gates use: the row as the tools read it, the band, the cap and the slot count.
+    // The numbers the tools use: the row as the tools read it, the trade size, the cap and the slot count.
     const s = analystToolSettings(a, []);
-    const { ceiling } = positionBand(s);
-    return `${a.name}${a.enabled ? "" : " (paused: no new buys)"}: ${capacityLine({ ...room(a), held: [] }) ?? "No position limit."} Largest trade ${ceiling != null ? $(ceiling) : "not set"}; most in one stock ${$(positionTotalCap(s))}.`;
+    return `${a.name}${a.enabled ? "" : " (paused: no new buys)"}: ${capacityLine({ ...room(a), held: [] }) ?? "No position limit."} Trade size ${$(tradeSizeOf(s))}; most in one stock ${$(mostInOneStock(s))}.`;
   });
 }

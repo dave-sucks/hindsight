@@ -282,7 +282,7 @@ describe("the Writer", () => {
     const DYN = (raw as unknown as { DYN: { last: { input: unknown } } }).DYN;
     const runMessage: Kept[] = [];
     const prisma = {
-      agentConfig: { findUnique: async () => ({ id: ANALYST, userId: "user_1", accountId: "account_1", name: "Catalyst Event PM", setupIds: ["PRE_CATALYST"], analystPrompt: null, sectors: [], exclusionList: [], tradingEnvironment: "LIVE", minPositionSize: 3000, maxPositionSize: 8000, maxPositionTotal: 16000 }) },
+      agentConfig: { findUnique: async () => ({ id: ANALYST, userId: "user_1", accountId: "account_1", name: "Catalyst Event PM", setupIds: ["PRE_CATALYST"], analystPrompt: null, sectors: [], exclusionList: [], tradingEnvironment: "LIVE", tradeSize: 8000, maxPositionTotal: 16000 }) },
       thesis: { findFirst: async () => null, findUnique: async () => null },
       thesisUpdate: { findFirst: async () => null },
       position: { findFirst: async () => null },
