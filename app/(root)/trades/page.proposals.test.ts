@@ -15,7 +15,7 @@ const order = (status: string, intent: string, filledAt: Date | null = null) => 
 });
 const position = (id: string, symbol: string, status: string, over: Record<string, unknown> = {}): Row => ({
   id, symbol, status, environment: "LIVE", accountId: "acct", direction: "LONG", avgCost: 100, quantity: 10,
-  targetPrice: null, stopLoss: 90, openedAt: at("2026-11-20T15:00:00Z"), closedAt: null, closePrice: null,
+  targetPrice: null, initialStop: 90, openedAt: at("2026-11-20T15:00:00Z"), closedAt: null, closePrice: null,
   realizedPnl: null, outcome: null, analystId: "analyst_1", analyst: { name: "PEAD Specialist" }, orders: [], decisions: [],
   ...over,
 });
@@ -88,6 +88,16 @@ describe("/trades on the Live book", () => {
     const iot = pageProps(await Trades())?.initialOpenTrades.find((t) => t.ticker === "IOT");
     expect(iot?.status).toBe("OPEN");
     expect(iot?.pendingProposal?.intent).toBe("CLOSE");
+  });
+
+  it("draws no floor a holding doesn't have: KEYS has no sale trigger here, so none (it drew $90, 10% under its cost)", async () => {
+    const keys = pageProps(await Trades())?.initialOpenTrades.find((t) => t.ticker === "KEYS");
+    expect(keys?.stopPrice).toBeNull();
+  });
+
+  it("a sold trade shows the floor it was bought with", async () => {
+    const v = pageProps(await Trades())?.initialClosedTrades.find((t) => t.ticker === "V");
+    expect(v?.stopPrice).toBe(90);
   });
 
   it("lists what we sold, and not a buy that never filled", async () => {

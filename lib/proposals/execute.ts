@@ -144,8 +144,6 @@ export async function approveProposal(
           status: true,
           environment: true,
           avgCost: true,
-          stopLoss: true,
-          stopReason: true,
           analyst: { select: { name: true, tradingEnvironment: true } },
         },
       },
@@ -183,10 +181,11 @@ export async function approveProposal(
     edits?.quantity != null && edits.quantity > 0 && canEditQty
       ? edits.quantity
       : order.quantity;
+  // The buy's floor is on its order; a stop you type in Edit & Approve replaces it.
   const effectiveStop =
     edits?.stopLoss != null && edits.stopLoss > 0 && intent === "OPEN"
       ? edits.stopLoss
-      : order.position.stopLoss;
+      : order.floor;
   const qtyEdited = effectiveQty !== order.quantity;
 
   const positionEnvironment = order.position.environment as "PAPER" | "LIVE";
@@ -368,11 +367,13 @@ export async function approveProposal(
           // Apply principal edits to the staged position. avgCost stays the
           // proposal estimate; reconcile-orders corrects it to the real fill.
           ...(qtyEdited ? { quantity: effectiveQty, initialQty: effectiveQty } : {}),
-          ...(effectiveStop !== order.position.stopLoss
-            ? { stopLoss: effectiveStop, initialStop: effectiveStop }
-            : {}),
+          ...(effectiveStop !== order.floor ? { initialStop: effectiveStop } : {}),
         },
       });
+      if (effectiveStop !== order.floor) {
+        // Your stop is the buy's floor now; the analyst's reason went with its own price.
+        await tx.order.update({ where: { id: order.id }, data: { floor: effectiveStop, floorReason: null } });
+      }
     }
     await tx.positionEvent.create({
       data: {
@@ -495,8 +496,8 @@ export async function approveProposal(
       stopLoss: effectiveStop ?? null,
       // A price you typed is your sale: the Trade ticket's, or one you changed in Edit & Approve.
       // The analyst's reason goes only with its own price.
-      stopIsOwners: via?.tradeTicket === true || effectiveStop !== order.position.stopLoss,
-      stopReason: order.position.stopReason,
+      stopIsOwners: via?.tradeTicket === true || effectiveStop !== order.floor,
+      stopReason: order.floorReason,
     });
   } else if (intent === "CLOSE") {
     await closeThesisOnApproval({

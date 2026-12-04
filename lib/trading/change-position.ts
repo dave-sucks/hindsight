@@ -25,8 +25,7 @@ import { prisma } from "@/lib/prisma";
 import { getAccount, getOrder, getLatestPrice, closePositionPartial, placeMarketOrder } from "@/lib/alpaca";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { addPositionValue, addShareCount, addWholeLine } from "@/lib/agent/tools/add-sizing";
-import { computeLadderHealth } from "@/lib/agent/ladder-health";
-import type { Trigger } from "@/lib/agent/triggers/types";
+import { holdingFloor } from "@/lib/trading/holding-floor";
 import { loadAccountRisk } from "@/lib/agent/load-account-risk";
 import { betLine } from "@/lib/agent/portfolio-risk";
 import { isExcluded } from "@/lib/agent/universe";
@@ -598,18 +597,8 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { triggers: true, bet: true } }).catch(() => null)
             : Promise.resolve(null),
         ]);
-        // The floor is the stock's own: its tightest protective sale on its triggers, never Position.stopLoss,
-        // a copy saved at the buy that drifts (expert review 4.1).
-        const storedTriggers: unknown = triggerRow?.triggers;
-        const floor =
-          computeLadderHealth({
-            direction,
-            avgCost: position.avgCost,
-            currentPrice: sizingPrice,
-            peakPrice: position.peakPrice ?? null,
-            triggers: (Array.isArray(storedTriggers) ? storedTriggers : []) as unknown as Trigger[],
-            now: new Date(),
-          })?.floor?.price ?? null;
+        // The floor is the stock's own: its tightest protective sale on its triggers (expert review 4.1, g-floor-copy).
+        const floor = holdingFloor({ direction, avgCost: position.avgCost, price: sizingPrice, peakPrice: position.peakPrice, triggers: triggerRow?.triggers });
         const sizeSettings = { tradeSize: ctx.tradeSize, maxPositionTotal: ctx.maxPositionTotal };
         const totalCap = mostInOneStock(sizeSettings);
         const currentValue = addPositionValue(position.quantity, sizingPrice);

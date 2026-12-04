@@ -8,6 +8,7 @@
  * the reason again while the analyst is still writing up an Auto trade.
  */
 
+import { holdingFloor } from "@/lib/trading/holding-floor";
 import { moveOf } from "@/lib/proposals/move-card";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
@@ -40,13 +41,14 @@ export async function GET(
       status: true,
       rationale: true,
       move: true,
+      floor: true,
       position: {
         select: {
           accountId: true,
           analystId: true,
           direction: true,
-          stopLoss: true,
           avgCost: true,
+          peakPrice: true,
         },
       },
     },
@@ -74,18 +76,26 @@ export async function GET(
         : {}),
     },
     orderBy: { createdAt: "desc" },
-    select: { id: true, direction: true },
+    select: { id: true, direction: true, status: true, triggers: true },
   });
+  // A buy's floor is the one its proposal names; a holding's is its own trigger (g-floor-copy).
+  const intent = order.intent ?? "OPEN";
+  const floor =
+    intent === "OPEN"
+      ? order.floor
+      : thesis?.status === "HOLDING"
+        ? holdingFloor({ direction: order.position.direction, avgCost: order.position.avgCost, peakPrice: order.position.peakPrice, triggers: thesis.triggers })
+        : null;
 
   return Response.json({
     orderId: order.id,
-    intent: order.intent ?? "OPEN",
+    intent,
     side: order.side,
     symbol: order.symbol,
     quantity: order.quantity,
     status: order.status,
     direction: order.position.direction,
-    stopLoss: order.position.stopLoss,
+    stopLoss: floor,
     estimatedPrice: order.position.avgCost,
     // For the reject dialog's inline trigger editor.
     thesisId: thesis?.id ?? null,

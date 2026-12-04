@@ -63,7 +63,7 @@ const order = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function seed(opts: { thesis?: Partial<Row>; position?: Partial<Row>; updates?: Row[] } = {}) {
+function seed(opts: { thesis?: Partial<Row>; position?: Partial<Row>; order?: Partial<Row>; updates?: Row[] } = {}) {
   db = prismaDouble({
     account: [accountRow({ autoStopOnBuy: true, autoStopPct: 6 })],
     agentConfig: [agentConfigRow({ id: PEAD, name: "PEAD Specialist", autoStopOnBuy: null, autoStopPct: null })],
@@ -72,10 +72,11 @@ function seed(opts: { thesis?: Partial<Row>; position?: Partial<Row>; updates?: 
     position: [
       positionRow({
         id: POSITION, analystId: PEAD, symbol: "KEYS", status: "OPEN", environment: "LIVE", quantity: 28, initialQty: 28, avgCost: 288.905,
-        stopLoss: 257.93, initialStop: 257.93, stopReason: "Below the Nov. 5 swing low.", targetPrice: null, ...opts.position,
+        initialStop: 257.93, targetPrice: null, ...opts.position,
       }),
     ],
-    order: [{ ...order(), status: "PENDING", orderType: "MARKET", createdAt: new Date("2026-11-23T20:55:54.231Z") }],
+    // The buy's floor and its reason are on the order (g-floor-copy).
+    order: [{ ...order(), status: "PENDING", orderType: "MARKET", floor: 257.93, floorReason: "Below the Nov. 5 swing low.", createdAt: new Date("2026-11-23T20:55:54.231Z"), ...opts.order }],
     thesisUpdate: opts.updates ?? [],
   });
 }
@@ -95,7 +96,8 @@ describe("KEYS 2026-11-23: an approved buy whose send timed out fills in the ord
     expect(stock()).toMatchObject({ status: "HOLDING" });
     expect(triggerSentences(stock())).toEqual(["Sell if below $272.25"]);
     expect((stock().triggers as Trigger[])[0]).toMatchObject({ action: "EXIT", fireMode: "DO_IT", source: "PRINCIPAL" });
-    expect(position()).toMatchObject({ status: "OPEN", avgCost: PAID, stopLoss: 272.25 });
+    expect(position()).toMatchObject({ status: "OPEN", avgCost: PAID });
+    expect(position()).not.toHaveProperty("stopLoss");
     expect(promotions()).toHaveLength(1);
     expect(promotions()[0]).toMatchObject({ thesisId: THESIS, tradeId: POSITION, priceAtTime: PAID, summary: "Promoted KEYS LONG WATCHING → HOLDING on its fill" });
     // After the buy reads a holding, so it runs.
@@ -106,7 +108,7 @@ describe("KEYS 2026-11-23: an approved buy whose send timed out fills in the ord
     const floor = { id: "033cc82b-499a-4969-89f7-7a68752d6102", action: "EXIT", source: "PRINCIPAL", fireMode: "DO_IT", predicate: { watch: "price", is: "below", value: 272.22 }, rationale: "Sell if below $272.22. You set this." };
     seed({
       thesis: { status: "HOLDING", triggers: [floor] },
-      position: { stopLoss: 272.22, avgCost: 289.6 },
+      position: { avgCost: 289.6 },
       updates: [{ id: "approval_promotion", thesisId: THESIS, type: "STATUS_CHANGED", tradeId: POSITION, priceAtTime: 289.6, timestamp: new Date("2026-11-23T20:58:14.709Z"), summary: "Promoted KEYS LONG WATCHING → HOLDING on approved proposal" }],
     });
     await fill();
@@ -116,7 +118,7 @@ describe("KEYS 2026-11-23: an approved buy whose send timed out fills in the ord
   });
 
   it("made up: a Trade-ticket buy keeps your tighter $280 sale as yours", async () => {
-    seed({ position: { stopLoss: 280, initialStop: 280, stopReason: null } });
+    seed({ position: { initialStop: 280 }, order: { floor: 280, floorReason: null } });
     await fill({ rationale: MANUAL_RATIONALE });
     expect(triggerSentences(stock())).toEqual(["Sell if below $280"]);
     expect((stock().triggers as Trigger[])[0]).toMatchObject({ source: "PRINCIPAL" });

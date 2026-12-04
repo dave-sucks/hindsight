@@ -21,7 +21,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import {
   acceptedOps,
@@ -85,7 +84,7 @@ export async function promoteThesisOnApproval(opts: {
  *     written from the playbook's watch triggers (`playbook: "WATCH"`). A
  *     trigger written by hand stays
  *   - writes "Sell if below $X" at the approved sell price (the order's
- *     stopLoss): the analyst's, with its reason, from the proposal; yours
+ *     floor): the analyst's, with its reason, from the proposal; yours
  *     from the Trade ticket. A watch trigger never becomes the sale. An
  *     upside line is a trigger the analyst or you add (expert review 2.4)
  *   - with "stop when buying" on, puts the sale floor that % under the buy
@@ -104,7 +103,7 @@ export async function armHeldLadderOnFill(opts: {
   ticker: string;
   /** The fill, or on an approval the price then (the fill corrects it). Stop when buying measures from it. */
   fillPrice: number;
-  /** Null leaves the thesis's own floor trigger as it is. */
+  /** The buy's floor (its order's `floor`). Null leaves the thesis's own floor trigger as it is. */
   stopLoss: number | null;
   /** The stop was typed on the Trade ticket: the floor it writes is the owner's. */
   stopIsOwners?: boolean;
@@ -177,13 +176,6 @@ export async function armHeldLadderOnFill(opts: {
         triggers: nextTriggers as unknown as object,
       },
     });
-    // A floor the setting moved is mirrored onto the position, as an owner's edit is.
-    if (stopped?.results.some((r) => r.ok)) {
-      // The sale the setting wrote is its first op; its price is the position's sell price.
-      const sale = stopOps[0];
-      const floor = sale && (sale.op === "add" || sale.op === "replace") ? typedPriceOf(sale.trigger) : null;
-      await prisma.position.updateMany({ where: { id: opts.positionId }, data: { stopLoss: floor } });
-    }
     await prisma.thesisUpdate.create({
       data: {
         thesisId: watchingThesis.id,

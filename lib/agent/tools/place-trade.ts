@@ -645,8 +645,6 @@ export const placeTrade = defineTool({
             status: "OPEN",
             quantity: finalShares,
             avgCost: args.entry_price,
-            stopLoss: stop,
-            stopReason: args.sell_reason?.trim() || null,
             // The risk taken — never moves; the scorecard's R (DAV-248).
             initialStop: stop,
             // Per-thesis triggers (lib/agent/triggers/*) own ALL exit logic now.
@@ -677,6 +675,9 @@ export const placeTrade = defineTool({
             // audit trail reads from Order, keyed by this.
             thesisId: args.thesis_id,
             ...(expectation ? { expectation: expectation as unknown as object } : {}),
+            // The buy's floor and the analyst's reason: the fill writes them as the holding's floor trigger.
+            floor: stop,
+            floorReason: args.sell_reason?.trim() || null,
             createdAt: placedAt,
           },
         });

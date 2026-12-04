@@ -210,8 +210,8 @@ interface OpOutcome {
   /** The id the op landed on — an add into an occupied bucket lands on the existing trigger. */
   id: string;
   triggers: Trigger[];
-  /** The held position's sell price, moved with the op. */
-  synced: { stopLoss?: number };
+  /** The floor's new price, when the op moved the holding's floor. */
+  floorMovedTo?: number;
 }
 
 /**
@@ -253,13 +253,12 @@ async function runPrincipalOp(
   });
   if (!check.ok) throw new ThesisEditError("INVALID", check.message);
 
-  // The trigger you edited, when it is the sale at a price, moves the position's own sell price with it.
+  // The trigger you edited, when it is the sale at a price, is the holding's floor: the position's event says it moved.
   const edited = applied.triggers.find((t) => t.id === result.id);
   const was = thesis.triggers.find((t) => t.id === result.id);
   const price = edited ? typedPriceOf(edited) : null;
   const slot = edited ? levelSlotOf(edited, thesis.direction) : null;
-  const synced: { stopLoss?: number } = {};
-  if (price != null && (!was || typedPriceOf(was) !== price) && slot === "FLOOR") synced.stopLoss = price;
+  const floorMovedTo = price != null && (!was || typedPriceOf(was) !== price) && slot === "FLOOR" ? price : undefined;
 
   const { summary } = audit(thesis, result.id);
   await prisma.$transaction(async (tx) => {
@@ -268,16 +267,10 @@ async function runPrincipalOp(
       data: { triggers: applied.triggers as unknown as object },
     });
     if (thesis.position) {
-      if (synced.stopLoss != null) {
-        await tx.position.update({
-          where: { id: thesis.position.id },
-          data: { stopLoss: synced.stopLoss },
-        });
-      }
       await tx.positionEvent.create({
         data: {
           positionId: thesis.position.id,
-          eventType: synced.stopLoss != null ? "STOP_MOVED" : "MODIFIED",
+          eventType: floorMovedTo != null ? "STOP_MOVED" : "MODIFIED",
           description: `Your edit: ${result.text}.`,
           priceAt: null,
         },
@@ -297,7 +290,7 @@ async function runPrincipalOp(
     tradeId: thesis.position?.id,
   });
 
-  return { thesis, id: result.id, triggers: applied.triggers, synced };
+  return { thesis, id: result.id, triggers: applied.triggers, floorMovedTo };
 }
 
 // ── Add / replace / delete ────────────────────────────────────────────
@@ -318,8 +311,8 @@ export interface TriggerAddResult {
   thesisId: string;
   /** The trigger as stored — an add into an occupied bucket edits the existing one. */
   trigger: Trigger;
-  /** Set when the new trigger is the canonical stop and moved it. */
-  synced: { stopLoss?: number };
+  /** Set when the new trigger is the holding's floor and moved it. */
+  floorMovedTo?: number;
 }
 
 export async function applyTriggerAdd(
@@ -341,7 +334,7 @@ export async function applyTriggerAdd(
     }),
   );
   const trigger = outcome.triggers.find((t) => t.id === outcome.id)!;
-  return { ok: true, thesisId: outcome.thesis.id, trigger, synced: outcome.synced };
+  return { ok: true, thesisId: outcome.thesis.id, trigger, floorMovedTo: outcome.floorMovedTo };
 }
 
 /**
@@ -370,7 +363,7 @@ export async function applyTriggerReplace(
     }),
   );
   const trigger = outcome.triggers.find((t) => t.id === outcome.id)!;
-  return { ok: true, thesisId: outcome.thesis.id, trigger, synced: outcome.synced };
+  return { ok: true, thesisId: outcome.thesis.id, trigger, floorMovedTo: outcome.floorMovedTo };
 }
 
 export interface TriggerDeleteResult {

@@ -506,10 +506,11 @@ export default function TradesPage({
                             own surface is bg-foreground — solid was invisible. */}
                         <div className="space-y-0.5">
                           {[
-                            { label: 'Stop', value: trade.stopPrice, marker: 'bg-negative' },
+                            { label: 'Floor', value: trade.stopPrice, marker: 'bg-negative' },
                             { label: 'Entry', value: trade.entryPrice, marker: 'bg-muted-foreground' },
                             { label: 'Current', value: trade.currentPrice, marker: 'border border-current rotate-45 rounded-[1px]' },
                           ]
+                            .filter((lvl): lvl is { label: string; value: number; marker: string } => lvl.value != null)
                             .sort((a, b) => a.value - b.value)
                             .map((lvl) => (
                               <div key={lvl.label} className="flex items-center gap-2">

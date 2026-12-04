@@ -18,7 +18,8 @@ export interface MockTrade {
   direction: TradeDirection;
   entryPrice: number;
   currentPrice: number;
-  stopPrice: number;
+  /** The floor; null when there is none. */
+  stopPrice: number | null;
   status: TradeStatus;
   pnl: number;
   pnlPct: number;

@@ -12,6 +12,7 @@
  * human — deliberately no write tool here. See docs/plans/TRADE_AS_PROPOSAL.md.
  */
 
+import { holdingFloor } from "@/lib/trading/holding-floor";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
@@ -217,7 +218,13 @@ export const listProposals = defineTool({
           priceIsLive: prices[o.symbol] != null,
           unrealizedPnl,
           unrealizedPnlPct,
-          stopLoss: pos.stopLoss,
+          // A buy's floor is the one it names; a holding's is its own trigger, never a copy on the position (g-floor-copy).
+          floor:
+            (o.intent ?? "OPEN") === "OPEN"
+              ? o.floor
+              : thesis?.status === "HOLDING"
+                ? holdingFloor({ direction: pos.direction, avgCost: pos.avgCost, price: currentPrice, peakPrice: pos.peakPrice, triggers: thesis.triggers })
+                : null,
           peakPrice: pos.peakPrice,
           daysHeld,
           openedAt: pos.openedAt,

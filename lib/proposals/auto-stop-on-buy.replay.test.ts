@@ -93,7 +93,7 @@ async function approve(
     account: [accountRow({ autoStopOnBuy: setting.account.on, autoStopPct: setting.account.pct, setupOverrides: {} })],
     agentConfig: [agentConfigRow({ autoStopOnBuy: null, autoStopPct: null, ...setting.analyst })],
     thesis: [thesisRow({ id: `thesis_${stock}`, ticker: stock, status: "WATCHING", horizon: row.horizon, setupId: row.setupId, triggers: opts.rows ? opts.rows(row.triggers) : row.triggers })],
-    position: [positionRow({ id: `position_${stock}`, symbol: stock, status: "PENDING_APPROVAL", avgCost: order.entryPrice, stopLoss: order.stopLoss })],
+    position: [positionRow({ id: `position_${stock}`, symbol: stock, status: "PENDING_APPROVAL", avgCost: order.entryPrice })],
   });
   await promoteThesisOnApproval({ analystId: REPLAY_ANALYST_ID, ticker: stock, positionId: `position_${stock}`, ...order });
 }
@@ -118,7 +118,7 @@ describe("no floor: the sale floor is added on the line", () => {
     expect(reviewLines()).toEqual([]);
     expect(thesis()).toMatchObject({ status: "HOLDING" });
     expect(triggerSentences(thesis())).toContain("Sell if below $38.83");
-    expect(position()).toMatchObject({ stopLoss: 38.83 });
+    expect(position()).not.toHaveProperty("stopLoss");
     expect(activity()).toContain("Added: Sell if below $38.83");
   });
 });
@@ -129,7 +129,7 @@ describe("a floor below the line: raised to it in place", () => {
     expect(floors()).toEqual([saleAt(861.01)]);
     expect(floors()[0].id).toBe(MU_FLOOR.id);
     expect(reviewLines()).toEqual([expect.objectContaining({ id: MU_REVIEW.id, predicate: MU_REVIEW.predicate })]);
-    expect(position()).toMatchObject({ stopLoss: 861.01 });
+    expect(position()).not.toHaveProperty("stopLoss");
     expect(activity()).toContain("Changed: Sell if below $850 → Sell if below $861.01");
   });
 });
@@ -143,7 +143,7 @@ describe("a tighter floor an analyst or a template set: it stays where it is, se
     expect(floors()).toEqual([autoAt(39.8)]);
     expect(reviewLines()).toEqual([]);
     expect(triggerSentences(thesis())).toContain("Sell if below $39.80");
-    expect(position()).toMatchObject({ stopLoss: 39.8 });
+    expect(position()).not.toHaveProperty("stopLoss");
   });
 
   it("TRV, on at 8%: the analyst's $382.40, same id and words, is the sale floor; the 8% line at $367.03 is not written", async () => {
@@ -151,14 +151,14 @@ describe("a tighter floor an analyst or a template set: it stays where it is, se
     expect(floors()).toEqual([expect.objectContaining({ id: TRV_FLOOR.id, predicate: TRV_FLOOR.predicate, rationale: TRV_FLOOR.rationale, fireMode: "DO_IT" })]);
     expect(reviewLines()).toEqual([]);
     expect(activity().some((l) => /\$367\.03|Review if below/.test(l))).toBe(false);
-    expect(position()).toMatchObject({ stopLoss: 382.4 });
+    expect(position()).not.toHaveProperty("stopLoss");
   });
 
   it("MU, on at 8%: the $850 floor stays (the line is $833.82), and the $878 review the analyst wrote stays", async () => {
     await approve("MU", { account: ON8 });
     expect(floors()).toEqual([expect.objectContaining({ id: MU_FLOOR.id, predicate: MU_FLOOR.predicate, fireMode: "DO_IT" })]);
     expect(reviewLines()).toEqual([expect.objectContaining({ id: MU_REVIEW.id, predicate: MU_REVIEW.predicate, rationale: MU_REVIEW.rationale })]);
-    expect(position()).toMatchObject({ stopLoss: 850 });
+    expect(position()).not.toHaveProperty("stopLoss");
   });
 });
 
@@ -168,7 +168,7 @@ describe("a tighter floor the owner set: left exactly as it is", () => {
     expect(floors()).toEqual([expect.objectContaining({ id: TRV_FLOOR.id, predicate: TRV_FLOOR.predicate, fireMode: "ASK_NOW", source: "PRINCIPAL", rationale: TRV_FLOOR.rationale })]);
     // No review line: none at $382.40, and no template's 8%-below-entry line (deleted 2026-11-16).
     expect(reviewLines()).toEqual([]);
-    expect(position()).toMatchObject({ stopLoss: 382.4 });
+    expect(position()).not.toHaveProperty("stopLoss");
   });
 });
 

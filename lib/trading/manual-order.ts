@@ -314,7 +314,6 @@ export async function placeManualOrder(opts: {
           status: "PENDING_APPROVAL",
           quantity: plan.shares,
           avgCost: quote.price!,
-          stopLoss: stop,
           initialStop: stop,
           exitStrategy: "MANUAL",
           initialQty: plan.shares,
@@ -335,6 +334,8 @@ export async function placeManualOrder(opts: {
           thesisId: thesisId!,
           expiresAt,
           rationale: MANUAL_RATIONALE,
+          // Your stop: the fill writes it as the holding's floor trigger.
+          floor: stop,
         },
       });
       await tx.positionEvent.create({

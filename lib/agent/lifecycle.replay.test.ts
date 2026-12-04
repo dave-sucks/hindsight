@@ -192,7 +192,10 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     const order = proposalOf("OPEN");
     expect(order.status).toBe("AWAITING_APPROVAL");
     const position = rows("position").find((p) => p.id === order.positionId)!;
-    expect(position).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: SALE, stopReason: SALE_REASON });
+    expect(position).toMatchObject({ status: "PENDING_APPROVAL" });
+    // The buy's floor and its reason are on its order; the fill writes them as the floor trigger (g-floor-copy).
+    expect(order).toMatchObject({ floor: SALE, floorReason: SALE_REASON });
+    expect(position).not.toHaveProperty("stopLoss");
     expect(position.targetPrice ?? null).toBeNull();
     // A full buy of the analyst's $14,000 trade size at $52.10; the sale decides when it sells, not how much.
     expect(position.quantity).toBe(268);
@@ -262,12 +265,12 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
   it("6. another watch's Stop watching line closes below: it retires, and its waiting buy is withdrawn", async () => {
     const line = { id: "line-angx", action: "STOP_WATCHING", predicate: { watch: "price", is: "below", value: 4, settings: { close: true } }, rationale: "Below $4 the setup is over."} as Trigger;
     const watch = thesisRow({ id: "thesis_angx", ticker: "ANGX", status: "WATCHING", direction: "LONG", triggers: [line] });
-    const pending = positionRow({ id: "pos_angx", symbol: "ANGX", status: "PENDING_APPROVAL", stopLoss: 3.8 });
+    const pending = positionRow({ id: "pos_angx", symbol: "ANGX", status: "PENDING_APPROVAL" });
     store = {
       ...store,
       thesis: [...rows("thesis"), watch],
       position: [...rows("position"), pending],
-      order: [...rows("order"), { id: "order_angx", positionId: pending.id, position: pending, userId: REPLAY_USER_ID, environment: "PAPER", symbol: "ANGX", side: "BUY", orderType: "MARKET", quantity: 100, status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: watch.id, triggerIds: [], createdAt: new Date(), expiresAt: null }],
+      order: [...rows("order"), { id: "order_angx", positionId: pending.id, position: pending, userId: REPLAY_USER_ID, environment: "PAPER", symbol: "ANGX", side: "BUY", orderType: "MARKET", quantity: 100, status: "AWAITING_APPROVAL", intent: "OPEN", floor: 3.8, thesisId: watch.id, triggerIds: [], createdAt: new Date(), expiresAt: null }],
     };
     const out = await onStore(3.9, async () => (await import("@/lib/agent/triggers/stop-watching")).stopWatching({ thesisId: "thesis_angx", trigger: line, priceAtTime: 3.9 }));
     expect(out.retired).toBe(true);

@@ -84,7 +84,7 @@ describe("TRV: an Auto-buy on a base breakout", () => {
     expect(r.refused).toBe(false);
     expect(r.result.data?.status).toBe("PROPOSED");
     expect(orderOf(r)).toMatchObject({ status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: TRV.id });
-    expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03, stopReason: null });
+    expect(orderOf(r)).toMatchObject({ floor: 367.03, floorReason: null });
   });
 });
 
@@ -108,7 +108,7 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
     // The run-up's {swingLow}, $108.41, is 14.3% under the buy, deeper than the analyst's 8% widest stop, so the stop is
     // the widest, $116.38 (expert review 1.12-1); the stock's lines were never its sale, and the stop is priced by
     // code, so it carries no analyst's reason. The stop sizes nothing.
-    expect(doIt.db.store.position?.[0]).toMatchObject({ stopLoss: 116.38, stopReason: null });
+    expect(orderOf(doIt)).toMatchObject({ floor: 116.38, floorReason: null });
     const sizing = (doIt.result.data?.sizing as string[]).join(" ");
     expect(sizing).toContain("A full buy: $8,000, this analyst's trade size");
     expect(sizing).not.toContain("to the stop");
@@ -151,7 +151,7 @@ describe("an Auto-buy whose playbook line can't be read gets the analyst's wides
   it("TRV with a chart that can't be read: 8% under the $398.95 buy", async () => {
     const r = await buy(TRV, SECULAR, 398.95, {}, false);
     expect(r.refused).toBe(false);
-    expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03 });
+    expect(orderOf(r)).toMatchObject({ floor: 367.03 });
     expect((r.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $367.03: the playbook's line is {baseLow} (the base's low), and the chart couldn't be read.");
   });
 });

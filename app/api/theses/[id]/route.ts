@@ -231,9 +231,7 @@ export async function GET(
         closePrice: true,
         realizedPnl: true,
         closeReason: true,
-        // What a buy proposal shows: its "Sell if below".
         direction: true,
-        stopLoss: true,
         // The order the trade block describes — either awaiting your
         // decision (AWAITING_APPROVAL) or already approved and sitting at
         // Alpaca waiting to fill (PENDING). Both keep the block; only the

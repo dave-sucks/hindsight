@@ -43,14 +43,14 @@ const REVIEW_7D = { id: "8fc79e5c-3682-48de-a0d9-03acce291d71", action: "REVIEW"
 async function buy(opts: { at?: number; setting?: { on: boolean; pct: number }; floor?: Record<string, unknown>; stop?: number } = {}) {
   quote = opts.at ?? 42.755;
   const setting = opts.setting ?? { on: true, pct: 6 };
-  const position = positionRow({ id: "cmv9m90g0000a06l3zv45o24s", symbol: "IOT", status: "PENDING_APPROVAL", environment: "LIVE", quantity: 300, avgCost: PROPOSED, stopLoss: opts.stop ?? 39.8, targetPrice: 47 });
+  const position = positionRow({ id: "cmv9m90g0000a06l3zv45o24s", symbol: "IOT", status: "PENDING_APPROVAL", environment: "LIVE", quantity: 300, avgCost: PROPOSED, targetPrice: 47 });
   db = prismaDouble({
     account: [accountRow({ autoStopOnBuy: setting.on, autoStopPct: setting.pct, setupOverrides: {} })],
     agentConfig: [agentConfigRow({ name: "PEAD Specialist", autoStopOnBuy: null, autoStopPct: null })],
     thesis: [thesisRow({ id: "thesis_IOT", ticker: "IOT", status: "WATCHING", direction: "LONG", horizon: "TARGET", setupId: "NONE", triggers: opts.floor ? [REVIEW_7D, opts.floor] : [REVIEW_7D] })],
     position: [position],
     // The double joins nothing: the order carries its position inline, as the approval reads it.
-    order: [{ id: "cmv9m90hs000b06l3xlg7n6ov", positionId: position.id, userId: REPLAY_USER_ID, environment: "LIVE", symbol: "IOT", side: "BUY", orderType: "MARKET", quantity: 300, status: "AWAITING_APPROVAL", intent: "OPEN", idempotencyKey: "idem-IOT-1015", expiresAt: new Date(Date.now() + 3_600_000), position }],
+    order: [{ id: "cmv9m90hs000b06l3xlg7n6ov", positionId: position.id, userId: REPLAY_USER_ID, environment: "LIVE", symbol: "IOT", side: "BUY", orderType: "MARKET", quantity: 300, status: "AWAITING_APPROVAL", intent: "OPEN", floor: opts.stop ?? 39.8, idempotencyKey: "idem-IOT-1015", expiresAt: new Date(Date.now() + 3_600_000), position }],
   });
   await approveProposal("cmv9m90hs000b06l3xlg7n6ov", REPLAY_USER_ID);
   const approved = floors();
@@ -72,7 +72,9 @@ describe("IOT 2026-10-15, stop when buying on at 6%", () => {
     expect(floors()).toEqual([{ value: 40.13, fireMode: "DO_IT", source: "PRINCIPAL" }]);
     expect(thesis()).toMatchObject({ status: "HOLDING" });
     expect(triggerSentences(thesis())).toContain("Sell if below $40.13");
-    expect(position()).toMatchObject({ avgCost: PAID, stopLoss: 40.13 });
+    expect(position()).toMatchObject({ avgCost: PAID });
+    // The floor is the trigger; the position keeps no copy (g-floor-copy).
+    expect(position()).not.toHaveProperty("stopLoss");
     expect(fillLine()?.fieldChanges.triggerOps?.to.map((o) => o.text)).toEqual(["Changed: Sell if below $40.19 → Sell if below $40.13"]);
     // The change is the line; no paragraph is written for it.
     expect(fillLine()?.rationale ?? null).toBeNull();

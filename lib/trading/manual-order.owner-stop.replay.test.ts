@@ -105,7 +105,8 @@ describe("TRV bought from the Trade button, stop when buying on at 8% ($367.03)"
       expect.objectContaining({ predicate: { is: "below", value: 367.03, watch: "price" }, fireMode: "DO_IT", source: "PRINCIPAL" }),
     ]);
     expect(triggerSentences(thesis(db))).toContain("Sell if below $367.03");
-    expect((db.store.position as Array<Record<string, unknown>>)[0]).toMatchObject({ stopLoss: 367.03 });
+    // The floor is the trigger above; the position keeps no copy (g-floor-copy).
+    expect((db.store.position as Array<Record<string, unknown>>)[0]).not.toHaveProperty("stopLoss");
   });
 
   it("a typed $382.40 (the watch's line, which the ticket no longer offers): the stop on the ticket is the owner's sale, tighter than the line, so it stays", async () => {
