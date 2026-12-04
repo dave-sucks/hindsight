@@ -15,7 +15,11 @@ npx tsx --env-file=.env.local scripts/hero-case.ts docu-trigger --runs 6
 Each run gives the model one turn at the recorded decision point, with the
 system prompt built by today's code and the tools described but never run.
 A run whose turn only edited the stock's triggers gets one more turn for its
-note, since a look ends with its note and the two are separate calls.
+note, since a look ends with its note and the two are separate calls. A chat
+goes on as a live chat does, until it answers without a call or asks the
+owner a question (`ask_question`), up to six turns or the case's `maxTurns`,
+every call answered by the stub: it is graded on its whole answer, not its
+first read.
 Nothing is executed and nothing touches the database or the account, except
 the reads a case names to run (below), which only read. Six
 runs per case, because one run of a model proves nothing. The script prints
@@ -35,7 +39,8 @@ on that stock and writes `scripts/hero-cases/<case-name>.json`. Then fill in
 `what`, `lookFor` and `expect` by hand, and check `promptArgs` against the
 run's day (for a morning run the account is as it is today; for a trigger
 run the stock's details are as they are today, and a trigger removed since
-has to be put back). The principal's own words never go into a case file:
+has to be put back). What the model reads in its first message comes from
+the run's own day (below). The principal's own words never go into a case file:
 the repo is public, so paraphrase them.
 
 `expect` names the decision the right answer makes:
@@ -71,6 +76,32 @@ and the account's keep no history) and a position's quantity, cost and peak
 the snapshot table starts there. The recorded lead (`needsAction`) is kept
 where today's flag math over the day's facts would lead differently; the
 script prints each such row.
+
+## The day's facts
+
+A trigger or morning case reads the facts its run was sent in its first
+message, word for word: the stock's row, the market numbers and digest, the
+account, our stocks, the week. The cutter keeps them as `sentFacts`, read
+from the request the run saved (`factsSentFirst`,
+`lib/agent/run-requests.ts`), and the replay sends them in place of the facts
+as the case's inputs would write them (`lib/agent/yardstick/day-facts.ts`).
+So a case cut days after its run still reads its run's day, not the day it
+was cut. Everything else is today's code: the instructions, the analyst, the
+stock's playbook and situations (built from the case's saved row), the
+playbooks' rules and the message. A fact the run wasn't sent (one added to
+the agent since) is written by today's code from the case's inputs, and the
+replay names it.
+
+Runs saved their parts by name from 2026-11-18. An older case has no
+`sentFacts`; the replay prints a warning that its facts are as it was cut.
+`hero-case-from-run.ts --sent-facts <case>...` puts them on a case whose run
+kept them (read-only); on 2026-12-04 that was 8 of the 16 trigger and
+morning cases.
+
+The trade-off: a fact as sent keeps that day's wording, so a change to how a
+fact is written doesn't reach those 8 cases. To score such a change, build
+and score with `--rebuilt-facts`, which writes every fact with today's code
+from the case's inputs.
 
 ## A case that runs a read
 

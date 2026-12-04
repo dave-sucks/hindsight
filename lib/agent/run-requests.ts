@@ -13,7 +13,8 @@
  */
 import { prisma } from "@/lib/prisma";
 import { swatchOf, type PartId } from "@/components/docs/framework/swatch";
-import type { AgentId, SentPartManifest, Where } from "@/lib/agent/engine/types";
+import type { AgentId, ContextId, SentPartManifest, Where } from "@/lib/agent/engine/types";
+import { CONTEXT, GROUP_HEADINGS } from "@/lib/agent/engine/parts";
 
 export const REQUEST_ROLE = "request";
 
@@ -165,26 +166,65 @@ export function viewOfRecord(r: RequestRecord): CallView {
  * built). A part with no text this run is not shown.
  */
 export function byParts(parts: SentPartManifest[], text: string): { parts: SentCategory[]; after: string } | null {
-  if (!parts.length) return null;
-  let at = 0;
-  const cut: string[] = [];
-  parts.forEach((p, i) => {
-    at += i === 0 ? 0 : (p.sep ?? "\n\n").length;
-    cut.push(text.slice(at, at + p.chars));
-    at += p.chars;
-  });
-  if (parts.map((p, i) => (i === 0 ? "" : (p.sep ?? "\n\n")) + cut[i]).join("") !== text.slice(0, at)) return null;
-  // After the parts, a blank line and the rest of the message.
-  const tail = text.slice(at);
-  if (tail && !tail.startsWith("\n\n")) return null;
+  const cut = cutByParts(parts, text);
+  if (!cut) return null;
   return {
     parts: parts.flatMap((p, i) =>
       p.chars > 0
-        ? [{ name: p.title, group: groupOf(p), part: swatchOf(p), chars: p.chars, sections: sectionsOf(p, cut[i]), source: p.source, ...(p.kind === "context" || p.kind === "line" ? { sentIn: SENT_IN[p.where] } : {}) }]
+        ? [{ name: p.title, group: groupOf(p), part: swatchOf(p), chars: p.chars, sections: sectionsOf(p, cut.texts[i]), source: p.source, ...(p.kind === "context" || p.kind === "line" ? { sentIn: SENT_IN[p.where] } : {}) }]
         : [],
     ),
-    after: tail.slice(2),
+    after: cut.after,
   };
+}
+
+/** A text cut into the engine's parts, as `byParts` reads it: each part's text in order, and what follows them. */
+function cutByParts(parts: SentPartManifest[], text: string): { texts: string[]; after: string } | null {
+  if (!parts.length) return null;
+  let at = 0;
+  const texts: string[] = [];
+  parts.forEach((p, i) => {
+    at += i === 0 ? 0 : (p.sep ?? "\n\n").length;
+    texts.push(text.slice(at, at + p.chars));
+    at += p.chars;
+  });
+  if (parts.map((p, i) => (i === 0 ? "" : (p.sep ?? "\n\n")) + texts[i]).join("") !== text.slice(0, at)) return null;
+  // After the parts, a blank line and the rest of the message.
+  const tail = text.slice(at);
+  if (tail && !tail.startsWith("\n\n")) return null;
+  return { texts, after: tail.slice(2) };
+}
+
+/**
+ * The facts a call sent in its first message, each by its id and word for
+ * word as it went that day. Null when the record names no parts (one saved
+ * before 2026-11-18) or its first message doesn't add up to them. A replay
+ * sends them in place of the facts as they are when it runs
+ * (lib/agent/yardstick/day-facts.ts).
+ */
+export function factsSentFirst(r: RequestRecord): Partial<Record<ContextId, string>> | null {
+  const body = (r.requests[0] ?? null) as Record<string, unknown> | null;
+  const first = [...listOf(body?.messages), ...listOf(body?.input)].find((m) => m.role !== "system" && m.role !== "developer");
+  return first?.content !== undefined ? factsInMessage(r.parts ?? [], textOf(first.content)) : null;
+}
+
+/**
+ * A first message's facts by their ids, cut by its named parts, a group's
+ * heading taken off (the engine prints it). Null when the text doesn't add
+ * up to the parts.
+ */
+export function factsInMessage(parts: SentPartManifest[], text: string): Partial<Record<ContextId, string>> | null {
+  const named = parts.filter((p) => p.where === "message");
+  const cut = cutByParts(named, text);
+  if (!cut) return null;
+  const facts: Partial<Record<ContextId, string>> = {};
+  named.forEach((p, i) => {
+    if (p.kind !== "context") return;
+    const group = CONTEXT[p.id as ContextId]?.group;
+    const heading = group ? `${GROUP_HEADINGS[group]}\n\n` : null;
+    facts[p.id as ContextId] = heading && cut.texts[i].startsWith(heading) ? cut.texts[i].slice(heading.length) : cut.texts[i];
+  });
+  return facts;
 }
 
 const SENT_IN = { instructions: "instructions", message: "first message", newest: "newest message" } as const;

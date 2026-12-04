@@ -16,14 +16,21 @@
  * conversation, which is what the decision rests on). For a trigger run the
  * stock's details are read as they are today; the fired trigger is looked up
  * by the id the run recorded, and a trigger removed since is reported so the
- * case can be finished by hand. `what`, `lookFor` and `expect` are left for
- * the person writing the case.
+ * case can be finished by hand. Both keep `sentFacts`: the facts the run was
+ * sent in its first message, word for word from its saved request, which the
+ * replay sends in place of today's (lib/agent/yardstick/day-facts.ts).
+ * `what`, `lookFor` and `expect` are left for the person writing the case.
+ *
+ *   npx tsx --env-file=.env.local scripts/hero-case-from-run.ts --sent-facts <case-name>...
+ *
+ * puts `sentFacts` on cases cut before it was kept, from each one's
+ * `source.runId`. Read-only on the database.
  *
  * A chat with no analyst selected has no stock decision to cut before: give
  * `-` for the ticker and the conversation is cut before the model's first
  * turn, so the case replays its answer to the opening question.
  */
-import { writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "fs";
 import { prisma } from "@/lib/prisma";
 import type { ModelMessage } from "ai";
 import { buildRunInput } from "@/lib/agent/run-input";
@@ -34,6 +41,8 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load-levels";
 import { loadExistingThesis, loadWriterAnalyst } from "@/lib/agent/run-thesis-writer";
 import { etDateOf } from "@/lib/market-data/intraday-window";
+import { factsSentFirst, REQUEST_ROLE, type RequestRecord } from "@/lib/agent/run-requests";
+import type { DayFacts } from "@/lib/agent/yardstick/day-facts";
 
 // The one-job tools since 2026-11-18 decide too, beside the old ones a case recorded before.
 const DECIDING = new Set([
@@ -52,7 +61,34 @@ function mentions(part: Part, ticker: string, thesisId: string | null, ownStock:
   return t === ticker || (thesisId != null && a.thesis_id === thesisId);
 }
 
+/** The facts a run was sent in its first message, from its saved request; null for a run that kept no named parts. */
+async function sentFactsOf(runId: string): Promise<DayFacts | null> {
+  const rows = await prisma.runMessage.findMany({ where: { runId, role: REQUEST_ROLE }, orderBy: { createdAt: "asc" }, select: { content: true } });
+  for (const row of rows) {
+    const facts = factsSentFirst(JSON.parse(row.content) as RequestRecord);
+    if (facts && Object.keys(facts).length) return facts;
+  }
+  return null;
+}
+
+/** `--sent-facts`: each named case gets the facts its run was sent, when the run kept them. */
+async function addSentFacts(names: string[]) {
+  for (const name of names) {
+    const file = `scripts/hero-cases/${name}.json`;
+    const c = JSON.parse(readFileSync(file, "utf8")) as { mode: string; source?: { runId?: string }; sentFacts?: DayFacts };
+    if (c.mode !== "tactical" && c.mode !== "research-run") { console.log(`${name}: a ${c.mode} case; only trigger and morning cases read the day's facts`); continue; }
+    if (!c.source?.runId) { console.log(`${name}: no source.runId`); continue; }
+    const facts = await sentFactsOf(c.source.runId);
+    if (!facts) { console.log(`${name}: its run kept no named parts; its facts stay as it was cut`); continue; }
+    // Kept just before `source`, as a cut writes it.
+    const out = Object.fromEntries(Object.entries(c).filter(([k]) => k !== "sentFacts").flatMap(([k, v]) => (k === "source" ? [["sentFacts", facts], [k, v]] : [[k, v]])));
+    writeFileSync(file, caseJson(out));
+    console.log(`${name}: ${Object.keys(facts).join(", ")}`);
+  }
+}
+
 async function main() {
+  if (process.argv[2] === "--sent-facts") return addSentFacts(process.argv.slice(3));
   const [runId, tickerArg, name, flag, atTool] = process.argv.slice(2);
   if (!runId || !tickerArg || !name || (flag && (flag !== "--at" || !atTool))) throw new Error("usage: hero-case-from-run.ts <runId> <TICKER|-> <case-name> [--at <tool>]");
   const ticker = tickerArg.toUpperCase();
@@ -103,7 +139,7 @@ async function main() {
     mode = "research-run"; runMode = "MORNING_PLAN";
     const creds = (await resolveAlpacaCredentials(analyst.userId, env)) ?? undefined;
     promptArgs = { config: briefOf(analyst), runInput: await buildRunInput(analyst.id, analyst.userId, creds) };
-    notes.push("promptArgs.runInput is the account as it is today, not on the run's day; the stock rows the run read are in messages.");
+    notes.push("promptArgs.runInput is the account as it is today, not on the run's day; the stock rows the run read are in messages, and sentFacts holds what its first message was sent, when the run kept it.");
   } else if (run.mode === "INTRADAY_TACTICAL") {
     mode = "tactical"; runMode = "INTRADAY_TACTICAL";
     if (!thesis) throw new Error(`no live thesis on ${ticker} for ${analyst.name}`);
@@ -126,7 +162,7 @@ async function main() {
       fired: { price: firedPrice },
       capacity: null,
     };
-    notes.push("promptArgs.savedRow is the stock as it is today; check it against the run's day.");
+    notes.push("promptArgs.savedRow is the stock as it is today: the playbook and situations are built from it; the stock's row the model reads is sentFacts.the_stock, the run's own, when the run kept it.");
   } else if (run.mode === "PRINCIPAL_CHAT") {
     mode = "principal"; runMode = "PRINCIPAL_CHAT";
     promptArgs = {
@@ -140,9 +176,13 @@ async function main() {
     throw new Error(`run mode ${run.mode} is not supported`);
   }
 
+  // The facts its first message was sent, word for word; a chat's ride on each message instead.
+  const sentFacts = mode === "principal" ? null : await sentFactsOf(runId);
+  if (mode !== "principal" && !sentFacts) notes.push("the run kept no named parts (before 2026-11-18): its facts are as the case was cut, not the run's day");
   const out = {
     what: `${ticker} ${etDateOf(run.startedAt)}, ${run.mode} run ${runId} for ${analyst.name}. FILL IN: what the decision point is.`,
     lookFor: "FILL IN: the question the replay answers.",
+    ...(sentFacts ? { sentFacts } : {}),
     source: { runId, ticker, thesisId, cutBeforeMessage: cut, theRunDid: decided, notes },
     expect: { call: [{ tool: "update_thesis" }], never: [] },
     mode, runMode, promptArgs, toolCtx, messages: kept,

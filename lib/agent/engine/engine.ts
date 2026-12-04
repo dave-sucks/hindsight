@@ -37,7 +37,7 @@ export interface Loaded {
 export const SEP = "\n\n";
 
 /** The Market and portfolio reads, and the part of their loader each one is. */
-const PIECE_OF: Partial<Record<ContextId, PortfolioPieceId>> = {
+export const PIECE_OF: Partial<Record<ContextId, PortfolioPieceId>> = {
   market_numbers: "market_numbers",
   market_digest: "market_digest",
   portfolio: "portfolio_snapshot",
