@@ -165,7 +165,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(ops.find((o) => o.id === under50.id)).toMatchObject({ ok: false });
     expect(triggerSentences(thesisOf())).toEqual([
       "Review every 7 days",
-      "Stop watching if below the 50-day average · only on the close and above 1.5× normal volume",
+      "Stop watching if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close",
       "Buy if above $51.94 · only on the close",
       "Stop watching if below $46.50 · only on the close",
       "Review if above $60.56",

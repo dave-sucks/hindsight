@@ -45,7 +45,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-03: +19, expert review 4.1: a risk-off market halves place_trade's size too; open risk is said with no cap.
   // 2026-12-03: +10, expert review 1.11-8: only the owner lowers a working floor.
   // 2026-12-03: +6,393, gap g-style-rules-shared: the regime and cash-duty rules leave the morning run's text for the playbooks, and the run reads its analyst's playbooks' Needs and rules once, under its own heading after the book's week (the playbook_rules fact).
-  daily: 23_184,
+  // 2026-12-03: +14, gap g-heavy-close-up-day: the pullback's heavy close under the 50-day sells on a down day.
+  daily: 23_198,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.

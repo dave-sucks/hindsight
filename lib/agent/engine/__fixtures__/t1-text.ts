@@ -247,6 +247,14 @@ function beforeIntradayBuys(t: Template): Template {
   return { ...t, predicate: predicate as unknown as Template["predicate"], rationale: OLD_REASONS[t.rationale] ?? t.rationale };
 }
 
+/** The pullback's heavy close under the 50-day before gap g-heavy-close-up-day (Dec 3, 2026): no "down 1% on the day". */
+function beforeHeavyCloseDownDay(t: Template): Template {
+  const p = t.predicate as unknown as { conditions?: Array<{ watch: string; variable?: string; is?: string }> };
+  if (t.action === "ENTER" || !p.conditions?.some((c) => c.variable === "sma50")) return t;
+  const conditions = p.conditions.filter((c) => !(c.watch === "move" && c.variable === "prev_close" && c.is === "below"));
+  return conditions.length === p.conditions.length ? t : { ...t, predicate: { ...p, conditions } as unknown as Template["predicate"] };
+}
+
 /** A playbook's list as playbookTriggerText printed it before T1: each trigger's sentence, its JSON as written, its reason. */
 function oldPlaybookTriggerText(templates: Template[], on: WrittenOn): string[] {
   const mine = templates.filter((t) => t.writtenOn === on);
@@ -269,7 +277,7 @@ function playbookLists(): Array<[string, string]> {
   for (const s of SETUPS) {
     for (const on of WRITTEN_ON) {
       for (const sep of ["\n  ", "\n"]) {
-        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, beforeEventReview(s.id, beforeBreakoutReview(s.id, s.triggers))).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
+        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, beforeEventReview(s.id, beforeBreakoutReview(s.id, s.triggers))).map(beforeHeavyCloseDownDay).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
         const is = playbookTriggerText(s.triggers, on).join(sep);
         if (was === is) continue;
         if (pairs.has(was) && pairs.get(was) !== is) throw new Error(`t1-text: one old list reads two ways now: ${was.slice(0, 120)}`);
