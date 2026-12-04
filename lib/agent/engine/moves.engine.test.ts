@@ -25,7 +25,6 @@ import { isFile, ownFile } from "./types";
 import { DIGEST_CHARS } from "./agents/market-reviewer";
 import { SENDS_A_RUN } from "./agents/discovery";
 import { WEB_SEARCH_MAX_USES } from "./agents/writer";
-import { PROPOSALS_A_RUN } from "@/lib/agent/portfolio-manager/limits";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
@@ -137,7 +136,8 @@ describe("the instruction files", () => {
   });
 
   it("the numbers written into the text are the ones code enforces", () => {
-    expect(instructionText("portfolio-manager.md")).toContain(`At most ${PROPOSALS_A_RUN} proposals a run`);
+    // The Portfolio Manager's trades have no count (expert review 5.7-9): its text names none.
+    expect(instructionText("portfolio-manager.md")).not.toMatch(/at most \d+ proposals/i);
     expect(instructionText("discovery.md")).toContain(`Send at most ${SENDS_A_RUN} a run`);
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
     expect(instructionText("market-reviewer.md")).toContain(`Each section is about ${Math.round(DIGEST_CHARS / 6).toLocaleString("en-US")} characters`);

@@ -64,7 +64,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **The Writer:** the only agent that writes a whole thesis, from in-depth research. See [the Writer](agents/writer.md).
 - **After the buy:** the run on a stock right after a buy or an add fills. See [After the buy](agents/after-the-buy.md).
 - **Post-trade write-up:** the agent that writes the note on a trade an Auto trigger made, with no trade tools. See [Trigger runs](agents/trigger-runs.md).
-- **Portfolio Manager:** the agent that looks at the whole account twice a week and may propose up to three trades. See [Portfolio Manager](agents/portfolio-manager.md).
+- **Portfolio Manager:** the agent that looks at the whole account twice a week, ranks the trades waiting for you and may propose trades. See [Portfolio Manager](agents/portfolio-manager.md).
 - **Market Reviewer:** the 9:00 AM agent that researches the market and writes the market digest and notes on stocks. See [Market Reviewer](agents/market-reviewer.md).
 - **Agent:** its instructions, its context, its tools, its message and the moment it runs. See [How an agent is built](concepts/agents.md).
 - **Record:** one agent's definition in code: its model, steps, the facts it reads and the tools it may call (`lib/agent/engine/agents/`).

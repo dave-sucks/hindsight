@@ -16,7 +16,6 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { TokenUsage } from "@/lib/agent/token-usage";
 import type { RunStep } from "@/lib/agent/run-thread";
-import { withRunLimits } from "@/lib/agent/portfolio-manager/limits";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { runAgent, type AgentRun, type AgentToRun, type RunAgentArgs } from "@/lib/agent/engine/run";
 
@@ -44,6 +43,18 @@ export async function lastWriteup(book: Pick<ManagerBook, "accountId" | "environ
   return last?.message ? `Written ${day(last.createdAt)}:\n\n${last.message}` : "None written yet.";
 }
 
+/** The stocks the account holds (open positions) and watches in this book: the run's coverage, as an analyst's run has its own. */
+export async function accountCoverage(book: Pick<ManagerBook, "accountId" | "environment">): Promise<{ positionTickers: string[]; watchlist: string[] }> {
+  const [open, watched] = await Promise.all([
+    prisma.position.findMany({ where: { accountId: book.accountId, environment: book.environment, status: "OPEN" }, select: { symbol: true } }).catch(() => []),
+    prisma.thesis
+      .findMany({ where: { status: "WATCHING", researchRun: { agentConfig: { accountId: book.accountId, tradingEnvironment: book.environment } } }, select: { ticker: true } })
+      .catch(() => []),
+  ]);
+  const up = (xs: string[]) => [...new Set(xs.map((t) => t.toUpperCase()))].sort();
+  return { positionTickers: up(open.map((p) => p.symbol)), watchlist: up(watched.map((t) => t.ticker)) };
+}
+
 export interface ManagerResult {
   /** Its last reply, or null when the run ended with none. */
   writeup: string | null;
@@ -69,7 +80,7 @@ export async function managerArgs(
   opts: { now?: Date; tools?: (real: ToolSet) => ToolSet } = {},
 ): Promise<Omit<RunAgentArgs, "runId">> {
   const now = opts.now ?? new Date();
-  const alpacaCreds = await resolveAlpacaCredentials(book.userId, book.environment);
+  const [alpacaCreds, coverage] = await Promise.all([resolveAlpacaCredentials(book.userId, book.environment), accountCoverage(book)]);
   const toolset = createResearchTools({
     runId: runId ?? "",
     userId: book.userId,
@@ -77,14 +88,15 @@ export async function managerArgs(
     runMode: MANAGER_RUN_MODE,
     runEnvironment: book.environment,
     alpacaCreds: alpacaCreds ?? undefined,
+    // Its coverage is the whole account's: the filings and earnings reads search every stock we hold and watch (expert review 5.7-8).
+    ...coverage,
   }) as ToolSet;
-  const tickerOf = (id: string) => prisma.thesis.findFirst({ where: { id, userId: book.userId }, select: { ticker: true } }).then((t) => t?.ticker ?? null, () => null);
   return {
     input: { now, environment: book.environment },
     subject: { kind: "account", userId: book.userId, accountId: book.accountId, environment: book.environment },
     toolset,
-    // A dry run's stand-in writes go under the limits, so its proposals and notes are counted as a real run's.
-    wrapTools: (mine) => withRunLimits(opts.tools ? opts.tools(mine) : mine, tickerOf),
+    // A dry run swaps the writes for ones that save nothing.
+    ...(opts.tools ? { wrapTools: opts.tools } : {}),
     source: "portfolio-manager",
   };
 }

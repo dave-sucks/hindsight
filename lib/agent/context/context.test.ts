@@ -227,6 +227,26 @@ describe("this_week: what came out on the analyst's stocks", () => {
   });
 });
 
+describe("the_analyst on the account: each analyst's room, as the chat at the portfolio level reads it (expert review 5.7-5)", () => {
+  it("lists every analyst that is on, and a paused one only while it holds or watches a stock in this book", async () => {
+    const inBook = (agentConfigId: string) => ({ researchRun: { agentConfigId, agentConfig: { accountId: REPLAY_ACCOUNT_ID, tradingEnvironment: "PAPER" } } });
+    const seed = {
+      agentConfig: [
+        agentConfigRow({ id: "a_on", name: "Tech Leaders", enabled: true, maxOpenPositions: 4 }),
+        agentConfigRow({ id: "a_paused", name: "Catalyst Event PM", enabled: false, maxOpenPositions: 5 }),
+        agentConfigRow({ id: "a_gone", name: "Old Desk", enabled: false }),
+      ],
+      thesis: [thesisRow({ id: "t1", ticker: "PRAX", status: "WATCHING", ...inBook("a_paused") }), thesisRow({ id: "t2", ticker: "OLD", status: "PASSED", ...inBook("a_gone") })],
+      position: [],
+    };
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.account!({ subject: { kind: "account", ...IN_BOOK }, now: NOW } as never));
+    expect(text).toMatch(/^## Each analyst's room/);
+    expect(text).toContain("Tech Leaders:");
+    expect(text).toContain("Catalyst Event PM (paused: no new buys):");
+    expect(text).not.toContain("Old Desk");
+  });
+});
+
 describe("this_week and headlines on the account: every stock it holds and watches (expert review 5.8)", () => {
   const inBook = (agentConfigId: string, accountId = REPLAY_ACCOUNT_ID, tradingEnvironment = "PAPER") => ({ researchRun: { agentConfigId, agentConfig: { accountId, tradingEnvironment } } });
   const seed = {

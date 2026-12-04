@@ -1,21 +1,23 @@
 /**
- * The Portfolio Manager's limits, held in code: a run told a limit in its job
- * text went past it (it asked for the whole account, and searched the web on
- * stocks it was not trading).
+ * The Portfolio Manager's budgets, held in code like the five web searches
+ * every run has: how much it reads and researches in a run, never what it
+ * may decide (expert review 5.7, gap g-pm-caps).
  *
  *   - get_theses: any holding, and WATCHES_A_RUN watched stocks a run.
- *   - PROPOSALS_A_RUN proposals a run, a move to another analyst counted as one.
- *   - NEW_STOCKS_A_RUN stocks nobody covers sent to research a run.
- *   - A note goes with a trade, a move or a research request this run
- *     made on that stock; the rest of its view is its write-up.
+ *   - NEW_STOCKS_A_RUN stocks nobody covers sent to research a run (each is
+ *     a Writer run).
  *   - Its trades always wait for the owner (`isManagerRun` at each trade
- *     tool's approval check), whatever the account's switches say.
+ *     tool's approval check), whatever the account's switches say: change
+ *     5.7-10, the owner's call, decides whether that stays.
+ *
+ * Its trades have no count of their own: the owner's settings (each
+ * analyst's trade size, most in one stock, stocks held at once), the cash
+ * and the owner's approval are its limits, as for every agent (5.7-9). It
+ * may write a note on any stock (5.7-6).
  */
 import { z } from "zod";
-import type { ToolSet } from "ai";
 
 export const WATCHES_A_RUN = 8;
-export const PROPOSALS_A_RUN = 3;
 /** Stocks no analyst holds or watches that a run may send to research. */
 export const NEW_STOCKS_A_RUN = 1;
 
@@ -44,50 +46,4 @@ export function newStockRefusal(sent: string[], ticker: string): string | null {
   return sent.length >= NEW_STOCKS_A_RUN && !sent.includes(ticker)
     ? `You have sent your ${NEW_STOCKS_A_RUN} new stock to research for this run (${sent.join(", ")}). Name $${ticker} under "What the account needs" in your write-up.`
     : null;
-}
-
-const refusal = (error: string) => ({ ok: false as const, error, retryable: false, sources: [] });
-const TRADES: Record<string, string> = { place_trade: "ticker", add: "ticker", sell: "ticker", propose_move: "ticker" };
-
-/**
- * The run's tools with its proposal limit and its note rule. `tickerOf` reads
- * a thesis's stock. One call per run: the counts are this run's.
- */
-export function withRunLimits(real: ToolSet, tickerOf: (thesisId: string) => Promise<string | null>): ToolSet {
-  const proposed: string[] = [];
-  // The stocks sent to research this run, by ticker: the send names the stock, not a thesis.
-  const researched = new Set<string>();
-  type Exec = (input: Record<string, unknown>, options: unknown) => Promise<unknown>;
-  const wrap = (name: string, before: (input: Record<string, unknown>) => Promise<string | null> | string | null, after?: (input: Record<string, unknown>, out: unknown) => void) => {
-    const t = real[name] as unknown as { execute?: Exec } | undefined;
-    if (!t?.execute) return t;
-    const run = t.execute;
-    return {
-      ...t,
-      execute: async (input: Record<string, unknown>, options: unknown) => {
-        const no = await before(input);
-        if (no) return refusal(no);
-        const out = await run(input, options);
-        if ((out as { ok?: boolean } | null)?.ok === true) after?.(input, out);
-        return out;
-      },
-    };
-  };
-  const out: Record<string, unknown> = { ...real };
-  for (const [name, key] of Object.entries(TRADES)) {
-    out[name] = wrap(
-      name,
-      () => (proposed.length >= PROPOSALS_A_RUN ? `You have made your ${PROPOSALS_A_RUN} proposals for this run (${proposed.join(", ")}). Put the rest of your view in your write-up.` : null),
-      (input) => proposed.push(String(input[key] ?? "").toUpperCase()),
-    );
-  }
-  out.dispatch_thesis_research = wrap("dispatch_thesis_research", () => null, (input) => {
-    if (typeof input.ticker === "string") researched.add(input.ticker.toUpperCase());
-  });
-  out.write_note = wrap("write_note", async (input) => {
-    const id = String(input.thesis_id ?? "");
-    const ticker = (await tickerOf(id))?.toUpperCase();
-    return ticker && (proposed.includes(ticker) || researched.has(ticker)) ? null : "A note goes with a trade, a move or a research request you made on that stock this run. Put this view in your write-up.";
-  });
-  return out as ToolSet;
 }

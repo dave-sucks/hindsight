@@ -25,7 +25,7 @@ import type { AgentId, AgentRecord, BuiltNewest, BuiltRequest } from "@/lib/agen
 import { portfolioPieceText, type PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { writerRequest } from "@/lib/agent/run-thesis-writer";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
-import { chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
+import { analystsText, chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
 import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
@@ -88,7 +88,11 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { the_book: STOCKS, manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet." },
+        context: {
+          the_analyst: analystsText(["Case Analyst: Positions: 2 of 4 — 2 free. Trade size $5,000; most in one stock $10,000."]),
+          the_book: STOCKS,
+          manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet.",
+        },
       }),
     }),
   },

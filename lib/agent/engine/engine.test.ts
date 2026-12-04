@@ -23,6 +23,7 @@ import { withReview58 } from "./__fixtures__/review-5-8-text";
 import { withReview110Manager } from "./__fixtures__/review-1-10-text";
 import { withGroupStrength } from "./__fixtures__/group-strength-text";
 import { withWhoMovesManager } from "./__fixtures__/who-moves-text";
+import { withReview57Manager } from "./__fixtures__/review-5-7-text";
 import GOLDEN from "./__fixtures__/portfolio-manager.golden.json";
 import DIGEST_GOLDEN from "./__fixtures__/portfolio-digest.golden.json";
 import REVIEWER_GOLDEN from "./__fixtures__/market-reviewer.golden.json";
@@ -148,7 +149,8 @@ describe("the Portfolio Manager", () => {
       );
     // Expert review 0.2: the watches that lead a turn up are read next (./__fixtures__/review-0-2-text.ts); 0.4: no clearing the book on a flush (./__fixtures__/review-0-4-text.ts).
     // Expert review 1.10-3: how invested it would be, and the gap (./__fixtures__/review-1-10-text.ts).
-    expect(built.instructions).toBe(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`)))));
+    // Expert review 5.7: its whole job section (./__fixtures__/review-5-7-text.ts).
+    expect(built.instructions).toBe(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))));
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));
@@ -187,7 +189,7 @@ describe("the Portfolio Manager", () => {
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {
     const built = composeAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, {
       pieces: [{ id: "unreadable", text: "The portfolio snapshot and the digest couldn't be read for this request." }],
-      context: { the_book: "## The stock table\nb", manager_writeup: "## The Portfolio Manager's last write-up\nw" },
+      context: { the_analyst: null, the_book: "## The stock table\nb", manager_writeup: "## The Portfolio Manager's last write-up\nw" },
     });
     expect(built.message).toContain("\n\n## Market and portfolio\n\nThe portfolio snapshot and the digest couldn't be read for this request.\n\n## The stock table\n");
   });

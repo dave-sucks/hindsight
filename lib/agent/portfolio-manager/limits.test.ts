@@ -1,6 +1,5 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import type { ToolSet } from "ai";
-import { PROPOSALS_A_RUN, WATCHES_A_RUN, managerPick, withRunLimits } from "./limits";
+import { WATCHES_A_RUN, managerPick } from "./limits";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { buildSnapshot, snapshotText, firstSentence } from "@/lib/portfolio/snapshot";
 
@@ -37,37 +36,10 @@ describe("the Portfolio Manager's get_theses", () => {
   });
 });
 
-describe("the run's limits, held by its tools", () => {
-  const calls: string[] = [];
-  const tool = (name: string) => ({ execute: async () => (calls.push(name), { ok: true, summary: "done" }) });
-  const tools = () =>
-    withRunLimits(Object.fromEntries(["place_trade", "add", "sell", "write_note", "dispatch_thesis_research", "get_theses"].map((n) => [n, tool(n)])) as unknown as ToolSet, async (id) => ({ th_v: "V", th_mu: "MU" })[id] ?? null);
-  const call = (t: ToolSet, name: string, input: Record<string, unknown>) => (t[name] as unknown as { execute: (i: unknown, o: unknown) => Promise<{ ok: boolean; error?: string }> }).execute(input, {});
-
-  it(`refuses a proposal after ${PROPOSALS_A_RUN}, across the three trade tools`, async () => {
-    const t = tools();
-    expect((await call(t, "place_trade", { ticker: "WST" })).ok).toBe(true);
-    expect((await call(t, "add", { ticker: "CEG" })).ok).toBe(true);
-    expect((await call(t, "sell", { ticker: "NVDA" })).ok).toBe(true);
-    const fourth = await call(t, "sell", { ticker: "IOT" });
-    expect(fourth).toMatchObject({ ok: false, error: expect.stringContaining("WST, CEG, NVDA") });
-  });
-
-  it("a note goes only with a trade or a research request this run made on that stock", async () => {
-    const t = tools();
-    expect(await call(t, "write_note", { thesis_id: "th_v", note: "Still holding." })).toMatchObject({ ok: false, error: expect.stringContaining("write-up") });
-    await call(t, "sell", { ticker: "v" });
-    expect((await call(t, "write_note", { thesis_id: "th_v", note: "Why I'd sell." })).ok).toBe(true);
-    await call(t, "dispatch_thesis_research", { ticker: "mu", brief: "Its case reads out of date." });
-    expect((await call(t, "write_note", { thesis_id: "th_mu", note: "Why it needs research." })).ok).toBe(true);
-    expect((await call(t, "write_note", { thesis_id: "th_x", note: "Buy it on the break." })).ok).toBe(false);
-  });
-
-  it("a refused trade is not counted", async () => {
-    const real = { place_trade: { execute: async () => ({ ok: false, error: "A buy proposal on WST is already awaiting user approval." }) }, write_note: tool("write_note") } as unknown as ToolSet;
-    const t = withRunLimits(real, async () => "WST");
-    await call(t, "place_trade", { ticker: "WST" });
-    expect((await call(t, "write_note", { thesis_id: "th_wst", note: "x" })).ok).toBe(false);
+describe("its trades and notes have no count of their own (expert review 5.7-6, 5.7-9)", () => {
+  it("the limits file holds only the read and research budgets: no proposal count and no note rule", () => {
+    const limits = jest.requireActual("./limits") as Record<string, unknown>;
+    expect(Object.keys(limits).sort()).toEqual(["NEW_STOCKS_A_RUN", "WATCHES_A_RUN", "isManagerRun", "managerPick", "managerReadSchema", "newStockRefusal"]);
   });
 });
 
