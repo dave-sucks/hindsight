@@ -13,7 +13,7 @@ import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { priceExpectation } from "@/lib/agent/expectation";
-import { PLAYBOOK_UNREAD, buyAverageOf, playbookFloor } from "@/lib/agent/knowledge/playbooks";
+import { PLAYBOOK_UNREAD, buyAverageOf, normalDayLine, playbookFloor, widestStopProblem } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { buyTriggersLine } from "@/lib/agent/triggers/true-now";
 import { recordBuyBlockedByFull } from "@/lib/agent/record-buy-blocked";
@@ -36,12 +36,10 @@ import { armHeldLadderOnFill } from "@/lib/proposals/thesis-flips";
 import {
   BUY_SIZES,
   autoStopPrice,
-  noLegalFloor,
-  saleRuleProblem,
   sizeBuy,
   sizedByOwnerLine,
 } from "@/lib/agent/position-sizing";
-import { FALLBACK_STOP_PCT, loadAutoStop } from "@/lib/trading/auto-stop";
+import { loadAutoStopFor } from "@/lib/trading/auto-stop";
 import { loadAccountRisk, industryOf } from "@/lib/agent/load-account-risk";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
@@ -169,7 +167,7 @@ const withSize = <T extends z.ZodObject>(schema: T) => schema.extend({ size: siz
  * A buy's default stop (expert review 1.12-1): its playbook's chart line on today's chart, never wider than the
  * analyst's widest stop (playbookFloor); with no playbook, the widest. A short's cover has no line.
  */
-async function priceTheFloor(a: { thesisId: string; ticker: string; entry: number; direction: string; accountId: string; widestPct: number }): Promise<{ price: number; note: string } | { refused: string; noLegalFloor?: true }> {
+async function priceTheFloor(a: { thesisId: string; ticker: string; entry: number; direction: string; accountId: string; widestPct: number }): Promise<{ price: number; note: string } | { refused: string }> {
   if (a.direction !== "LONG") return { refused: "A short's cover price has no playbook key." };
   const thesis = await prisma.thesis.findUnique({ where: { id: a.thesisId }, select: { setupId: true } });
   const setup = thesis?.setupId ? getSetup(thesis.setupId, await loadSetupOverrides(a.accountId)) : undefined;
@@ -460,14 +458,14 @@ export const placeTrade = defineTool({
       // Where the stop sits against the playbook's line and the analyst's widest stop, said in the reply.
       let floorNote: string | null = null;
       // The analyst's widest stop: no stop with the buy sits further under it (expert review 1.12-1).
-      const widestPct = effectiveAnalystId ? (await loadAutoStop(effectiveAnalystId)).pct : FALLBACK_STOP_PCT;
+      const widestPct = (await loadAutoStopFor({ analystId: effectiveAnalystId, accountId: ctx.accountId })).pct;
       if (stop != null && !args.sell_reason?.trim()) {
         return blocked(ticker, direction, "the sell price has no reason", `Trade blocked: sell_if_below $${stop.toFixed(2)} needs its sell_reason, the structure it sits under, in one sentence. Send both, or leave sell_if_below out for the playbook's line or the widest stop.`);
       }
       // None named: the playbook's chart line on today's chart, or the analyst's widest stop (priceTheFloor).
       if (stop == null) {
         const floor = await priceTheFloor({ thesisId: args.thesis_id, ticker, entry: args.entry_price, direction: direction, accountId: ctx.accountId, widestPct });
-        if ("refused" in floor) return blocked(ticker, direction, "no floor", floor.noLegalFloor ? `Trade blocked: ${floor.refused}` : `Trade blocked: ${floor.refused} Name the floor (sell_if_below) under structure on the chart, with its reason.`);
+        if ("refused" in floor) return blocked(ticker, direction, "no floor", `Trade blocked: ${floor.refused} Name the floor (sell_if_below) under structure on the chart, with its reason.`);
         stop = floor.price;
         floorNote = floor.note;
         floorBy = "playbook";
@@ -506,14 +504,18 @@ export const placeTrade = defineTool({
           creds: ctx.alpacaCreds,
         }).catch(() => null),
       ]);
-      // The setup's sale rules, on the sale: the 06:30 snapshot's ATR, the account's overrides.
+      // The setup's sale rules, on the sale: the 06:30 snapshot's ATR, the account's overrides. The widest stop (the
+      // owner's setting) refuses; a named stop inside a normal day's move is a line in numbers, never a refusal: the
+      // agent decides (g-audit-too-volatile). The playbook's own stop says it in its note (playbookFloor).
       const setup = stop != null && sizingThesis?.setupId ? getSetup(sizingThesis.setupId, await loadSetupOverrides(ctx.accountId)) : undefined;
+      let normalDay: string | null = null;
       if (setup && stop != null) {
-        const atr = (await loadIndicatorSnapshots([ticker]).catch(() => null))?.get(ticker)?.atr14 ?? null;
-        const none = noLegalFloor({ setup, entry: args.entry_price, atr: atr != null ? Math.round(atr * 100) / 100 : null, widestPct });
-        if (none) return blocked(ticker, direction, "no legal floor", `Trade blocked: ${none}.`);
-        const bad = saleRuleProblem({ setup, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null, widestPct });
-        if (bad) return blocked(ticker, direction, "the sale breaks its playbook's rule", `Trade blocked: ${bad}. Then call place_trade again.`);
+        const bad = widestStopProblem({ entry: args.entry_price, stop, widestPct });
+        if (bad) return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: ${bad}. Then call place_trade again.`);
+        if (floorBy === "named") {
+          const atr = (await loadIndicatorSnapshots([ticker]).catch(() => null))?.get(ticker)?.atr14 ?? null;
+          normalDay = normalDayLine({ setup, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null });
+        }
       } else if (stop != null && direction === "LONG" && stop < autoStopPrice(args.entry_price, widestPct)) {
         // No playbook: the analyst's widest stop still caps the sale.
         const lowest = autoStopPrice(args.entry_price, widestPct);
@@ -564,6 +566,7 @@ export const placeTrade = defineTool({
       );
       // A buy on a stock with no playbook says what the holding won't get (expert review 4.1); the agent, or the owner, decides.
       if (floorNote) sizingNotes.push(floorNote);
+      if (normalDay) sizingNotes.push(normalDay);
       if (research && !playbook) sizingNotes.push(noPlaybookLine(ticker));
       if (accountRisk?.open && accountRisk.equity) {
         // What this buy adds to the account's loss if every floor hit: its shares over the distance to its own floor.

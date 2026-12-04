@@ -138,7 +138,8 @@ export interface Setup {
     windowDays?: [number, number];
   };
   /**
-   * The stop's place: the closest it may sit under the buy, in ATR(14), read on the sell price a buy names (saleRuleProblem), and
+   * The stop's place: the closest it should sit under the buy, in ATR(14), said in numbers when a buy's stop is closer (normalDayLine,
+   * a fact, never a refusal), and
    * `floor`, the chart line the stop goes on when a buy names none (playbookFloor); none when the playbook names no line. The widest is
    * the analyst's (its stop-when-buying %), never the playbook's.
    */

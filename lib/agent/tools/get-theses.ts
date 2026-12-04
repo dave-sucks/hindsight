@@ -22,7 +22,7 @@
  * history_limit if you need more context.
  */
 
-import { FALLBACK_STOP_PCT, loadAutoStop } from "@/lib/trading/auto-stop";
+import { FALLBACK_STOP_PCT, loadAutoStopFor } from "@/lib/trading/auto-stop";
 
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { isNotelessEdit } from "@/lib/agent/no-note";
@@ -580,11 +580,12 @@ export const getTheses = defineTool({
     // (expert review 2.4): only on a playbook that names one.
     const watchExpect = new Map<string, Expectation | "no buy">();
     // Each analyst's widest stop, which caps the stop the buy would get (expert review 1.12-1).
+    // A watch no analyst owns uses the account's (g-audit-no-analyst-stop).
     const widest = new Map<string, Promise<number>>();
     const widestOf = (analystId: string | null | undefined): Promise<number> => {
-      if (!analystId) return Promise.resolve(FALLBACK_STOP_PCT);
-      if (!widest.has(analystId)) widest.set(analystId, loadAutoStop(analystId).then((a) => a.pct).catch(() => FALLBACK_STOP_PCT));
-      return widest.get(analystId)!;
+      const key = analystId ?? "";
+      if (!widest.has(key)) widest.set(key, loadAutoStopFor({ analystId, accountId: ctx.accountId }).then((a) => a.pct).catch(() => FALLBACK_STOP_PCT));
+      return widest.get(key)!;
     };
     await Promise.all(
       fullTheses

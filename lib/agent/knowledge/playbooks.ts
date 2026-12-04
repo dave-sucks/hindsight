@@ -19,7 +19,7 @@ import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
-import { autoStopPrice, noLegalFloor } from "@/lib/agent/position-sizing";
+import { autoStopPrice } from "@/lib/agent/position-sizing";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
 export const templateSchema = triggerSchema
@@ -256,6 +256,37 @@ export function buyAverageOf(templates: Template[] | null): string | null | unde
   return templates.filter((t) => t.action === "ENTER").flatMap((t) => named(t.predicate))[0] ?? null;
 }
 
+const usd = (n: number) => `$${n.toFixed(2)}`;
+
+/**
+ * How a buy's stop sits against a normal day's move, in numbers, when it is
+ * closer to the buy than the playbook's closest distance (`sale.minAtr` ATR):
+ * an ordinary day can reach it. A fact the agent reads, never a refusal
+ * (g-audit-too-volatile, Dec 4): whether to buy anyway, buy half, wait for the
+ * range to narrow or pass is its call, from its instructions. Null when the
+ * stop is far enough, or the ATR is unknown. Pure.
+ */
+export function normalDayLine(p: { setup: Setup; entry: number; stop: number; atr: number | null }): string | null {
+  const { minAtr } = p.setup.sale;
+  if (p.atr == null || !(p.atr > 0) || !(p.entry > 0)) return null;
+  const dist = Math.abs(p.entry - p.stop);
+  if (dist >= minAtr * p.atr) return null;
+  const pct = (n: number) => `${((n / p.entry) * 100).toFixed(1)}%`;
+  return `A normal day can reach this stop: ${usd(p.stop)} is ${pct(dist)} (${(dist / p.atr).toFixed(2)} ATR) from the ${usd(p.entry)} buy, the stock moves ${usd(p.atr)} on a normal day (1 ATR, ${pct(p.atr)}), and ${p.setup.name} puts its stop at least ${minAtr} ATR (${usd(minAtr * p.atr)}, ${pct(minAtr * p.atr)}) under the buy.`;
+}
+
+/**
+ * The one rule a buy's stop must keep: never further under the buy than the
+ * analyst's widest stop (its "Stop when buying" %, the owner's setting, expert
+ * review 1.12-1). Null when it keeps it. To the hundredth of a percent, so a
+ * stop at exactly the widest ($377.20 under a $410 buy, 8%) keeps it. Pure.
+ */
+export function widestStopProblem(p: { entry: number; stop: number; widestPct: number }): string | null {
+  const dist = Math.abs(p.entry - p.stop);
+  if (Math.round((dist / p.entry) * 10_000) / 100 <= p.widestPct) return null;
+  return `the sale ${usd(p.stop)} is ${((dist / p.entry) * 100).toFixed(1)}% from the buy, and this analyst's widest stop is ${p.widestPct}% (the owner's setting): no lower than ${usd(autoStopPrice(p.entry, p.widestPct))}. Where the chart's line is deeper than that, the stop sits at the widest inside it, or the buy waits for a closer price, or passes; the stop doesn't go wider`;
+}
+
 /**
  * The stop a buy gets when it names none (expert review 1.12-1): its
  * playbook's chart line (`sale.floor`, ./setups.ts) on today's chart, at
@@ -263,15 +294,18 @@ export function buyAverageOf(templates: Template[] | null): string | null | unde
  * than the analyst's widest stop (`widestPct`). No line, or one that can't be
  * read: the stop sits at the widest. A line deeper than the widest: the stop
  * sits at the widest, and `note` says how far inside the line that is, so the
- * agent can wait for a closer buy or pass. Refused only when no stop can keep
- * both rules (noLegalFloor). Pure.
+ * agent can wait for a closer buy or pass. A stock whose normal day is wider
+ * than the widest stop allows: the stop sits at the widest, and `note` says in
+ * numbers that an ordinary day can reach it (normalDayLine); the agent
+ * decides (g-audit-too-volatile). Pure.
  */
-export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null; widestPct: number }): { price: number; note: string } | { refused: string; noLegalFloor?: true } {
+export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStructure | null; atr: number | null; buyAverage?: string | null; widestPct: number }): { price: number; note: string } | { refused: string } {
   const atr = p.atr ?? p.chart?.atr14?.dollars ?? null;
-  const none = noLegalFloor({ setup: p.setup, entry: p.entry, atr, widestPct: p.widestPct });
-  if (none) return { refused: `${none.charAt(0).toUpperCase()}${none.slice(1)}.`, noLegalFloor: true };
   const widest = autoStopPrice(p.entry, p.widestPct);
   const atWidest = (why: string) => ({ price: widest, note: `The stop is this analyst's widest, ${p.widestPct}% under the buy at $${widest.toFixed(2)}: ${why}.` });
+  // The playbook's closest distance is past the widest: no chart line can be used, and the widest is inside a normal day.
+  const tooClose = normalDayLine({ setup: p.setup, entry: p.entry, stop: widest, atr });
+  if (tooClose) return { price: widest, note: `The stop is this analyst's widest, ${p.widestPct}% under the buy at $${widest.toFixed(2)}, the furthest your setting allows. ${tooClose}` };
   const f = p.setup.sale.floor;
   if (!f) return atWidest("the playbook names no chart line for it");
   // The line's distance from the buy is checked in ATR: with no ATR, the widest.

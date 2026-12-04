@@ -1,6 +1,13 @@
-jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+const accountFind = jest.fn();
+const analystFind = jest.fn();
+jest.mock("@/lib/prisma", () => ({
+  prisma: {
+    account: { findUnique: (...a: unknown[]) => accountFind(...a) },
+    agentConfig: { findUnique: (...a: unknown[]) => analystFind(...a) },
+  },
+}));
 
-import { autoStopPctProblem, effectiveAutoStop } from "./auto-stop";
+import { autoStopPctProblem, effectiveAutoStop, loadAutoStopFor } from "./auto-stop";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
 
 describe("stop when buying — the setting", () => {
@@ -19,5 +26,25 @@ describe("stop when buying — the setting", () => {
   it("the line is the buy price less the percent, in cents (MU approved at $906.33)", () => {
     expect(autoStopPrice(906.33, 8)).toBe(833.82);
     expect(autoStopPrice(906.33, 5)).toBe(861.01);
+  });
+});
+
+describe("loadAutoStopFor — a buy no analyst owns (g-audit-no-analyst-stop)", () => {
+  beforeEach(() => {
+    accountFind.mockReset();
+    analystFind.mockReset();
+  });
+
+  it("uses the account's Stop when buying %, not 8% from code", async () => {
+    accountFind.mockResolvedValue({ autoStopOnBuy: true, autoStopPct: 6 });
+    expect(await loadAutoStopFor({ analystId: null, accountId: "acct-1" })).toEqual({ on: true, pct: 6 });
+    expect(accountFind).toHaveBeenCalledWith({ where: { id: "acct-1" }, select: { autoStopOnBuy: true, autoStopPct: true } });
+    expect(analystFind).not.toHaveBeenCalled();
+  });
+
+  it("an analyst's buy reads its analyst, over the account", async () => {
+    analystFind.mockResolvedValue({ accountId: "acct-1", autoStopOnBuy: null, autoStopPct: 10 });
+    accountFind.mockResolvedValue({ autoStopOnBuy: true, autoStopPct: 6 });
+    expect(await loadAutoStopFor({ analystId: "a-1", accountId: "acct-1" })).toEqual({ on: true, pct: 10 });
   });
 });
