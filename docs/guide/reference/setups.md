@@ -220,7 +220,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 - Buy if within 2% of the 50-day average and above the 200-day average and above 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
 - Review every 7 days. Re-checks that the average is still rising.
-- Stop watching if below the 50-day average · only on the close and above 1.5× normal volume. A close below the 50-day on volume ends the pullback.
+- Stop watching if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
 
 **Triggers with the buy:**
 
@@ -230,7 +230,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Sell if below the 50-day average · only on the close and above 1.5× normal volume. A close below the 50-day on volume: the pullback is over.
+- Sell if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
 - Review 14 days after the buy. 10 sessions to reclaim the prior high.
 
 **When it's failing:**
@@ -244,7 +244,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
 - As it works, the floor moves up under each higher low on the average, keeping part of the gain
-- A broken floor, or a close below the 50-day on heavy volume, sells, a market flush included
+- A broken floor, or a close below the 50-day on heavy volume on a down day, sells, a market flush included
 - After a sale, it is watched again at its next pullback to a rising average
 
 ## Pre-catalyst run-up (PDUFA and dated binaries)

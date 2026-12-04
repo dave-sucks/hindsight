@@ -94,7 +94,7 @@ describe("saveAutoStop", () => {
       error: "You can view this setting but not change it.",
     });
     getUserRole.mockResolvedValue("OWNER");
-    expect((await saveAutoStop({ level: "account", ownerId: ACCOUNT, on: true, pct: 99 })).ok).toBe(false);
+    expect((await saveAutoStop({ level: "account", ownerId: ACCOUNT, on: true, pct: 100 })).ok).toBe(false);
     expect(await saveAutoStop({ level: "account", ownerId: "someone-else", on: true, pct: 6 })).toEqual({ ok: false, error: "Forbidden" });
     analystRead.mockResolvedValue(null);
     expect(await saveAutoStop({ level: "analyst", ownerId: "not-ours", on: true, pct: 6 })).toEqual({ ok: false, error: "Not found" });

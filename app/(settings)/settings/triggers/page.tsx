@@ -7,6 +7,7 @@ import {
 } from "@/components/settings/SettingsSection";
 import { LevelTriggersSection } from "@/components/settings/LevelTriggersSection";
 import { AutoStopSetting } from "@/components/settings/AutoStopSetting";
+import { AgentsRaiseStopsSetting } from "@/components/settings/AgentsRaiseStopsSetting";
 import { TriggerGroups } from "@/components/agent/sheets/ThesisTriggersSection";
 import { prisma } from "@/lib/prisma";
 import { parseLevelTriggers } from "@/lib/agent/triggers/load-levels";
@@ -30,7 +31,7 @@ export default async function TriggerSettingsPage() {
   if (!role) redirect("/settings");
 
   // The account's own triggers, on the market (lib/agent/triggers/market.ts). Read-only here.
-  const account = await prisma.account.findUnique({ where: { id: accountId }, select: { marketTriggers: true } });
+  const account = await prisma.account.findUnique({ where: { id: accountId }, select: { marketTriggers: true, agentsOnlyRaiseStops: true } });
   const marketTriggers = parseLevelTriggers(account?.marketTriggers, `market account=${accountId}`).map((t) => ({ ...t, level: "ACCOUNT" as const }));
 
   return (
@@ -42,9 +43,16 @@ export default async function TriggerSettingsPage() {
 
       <SettingsSection
         title="Stop when buying"
-        description="A new holding gets a stop this far under its buy price, or on the chart line its playbook names when that is closer. It is also the widest stop: no agent sets one further under the buy, and it can be at most 10%. You may set one up to 12% on a single stock, from its page. An analyst can set its own."
+        description="A new holding gets a stop this far under its buy price, or on the chart line its playbook names when that is closer. It is also the widest stop: no agent sets one further under the buy. Your own stops on a stock are yours. An analyst can set its own."
       >
         <AutoStopSetting level="account" ownerId={accountId} />
+      </SettingsSection>
+
+      <SettingsSection
+        title="Moving a stop"
+        description="Who may move a stop on a stock we hold, the same for every stock and every analyst. After you say No to a stop's sale, the stop stays where it is until you or an agent moves it."
+      >
+        <AgentsRaiseStopsSetting initial={account?.agentsOnlyRaiseStops ?? true} canEdit={role === "OWNER" || role === "EDITOR"} />
       </SettingsSection>
 
       <SettingsSection

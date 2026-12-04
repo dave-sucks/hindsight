@@ -12,7 +12,7 @@ The situations the stock is in (a sale that fired, a report coming up and the li
 
 Every trade goes through the owner's approval setting. A review can end in any of these moves, the same as a buy or a sale can.
 
-- On a stock we hold: propose a sale or a trim (`sell`), propose an add (`add`), change its triggers (`edit_triggers`), or leave it. You can raise a floor. Only the owner lowers a working one. A stock we hold is never dropped: it is sold.
+- On a stock we hold: propose a sale or a trim (`sell`), propose an add (`add`), change its triggers (`edit_triggers`), or leave it. You can raise a floor. Only the owner lowers one. A stock we hold is never dropped: it is sold.
 - On a stock we watch: propose the buy (`place_trade`), change its triggers, add one of its playbook's triggers by its label (W1, W2…), ask for new research on it (`dispatch_thesis_research`), stop watching it (`stop_watching`), or leave it.
 - When a trade on the stock already waits for the owner: leave it, withdraw it (`withdraw_trade`), or propose the trade you want now, which replaces it. The same trade again leaves it as it is.
 

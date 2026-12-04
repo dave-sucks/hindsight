@@ -3,10 +3,11 @@
  * while a stop the owner declined or let expire is replaced (1.11-7, 1.11-8);
  * a stock's own earnings trigger is a trade, never a second look (1.11-5).
  * Each old text, then the new.
+ *
+ * The owner, Dec 4: a stop he declined the sale of stays where it is, and
+ * only he lowers one, so the morning run's "a working one" is back to "one".
  */
-export const REVIEW_1_11_MORNING: ReadonlyArray<readonly [string, string]> = [
-  ["You can raise a floor. Only the owner lowers one.", "You can raise a floor. Only the owner lowers a working one."],
-];
+export const REVIEW_1_11_MORNING: ReadonlyArray<readonly [string, string]> = [];
 
 export const REVIEW_1_11_RESEARCH: ReadonlyArray<readonly [string, string]> = [
   [

@@ -23,6 +23,7 @@
  */
 
 import { SectionLabel } from "@/components/domain/section-label";
+import { READING_TEXT } from "@/components/domain/reading-text";
 import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Ban, ChevronsUpDown, Plus, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
@@ -281,7 +282,7 @@ function TimelineList({
 }
 
 /**
- * The Overview's Agent insights: the stock's newest 5 Activity lines with a
+ * The Thesis tab's Agent insights: the stock's newest 5 Activity lines with a
  * written paragraph (`notedItems`, lib/thesis/activity-feed.ts), assembled
  * and drawn exactly as the Activity tab draws them. The heading carries the
  * first period ("Agent insights · Today") in place of the list's first rail
@@ -535,8 +536,9 @@ function Row({
         {showDescription ? (
           <p
             className={cn(
-              // The paragraph is the point of the row, so it reads in the foreground; the date groups and the price stay muted.
-              "text-sm font-light text-foreground leading-relaxed cursor-pointer pt-0.5",
+              // The paragraph is the point of the row: the tabs' one body style (READING_TEXT); the date groups and the price stay muted.
+              READING_TEXT.body,
+              "cursor-pointer pt-0.5",
               !open && "line-clamp-2",
             )}
             onClick={onToggle}

@@ -771,15 +771,20 @@ export async function deleteAnalyst(analystId: string): Promise<{ refused: strin
   });
   const thesisIds = theses.map((t) => t.id);
 
-  // 5. Delete in dependency order (deepest first)
-  await prisma.positionEvent.deleteMany({ where: { positionId: { in: positionIds } } });
-  await prisma.tradeDecision.deleteMany({ where: { analystId } });
-  await prisma.order.deleteMany({ where: { positionId: { in: positionIds } } });
-  await prisma.position.deleteMany({ where: { id: { in: positionIds } } });
-  await prisma.thesis.deleteMany({ where: { id: { in: thesisIds } } });
-  // RunEvent and RunMessage cascade from ResearchRun (onDelete: Cascade)
-  await prisma.researchRun.deleteMany({ where: { id: { in: runIds } } });
-  await prisma.agentConfig.delete({ where: { id: analystId } });
+  // 5. Delete in dependency order (deepest first), all or nothing: a half-done delete
+  //    (2026-12-04, EV Catalyst: orders gone, positions kept) leaves trades with no history.
+  //    PositionManagementAction blocks a position's delete (onDelete: Restrict), so it goes first.
+  await prisma.$transaction([
+    prisma.positionEvent.deleteMany({ where: { positionId: { in: positionIds } } }),
+    prisma.positionManagementAction.deleteMany({ where: { positionId: { in: positionIds } } }),
+    prisma.tradeDecision.deleteMany({ where: { OR: [{ analystId }, { runId: { in: runIds } }] } }),
+    prisma.order.deleteMany({ where: { positionId: { in: positionIds } } }),
+    prisma.position.deleteMany({ where: { id: { in: positionIds } } }),
+    prisma.thesis.deleteMany({ where: { id: { in: thesisIds } } }),
+    // RunEvent and RunMessage cascade from ResearchRun (onDelete: Cascade)
+    prisma.researchRun.deleteMany({ where: { id: { in: runIds } } }),
+    prisma.agentConfig.delete({ where: { id: analystId } }),
+  ]);
 
   revalidatePath("/analysts");
   revalidatePath("/trades");

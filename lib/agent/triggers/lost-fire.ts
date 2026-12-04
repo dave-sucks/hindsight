@@ -4,9 +4,10 @@
  * again (lib/inngest/retry-then-tell.ts), and the owner is told if it still
  * fails. What is left, read from the database: an order on the stock since the
  * try means it was acted on; a run for it that finished, or wrote its note on
- * the stock, means it was answered. A change saved with no note answers
- * nothing (isNotelessEdit), as at the run's own close-out. An Auto trade is tried again only while its
- * trigger still holds.
+ * the stock, means it was answered, and is not run again: what followed it
+ * failed, so the owner is told, whatever the trigger. A change saved with no
+ * note answers nothing (isNotelessEdit), as at the run's own close-out. An
+ * Auto trade is tried again only while its trigger still holds.
  */
 import { prisma } from "@/lib/prisma";
 import { isNotelessEdit } from "@/lib/agent/no-note";
@@ -46,8 +47,8 @@ export async function fireLeft(fire: FailedFire, triedAt: Date): Promise<Left> {
   const wrote = runs.length
     ? (await prisma.thesisUpdate.findMany({ where: { runId: { in: runs.map((r) => r.id) }, type: { not: "TRIGGER_FIRED" } }, select: { fieldChanges: true } })).some((u) => !isNotelessEdit(u.fieldChanges))
     : false;
-  // The analyst answered and what followed failed: only a sale still owes the owner its card.
-  if (wrote || runs.some((r) => r.status === "COMPLETE")) return fire.action === "EXIT" ? "tell" : "done";
+  // The analyst answered and what followed failed: the owner is told, whatever the trigger.
+  if (wrote || runs.some((r) => r.status === "COMPLETE")) return "tell";
   // An Auto trade has no agent to read the stock now: it goes again only while its trigger still holds.
   const auto = await autoTrigger(fire);
   if (auto && !(await trueNowIds(fire.thesisId, auto.who, [auto.trigger])).has(auto.trigger.id)) return "tell";

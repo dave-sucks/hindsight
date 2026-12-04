@@ -56,11 +56,9 @@ describe("fireLeft", () => {
     expect(await fireLeft(fire(), TRIED)).toBe("retry");
   });
 
-  it("a run that wrote its note answered the fire, even if it then failed: no second run", async () => {
+  it.each(["EXIT", "TRIM", "ADD", "ENTER", "REVIEW"])("a run that wrote its note answered a %s fire, then failed: no second run, the owner is told", async (action) => {
     book({ researchRun: [run("FAILED")], thesisUpdate: [{ id: "n1", thesisId: "t1", runId: "r1", type: "REVIEWED", timestamp: later }] });
-    expect(await fireLeft(fire({ action: "REVIEW" }), TRIED)).toBe("done");
-    // A sale it answered whose card didn't open reaches the owner.
-    expect(await fireLeft(fire(), TRIED)).toBe("tell");
+    expect(await fireLeft(fire({ action }), TRIED)).toBe("tell");
   });
 
   it("a run that saved a change with no note and then failed did not answer the fire: it is tried again", async () => {
@@ -71,9 +69,10 @@ describe("fireLeft", () => {
     expect(await fireLeft(fire(), TRIED)).toBe("retry");
   });
 
-  it("a finished run on a review is done", async () => {
+  it("a finished run whose step after it failed is not run again: the owner is told, the same for every trigger", async () => {
     book({ researchRun: [run("COMPLETE")] });
-    expect(await fireLeft(fire({ action: "REVIEW" }), TRIED)).toBe("done");
+    expect(await fireLeft(fire({ action: "REVIEW" }), TRIED)).toBe("tell");
+    expect(await fireLeft(fire(), TRIED)).toBe("tell");
   });
 
   it("an Auto trade goes again only while its trigger holds; otherwise the owner is told", async () => {

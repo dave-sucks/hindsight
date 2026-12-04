@@ -1,7 +1,7 @@
 /**
  * The widest stop (expert review 1.12-2), through the one write path: an
  * agent's stop on a stock we hold stays inside its analyst's widest stop, the
- * owner's goes to 12% on one stock, and a fill writes what the buy approved.
+ * owner's own stop passes (no number in code over the owner, Dec 4), and a fill writes what the buy approved.
  * MU's numbers: bought at $566.75, an analyst at 10%.
  */
 
@@ -26,20 +26,30 @@ describe("the widest stop", () => {
     expect(r.ok).toBe(false);
     expect(r.reason).toContain("15.3% under our $566.75 buy");
     expect(r.reason).toContain("no lower than $510.08");
-    expect(r.reason).toContain("smaller trade or a sale, not a wider stop");
+    expect(r.reason).toContain("the owner widens the setting");
   });
 
-  it("lets the owner go to 12% on one stock, and no further", () => {
+  it("passes the owner's own stop at any distance: his setting binds the agents, not him", () => {
     expect(save("PRINCIPAL", sellBelow(500)).ok).toBe(true); // 11.8%
-    const r = save("PRINCIPAL", sellBelow(490));
-    expect(r.ok).toBe(false);
-    expect(r.reason).toContain("no lower than $498.74");
+    expect(save("PRINCIPAL", sellBelow(400)).ok).toBe(true); // 29.4%
   });
 
-  it("measures a stop set after a fall from today's price, the lower of the two", () => {
-    // MU after the declined sale: the price under the old stop, the next one about 5% under today's price.
-    expect(save("AGENT", sellBelow(470), { currentPrice: 495 }).ok).toBe(true);
-    expect(save("AGENT", sellBelow(440), { currentPrice: 495 }).ok).toBe(false);
+  it("measures a stop from what we paid, never from a price that fell since (the owner, Dec 4)", () => {
+    // MU at $530: a stop under today's price but inside 10% of the buy passes; one further under the buy does not.
+    expect(save("AGENT", sellBelow(515), { currentPrice: 530 }).ok).toBe(true);
+    expect(save("AGENT", sellBelow(500), { currentPrice: 530 }).ok).toBe(false);
+  });
+
+  it("says no stop fits when the lowest one allowed is at or above today's price", () => {
+    const r = save("AGENT", sellBelow(470), { currentPrice: 495 });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toContain("No stop under today's $495.00 fits: 10% under our $566.75 buy is $510.08. Propose the sale, or the owner sets the stop.");
+  });
+
+  it("never refuses a raise: a stop moved up from the one it replaces protects more", () => {
+    const owners: Trigger = { ...sellBelow(400), id: "owners", source: "PRINCIPAL" };
+    expect(save("AGENT", sellBelow(420), { stored: [owners], currentPrice: 450 }).ok).toBe(true);
+    expect(save("AGENT", sellBelow(390), { stored: [owners], currentPrice: 450 }).ok).toBe(false);
   });
 
   it("reads a sale on the move from our buy the same way", () => {

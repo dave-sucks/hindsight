@@ -337,7 +337,7 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     expect(activityRead({ ticker: "CRWD", feed })).toBe(activityRead({ ticker: "CRWD", feed: fresh }));
   });
 
-  it("the Overview's newest noted lines are the looks, each with what it carries", () => {
+  it("the Thesis tab's newest noted lines are the looks, each with what it carries", () => {
     expect(notedItems(screen).map((i) => [i.id, i.folded?.length ?? 0])).toEqual([
       ["order:o-buy:proposed", 1],
       ["note-8", 4],

@@ -5,7 +5,7 @@
  * + TradeDecision + RunEvent in a single DB transaction.
  */
 
-import { WIDEST_STOP_MAX_PCT } from "@/lib/agent/triggers/stop-cap";
+
 import { z } from "zod";
 import { isManagerRun } from "@/lib/agent/portfolio-manager/limits";
 import { getSetup, isBinaryBet, preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
@@ -42,7 +42,7 @@ import {
   sizeByRisk,
   sizingStop,
 } from "@/lib/agent/position-sizing";
-import { loadAutoStop } from "@/lib/trading/auto-stop";
+import { FALLBACK_STOP_PCT, loadAutoStop } from "@/lib/trading/auto-stop";
 import { loadAccountRisk, industryOf } from "@/lib/agent/load-account-risk";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { heatLine, industryLine } from "@/lib/agent/portfolio-risk";
@@ -456,7 +456,7 @@ export const placeTrade = defineTool({
       // Where the stop sits against the playbook's line and the analyst's widest stop, said in the reply.
       let floorNote: string | null = null;
       // The analyst's widest stop: no stop with the buy sits further under it (expert review 1.12-1).
-      const widestPct = effectiveAnalystId ? (await loadAutoStop(effectiveAnalystId)).pct : WIDEST_STOP_MAX_PCT;
+      const widestPct = effectiveAnalystId ? (await loadAutoStop(effectiveAnalystId)).pct : FALLBACK_STOP_PCT;
       if (stop != null && !args.sell_reason?.trim()) {
         return blocked(ticker, direction, "the sell price has no reason", `Trade blocked: sell_if_below $${stop.toFixed(2)} needs its sell_reason, the structure it sits under, in one sentence. Send both, or leave sell_if_below out for the playbook's line or the widest stop.`);
       }

@@ -38,7 +38,8 @@ const rising50: TemplateCondition = { watch: "trend", is: "above", variable: "sm
 // The turn: up 1% on the day, so a buy waits for the day the stock comes back up, not a falling one.
 const upOnTheDay: TemplateCondition = { watch: "move", is: "above", value: 1, variable: "prev_close" };
 // Volume so far is paced during the day, so a sale or a Stop watching that reads it waits for the close.
-const under50OnVolume: TemplatePredicate = { match: "all", conditions: [{ watch: "price", is: "below", variable: "sma50", settings: { close: true } }, { watch: "volume", value: 1.5 }] };
+// Down 1% or more on the day too: heavy volume on an up day that closes under the 50-day is buying, not distribution (gap g-heavy-close-up-day).
+const under50OnVolume: TemplatePredicate = { match: "all", conditions: [{ watch: "price", is: "below", variable: "sma50", settings: { close: true } }, { watch: "volume", value: 1.5 }, { watch: "move", is: "below", value: 1, variable: "prev_close" }] };
 const above = (value: `{${string}}`): TemplatePredicate => ({ watch: "price", is: "above", value });
 const onClose = (is: "above" | "below", value: `{${string}}`): TemplatePredicate => ({ watch: "price", is, value, settings: { close: true } });
 const every = (days: number): TemplatePredicate => ({ watch: "repeat", value: days });
