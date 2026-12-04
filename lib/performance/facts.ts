@@ -37,7 +37,7 @@ export interface FireFact {
   /** The trigger, as one key across its fires. */
   trigger: string; sentence: string;
   action: string; onFire: FireMode; measure: string; level: string;
-  /** A run took it up: its own trigger run, or, flagged for review, the next morning run when that run wrote on the stock. */
+  /** A run took it up: its own trigger run, or, flagged for review, the first run to write on the stock by the stock's next morning run. */
   looked: boolean; outcome: Outcome | "pending";
   /** The proposals that run made on the stock. */
   orders: string[];
@@ -169,12 +169,26 @@ export function buildFacts(raw: Raw, opts: { days: RangeDays; since: Date; now: 
     tokens: r.tokens ?? null, inputTokens: r.inputTokens ?? null, cachedTokens: r.cachedTokens ?? null, outputTokens: r.outputTokens ?? null, model: r.model ?? null,
   }));
 
-  // A fire is answered by its trigger run, or, flagged for review, by its analyst's next morning run.
-  const morning = raw.runs.filter((r) => r.mode === "MORNING_PLAN").sort((x, y) => +x.createdAt - +y.createdAt);
-  const nextMorning = (analystId: string | null, at: Date) => morning.find((r) => r.analystId === analystId && r.createdAt > at);
+  // A fire is answered by its own trigger run. One flagged for review is answered by the first run to write on the
+  // stock after it, whichever analyst's, up to the stock's next morning run: the first morning run with the stock on
+  // its list (its analyst's, where no saved list names the stock). So a trigger run that reviewed the stock the same
+  // day answers it, and so does the morning run of the analyst the stock was with before it moved to another.
+  const inOrder = [...raw.runs].sort((x, y) => +x.createdAt - +y.createdAt);
+  const morning = inOrder.filter((r) => r.mode === "MORNING_PLAN");
+  const listed = new Set(raw.reads.filter((x) => x.thesisId).map((x) => `${x.runId}|${x.thesisId}`));
+  /** An analyst's run about the stock: its trigger run, or a morning run that listed it or has a line or a refusal on it. The account's own runs (the Market Reviewer's note, the digest) answer nothing. */
+  const isOn = (r: RunRow, thesisId: string) =>
+    r.mode === "INTRADAY_TACTICAL" ? r.thesisId === thesisId
+      : r.mode === "MORNING_PLAN" && (listed.has(`${r.id}|${thesisId}`) || ix.updates.has(`${r.id}|${thesisId}`) || ix.refused.has(`${r.id}|${thesisId}`));
+  const answerTo = (thesisId: string, analystId: string | null, at: Date): string | undefined => {
+    const later = inOrder.filter((r) => r.createdAt > at);
+    const due = later.find((r) => r.mode === "MORNING_PLAN" && listed.has(`${r.id}|${thesisId}`)) ?? later.find((r) => r.mode === "MORNING_PLAN" && r.analystId === analystId);
+    const wrote = later.find((r) => (!due || r.createdAt <= due.createdAt) && isOn(r, thesisId) && outcomeOf(r.id, thesisId, ix).outcome !== "nothing");
+    return (wrote ?? due)?.id;
+  };
   const fires: FireFact[] = raw.updates.filter((u) => u.type === "TRIGGER_FIRED").map((u) => {
     const t = ix.thesis.get(u.thesisId);
-    const answer = u.runId ?? nextMorning(t?.analystId ?? null, u.at)?.id;
+    const answer = u.runId ?? answerTo(u.thesisId, t?.analystId ?? null, u.at);
     const res = answer ? outcomeOf(answer, u.thesisId, ix) : null;
     const action = fireAction(u);
     return {

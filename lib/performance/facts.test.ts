@@ -56,16 +56,20 @@ describe("three days of real rows", () => {
     expect(f.fires).toHaveLength(16);
     expect(tally(f.fires, (x) => x.action)).toEqual({ Review: 11, Sell: 3, Buy: 2 });
     expect(tally(f.fires, (x) => x.onFire)).toEqual({ "Send to Agent": 12, "Flag for Review": 4 });
-    expect(tally(f.fires, (x) => x.outcome)).toEqual({ trade: 6, note: 5, nothing: 4, refused: 1 });
+    expect(tally(f.fires, (x) => x.outcome)).toEqual({ trade: 8, note: 6, refused: 2 });
     expect(tally(f.fires, (x) => x.level)).toEqual({ Account: 6, Stock: 5, "Stock (removed)": 3, Analyst: 1, "Analyst or account (removed)": 1 });
-    // A fire flagged for review that the next morning run wrote nothing on was not looked at.
-    expect(f.fires.filter((x) => !x.looked).map((x) => [x.ticker, x.onFire, x.outcome])).toEqual([
-      ["MU", "Flag for Review", "nothing"], ["MU", "Flag for Review", "nothing"], ["MU", "Flag for Review", "nothing"], ["DOCU", "Flag for Review", "nothing"],
+    // Each fire flagged for review was answered by the first run to write on the stock after it. MU's of Dec 2: the
+    // morning run of the analyst it was with then (it moved to another on Dec 3). MU's two of Dec 3, a day its analyst
+    // didn't run: the next morning's trigger run on MU, which proposed a sale. DOCU's: a trigger run five minutes later.
+    expect(f.fires.filter((x) => x.onFire === "Flag for Review").map((x) => [x.ticker, x.date, x.looked, x.outcome])).toEqual([
+      ["MU", "2026-12-02", true, "note"], ["MU", "2026-12-03", true, "trade"], ["MU", "2026-12-03", true, "trade"], ["DOCU", "2026-12-04", true, "refused"],
     ]);
+    expect(f.fires.filter((x) => !x.looked)).toEqual([]);
   });
 
   it("follows the fires to their proposals: two DOCU triggers fired into one run and share its buy", () => {
-    expect(funnelOf(f.fires, proposal)).toEqual({ fires: 16, looked: 12, proposals: 5, approved: 2, filled: 2, expired: 0, declined: 1, withdrawn: 1, waiting: 1 });
+    // MU's two flagged fires share the sale proposal of the run that answered them; a shared proposal counts once.
+    expect(funnelOf(f.fires, proposal)).toEqual({ fires: 16, looked: 16, proposals: 5, approved: 2, filled: 2, expired: 0, declined: 1, withdrawn: 1, waiting: 1 });
     const docu = f.fires.filter((x) => x.ticker === "DOCU" && x.orders.length);
     expect(docu).toHaveLength(2);
     expect(new Set(docu.flatMap((x) => x.orders)).size).toBe(1);
@@ -106,7 +110,7 @@ describe("three days of real rows", () => {
       ["MU", 6, 5, 1, 0, 0], ["IOT", 3, 5, 2, 1, 0], ["DOCU", 4, 2, 1, 0, 1], ["CSCO", 2, 2, 1, 1, 0], ["GEV", 1, 3, 1, 0, 1],
     ]);
     const top = byTrigger(f.fires, proposal)[0];
-    expect(top).toMatchObject({ ticker: "MU", sentence: "Review if above 7% from our entry", fires: 2, days: 2, streak: 2, onFire: "Flag for Review", proposals: 0 });
+    expect(top).toMatchObject({ ticker: "MU", sentence: "Review if above 7% from our entry", fires: 2, days: 2, streak: 2, onFire: "Flag for Review", proposals: 1 });
     expect(byTrigger(f.fires, proposal)).toHaveLength(15);
   });
 
@@ -169,7 +173,7 @@ describe("how a run ended", () => {
 describe("what a fire led to", () => {
   const flagged = upd("f1", { type: "TRIGGER_FIRED", runId: null, triggerId: "s1", triggerAction: "REVIEW", summary: "Review 60 days after the buy", at: at("2026-12-01T14:30:00Z") });
 
-  it("answers a fire flagged for review with its analyst's next morning run", () => {
+  it("answers a fire flagged for review with its analyst's next morning run, where no saved list names the stock", () => {
     const f = facts({ updates: [flagged, upd("u1", {})] });
     expect(f.fires).toEqual([expect.objectContaining({ onFire: "Flag for Review", action: "Review", level: "Stock", looked: true, outcome: "note", analyst: "Compounder" })]);
   });
@@ -177,6 +181,50 @@ describe("what a fire led to", () => {
   it("leaves one with no morning run after it pending, and one the morning run wrote nothing on not looked at", () => {
     expect(facts({ updates: [{ ...flagged, at: at("2026-12-01T16:00:00Z") }] }).fires[0]).toMatchObject({ looked: false, outcome: "pending" });
     expect(facts({ updates: [flagged] }).fires[0]).toMatchObject({ looked: false, outcome: "nothing" });
+  });
+
+  it("takes the first run to write on the stock after a flagged fire: a trigger run that day, before the stock's morning run", () => {
+    const f = facts({
+      // The stock's analyst doesn't run that morning. A trigger run changes the stock's triggers that afternoon; the next morning's run writes nothing on it.
+      runs: [
+        run("r1", { mode: "INTRADAY_TACTICAL", thesisId: "t1", action: "REVIEW", createdAt: at("2026-12-01T19:50:00Z"), completedAt: at("2026-12-01T19:52:00Z") }),
+        run("m2", { createdAt: at("2026-12-02T15:00:00Z"), completedAt: at("2026-12-02T15:02:00Z") }),
+      ],
+      reads: [{ runId: "m2", list: "quiet", thesisId: "t1", ticker: "CEG", codes: [] }],
+      updates: [flagged, upd("u1", { runId: "r1", type: "UPDATED", keys: ["triggerOps"], realOps: true, at: at("2026-12-01T19:51:00Z") })],
+    });
+    expect(f.fires).toEqual([expect.objectContaining({ onFire: "Flag for Review", looked: true, outcome: "plan" })]);
+  });
+
+  it("follows a stock that moved to another analyst: the morning run that had it on its list answers", () => {
+    const f = facts({
+      analysts: [{ id: "a1", name: "Compounder" }, { id: "a2", name: "Tech Leaders" }],
+      // The stock is with a2 now. When it fired it was on a1's list; a2's run that morning started first and never had it.
+      theses: [{ id: "t1", ticker: "MU", status: "HOLDING", analystId: "a2", triggerIds: ["s1"], inheritedIds: [] }],
+      runs: [run("m9", { analystId: "a2" }), run("m1", { createdAt: at("2026-12-01T15:00:05Z") })],
+      reads: [{ runId: "m1", list: "work", thesisId: "t1", ticker: "MU", codes: ["REVIEW_DUE"] }],
+      updates: [flagged, upd("u1", {})],
+    });
+    expect(f.fires).toEqual([expect.objectContaining({ analyst: "Tech Leaders", looked: true, outcome: "note" })]);
+  });
+
+  it("stops at the stock's next morning run, and never counts a run about another stock or the account's own", () => {
+    const f = facts({
+      theses: [...raw({}).theses, { id: "t2", ticker: "GEV", status: "HOLDING", analystId: "a1", triggerIds: [], inheritedIds: [] }],
+      runs: [
+        run("r2", { mode: "INTRADAY_TACTICAL", thesisId: "t2", action: "EXIT", createdAt: at("2026-12-01T14:40:00Z"), completedAt: at("2026-12-01T14:42:00Z") }),
+        run("mr", { mode: "MARKET_REVIEWER", analystId: null, createdAt: at("2026-12-01T14:50:00Z"), completedAt: at("2026-12-01T14:51:00Z") }),
+        run("m1"),
+        run("r1", { mode: "INTRADAY_TACTICAL", thesisId: "t1", action: "REVIEW", createdAt: at("2026-12-02T19:50:00Z"), completedAt: at("2026-12-02T19:52:00Z") }),
+      ],
+      reads: [{ runId: "m1", list: "work", thesisId: "t1", ticker: "CEG", codes: ["REVIEW_DUE"] }],
+      // The owner sold the stock by hand while the other stock's run was going: not that run's order. The Market
+      // Reviewer's news note is not an analyst's answer. The morning run that listed the stock wrote nothing on it,
+      // and the trigger run a day later comes after it.
+      orders: [{ id: "o1", thesisId: "t1", symbol: "CEG", intent: "CLOSE", status: "FILLED", createdAt: at("2026-12-01T14:41:00Z"), proposed: false }],
+      updates: [flagged, upd("u0", { runId: "mr", at: at("2026-12-01T14:50:30Z") }), upd("u1", { runId: "r1", at: at("2026-12-02T19:51:00Z") })],
+    });
+    expect(f.fires).toEqual([expect.objectContaining({ ticker: "CEG", looked: false, outcome: "nothing", orders: [] })]);
   });
 
   it("counts a fire with its own run as looked at, and names a watch a sale line stopped", () => {
