@@ -1400,6 +1400,8 @@ export async function saveThesis(
     "convictionRationale",
     "direction",
     "catalystDate",
+    // The playbook: a switch is kept from → to, which the trade we're in reads (lib/agent/context/the-trade.ts).
+    "setupId",
     // Lifecycle
     "status",
     "retiredReason",

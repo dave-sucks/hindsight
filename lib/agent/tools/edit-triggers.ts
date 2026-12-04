@@ -76,7 +76,7 @@ const schema = z.object({
     .enum([...SETUP_IDS, NO_SETUP_FITS])
     .optional()
     .describe(
-      "The playbook the stock is traded on, or NONE when none fits. Send it alone, before the triggers you fit to it. " +
+      "The playbook the stock is traded on. On a watch, NONE when none fits. On a stock we hold, the playbook that manages the trade we're in; NONE only when none can and your note says how it is managed until it is sold or moved. Send it alone, before the triggers you fit to it. " +
         "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays.",
     ),
 });

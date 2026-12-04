@@ -134,6 +134,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "What the Portfolio Manager wrote on its last run, with the day it wrote it: where the money is, its ranking, what it did.",
     source: "lib/agent/portfolio-manager/run.ts (lastWriteup)",
   },
+  the_trade: {
+    title: "The trade we're in",
+    about: "On a stock we hold: who bought it, when, at what and on which playbook, every move to another analyst since, and its playbook now. A held stock's playbook is how that trade is managed.",
+    source: "lib/agent/context/the-trade.ts (theTradeText)",
+  },
   other_analysts: {
     title: "The other analysts",
     about: "The other analysts trading the same book (paper or live), each with its strategy in its own words and each playbook it trades with what it needs, a paused one marked: where a stock we hold belongs when none of its own analyst's playbooks fits.",

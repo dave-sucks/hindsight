@@ -9,6 +9,7 @@
  * The goldens were frozen from the old builders on the stand-in book
  * (lib/agent/__fixtures__): ./__fixtures__/*.golden.json.
  */
+import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withReview51Rules } from "./__fixtures__/review-5-1-text";
@@ -69,7 +70,7 @@ import { MARKET_REVIEWER } from "./agents/market-reviewer";
 import { isFile, ownFile, providerToolNames } from "./types";
 
 /** The rules as they read since 5.1, then 4.5 (the run summary's lines gone, ./__fixtures__/review-4-5-text.ts). */
-const withRules = (t: string) => withReview45Rules(withReview51Rules(t));
+const withRules = (t: string) => withOwnersMoveRules(withReview45Rules(withReview51Rules(t)));
 
 const NOW = new Date(GOLDEN.now);
 /** A run about the account, the stand-in book: its facts read by their loaders (lib/agent/context/). */

@@ -54,7 +54,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +202, expert review 4.5: no run summary; complete_run checks the work list, then the run ends with a few plain lines; a trade already waiting that a look keeps makes the opinion agree with it.
   // 2026-12-04: +114, expert review 1.10-6/7: the base breakout buys once the market has turned up, and the momentum flag buys a leader on the turn at half.
   // 2026-12-04: +284, g-who-moves: on a holding, send it to the Writer for a new playbook or propose a move to another analyst.
-  daily: 27_573,
+  // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
+  daily: 27_611,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -96,7 +97,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +969, expert review 5.1: the same.
   // 2026-12-04: −14, expert review 4.5: no "trade first" and no complete_run (the run ends with its note); the same clause on a kept trade.
   // 2026-12-04: +283, g-who-moves: the same.
-  tactical: 20_728,
+  // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
+  tactical: 20_766,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -130,7 +132,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −132, expert review 1.2-7: research rules no longer teach a trigger on the earnings result (the measure is gone).
   // 2026-12-04: +339, expert review 5.1: the same house rules; the research rules import the opinion's rules and how conviction is earned, and lose the Street-target hurdle, "a beat alone is never a buy" and the report-trigger syntax.
   // 2026-12-04: −20, expert review 4.5: the writing rules no longer name the run summary's lines.
-  writer: 21_571,
+  // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
+  writer: 21_609,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -154,7 +157,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −1,537, expert review 5.1: the opinion's rules leave the house rules (chat writes no opinion); the house rules' new lines.
   // 2026-12-04: −41, expert review 4.4: the record is the stock's Activity (list_runs, read_run and read_accuracy_reports are gone); news is the web search, before a declined sale too.
   // 2026-12-04: −20, expert review 4.5: the same.
-  chat: 20_093,
+  // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
+  chat: 20_131,
 };
 
 /**
@@ -230,7 +234,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: +247 each, g-look-on-a-day: the date-count measure's On (a named day, settings.date) in edit_triggers.
   // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
   // 2026-12-04: −153, g-horizons: get_theses loses its horizon filter.
-  "research-run": 34_996,
+  // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
+  "research-run": 35_159,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -275,7 +280,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: +247 each, g-look-on-a-day: the date-count measure's On (a named day, settings.date) in edit_triggers.
   // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
   // 2026-12-04: −160, g-horizons: the same.
-  tactical: 33_004,
+  // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
+  tactical: 33_167,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -332,7 +338,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: +247 each, g-look-on-a-day: the date-count measure's On (a named day, settings.date) in edit_triggers.
   // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
   // 2026-12-04: −153, g-horizons: the same.
-  principal: 49_225,
+  // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
+  principal: 49_388,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

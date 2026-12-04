@@ -46,7 +46,8 @@ export type ContextId =
   | "manager_writeup"
   | "reviewer_last"
   | "earnings_calendar"
-  | "other_analysts";
+  | "other_analysts"
+  | "the_trade";
 
 export type AgentId = "portfolio_manager" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | "discovery";
 

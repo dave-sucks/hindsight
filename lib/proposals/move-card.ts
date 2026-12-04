@@ -43,7 +43,7 @@ export function moveBrief(m: MoveCard, ticker: string, reason: string | null): s
   return [
     `The owner moved $${ticker} to you${m.fromAnalyst ? ` from ${m.fromAnalyst}` : ""} on a proposal they approved.`,
     reason?.trim() ? `The proposal's reason: "${reason.trim()}"` : null,
-    `File it under the one of your playbooks it fits today, or NONE when none does, and say why.${pb ? ` The proposal named ${pb}.` : ""}`,
+    `It is yours now. Say which of your playbooks manages the trade we're in, the one whose holding lines fit it, and why.${pb ? ` The proposal named ${pb}.` : ""}`,
     "Its triggers came with it as they were, the floor included.",
   ]
     .filter(Boolean)

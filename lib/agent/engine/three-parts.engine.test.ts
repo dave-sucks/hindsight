@@ -58,6 +58,7 @@ import { withReview55 } from "./__fixtures__/review-5-5-text";
 import { withReview110Playbooks } from "./__fixtures__/review-1-10-text";
 import { withWhoMovesHeld, withWhoMovesMorning } from "./__fixtures__/who-moves-text";
 import { withWriterMoveHeld } from "./__fixtures__/writer-move-text";
+import { withHoldingNoneHeld, withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withLeftovers } from "./__fixtures__/review-leftovers-text";
 import { withPullbackReview } from "./__fixtures__/t1-text";
 import { withReview02 } from "./__fixtures__/review-0-2-text";
@@ -74,8 +75,8 @@ import { join } from "path";
 import { TRIGGER_RUN_ASK } from "./agents/trigger-run";
 import { WRITEUP_ASK } from "./agents/post-trade-writeup";
 
-/** The rules as they read since 5.1, then 4.5 (the run summary's lines gone, ./__fixtures__/review-4-5-text.ts). */
-const withRules = (t: string) => withReview45Rules(withReview51Rules(t));
+/** The rules as they read since 5.1, then 4.5 (the run summary's lines gone, ./__fixtures__/review-4-5-text.ts), then the owner's move (./__fixtures__/holding-none-text.ts). */
+const withRules = (t: string) => withOwnersMoveRules(withReview45Rules(withReview51Rules(t)));
 
 /** The trigger run's own text as its file has it, its imports left out: rewritten whole by unit 5.4 (Dec 2), so no longer the old one's. */
 const TRIGGER_RUN_OWN = readFileSync(join(__dirname, "agents", "trigger-run.md"), "utf8").split(/\n@/)[0].trim();
@@ -261,7 +262,7 @@ describe("the Writer and the Holding refresh", () => {
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
-    expect(now["instructions:own"]).toBe(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))))));
+    expect(now["instructions:own"]).toBe(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))))))));
     expect(now["message:playbook_record"]).toBeUndefined();
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
     expect(now["message:stock_data"]).toBe(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, ""));
