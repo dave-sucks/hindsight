@@ -22,7 +22,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
-import { CHART_KEY, editTriggerOpSchema, isChartKey, predicateInputSchema, triggerInputSchema, triggerPredicateSchema, triggersInputArraySchema } from "@/lib/agent/triggers/schema";
+import { CHART_KEY, EDIT_CONDITION, editTriggerOpSchema, isChartKey, predicateInputSchema, triggerInputSchema, triggerPredicateSchema, triggersInputArraySchema } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, templateSentence, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
@@ -87,6 +87,7 @@ const writerEdit = z.looseObject({
   price: z.string().regex(CHART_KEY).optional().describe("A price trigger's new price, as a chart key ({swingLow}): code writes today's number. To put a price on a line (the 50-day average), remove it and add one."),
   pct: z.number().optional().describe("The new number when the trigger's is a % or a multiple (a move, RSI, 1.5× volume): never a price."),
   days: z.number().optional().describe("The new number when the trigger counts days."),
+  condition: predicateInputSchema({ keys: true, noTypedPrices: true }).optional().describe(`${EDIT_CONDITION} A price is a chart key or a line.`),
 });
 const keyedSchema = schema.extend({
   add: z
@@ -194,6 +195,18 @@ export function priceEditsWith(edits: Edit[], p: Pick<AddPricing, "at">, stored:
   const refused: TriggerOpResult[] = [];
   const refuse = (id: string, reason: string) => refused.push({ op: "edit", id, ok: false, text: `Edit trigger ${id}`, reason });
   for (const e of edits) {
+    // A new condition with chart keys: code writes today's numbers, as for an add (g-edit-condition).
+    const keys = keysIn(e.condition);
+    if (keys.length) {
+      const unknown = keys.filter((k) => !Object.hasOwn(PLACEHOLDERS, k));
+      if (unknown.length) { refuse(e.id, `${unknown.join(", ")} isn't a key. The keys are ${Object.keys(PLACEHOLDERS).join(", ")}.`); continue; }
+      const missing = (keys as Placeholder[]).filter((k) => fillValue(k, p.at) == null);
+      if (missing.length) { refuse(e.id, `Not changed: ${missingKeys(missing, p.at)}. Use another key, or leave it.`); continue; }
+      const condition = triggerPredicateSchema.safeParse(fillTemplate(e.condition as unknown as TemplatePredicate, (k) => fillValue(k, p.at)!));
+      if (!condition.success) { refuse(e.id, condition.error.issues[0]?.message ?? "The condition can't be read."); continue; }
+      out.push({ ...e, condition: condition.data } as Edit);
+      continue;
+    }
     if (typeof e.price === "string") {
       if (!Object.hasOwn(PLACEHOLDERS, e.price)) { refuse(e.id, `${e.price} isn't a key. The keys are ${Object.keys(PLACEHOLDERS).join(", ")}.`); continue; }
       const n = fillValue(e.price as Placeholder, p.at);
@@ -286,7 +299,7 @@ export const editTriggers = defineTool({
     }
     const writer = pricesFromTheChart(ctx);
     const edits = (args.edit ?? []) as Edit[];
-    const keyedEdit = edits.some((e) => typeof e.price === "string");
+    const keyedEdit = edits.some((e) => typeof e.price === "string" || keysIn(e.condition).length > 0);
     const needChart = needsPricing(args.add ?? []) || keyedEdit;
     const loaded = needChart || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
     const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], refused: [] };

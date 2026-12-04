@@ -44,6 +44,7 @@ import {
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import type { When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { fillTemplateOps } from "@/lib/agent/knowledge/playbooks";
@@ -877,6 +878,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       op: "edit" as const,
       id: e.id,
       ...editNumber(e),
+      ...(e.condition !== undefined ? { predicate: e.condition as When } : {}),
       action: e.action,
       fireMode: e.fire_mode,
       rationale: e.rationale,

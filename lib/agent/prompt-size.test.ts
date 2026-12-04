@@ -184,7 +184,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +76 each, get_theses' limit says every stock in a situation is returned and the limit cuts only the quiet ones.
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
-  "research-run": 33_331,
+  // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
+  "research-run": 33_898,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -215,7 +216,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +76, the same get_theses limit text.
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
-  tactical: 29_866,
+  // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
+  tactical: 30_433,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -258,7 +260,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +76, the same get_theses limit text.
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
-  principal: 48_247,
+  // 2026-12-03: +533, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
+  principal: 48_780,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

@@ -94,6 +94,8 @@ export type TriggerOp =
       unit?: "level" | "pct" | "days";
       /** On a trigger of several conditions: which condition's number, 0-based. Unnamed, the one with a number that isn't a window. */
       part?: number;
+      /** A new condition, replacing the old one whole (g-edit-condition): the same id, a fresh fire, every refusal. */
+      predicate?: When;
       action?: TriggerAction;
       fireMode?: FireMode;
       /** An Auto-trim: the % it sells. */
@@ -359,6 +361,13 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const name = slotForText ? SLOT_LABEL[slotForText] : nameOf(target, direction);
 
     const moves = !!(wanted && current && wanted.value !== current.value);
+    const swaps = op.predicate !== undefined;
+    if (swaps && (op.value !== undefined || op.part != null)) {
+      return refuse("edit", op.id, `Edit ${name}`, "Send the number inside the new condition, not beside it.");
+    }
+    if (swaps && actor === "AGENT" && !op.rationale?.trim() && !samePredicate(tw, op.predicate!)) {
+      return refuse("edit", op.id, `${sentenceOf(target)} → ${sentenceOf({ ...target, predicate: op.predicate! })}`, "A new condition needs its reason. Resend this edit with `rationale`.");
+    }
     if (op.value !== undefined && group && !subject && own.length > 1) {
       return refuse("edit", op.id, `Edit ${name}`, `This trigger has ${own.length} numbers and an edit can't tell which one moves — it is ${conditionSentence(tw)}. Remove it and add the trigger you mean.`);
     }
@@ -393,8 +402,8 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const modeProblem = fireModeProblem(op.action ?? target.action, fireMode ?? target.fireMode) ?? setsMode(op.action ?? target.action, fireMode);
     if (modeProblem) return refuse("edit", op.id, `Edit ${name}`, modeProblem);
 
-    let predicate: When = tw;
-    if (subject && wanted) {
+    let predicate: When = op.predicate ?? tw;
+    if (!swaps && subject && wanted) {
       let next: Condition = {
         ...subject,
         value: wanted.value,
@@ -451,7 +460,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const parts: string[] = [];
     // A condition that now reads another way (another side, measure or line) is said in full, before and after:
     // PANW's buy went from above to below at the same $350.52 on Nov 30, and its line said "wording updated".
-    const reread = readsAs(tw) !== readsAs(predicate);
+    const reread = readsAs(tw) !== readsAs(predicate) || (swaps && !samePredicate(tw, predicate));
     if (reread) parts.push(`${sentenceOf(target)} → ${sentenceOf(edited)}`);
     if (!reread && wanted && current && wanted.value !== current.value) {
       let line = `${name} ${fmtValue(wanted.field, current.value)} → ${fmtValue(wanted.field, wanted.value)}`;
@@ -481,6 +490,9 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     }
     if (closeNotApplied) parts.push(notOnClose);
     const text = parts.join("; ");
+    // A new condition that moves it to another kind of trigger takes that kind's place only when the stock has none.
+    const clash = swaps ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
+    if (clash) return refuse("edit", op.id, text, `This stock already has "${describeTrigger(clash)}" (${clash.id}). Edit that one instead, or remove it first.`);
 
     const blocked = ratchetReason(next) ?? (changed ? capReason(next, op.id) : null);
     if (blocked) return refuse("edit", op.id, text, blocked, moves ? { to: wanted!.value } : {});

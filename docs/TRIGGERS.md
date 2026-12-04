@@ -576,6 +576,11 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
 - An edited trigger keeps its id. A change to its condition or action starts it
   fresh (its fire state cleared, so a true one fires at the next check); a
   change to its mode or note keeps it.
+- An edit can send a new `condition` in the add's shape, which replaces the
+  old one whole (g-edit-condition, 2026-12-03): the same id, a fresh fire, an
+  agent's reason, and every refusal an add gets. A number goes inside it, never
+  beside it, and a condition that makes it a kind the stock already has is
+  refused with that trigger's id.
 - An edit names the trigger's `value` in its own unit (a price, a %, a count
   of days) and, if it changes, its `variable`. An agent's value edit needs a
   `rationale` — the sentence moves with the number (the principal's edits get
