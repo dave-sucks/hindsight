@@ -53,17 +53,18 @@ function normalize(row: FinnhubCalendarRow): EarningsReport | null {
   };
 }
 
-/** Every calendar row in [from, to], normalized. Symbol-scoped when given. */
-export async function fetchCalendarRows(opts: {
-  from: string;
-  to: string;
-  symbol?: string;
-}): Promise<EarningsReport[]> {
+/** Every calendar row in [from, to], normalized, and whether the read failed. Symbol-scoped when given. */
+async function readCalendarRows(opts: { from: string; to: string; symbol?: string }): Promise<{ rows: EarningsReport[]; failed: boolean }> {
   const sym = opts.symbol ? `&symbol=${opts.symbol.toUpperCase()}` : "";
   const res = await finnhub(`/calendar/earnings?from=${opts.from}&to=${opts.to}${sym}`, 1);
-  if (res.error || res.data == null) return [];
+  if (res.error || res.data == null) return { rows: [], failed: true };
   const rows = (res.data as { earningsCalendar?: FinnhubCalendarRow[] }).earningsCalendar ?? [];
-  return rows.map(normalize).filter((r): r is EarningsReport => r != null);
+  return { rows: rows.map(normalize).filter((r): r is EarningsReport => r != null), failed: false };
+}
+
+/** Every calendar row in [from, to], normalized. Symbol-scoped when given. Empty on a failed read. */
+export async function fetchCalendarRows(opts: { from: string; to: string; symbol?: string }): Promise<EarningsReport[]> {
+  return (await readCalendarRows(opts)).rows;
 }
 
 /** How far back a stock's latest report is looked for: one quarter and some. */
@@ -223,22 +224,24 @@ interface HistoryRow {
  * quarters — it carries revenue, which the history endpoint doesn't) and
  * the EPS history.
  */
-export async function getEarningsForSymbol(ticker: string, now = new Date()): Promise<SymbolEarnings> {
-  const T = ticker.toUpperCase();
+/**
+ * One ticker's next and latest report from the symbol-scoped calendar (past
+ * ~100 days through the next two quarters), and whether the read failed:
+ * a failed read is not "nothing scheduled".
+ */
+export async function getCalendarForSymbol(ticker: string, now = new Date()): Promise<{ next: EarningsReport | null; latest: EarningsReport | null; failed: boolean }> {
   // Today in Eastern: after 8 PM ET the UTC date is already tomorrow, and a
   // report dated today would drop out of `next`.
   const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [calendar, history] = await Promise.all([
-    fetchCalendarRows({ symbol: T, from: isoDay(addDays(now, -100)), to: isoDay(addDays(now, 180)) }),
-    finnhub(`/stock/earnings?symbol=${T}&limit=8`, 1),
-  ]);
+  const { rows, failed } = await readCalendarRows({ symbol: ticker.toUpperCase(), from: isoDay(addDays(now, -100)), to: isoDay(addDays(now, 180)) });
+  const scheduled = rows.filter((r) => r.epsActual == null && r.reportDate >= today).sort((a, b) => a.reportDate.localeCompare(b.reportDate));
+  const reported = rows.filter((r) => r.epsActual != null).sort((a, b) => b.reportDate.localeCompare(a.reportDate));
+  return { next: scheduled[0] ?? null, latest: reported[0] ?? null, failed };
+}
 
-  const scheduled = calendar
-    .filter((r) => r.epsActual == null && r.reportDate >= today)
-    .sort((a, b) => a.reportDate.localeCompare(b.reportDate));
-  const reported = calendar
-    .filter((r) => r.epsActual != null)
-    .sort((a, b) => b.reportDate.localeCompare(a.reportDate));
+export async function getEarningsForSymbol(ticker: string, now = new Date()): Promise<SymbolEarnings> {
+  const T = ticker.toUpperCase();
+  const [{ next, latest }, history] = await Promise.all([getCalendarForSymbol(T, now), finnhub(`/stock/earnings?symbol=${T}&limit=8`, 1)]);
 
   const recent = (Array.isArray(history.data) ? (history.data as HistoryRow[]) : [])
     .filter((r) => r.period)
@@ -256,5 +259,5 @@ export async function getEarningsForSymbol(ticker: string, now = new Date()): Pr
             : null,
     }));
 
-  return { next: scheduled[0] ?? null, latest: reported[0] ?? null, recent };
+  return { next, latest, recent };
 }

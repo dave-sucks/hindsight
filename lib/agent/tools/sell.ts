@@ -1,6 +1,6 @@
 /**
  * sell — sell all or part of a holding. A part goes through `changePosition`
- * (manage-position.ts); the whole holding through closeOpenPosition, which
+ * (lib/trading/change-position.ts); the whole holding through closeOpenPosition, which
  * retires the thesis (the next morning run's Just sold look decides whether it
  * is watched again). The label is what fired: the protective trigger's that
  * woke the run (STOP or TARGET), else MANUAL.
@@ -16,7 +16,7 @@ import { getAccount } from "@/lib/alpaca";
 import { getStockQuote } from "@/lib/actions/finnhub.actions";
 import { AWAITING_WORDS, proposedLine, recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
 import { answers } from "@/lib/proposals/staged";
-import { changePosition } from "@/lib/agent/tools/manage-position";
+import { changePosition } from "@/lib/trading/change-position";
 
 const schema = z.object({
   ticker: z.string().describe("The stock to sell."),

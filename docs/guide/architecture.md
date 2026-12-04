@@ -108,7 +108,7 @@ Inngest functions in `lib/inngest/functions/`, served from `app/api/inngest/rout
 `indicator-snapshot.ts` → `TickerIndicators`, from `lib/market-data/price-structure.ts`.
 
 #### Street targets
-`lib/market-data/street-consensus.ts` (Nasdaq's feed and its parser) → `StreetConsensus`, written by `indicator-snapshot.ts` and on demand by `get_analyst_coverage`.
+`lib/market-data/street-consensus.ts` (Nasdaq's feed and its parser) → `StreetConsensus`, written by `indicator-snapshot.ts` and on demand by the Writer's coverage loader (`lib/agent/thesis-research/data/analyst-coverage.ts`).
 
 #### Prompts
 `lib/agent/system-prompt.ts` (morning), `lib/agent/system-prompts/intraday-tactical.ts` (trigger), `lib/agent/system-prompts/chat.ts` (chat), each agent's record and instruction file in `lib/agent/engine/agents/` (the shared `rules.md` and `research-rules.md` they import), the context loaders in `lib/agent/context/`, `lib/agent/voice.ts`.

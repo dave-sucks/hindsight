@@ -19,16 +19,17 @@ import {
   formatDataBlock,
   type DataBlockInputs,
 } from "@/lib/agent/thesis-research/format-data-block";
-// Import each data tool's factory directly so we don't pull
+// The two tools agents also call, each imported directly so we don't pull
 // createResearchTools (which would create a circular import via the
-// barrel). At call time we instantiate each with the caller's ctx.
+// barrel); at call time each is instantiated with the caller's ctx. The rest
+// are the Writer's own loaders: no agent looks them up (expert review 4.4-1).
 import { getStockData } from "@/lib/agent/tools/get-stock-data";
-import { getFinancialsDeep } from "@/lib/agent/tools/get-financials-deep";
-import { getAnalystCoverage } from "@/lib/agent/tools/get-analyst-coverage";
-import { getInsiderActivity } from "@/lib/agent/tools/get-insider-activity";
-import { getEarningsHistory } from "@/lib/agent/tools/get-earnings-history";
-import { getPeersWithMetrics } from "@/lib/agent/tools/get-peers-with-metrics";
 import { getSecFilings } from "@/lib/agent/tools/get-sec-filings";
+import { loadFinancials } from "./data/financials-deep";
+import { loadAnalystCoverage } from "./data/analyst-coverage";
+import { loadInsiderActivity } from "./data/insider-activity";
+import { loadEarningsHistory } from "./data/earnings-history";
+import { loadPeers } from "./data/peers-with-metrics";
 
 // Match the loose tool-runtime shape the bake-off route uses. The AI SDK's
 // strict tool-runtime opts are over-specified for our internal sub-call.
@@ -77,7 +78,6 @@ interface StockDataShape {
   } | null;
   financials?: { peTrailing: number | null } | null;
   technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex" }) | null;
-  news?: { headline: string; source: string; date: string; url: string }[];
   priceTargets?: {
     consensus?: number;
     high?: number;
@@ -131,11 +131,6 @@ export async function pullThesisData(
   const pulledAt = new Date();
 
   const stockTool = getStockData(ctx) as unknown as RunnableTool;
-  const financialsTool = getFinancialsDeep(ctx) as unknown as RunnableTool;
-  const analystCovTool = getAnalystCoverage(ctx) as unknown as RunnableTool;
-  const insiderTool = getInsiderActivity(ctx) as unknown as RunnableTool;
-  const earningsHistTool = getEarningsHistory(ctx) as unknown as RunnableTool;
-  const peersTool = getPeersWithMetrics(ctx) as unknown as RunnableTool;
   const filingsTool = getSecFilings(ctx) as unknown as RunnableTool;
 
   const [
@@ -149,12 +144,12 @@ export async function pullThesisData(
     catalystRes,
   ] = await Promise.allSettled([
     stockTool.execute({ ticker: T, include_technicals: true }, SUB_TOOL_OPTS),
-    financialsTool.execute({ ticker: T }, SUB_TOOL_OPTS),
-    analystCovTool.execute({ ticker: T }, SUB_TOOL_OPTS),
-    insiderTool.execute({ ticker: T, window_days: 90 }, SUB_TOOL_OPTS),
-    earningsHistTool.execute({ ticker: T, quarters: 8 }, SUB_TOOL_OPTS),
-    // peer_count 3 — see the 2026-05-18 data-block trim note in git history.
-    peersTool.execute({ ticker: T, peer_count: 3 }, SUB_TOOL_OPTS),
+    loadFinancials(T),
+    loadAnalystCoverage(T, ctx.alpacaCreds),
+    loadInsiderActivity(T, 90),
+    loadEarningsHistory(T, 8),
+    // 3 peers: see the 2026-05-18 data-block trim note in git history.
+    loadPeers(T, 3),
     filingsTool.execute({ symbol: T }, SUB_TOOL_OPTS),
     // The company's own dated event, fenced to this one filer: one EDGAR
     // search and a filing or two, a second or so. Fail-open.
@@ -163,26 +158,11 @@ export async function pullThesisData(
 
   const stockData =
     stockRes.status === "fulfilled" ? unwrap<StockDataShape>(stockRes.value) : null;
-  const financials =
-    financialsRes.status === "fulfilled"
-      ? unwrap<DataBlockInputs["financials"]>(financialsRes.value)
-      : null;
-  const analystCoverage =
-    analystCovRes.status === "fulfilled"
-      ? unwrap<DataBlockInputs["analystCoverage"]>(analystCovRes.value)
-      : null;
-  const insider =
-    insiderRes.status === "fulfilled"
-      ? unwrap<DataBlockInputs["insider"]>(insiderRes.value)
-      : null;
-  const earningsHistory =
-    earningsHistRes.status === "fulfilled"
-      ? unwrap<DataBlockInputs["earningsHistory"]>(earningsHistRes.value)
-      : null;
-  const peers =
-    peersRes.status === "fulfilled"
-      ? unwrap<DataBlockInputs["peers"]>(peersRes.value)
-      : null;
+  const financials: DataBlockInputs["financials"] = financialsRes.status === "fulfilled" ? financialsRes.value : null;
+  const analystCoverage: DataBlockInputs["analystCoverage"] = analystCovRes.status === "fulfilled" ? analystCovRes.value : null;
+  const insider: DataBlockInputs["insider"] = insiderRes.status === "fulfilled" ? insiderRes.value : null;
+  const earningsHistory: DataBlockInputs["earningsHistory"] = earningsHistRes.status === "fulfilled" ? earningsHistRes.value : null;
+  const peers: DataBlockInputs["peers"] = peersRes.status === "fulfilled" ? peersRes.value : null;
   const filings =
     filingsRes.status === "fulfilled"
       ? unwrap<DataBlockInputs["filings"]>(filingsRes.value)
@@ -214,7 +194,6 @@ export async function pullThesisData(
         }
       : undefined,
     technicals: sd?.technicals ?? null,
-    recentNews: sd?.news ?? [],
     analystTargets: sd?.priceTargets ?? null,
   };
 

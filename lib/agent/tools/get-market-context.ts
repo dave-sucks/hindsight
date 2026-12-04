@@ -25,7 +25,6 @@ import { getBars } from "@/lib/alpaca";
 import { loadMarketNumbers } from "@/lib/market-data/load-market-numbers";
 import { SECTORS, breadthText, sinceLowText } from "@/lib/market-data/market-numbers";
 import { regimeLine } from "@/lib/agent/regime";
-import type { MacroEvent } from "@/lib/discovery/types";
 
 function formatShortDate(iso: string) {
   const d = new Date(iso);
@@ -36,7 +35,7 @@ const SECTOR_COUNT = Object.keys(SECTORS).length;
 
 export const getMarketContext = defineTool({
   description:
-    "Get current market conditions: the S&P 500 and the Nasdaq 100 (SPY, QQQ), VIXY's move today (an ETF of VIX futures — its price is not the VIX level, and no plan we have serves the VIX index), sector ETF performance, and the market regime (SPY against its 50- and 200-day averages, as of the last close — the same regime that sizes every buy). A quick snapshot for market orientation.",
+    "Get current market conditions: the S&P 500 and the Nasdaq 100 (SPY, QQQ), VIXY's move today (an ETF of VIX futures — its price is not the VIX level, and no plan we have serves the VIX index), sector ETF performance, and the market regime (SPY against its 50- and 200-day averages, as of the last close — the same regime that sizes every buy). A quick snapshot for market orientation. No plan we hold has an economic calendar: Fed, jobs and inflation dates come from the web search.",
   schema: z.object({}),
   ui: "tool-ui" as const,
   groupId: "Researching",
@@ -104,11 +103,10 @@ export const getMarketContext = defineTool({
     }
 
 
-    // Macro events: DROPPED 2026-08-19 (DAV-191). FMP /stable/economic-calendar
-    // is 402 on our plan and Finnhub /calendar/economic is 403 — no vendor we
-    // pay for serves an economic calendar, so this stays empty rather than
-    // pretending. Re-add here (and restore the source line) if a plan changes.
-    const macroEventsToday: MacroEvent[] = [];
+    // No economic calendar (DAV-191): FMP /stable/economic-calendar is 402 on
+    // our plan and Finnhub /calendar/economic is 403. The reply says so in
+    // `economicCalendar`; an always-empty list read as a quiet day (expert
+    // review 4.4-7).
 
     // Earnings density
     let earningsDensity: { count: number; period: string } = { count: 0, period: `${today}–${fiveDaysForward}` };
@@ -142,7 +140,6 @@ export const getMarketContext = defineTool({
     // The same two lines every agent's market numbers carry: SPY since its low, and the sector funds over their 50-day.
     if (numbers.sinceLow) summaryParts.push(sinceLowText(numbers.sinceLow).replace(/\.$/, ""));
     if (numbers.breadth) summaryParts.push(breadthText(numbers.breadth).replace(/\.$/, ""));
-    if (macroEventsToday.length > 0) summaryParts.push(`${macroEventsToday.length} macro event${macroEventsToday.length !== 1 ? "s" : ""} today`);
     if (earningsDensity.count > 0) summaryParts.push(`${earningsDensity.count} earnings ${earningsDensity.period}`);
 
     return {
@@ -161,7 +158,7 @@ export const getMarketContext = defineTool({
           ? { sma20: spyTrend.sma_20, position: spyTrend.position, pctFromSma: spyTrend.pct_from_sma, measuredFrom: "daily closes" }
           : null,
         sectors,
-        macroEvents: macroEventsToday,
+        economicCalendar: "None on any plan we hold: Fed, jobs and inflation dates come from the web search.",
         earningsDensity,
         ...(errors.length > 0 ? { apiErrors: errors } : {}),
         // Tool UI renders the summary; raw market data lives on data for downstream consumers

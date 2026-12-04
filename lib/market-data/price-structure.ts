@@ -113,18 +113,6 @@ export interface RelativeReturns {
   m6: number | null;
 }
 
-export interface FibLevels {
-  legLow: number;
-  legLowDate: string;
-  legHigh: number;
-  legHighDate: string;
-  retrace382: number;
-  retrace500: number;
-  retrace618: number;
-  extension1272: number;
-  extension1618: number;
-}
-
 export interface TrendTemplate {
   passed: number;
   of: number;
@@ -153,7 +141,6 @@ export interface PriceStructure {
     d150: MovingAverage | null;
     d200: MovingAverage | null;
   };
-  ema: { d10: number | null; d21: number | null };
   rsi14: number | null;
   atr14: { dollars: number; pct: number } | null;
   /** Average daily range over 20 sessions, percent (high ÷ low − 1). */
@@ -186,8 +173,6 @@ export interface PriceStructure {
     /** The stock against its sector fund, and the fund's own 3 months against SPY: how strong the stock's group is (expert review gap g-group-strength). */
     vsSector: (RelativeReturns & { etf: string; etfVsSpy3M?: number | null }) | null;
   };
-  /** Retracement/extension of the last up-leg. Candidates, never a reason on their own. */
-  fib: FibLevels | null;
   trendTemplate: TrendTemplate | null;
   verdict: TrendVerdict | null;
 }
@@ -223,8 +208,6 @@ export const REPORT_DAY_LOOKBACK = 10;
 export const M1 = 21;
 export const M3 = 63;
 export const M6 = 126;
-/** The up-leg for fib levels is found inside this many sessions. */
-export const FIB_LOOKBACK = 126;
 
 // ── Small helpers ─────────────────────────────────────────────────────────
 
@@ -237,15 +220,6 @@ export function sma(values: number[], period: number, endExclusive = values.leng
   let sum = 0;
   for (let i = endExclusive - period; i < endExclusive; i++) sum += values[i];
   return sum / period;
-}
-
-/** EMA seeded with the SMA of the first `period` values. */
-export function ema(values: number[], period: number): number | null {
-  if (values.length < period) return null;
-  const k = 2 / (period + 1);
-  let e = sma(values.slice(0, period), period)!;
-  for (let i = period; i < values.length; i++) e = values[i] * k + e * (1 - k);
-  return e;
 }
 
 /** Wilder RSI. */
@@ -472,35 +446,6 @@ export function relativeReturns(stock: DailyBar[], bench: DailyBar[]): RelativeR
 }
 
 /**
- * The last up-leg: the highest high of the last FIB_LOOKBACK sessions, and
- * the lowest low in the FIB_LOOKBACK sessions before it. Levels only — the
- * playbook (Part A) treats fib as confluence with a real level, never alone.
- */
-export function lastUpLegFib(bars: DailyBar[]): FibLevels | null {
-  if (bars.length < 30) return null;
-  const from = Math.max(0, bars.length - FIB_LOOKBACK);
-  let hiIdx = from;
-  for (let i = from; i < bars.length; i++) if (bars[i].high >= bars[hiIdx].high) hiIdx = i;
-  let loIdx = Math.max(0, hiIdx - FIB_LOOKBACK);
-  for (let i = loIdx; i <= hiIdx; i++) if (bars[i].low < bars[loIdx].low) loIdx = i;
-  const hi = bars[hiIdx].high;
-  const lo = bars[loIdx].low;
-  if (loIdx >= hiIdx || hi <= lo) return null;
-  const r = hi - lo;
-  return {
-    legLow: round2(lo),
-    legLowDate: bars[loIdx].date,
-    legHigh: round2(hi),
-    legHighDate: bars[hiIdx].date,
-    retrace382: round2(hi - r * 0.382),
-    retrace500: round2(hi - r * 0.5),
-    retrace618: round2(hi - r * 0.618),
-    extension1272: round2(lo + r * 1.272),
-    extension1618: round2(lo + r * 1.618),
-  };
-}
-
-/**
  * Minervini's Trend Template (playbook D1). Criterion 8 is IBD's RS rating
  * ≥ 70, which we don't have; the stand-in is "beat SPY over both 3 and 6
  * months", said as such in its name.
@@ -609,8 +554,6 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
   const d150 = movingAverage(closes, 150, price);
   const d200 = movingAverage(closes, 200, price);
 
-  const e10 = ema(closes, 10);
-  const e21 = ema(closes, 21);
   const a14 = atr(bars, 14);
   const adr = adrPct(bars, 20);
 
@@ -640,7 +583,6 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
     priceIsLive: !!(input.price && input.price > 0),
     lastClose: round2(lastClose),
     sma: { d20, d50, d150, d200 },
-    ema: { d10: e10 != null ? round2(e10) : null, d21: e21 != null ? round2(e21) : null },
     // One RSI everywhere (expert review 2.4): the completed closes with the live price as today's, as the stock's row reads it (liveRsi).
     rsi14: rsi(input.price && input.price > 0 && input.price !== lastClose ? [...closes, input.price] : closes),
     atr14: a14 != null ? { dollars: round2(a14), pct: round2((a14 / price) * 100) } : null,
@@ -670,7 +612,6 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
           ? { etf: input.sectorEtf, ...vsSectorRaw, etfVsSpy3M: input.sectorBars && input.spyBars ? (relativeReturns(input.sectorBars, input.spyBars)?.m3 ?? null) : null }
           : null,
     },
-    fib: lastUpLegFib(bars),
     trendTemplate: tt,
     verdict,
   };

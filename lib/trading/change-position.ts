@@ -1,8 +1,10 @@
 /**
  * The add and the trim (`changePosition`): the add tool's whole job and the
- * sell tool's part sale (add.ts, sell.ts). Until 2026-11-18 this was the
- * manage_position tool, which the model called with an action; each is now
- * its own tool, and the model names neither an action nor a reason code.
+ * sell tool's part sale (lib/agent/tools/add.ts, sell.ts). Until 2026-11-18
+ * this was the manage_position tool, which the model called with an action;
+ * each is now its own tool, and the model names neither an action nor a
+ * reason code. It sits with the trade code, not the tools (expert review
+ * 4.4-11): no agent calls it.
  * Every change writes a PositionManagementAction audit record.
  *
  * Selling the WHOLE holding is sell's other path (close_position until

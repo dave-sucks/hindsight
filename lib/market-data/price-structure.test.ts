@@ -9,9 +9,7 @@ import {
   atr,
   computePriceStructure,
   detectBase,
-  ema,
   lastSwings,
-  lastUpLegFib,
   recentGaps,
   relativeReturns,
   rsi,
@@ -49,18 +47,6 @@ describe("averages and oscillators", () => {
 
   it("sma can be read as of an earlier bar (for slope)", () => {
     expect(sma([1, 2, 3, 4, 5], 2, 3)).toBe(2.5);
-  });
-
-  it("ema of a constant series is the constant", () => {
-    expect(ema(Array(30).fill(50), 10)).toBeCloseTo(50);
-  });
-
-  it("ema leans toward recent values", () => {
-    const e = ema([...Array(20).fill(10), ...Array(5).fill(20)], 10)!;
-    const s = sma([...Array(20).fill(10), ...Array(5).fill(20)], 10)!;
-    expect(e).toBeGreaterThan(10);
-    expect(e).toBeLessThan(20);
-    expect(s).toBe(15);
   });
 
   it("rsi is 100 on a straight rise and low on a straight fall", () => {
@@ -259,22 +245,6 @@ describe("relative strength", () => {
 
   it("returns null with no benchmark", () => {
     expect(relativeReturns(barsFrom(line(60, 100, 1)), [])).toBeNull();
-  });
-});
-
-describe("fibonacci of the last up-leg", () => {
-  it("measures from the leg's low to its high", () => {
-    // Flat 100, rise to 200, pull back to 170.
-    const closes = [...Array(20).fill(100), ...line(50, 100, 2), ...line(15, 198, -2)];
-    const bars = barsFrom(closes);
-    const f = lastUpLegFib(bars)!;
-    const hi = 198 * 1.01;
-    const lo = 100 * 0.99;
-    expect(f.legHigh).toBeCloseTo(hi, 1);
-    expect(f.legLow).toBeCloseTo(lo, 1);
-    expect(f.retrace500).toBeCloseTo((hi + lo) / 2, 1);
-    expect(f.retrace618).toBeCloseTo(hi - (hi - lo) * 0.618, 1);
-    expect(f.extension1618).toBeCloseTo(lo + (hi - lo) * 1.618, 1);
   });
 });
 

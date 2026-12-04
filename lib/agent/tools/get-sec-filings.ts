@@ -16,8 +16,10 @@
  * (lib/market-data/filing-text → readFilingText). The list says what kind of
  * event a filing is; only the text says what happened.
  *
- * The filing trigger reads the same search. Insider buying
- * is get_insider_activity (Form 4), not this tool.
+ * The filing trigger reads the same search. The model gets each filing once
+ * (`filingsForModel`): the screen's display rows repeat the data rows, so it
+ * reads the rows, the first MODEL_CAP of them, and a count of the rest with
+ * how to narrow the search (expert review 4.4-9).
  */
 
 import { z } from "zod";
@@ -30,6 +32,7 @@ import {
 } from "@/lib/market-data/sec-filings";
 import { describeFilingEvent, FORM_NAMES, ITEM_NAMES, type SecFiling } from "@/lib/market-data/sec-events";
 import { FILING_TEXT_CAP, readFilingText, type FilingReadResult } from "@/lib/market-data/filing-text";
+import type { ToolResult } from "@/lib/agent/tool-result";
 
 const TIER_WORD: Record<SecFiling["tier"], string> = {
   RED: "serious",
@@ -43,6 +46,35 @@ type Scope = "company" | "coverage" | "universe" | "all";
 const LISTED = new Set(["Nasdaq", "NYSE", "CBOE"]);
 const VISIBLE_CAP = 25;
 const DATA_CAP = 300;
+/** The most filings (or companies, for stakes) the model reads from one search. */
+export const MODEL_CAP = 50;
+
+/**
+ * What the model reads of a search: each filing once, as its data row, without
+ * the screen's display rows that repeat them; past MODEL_CAP, a count of the
+ * rest and how to narrow. A filing's text (`read`) passes through whole.
+ */
+export function filingsForModel(result: ToolResult<unknown>): ToolResult<unknown> {
+  if (!result.ok || !result.data || typeof result.data !== "object") return result;
+  const d = result.data as Record<string, unknown>;
+  const key = Array.isArray(d.rows) ? "rows" : Array.isArray(d.filings) ? "filings" : null;
+  if (!key) return result;
+  const { items: _items, filings: _filings, rows: _rows, ...rest } = d;
+  void _items;
+  void _filings;
+  void _rows;
+  const list = d[key] as unknown[];
+  const total = typeof d.count === "number" ? d.count : list.length;
+  const left = total - Math.min(list.length, MODEL_CAP);
+  return {
+    ...result,
+    data: {
+      ...rest,
+      [key]: list.slice(0, MODEL_CAP),
+      ...(left > 0 ? { more: `${left} more not shown. Narrow the search with a symbol, forms, items, a tier or fewer days.` } : {}),
+    },
+  };
+}
 
 export const getSecFilings = defineTool({
   description:
@@ -116,6 +148,7 @@ export const getSecFilings = defineTool({
   }),
   ui: "tool-ui" as const,
   groupId: "Researching",
+  forModel: filingsForModel,
 
   progressLabel: (args) => {
     if (args.read) return args.part === "press_release" ? "Reading a filing's press release" : "Reading an SEC filing";

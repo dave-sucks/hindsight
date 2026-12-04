@@ -57,18 +57,21 @@ const pullStockData = (runMode: string) =>
     quotes: { PRAX: 324.76 },
   });
 
-/** The Writer's pull with the six other data tools and three lookups answering nothing; get_stock_data's own reply. */
+/** The Writer's pull with the filings tool, its five loaders and three lookups answering nothing; get_stock_data's own reply. */
 async function pullWith(stockReply: unknown): Promise<ThesisPullResult> {
   let pull!: ThesisPullResult;
   const none = { execute: async () => ({ ok: false, error: "replay: no vendor" }) };
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
     jest.doMock("@/lib/agent/tools/get-stock-data", () => ({ getStockData: () => ({ execute: async () => stockReply }) }));
-    jest.doMock("@/lib/agent/tools/get-financials-deep", () => ({ getFinancialsDeep: () => none }));
-    jest.doMock("@/lib/agent/tools/get-analyst-coverage", () => ({ getAnalystCoverage: () => none }));
-    jest.doMock("@/lib/agent/tools/get-insider-activity", () => ({ getInsiderActivity: () => none }));
-    jest.doMock("@/lib/agent/tools/get-earnings-history", () => ({ getEarningsHistory: () => none }));
-    jest.doMock("@/lib/agent/tools/get-peers-with-metrics", () => ({ getPeersWithMetrics: () => none }));
+    const fails = async () => {
+      throw new Error("replay: no vendor");
+    };
+    jest.doMock("@/lib/agent/thesis-research/data/financials-deep", () => ({ loadFinancials: fails }));
+    jest.doMock("@/lib/agent/thesis-research/data/analyst-coverage", () => ({ loadAnalystCoverage: fails }));
+    jest.doMock("@/lib/agent/thesis-research/data/insider-activity", () => ({ loadInsiderActivity: fails }));
+    jest.doMock("@/lib/agent/thesis-research/data/earnings-history", () => ({ loadEarningsHistory: fails }));
+    jest.doMock("@/lib/agent/thesis-research/data/peers-with-metrics", () => ({ loadPeers: fails }));
     jest.doMock("@/lib/agent/tools/get-sec-filings", () => ({ getSecFilings: () => none }));
     jest.doMock("@/lib/market-data/insider-cluster", () => ({ ...jest.requireActual("@/lib/market-data/insider-cluster"), fetchOpenMarketBuys: async () => null }));
     jest.doMock("@/lib/market-data/earnings-calendar", () => ({ fetchCalendarRows: async () => [], latestReport: async () => null }));

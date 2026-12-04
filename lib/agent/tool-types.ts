@@ -35,15 +35,6 @@ export interface ResearchToolResult<T = Record<string, unknown>> {
   data: T;
 }
 
-/** News item — Finnhub news in get_stock_data */
-export interface NewsItem {
-  headline: string;
-  summary: string;
-  source: string;
-  url: string;
-  date: string;
-}
-
 /** Source reference inside signal/search results — replaces parallel sourceNames[]/sourceUrls[] */
 export interface SourceRef {
   name: string;

@@ -21,11 +21,6 @@ import { getSecFilings } from "./get-sec-filings";
 import { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // See docs/plans/THESIS_RESEARCH_V2.md §3.
-import { getFinancialsDeep } from "./get-financials-deep";
-import { getAnalystCoverage } from "./get-analyst-coverage";
-import { getInsiderActivity } from "./get-insider-activity";
-import { getEarningsHistory } from "./get-earnings-history";
-import { getPeersWithMetrics } from "./get-peers-with-metrics";
 // THESIS_RESEARCH_V2 — Phase 1 meta-tool + orchestrator dispatch.
 import { dispatchThesisResearch } from "./dispatch-thesis-research";
 // THESIS_LIFECYCLE_FIX Phase 2 — polling wait for a dispatched refresh
@@ -57,9 +52,6 @@ import { readPastTranscripts } from "./read-past-transcripts";
 // Principal-chat cross-cutting read tools
 import { listAnalysts } from "./list-analysts";
 import { readAnalystConfig } from "./read-analyst-config";
-import { listRuns } from "./list-runs";
-import { readRun } from "./read-run";
-import { readAccuracyReports } from "./read-accuracy-reports";
 import { listProposals } from "./list-proposals";
 
 interface ToolCtx {
@@ -126,11 +118,6 @@ export function createResearchTools(ctx: ToolCtx) {
     get_sec_filings: getSecFilings(newCtx),
     get_catalyst_calendar: getCatalystCalendar(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
-    get_financials_deep: getFinancialsDeep(newCtx),
-    get_analyst_coverage: getAnalystCoverage(newCtx),
-    get_insider_activity: getInsiderActivity(newCtx),
-    get_earnings_history: getEarningsHistory(newCtx),
-    get_peers_with_metrics: getPeersWithMetrics(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1.
     dispatch_thesis_research: dispatchThesisResearch(newCtx),
     wait_for_thesis_refresh: waitForThesisRefresh(newCtx),
@@ -165,9 +152,6 @@ export function createResearchTools(ctx: ToolCtx) {
     // because the per-mode allowlist filters them out everywhere else.
     list_analysts: listAnalysts(newCtx),
     read_analyst_config: readAnalystConfig(newCtx),
-    list_runs: listRuns(newCtx),
-    read_run: readRun(newCtx),
-    read_accuracy_reports: readAccuracyReports(newCtx),
     list_proposals: listProposals(newCtx),
   };
 
@@ -185,11 +169,6 @@ export { readTradeResultsTool } from "./read-trade-results";
 export { getSecFilings } from "./get-sec-filings";
 export { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
-export { getFinancialsDeep } from "./get-financials-deep";
-export { getAnalystCoverage } from "./get-analyst-coverage";
-export { getInsiderActivity } from "./get-insider-activity";
-export { getEarningsHistory } from "./get-earnings-history";
-export { getPeersWithMetrics } from "./get-peers-with-metrics";
 // THESIS_RESEARCH_V2 — Phase 1.
 export { dispatchThesisResearch } from "./dispatch-thesis-research";
 // THESIS_LIFECYCLE_FIX Phase 2.
@@ -222,7 +201,4 @@ export type { SuggestedPodcastConfig } from "./suggest-podcast-config";
 // Principal-chat tools
 export { listAnalysts } from "./list-analysts";
 export { readAnalystConfig } from "./read-analyst-config";
-export { listRuns } from "./list-runs";
-export { readRun } from "./read-run";
-export { readAccuracyReports } from "./read-accuracy-reports";
 export { listProposals } from "./list-proposals";

@@ -84,9 +84,9 @@ describe("formatDataBlock — the chart, in dollars", () => {
     expect(out).toMatch(/vs XLK: 1M/);
   });
 
-  it("labels fib levels as candidates, never a reason alone", () => {
-    expect(out).toContain("Retracements of the last up-leg");
-    expect(out).toContain("candidates only");
+  it("has no Fibonacci levels or 10- and 21-day EMAs (expert review 4.4)", () => {
+    expect(out).not.toContain("Retracements");
+    expect(out).not.toMatch(/EMA/);
   });
 
   it("says which feed the volume came from", () => {

@@ -32,7 +32,6 @@ interface StockDataInput {
   };
   /** The chart (lib/market-data/price-structure.ts) + which feed its volume came from. */
   technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex" }) | null;
-  recentNews?: { headline: string; source: string; date: string; url: string }[];
   analystTargets?: {
     consensus?: number;
     high?: number;
@@ -101,7 +100,7 @@ interface AnalystCoverageInput {
     numAnalysts: number | null;
     asOf?: string;
   } | null;
-  /** The newest StreetConsensus row (get_analyst_coverage's `street`). */
+  /** The newest StreetConsensus row (the coverage loader's `street`). */
   street?: StreetFacts | null;
   errors?: string[];
 }
@@ -130,7 +129,7 @@ interface EarningsHistoryInput {
     periodEnd?: string;
     reportedAt: string | null;
     revenue: { actual: number | null; estimate: number | null; surprisePct: number | null };
-    eps: { actual: number; estimate: number; surprisePct: number | null };
+    eps: { actual: number; estimate: number | null; surprisePct: number | null };
     outcome: "BEAT" | "MISS" | "INLINE" | "UNK";
   }[];
   beats: number;
@@ -147,11 +146,7 @@ interface PeersInput {
     peRatio: number | null;
     revenueGrowthYoYPct: number | null;
     ytdReturnPct: number | null;
-    rsi14: number | null;
-    leaderScore: number;
   }[];
-  rankings: { byGrowth: string[]; byYtd: string[]; byComposite: string[] };
-  targetTickerRank: { growth: number; ytd: number; composite: number };
   errors?: string[];
 }
 
@@ -308,8 +303,6 @@ function buildPriceStructure(s: StockDataInput): string {
   ] as const) {
     if (m) ma.push(`${label} ${$(m.value)} (${slope(m.slope)}; price ${sp(m.pctFromPrice)}%)`);
   }
-  if (t.ema.d10 != null) ma.push(`10-day EMA ${$(t.ema.d10)}`);
-  if (t.ema.d21 != null) ma.push(`21-day EMA ${$(t.ema.d21)}`);
   if (ma.length) lines.push(`Moving averages — ${ma.join(" · ")}`);
 
   const vol: string[] = [];
@@ -370,16 +363,6 @@ function buildPriceStructure(s: StockDataInput): string {
   const sector = t.relativeStrength.vsSector;
   if (sector) rsBits.push(rs(`vs ${sector.etf}`, sector) + (sector.etfVsSpy3M != null ? ` (${sector.etf} itself vs SPY: 3M ${sp(sector.etfVsSpy3M)})` : ""));
   if (rsBits.length) lines.push(`Relative strength (stock return minus benchmark, percentage points) — ${rsBits.join(" | ")}`);
-
-  if (t.fib) {
-    const f = t.fib;
-    lines.push(
-      `Retracements of the last up-leg (${$(f.legLow)} on ${f.legLowDate} → ${$(f.legHigh)} on ${f.legHighDate}) — ` +
-        `38.2% ${$(f.retrace382)} · 50% ${$(f.retrace500)} · 61.8% ${$(f.retrace618)} · ` +
-        `extensions 1.272 ${$(f.extension1272)} · 1.618 ${$(f.extension1618)} ` +
-        `(candidates only: use one when it lines up with a level above — a moving average, swing or base edge)`,
-    );
-  }
 
   if (t.trendTemplate) {
     const tt = t.trendTemplate;
@@ -561,7 +544,7 @@ function buildEarnings(
     const epsSurprise = q.eps.surprisePct != null ? `, ${fmtPct(q.eps.surprisePct, 1)}` : "";
     const when = q.reportedAt ?? (i === 0 && reported && (!q.periodEnd || q.periodEnd < reported) ? reported : null);
     const label = when ? `Reported ${new Date(`${when}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })} (${q.quarter})` : q.quarter.charAt(0).toUpperCase() + q.quarter.slice(1);
-    lines.push(`${label}: EPS $${q.eps.actual.toFixed(2)} vs $${q.eps.estimate.toFixed(2)} expected${epsSurprise}${revText}, ${OUTCOME[q.outcome] ?? q.outcome}`);
+    lines.push(`${label}: EPS $${q.eps.actual.toFixed(2)}${q.eps.estimate != null ? ` vs $${q.eps.estimate.toFixed(2)} expected` : ", no estimate"}${epsSurprise}${revText}, ${OUTCOME[q.outcome] ?? q.outcome}`);
   });
   if (e.errors && e.errors.length > 0) lines.push(`(partial — ${e.errors.join("; ")})`);
   return lines.join("\n");
@@ -647,7 +630,6 @@ function buildInsider(i: InsiderInput | null): string {
 interface OwnNumbers {
   marketCap: number | null;
   pe: number | null;
-  rsi14: number | null;
 }
 
 function buildPeers(p: PeersInput | null, targetTicker: string, own: OwnNumbers): string {
@@ -656,7 +638,7 @@ function buildPeers(p: PeersInput | null, targetTicker: string, own: OwnNumbers)
   if (p.comparison.filter((c) => c.ticker !== targetTicker).length === 0) {
     return `No peers came back${p.errors?.length ? ` (${p.errors.join("; ")})` : ""}.`;
   }
-  p = { ...p, comparison: p.comparison.map((c) => (c.ticker === targetTicker ? { ...c, marketCap: own.marketCap, peRatio: own.pe, rsi14: own.rsi14 } : c)) };
+  p = { ...p, comparison: p.comparison.map((c) => (c.ticker === targetTicker ? { ...c, marketCap: own.marketCap, peRatio: own.pe } : c)) };
   const lines: string[] = [];
   if (p.peers.length > 0) lines.push(`Peers: ${p.peers.join(", ")}`);
   lines.push("");
@@ -667,32 +649,22 @@ function buildPeers(p: PeersInput | null, targetTicker: string, own: OwnNumbers)
       padLeft("MktCap", W) +
       padLeft("P/E", W) +
       padLeft("RevGrth", W) +
-      padLeft("YTD", W) +
-      padLeft("RSI", W) +
-      padLeft("Score", W),
+      padLeft("YTD", W),
   );
   for (const c of p.comparison) {
     const mc = c.marketCap != null ? fmtDollar(c.marketCap, { compact: true }) : "—";
     const pe = c.peRatio != null ? c.peRatio.toFixed(1) : "—";
     const grth = c.revenueGrowthYoYPct != null ? fmtPct(c.revenueGrowthYoYPct, 1) : "—";
     const ytd = c.ytdReturnPct != null ? fmtPct(c.ytdReturnPct, 1) : "—";
-    const rsi = c.rsi14 != null ? String(c.rsi14) : "—";
-    const score = String(c.leaderScore);
     const marker = c.ticker === targetTicker ? "*" : " ";
     lines.push(
       pad(`${c.ticker}${marker}`, 9) +
         padLeft(mc, W) +
         padLeft(pe, W) +
         padLeft(grth, W) +
-        padLeft(ytd, W) +
-        padLeft(rsi, W) +
-        padLeft(score, W),
+        padLeft(ytd, W),
     );
   }
-  lines.push("");
-  lines.push(
-    `$${targetTicker} ranks: growth ${p.targetTickerRank.growth}/${p.comparison.length} · YTD ${p.targetTickerRank.ytd}/${p.comparison.length} · composite ${p.targetTickerRank.composite}/${p.comparison.length}`,
-  );
   if (p.errors && p.errors.length > 0) lines.push(`(partial — ${p.errors.join("; ")})`);
   return lines.join("\n");
 }
@@ -704,19 +676,6 @@ function buildFilings(f: FilingsInput | null): string {
   return f.filings
     .slice(0, 12)
     .map((r) => `${r.date} — ${r.description}${r.tier && r.tier !== "CONTEXT" ? ` [${r.tier === "RED" ? "serious" : "material"}]` : ""}`)
-    .join("\n");
-}
-
-function buildNews(s: StockDataInput): string {
-  const news = s.recentNews ?? [];
-  if (news.length === 0) return "(no recent news)";
-  // Capped at 5 (was 10) on 2026-05-18 — every news line is ~30-50 tokens
-  // and 10 headlines wasn't pulling its weight in the synthesis output
-  // (Bull/Bear sections cited the top 3-4 max). Synthesis still has its
-  // own web_search budget for follow-up on anything in the snapshot.
-  return news
-    .slice(0, 5)
-    .map((n) => `${n.date} — ${n.source}: ${n.headline}`)
     .join("\n");
 }
 
@@ -764,13 +723,10 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
     `## Peer Comparison\n\n${buildPeers(inputs.peers, T, {
       marketCap: stockData.quote?.marketCap ?? null,
       pe: trailingPe(ownPrice, (inputs.earningsHistory?.history ?? []).map((q) => q.eps.actual).filter((n) => Number.isFinite(n))),
-      rsi14: stockData.technicals?.rsi14 != null ? Math.round(stockData.technicals.rsi14) : null,
     })}`,
   );
 
   sections.push(`## Recent SEC Filings\n\n${buildFilings(inputs.filings)}`);
-
-  sections.push(`## Recent News (last 7 days)\n\n${buildNews(stockData)}`);
 
   return sections.join("\n\n");
 }

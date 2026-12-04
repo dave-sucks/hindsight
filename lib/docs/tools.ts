@@ -27,18 +27,15 @@ export const DOCS_AGENTS: readonly DocsAgent[] = [
 ];
 
 /**
- * The Writer's tools. Its mode has no allowlist: the data tools are pulled in
- * code before it writes (lib/agent/thesis-research/pull-data.ts), then one
+ * The Writer's tools. Its mode has no allowlist: its research data is pulled
+ * in code before it writes (lib/agent/thesis-research/pull-data.ts: the stock
+ * lookup and the filings, then its own loaders for the financials, the
+ * earnings history, insiders, rivals and Wall Street's coverage), then one
  * research call uses Claude's own web search and ends with submit_thesis
  * (lib/agent/run-thesis-writer.ts).
  */
 export const WRITER_TOOLS: readonly string[] = [
   "get_stock_data",
-  "get_earnings_history",
-  "get_financials_deep",
-  "get_insider_activity",
-  "get_peers_with_metrics",
-  "get_analyst_coverage",
   "get_sec_filings",
   "web_search",
   "submit_thesis",
@@ -92,13 +89,12 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Stock data",
     kind: "market",
     sources: ["alpaca", "finnhub"],
-    summary: "Live price, company profile, key financials, technicals, analyst ratings and recent news for one stock.",
+    summary: "Live price, company profile, key financials, the chart and analyst ratings for one stock: a fresh quote before a trade, a stock with no row in front of the agent, or the chart its row lacks. No news: that is the web search's.",
     resources: [
       { source: "alpaca", title: "Live price", description: "The current price with the time it printed, the change and the day's range.", endpoint: "/v2/stocks/snapshots?symbols={ticker}", example: "NVDA $134.23 +2.1%" },
       { source: "finnhub", title: "Company profile", description: "Name, sector, market cap, exchange.", endpoint: "/stock/profile2?symbol={ticker}", example: "NVIDIA Corp · Technology · $3.3T" },
       { source: "finnhub", title: "Key financials", description: "P/E, P/B, beta, 52-week range, EPS.", endpoint: "/stock/metric?symbol={ticker}&metric=all", example: "P/E 65.2 · Beta 1.68 · 52W $75–$153" },
       { source: "alpaca", title: "Technical setup", description: "RSI, moving averages, volume and trend from daily bars. Today's volume is a count so far, N minutes into the session, against a full day's average, beside the last session's.", endpoint: "/v2/stocks/bars?symbols={ticker}&timeframe=1Day", example: "RSI 58 · Above the 20-day · Volume so far today, 39 minutes in: 0.48× a full day's average" },
-      { source: "finnhub", title: "Recent headlines", description: "The five most recent news articles.", endpoint: "/company-news?symbol={ticker}", example: "\"NVIDIA Announces Blackwell GPUs\" · Reuters" },
       { source: "finnhub", title: "Wall Street ratings", description: "Buy, hold and sell ratings.", endpoint: "/stock/recommendation?symbol={ticker}", example: "Strong buy 38 · Buy 6 · Hold 3" },
     ],
     notes: ["Price targets and forward estimates are on no data plan we hold. The tool says so instead of guessing."],
@@ -113,16 +109,18 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
       { source: "finnhub", title: "Broad market trend", description: "30 days of SPY, to place it against its averages.", endpoint: "/stock/candle?symbol=SPY&resolution=D", example: "SPY above its 20-day ($538.50) · uptrend" },
       { source: "finnhub", title: "Earnings density", description: "How many companies report in the next five days.", endpoint: "/calendar/earnings", example: "47 companies reporting · elevated" },
     ],
-    notes: ["No economic calendar: neither vendor we pay for serves one, so macro events stay empty rather than guessed."],
+    notes: ["No economic calendar: neither vendor we pay for serves one, and the reply says so; Fed, jobs and inflation dates come from the web search."],
   },
   get_earnings_data: {
     name: "Earnings for one stock",
     kind: "market",
-    sources: ["finnhub"],
-    summary: "The next report date, EPS estimates and the beat-rate track record for one stock.",
+    sources: ["finnhub", "sec", "alpaca"],
+    summary: "One stock's last eight reports, each with EPS against the estimate, revenue and how the stock traded the report day (gap, close, volume against normal), then the next report's date and estimates.",
     resources: [
       { source: "finnhub", title: "Next report date", description: "When, before or after the market, with EPS and revenue estimates.", endpoint: "/calendar/earnings?symbol={ticker}", example: "Reports Mar 26 after the close · EPS est. $0.84" },
-      { source: "finnhub", title: "Track record", description: "The last 8 quarters, actual against expected.", endpoint: "/stock/earnings?symbol={ticker}&limit=8", example: "Beat rate 87.5% (7 of 8) · last quarter +5.9%" },
+      { source: "finnhub", title: "EPS track record", description: "The last four reports' EPS, actual against expected (the plan's limit).", endpoint: "/stock/earnings?symbol={ticker}", example: "EPS $0.34 vs $0.32 est (+7.1%)" },
+      { source: "sec", title: "Report days", description: "The company's results 8-Ks (item 2.02), with the minute SEC accepted each: before the open, in the session or after the close.", endpoint: "data.sec.gov/submissions/CIK{cik}.json", example: "Nov 23 before the open" },
+      { source: "alpaca", title: "The move on each", description: "Two years of daily bars: the report day's gap and close against the prior close, and its volume against the 20 sessions before.", endpoint: "/v2/stocks/{ticker}/bars?timeframe=1Day", example: "gap −5.1%, close −8.9%, volume 4.6× normal" },
     ],
   },
   get_earnings_calendar: {
@@ -178,36 +176,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
       { source: "anthropic", title: "Claude web search", description: "The Writer's searches, run by Claude inside its research call.", endpoint: "anthropic.tools.webSearch({ maxUses: 4 })" },
     ],
   },
-  get_earnings_history: {
-    name: "Earnings track record",
-    kind: "market",
-    sources: ["finnhub"],
-    summary: "Quarters of reported against expected EPS and revenue, pulled for the Writer before it writes.",
-  },
-  get_financials_deep: {
-    name: "Financial statements",
-    kind: "market",
-    sources: ["finnhub"],
-    summary: "Five years of income statement, balance sheet and cash flow from the company's own filed reports.",
-  },
-  get_insider_activity: {
-    name: "Insider activity",
-    kind: "market",
-    sources: ["finnhub", "sec"],
-    summary: "Insider buys and sales, with open-market buys called out.",
-  },
-  get_peers_with_metrics: {
-    name: "Peers",
-    kind: "market",
-    sources: ["finnhub"],
-    summary: "Close competitors with growth, margins and valuation side by side.",
-  },
-  get_analyst_coverage: {
-    name: "Analyst coverage",
-    kind: "market",
-    sources: ["finnhub"],
-    summary: "Buy, hold and sell ratings on the stock and how they've moved.",
-  },
 
   // ── Your book ────────────────────────────────────────────────────────
   get_theses: {
@@ -240,29 +208,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "One analyst's full setup: its strategy, universe, sizing and exclusions.",
   },
-  list_runs: {
-    name: "Runs",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "Recent runs across analysts, filtered by analyst, kind or status.",
-  },
-  read_run: {
-    name: "One run",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "One run in detail: what it decided, what it changed, which tools it called.",
-  },
   read_trade_results: {
     name: "Trade results",
     kind: "book",
     sources: ["hindsight"],
     summary: "How closed trades did: win rate, average R, days held and give-back from the high, by setup and by analyst.",
-  },
-  read_accuracy_reports: {
-    name: "Weekly scorecards",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "The Sunday scorecards: win rate, how well conviction matched outcomes, and the week in a paragraph.",
   },
   read_knowledge_library: {
     name: "Strategy library",

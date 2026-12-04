@@ -68,7 +68,7 @@ const DAY_MS = 86_400_000;
 /**
  * SEC's company list — ticker, CIK, name, exchange — held in memory for a
  * day; null when SEC can't be reached. One download serves the evaluator,
- * `get_sec_filings` and `get_insider_activity`, which each used to fetch a
+ * `get_sec_filings`, the report days and the Writer's insider loader, which each used to fetch a
  * copy on every call.
  */
 export async function loadCompanyList(now = Date.now()): Promise<CompanyList | null> {
@@ -104,6 +104,32 @@ export async function loadCompanyList(now = Date.now()): Promise<CompanyList | n
     console.error("[sec-filings] company list unavailable:", err);
     return listCache?.list ?? null;
   }
+}
+
+/** A company's recent filings index on EDGAR, one array per column, newest first. */
+export interface RecentFilings {
+  form?: string[];
+  items?: string[];
+  acceptanceDateTime?: string[];
+  filingDate?: string[];
+  accessionNumber?: string[];
+  primaryDocument?: string[];
+}
+
+/**
+ * A company's recent filings index (data.sec.gov submissions), read by the
+ * report days and the Writer's insider loader. Throws when EDGAR can't be
+ * read, so a caller says the read failed, never "no filings".
+ */
+export async function loadRecentFilings(cik: string): Promise<RecentFilings> {
+  const res = await fetch(`https://data.sec.gov/submissions/CIK${cik}.json`, {
+    headers: { "User-Agent": secUserAgent(), Accept: "application/json" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`SEC submissions returned ${res.status}`);
+  const recent = ((await res.json()) as { filings?: { recent?: RecentFilings } }).filings?.recent;
+  if (!recent?.form) throw new Error("no recent filings index");
+  return recent;
 }
 
 /** Test seam — drop the in-memory company list. */
