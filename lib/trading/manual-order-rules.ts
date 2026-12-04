@@ -64,6 +64,8 @@ export interface MarketNow {
   cash: number | null;
   /** The owner's Use margin setting: on, a buy isn't held to the cash. Absent is off. */
   useMargin?: boolean;
+  /** The buys waiting for approval on other stocks, counted against the cash (lib/trading/margin.ts `waitingBuys`). */
+  waiting?: { count: number; cost: number };
 }
 
 export function planManualOrder(
@@ -102,7 +104,7 @@ export function planManualOrder(
   // can be served as "now", and the stop would be checked against it.
   if (priceStale) return { ok: false, error: "The price isn't live right now — try again in a minute." };
   if (!Number.isInteger(shares)) return { ok: false, error: "Buy whole shares." };
-  const short = market.useMargin ? null : cashShortfall(shares * livePrice, market.cash);
+  const short = market.useMargin ? null : cashShortfall(shares * livePrice, market.cash, market.waiting);
   if (short) return { ok: false, error: short };
   const buy = lane.buy;
   if (buy.kind === "NONE") return { ok: false, error: buy.reason };
@@ -130,9 +132,12 @@ export function planManualOrder(
 }
 
 /** With Use margin off, a buy is paid from cash: why this one can't be, or null. The Trade button asks this; the agent's tools ask lib/trading/margin.ts. */
-export function cashShortfall(cost: number, cash: number | null): string | null {
+export function cashShortfall(cost: number, cash: number | null, waiting: { count: number; cost: number } = { count: 0, cost: 0 }): string | null {
   if (cash == null) return "Couldn't read the account's cash — try again.";
-  return cost > cash ? `You have ${usd(cash)} in cash; this buy is ${usd(cost)}.` : null;
+  if (cost <= cash - waiting.cost) return null;
+  if (waiting.count === 0) return `You have ${usd(cash)} in cash; this buy is ${usd(cost)}.`;
+  const buys = waiting.count === 1 ? "the buy" : `the ${waiting.count} buys`;
+  return `You have ${usd(cash)} in cash, ${usd(waiting.cost)} of it for ${buys} waiting for your approval (${usd(cash - waiting.cost)} left); this buy is ${usd(cost)}.`;
 }
 
 /**

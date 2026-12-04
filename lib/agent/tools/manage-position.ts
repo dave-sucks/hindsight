@@ -646,7 +646,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         }
 
         // Use margin off (the owner's setting): the add is paid from cash, whoever places it (lib/trading/margin.ts).
-        const short = await cashProblem({ accountId: ctx.accountId, userId: ctx.userId, environment: runEnvironment, creds, cost: notional });
+        const short = await cashProblem({ accountId: ctx.accountId, userId: ctx.userId, environment: runEnvironment, creds, symbol: ticker, cost: notional });
         if (short) {
           return {
             summary: `Add blocked: $${ticker} — not enough cash`,

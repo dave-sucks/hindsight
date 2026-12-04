@@ -22,3 +22,16 @@ describe("overCash — Use margin off: a buy is paid from cash", () => {
     expect(overCash(100, null)).toContain("Couldn't read the account's cash");
   });
 });
+
+describe("overCash — the buys waiting for approval are counted against the cash", () => {
+  it("passes a buy the cash left after them covers", () => {
+    expect(overCash(3000, 10000, { count: 2, cost: 7000 })).toBeNull();
+  });
+
+  it("refuses one the cash left can't cover, saying what waits", () => {
+    expect(overCash(4000, 10000, { count: 2, cost: 7000 })).toBe(
+      "The account has $10,000.00 in cash, $7,000.00 of it for the 2 buys waiting for approval ($3,000.00 left), and this buy is $4,000.00. Use margin is off (the owner's setting), so a buy is paid from cash only.",
+    );
+    expect(overCash(4000, 10000, { count: 1, cost: 7000 })).toContain("for the buy waiting for approval");
+  });
+});

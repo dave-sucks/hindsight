@@ -98,6 +98,15 @@ describe("planManualOrder — cash, while the owner's Use margin is off", () => 
     expect(planManualOrder(held, { side: "BUY", shares: 5, reviewedPrice: 878.84 }, { ...m(878.84, 4000), useMargin: true })).toMatchObject({ ok: true });
   });
 
+  it("counts the buys waiting for approval on other stocks against the cash", () => {
+    const waiting = { count: 1, cost: 2000 };
+    expect(planManualOrder(held, { side: "BUY", shares: 3, reviewedPrice: 878.84 }, { ...m(878.84, 4000), waiting })).toEqual({
+      ok: false,
+      error: "You have $4,000.00 in cash, $2,000.00 of it for the buy waiting for your approval ($2,000.00 left); this buy is $2,636.52.",
+    });
+    expect(planManualOrder(held, { side: "BUY", shares: 2, reviewedPrice: 878.84 }, { ...m(878.84, 4000), waiting })).toMatchObject({ ok: true });
+  });
+
   it("refuses a buy over the cash on hand", () => {
     expect(planManualOrder(held, { side: "BUY", shares: 5, reviewedPrice: 878.84 }, m(878.84, 4000))).toEqual({
       ok: false,

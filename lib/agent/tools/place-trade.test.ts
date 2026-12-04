@@ -36,7 +36,7 @@ jest.mock("@/lib/prisma", () => ({
       findFirst: mockPositionFindFirst,
       create: mockPositionCreate,
     },
-    order: { create: mockOrderCreate, update: mockOrderUpdate },
+    order: { create: mockOrderCreate, update: mockOrderUpdate, findMany: jest.fn().mockResolvedValue([]) },
     positionEvent: { create: mockPositionEventCreate },
     tradeDecision: { create: mockTradeDecisionCreate },
     runEvent: { create: mockRunEventCreate },

@@ -44,7 +44,7 @@ Each account has its own switches and its own broker keys, and neither stands in
 
 The same section holds one more switch, **Buys need a playbook**, on by default. While it's on, an agent's buy on a stock whose research has no playbook is refused, and the agent is told to have the Writer pick one first. A playbook is what puts trims, adds and a time check on a holding after the buy; without one a stock has only its floor and the account's rules. Turn it off and such a buy goes through, with the reply saying what the stock goes without. See [Sizing and limits](../deep-dives/sizing-and-limits.md).
 
-And **Use margin**, off by default. While it's off, every buy and add is paid from the account's cash, whoever places it: an agent, an Auto trigger, your chat or the Trade button. A buy bigger than the cash is refused, and the reply says how much cash there is. It is checked again when you approve a proposal, since cash can be spent while it waits. Turn it on and buys can borrow, up to what Alpaca allows.
+And **Use margin**, off by default. While it's off, every buy and add is paid from the account's cash, whoever places it: an agent, an Auto trigger, your chat or the Trade button. The buys waiting for your approval on other stocks are counted against the cash first. A buy bigger than what is left is refused, and the reply says how much cash there is and how much of it the waiting buys take. It is checked again when you approve a proposal, since cash can be spent while it waits. Turn it on and buys can borrow, up to what Alpaca allows.
 
 Until it's approved, a proposal isn't a holding, and it isn't counted in your positions or your P&L.
 

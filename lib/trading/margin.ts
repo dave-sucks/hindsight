@@ -6,8 +6,10 @@
  * check for every way a buy is made: an agent's place_trade and add, the
  * owner's chat, an Auto trigger, the Trade button, and the approval that
  * sends a waiting proposal (lib/proposals/execute.ts), since cash can be spent
- * while a proposal waits. On, nothing here checks; the broker's buying power
- * decides.
+ * while a proposal waits. The buys waiting for the owner's approval on other
+ * stocks are counted against the cash first: each passed when it was proposed,
+ * and together they can't all be paid. On, nothing here checks; the broker's
+ * buying power decides.
  */
 
 import { prisma } from "@/lib/prisma";
@@ -37,15 +39,36 @@ export async function readCash(p: { userId: string; environment: "PAPER" | "LIVE
   }
 }
 
-/** Why a buy costing `cost` can't be paid from `cash`, in numbers, or null. Pure. */
-export function overCash(cost: number, cash: number | null): string | null {
-  if (cash == null) return "Couldn't read the account's cash, and Use margin is off (the owner's setting), so the buy isn't sent. Try again.";
-  if (cost <= cash) return null;
-  return `The account has ${usd(cash)} in cash and this buy is ${usd(cost)}. Use margin is off (the owner's setting), so a buy is paid from cash only.`;
+/** The buys waiting for the owner, on stocks other than `symbol`: their count and cost (shares × the price proposed, or the position's cost). */
+export type Waiting = { count: number; cost: number };
+
+/**
+ * The buys and adds waiting for approval in this book, on other stocks. The stock being bought is left out: one
+ * trade per stock waits (lib/proposals/one-card.ts), and at approval the waiting one is the buy being checked.
+ */
+export async function waitingBuys(p: { userId: string; environment: "PAPER" | "LIVE"; symbol: string }): Promise<Waiting> {
+  const rows = await prisma.order.findMany({
+    where: { userId: p.userId, environment: p.environment, status: "AWAITING_APPROVAL", intent: { in: ["OPEN", "ADD"] }, NOT: { symbol: p.symbol.toUpperCase() } },
+    select: { quantity: true, proposedPrice: true, position: { select: { avgCost: true } } },
+  });
+  const cost = rows.reduce((sum, r) => sum + r.quantity * (r.proposedPrice ?? Number(r.position.avgCost)), 0);
+  return { count: rows.length, cost: Math.round(cost * 100) / 100 };
 }
 
-/** The check every buy and add runs: null when margin is on or the cash covers it. */
-export async function cashProblem(p: { accountId: string; userId: string; environment: "PAPER" | "LIVE"; creds?: AlpacaCredentials; cost: number }): Promise<string | null> {
+/** Why a buy costing `cost` can't be paid from `cash`, less the buys waiting for approval, in numbers, or null. Pure. */
+export function overCash(cost: number, cash: number | null, waiting: Waiting = { count: 0, cost: 0 }): string | null {
+  if (cash == null) return "Couldn't read the account's cash, and Use margin is off (the owner's setting), so the buy isn't sent. Try again.";
+  if (cost <= cash - waiting.cost) return null;
+  const held =
+    waiting.count > 0
+      ? `, ${usd(waiting.cost)} of it for the ${waiting.count === 1 ? "buy" : `${waiting.count} buys`} waiting for approval (${usd(cash - waiting.cost)} left),`
+      : "";
+  return `The account has ${usd(cash)} in cash${held} and this buy is ${usd(cost)}. Use margin is off (the owner's setting), so a buy is paid from cash only.`;
+}
+
+/** The check every buy and add runs: null when margin is on or the cash, less the buys waiting on other stocks, covers it. */
+export async function cashProblem(p: { accountId: string; userId: string; environment: "PAPER" | "LIVE"; creds?: AlpacaCredentials; symbol: string; cost: number }): Promise<string | null> {
   if (await loadUseMargin(p.accountId)) return null;
-  return overCash(p.cost, await readCash(p));
+  const [cash, waiting] = await Promise.all([readCash(p), waitingBuys(p)]);
+  return overCash(p.cost, cash, waiting);
 }

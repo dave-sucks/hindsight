@@ -228,6 +228,7 @@ export async function approveProposal(
       userId: order.position.userId,
       environment: positionEnvironment,
       creds,
+      symbol: order.symbol,
       cost: effectiveQty * (livePrice ?? Number(order.position.avgCost)),
     });
     if (short) throw new ProposalExecutionError("NOT_ENOUGH_CASH", `${short} Nothing was bought.`);

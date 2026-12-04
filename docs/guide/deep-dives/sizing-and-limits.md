@@ -39,7 +39,7 @@ An owner's setting in Settings → Trade approvals, on by default. While it is o
 
 ## Use margin
 
-An owner's setting in Settings → Trade approvals, off by default. While it is off, a buy or add is paid from the account's cash, the same for every way a buy is made (an agent, an Auto trigger, your chat, the Trade button) and again when you approve a proposal. One bigger than the cash is refused, in numbers: "The account has $4,000.00 in cash and this buy is $8,000.00." The agent can buy half, or wait. On, buys can borrow, up to what Alpaca allows.
+An owner's setting in Settings → Trade approvals, off by default. While it is off, a buy or add is paid from the account's cash, the same for every way a buy is made (an agent, an Auto trigger, your chat, the Trade button) and again when you approve a proposal. The buys already waiting for your approval on other stocks are counted against the cash first, since each passed on its own when it was proposed. One bigger than what is left is refused, in numbers: "The account has $10,000.00 in cash, $7,000.00 of it for the 2 buys waiting for approval ($3,000.00 left), and this buy is $4,000.00." The agent can buy half, or wait. On, buys can borrow, up to what Alpaca allows.
 
 ## Who picks the size
 
@@ -82,7 +82,7 @@ A holding's floor is its own: the tightest sale on its triggers that protects it
 `Account.buysNeedPlaybook` (default true), read by `place_trade` from the account; the toggle is in `components/settings/ApprovalTogglesForm.tsx`, saved by `lib/actions/account-settings.actions.ts`.
 
 #### Use margin
-`Account.useMargin` (default false). `cashProblem` in `lib/trading/margin.ts` reads it and Alpaca's `cash` (never `buying_power`); `place_trade`, `add`, the Trade button (`planManualOrder`, `MarketNow.useMargin`) and `approveProposal` (`NOT_ENOUGH_CASH`) each ask it. A cash read that fails, with the setting off, refuses the buy.
+`Account.useMargin` (default false). `cashProblem` in `lib/trading/margin.ts` reads it, Alpaca's `cash` (never `buying_power`) and the buys waiting on other stocks (`waitingBuys`: AWAITING_APPROVAL OPEN and ADD orders in the book, shares × the proposed price, or the position's cost; the stock being bought is left out, since one trade per stock waits); `place_trade`, `add`, the Trade button (`planManualOrder`, `MarketNow.useMargin` and `MarketNow.waiting`) and `approveProposal` (`NOT_ENOUGH_CASH`) each ask it. A cash read that fails, with the setting off, refuses the buy.
 
 #### Regime
 `computeRegime` in `lib/agent/regime.ts`, from the daily `TickerIndicators` snapshot; `REGIME_BUFFER_PCT` is 1. Its line is the reading only, with no size.

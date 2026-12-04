@@ -15,7 +15,7 @@
 
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { loadUseMargin } from "@/lib/trading/margin";
+import { loadUseMargin, waitingBuys, type Waiting } from "@/lib/trading/margin";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { freshQuotePrice, staleForTrading } from "@/lib/market-data/quote-age";
 import { isMarketOpen } from "@/lib/market-hours";
@@ -54,6 +54,8 @@ export interface TradeTicket {
   cash: number | null;
   /** The owner's Use margin setting (lib/trading/margin.ts): on, a buy isn't held to the cash. */
   useMargin: boolean;
+  /** The buys waiting for approval on other stocks, counted against the cash. */
+  waiting: Waiting;
   marketOpen: boolean;
   lanes: TradeLane[];
 }
@@ -202,13 +204,14 @@ export async function getTradeTicket(opts: {
   environment: Environment;
 }): Promise<TradeTicket> {
   const ticker = opts.ticker.toUpperCase();
-  const [quote, cash, useMargin] = await Promise.all([
+  const [quote, cash, useMargin, waiting] = await Promise.all([
     livePrice(ticker, opts.userId, opts.environment),
     accountCash(opts.userId, opts.environment),
     loadUseMargin(opts.accountId),
+    waitingBuys({ userId: opts.userId, environment: opts.environment, symbol: ticker }),
   ]);
   const lanes = await loadLanes({ ...opts, ticker, price: quote.price });
-  return { ticker, environment: opts.environment, marketOpen: isMarketOpen(), ...quote, cash, useMargin, lanes };
+  return { ticker, environment: opts.environment, marketOpen: isMarketOpen(), ...quote, cash, useMargin, waiting, lanes };
 }
 
 export type ManualOrderResult =
@@ -251,7 +254,8 @@ export async function placeManualOrder(opts: {
 
   const cash = opts.order.side === "BUY" ? await accountCash(opts.userId, environment) : null;
   const useMargin = opts.order.side === "BUY" ? await loadUseMargin(opts.accountId) : false;
-  const plan = planManualOrder(lane, opts.order, { price: quote.price, stale: quote.priceStale, cash, useMargin });
+  const waiting = opts.order.side === "BUY" && !useMargin ? await waitingBuys({ userId: opts.userId, environment, symbol: ticker }) : undefined;
+  const plan = planManualOrder(lane, opts.order, { price: quote.price, stale: quote.priceStale, cash, useMargin, waiting });
   if (!plan.ok) return plan;
 
   const idempotencyKey = randomUUID();

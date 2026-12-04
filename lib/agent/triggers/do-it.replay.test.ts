@@ -13,7 +13,7 @@
  * buy, the higher of the two (expert review 1.3; until 2026-12-03 it was refused).
  * IOT (PEAD Specialist, held 300 @ $42.695, LIVE): an Auto-trim.
  */
-import { replayTool, thesisRow, agentConfigRow, accountRow, positionRow, type Replay } from "@/lib/replay";
+import { replayTool, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_USER_ID, type Replay } from "@/lib/replay";
 import { autoTradeLine, doItCall } from "./do-it";
 import type { Trigger } from "./types";
 
@@ -57,12 +57,12 @@ const CHARTS: Record<string, { chart: Record<string, unknown>; atr: number }> = 
 const analystCtx = (a: typeof SECULAR) => ({ analystId: a.id, runMode: "INTRADAY_TACTICAL", runEnvironment: "LIVE", tradeSize: a.tradeSize, maxPositionTotal: a.maxPositionTotal, maxOpenPositions: a.maxOpenPositions });
 
 /** `cash` is Alpaca's cash (null: it can't be read); `useMargin` the owner's setting, off unless a test turns it on. */
-async function buy(stock: typeof TRV, analyst: typeof SECULAR, price: number, money: { cash?: number | null; useMargin?: boolean } = {}, chart: boolean = true): Promise<Replay> {
+async function buy(stock: typeof TRV, analyst: typeof SECULAR, price: number, money: { cash?: number | null; useMargin?: boolean; waiting?: Record<string, unknown>[] } = {}, chart: boolean = true): Promise<Replay> {
   const call = doItCall({ trade: "BUY", trigger: stock.triggers[0] as Trigger, thesis: stock, price });
   expect(call.tool).toBe("place_trade");
   const c = CHARTS[stock.ticker];
   return replayTool("place-trade", "placeTrade", {
-    seed: { thesis: [thesisRow(stock)], agentConfig: [agentConfigRow({ ...analyst, tradingEnvironment: "LIVE" })], account: [{ ...APPROVALS, useMargin: money.useMargin ?? false }] },
+    seed: { thesis: [thesisRow(stock)], agentConfig: [agentConfigRow({ ...analyst, tradingEnvironment: "LIVE" })], account: [{ ...APPROVALS, useMargin: money.useMargin ?? false }], ...(money.waiting ? { order: money.waiting, position: [positionRow({ id: "pos_nvda", symbol: "NVDA", status: "PENDING", environment: "LIVE", avgCost: 180 })] } : {}) },
     args: call.args,
     ctx: analystCtx(analyst),
     cash: money.cash === undefined ? 50_000 : money.cash,
@@ -128,6 +128,15 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
   it("is refused when the account's cash can't be read and Use margin is off", async () => {
     const r = await buy(cort, CATALYST, 126.5, { cash: null });
     expect(r.refusal?.message).toContain("Couldn't read the account's cash");
+  });
+
+  it("counts a buy waiting for approval on another stock against the cash", async () => {
+    const nvda = { id: "ord_nvda", positionId: "pos_nvda", userId: REPLAY_USER_ID, environment: "LIVE", symbol: "NVDA", side: "BUY", status: "AWAITING_APPROVAL", intent: "OPEN", quantity: 250, proposedPrice: 180 };
+    const r = await buy(cort, CATALYST, 126.5, { waiting: [nvda] });
+    expect(r.refused).toBe(true);
+    expect(r.refusal?.message).toContain("The account has $50,000.00 in cash, $45,000.00 of it for the buy waiting for approval ($5,000.00 left)");
+    // The same buy waiting on the same stock is the one this replaces or checks: it isn't counted twice.
+    expect((await buy(cort, CATALYST, 126.5, { waiting: [{ ...nvda, symbol: cort.ticker }] })).refused).toBe(false);
   });
 
   it("goes through on margin when the owner's Use margin is on", async () => {

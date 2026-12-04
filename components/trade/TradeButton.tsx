@@ -181,9 +181,9 @@ export function TradeButton({
         reviewedPrice: price,
         stopLoss: stop.trim() === "" ? null : Number(stop),
       },
-      { price, stale: ticket?.priceStale ?? false, cash: ticket?.cash ?? null, useMargin: ticket?.useMargin ?? false },
+      { price, stale: ticket?.priceStale ?? false, cash: ticket?.cash ?? null, useMargin: ticket?.useMargin ?? false, waiting: ticket?.waiting },
     );
-  }, [lane, price, side, qty, shares, stop, ticket?.priceStale, ticket?.cash, ticket?.useMargin]);
+  }, [lane, price, side, qty, shares, stop, ticket?.priceStale, ticket?.cash, ticket?.useMargin, ticket?.waiting]);
   /** The shares the receipt prices: the planned order, else what's typed so far. */
   const counted = qty > 0 && Number.isFinite(qty) ? qty : null;
 

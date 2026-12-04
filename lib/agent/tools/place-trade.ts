@@ -582,6 +582,7 @@ export const placeTrade = defineTool({
         userId: ctx.userId,
         environment: ctx.runEnvironment ?? "PAPER",
         creds: ctx.alpacaCreds,
+        symbol: ticker,
         cost: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
       });
       if (short) {
