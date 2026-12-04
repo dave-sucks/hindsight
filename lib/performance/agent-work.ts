@@ -1,26 +1,22 @@
 /**
- * The Agent work tab on /performance: what the morning run was shown (its
- * situations), what each run did with a stock, which triggers fired and what
- * they led to, and the proposals they made. Read-only; nothing here reaches an
- * agent. The situation query and the outcome rules live here, and the category
- * map in ./agent-work-terms, nowhere else, so the tab and the 2026-11-13 audit
- * count the same way.
+ * The rows behind the Performance page's Agent work and Health tabs, as the
+ * queries return them, and the rules that read them: what a run did with a
+ * stock, how a fire was handled, what a trigger measured, where it lives.
+ * ./facts turns these into the page's rows. Read-only; nothing here reaches an
+ * agent.
  *
  * Situations are not stored. They are read back from each morning run's saved
  * thread: the first get_theses result, the run's default read (THREAD_SHAPE).
  * A trigger run saves no codes; its situation is worked out from what fired.
- * The words both sides use (ranges, categories, outcomes) are in
+ * The words both sides use (ranges, outcomes, run types) are in
  * ./agent-work-terms, which the browser can import.
  */
 import { prisma } from "@/lib/prisma";
-import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
-import { CATEGORIES, MERGED_CODE, MODE_LABEL, SITUATION_CATEGORY, type Outcome, type RangeDays } from "@/lib/performance/agent-work-terms";
+import type { SituationCode } from "@/lib/agent/situations";
+import type { Outcome } from "@/lib/performance/agent-work-terms";
 import { conditionsOf, shapeOf } from "@/lib/agent/triggers/condition";
-import { etDateOf } from "@/lib/market-data/intraday-window";
-import { longestStreak } from "@/lib/performance/slice";
 
 export * from "@/lib/performance/agent-work-terms";
-export { longestStreak };
 
 /** Where a saved morning thread keeps the read's codes: tool-result → output.value.data.<list>[].situations. */
 export const THREAD_SHAPE = {
@@ -186,8 +182,7 @@ export function triggerRunCode(run: Pick<RunRow, "action">): SituationCode {
 
 // ── The queries ──────────────────────────────────────────────────────────
 
-export async function loadRaw(accountId: string, since: Date, analystId: string | null): Promise<Raw> {
-  const a = analystId;
+export async function loadRaw(accountId: string, since: Date): Promise<Raw> {
   const [analysts, levelRows, runs, reads, theses] = await Promise.all([
     prisma.agentConfig.findMany({ where: { accountId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.$queryRaw<Array<{ level: string; ids: string[] }>>`
@@ -200,11 +195,11 @@ export async function loadRaw(accountId: string, since: Date, analystId: string 
         (r.parameters->'tokenUsage'->>'total')::float8 as tokens, (r.parameters->'tokenUsage'->>'input')::float8 as "inputTokens",
         (r.parameters->'tokenUsage'->>'cachedInput')::float8 as "cachedTokens", (r.parameters->'tokenUsage'->>'output')::float8 as "outputTokens",
         (r.parameters->'tokenUsage'->>'requests')::float8 as steps
-      from "ResearchRun" r where r."accountId" = ${accountId} and r."createdAt" >= ${since} and (${a}::text is null or r."agentConfigId" = ${a})`,
+      from "ResearchRun" r where r."accountId" = ${accountId} and r."createdAt" >= ${since}`,
     prisma.$queryRaw<ReadRow[]>`
       with th as (
         select r.id, m.content::jsonb as j from "RunMessage" m join "ResearchRun" r on r.id = m."runId"
-        where m.role = 'thread' and r.mode = 'MORNING_PLAN' and r."accountId" = ${accountId} and r."createdAt" >= ${since} and (${a}::text is null or r."agentConfigId" = ${a})
+        where m.role = 'thread' and r.mode = 'MORNING_PLAN' and r."accountId" = ${accountId} and r."createdAt" >= ${since}
       ), firsts as (
         select distinct on (th.id) th.id as run_id, p #> ${[...THREAD_SHAPE.data]}::text[] as d
         from th, jsonb_array_elements(case when jsonb_typeof(th.j) = 'array' then th.j else '[]' end) with ordinality msg(m, mi),
@@ -224,7 +219,7 @@ export async function loadRaw(accountId: string, since: Date, analystId: string 
         array(select x->>'id' from jsonb_array_elements(case when jsonb_typeof(t.triggers) = 'array' then t.triggers else '[]' end) x) as "triggerIds",
         array(select jsonb_object_keys(case when jsonb_typeof(t."triggerState") = 'object' then t."triggerState" else '{}' end)) as "inheritedIds"
       from "Thesis" t left join "ResearchRun" r on r.id = t."researchRunId"
-      where t."accountId" = ${accountId} and (${a}::text is null or r."agentConfigId" = ${a})
+      where t."accountId" = ${accountId}
         and (t.status::text in ('WATCHING', 'HOLDING', 'PROMOTED')
           or exists (select 1 from "ThesisUpdate" u where u."thesisId" = t.id and u.timestamp >= ${since})
           or exists (select 1 from "Order" o where o."thesisId" = t.id and o."createdAt" >= ${since}))`,
@@ -252,176 +247,4 @@ export async function loadRaw(accountId: string, since: Date, analystId: string 
     levels: { analyst: levelRows.find((l) => l.level === "analyst")?.ids ?? [], account: levelRows.find((l) => l.level === "account")?.ids ?? [] },
     runs, reads, updates, orders, theses, gates, refusals: gates.filter((g) => TRADE_TOOLS.includes(g.tool)),
   };
-}
-
-// ── The tab's numbers ────────────────────────────────────────────────────
-
-type Counts = Record<string, number>;
-const bump = (o: Counts, k: string, n = 1) => { o[k] = (o[k] ?? 0) + n; };
-const entry = <V>(m: Map<string, V>, k: string, make: () => V): V => { if (!m.has(k)) m.set(k, make()); return m.get(k) as V; };
-
-export function buildAgentWork(raw: Raw, opts: { days: RangeDays; analystId: string | null; since: Date; now: Date }) {
-  const ix = indexOf(raw);
-  const name = new Map(raw.analysts.map((x) => [x.id, x.name]));
-  const morning = raw.runs.filter((r) => r.mode === "MORNING_PLAN");
-
-  // Situations: the work list (and sold stocks) of each morning read, with what the run did.
-  // A thread saved before the merge carries the old codes; each counts as the one it is now.
-  const reads = raw.reads.map((x) => ({ ...x, codes: [...new Set(x.codes.map((c) => MERGED_CODE[c] ?? c))] }));
-  const work = reads.filter((x) => (x.list === "work" || x.list === "sold") && x.thesisId).map((x) => {
-    const run = ix.run.get(x.runId);
-    return { ...x, thesisId: x.thesisId as string, date: run ? etDateOf(run.createdAt) : "", analyst: name.get(run?.analystId ?? "") ?? "", outcome: outcomeOf(x.runId, x.thesisId as string, ix).outcome };
-  });
-  const quiet = reads.filter((x) => x.list === "quiet");
-  const tactical = raw.runs.filter((r) => r.mode === "INTRADAY_TACTICAL");
-  const runCodes: Counts = {};
-  for (const r of tactical) bump(runCodes, triggerRunCode(r));
-  const codes = (Object.keys(SITUATIONS) as SituationCode[]).map((code) => {
-    const rows = work.filter((x) => x.codes.includes(code));
-    const out: Counts = {};
-    rows.forEach((x) => bump(out, x.outcome));
-    return {
-      code, name: SITUATIONS[code].name, category: SITUATION_CATEGORY[code], shown: rows.length,
-      stocks: new Set(rows.map((x) => x.thesisId)).size, days: new Set(rows.map((x) => x.date)).size,
-      quiet: quiet.filter((x) => x.codes.includes(code)).length, out, triggerRuns: runCodes[code] ?? 0,
-    };
-  });
-  const categories = CATEGORIES.map((category) => {
-    const rows = work.filter((x) => x.codes.some((c) => SITUATION_CATEGORY[c as SituationCode] === category));
-    const out: Counts = {};
-    rows.forEach((x) => bump(out, x.outcome));
-    return { category, shown: rows.length, out, triggerRuns: codes.filter((c) => c.category === category).reduce((s, c) => s + c.triggerRuns, 0) };
-  });
-
-  // Fires, each with its level, mode and what it led to.
-  const nextMorning = (analystId: string | null, at: Date) =>
-    morning.filter((r) => r.analystId === analystId && r.createdAt > at).sort((x, y) => +x.createdAt - +y.createdAt)[0];
-  const fires = raw.updates.filter((u) => u.type === "TRIGGER_FIRED").map((u) => {
-    const t = ix.thesis.get(u.thesisId);
-    const run = u.runId ? ix.run.get(u.runId) : undefined;
-    const mode = fireModeOf(u, run);
-    const answer = u.runId ?? nextMorning(t?.analystId ?? null, u.at)?.id;
-    const res = answer ? outcomeOf(answer, u.thesisId, ix) : null;
-    return {
-      thesisId: u.thesisId, ticker: t?.ticker ?? "?", triggerId: u.triggerId ?? u.id, date: etDateOf(u.at), sentence: (u.summary ?? "").replace(/ — folded into.*$/, ""),
-      action: fireAction(u), measure: measureLabel(u.condition, u.summary), level: levelOf(u, t, raw.levels), mode,
-      outcome: (res?.outcome ?? "pending") as Outcome | "pending", orders: res?.orders ?? [],
-    };
-  });
-  const tally = (k: "action" | "measure" | "level" | "mode") => {
-    const c: Counts = {};
-    fires.forEach((f) => bump(c, k === "action" ? ACTION_WORDS[f.action] ?? f.action : f[k]));
-    return Object.entries(c).sort((x, y) => y[1] - x[1]).map(([label, n]) => ({ label, n }));
-  };
-  // Two triggers that fired into one run share its proposal: each proposal counts once.
-  const ledTo = new Map<string, { mode: string; action: string; n: number; out: Counts; orders: Counts; seen: Set<string> }>();
-  for (const f of fires) {
-    const e = entry(ledTo, `${f.mode}|${f.action}`, () => ({ mode: f.mode, action: ACTION_WORDS[f.action] ?? f.action, n: 0, out: {}, orders: {}, seen: new Set<string>() }));
-    e.n++; bump(e.out, f.outcome);
-    f.orders.filter((o) => !e.seen.has(o.id)).forEach((o) => { e.seen.add(o.id); bump(e.orders, o.status); });
-  }
-
-  // The same trigger, day after day; and different triggers on one stock the same day.
-  const byTrigger = new Map<string, typeof fires>();
-  fires.forEach((f) => entry(byTrigger, `${f.thesisId}|${f.triggerId}`, () => []).push(f));
-  const refirers = [...byTrigger.values()].map((fs) => {
-    const orders = new Map(fs.flatMap((f) => f.orders).map((o) => [o.id, o]));
-    const days = fs.map((f) => f.date);
-    const modes: Counts = {};
-    fs.forEach((f) => bump(modes, f.mode));
-    return {
-      thesisId: fs[0].thesisId, ticker: fs[0].ticker, sentence: fs[fs.length - 1].sentence, level: fs[0].level,
-      mode: Object.entries(modes).sort((x, y) => y[1] - x[1])[0][0],
-      fires: fs.length, days: new Set(days).size, streak: longestStreak(days),
-      proposals: orders.size, expired: [...orders.values()].filter((o) => o.status === "EXPIRED").length,
-    };
-  }).filter((s) => s.days > 1).sort((x, y) => y.days - x.days || y.fires - x.fires).slice(0, 15);
-  const byStockDay = new Map<string, typeof fires>();
-  fires.forEach((f) => entry(byStockDay, `${f.thesisId}|${f.date}`, () => []).push(f));
-  const pairs = new Map<string, { a: string; b: string; stockDays: number; tickers: Set<string> }>();
-  for (const fs of byStockDay.values()) {
-    const labels = [...new Set(fs.map((f) => `${f.level}: ${ACTION_WORDS[f.action] ?? f.action}, ${f.measure.toLowerCase()}`))].sort();
-    for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
-      const k = `${labels[i]}|${labels[j]}`;
-      const e = pairs.get(k) ?? { a: labels[i], b: labels[j], stockDays: 0, tickers: new Set<string>() };
-      e.stockDays++; e.tickers.add(fs[0].ticker); pairs.set(k, e);
-    }
-  }
-
-  // Each day: fires by action, and proposals made that day that expired.
-  const daily = new Map<string, Counts>();
-  fires.forEach((f) => bump(entry(daily, f.date, () => ({})), f.action));
-  raw.orders.filter((o) => o.status === "EXPIRED").forEach((o) => bump(entry(daily, etDateOf(o.createdAt), () => ({})), "expired"));
-
-  // Proposals by stock, how they ended.
-  const proposals = new Map<string, { thesisId: string; ticker: string; total: number; status: Counts }>();
-  for (const o of raw.orders) {
-    const e = proposals.get(o.thesisId) ?? { thesisId: o.thesisId, ticker: o.symbol, total: 0, status: {} };
-    e.total++; bump(e.status, o.status); proposals.set(o.thesisId, e);
-  }
-
-  // Runs by type, and the stocks each touched.
-  const byType: Counts = {};
-  raw.runs.forEach((r) => bump(byType, `${name.get(r.analystId ?? "") ?? "Account"}|${MODE_LABEL[r.mode] ?? r.mode}`));
-  // A run's own lines, and a morning run's include the Writer's it dispatched.
-  const wrote = new Map<string, Set<string>>();
-  for (const u of raw.updates) {
-    if (!u.runId || u.type === "TRIGGER_FIRED" || u.type.startsWith("PROPOSAL")) continue;
-    entry(wrote, u.runId, () => new Set()).add(u.thesisId);
-    entry(wrote, rootOf(u.runId, ix.run), () => new Set()).add(u.thesisId);
-  }
-  const touched = Object.keys(MODE_LABEL).map((mode) => {
-    const rs = raw.runs.filter((r) => r.mode === mode);
-    const n = rs.map((r) => wrote.get(r.id)?.size ?? 0);
-    const listed = mode === "MORNING_PLAN" ? work.length / Math.max(1, new Set(work.map((x) => x.runId)).size) : null;
-    return { mode: MODE_LABEL[mode], runs: rs.length, listed, written: n.reduce((s, x) => s + x, 0) / Math.max(1, rs.length), max: Math.max(0, ...n) };
-  }).filter((t) => t.runs > 0);
-
-  // Per stock.
-  const stocks = raw.theses.map((t) => {
-    const us = raw.updates.filter((u) => u.thesisId === t.id);
-    const runs = new Set<string>();
-    us.forEach((u) => u.runId && runs.add(u.type === "TRIGGER_FIRED" ? u.runId : rootOf(u.runId, ix.run)));
-    const listed = work.filter((x) => x.thesisId === t.id);
-    listed.forEach((x) => runs.add(x.runId));
-    const os = raw.orders.filter((o) => o.thesisId === t.id);
-    return {
-      thesisId: t.id, ticker: t.ticker, analyst: name.get(t.analystId ?? "") ?? "", status: t.status,
-      reviews: us.filter((u) => u.type === "REVIEWED" || u.type === "UPDATED").length, fires: us.filter((u) => u.type === "TRIGGER_FIRED").length,
-      runs: runs.size, listed: listed.length, triggerRuns: new Set(us.filter((u) => u.type === "TRIGGER_FIRED" && u.runId).map((u) => u.runId)).size,
-      proposals: os.length, expired: os.filter((o) => o.status === "EXPIRED").length,
-    };
-  }).sort((x, y) => y.reviews + y.fires + y.runs + y.proposals - (x.reviews + x.fires + x.runs + x.proposals));
-
-  return {
-    range: { days: opts.days, since: opts.since.toISOString(), until: opts.now.toISOString() },
-    analysts: raw.analysts, analystId: opts.analystId,
-    reads: { morningRuns: morning.filter((r) => r.status === "COMPLETE").length, read: raw.reads.filter((x) => x.list === "read").length },
-    totals: {
-      fires: fires.length, firedStocks: new Set(fires.map((f) => f.thesisId)).size, triggerRuns: tactical.length, morningRuns: morning.length,
-      proposals: raw.orders.length, expired: raw.orders.filter((o) => o.status === "EXPIRED").length, filled: raw.orders.filter((o) => o.status === "FILLED").length,
-      workRows: work.length, quietRows: quiet.length, nothing: work.filter((x) => x.outcome === "nothing").length,
-    },
-    runs: { byType: Object.entries(byType).map(([k, n]) => ({ analyst: k.split("|")[0], mode: k.split("|")[1], n })), touched },
-    situations: {
-      codes, categories,
-      nothing: work.filter((x) => x.outcome === "nothing").map((x) => ({ date: x.date, analyst: x.analyst, ticker: x.ticker, thesisId: x.thesisId, codes: x.codes })).sort((x, y) => y.date.localeCompare(x.date)),
-    },
-    fires: {
-      byAction: tally("action"), byMeasure: tally("measure"), byLevel: tally("level"), byMode: tally("mode"),
-      ledTo: [...ledTo.values()].map((e) => ({ mode: e.mode, action: e.action, n: e.n, out: e.out, orders: e.orders })).sort((x, y) => y.n - x.n),
-      refirers, duplicates: [...pairs.values()].map((p) => ({ a: p.a, b: p.b, stockDays: p.stockDays, tickers: [...p.tickers].sort() })).sort((x, y) => y.stockDays - x.stockDays).slice(0, 10),
-      daily: [...daily.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([date, c]) => ({ date, ...c })),
-    },
-    proposals: [...proposals.values()].sort((x, y) => y.total - x.total),
-    stocks,
-  };
-}
-export type AgentWork = ReturnType<typeof buildAgentWork>;
-
-export async function loadAgentWork(opts: { accountId: string; days: RangeDays; analystId: string | null; now?: Date }): Promise<AgentWork> {
-  const now = opts.now ?? new Date();
-  const since = new Date(now.getTime() - opts.days * 86_400_000);
-  const raw = await loadRaw(opts.accountId, since, opts.analystId);
-  return buildAgentWork(raw, { days: opts.days, analystId: opts.analystId, since, now });
 }

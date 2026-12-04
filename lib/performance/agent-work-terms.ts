@@ -1,22 +1,12 @@
 /**
- * The Agent work tab's vocabulary, safe to import in the browser: the ranges,
- * the four categories with every situation's place in them, what a run can do
- * with a stock, and the run types' names. ./agent-work counts with these.
+ * The Performance page's vocabulary for the agents' work, safe to import in
+ * the browser: the date ranges, what a run can do with a stock, the run types'
+ * names, and the codes a saved morning read may carry under an older name.
  */
 import type { SituationCode } from "@/lib/agent/situations";
 
 export const RANGES = [7, 30, 90] as const;
 export type RangeDays = (typeof RANGES)[number];
-
-export const CATEGORIES = ["Selling and protection", "Buying and adding", "Upkeep"] as const;
-export type Category = (typeof CATEGORIES)[number];
-
-/** Every situation's category: the one map to change when codes are cut or merged. */
-export const SITUATION_CATEGORY: Record<SituationCode, Category> = {
-  SALE_FIRED: "Selling and protection", PROTECTION: "Selling and protection",
-  BUY_FIRED: "Buying and adding", ADD_FIRED: "Buying and adding",
-  REVIEW_DUE: "Upkeep", REPORT_AHEAD: "Upkeep", REPORT: "Upkeep", FILING: "Upkeep", NEWS: "Upkeep", SOLD_ONE_REVIEW: "Upkeep", PROMOTED_AWAITING: "Upkeep",
-};
 
 /** A code saved by a morning read before situations were merged (2026-11-15), as the one it is now; a report and a filing are their own again (2026-11-19); the three fired situations are named for what fired (2026-12-02). */
 export const MERGED_CODE: Readonly<Record<string, SituationCode>> = {
@@ -37,8 +27,3 @@ export const MODE_LABEL: Record<string, string> = {
   PORTFOLIO_DIGEST: "Portfolio Digest", MARKET_REVIEWER: "Market Reviewer", AFTER_BUY: "After the buy",
   PORTFOLIO_MANAGER: "Portfolio Manager", DISCOVERY: "Discovery",
 };
-
-/** How a proposal can stand or end, as the Order's status: the Proposals by stock columns, in order. */
-export const PROPOSAL_ENDS = [
-  ["Expired", "EXPIRED"], ["Filled", "FILLED"], ["Declined", "REJECTED"], ["Withdrawn", "WITHDRAWN"], ["Waiting", "AWAITING_APPROVAL"],
-] as const;

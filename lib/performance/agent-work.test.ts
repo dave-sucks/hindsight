@@ -3,11 +3,9 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SITUATIONS } from "@/lib/agent/situations";
-import { PROPOSAL_ENDS } from "./agent-work-terms";
-import {
-  CATEGORIES, MERGED_CODE, SITUATION_CATEGORY, THREAD_SHAPE, buildAgentWork, fireAction, indexOf, longestStreak, measureLabel, outcomeOf, triggerRunCode,
-  type Raw, type RunRow, type UpdateRow,
-} from "./agent-work";
+import { MERGED_CODE, THREAD_SHAPE, fireAction, indexOf, measureLabel, outcomeOf, triggerRunCode, type Raw, type RunRow, type UpdateRow } from "./agent-work";
+import { buildFacts } from "./facts";
+import { funnelOf, sameDayPairs, tally, unanswered } from "./slice";
 
 const FIXTURE = join(__dirname, "__fixtures__", "morning-thread-2026-11-13.json");
 
@@ -39,8 +37,7 @@ describe("the saved morning thread (one real run, 2026-11-13, rows cut to id, ti
   });
 });
 
-it("puts every situation in one of the four categories, and every merged code on one situation", () => {
-  for (const code of Object.keys(SITUATIONS)) expect(CATEGORIES).toContain(SITUATION_CATEGORY[code as keyof typeof SITUATIONS]);
+it("puts every merged code on one situation", () => {
   for (const now of Object.values(MERGED_CODE)) expect(Object.keys(SITUATIONS)).toContain(now);
 });
 
@@ -105,22 +102,16 @@ describe("reading a fire", () => {
     expect(triggerRunCode(run("r", { action: "ADD" }))).toBe("ADD_FIRED");
     expect(triggerRunCode(run("r", { action: "REVIEW" }))).toBe("REVIEW_DUE");
   });
-
-  it("counts consecutive trading days over weekends and holidays", () => {
-    expect(longestStreak(["2026-11-13", "2026-11-16", "2026-11-17"])).toBe(3); // Fri, Mon, Tue
-    expect(longestStreak(["2026-11-25", "2026-11-27"])).toBe(2); // Thanksgiving between
-    expect(longestStreak(["2026-11-10", "2026-11-12", "2026-11-13"])).toBe(2);
-    expect(longestStreak([])).toBe(0);
-  });
 });
 
-describe("the tab's numbers", () => {
+describe("the page's rows from these rules", () => {
   const fire = (id: string, over: Partial<UpdateRow>) => upd(id, { type: "TRIGGER_FIRED", runId: null, summary: "Review if below $878", triggerAction: "REVIEW", ...over });
-  const w = buildAgentWork(
+  const range = { days: 7 as const, since: at("2026-11-06T00:00:00Z"), now: at("2026-11-13T00:00:00Z") };
+  const f = buildFacts(
     raw({
       runs: [
         run("m0", { createdAt: at("2026-11-09T13:00:00Z"), completedAt: at("2026-11-09T13:05:00Z") }), run("m1"),
-        run("tr1", { mode: "INTRADAY_TACTICAL", createdAt: at("2026-11-11T15:00:00Z"), completedAt: at("2026-11-11T15:02:00Z"), action: "EXIT" }),
+        run("tr1", { mode: "INTRADAY_TACTICAL", createdAt: at("2026-11-11T15:00:00Z"), completedAt: at("2026-11-11T15:02:00Z"), action: "EXIT", thesisId: "t1" }),
       ],
       updates: [
         fire("f1", { at: at("2026-11-10T14:00:00Z"), triggerId: "an1" }),
@@ -136,52 +127,37 @@ describe("the tab's numbers", () => {
         { runId: "m1", list: "quiet", thesisId: "t9", ticker: "GD", codes: ["PLAN_PROBLEM"] },
       ],
     }),
-    { days: 7, analystId: null, since: at("2026-11-06T00:00:00Z"), now: at("2026-11-13T00:00:00Z") },
+    range,
   );
+  const proposal = new Map(f.proposals.map((p) => [p.id, p]));
 
   it("answers a fire flagged for review with the next morning run, and a sent one with its trigger run", () => {
-    const led = Object.fromEntries(w.fires.ledTo.map((l) => [`${l.mode} ${l.action}`, l]));
-    expect(led["Flag for Review Review"].out).toEqual({ note: 1 });
-    // Two sale rules fired into one run: two fires, one proposal.
-    expect(led["Send to Agent Sell"]).toMatchObject({ n: 2, out: { trade: 2 }, orders: { EXPIRED: 1 } });
-    expect(Object.fromEntries(w.fires.byLevel.map((l) => [l.label, l.n]))).toEqual({ Stock: 1, Analyst: 1, Account: 1 });
-    expect(w.fires.duplicates[0]).toMatchObject({ a: "Account: Sell, give-back off the high", b: "Stock: Sell, price vs a set price", stockDays: 1 });
-  });
-
-  it("counts situations on the work list with what the run did, and quiet rows apart", () => {
-    const sale = w.situations.codes.find((c) => c.code === "SALE_FIRED");
-    expect(sale).toMatchObject({ shown: 1, quiet: 0, triggerRuns: 1, out: { nothing: 1 } });
-    // A code deleted since the read was saved (plan check, 2026-11-13) is not counted.
-    expect(w.situations.codes.find((c) => (c.code as string) === "PLAN_PROBLEM")).toBeUndefined();
-    expect(w.situations.categories.find((c) => c.category === "Selling and protection")?.shown).toBe(1);
-    expect(w.situations.nothing.map((x) => x.ticker)).toEqual(["CEG"]);
-    expect(w.reads).toEqual({ morningRuns: 2, read: 2 });
-  });
-
-  it("counts a code saved before the merge as the situation it is now, once per row", () => {
-    const merged = buildAgentWork(
-      raw({ reads: [{ runId: "m1", list: "work", thesisId: "t1", ticker: "CEG", codes: ["YOUR_WORD_UNANSWERED", "PINNED_NOTE", "EARNINGS"] }] }),
-      { days: 7, analystId: null, since: at("2026-11-06T00:00:00Z"), now: at("2026-11-13T00:00:00Z") },
-    );
-    const shown = Object.fromEntries(merged.situations.codes.map((c) => [c.code, c.shown]));
-    expect(shown).toMatchObject({ REPORT: 1, REVIEW_DUE: 0, BUY_FIRED: 0 });
-    expect(shown).not.toHaveProperty("NOTE_TO_ANSWER");
-  });
-});
-
-describe("Proposals by stock: every way a proposal can stand or end has a column", () => {
-  const order = (id: string, status: string) => ({ id, thesisId: "t1", symbol: "CEG", intent: "CLOSE", status, createdAt: at("2026-11-11T15:01:00Z") });
-  // Since a trigger's proposal can be withdrawn by the close pass, WITHDRAWN is one more end: it counted in the total with no column.
-  const w = buildAgentWork(
-    raw({ orders: ["EXPIRED", "FILLED", "REJECTED", "WITHDRAWN", "WITHDRAWN", "AWAITING_APPROVAL"].map((st, i) => order(`o${i}`, st)) }),
-    { days: 7, analystId: null, since: at("2026-11-06T00:00:00Z"), now: at("2026-11-13T00:00:00Z") },
-  );
-
-  it("counts a withdrawn proposal under its own column, and the columns add up to the total", () => {
-    const [row] = w.proposals;
-    expect(PROPOSAL_ENDS.map(([label, status]) => [label, row.status[status] ?? 0])).toEqual([
-      ["Expired", 1], ["Filled", 1], ["Declined", 1], ["Withdrawn", 2], ["Waiting", 1],
+    expect(f.fires.map((x) => [x.onFire, x.action, x.outcome])).toEqual([
+      ["Flag for Review", "Review", "note"], ["Send to Agent", "Sell", "trade"], ["Send to Agent", "Sell", "trade"],
     ]);
-    expect(PROPOSAL_ENDS.reduce((n, [, status]) => n + (row.status[status] ?? 0), 0)).toBe(row.total);
+    // Two sale rules fired into one run: two fires, one proposal.
+    expect(funnelOf(f.fires.filter((x) => x.action === "Sell"), proposal)).toMatchObject({ fires: 2, looked: 2, proposals: 1, expired: 1 });
+    expect(tally(f.fires, (x) => x.level)).toEqual({ Stock: 1, Analyst: 1, Account: 1 });
+    expect(sameDayPairs(f.fires)[0]).toMatchObject({ a: "Account: Sell, give-back off the high", b: "Stock: Sell, price vs a set price", stockDays: 1 });
+  });
+
+  it("makes a look of each stock on a morning run's work list, with what the run did, and none of a quiet row", () => {
+    const listed = f.looks.filter((l) => l.by === "Morning run");
+    expect(listed.map((l) => [l.ticker, l.kind, l.situations, l.outcome])).toEqual([["CEG", "Sell", ["possible sell", "review"], "nothing"]]);
+    expect(unanswered(f.looks).map((x) => x.ticker)).toEqual(["CEG"]);
+    expect(f.looks.filter((l) => l.by === "Trigger run").map((l) => [l.ticker, l.situations, l.outcome])).toEqual([["CEG", ["possible sell"], "trade"]]);
+    expect(f.reads).toEqual({ morningRuns: 2, read: 2 });
+  });
+
+  it("counts a code saved before the merge as the situation it is now, once per row, and drops one deleted since", () => {
+    const merged = buildFacts(raw({ reads: [{ runId: "m1", list: "work", thesisId: "t1", ticker: "CEG", codes: ["YOUR_WORD_UNANSWERED", "PINNED_NOTE", "EARNINGS", "REPORT"] }] }), range);
+    expect(merged.looks.map((l) => l.situations)).toEqual([[SITUATIONS.REPORT.name]]);
+  });
+
+  it("gives every way a proposal can stand or end its own name", () => {
+    const order = (id: string, status: string) => ({ id, thesisId: "t1", symbol: "CEG", intent: "CLOSE", status, createdAt: at("2026-11-11T15:01:00Z") });
+    // Since a trigger's proposal can be withdrawn by the close pass, Withdrawn is one more end.
+    const ended = buildFacts(raw({ orders: ["EXPIRED", "FILLED", "REJECTED", "WITHDRAWN", "WITHDRAWN", "AWAITING_APPROVAL"].map((st, i) => order(`o${i}`, st)) }), range);
+    expect(tally(ended.proposals, (p) => p.end)).toEqual({ Expired: 1, Filled: 1, Declined: 1, Withdrawn: 2, Waiting: 1 });
   });
 });

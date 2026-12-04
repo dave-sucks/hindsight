@@ -1,7 +1,7 @@
 import type { FireFact, LookFact, ProposalFact, RunFact, TradeFact } from "./facts";
 import {
   OTHER, bucketOf, bucketsBetween, byStock, byTrigger, funnelOf, groupBy, longestStreak, overTime, percentile, pnlCurve, resultBands, runStats,
-  sameDayPairs, tally, tradeStats, unanswered,
+  sameDayPairs, tally, topKeys, tradeStats, unanswered,
 } from "./slice";
 
 const fire = (id: string, over: Partial<FireFact> = {}): FireFact => ({
@@ -51,6 +51,16 @@ describe("time", () => {
       { bucket: "2026-12-02", Review: 0, Add: 0, [OTHER]: 0 },
       { bucket: "2026-12-03", Review: 0, Add: 1, [OTHER]: 1 },
     ]);
+  });
+
+  it("keeps the named groups it is given, in their order, so a filter does not rename or recolour them", () => {
+    const all = [fire("f1", { action: "Review" }), fire("f2", { action: "Review" }), fire("f3", { action: "Sell" }), fire("f4", { action: "Buy", thesisId: "t2" }), fire("f5", { action: "Add", thesisId: "t2" })];
+    const keep = topKeys(all, (f) => f.action, 3);
+    expect(keep).toEqual(["Review", "Add", "Buy"]);
+    const one = overTime(all.filter((f) => f.thesisId === "t2"), (f) => f.action, { by: "day", since: "2026-12-01", until: "2026-12-01", keep });
+    expect(one).toEqual({ keys: ["Add", "Buy"], data: [{ bucket: "2026-12-01", Add: 1, Buy: 1 }] });
+    const fixed = overTime(all, (f) => f.action, { by: "day", since: "2026-12-01", until: "2026-12-01", keep: ["Sell", "Review", "Trim"] });
+    expect(fixed).toEqual({ keys: ["Sell", "Review", OTHER], data: [{ bucket: "2026-12-01", Sell: 1, Review: 2, [OTHER]: 2 }] });
   });
 
   it("takes another figure than the count, and keeps a weekend day that has rows", () => {

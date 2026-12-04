@@ -228,7 +228,7 @@ export type Facts = ReturnType<typeof buildFacts>;
 export async function loadFacts(opts: { accountId: string; days: RangeDays; now?: Date }): Promise<Facts> {
   const now = opts.now ?? new Date();
   const since = new Date(now.getTime() - opts.days * 86_400_000);
-  return buildFacts(await loadRaw(opts.accountId, since, null), { days: opts.days, since, now });
+  return buildFacts(await loadRaw(opts.accountId, since), { days: opts.days, since, now });
 }
 
 /** Every closed trade on the book the app is set to, for the Trading tab; its date range is applied in the browser. */

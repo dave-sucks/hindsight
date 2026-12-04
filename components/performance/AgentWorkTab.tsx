@@ -1,85 +1,89 @@
 "use client";
 
+/**
+ * Agent work: what the agents looked at and what came of it. Three things are
+ * counted (a trigger fire, a run looking at a stock, a proposal), each one row
+ * from lib/performance/facts; every view here is lib/performance/slice over
+ * those rows, so a filter or a group-by click fetches nothing.
+ */
 import { useState, type ReactNode } from "react";
-import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { AnalystFilter, Empty, Loading, Num, Section, SimpleTable, Tiles, chartSize, useLoad, type Tile } from "@/components/performance/parts";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ChipTabs } from "@/components/ui/chip-tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
-import type { AgentWork } from "@/lib/performance/agent-work";
-import { OUTCOMES, OUTCOME_LABEL, PROPOSAL_ENDS, RANGES, type Outcome, type RangeDays } from "@/lib/performance/agent-work-terms";
+import { ACTION_COLORS, LOOKED_BY_COLORS, ON_FIRE_COLORS, OUTCOME_COLORS, PROPOSAL_COLORS, colorsFor } from "@/components/performance/colors";
+import { Choose, Loading, Section, SimpleTable, StackedBars, Swatch, Tiles, useRange, type Ranges, type Tile } from "@/components/performance/parts";
+import { OUTCOMES, OUTCOME_LABEL, RANGES, type RangeDays } from "@/lib/performance/agent-work-terms";
+import type { Facts, FireFact, LookFact, ProposalFact } from "@/lib/performance/facts";
+import { byStock, byTrigger, funnelOf, groupBy, overTime, tally, topKeys, type Bucket, type Funnel, type KeyOf } from "@/lib/performance/slice";
 
-const COLOR: Record<Outcome | "pending", string> = {
-  trade: "var(--chart-3)", refused: "var(--chart-1)", plan: "var(--positive)", research: "var(--foreground)",
-  note: "var(--muted-foreground)", nothing: "var(--negative)", pending: "var(--border)",
-};
-const ACTIONS = [["EXIT", "Sell", "var(--negative)"], ["REVIEW", "Review", "var(--muted-foreground)"], ["ENTER", "Buy", "var(--chart-2)"], ["ADD", "Add", "var(--chart-4)"], ["TRIM", "Trim", "var(--chart-1)"]] as const;
-const OUTCOME_CHART = Object.fromEntries(OUTCOMES.map((k) => [k, { label: OUTCOME_LABEL[k], color: COLOR[k] }])) satisfies ChartConfig;
-const FIRES_CHART = {
-  ...Object.fromEntries(ACTIONS.map(([k, label, color]) => [k, { label, color }])),
-  expired: { label: "Expired proposals", color: "var(--foreground)" },
-} satisfies ChartConfig;
-type Counts = Record<string, number | undefined>;
+type Counted = "fires" | "looks" | "proposals";
+interface Dim<T> { id: string; label: string; of: KeyOf<T>; fixed?: Record<string, string> }
 
+const FIRE_DIMS: Dim<FireFact>[] = [
+  { id: "action", label: "Action", of: (f) => f.action, fixed: ACTION_COLORS },
+  { id: "onFire", label: "On fire", of: (f) => f.onFire, fixed: ON_FIRE_COLORS },
+  { id: "measure", label: "What it measures", of: (f) => f.measure },
+  { id: "level", label: "Level", of: (f) => f.level },
+  { id: "outcome", label: "What came of it", of: (f) => OUTCOME_LABEL[f.outcome], fixed: OUTCOME_COLORS },
+  { id: "analyst", label: "Analyst", of: (f) => f.analyst },
+];
+const LOOK_DIMS: Dim<LookFact>[] = [
+  { id: "action", label: "Action", of: (l) => l.kind, fixed: ACTION_COLORS },
+  { id: "situation", label: "Situation", of: (l) => (l.situations.length ? l.situations : ["a situation since deleted"]) },
+  { id: "by", label: "Run", of: (l) => l.by, fixed: LOOKED_BY_COLORS },
+  { id: "outcome", label: "What came of it", of: (l) => OUTCOME_LABEL[l.outcome], fixed: OUTCOME_COLORS },
+  { id: "analyst", label: "Analyst", of: (l) => l.analyst },
+];
+const PROPOSAL_DIMS: Dim<ProposalFact>[] = [
+  { id: "action", label: "Action", of: (p) => p.kind, fixed: ACTION_COLORS },
+  { id: "end", label: "How it ended", of: (p) => p.end, fixed: PROPOSAL_COLORS },
+  { id: "from", label: "Where it came from", of: (p) => p.from },
+  { id: "analyst", label: "Analyst", of: (p) => p.analyst },
+];
+const COUNTED: Array<{ value: Counted; label: string }> = [
+  { value: "fires", label: "Trigger fires" }, { value: "looks", label: "Stocks looked at" }, { value: "proposals", label: "Proposals" },
+];
+const BUCKETS: Array<[Bucket, string]> = [["day", "Day"], ["week", "Week"]];
+const ALL_STOCKS = "all";
+const SHORT_LIST = 10;
 
-function OutcomeBar({ out }: { out: Counts }) {
-  const keys = [...OUTCOMES, "pending"] as const;
-  const total = keys.reduce((s, k) => s + (out[k] ?? 0), 0);
-  if (!total) return <span className="text-xs text-muted-foreground">Never shown</span>;
-  return (
-    <div className="min-w-48 space-y-1 whitespace-normal">
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
-        {keys.map((k) => (out[k] ? <div key={k} style={{ width: `${(100 * (out[k] ?? 0)) / total}%`, background: COLOR[k] }} /> : null))}
-      </div>
-      <p className="text-xs text-muted-foreground tabular-nums">{keys.filter((k) => out[k]).map((k) => `${OUTCOME_LABEL[k].toLowerCase()} ${out[k]}`).join(" · ")}</p>
-    </div>
-  );
-}
+const share = (n: number, of: number) => (of ? `${Math.round((100 * n) / of)}%` : "—");
 
-function CountList({ rows }: { rows: Array<{ label: string; n: number }> }) {
-  const max = Math.max(1, ...rows.map((r) => r.n));
-  if (!rows.length) return <Empty>No fires in this range.</Empty>;
-  return (
-    <div className="space-y-2">
-      {rows.map((r) => (
-        <div key={r.label} className="grid grid-cols-[minmax(0,2fr)_3fr_2.5rem] items-center gap-3 text-sm">
-          <span className="truncate" title={r.label}>{r.label}</span>
-          <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${(100 * r.n) / max}%` }} /></div>
-          <Num>{r.n}</Num>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function AgentWorkTab() {
+export function AgentWorkTab({ analyst, ranges }: { analyst: string | null; ranges: Ranges<Facts> }) {
   const [days, setDays] = useState<RangeDays>(30);
-  const [analyst, setAnalyst] = useState<string | null>(null);
+  const [stock, setStock] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ id: string; ticker: string } | null>(null);
-  const q = new URLSearchParams({ days: String(days), ...(analyst ? { analyst } : {}) });
-  const { data, error, retry } = useLoad<AgentWork>(`/api/performance/agent-work?${q}`);
-  const stock = (thesisId: string, ticker: string) => (
-    <Button variant="link" size="sm" onClick={() => setSheet({ id: thesisId, ticker })}>{ticker}</Button>
-  );
+  // The chart's settings live here, so a new date range keeps them.
+  const [view, setView] = useState<View>({ counted: "fires", dimId: "action", bucket: null });
+  const { data, error, retry } = useRange(ranges, days);
+
+  const mine = <T extends { analystId: string | null }>(rows: T[]) => (analyst ? rows.filter((r) => r.analystId === analyst) : rows);
+  const tickers = data ? [...new Set([...mine(data.fires), ...mine(data.looks), ...mine(data.proposals)].map((r) => r.ticker))].sort() : [];
+  const chosen = stock && tickers.includes(stock) ? stock : null;
+  const stocks = [{ value: ALL_STOCKS, label: "All stocks" }, ...tickers.map((t) => ({ value: t, label: t }))];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">What the agents were shown and what they did, from saved runs, Activity lines and orders. Nothing here reaches an agent.</p>
+        <p className="text-sm text-muted-foreground">What the agents looked at and what came of it, from saved runs, Activity lines and orders. Nothing here reaches an agent.</p>
         <div className="flex items-center gap-2">
+          <Select items={stocks} value={chosen ?? ALL_STOCKS} onValueChange={(v) => setStock(!v || v === ALL_STOCKS ? null : v)}>
+            <SelectTrigger size="sm" aria-label="Filter by stock"><SelectValue /></SelectTrigger>
+            <SelectContent>{stocks.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+          </Select>
           <Tabs value={String(days)} onValueChange={(v) => setDays(Number(v) as RangeDays)}>
             <TabsList size="sm">{RANGES.map((d) => <TabsTrigger key={d} value={String(d)}>{d}D</TabsTrigger>)}</TabsList>
           </Tabs>
-          <AnalystFilter analysts={data?.analysts} value={analyst} onChange={setAnalyst} />
         </div>
       </div>
 
       {!data ? (
         <Loading error={error} what="agent work numbers" onRetry={retry} />
       ) : (
-        <Body w={data} stock={stock} />
+        <Body f={data} analyst={analyst} stock={chosen} view={view} setView={setView} open={(id, ticker) => setSheet({ id, ticker })} />
       )}
 
       {sheet && <ThesisSheet open onOpenChange={(o) => !o && setSheet(null)} thesis_id={sheet.id} ticker={sheet.ticker} direction={null} />}
@@ -87,146 +91,179 @@ export function AgentWorkTab() {
   );
 }
 
-/** The listed-but-unanswered rows, one per stock: how many mornings, the last one, every code it carried. */
-function nothingByStock(w: AgentWork) {
-  const by = new Map<string, { thesisId: string; ticker: string; analyst: string; n: number; last: string; codes: Set<string> }>();
-  for (const x of w.situations.nothing) {
-    const e = by.get(x.thesisId) ?? { thesisId: x.thesisId, ticker: x.ticker ?? "?", analyst: x.analyst, n: 0, last: x.date, codes: new Set<string>() };
-    e.n++;
-    if (x.date > e.last) e.last = x.date;
-    x.codes.forEach((c) => e.codes.add(c));
-    by.set(x.thesisId, e);
-  }
-  return [...by.values()].sort((a, b) => b.n - a.n).map((e) => ({ ...e, codes: [...e.codes] }));
-}
+function Body({ f, analyst, stock, view, setView, open }: {
+  f: Facts; analyst: string | null; stock: string | null; view: View; setView: (v: View) => void; open: (thesisId: string, ticker: string) => void;
+}) {
+  const pick = <T extends { analystId: string | null; ticker: string }>(rows: T[]) => rows.filter((r) => (!analyst || r.analystId === analyst) && (!stock || r.ticker === stock));
+  // A proposal is a trade put in front of you; an order the broker refused outright never was one.
+  const all = { fires: f.fires, looks: f.looks, proposals: f.proposals.filter((p) => p.proposed) };
+  const fires = pick(all.fires), looks = pick(all.looks), proposals = pick(all.proposals);
+  const proposal = new Map(f.proposals.map((p) => [p.id, p]));
+  const today = <T extends { date: string }>(rows: T[]) => rows.filter((r) => r.date === f.range.until).length;
+  const ended = (end: string) => proposals.filter((p) => p.end === end);
+  const link = (thesisId: string, ticker: string) => <Button variant="link" size="sm" onClick={() => open(thesisId, ticker)}>{ticker}</Button>;
 
-function Body({ w, stock }: { w: AgentWork; stock: (thesisId: string, ticker: string) => ReactNode }) {
-  const t = w.totals;
   const tiles: Tile[] = [
-    { label: "Morning runs", value: String(t.morningRuns) },
-    { label: "Trigger runs", value: String(t.triggerRuns) },
-    { label: "Trigger fires", value: String(t.fires), sub: `on ${t.firedStocks} stocks` },
-    { label: "Proposals", value: String(t.proposals), sub: `${t.expired} expired unanswered` },
-    { label: "Approved and filled", value: String(t.filled) },
-    { label: "Listed, nothing written", value: t.workRows ? `${Math.round((100 * t.nothing) / t.workRows)}%` : "—", sub: `${t.nothing} of ${t.workRows} work-list rows` },
+    { label: "Stocks looked at", value: String(looks.length), sub: `${today(looks)} today · ${new Set(looks.map((l) => l.thesisId)).size} stocks` },
+    { label: "Trigger fires", value: String(fires.length), sub: `${today(fires)} today · ${new Set(fires.map((x) => x.thesisId)).size} stocks` },
+    { label: "Proposals", value: String(proposals.length), sub: `${today(proposals)} today` },
+    { label: "Filled", value: String(ended("Filled").length), sub: `${today(ended("Filled"))} today` },
+    { label: "Expired unanswered", value: String(ended("Expired").length), sub: `${today(ended("Expired"))} today` },
   ];
-  const names = [...new Set(w.runs.byType.map((r) => r.analyst))].sort((a, b) => (a === "Account" ? 1 : b === "Account" ? -1 : a.localeCompare(b)));
-  const runCols = ["Morning", "Trigger", "Writer", "Chat"];
-  const runsOf = (name: string, mode: string) => w.runs.byType.filter((r) => r.analyst === name && (mode === "Other" ? !runCols.includes(r.mode) : r.mode === mode)).reduce((s, r) => s + r.n, 0);
-  const categories = w.situations.categories.map((c) => ({ category: c.category, triggerRuns: c.triggerRuns, ...c.out }));
-  // Every day carries every action (0 when none), so the stacked areas join up.
-  const daily: Array<Record<string, number | string>> = (w.fires.daily as Array<{ date: string } & Counts>).map((d) => ({
-    ...Object.fromEntries([...ACTIONS.map(([k]) => k), "expired"].map((k) => [k, d[k] ?? 0])), date: d.date,
-  }));
-  const actions = ACTIONS.filter(([k]) => daily.some((d) => Number(d[k]) > 0));
 
   return (
     <div className="space-y-6">
-      {w.reads.read < w.reads.morningRuns && (
+      {f.reads.read < f.reads.morningRuns && (
         <Alert>
           <AlertTitle>Some morning runs couldn&apos;t be read</AlertTitle>
-          <AlertDescription>Situations came back from {w.reads.read} of {w.reads.morningRuns} morning runs. The saved thread may have changed shape; the situation counts below are short.</AlertDescription>
+          <AlertDescription>The stocks a morning run listed came back from {f.reads.read} of {f.reads.morningRuns} morning runs. The saved run may have changed shape; the counts of stocks looked at are short.</AlertDescription>
         </Alert>
       )}
-
       <Tiles tiles={tiles} />
-
-      <h2 className="text-lg font-medium">Runs</h2>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="Runs by type" description="Per analyst. Account runs are your chat, the portfolio digest and the market review.">
-          <SimpleTable head={["Analyst", ...runCols.map((c) => [c, "num"] as [string, "num"]), ["Other", "num"]]} empty="No runs in this range."
-            rows={names.map((n) => [n, ...[...runCols, "Other"].map((m) => runsOf(n, m))])} />
+      <Activity f={f} all={all} rows={{ fires, looks, proposals }} proposal={proposal} view={view} setView={setView} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Section title="From fire to fill" description="Of the trigger fires here: how many a run took up, how many led to a proposal, and how those ended. A proposal two triggers share counts once.">
+          <FunnelBars f={funnelOf(fires, proposal)} />
         </Section>
-        <Section title="Stocks touched per run" description="Written counts stocks the run wrote a line on, a Writer it dispatched included.">
-          <SimpleTable head={["Run", ["Runs", "num"], ["Listed", "num"], ["Written", "num"], ["Most", "num"]]} empty="No runs in this range."
-            rows={w.runs.touched.map((r) => [r.mode, r.runs, r.listed == null ? "" : <Num key="l">{r.listed.toFixed(1)}</Num>, <Num key="w">{r.written.toFixed(1)}</Num>, r.max])} />
-        </Section>
+        <div className="lg:col-span-2">
+          <MostActive fires={fires} looks={looks} proposals={proposals} proposal={proposal} link={link} />
+        </div>
       </div>
-
-      <h2 className="text-lg font-medium">Situations</h2>
-      <Section title="By category" description={`What the morning run did with the stocks it was shown (${t.workRows} work-list rows; a stock in two categories counts in both). Trigger runs: ${w.situations.categories.map((c) => `${c.category} ${c.triggerRuns}`).join(" · ")}.`}>
-        <ChartContainer config={OUTCOME_CHART} style={chartSize(280)}>
-          <BarChart data={categories} layout="vertical" margin={{ left: 8, right: 8 }}>
-            <CartesianGrid horizontal={false} />
-            <XAxis type="number" axisLine={false} tickLine={false} allowDecimals={false} />
-            <YAxis type="category" dataKey="category" axisLine={false} tickLine={false} width={132} />
-            <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-            <ChartLegend content={<ChartLegendContent />} />
-            {OUTCOMES.map((k, i) => (
-              <Bar key={k} dataKey={k} stackId="o" fill={`var(--color-${k})`} radius={i === OUTCOMES.length - 1 ? [0, 4, 4, 0] : 0} />
-            ))}
-          </BarChart>
-        </ChartContainer>
-      </Section>
-      <Section title="By situation" description="Shown: rows on the work list. On quiet rows: the code was on a stock the read did not list. Trigger runs: worked out from what fired, since trigger runs save no codes.">
-        <SimpleTable empty="No morning runs in this range."
-          head={["Situation", "Category", ["Shown", "num"], ["Stocks", "num"], ["Days", "num"], ["On quiet rows", "num"], ["Trigger runs", "num"], "What the run did"]}
-          rows={w.situations.codes.map((c) => [
-            <div key="n"><div>{c.name}</div><div className="text-xs text-muted-foreground">{c.code}</div></div>,
-            c.category, c.shown, c.stocks, c.days, c.quiet, c.triggerRuns, <OutcomeBar key="o" out={c.out} />,
-          ])} />
-      </Section>
-      <Section title="Listed, nothing written" description={`Stocks a morning run was shown and wrote nothing on: ${t.nothing} of ${t.workRows} work-list rows. Since Nov 13 a morning run must answer each one before it can finish, so this should empty out.`}>
-        <SimpleTable head={["Stock", "Analyst", ["Mornings", "num"], "Last", "Situations"]} empty="Every listed stock got an answer."
-          rows={nothingByStock(w).map((x) => [stock(x.thesisId, x.ticker), x.analyst, x.n, <span key="d" className="tabular-nums">{x.last}</span>, <span key="c" className="text-xs text-muted-foreground">{x.codes.join(", ") || "—"}</span>])} />
-      </Section>
-
-      <h2 className="text-lg font-medium">Triggers fired</h2>
-      <Section title="Fires per day" description="Stacked by action. The dashed line is proposals made that day that later expired unanswered.">
-        {daily.length ? (
-          <ChartContainer config={FIRES_CHART} style={chartSize(260)}>
-            <ComposedChart data={daily} margin={{ left: 0, right: 8, top: 8 }}>
-              <defs>
-                {actions.map(([k]) => (
-                  <linearGradient key={k} id={`fill-${k}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={`var(--color-${k})`} stopOpacity={0.8} />
-                    <stop offset="95%" stopColor={`var(--color-${k})`} stopOpacity={0.1} />
-                  </linearGradient>
-                ))}
-              </defs>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="date" axisLine={false} tickLine={false} tickMargin={8} minTickGap={24}
-                tickFormatter={(d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" })} />
-              <YAxis axisLine={false} tickLine={false} allowDecimals={false} width={28} />
-              <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot"
-                labelFormatter={(d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              {actions.map(([k]) => (
-                <Area key={k} dataKey={k} type="monotone" stackId="a" fill={`url(#fill-${k})`} stroke={`var(--color-${k})`} />
-              ))}
-              <Line dataKey="expired" type="monotone" stroke="var(--color-expired)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
-            </ComposedChart>
-          </ChartContainer>
-        ) : <Empty>No fires in this range.</Empty>}
-      </Section>
-      <div className="grid gap-6 md:grid-cols-2">
-        <Section title="By action"><CountList rows={w.fires.byAction} /></Section>
-        <Section title="By fire mode" description="How the fire was handled. A rule that fired into another rule's Auto run counts as Auto."><CountList rows={w.fires.byMode} /></Section>
-        <Section title="By measure"><CountList rows={w.fires.byMeasure} /></Section>
-        <Section title="By level" description="Where the rule lives. Removed: deleted since it fired."><CountList rows={w.fires.byLevel} /></Section>
-      </div>
-      <Section title="What each fire led to" description="Send to Agent and Auto: what the trigger run did. Flag for Review: what the next morning run did on the stock. Each proposal counts once.">
-        <SimpleTable head={["On fire", "Action", ["Fires", "num"], "What it led to", ["Expired", "num"], ["Filled", "num"]]} empty="No fires in this range."
-          rows={w.fires.ledTo.map((l) => [l.mode, l.action, l.n, <OutcomeBar key="o" out={l.out} />, l.orders.EXPIRED ?? 0, l.orders.FILLED ?? 0])} />
-      </Section>
-      <Section title="The worst re-firers" description="The same trigger on more than one day. Streak: the longest run of trading days in a row.">
-        <SimpleTable head={["Stock", "Trigger", "Level", "On fire", ["Days", "num"], ["Streak", "num"], ["Proposals", "num"], ["Expired", "num"]]} empty="No trigger fired on more than one day."
-          rows={w.fires.refirers.map((r) => [stock(r.thesisId, r.ticker), r.sentence, r.level, r.mode, r.days, r.streak, r.proposals, r.expired])} />
-      </Section>
-      <Section title="Same-day duplicate fires" description="Two different rules firing on the same stock the same day.">
-        <SimpleTable head={["Rule", "Fired with", ["Stock-days", "num"], "Stocks"]} empty="No stock had two rules fire on the same day."
-          rows={w.fires.duplicates.map((d) => [d.a, d.b, d.stockDays, <span key="s" className="text-xs text-muted-foreground">{d.tickers.join(", ")}</span>])} />
-      </Section>
-
-      <h2 className="text-lg font-medium">Proposals and stocks</h2>
-      <Section title="Proposals by stock" description="Each stock's proposals and how they ended.">
-        <SimpleTable head={["Stock", ["Proposals", "num"], ...PROPOSAL_ENDS.map(([label]) => [label, "num"] as [string, "num"])]} empty="No proposals in this range."
-          rows={w.proposals.map((p) => [stock(p.thesisId, p.ticker), p.total, ...PROPOSAL_ENDS.map(([, status]) => p.status[status] ?? 0)])} />
-      </Section>
-      <Section title="Per stock" description="Reviews are REVIEWED and UPDATED lines. Runs: morning runs that listed it, trigger runs on it, and any run that wrote on it. Active stocks with nothing are at the bottom.">
-        <SimpleTable head={["Stock", "Analyst", "Status", ["Reviews", "num"], ["Fires", "num"], ["Runs", "num"], ["Listed", "num"], ["Trigger runs", "num"], ["Proposals", "num"], ["Expired", "num"]]} empty="No stocks in this range."
-          rows={w.stocks.map((s) => [stock(s.thesisId, s.ticker), s.analyst, s.status.charAt(0) + s.status.slice(1).toLowerCase(), s.reviews, s.fires, s.runs, s.listed, s.triggerRuns, s.proposals, s.expired])} />
-      </Section>
     </div>
+  );
+}
+
+type Rows = { fires: FireFact[]; looks: LookFact[]; proposals: ProposalFact[] };
+/** What the chart counts, what it groups by, and its bars: a day each, or a week (the choice for 90 days until one is made). */
+type View = { counted: Counted; dimId: string; bucket: Bucket | null };
+
+/** One chart for the three counts, grouped by what you pick, with the same groups as a table under it. */
+function Activity({ f, all, rows, proposal, view, setView }: {
+  f: Facts; all: Rows; rows: Rows; proposal: ReadonlyMap<string, ProposalFact>; view: View; setView: (v: View) => void;
+}) {
+  const { counted, dimId } = view;
+  const bucket: Bucket = view.bucket ?? (f.range.days === 90 ? "week" : "day");
+
+  const dimsOf = { fires: FIRE_DIMS, looks: LOOK_DIMS, proposals: PROPOSAL_DIMS }[counted] as Array<Dim<FireFact | LookFact | ProposalFact>>;
+  const dim = dimsOf.find((d) => d.id === dimId) ?? dimsOf[0];
+  const shown: Array<FireFact | LookFact | ProposalFact> = rows[counted];
+  // The named groups and their colours come from the whole range, so a filter never renames or repaints them.
+  const keep = dim.fixed ? Object.keys(dim.fixed) : topKeys(all[counted] as typeof shown, dim.of);
+  const colors = colorsFor(keep, dim.fixed);
+  const series = overTime(shown, dim.of, { by: bucket, since: f.range.since, until: f.range.until, keep });
+  const groups = groupBy(shown, dim.of);
+  const noun = COUNTED.find((c) => c.value === counted)?.label.toLowerCase() ?? "";
+
+  const table = (): { head: Array<string | [string, "num"]>; cells: (g: { key: string; rows: typeof shown }) => ReactNode[] } => {
+    if (counted === "fires") {
+      return {
+        head: [["Fires", "num"], ["Share", "num"], ["Looked at", "num"], ["Proposals", "num"], ["Filled", "num"], ["Expired", "num"]],
+        cells: (g) => { const x = funnelOf(g.rows as FireFact[], proposal); return [x.fires, share(x.fires, shown.length), x.looked, x.proposals, x.filled, x.expired]; },
+      };
+    }
+    if (counted === "looks") {
+      return {
+        head: [["Looks", "num"], ["Share", "num"], ...OUTCOMES.map((o) => [OUTCOME_LABEL[o], "num"] as [string, "num"])],
+        cells: (g) => { const out = tally(g.rows as LookFact[], (l) => l.outcome); return [g.rows.length, share(g.rows.length, shown.length), ...OUTCOMES.map((o) => out[o] ?? 0)]; },
+      };
+    }
+    const ends = Object.keys(PROPOSAL_COLORS);
+    return {
+      head: [["Proposals", "num"], ["Share", "num"], ...ends.map((e) => [e, "num"] as [string, "num"])],
+      cells: (g) => { const out = tally(g.rows as ProposalFact[], (p) => p.end); return [g.rows.length, share(g.rows.length, shown.length), ...ends.map((e) => out[e] ?? 0)]; },
+    };
+  };
+  const t = table();
+
+  return (
+    <Section title="Activity over time"
+      description={dim.id === "situation" ? "A stock in two situations counts in both." : undefined}
+      actions={<>
+        <Choose label="Count" items={COUNTED} value={counted} onChange={(v) => setView({ ...view, counted: v })} />
+        <Choose label="Group by" items={dimsOf.map((d) => ({ value: d.id, label: d.label }))} value={dim.id} onChange={(v) => setView({ ...view, dimId: v })} />
+        <Tabs value={bucket} onValueChange={(v) => setView({ ...view, bucket: v as Bucket })}>
+          <TabsList size="sm">{BUCKETS.map(([v, label]) => <TabsTrigger key={v} value={v}>{label}</TabsTrigger>)}</TabsList>
+        </Tabs>
+      </>}>
+      <div className="space-y-4">
+        <StackedBars series={shown.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} empty={`No ${noun} in this range.`} />
+        {shown.length > 0 && (
+          <SimpleTable head={[dim.label, ...t.head]} empty={`No ${noun} in this range.`}
+            rows={groups.map((g) => [<Swatch key="k" color={colors[g.key] ?? colors.Other}>{g.key}</Swatch>, ...t.cells(g)])} />
+        )}
+      </div>
+    </Section>
+  );
+}
+
+/** The steps from a fire to a fill as bars against the fires, and where the proposals that didn't fill stand. */
+function FunnelBars({ f }: { f: Funnel }) {
+  if (!f.fires) return <p className="py-6 text-center text-sm text-muted-foreground">No trigger fires in this range.</p>;
+  const steps: Array<[string, number]> = [["Trigger fires", f.fires], ["Looked at by a run", f.looked], ["Proposals", f.proposals], ["Approved", f.approved], ["Filled", f.filled]];
+  const rest: Array<[string, number]> = [["Expired", f.expired], ["Declined", f.declined], ["Withdrawn", f.withdrawn], ["Waiting", f.waiting]];
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3">
+        {steps.map(([label, n]) => (
+          <div key={label} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span>{label}</span>
+              <span className="tabular-nums">{n} <span className="text-xs text-muted-foreground">{share(n, f.fires)}</span></span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(100 * n) / f.fires}%` }} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 border-t pt-3 text-sm">
+        {rest.map(([label, n]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3">
+            <span className="text-muted-foreground">{label}</span>
+            <span className="tabular-nums">{n}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type Slice = "stocks" | "triggers";
+const SLICES: Array<{ value: Slice; label: string }> = [{ value: "stocks", label: "Stocks" }, { value: "triggers", label: "Triggers" }];
+
+/** The busiest stocks, or the triggers that fired most, for the filters in force. */
+function MostActive({ fires, looks, proposals, proposal, link }: {
+  fires: FireFact[]; looks: LookFact[]; proposals: ProposalFact[]; proposal: ReadonlyMap<string, ProposalFact>; link: (thesisId: string, ticker: string) => ReactNode;
+}) {
+  const [slice, setSlice] = useState<Slice>("stocks");
+  const [whole, setWhole] = useState(false);
+  const stocks = byStock(fires, looks, proposals);
+  const triggers = byTrigger(fires, proposal);
+  const total = slice === "stocks" ? stocks.length : triggers.length;
+  const cut = <T,>(rows: T[]) => (whole ? rows : rows.slice(0, SHORT_LIST));
+  return (
+    <Section title="Most active"
+      description={slice === "stocks" ? "Each stock's fires, the looks it got and its proposals." : "Each trigger that fired. In a row: its longest run of trading days, one after the next."}
+      actions={<ChipTabs options={SLICES} value={slice} onChange={(v) => v && setSlice(v)} clearable={false} size="sm" />}>
+      <div className="space-y-3">
+        {slice === "stocks" ? (
+          <SimpleTable head={["Stock", "Analyst", ["Fires", "num"], ["Looks", "num"], ["Proposals", "num"], ["Filled", "num"], ["Expired", "num"], ["Waiting", "num"]]} empty="Nothing on any stock in this range."
+            rows={cut(stocks).map((s) => [link(s.thesisId, s.ticker), s.analyst, s.fires, s.looks, s.proposals, s.filled, s.expired, s.waiting])} />
+        ) : (
+          <SimpleTable head={["Stock", "Trigger", ["Fires", "num"], ["Days", "num"], ["In a row", "num"], ["Proposals", "num"], ["Filled", "num"], ["Expired", "num"]]} empty="No trigger fired in this range."
+            rows={cut(triggers).map((r) => [
+              link(r.thesisId, r.ticker),
+              <div key="s" className="min-w-56 whitespace-normal">
+                <div>{r.sentence}</div>
+                <div className="text-xs text-muted-foreground">{r.level} · {r.onFire}</div>
+              </div>,
+              r.fires, r.days, r.streak, r.proposals, r.filled, r.expired,
+            ])} />
+        )}
+        {total > SHORT_LIST && (
+          <div className="flex justify-center">
+            <Button variant="ghost" size="sm" onClick={() => setWhole((w) => !w)}>{whole ? `Show the top ${SHORT_LIST}` : `Show all ${total}`}</Button>
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }

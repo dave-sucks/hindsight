@@ -36,7 +36,7 @@ The note is the write-up of what the situation sent the agent to find out. Every
 - One note on the stock answers every situation it's in: the stock gets one [look](looks.md). Many answers end in a [proposal](approvals.md), a trigger moved, or the stock sent back to the Writer.
 - Nothing is stored. Answer a situation and it's gone; leave it and it's back tomorrow.
 - **A card waiting for you silences nothing.** A stock is in a situation the same way whether or not a trade waits for your approval, and its row says what waits: the trade, when and at what price it was proposed, the trigger that made it and its reason. A stock has one card at a time: a run that wants a different trade proposes it and the new one replaces the card, a run that no longer wants the trade withdraws it, and the same kind of trade again leaves the card as it is. One thing waits on a card: a sale you declined before is not raised beside a new card for that sale, which is the sale asked again.
-- How often each one comes up, and what the runs did with it, is on Performance, under Agent work.
+- How often each one comes up, and what the runs did with it, is on Performance, under Agent work: count Stocks looked at, grouped by Situation.
 
 ## The situations
 
@@ -137,5 +137,5 @@ The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITU
 `get_theses`, on the morning run's own list only, once per read and only for the codes on it; a trigger run gets its stock's through the `situations` context item. Every other read carries the names on the row. `read_knowledge_library` (topic `situation`) lists the skills and returns one.
 
 #### Counted by
-`lib/performance/agent-work.ts` reads each morning run's codes back from its saved thread (the first `get_theses` result) for the Agent work tab (`components/performance/AgentWorkTab.tsx`); a code saved before the 2026-11-15 merge, or under a fired situation's name before 2026-12-02, counts as the one it is now (`MERGED_CODE`), and a trigger run's situation is its trigger's action's.
+`lib/performance/agent-work.ts` reads each morning run's codes back from its saved thread (the first `get_theses` result), and `lib/performance/facts.ts` makes each listed stock one row for the Agent work tab (`components/performance/AgentWorkTab.tsx`); a code saved before the 2026-11-15 merge, or under a fired situation's name before 2026-12-02, counts as the one it is now (`MERGED_CODE`), and a trigger run's situation is its trigger's action's.
 </details>
