@@ -126,8 +126,8 @@ export interface ProposalUpdate {
 
 /**
  * One Activity line (a saved line or a proposal's step), in the shape the
- * Activity tab's `TimelineUpdate` expects, so the Overview and the Activity
- * tab word it the same way.
+ * Activity tab's `TimelineUpdate` expects, so the Thesis tab's Agent insights
+ * and the Activity tab word it the same way.
  */
 export interface ActivityItem {
   id: string;
@@ -178,7 +178,7 @@ export interface ThesisDossier {
    * not" is the review state the sheet now shows.
    */
   lastReviewedAt: string | null;
-  /** The newest 5 lines with a written paragraph, newest first: the Overview's Agent insights. */
+  /** The newest 5 lines with a written paragraph, newest first: the Thesis tab's Agent insights. */
   noted: ActivityItem[];
   triggers: Trigger[];
   /**

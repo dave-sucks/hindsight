@@ -195,7 +195,7 @@ interface Props {
 
 /**
  * Assemble → unfold what the principal opened → map to row shapes. One
- * pipeline for the tab and the Overview's Recent activity, so the same line
+ * pipeline for the Activity tab and the Thesis tab's Agent insights, so the same line
  * reads the same way in both.
  */
 function assembleRows(updates: TimelineUpdate[], filter: TimelineFilter, open: Set<string>, provenance: Props["provenance"], triggers?: ReadonlyArray<TitleTrigger>) {
@@ -247,7 +247,7 @@ function RailLabel({ text, connected, span, pad }: { text: string; connected: bo
   );
 }
 
-/** The list, drawn one way for the tab and the Overview: the period labels sit inside the rail. */
+/** The list, drawn one way for the Activity tab and Agent insights: the period labels sit inside the rail. */
 function TimelineList({
   rows,
   spans,

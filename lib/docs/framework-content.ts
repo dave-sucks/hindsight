@@ -102,7 +102,7 @@ export const EXAMPLE_LINE =
  * The read cases below say which keys each read sends; the page lights the
  * fields those keys carry. The order is the sheet's: the price, the trade,
  * the chart, then what is under the chips (situations, the plan, the
- * triggers, the belief, Activity, the Street), then the Research tab.
+ * triggers, the belief, Activity, the Street), then the Thesis and Company tabs.
  */
 export interface SheetField {
   id: string;

@@ -1,6 +1,6 @@
 /**
- * Whether the Overview's flag line shows at all (2026-09-23). Which lines the
- * Overview shows is the feed's rule, tested in activity-feed.test.ts.
+ * Whether the Thesis tab's flag line shows at all (2026-09-23). Which lines
+ * Agent insights shows is the feed's rule, tested in activity-feed.test.ts.
  */
 import { isLiveStatus, latestNoteView } from "./latest-note";
 

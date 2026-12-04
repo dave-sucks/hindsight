@@ -210,16 +210,12 @@ function writtenAt(written: { at: string; price: number | null } | null | undefi
   return `${day}${written?.price != null ? ` at ${formatCurrency(written.price)}` : ""}`;
 }
 
-/** The label over a section of the Research tab, as the tab has always drawn it. */
-function Label({ children }: { children: ReactNode }) {
-  return <SectionLabel>{children}</SectionLabel>;
-}
 
 /** A labelled section, exposed on the tab. */
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <SectionLabel>{label}</SectionLabel>
       {children}
     </div>
   );
