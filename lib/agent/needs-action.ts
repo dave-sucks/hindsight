@@ -363,7 +363,7 @@ export function reviewDue(
 
 /**
  * Every kind true on the stock, as a list. [0] is the lead: the one flag a
- * screen and complete_run show, by the precedence below, unchanged. The rest
+ * screen and the work-list check show, by the precedence below, unchanged. The rest
  * follow in a fixed rank (SALE_DECLINED, PROMOTED_AWAITING_RESOLUTION,
  * TRIGGER_FIRED, TRIGGER_MATCHING_NOW, FLOOR_TOO_FAR, UNPROTECTED_GAIN,
  * REVIEW_DUE), one entry per kind, except one

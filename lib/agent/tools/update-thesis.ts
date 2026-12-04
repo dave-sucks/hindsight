@@ -1288,7 +1288,8 @@ export async function saveThesis(
   // The review stamp above is when we looked, not a change. Since it went
   // into the patch (2026-08-25) every call counted as a change: runs wrote
   // no REVIEWED row for six weeks, and the declined-sale bar in
-  // complete_run, which a review must not clear, cleared on any call.
+  // the run's close-out (then complete_run), which a review must not clear,
+  // cleared on any call.
   const changedKeys = Object.keys(patch).filter((k) => k !== "lastReviewedAt");
   const isNarrativeOnly =
     changedKeys.length > 0 &&

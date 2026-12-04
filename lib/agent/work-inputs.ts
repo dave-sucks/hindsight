@@ -4,7 +4,7 @@
  * chart numbers, the activity back to the newest answer, the audit rows a
  * fire's repeat count reads, the principal's declined sale and
  * the account's equity. get_theses, the thesis sheet's quote route and
- * complete_run all read it here, so every surface computes the same list
+ * the work-list check (work-list-check.ts) all read it here, so every surface computes the same list
  * from the same inputs. Moved from get_theses, which loaded it this way.
  * What the flag math reads, the row keeps (step 8): the day's change, the
  * chart snapshot and the orders awaiting approval ride on the load too.

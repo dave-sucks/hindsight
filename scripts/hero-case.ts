@@ -73,6 +73,7 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
 import { explainOldShape, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
 import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerInOldShape, writerOwnCalls, type WriterReplayCase } from "@/lib/agent/yardstick/writer-replay";
 import { nothingCanFire, tailorMessage } from "@/lib/agent/run-thesis-writer";
@@ -722,6 +723,8 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     const invalid: Array<{ tool: string; error: string }> = [];
     /** A Writer's saves its decision check refused, each handed back as production's submit_thesis hands it back. */
     const handedBack: Array<{ errors: string[] }> = [];
+    /** Whether the runner's work-list message went in. */
+    let reminded = false;
     for (let turn = 1; turn <= maxTurns; turn++) {
       turns = turn;
       // The tools as production sends them on this API (toolsForModel): on Responses, optional fields stay optional.
@@ -768,13 +771,17 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
         turnCalls.length === 0 ||
         (c.mode === "thesis-writer" && turnCalls.some((t) => t.toolName === "submit_thesis")) ||
         (chat ? turnCalls.some((t) => t.toolName === "ask_question") : c.mode !== "after-buy" && !noteOwed && (c.scoreOn ? turnCalls.some((t) => DECIDING.has(t.toolName) && isOn(t, c.scoreOn!)) : !live));
+      // A morning run that stops with its stock unanswered gets the runner's one work-list message (lib/agent/work-list-check.ts), once.
+      const left = c.scoreOn?.ticker ?? c.scoreOn?.thesisId ?? "the stock";
+      if (c.mode === "research-run" && c.scoreOn && turnCalls.length === 0 && !reminded && turn < maxTurns && !calls.some((t) => DECIDING.has(t.toolName) && isOn(t, c.scoreOn!))) {
+        reminded = true;
+        messages.push(...(result.response.messages as ModelMessage[]), { role: "user", content: workListMessage([{ id: "", ticker: left, status: "", why: "on your work list" }]) });
+        continue;
+      }
       if (refusals.size === 0 && handBacks.size === 0 && (decided || turn >= (goesOn || noteOwed ? maxTurns : 1))) break;
       // Not there yet: answer every call and let the model go on. A read the
       // case runs for real gets its real reply, as the model would read it;
-      // every other call gets a stub and nothing is run. Ending the run is
-      // refused the way complete_run refuses it when a stock on the list has
-      // not been answered.
-      const left = c.scoreOn?.ticker ?? c.scoreOn?.thesisId ?? "the stock";
+      // every other call gets a stub and nothing is run.
       const reply = result.response.messages as ModelMessage[];
       messages.push(...reply);
       // The SDK already answers a refused call with its error; answer each call once.
@@ -804,9 +811,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
                 ? (handBacks.get(t.toolCallId) as never)
                 : refusals.has(t.toolCallId)
                 ? { ok: false, error: refusals.get(t.toolCallId)! }
-                : t.toolName === "complete_run"
-                  ? { ok: false, error: `complete_run refused: $${left} is on today's list and has not been answered. Answer it, then call complete_run.` }
-                  : { ok: true, summary: "Replay: this call was recorded, not executed." },
+                : { ok: true, summary: "Replay: this call was recorded, not executed." },
             },
           };
         })),

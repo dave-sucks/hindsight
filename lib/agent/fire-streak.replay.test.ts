@@ -13,14 +13,15 @@
  *   1–2. the count reaches the run as words                  (get_theses)
  *   3–7. the wait saved on the trigger is the wait            (shouldFire)
  *  8–10. nothing new refuses: the answers the runs really
- *        wrote still finish the run                          (complete_run)
+ *        wrote still finish the run                 (the work-list check)
  *
- * Every case asserts through the tool's real entry point, and `crashed`
- * is checked before the refusal — complete_run catches its own crash and
- * a thrown preflight would otherwise read as a pass.
+ * Every case asserts through the real entry point. The work-list check's
+ * `failed` is checked before what it owes: a check that couldn't run owes
+ * nothing, and would otherwise read as a pass.
  */
 import { shouldFire } from "@/lib/agent/triggers/evaluate";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { replayWorkList } from "@/lib/replay/replay";
 import {
   replayTool,
   thesisRow,
@@ -263,7 +264,7 @@ describe("DAV-323 — nothing new refuses at the end of the run", () => {
     // The stock's log: the fire that was waiting when the run sat down, and
     // the run's answer if it wrote one.
     const openFire = fire(1);
-    return replayTool("complete-run", "completeRun", {
+    return replayWorkList({
       seed: {
         researchRun: [runRow()],
         thesis: [abtThesis()],
@@ -271,13 +272,12 @@ describe("DAV-323 — nothing new refuses at the end of the run", () => {
         runEvent: [summaryEvent()],
         thesisUpdate: answerRow ? [openFire, answerRow] : [openFire],
       },
-      args: {},
       quotes: { ABT: PRICE },
     });
   };
 
   it("8. ABT's 09-23 answer — real words, no edit, no trigger named — finishes the run", async () => {
-    const { result, crashed, refused } = await completeWith({
+    const { owed, failed, missing } = await completeWith({
       type: "UPDATED",
       triggerId: null,
       fieldChanges: {},
@@ -285,13 +285,13 @@ describe("DAV-323 — nothing new refuses at the end of the run", () => {
       rationale: ABT_0923_RATIONALE,
     });
 
-    expect(crashed).toBe(false);
-    expect(refused).toBe(false);
-    expect(result.summary).not.toMatch(/refused/i);
+    expect(failed).toBeNull();
+    expect(owed).toEqual([]);
+    expect(missing).toBeNull();
   });
 
   it("9. the same answer with the trigger named finishes it too", async () => {
-    const { result, crashed } = await completeWith({
+    const { owed, failed } = await completeWith({
       type: "UPDATED",
       triggerId: REVIEW_RUNG_ID,
       fieldChanges: {},
@@ -299,15 +299,15 @@ describe("DAV-323 — nothing new refuses at the end of the run", () => {
       rationale: ABT_0923_RATIONALE,
     });
 
-    expect(crashed).toBe(false);
-    expect(result.summary).not.toMatch(/refused/i);
+    expect(failed).toBeNull();
+    expect(owed).toEqual([]);
   });
 
   it("10. a run that wrote nothing on the stock is still held, as on main", async () => {
-    const { result, crashed } = await completeWith(null);
+    const { owed, failed, missing } = await completeWith(null);
 
-    expect(crashed).toBe(false);
-    expect(result.summary).toMatch(/refused/i);
-    expect(JSON.stringify(result)).toContain("ABT");
+    expect(failed).toBeNull();
+    expect(owed).toEqual(["ABT"]);
+    expect(missing).toContain("ABT");
   });
 });

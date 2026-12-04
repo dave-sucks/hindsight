@@ -79,7 +79,7 @@ lines. If one is missing, send it back without reading the diff:
 1. Net line delta, and the deletion it names.
 2. The acceptance proof from its ticket — shown from production or a test,
    not described.
-3. "No new refusal in `place_trade` or `complete_run`."
+3. "No new refusal in `place_trade`."
 4. "Rebased onto main, not stacked."
 5. For any prompt change: the exact paragraph deleted and the exact paragraph added.
 

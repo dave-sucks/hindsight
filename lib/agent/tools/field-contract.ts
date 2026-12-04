@@ -184,7 +184,6 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("verdict", "JUDGED", { note: "STRONGER / UNCHANGED / WEAKER / BROKEN, a string on the wire: a wrong word comes back by name and the rest of the call lands." }),
     f("answers_update_id", "IDENTITY", { note: "A line on this stock; a wrong id comes back by name and the rest of the call lands." }),
   ],
-  complete_run: [],
   dispatch_thesis_research: [
     f("ticker", "IDENTITY"),
     f("analyst_id", "IDENTITY"),
@@ -255,7 +254,6 @@ export const WRITE_TOOL_EXPORTS: Record<string, string> = {
   stop_watching: "stopWatching",
   watch_again: "watchAgain",
   pass_on_stock: "passOnStock",
-  complete_run: "completeRun",
   dispatch_thesis_research: "dispatchThesisResearch",
 };
 

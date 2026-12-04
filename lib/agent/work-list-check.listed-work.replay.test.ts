@@ -1,13 +1,14 @@
 /**
- * complete-run.listed-work.replay.test.ts — a run owes an answer on exactly
+ * work-list-check.listed-work.replay.test.ts — a run owes an answer on exactly
  * the stocks its read listed as work.
  *
  * Production, the Secular Compounder's morning run of 2026-11-13: its opening
  * get_theses listed 12 stocks. complete_run asked about 6 and finished with
  * four never answered: CEG (the owner's edit, unanswered), and AAPL, EME and
  * ASML (sold earlier, back on watch, so still carrying a closedAt the
- * close-out filtered on). The close-out had its own list; now it reads the
- * read's (loadStockFacts + listsTheStock).
+ * close-out filtered on). The close-out had its own list; now the runner's
+ * work-list check (lib/agent/work-list-check.ts, which replaced complete_run)
+ * reads the read's (loadStockFacts + listsTheStock).
  *
  * The rows are production's as they stood at the opening read (08:03 ET),
  * read-only, in lib/agent/__fixtures__/closeout-secular-2026-11-13.json: the
@@ -24,6 +25,7 @@
  */
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/closeout-secular-2026-11-13.json";
+import { replayWorkList } from "@/lib/replay/replay";
 import {
   replayTool,
   thesisRow,
@@ -132,30 +134,26 @@ async function listedByTheRead(more: Fx["theses"] = []): Promise<{ listed: strin
   return { listed: (data.theses ?? []).map((r) => r.ticker).sort(), leftOut: data.left_out };
 }
 
-/** complete_run at the run's second call (08:05 ET): its refusal, and the tickers it names. `patch` adds rows to the seed. */
+/** The work-list check when the run stopped (08:05 ET, its old second close-out): the message it would send, and the tickers owed. `patch` adds rows to the seed. */
 async function closeOut(answered: boolean, noteless = false, more: Fx["theses"] = [], patch: (s: Record<string, Row[]>) => void = () => {}): Promise<{ message: string; owed: string[]; status: unknown }> {
   const rows = seed(answered, noteless, more);
   patch(rows);
-  const { result, crashed, db } = await at("2026-11-13T13:05:25.000Z", () =>
-    replayTool("complete-run", "completeRun", { seed: rows, args: {}, ctx, quotes }),
-  );
-  expect(crashed).toBe(false);
-  const message = String((result.data as { error?: string } | undefined)?.error ?? "");
-  const owed = Array.from(message.matchAll(/\b([A-Z]{1,5}) \(t_\1\)/g), (m) => m[1]).sort();
-  return { message, owed, status: db.store.researchRun[0].status };
+  const { owed, failed, message, db } = await at("2026-11-13T13:05:25.000Z", () => replayWorkList({ seed: rows, ctx, quotes }));
+  expect(failed).toBeNull();
+  return { message: message ?? "", owed: [...owed].sort(), status: db.store.researchRun[0].status };
 }
 
 describe("Secular Compounder, 2026-11-13: the close-out owes what the read listed", () => {
-  it("the run's second complete_run, every answer it wrote on the record: refused, naming CEG, EME and ASML with their situations", async () => {
+  it("the check with every answer the run wrote on the record: CEG, EME and ASML owed, named with their situations", async () => {
     const { message, owed, status } = await closeOut(true);
     // In production this call completed the run with these three and AAPL unanswered; AAPL was owed for stale research alone.
     expect(owed).toEqual(["ASML", "CEG", "EME"]);
     expect(status).toBe("RUNNING");
     // CEG's floor had fired and was still past: a fired sale stays on the list (2026-11-17).
-    expect(message).toMatch(/CEG \(t_CEG\): possible sell;/);
+    expect(message).toMatch(/CEG \(possible sell\b/);
     expect(message).not.toMatch(/AAPL/);
-    expect(message).toMatch(/EME \(t_EME\): review/);
-    expect(message).toMatch(/ASML \(t_ASML\): review/);
+    expect(message).toMatch(/EME \([^)]*review/);
+    expect(message).toMatch(/ASML \([^)]*review/);
   });
 
   it("the close-out's owed set is the read's listed set: the 12 the run's read listed, less the six the deleted situations alone listed", async () => {

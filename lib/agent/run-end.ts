@@ -6,8 +6,8 @@
  * reason, LangGraph's run status, OpenTelemetry's `error.type`):
  * - The status says only how the run ended: COMPLETE, or FAILED with a
  *   short reason and one line saying what happened.
- * - The runner writes it once, when the run stops. A tool the model calls
- *   (complete_run) records what it checked, never the status.
+ * - The runner writes it once, when the run stops. No tool the model calls
+ *   writes it, or finishes the run.
  * - Every kind of run owes one output. A run that stops without it failed,
  *   the way a Claude run that owed a structured result and gave none ends
  *   in an error.
@@ -15,8 +15,9 @@
  *   the run reviews. The status never grades it.
  *
  * What each kind of run owes, checked by its own runner when it stops:
- * - a morning run (the 10 AM job or the Run button): its close-out,
- *   complete_run passing its checks;
+ * - a morning run (the 10 AM job or the Run button): a note or a trade on
+ *   every stock its work list named, which its runner checks when the model
+ *   stops (lib/agent/work-list-check.ts);
  * - a trigger run: its note on the stock (an Auto trade that was sent owes
  *   its order, which After the buy writes up at the fill);
  * - the Writer: a saved thesis;
@@ -95,39 +96,6 @@ export function hitStepLimit(steps: ReadonlyArray<unknown>, maxSteps: number | u
 /** Whether a model call ended on its time budget (its abort signal), from what it threw; a database's own wait is an error. */
 export function isTimeout(err: unknown): boolean {
   return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError" || /aborted/i.test(err.message));
-}
-
-/**
- * complete_run is the close-out of a morning run. When its last call was
- * refused and the model stopped there, this is the refusal, else null.
- */
-export function refusedCloseOut(steps: ReadonlyArray<{ toolResults?: ReadonlyArray<unknown> }>): string | null {
-  let last: string | null = null;
-  for (const step of steps) {
-    for (const r of step.toolResults ?? []) {
-      const res = r as { toolName?: string; output?: unknown; result?: unknown };
-      if (res.toolName !== "complete_run") continue;
-      const out = (res.output ?? res.result) as { ok?: boolean; summary?: string; error?: string; data?: { ok?: boolean } } | undefined;
-      last = out?.ok === false || out?.data?.ok === false ? out.summary ?? out.error ?? "complete_run refused" : null;
-    }
-  }
-  return last;
-}
-
-/** Whether the run's close-out passed: complete_run writes "Run complete" once its checks pass. */
-export async function closedOut(runId: string): Promise<boolean> {
-  const ev = await prisma.runEvent.findFirst({ where: { runId, type: "run_complete" }, select: { id: true } });
-  return ev !== null;
-}
-
-/**
- * What a morning run still owes when it stops: null once its close-out
- * passed, else why not, in a line.
- */
-export async function closeOutMissing(runId: string, steps: ReadonlyArray<{ toolResults?: ReadonlyArray<unknown> }>): Promise<string | null> {
-  if (await closedOut(runId)) return null;
-  const refused = refusedCloseOut(steps);
-  return refused ? `Its close-out was refused: ${refused}` : "It stopped before its close-out (complete_run).";
 }
 
 /**

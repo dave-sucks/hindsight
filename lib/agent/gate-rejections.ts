@@ -65,7 +65,7 @@ export function detectGateRejection(data: unknown): DetectedRejection | null {
   if (typeof data !== "object" || data === null) return null;
   const d = data as Record<string, unknown>;
 
-  // Protocol 1 — update_thesis / complete_run: { ok: false, error: code }
+  // Protocol 1 — update_thesis and others: { ok: false, error: code }
   if (d.ok === false) {
     return { gateCode: typeof d.error === "string" ? d.error : null };
   }
@@ -200,8 +200,7 @@ export function answeredBy(tool: string): string[] {
 /**
  * A non-refused result answers every open refusal of the same tool on the
  * same stock or thesis for this analyst — this run's or an earlier one's.
- * `complete_run` has no stock: its refusals are answered by a landed
- * complete_run in the same run. Best-effort; never throws.
+ * Best-effort; never throws.
  */
 export async function resolveGateRejections(opts: {
   tool: string;
@@ -216,11 +215,9 @@ export async function resolveGateRejections(opts: {
     if (ticker) subject.push({ ticker });
     if (thesisId) subject.push({ thesisId });
     const where =
-      opts.tool === "complete_run"
-        ? { tool: opts.tool, runId: opts.ctx.runId ?? "", resolvedAt: null }
-        : subject.length > 0 && opts.ctx.analystId
-          ? { tool: { in: answeredBy(opts.tool) }, analystId: opts.ctx.analystId, resolvedAt: null, OR: subject }
-          : null;
+      subject.length > 0 && opts.ctx.analystId
+        ? { tool: { in: answeredBy(opts.tool) }, analystId: opts.ctx.analystId, resolvedAt: null, OR: subject }
+        : null;
     if (!where) return;
     await prisma.gateRejection.updateMany({
       where,
@@ -239,9 +236,9 @@ const OPEN_SELECT = {
 } as const;
 
 /**
- * The refusals this run has not answered. `complete_run`'s are left out:
- * its refusal IS the loop (the model calls it again), and an unanswered
- * one already fails the run.
+ * The refusals this run has not answered. Old rows of `complete_run` (the
+ * morning run's finish tool, gone since expert review 5.3-5) are left out:
+ * its refusal was the loop, and an unanswered one already failed the run.
  */
 export async function listOpenRefusalsForRun(runId: string): Promise<OpenRefusal[]> {
   try {

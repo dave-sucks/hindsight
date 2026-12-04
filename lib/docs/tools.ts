@@ -357,12 +357,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "An analyst's full setup, shown beside today's for you to accept.",
   },
-  complete_run: {
-    name: "Finish the run",
-    kind: "run",
-    sources: ["hindsight"],
-    summary: "The morning run's check list: every stock on its work list got its note or its trade, or the stock is named back to it.",
-  },
 };
 
 

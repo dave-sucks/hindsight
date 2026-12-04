@@ -1,8 +1,9 @@
 import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
-import { generateText, stepCountIs, type ToolSet } from "ai";
+import { generateText, stepCountIs, type ModelMessage, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
-import { closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { checkWorkList, workListMissing, workListReminder } from "@/lib/agent/work-list-check";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { saveShown } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
@@ -304,6 +305,8 @@ export const morningResearch = inngest.createFunction(
           alpacaCreds,
           runEnvironment,
         });
+        // The run's scope, the one get_theses reads the book with: the work-list check reads the same.
+        const work = { userId: config.userId, runEnvironment, alpacaCreds, accountId: config.accountId, maxOpenPositions: config.maxOpenPositions };
         const allowlist = MODES["research-run"].toolAllowlist;
         const tools = allowlist
           ? Object.fromEntries(
@@ -364,7 +367,10 @@ export const morningResearch = inngest.createFunction(
         const userPrompt = request.message;
 
         try {
-          const { text, steps, response } = await generateText({
+          // The loop's time budget, shared by its turns.
+          const abortSignal = AbortSignal.timeout((MODES["research-run"].maxDuration - 30) * 1000);
+          // One turn of the loop: the first from the kickoff, a second from the work-list message.
+          const turn = (said: { prompt: string } | { messages: ModelMessage[] }, call: string, maxSteps: number) => generateText({
             // 2026-05-15 — model + abortSignal now read from MODES["research-run"]
             // instead of hardcoded "gpt-4o" + 240_000ms. The cron path was the
             // last spot still hardcoded; tactical + discovery already used the
@@ -381,9 +387,9 @@ export const morningResearch = inngest.createFunction(
             // triggerInputSchema): the same request cached 71% before and
             // 97% after. Chat Completions is kept; it cached the head
             // further than Responses did in that probe.
-            model: modelFor(MODES["research-run"].model, { api: "chat", runId: run.id, call: "Main", source: "morning-research", parts: request.parts, agent: request.agent }),
+            model: modelFor(MODES["research-run"].model, { api: "chat", runId: run.id, call, source: "morning-research", parts: request.parts, agent: request.agent }),
             system: systemPrompt,
-            prompt: userPrompt,
+            ...said,
             tools,
             providerOptions: {
               openai: {
@@ -400,14 +406,11 @@ export const morningResearch = inngest.createFunction(
             },
             // The same refused call three times ends the loop (repeat-refusal.ts). The step cap is the mode's
             // own number; a 30 here cut a run off with a stock still owed (2026-10-30, FTNT).
-            stopWhen: [stepCountIs(MODES["research-run"].maxSteps), repeatRefusalGuard.stopWhen],
+            stopWhen: [stepCountIs(maxSteps), repeatRefusalGuard.stopWhen],
             // (maxDuration - 30) * 1000 leaves 30s of headroom before Vercel's
             // hard kill so the catch block can persist messages + mark the run
-            // COMPLETE/FAILED cleanly. With maxDuration=800 under Pro, this is
-            // 770_000ms — was 240_000ms hardcoded prior to the gpt-5.5 swap.
-            abortSignal: AbortSignal.timeout(
-              (MODES["research-run"].maxDuration - 30) * 1000,
-            ),
+            // COMPLETE/FAILED cleanly.
+            abortSignal,
             onStepFinish({ stepNumber, toolCalls: stepTools, toolResults, text: stepText, finishReason, usage }) {
               trackUsage(usage);
               const now = Date.now();
@@ -464,6 +467,25 @@ export const morningResearch = inngest.createFunction(
             },
           });
 
+          const first = await turn({ prompt: userPrompt }, "Main", MODES["research-run"].maxSteps);
+          let steps = first.steps;
+          let said: ModelMessage[] = first.response.messages;
+          // When the model stops, the runner checks the work list (work-list-check.ts): stocks still
+          // owed get one message naming them, once, and the loop goes on with the steps it has left.
+          let check = await checkWorkList(run.id, config.id, work);
+          const reminder = workListReminder(check, steps, MODES["research-run"].maxSteps);
+          if (reminder) {
+            const asked: ModelMessage = { role: "user", content: [{ type: "text", text: reminder }] };
+            const second = await turn(
+              { messages: [{ role: "user", content: userPrompt }, ...said, asked] },
+              "Work list",
+              MODES["research-run"].maxSteps - steps.length,
+            );
+            steps = [...steps, ...second.steps];
+            said = [...said, asked, ...second.response.messages];
+            check = await checkWorkList(run.id, config.id, work);
+          }
+
           const toolCalls = steps.reduce((sum, s) => sum + (s.toolCalls?.length ?? 0), 0);
           const elapsed = Date.now() - t0;
           console.log(`[morning-research] Agent completed for ${config.name}: ${steps.length} steps, ${toolCalls} tool calls, ${elapsed}ms`);
@@ -483,14 +505,14 @@ export const morningResearch = inngest.createFunction(
             },
           });
 
-          // How the run ended (lib/agent/run-end.ts): a morning run owes its
-          // close-out, complete_run passing its checks. A HOLD with no trades
-          // is a complete run; one stopped for a repeated refusal, or that
-          // stopped before its close-out, failed with that reason.
+          // How the run ended (lib/agent/run-end.ts): a morning run owes a
+          // note or a trade on every stock its work list named. A HOLD with no
+          // trades is a complete run; one stopped for a repeated refusal, or
+          // that ended with a stock still owed, failed with that reason.
           const ending = endingOf({
             repeatRefusal: stopped,
             hitStepLimit: hitStepLimit(steps, MODES["research-run"].maxSteps),
-            missing: await closeOutMissing(run.id, steps),
+            missing: workListMissing(check),
           });
           const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
           if (await endRun(run.id, ending) && ending.failed !== null) {
@@ -542,7 +564,7 @@ export const morningResearch = inngest.createFunction(
           // The conversation for /runs/[id] (run-thread.ts). It opens with the start of the day and the book's card; the blocks the model read are on the Context panel.
           await saveRunThread(
             run.id,
-            { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: response?.messages, steps },
+            { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: said, steps },
             "morning-research",
           );
 
@@ -571,10 +593,10 @@ export const morningResearch = inngest.createFunction(
           const partialTrades = await prisma.tradeDecision.count({ where: { runId: run.id, decision: "BUY" } });
           const hasPartialWork = partialTheses > 0 || partialTrades > 0;
 
-          // A run that passed its close-out before it timed out or threw
-          // completed; one that hadn't ended there (what it saved stays, and
-          // the parameters below count it).
-          await endRun(run.id, endingOf({ timedOut, error: message, missing: await closeOutMissing(run.id, []) }));
+          // A run that had answered its whole work list before it timed out or
+          // threw completed; one that hadn't ended there (what it saved stays,
+          // and the parameters below count it).
+          await endRun(run.id, endingOf({ timedOut, error: message, missing: workListMissing(await checkWorkList(run.id, config.id, work)) }));
           // Enrich parameters with error metadata + toolStats (non-critical,
           // separate write). Writing toolStats on the error path is the
           // most valuable case — it's how we diagnose WHY a run failed.

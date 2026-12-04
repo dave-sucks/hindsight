@@ -70,6 +70,7 @@ import { withReview12Research, withReview12Words } from "./__fixtures__/review-1
 import { withReview51Research, withReview51Rules } from "./__fixtures__/review-5-1-text";
 import { withReview44Morning } from "./__fixtures__/review-4-4-text";
 import { withReview45Morning, withReview45Rules } from "./__fixtures__/review-4-5-text";
+import { withReview53Morning } from "./__fixtures__/review-5-3-text";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { TRIGGER_RUN_ASK } from "./agents/trigger-run";
@@ -156,7 +157,8 @@ describe("the morning run", () => {
     // Gap g-sizing-ways: the agent picks a full or half buy; the market halves nothing (./__fixtures__/sizing-text.ts).
     // Expert review 4.4: get_stock_data has no news; the web search does (./__fixtures__/review-4-4-text.ts).
     // Expert review 4.5: no run summary; complete_run, then the closing lines (./__fixtures__/review-4-5-text.ts).
-    expect(now["instructions:own"]).toBe(withWhoMovesMorning(withReview45Morning(withReview44Morning(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`))))))))));
+    // Expert review 5.3-5: complete_run is deleted; the runner checks the work list (./__fixtures__/review-5-3-text.ts).
+    expect(now["instructions:own"]).toBe(withReview53Morning(withWhoMovesMorning(withReview45Morning(withReview44Morning(withSizingMorning(withStyleMorning(withReview111Morning(withReview41(withReview02(withNewToolNames(`${steps}\n\n${regime}`)))))))))));
     expect(now["instructions:house_rules"]).toBe(house(old));
     expect(now["instructions:how_you_write"]).toBe(withRules(withThesisFields(old["instructions:how_you_write"])));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"]]) {
@@ -174,7 +176,7 @@ describe("the morning run", () => {
     // The cash the regime line said when the snapshot couldn't be read is the kickoff's now.
     const cash = old["instructions:regime"].match(/Cash is (\$[\d,]+)\./)?.[1];
     expect(now["message:message"]).toBe(
-      `${withReview45Morning(old["message:kickoff"])}${cash ? `\n\nThe portfolio snapshot couldn't be read: cash is ${cash}.` : ""}${atBuy.length ? `\n\nWatched stocks at their buy price this morning: ${atBuy.join(", ")}.` : ""}`,
+      `${withReview53Morning(withReview45Morning(old["message:kickoff"]))}${cash ? `\n\nThe portfolio snapshot couldn't be read: cash is ${cash}.` : ""}${atBuy.length ? `\n\nWatched stocks at their buy price this morning: ${atBuy.join(", ")}.` : ""}`,
     );
     expect(now["message:line"]).toBe(dateLine(NOW, "PAPER"));
     // Each playbook's Needs and rules come in the first message (gap g-style-rules-shared).

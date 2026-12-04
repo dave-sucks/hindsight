@@ -1,6 +1,6 @@
 /**
- * work-inputs.replay.test.ts — one feed: get_theses and complete_run read
- * the same seed through the same loader, so the close-out owes exactly the
+ * work-inputs.replay.test.ts — one feed: get_theses and the runner's
+ * work-list check read the same seed through the same loader, so the check owes exactly the
  * stocks the read listed: an inherited clock and an unprotected gain too.
  *
  * Four stocks, one analyst whose rule is a 7-day review:
@@ -12,6 +12,7 @@
  *   DDD — held, up 40% with no floor under it: no working floor leads, the
  *         unprotected gain behind it (expert review 3.5-1).
  */
+import { replayWorkList } from "@/lib/replay/replay";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_RUN_ID } from "@/lib/replay";
 
 const DAY = 86_400_000;
@@ -39,7 +40,7 @@ const seed = () => ({
 });
 const QUOTES = { AAA: 91, BBB: 40, CCC: 20, DDD: 70 };
 
-describe("one feed: the read and the close-out", () => {
+describe("one feed: the read and the work-list check", () => {
   it("get_theses leads each stock with its flag", async () => {
     const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(), args: {}, quotes: QUOTES });
     expect(crashed).toBe(false);
@@ -48,13 +49,13 @@ describe("one feed: the read and the close-out", () => {
     expect(lead).toEqual({ AAA: "TRIGGER_FIRED", BBB: "REVIEW_DUE", CCC: "REVIEW_DUE", DDD: "FLOOR_TOO_FAR" });
   });
 
-  it("complete_run owes every stock the read listed: the fire, both clocks and the gain", async () => {
+  it("the work-list check owes every stock the read listed: the fire, both clocks and the gain", async () => {
     const read = await replayTool("get-theses", "getTheses", { seed: seed(), args: {}, quotes: QUOTES });
     const listed = ((read.result.data?.theses ?? []) as Array<{ ticker: string }>).map((r) => r.ticker).sort();
-    const { result, crashed, db } = await replayTool("complete-run", "completeRun", { seed: seed(), args: {}, quotes: QUOTES });
-    expect(crashed).toBe(false);
-    expect(result.summary).toMatch(/refused/i);
-    const owed = Array.from(String(result.data?.error ?? "").matchAll(/\b([A-Z]{3}) \(t_/g), (m) => m[1]).sort();
+    const check = await replayWorkList({ seed: seed(), quotes: QUOTES });
+    expect(check.failed).toBeNull();
+    const owed = [...check.owed].sort();
+    const { db } = check;
     expect(owed).toEqual(listed);
     expect(owed).toEqual(["AAA", "BBB", "CCC", "DDD"]);
     expect(db.store.researchRun[0].status).toBe("RUNNING");
@@ -99,10 +100,9 @@ describe("a trigger on the day's move reads the day's change", () => {
     expect(await leadOn(1)).toBeNull();
   });
 
-  it("the close-out owes it, as the stock's own trigger", async () => {
-    const { result, crashed } = await replayTool("complete-run", "completeRun", { seed: dayMoveSeed(), args: {}, quotes: { EEE: 105 }, mocks: upOnTheDay(5) });
-    expect(crashed).toBe(false);
-    expect(result.summary).toMatch(/refused/i);
-    expect(JSON.stringify(result)).toContain("EEE");
+  it("the work-list check owes it, as the stock's own trigger", async () => {
+    const { owed, failed } = await replayWorkList({ seed: dayMoveSeed(), quotes: { EEE: 105 }, mocks: upOnTheDay(5) });
+    expect(failed).toBeNull();
+    expect(owed).toEqual(["EEE"]);
   });
 });

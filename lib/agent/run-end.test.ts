@@ -4,7 +4,7 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { COMPLETED, endingOf, hitStepLimit, isTimeout, refusedCloseOut } from "./run-end";
+import { COMPLETED, endingOf, hitStepLimit, isTimeout } from "./run-end";
 import { failedEnding, leftOpen, STALE_AFTER_MS, STALE_NOTE, WAIT_LIMIT_MS, WAIT_NOTE } from "@/lib/runs/ending";
 
 describe("endingOf: the one rule, in order", () => {
@@ -17,9 +17,9 @@ describe("endingOf: the one rule, in order", () => {
   });
 
   it("at its step limit, a missing output is the step limit's", () => {
-    expect(endingOf({ hitStepLimit: true, missing: "It stopped before its close-out (complete_run)." })).toEqual({
+    expect(endingOf({ hitStepLimit: true, missing: "It ended with 1 stock on its work list unanswered: FTNT (review)." })).toEqual({
       failed: "step_limit",
-      note: "It stopped before its close-out (complete_run).",
+      note: "It ended with 1 stock on its work list unanswered: FTNT (review).",
     });
   });
 
@@ -47,7 +47,7 @@ describe("endingOf: the one rule, in order", () => {
   it("without its output, a timeout comes first, with what was thrown as its line, else what was missing", () => {
     expect(endingOf({ timedOut: true, error: "Agent timed out after 770s", missing: "x" })).toEqual({ failed: "timeout", note: "Agent timed out after 770s" });
     expect(endingOf({ timedOut: true, error: "boom", repeatRefusal: "r", hitStepLimit: true, missing: "x" }).failed).toBe("timeout");
-    expect(endingOf({ timedOut: true, missing: "It stopped before its close-out (complete_run)." })).toEqual({ failed: "timeout", note: "It stopped before its close-out (complete_run)." });
+    expect(endingOf({ timedOut: true, missing: "It ended with 1 stock on its work list unanswered: FTNT (review)." })).toEqual({ failed: "timeout", note: "It ended with 1 stock on its work list unanswered: FTNT (review)." });
   });
 });
 
@@ -68,13 +68,6 @@ describe("the facts a runner reads", () => {
     expect(isTimeout(new Error("Timed out fetching a new connection from the connection pool"))).toBe(false);
     expect(isTimeout(new Error("rate limit"))).toBe(false);
     expect(isTimeout("timed out")).toBe(false);
-  });
-
-  it("refusedCloseOut: complete_run's last answer, when it was a refusal", () => {
-    const call = (ok: boolean, summary: string) => ({ toolResults: [{ toolName: "complete_run", output: { summary, data: { ok } } }] });
-    expect(refusedCloseOut([call(false, "complete_run refused: NVDA unanswered")])).toBe("complete_run refused: NVDA unanswered");
-    expect(refusedCloseOut([call(false, "refused"), call(true, "done")])).toBeNull();
-    expect(refusedCloseOut([])).toBeNull();
   });
 });
 

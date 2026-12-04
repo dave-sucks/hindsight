@@ -16,13 +16,14 @@
  * again or argue it; every other situation on the stock still lists it, and
  * the row says the card waits (`proposal_waiting`).
  *
- * The rows are production's, through get_theses' and complete_run's real entry
- * points, with every price and count replaced by a round stand-in and no text
+ * The rows are production's, through get_theses' real entry point and the
+ * runner's work-list check (which replaced complete_run), with every price and count replaced by a round stand-in and no text
  * kept (lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json).
  */
 import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
 import fx from "@/lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json";
+import { replayWorkList } from "@/lib/replay/replay";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { rowForModel } from "@/lib/agent/row-for-model";
 
@@ -155,34 +156,34 @@ describe("a stock whose price is still past its floor stays listed while its car
   });
 });
 
-describe("complete_run owes the stocks the read lists, a sale card waiting or not", () => {
+describe("the work-list check owes the stocks the read lists, a sale card waiting or not", () => {
   const RUN = { id: "run_morning_1116", mode: "MORNING_PLAN", status: "RUNNING", agentConfigId: "", parameters: {}, startedAt: new Date(fx.at), completedAt: null };
   const summary = { id: "ev_summary", runId: RUN.id, type: "run_summary", title: "Run summary", message: "Reviewed the book.", payload: {}, createdAt: new Date("2026-11-16T13:02:00.000Z") };
 
   async function closeOut(c: Case, activity: Row[]) {
     const rows = { ...seed(c, { activity }), researchRun: [{ ...RUN, agentConfigId: c.analyst.id }], runEvent: [summary] };
-    const { result, crashed, db } = await at("2026-11-16T13:03:00.000Z", () =>
-      replayTool("complete-run", "completeRun", { seed: rows, args: {}, ctx: ctxOf(c, { runId: RUN.id }), quotes: { [c.thesis.ticker]: c.price } }),
+    const { owed, failed, missing, db } = await at("2026-11-16T13:03:00.000Z", () =>
+      replayWorkList({ seed: rows, ctx: ctxOf(c, { runId: RUN.id }), quotes: { [c.thesis.ticker]: c.price } }),
     );
-    expect(crashed).toBe(false);
-    // "Run complete" in the log is the close-out; the runner sets the status when the run stops.
-    const closedOut = (db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete");
-    return { message: String((result.data as { error?: string } | undefined)?.error ?? ""), closedOut, status: db.store.researchRun[0].status };
+    expect(failed).toBeNull();
+    // The runner sets the status when the run stops.
+    return { owed, missing, status: db.store.researchRun[0].status };
   }
 
   it.each(CASES)("%s: the read lists the stock for its sale, so a run that wrote nothing on it is asked to", async (ticker, c) => {
-    const { message, status } = await closeOut(c, c.activity);
+    const { owed, missing, status } = await closeOut(c, c.activity);
 
-    expect(message).toContain(ticker);
+    expect(owed).toEqual([ticker]);
+    expect(missing).toContain(ticker);
     expect(status).toBe("RUNNING");
   });
 
   it.each(CASES)("%s: a note from the run answers it, and the run closes", async (_ticker, c) => {
     const note = { id: "act_run_note", type: "REVIEWED", triggerId: null, timestamp: "2026-11-16T13:01:00.000Z", runId: RUN.id, priceAtTime: c.price, summary: "Reviewed", rationale: "The sale waiting for the owner still stands.", fieldChanges: {} };
-    const { message, closedOut } = await closeOut(c, [...c.activity, note]);
+    const { owed, missing } = await closeOut(c, [...c.activity, note]);
 
-    expect(message).toBe("");
-    expect(closedOut).toBe(true);
+    expect(owed).toEqual([]);
+    expect(missing).toBeNull();
   });
 });
 

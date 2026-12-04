@@ -43,7 +43,6 @@ import { sell } from "./sell";
 import { withdrawTrade } from "./withdraw-trade";
 import { proposeMove } from "./propose-move";
 import { add } from "./add";
-import { completeRun } from "./complete-run";
 import { getPortfolioContext } from "./get-portfolio-context";
 import { readKnowledgeLibrary } from "./read-knowledge-library";
 import { askQuestion } from "./ask-question";
@@ -141,7 +140,6 @@ export function createResearchTools(ctx: ToolCtx) {
     propose_move: proposeMove(newCtx),
     add: add(newCtx),
     get_portfolio_context: getPortfolioContext(newCtx),
-    complete_run: completeRun(newCtx),
     read_knowledge_library: readKnowledgeLibrary(newCtx),
     ask_question: askQuestion(newCtx),
     // Podcast feature — see docs/PODCAST_PLAN.md.
@@ -191,7 +189,6 @@ export { withdrawTrade } from "./withdraw-trade";
 export { proposeMove } from "./propose-move";
 export { add } from "./add";
 export { getPortfolioContext } from "./get-portfolio-context";
-export { completeRun } from "./complete-run";
 export { readKnowledgeLibrary } from "./read-knowledge-library";
 export { askQuestion } from "./ask-question";
 export { writeSegmentTranscript } from "./write-segment-transcript";

@@ -148,6 +148,7 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
     // answered (the same tool landed on the stock) is the app working; a gate that refuses a field writes no row now.
     prisma.gateRejection.findMany({
       where: {
+        // complete_run: the morning run's finish tool, gone (expert review 5.3-5); its old rows aren't a stock's.
         tool: { notIn: [...TRADE_TOOLS, "complete_run"] },
         analystId: { in: analystIds },
         resolvedAt: null,

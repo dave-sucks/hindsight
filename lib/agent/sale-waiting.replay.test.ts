@@ -11,7 +11,7 @@
  * back the waiting order, and nothing the run could do answered the flag:
  *
  *  - MU, 2026-10-13 08:00 ET (PEAD Specialist): the 10-12 sale was waiting.
- *    complete_run refused the run over MU's lapsed sale; the run saved a
+ *    complete_run (the finish tool then) refused the run over MU's lapsed sale; the run saved a
  *    conviction edit to get past it, its note saying it took the stop. Nothing
  *    sold.
  *  - NVDA, 2026-10-09 08:00 ET: its fired $236 sale was the stock's only work,
@@ -19,13 +19,14 @@
  *    sold.
  *
  * Production rows, read-only (sale-waiting-2026-10.json, with MU's row and
- * orders from sale-lapses-2026-10-13.json), through get_theses' and
- * complete_run's real entry points.
+ * orders from sale-lapses-2026-10-13.json), through get_theses' real entry
+ * point and the runner's work-list check (which replaced complete_run).
  */
 import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
 import waiting from "@/lib/agent/__fixtures__/sale-waiting-2026-10.json";
 import lapses from "@/lib/agent/__fixtures__/sale-lapses-2026-10-13.json";
+import { replayWorkList } from "@/lib/replay/replay";
 import { healCase, replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { rowForModel } from "@/lib/agent/row-for-model";
@@ -109,11 +110,12 @@ async function morningRead(seed: Record<string, Row[]>, when: string, ticker: st
   });
 }
 
-/** When the run wrote its summary: the first complete_run came seconds after. */
+/** When the run wrote its summary: its first close-out (then complete_run) came seconds after. */
 const summaryAt = (events: Event[]) => events.find((e) => e.type === "run_summary")!.createdAt;
 
-async function completeRun(seed: Record<string, Row[]>, when: string, run: Run, quotes: Record<string, number>) {
-  return at(when, () => replayTool("complete-run", "completeRun", { seed: { ...seed, researchRun: [runRow(run)] }, args: {}, ctx: { runId: run.id, runEnvironment: "LIVE" }, quotes }));
+/** The runner's work-list check at that moment. */
+async function checkAt(seed: Record<string, Row[]>, when: string, run: Run, quotes: Record<string, number>) {
+  return at(when, () => replayWorkList({ seed: { ...seed, researchRun: [runRow(run)] }, ctx: { runId: run.id, runEnvironment: "LIVE" }, quotes }));
 }
 
 // One card per stock (2026-12-01): a sale waiting for the owner no longer takes the sale off the list.
@@ -133,27 +135,28 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
     expect(modelRow?.proposal_waiting).toBe("sell 13 sh, placed Oct 12 09:30 ET; first proposed Sep 28, 5 sales proposed since; expires Oct 13 09:30 ET");
   });
 
-  it("complete_run accepts the run at its first call: its one note answered the review and the sale", async () => {
+  it("the work-list check owes nothing at the run's first close-out: its one note answered the review and the sale", async () => {
     const seed = { ...muSeed(mu.orders, [...fx.mu.activity, ...fx.mu.runRows]), runEvent: eventRows(fx.mu.run.id, fx.mu.events) };
-    const { result, db, crashed } = await completeRun(seed, summaryAt(fx.mu.events), fx.mu.run, { MU: mu.price });
+    const { owed, failed, missing, db } = await checkAt(seed, summaryAt(fx.mu.events), fx.mu.run, { MU: mu.price });
 
-    expect(crashed).toBe(false);
-    expect(result.summary).not.toMatch(/refused/i);
-    // The close-out passed: "Run complete" is in its log; the runner sets the status when the run stops (endRun).
-    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
+    expect(failed).toBeNull();
+    expect(owed).toEqual([]);
+    expect(missing).toBeNull();
+    // The runner sets the status when the run stops (endRun).
+    expect(db.store.researchRun[0].status).toBe("RUNNING");
     // The REVIEWED note was all the run wrote on MU before that call.
     expect(fx.mu.runRows.map((r) => r.type)).toEqual(["REVIEWED"]);
   });
 
-  it("with no line on MU at all, complete_run asks for the review and the sale", async () => {
+  it("with no line on MU at all, the work-list check asks for the review and the sale", async () => {
     const seed = { ...muSeed(), runEvent: eventRows(fx.mu.run.id, fx.mu.events) };
-    const { result, db, crashed } = await completeRun(seed, summaryAt(fx.mu.events), fx.mu.run, { MU: mu.price });
+    const { owed, failed, message, db } = await checkAt(seed, summaryAt(fx.mu.events), fx.mu.run, { MU: mu.price });
 
-    expect(crashed).toBe(false);
-    expect(result.summary).toMatch(/refused/i);
+    expect(failed).toBeNull();
+    expect(owed).toEqual(["MU"]);
     // The -4% day's review reads as news or a big move (expert review 3.3).
-    expect(String((result.data as { error?: string }).error)).toContain(`MU (${MU_ID}): news or big move`);
-    expect(String((result.data as { error?: string }).error)).toMatch(/possible sell/);
+    expect(message).toContain("MU (news or big move");
+    expect(message).toMatch(/possible sell/);
     expect(db.store.researchRun[0].status).toBe("RUNNING");
   });
 });
@@ -183,16 +186,17 @@ describe("NVDA 10-09 08:00 ET: the fired $236 sale is its work, with that sale w
     expect(String(modelRow?.proposal_waiting)).toMatch(/^sell 33 sh, placed /);
   });
 
-  it("complete_run asks for NVDA when the run wrote nothing on it", async () => {
+  it("the work-list check asks for NVDA when the run wrote nothing on it", async () => {
     const seed = { ...nvSeed(), runEvent: eventRows(nv.run.id, nv.events) };
-    const { result, db, crashed } = await completeRun(seed, summaryAt(nv.events), nv.run, { NVDA: nv.price });
-    expect(crashed).toBe(false);
-    expect(result.summary).toMatch(/refused/i);
+    const { owed, failed, missing, db } = await checkAt(seed, summaryAt(nv.events), nv.run, { NVDA: nv.price });
+    expect(failed).toBeNull();
+    expect(owed).toEqual(["NVDA"]);
+    expect(missing).toContain("NVDA");
     expect(db.store.researchRun[0].status).toBe("RUNNING");
   });
 });
 
-it("the fixture holds only the fields the read and complete_run use, under the cap", () => {
+it("the fixture holds only the fields the read and the work-list check use, under the cap", () => {
   expect(statSync(FIXTURE).size).toBeLessThan(12 * 1024);
   for (const t of fx.analystTriggers) expect(t.rationale).toMatch(/not kept/);
 });

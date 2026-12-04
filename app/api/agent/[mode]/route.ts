@@ -9,7 +9,7 @@
  * System prompts live there too. The route just assembles and streams.
  */
 
-import { createUIMessageStreamResponse, streamText, stepCountIs, hasToolCall, type ModelMessage, type ToolSet } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, streamText, stepCountIs, hasToolCall, type ModelMessage, type ToolSet } from "ai";
 import { cachedMessages, cachedSystem, cachedTools, historyForModel } from "@/lib/agent/prompt-cache";
 import { hideOldLookups, withFirstMessage, withNewestParts } from "@/lib/agent/old-lookups";
 import { modelFor, toolsForModel } from "@/lib/agent/model";
@@ -32,7 +32,8 @@ import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { CHAT_STATUS, COMPLETED, closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { CHAT_STATUS, COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
+import { checkWorkList, workListMissing, workListReminder, type WorkScope } from "@/lib/agent/work-list-check";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { saveShown, withShownFirst } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
@@ -44,6 +45,7 @@ import { suggestConfigFor } from "@/lib/agent/tools/suggest-config";
 import { suggestPodcastConfigTool } from "@/lib/agent/tools/suggest-podcast-config";
 import { PODCAST_BUILDER_SYSTEM_PROMPT } from "@/lib/podcast/builder-prompt";
 import { buildPodcastSegmentRunPrompt } from "@/lib/podcast/segment-run-prompt";
+import { finishSegment } from "@/lib/podcast/finish-segment";
 import {
   buildPodcastEditorSystemPrompt,
   type EditorCurrentPodcast,
@@ -61,12 +63,15 @@ export const maxDuration = 800;
 
 /**
  * Ends a run the route is running that threw or broke mid-stream
- * (lib/agent/run-end.ts): a morning run that passed its close-out first
- * completed; anything else failed with what broke.
+ * (lib/agent/run-end.ts): a morning run that had answered its whole work
+ * list first completed; anything else failed with what broke.
  */
-async function markRunFailed(runId: string | undefined, mode: AgentMode, reason: string, timedOut = false) {
+async function markRunFailed(runId: string | undefined, mode: AgentMode, reason: string, timedOut = false, owes: (() => Promise<string | null>) | null = null) {
   if (!runId) return;
-  const missing = mode === "research-run" ? await closeOutMissing(runId, []) : "It stopped before it finished the segment.";
+  const missing =
+    mode === "research-run"
+      ? owes ? await owes() : "It stopped before its work list could be checked."
+      : "It stopped before it finished the segment.";
   if (await endRun(runId, endingOf({ timedOut, error: reason, missing }))) console.error(`[agent/${runId}] ❌ Ended: ${reason}`);
 }
 
@@ -118,14 +123,16 @@ export async function POST(
   let runId: string | undefined;
   let resolvedAnalystId: string | undefined;
   // Podcast feature — set when the route is handling a podcast-segment-run.
-  // Threaded into ToolContext so write_segment_transcript and the podcast
-  // branch of complete_run know which segment to attribute the run to.
+  // Threaded into ToolContext so write_segment_transcript knows which
+  // segment to attribute the run to, and used for the segment's own save.
   let resolvedPodcastSegmentId: string | undefined;
   // Whether this request is the run itself, so the route ends it when it
   // stops (lib/agent/run-end.ts): the Run button's run or a segment's,
   // still open. A follow-up message on a run, or on one a job is running
   // (a trigger run, the Writer, the 10 AM run), never ends it.
   let runsTheRun = false;
+  // What a morning run still owes, read when it ends (work-list-check.ts): null when nothing.
+  let owes: (() => Promise<string | null>) | null = null;
 
   try {
     const body = await req.json();
@@ -625,9 +632,8 @@ export async function POST(
       : [];
 
     // Map the HTTP agentMode to the ResearchRun.mode string the tool layer
-    // expects. Used by the complete_run preflight to short-circuit
-    // tactical-specific gates. Tactical is event-driven and doesn't enter
-    // via this route, so no INTRADAY_TACTICAL branch here.
+    // expects. Tactical is event-driven and doesn't enter via this route,
+    // so no INTRADAY_TACTICAL branch here.
     const runMode: string | undefined =
       agentMode === "research-run"
         ? "MORNING_PLAN"
@@ -636,6 +642,11 @@ export async function POST(
           : agentMode === "podcast-segment-run"
             ? "PODCAST_SEGMENT_RUN"
             : undefined;
+
+    // The run's scope, the one get_theses reads the book with: the work-list check reads the same.
+    const work: WorkScope = { userId: user.id, runEnvironment, alpacaCreds, accountId, maxOpenPositions: (agentConfig.maxOpenPositions as number) ?? undefined };
+    const workAnalystId = resolvedAnalystId;
+    if (morning && runId && workAnalystId) owes = async () => workListMissing(await checkWorkList(runId!, workAnalystId, work));
 
     const allTools = createResearchTools({
       runId: runId || agentMode,
@@ -746,8 +757,9 @@ export async function POST(
     // added to the turns before it (token-usage.ts). Builder and editor
     // chats have no run row and are not recorded.
     const tokenUsage = emptyTokenUsage();
-    const result = streamText({
-      model: resolvedModel,
+    // One turn of the loop: the first from the messages, a second from the work-list message.
+    const turn = (msgs: ModelMessage[], model: typeof resolvedModel, maxSteps: number) => streamText({
+      model,
       // Anthropic gets its thinking budget.
       ...(effectiveProvider === "anthropic" &&
       modeConfig.thinkingBudget != null
@@ -763,7 +775,7 @@ export async function POST(
       // the stage contract deterministically, not riff on it.
       ...(agentMode === "research-run" && { temperature: 0.2 }),
       system: cachedSystem(effectiveProvider, systemPrompt),
-      messages: modelMessages,
+      messages: msgs,
       prepareStep: ({ messages: stepMessages }) => ({ messages: cachedMessages(effectiveProvider, stepMessages) }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       tools: cachedTools(effectiveProvider, toolsForModel(effectiveModel, undefined, tools)) as any,
@@ -787,7 +799,7 @@ export async function POST(
       // the user couldn't proceed either way. Fixed by terminating the
       // run the moment the suggest tool fires.
       stopWhen: [
-        stepCountIs(modeConfig.maxSteps),
+        stepCountIs(maxSteps),
         // The morning run stops on the same refused call a third time, on the Run button as at 10 AM (morning-research.ts).
         ...(agentMode === "research-run" ? [repeatRefusalGuard.stopWhen] : []),
         hasToolCall("ask_question"),
@@ -851,99 +863,145 @@ export async function POST(
         const msg = error instanceof Error ? error.message : String(error);
         console.error(`[agent/${agentMode}] ❌ STREAM ERROR elapsed=${elapsed}ms: ${msg}`);
         if ((agentMode === "research-run" || agentMode === "podcast-segment-run") && runsTheRun) {
-          waitUntil(markRunFailed(runId, agentMode, `Stream error after ${(elapsed / 1000).toFixed(0)}s: ${msg}`, isTimeout(error)));
+          waitUntil(markRunFailed(runId, agentMode, `Stream error after ${(elapsed / 1000).toFixed(0)}s: ${msg}`, isTimeout(error), owes));
         }
         resolveOnFinish!();
       },
 
-      async onFinish({ response, steps, finishReason, usage }) {
-        const elapsed = Date.now() - t0;
-        console.log(
-          `[agent/${agentMode}] ✅ onFinish elapsed=${elapsed}ms reason=${finishReason} tokens=${usage?.totalTokens ?? "?"}`,
-        );
+    });
 
-        // Builder/editor have no ResearchRun. A chat has one, for its
-        // thread and token use, and no status.
-        if (
-          (agentMode !== "research-run" &&
-            agentMode !== "podcast-segment-run" &&
-            agentMode !== "principal") ||
-          !runId
-        ) {
+
+    type Steps = Awaited<ReturnType<typeof turn>["steps"]>;
+    // The end of this request, once its turns are done: the run's ending, its numbers and its thread.
+    const finish = async ({ response, steps, finishReason }: { response: { messages: ModelMessage[] } | undefined; steps: Steps; finishReason: string }) => {
+      const elapsed = Date.now() - t0;
+      console.log(
+        `[agent/${agentMode}] ✅ onFinish elapsed=${elapsed}ms reason=${finishReason} steps=${steps.length}`,
+      );
+
+      // Builder/editor have no ResearchRun. A chat has one, for its
+      // thread and token use, and no status.
+      if (
+        (agentMode !== "research-run" &&
+          agentMode !== "podcast-segment-run" &&
+          agentMode !== "principal") ||
+        !runId
+      ) {
+        resolveOnFinish!();
+        return;
+      }
+
+      try {
+        if (agentMode === "research-run") {
+          // How the run ended (lib/agent/run-end.ts): a morning run owes a
+          // note or a trade on every stock its work list named. A follow-up
+          // on a run that already ended changes nothing.
+          const ending = runsTheRun
+            ? endingOf({
+                repeatRefusal: repeatRefusalStop(steps as never),
+                hitStepLimit: hitStepLimit(steps, modeConfig.maxSteps),
+                missing: owes ? await owes() : "It stopped before its work list could be checked.",
+              })
+            : COMPLETED;
+          const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
+          if (runsTheRun && (await endRun(runId, ending))) console.log(`[agent/${agentMode}] Run ${runId} ended ${finalStatus}${ending.failed ? ` (${ending.failed})` : ""}.`);
+
+          // Persist toolStats into ResearchRun.parameters (merge — don't
+          // clobber the config snapshot). Thin-run warning only.
+          try {
+            const totalToolCalls = Object.values(toolStats).reduce((s, b) => s + b.count, 0);
+            const durationMs = Date.now() - t0;
+            if (finalStatus === "COMPLETE" && (totalToolCalls < 5 || durationMs < 60_000)) {
+              console.warn(
+                `[agent/${agentMode}] ⚠️ THIN RUN runId=${runId} tool_calls=${totalToolCalls} duration_ms=${durationMs}`,
+              );
+            }
+            const existing = await prisma.researchRun.findFirst({
+              where: { id: runId },
+              select: { parameters: true },
+            });
+            const existingParams =
+              existing?.parameters && typeof existing.parameters === "object"
+                ? (existing.parameters as Record<string, unknown>)
+                : {};
+            await prisma.researchRun.update({
+              where: { id: runId },
+              data: {
+                parameters: {
+                  ...existingParams,
+                  toolStats: {
+                    totalToolCalls,
+                    durationMs,
+                    byTool: toolStats,
+                    failedToolCalls,
+                  },
+                } as object,
+              },
+            });
+          } catch (err) {
+            console.error(`[agent/${agentMode}] Failed to persist toolStats:`, err);
+          }
+        } else if (agentMode === "podcast-segment-run" && runsTheRun) {
+          // The segment's stream finished, so the run did: its own save, then its ending.
+          if (resolvedPodcastSegmentId) await finishSegment({ runId, segmentId: resolvedPodcastSegmentId, userId: user.id, accountId });
+          await endRun(runId, COMPLETED);
+        }
+        // A chat has no status: its answer ended, and the thread below keeps it.
+
+        // After the toolStats merge above, which reads and rewrites
+        // `parameters`; this adds to the turns before it.
+        await recordTokenUsage(runId, tokenUsage, effectiveModel);
+
+        // Persist messages (run-thread.ts): the turns the client sent, as
+        // the screen holds them, then this turn's.
+        await saveRunThread(runId!, { opening: [...(messages ?? [])], messages: response?.messages, steps }, `agent/${agentMode}`);
+
+        // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
+        // continuity now comes from the account-level PortfolioDigest read
+        // by buildRunInput. updateAnalystBriefing no longer called here.
+      } finally {
+        resolveOnFinish!();
+      }
+    };
+
+    const first = turn(modelMessages, resolvedModel, modeConfig.maxSteps);
+    const stream = createUIMessageStream({
+      execute: async ({ writer }) => {
+        writer.merge(first.toUIMessageStream({ sendFinish: false }));
+        let steps: Steps;
+        let said: ModelMessage[];
+        let finishReason: string;
+        try {
+          steps = await first.steps;
+          said = (await first.response).messages;
+          finishReason = await first.finishReason;
+        } catch {
+          // The stream broke: onError ended the run and let the request go.
           resolveOnFinish!();
           return;
         }
-
-        try {
-          if (agentMode === "research-run") {
-            // How the run ended (lib/agent/run-end.ts): a morning run owes
-            // its close-out, complete_run passing its checks. A follow-up on
-            // a run that already ended changes nothing.
-            const ending = runsTheRun
-              ? endingOf({
-                  repeatRefusal: repeatRefusalStop(steps as never),
-                  hitStepLimit: hitStepLimit(steps, modeConfig.maxSteps),
-                  missing: await closeOutMissing(runId, steps),
-                })
-              : COMPLETED;
-            const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
-            if (runsTheRun && (await endRun(runId, ending))) console.log(`[agent/${agentMode}] Run ${runId} ended ${finalStatus}${ending.failed ? ` (${ending.failed})` : ""}.`);
-
-            // Persist toolStats into ResearchRun.parameters (merge — don't
-            // clobber the config snapshot). Thin-run warning only.
-            try {
-              const totalToolCalls = Object.values(toolStats).reduce((s, b) => s + b.count, 0);
-              const durationMs = Date.now() - t0;
-              if (finalStatus === "COMPLETE" && (totalToolCalls < 5 || durationMs < 60_000)) {
-                console.warn(
-                  `[agent/${agentMode}] ⚠️ THIN RUN runId=${runId} tool_calls=${totalToolCalls} duration_ms=${durationMs}`,
-                );
-              }
-              const existing = await prisma.researchRun.findFirst({
-                where: { id: runId },
-                select: { parameters: true },
-              });
-              const existingParams =
-                existing?.parameters && typeof existing.parameters === "object"
-                  ? (existing.parameters as Record<string, unknown>)
-                  : {};
-              await prisma.researchRun.update({
-                where: { id: runId },
-                data: {
-                  parameters: {
-                    ...existingParams,
-                    toolStats: {
-                      totalToolCalls,
-                      durationMs,
-                      byTool: toolStats,
-                      failedToolCalls,
-                    },
-                  } as object,
-                },
-              });
-            } catch (err) {
-              console.error(`[agent/${agentMode}] Failed to persist toolStats:`, err);
-            }
-          } else if (agentMode === "podcast-segment-run" && runsTheRun) {
-            // The segment's stream finished, so the run did.
-            await endRun(runId, COMPLETED);
+        // A morning run's runner checks the work list when the model stops (work-list-check.ts): stocks
+        // still owed get one message naming them, once, and the loop goes on in the same reply.
+        const reminder = morning && runsTheRun && resolvedAnalystId
+          ? workListReminder(await checkWorkList(runId!, resolvedAnalystId, work), steps, modeConfig.maxSteps)
+          : null;
+        if (reminder) {
+          const asked: ModelMessage = { role: "user", content: [{ type: "text", text: reminder }] };
+          const model = modelFor(effectiveModel, { runId, call: "Work list", source: `agent/${agentMode}`, replace: true, parts: systemParts, agent: systemAgent });
+          const second = turn([...modelMessages, ...said, asked], model, modeConfig.maxSteps - steps.length);
+          writer.merge(second.toUIMessageStream({ sendStart: false }));
+          try {
+            steps = [...steps, ...(await second.steps)];
+            said = [...said, asked, ...(await second.response).messages];
+            finishReason = await second.finishReason;
+          } catch {
+            resolveOnFinish!();
+            return;
           }
-          // A chat has no status: its answer ended, and the thread below keeps it.
-
-          // After the toolStats merge above, which reads and rewrites
-          // `parameters`; this adds to the turns before it.
-          await recordTokenUsage(runId, tokenUsage, effectiveModel);
-
-          // Persist messages (run-thread.ts): the turns the client sent, as
-          // the screen holds them, then this turn's.
-          await saveRunThread(runId!, { opening: [...(messages ?? [])], messages: response?.messages, steps }, `agent/${agentMode}`);
-
-          // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
-          // continuity now comes from the account-level PortfolioDigest read
-          // by buildRunInput. updateAnalystBriefing no longer called here.
-        } finally {
-          resolveOnFinish!();
+        } else {
+          writer.write({ type: "finish" });
         }
+        await finish({ response: { messages: said }, steps, finishReason });
       },
     });
 
@@ -955,22 +1013,17 @@ export async function POST(
       // Wait for BOTH the response stream AND the onFinish async work (message
       // persistence). result.response alone may resolve before onFinish completes
       // its DB writes, causing Vercel to kill the function and lose messages.
-      waitUntil(
-        Promise.all([
-          Promise.resolve(result.response),
-          onFinishPromise,
-        ]).then(() => undefined),
-      );
+      waitUntil(onFinishPromise);
     }
 
-    return bookShown == null ? result.toUIMessageStreamResponse() : createUIMessageStreamResponse({ stream: withShownFirst(result.toUIMessageStream(), bookShown) });
+    return createUIMessageStreamResponse({ stream: bookShown == null ? stream : withShownFirst(stream, bookShown) });
   } catch (err) {
     const elapsed = Date.now() - t0;
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`[agent/${agentMode}] ❌ UNHANDLED ERROR elapsed=${elapsed}ms: ${msg}`);
     // A chat's broken answer is this response's error, shown in the chat; the chat itself has no ending.
     if ((agentMode === "research-run" || agentMode === "podcast-segment-run") && runsTheRun) {
-      waitUntil(markRunFailed(runId, agentMode, `Route error: ${msg}`));
+      waitUntil(markRunFailed(runId, agentMode, `Route error: ${msg}`, false, owes));
     }
     return new Response(`Agent error: ${msg}`, { status: 500 });
   }

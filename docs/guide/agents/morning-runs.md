@@ -8,7 +8,7 @@ It acts on what changed and leaves the quiet stocks alone. Every trade it wants 
 Model: gpt-5.4
 Starts: Run days · 10:00 AM ET
 Steps: Up to 65
-Tools: 20
+Tools: 19
 Saves: a note on each stock, trigger edits, conviction, catalyst date, watch status, proposals
 ```
 
@@ -22,7 +22,6 @@ tools: Closing $SHOP position (+2 more)
 - SHOP [sell] {Proposal}: Sell 120 shares at about $95.12
 - AVGO: Earnings review · held, floor raised to $1,610 to keep most of the gain
 - ADBE: Review due · buy moved to $402, under the 20-day
-tools: Checking every stock was answered
 text: I proposed selling SHOP, which waits for you, raised AVGO's floor to keep most of the gain, and moved ADBE's buy under the 20-day. The other seven had nothing new.
 ```
 
@@ -76,9 +75,9 @@ The market sizes nothing in code: whether a weak market makes a buy half is the 
 
 ## What happens next
 
-`complete_run` is the run's check list: every stock the read listed as work needs an answer from this run: any save on it, a note-only review included, or a trade this run made on it (a trade it found already waiting is another run's, and answers nothing). The list is the read's own, worked out the same way from the same facts, so every stock on it is owed and nothing else is. A book longer than the read's limit never cuts the list: the limit trims only the quiet stocks, one line each. If one has no answer, `complete_run` names it with its situations and the run goes back to it. Once it passes, the run ends with a few plain lines on what it did, which the run page shows as its last message. There is no summary form: the run's record is its notes, trades and trigger changes (expert review 4.5-5, Dec 4: the form's one-word actions described what happened to a position, not the decision, and drifted from the notes).
+When the model stops, its runner checks the work list: every stock the read listed as work needs an answer from this run: any save on it, a note-only review included, or a trade this run made on it (a trade it found already waiting is another run's, and answers nothing). The list is the read's own, worked out the same way from the same facts, so every stock on it is owed and nothing else is. A book longer than the read's limit never cuts the list: the limit trims only the quiet stocks, one line each. If one has no answer, the runner sends the run one message naming it with its situations, once, and the run goes back to it. The run ends with a few plain lines on what it did, which the run page shows as its last message. There is no finish tool to call (expert review 5.3-5, Dec 4: the agent ends by stopping, and the harness checks what it owes, the way the Claude Agent SDK's Stop hook does), and no summary form: the run's record is its notes, trades and trigger changes (expert review 4.5-5).
 
-The close-out is what a morning run owes. A run that stops before it, or after `complete_run` refused it, failed, and the run page says why: the refusal, or that it stopped before its close-out (at its step limit, when that is where it stopped). See [how a run ends](../concepts/agents.md#how-a-run-ends).
+A run that ends with a stock still owed failed, and the run page names the stocks (or says it hit its step limit, when that is where it stopped). See [how a run ends](../concepts/agents.md#how-a-run-ends).
 
 On the live account, its proposals wait in your queue. Its new levels are triggers, and from here [trigger runs](trigger-runs.md) act on them through the day.
 
@@ -104,8 +103,8 @@ Its record, `MORNING_RUN` (`lib/agent/engine/agents/morning-run.ts`), whose run 
 `get_theses` builds each row with `lib/agent/row-for-model.ts` at one of three sizes. A trigger's note is on the row only when someone wrote it (`writtenNote`, `lib/agent/triggers/note.ts`).
 
 #### Close-out
-The stocks `complete_run` owes are `listsTheStock` (`lib/agent/situations.ts`) over `loadStockFacts` (`lib/agent/stock-facts.ts`), what `get_theses` lists (on the default read its `limit` applies to the quiet stocks only, so a stock in work is never cut); any `ThesisUpdate` this run but a trigger fire answers one, and so does an order this run made since it started (`ordersOfRun`, `lib/proposals/run-orders.ts`: its TradeDecision rows and the run events that name an order, less the ones a trade tool marked `kept` when it found the same trade already waiting). Only the morning run (and a podcast segment, which owes no stocks) calls it.
-When the model stops, the job (`morning-research.ts`, or the Run button's route) ends the run with `endRun` (`lib/agent/run-end.ts`): complete once `complete_run` wrote "Run complete" (`closeOutMissing`), else failed, with `complete_run`'s last refusal as the line when there was one (`refusedCloseOut`), `step_limit` when the loop ran its last step, and `repeat_refusal` when the same call was refused three times. Saved work no longer counts as a close-out.
+The stocks a run owes are `owedStocks` (`lib/agent/work-list-check.ts`): `listsTheStock` (`lib/agent/situations.ts`) over `loadStockFacts` (`lib/agent/stock-facts.ts`), what `get_theses` lists (on the default read its `limit` applies to the quiet stocks only, so a stock in work is never cut); any `ThesisUpdate` this run but a trigger fire answers one, and so does an order this run made since it started (`ordersOfRun`, `lib/proposals/run-orders.ts`: its TradeDecision rows and the run events that name an order, less the ones a trade tool marked `kept` when it found the same trade already waiting).
+When the model stops on its own (not at its step limit or by the repeat guard), the runner (`morning-research.ts`, or the Run button's route) runs `checkWorkList`; with stocks owed it sends `workListMessage` as a user message and gives the loop the steps it has left (the cron's second `generateText`, call "Work list"; on the Run button a second `streamText` merged into the same reply). Then it ends the run with `endRun` (`lib/agent/run-end.ts`): complete when nothing is owed, else failed with `workListMissing`'s line naming the stocks, `step_limit` when the loop ran its last step, and `repeat_refusal` when the same call was refused three times. A check that can't run (the activity read failed) fails the run and writes `work_list_check_failed` in its log.
 
 #### What was sent
 The run page's Context shows the request the run's newest model call started with (its own, or a follow-up after it), exactly as it was sent, kept by `modelFor` (`lib/agent/model.ts`). Above the conversation the page draws the book: the one read, as the screen gets it, saved on the run as one event (`book_shown`) when the run starts, by the cron and the Run button, and sent first on a live run's stream as a data part (`saveShown`, `withShownFirst` in `lib/agent/book-card.ts`; `bookOnScreen` in `context/the-book.ts`). `AgentChat` draws it with `ThesisCardRenderer`, live and on replay; nothing about it is in the thread, so the model never sees it twice and the thread shows no call the run didn't make. The conversation then opens with its message (`openingOf`, `lib/agent/engine/engine.ts`). Runs saved before Dec 5 drew the book as a `get_theses` card inside the thread; a follow-up on one leaves that card out of what the model is sent (`historyForModel`, `lib/agent/prompt-cache.ts`). The instructions and the reads are in Context.
