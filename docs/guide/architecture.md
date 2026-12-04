@@ -26,7 +26,7 @@ Each of these is defined once, and everything that needs it reads it from there.
 - **What an agent is told in a situation:** its skill file in `lib/agent/engine/skills/`, named in `SITUATIONS` (`lib/agent/situations.ts`). Never a prompt, and no code writes a word of it.
 - **A stock's row in the read:** `lib/agent/row-for-model.ts`, at one of three sizes.
 - **The analyst's brief:** `analystBrief` in `lib/agent/analyst-brief.ts`.
-- **The rules every agent shares:** `lib/agent/engine/agents/rules.md`, the house rules then how it writes, which each agent's own markdown file there imports (`@rules.md`).
+- **The rules every agent shares:** `lib/agent/engine/agents/rules.md`, the house rules then how it writes, which each agent's own markdown file there imports (`@rules.md`). How the company line and the opinion are written, and how conviction is earned, is `opinion-rules.md`, imported by the research rules and how a look ends, so only the four agents that write an opinion read it.
 - **A trigger edit:** `applyTriggerOps` in `lib/agent/triggers/ops.ts`, for agents and the trigger editor alike. Its words: `lib/agent/triggers/condition/describe.ts`. When it fires: `shouldFire` in `lib/agent/triggers/evaluate.ts`.
 - **The size of a trade:** `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`, shared by the trade tools and the Settings screen.
 - **The approval gate:** `maybeAwaitApproval` in `lib/proposals/maybe-await-approval.ts`. What an approval does to the thesis: `lib/proposals/thesis-flips.ts`.

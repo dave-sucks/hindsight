@@ -120,7 +120,7 @@ export function thesisFields() {
     opinion: z
       .string()
       .describe(
-        "Your opinion of the stock at today's price, written by \"The opinion\" in How you write: two or three sentences that stand alone, matching the outlook, then the reasoning with its numbers and dates. " +
+        "Your opinion of the stock at today's price: two or three sentences that stand alone, matching the outlook, then the reasoning with its numbers and dates. " +
           "It replaces the stored opinion whole.",
       ),
     conviction: z
