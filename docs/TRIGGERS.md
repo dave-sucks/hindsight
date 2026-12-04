@@ -542,7 +542,7 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   account's rules. The one automatic floor is **stop when buying** (`lib/trading/auto-stop.ts`), a
   setting on the account (Settings → Triggers) that an analyst may override
   (its Triggers tab). On, a new long holding gets two lines. The **sale
-  floor** is always the buy price less the setting's % (0.5–50, default 8) —
+  floor** is always the buy price less the setting's % (0.5–10, default 8; it is also the analyst's widest stop, below) —
   the price at approval, moved to the price paid when the fill lands:
   "Sell if below $X", DO_IT, stamped as the owner's — added, or the floor
   there moved to it in place. A floor an analyst or a template set tighter
@@ -581,6 +581,12 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   holds a different kind of number, as before.
 - On a held stock an agent may only tighten a protective sell level (§ the
   ratchet, DAV-185); the principal is exempt.
+- On a held long, a stop an agent adds or moves ("Sell if below $X", or a
+  sale on the move down from our buy) sits no more than its analyst's widest
+  stop (the stop-when-buying %, at most 10) under the lower of what we paid
+  and today's price; the owner's, from the stock's page, no more than 12%
+  (`stopCapProblem`, `stop-cap.ts`, expert review 1.12-2). A fill's levels
+  (SYSTEM) are what the buy approved; a wider stop already stored is left.
 - On a watch an agent may only tighten a Stop watching line: lowering it,
   waiting longer for it, or removing it or moving it to another measure while
   the stock keeps a buy, is refused (`watchLineViolations`, ratchet.ts,

@@ -5,6 +5,7 @@
  *
  * Pure and safe in the browser: the panel and the card read the defaults.
  */
+import { NEW_ANALYST_STOP_PCT } from "@/lib/agent/triggers/stop-cap";
 import { normalizeSectors } from "@/lib/universe/canonical";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { boundRiskPct, DEFAULT_RISK_PCT } from "@/lib/agent/position-sizing";
@@ -22,6 +23,8 @@ export const NEW_ANALYST_DEFAULTS = {
   tradingEnvironment: "PAPER" as const,
   runDaysOfWeek: [1, 2, 3, 4, 5],
   emailAlerts: true,
+  /** Its widest stop, % under the buy (expert review 1.12-9); the owner's ceiling is 10% (lib/agent/triggers/stop-cap.ts). */
+  autoStopPct: NEW_ANALYST_STOP_PCT,
 };
 
 /** The smallest a largest trade can be (suggest_config's own bound). */

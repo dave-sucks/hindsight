@@ -24,6 +24,8 @@
  *   of the call lands. See lib/agent/triggers/ops.ts.
  */
 
+import { loadStopCap } from "@/lib/trading/auto-stop";
+import type { StopCap } from "@/lib/agent/triggers/stop-cap";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
@@ -863,8 +865,11 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   // so we see them unmasked by the thesis's own triggers. Lazy: this is
   // the most-called tool in the app and most calls don't touch triggers.
   let inheritedLadder: ResolvedTrigger[] = [];
+  // A holding's widest stop: what we paid and its analyst's percent (lib/agent/triggers/stop-cap.ts).
+  let stopCap: StopCap | null = null;
   if (triggerOps.length > 0 && !isTerminalTransition) {
     const analystId = existing.researchRun?.agentConfigId ?? null;
+    if (existing.status === "HOLDING") stopCap = await loadStopCap({ analystId, ticker: existing.ticker, direction: existing.direction }).catch(() => null);
     const levelSources = analystId
       ? (await loadLevelSources([analystId])).get(analystId)
       : undefined;
@@ -1004,6 +1009,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
         ownersWord: ctx.runMode === "PRINCIPAL_CHAT",
         // The live price, for the refusals' distances; it never picks a trigger's side.
         currentPrice: resolvedPriceAtTime,
+        stopCap,
         mintId: () => randomUUID(),
       });
       const rest = apply(triggerOps);

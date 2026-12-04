@@ -1,5 +1,8 @@
 /**
- * Stop when buying — a broker's "stop on buy" as a setting.
+ * Stop when buying — a broker's "stop on buy" as a setting, and the analyst's
+ * widest stop: no stop an agent sets on a stock we hold sits further under
+ * the buy than this % (lib/agent/triggers/stop-cap.ts), and it can't be saved
+ * above 10%.
  *
  * On: when a buy makes a new long holding, its sale floor is this % under the
  * buy price — "Sell if below $X", sold right away, marked as the owner's, so
@@ -19,10 +22,12 @@ import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { levelOf, shapeOf, type Condition } from "@/lib/agent/triggers/condition";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
+import { WIDEST_STOP_MAX_PCT, type StopCap } from "@/lib/agent/triggers/stop-cap";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 export const AUTO_STOP_PCT_MIN = 0.5;
-export const AUTO_STOP_PCT_MAX = 50;
+/** The analyst's widest stop: never saved wider than this (expert review 1.12-2). */
+export const AUTO_STOP_PCT_MAX = WIDEST_STOP_MAX_PCT;
 
 export interface AutoStop {
   on: boolean;
@@ -33,7 +38,7 @@ export interface AutoStop {
 export function autoStopPctProblem(pct: unknown): string | null {
   return typeof pct === "number" && Number.isFinite(pct) && pct >= AUTO_STOP_PCT_MIN && pct <= AUTO_STOP_PCT_MAX
     ? null
-    : `The stop must be between ${AUTO_STOP_PCT_MIN}% and ${AUTO_STOP_PCT_MAX}% under the buy price.`;
+    : `The stop must be between ${AUTO_STOP_PCT_MIN}% and ${AUTO_STOP_PCT_MAX}% under the buy price. A trade that needs more room is a smaller trade, not a wider stop.`;
 }
 
 /** The analyst's own value where it has one, else the account's. */
@@ -57,6 +62,16 @@ export async function loadAutoStop(analystId: string): Promise<AutoStop> {
     ? await prisma.account.findUnique({ where: { id: analyst.accountId }, select: { autoStopOnBuy: true, autoStopPct: true } })
     : null;
   return effectiveAutoStop(account, analyst);
+}
+
+/** A holding's widest stop: what we paid and its analyst's percent. Null with no open long position or analyst. */
+export async function loadStopCap(p: { analystId: string | null | undefined; ticker: string; direction: string | null; avgCost?: number | null }): Promise<StopCap | null> {
+  if (!p.analystId || p.direction === "SHORT") return null;
+  const buy =
+    p.avgCost ??
+    (await prisma.position.findFirst({ where: { analystId: p.analystId, symbol: p.ticker, status: "OPEN" }, orderBy: { openedAt: "desc" }, select: { avgCost: true } }))?.avgCost;
+  if (buy == null || !(Number(buy) > 0)) return null;
+  return { buy: Number(buy), pct: (await loadAutoStop(p.analystId)).pct };
 }
 
 /**
