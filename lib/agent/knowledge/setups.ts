@@ -126,11 +126,13 @@ export interface Setup {
   code: string;
   name: string;
   /**
-   * How old the stock's research may get before a fresh look, in days: the
-   * row says "stale" past it (lib/agent/thesis-research/staleness.ts), and the
-   * agent decides whether to send it to the Writer. A stock we don't own is
-   * also capped at about one earnings cycle. Set by how fast the playbook's
-   * trade plays out (g-horizons, which retired the horizon label that set it).
+   * How old the stock's research may get before a fresh look, in days. The
+   * stock's row says it beside the research's age ("20 days ago (its playbook
+   * looks again after 14)", lib/agent/row-for-model.ts), get_theses marks the
+   * research stale past it (classifyResearchAge, thesis-research/staleness.ts),
+   * and the agent decides whether to send it to the Writer. A stock we don't
+   * own is capped at WATCHLIST_STALE_DAYS_CAP (35). Set by how fast the
+   * playbook's trade plays out (g-horizons, which retired the horizon label).
    */
   researchAgeDays: number;
   /** What must be true before the pattern applies (trend, regime, fundamentals). */

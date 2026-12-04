@@ -124,6 +124,8 @@ export interface DecisionValidationOpts {
   existingStatus?: string | null;
   /** Live price from the pull phase, when available. */
   currentPrice?: number | null;
+  /** The event date the company's own filing gives, still ahead (resolveEventDate): the save fills a missing catalyst_date with it. */
+  eventDateOnFile?: string | null;
 }
 
 export interface DecisionValidationResult {
@@ -156,7 +158,8 @@ export function validateThesisDecision(
   }
 
   // ── The before-an-event playbook is built on its date ──────────────
-  if (d.setup_id === "PRE_CATALYST" && !d.catalyst_date) {
+  // A filing on file fills a missing date at the save, so only a date nobody has is refused. A PASS has no plan.
+  if (directional && d.setup_id === "PRE_CATALYST" && !d.catalyst_date && !opts.eventDateOnFile) {
     errors.push("catalyst_date: the before-an-event playbook is built on its event's date; give it, or name another playbook. If you don't know the day, it isn't this playbook.");
   }
   if (d.catalyst_date && Number.isNaN(Date.parse(d.catalyst_date))) {

@@ -669,6 +669,8 @@ export async function writerResearchPhase(
         mode: args.mode,
         existingStatus: existingThesis?.status ?? null,
         currentPrice,
+        // The company's filing fills a missing event date at the save (buildWriterSaveCall), so the check reads it first.
+        eventDateOnFile: resolveEventDate({ setup_id: "PRE_CATALYST" }, pullOutput.pull).iso ?? null,
       },
       check: (d) =>
         checkDecisionAgainstSave({

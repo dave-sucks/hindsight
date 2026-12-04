@@ -74,7 +74,7 @@ describe("buildScorecard", () => {
     { setupId: "MA_PULLBACK", analyst: "PEAD Specialist", environment: "LIVE", proposals: 2, declined: 2 },
   ]);
 
-  it("groups by setup × horizon × analyst × environment", () => {
+  it("groups by setup × analyst × environment", () => {
     const b = rows.find((r) => r.setupId === "BASE_BREAKOUT")!;
     expect(b).toMatchObject({
       setupName: "Base breakout",

@@ -50,7 +50,7 @@ it("SYK: written on the writer's date at the writer's price, and the later edit 
     });
     const row = (result as unknown as { data: { theses: Array<Record<string, unknown>> } }).data.theses.find((t) => t.ticker === "SYK");
     expect(row).toBeDefined();
-    expect((await rowForModel(row!, true)).research).toBe("Written 2026-08-12 at $348.15, 57 days ago, edited 2026-10-07.");
+    expect((await rowForModel(row!, true)).research).toBe("Written 2026-08-12 at $348.15, 57 days ago (its playbook looks again after 30), edited 2026-10-07.");
   } finally {
     jest.useRealTimers();
   }
@@ -59,4 +59,13 @@ it("SYK: written on the writer's date at the writer's price, and the later edit 
 it("no writer save on record: the research date alone, as before", async () => {
   const line = (await rowForModel({ researchUpdatedAt: "2026-10-07T16:04:54.903Z", researchWritten: null, researchAge: { daysOld: 1 } }, true)).research;
   expect(line).toBe("Written 2026-10-07, 1 day ago.");
+});
+
+it("the age the research is read against, and whose number it is (review of #1255)", async () => {
+  const line = async (row: Record<string, unknown>) => (await rowForModel({ researchUpdatedAt: "2026-11-14T16:00:00.000Z", researchWritten: null, ...row }, true)).research;
+  // A gap holding at 20 days: its playbook looks again after 14.
+  expect(await line({ setupId: "EPISODIC_PIVOT", status: "HOLDING", researchAge: { daysOld: 20, thresholdDays: 14 } })).toBe("Written 2026-11-14, 20 days ago (its playbook looks again after 14).");
+  // A compounder on a watch: 90 for the playbook, capped at 35 for a stock we don't own.
+  expect(await line({ setupId: "COMPOUNDER_ACCUMULATION", status: "WATCHING", researchAge: { daysOld: 20, thresholdDays: 35 } })).toBe("Written 2026-11-14, 20 days ago (a stock we don't own looks again after 35).");
+  expect(await line({ setupId: "NONE", status: "HOLDING", researchAge: { daysOld: 20, thresholdDays: 30 } })).toBe("Written 2026-11-14, 20 days ago (with no playbook, it looks again after 30).");
 });

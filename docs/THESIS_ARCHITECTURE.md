@@ -45,9 +45,9 @@ The temptation is to collapse "writer + daily run" into one agent. Don't. The wr
 
 There's NO hard gate on `place_trade` that refuses based on research age. The agent's review loop handles freshness via judgment:
 
-1. Every thesis has a `nextReviewAt` set by horizon defaults (CATALYST daily, TRADE daily, TARGET weekly, COMPOUNDER quarterly), plus REVIEW triggers (filings, earnings, time-elapsed, etc.).
+1. Every stock's playbook says how old its research may get (`researchAgeDays` in `lib/agent/knowledge/setups.ts`: before an event 7 days, a flag, gap or pullback 14, a breakout or drift 30, a compounder 90; no playbook 30; a stock we don't own capped at 35). Its row says it beside the research's age, and REVIEW triggers (filings, earnings, a review clock) bring the stock back.
 2. When a review fires (cadence or trigger), the daily/tactical agent decides:
-   - **Thesis intact, no changes** → log REVIEWED (auto-bumps nextReviewAt forward by horizon cadence).
+   - **Thesis intact, no changes** → log REVIEWED (a review clock counts again from the review).
    - **Thesis intact, small tweak warranted** (e.g., agent is more bullish, wants a lower entry price) → `update_thesis` with the patch.
    - **Materially stale, needs full rewrite** → `dispatch_thesis_research(refresh)`, wait for the writer, then act on the refreshed thesis.
 3. The agent has `dispatch_thesis_research` + `wait_for_thesis_refresh` in its allowlist so refresh-mid-run is cheap.
@@ -233,7 +233,7 @@ Each cell is what a `(direction, status)` pair MEANS in plain language. Empty ce
 
 | Transition | Trigger | Who fires it |
 |---|---|---|
-| `PENDING + WATCHING` → `LONG/SHORT + WATCHING` | Agent commits direction after first research | `update_thesis(direction: 'LONG', horizon, target/stop/entry, belief, key_assumptions, invalidation_conditions, triggers)` |
+| `PENDING + WATCHING` → `LONG/SHORT + WATCHING` | Agent commits direction after first research | `update_thesis(direction: 'LONG', setup_id, belief, key_assumptions, invalidation_conditions, triggers)` |
 | `PENDING + WATCHING` → `PASS + ARCHIVED` | Agent researches, declines | `update_thesis(direction: 'PASS', invalidation_conditions)` — auto-flips status to ARCHIVED + clears triggers |
 | `LONG/SHORT + WATCHING` → `LONG/SHORT + ACTIVE` | Position opens | `place_trade` (auto-flips status) |
 | `LONG/SHORT + ACTIVE` → `LONG/SHORT + CLOSED` | Position closes | `close_position` (auto-flips status) |
@@ -251,7 +251,7 @@ Each cell is what a `(direction, status)` pair MEANS in plain language. Empty ce
 | **Agent can't mint PENDING** | `record_thesis` | Agent calling `record_thesis(direction: 'PENDING')` — reserved for UI/builder/editor |
 | **PASS has no triggers** | `record_thesis` | Passing `triggers[]` on `direction='PASS'` — PASS is terminal, no wake-up |
 | **PASS requires invalidation_conditions** | `record_thesis` | PASS with no flip-criteria — unreadable as institutional memory |
-| **LONG/SHORT requires full structural belief** | `record_thesis` | LONG/SHORT WATCHING without core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions + target/stop/entry + horizon |
+| **LONG/SHORT requires full structural belief** | `record_thesis` | LONG/SHORT WATCHING without core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions; the before-an-event playbook also needs catalyst_date (the company's filing fills a missing one on the Writer's save) |
 | **ENTER trigger required on LONG/SHORT WATCHING** | `record_thesis` | A bullish/bearish watchlist thesis with no entry trigger (would sit inert forever) |
 | **Direction change only from PENDING** | `update_thesis` | `update_thesis(direction: …)` when current direction is LONG/SHORT/PASS — those flips must chain via `record_thesis(parent_thesis_id)` |
 | **PENDING update requires direction** | `update_thesis` | Any `update_thesis` on a PENDING that doesn't include `direction` — forces commitment |
@@ -469,7 +469,7 @@ The **Writer's save** (`submit_thesis`, `lib/agent/run-thesis-writer.ts`) refuse
 | `confidenceScore` | 0-100. Calibration tracking. |
 | `triggers` | JSONB array of conditions in one shape — the **living ladder** (§1a), NOT a write-once field: authored at mint, re-earned on every tactical fire, audited every daily run. **Full mechanics — the measures (incl. the move from our entry and the trail), the standing protection minimums, the firing matrix, fire modes (TACTICAL/DIRECT), cooldown, and the per-trigger edit contract — live in [`TRIGGERS.md`](./TRIGGERS.md).** `record_thesis` auto-merges with horizon defaults from [`triggers/defaults.ts`](../lib/agent/triggers/defaults.ts); `update_thesis` edits one trigger at a time by id (`lib/agent/triggers/ops.ts`). **Empty for PENDING and PASS theses.** |
 | `catalystDate` | REQUIRED on the before-an-event playbook (`setupId = PRE_CATALYST`). |
-| `maxHoldDays` | REQUIRED when `horizon=TRADE` (no silent default). |
+| `maxHoldDays` | Gone (DAV-195 L8): how long a trade may take is a review clock on its triggers. |
 | `nextReviewAt` | Derived from horizon if not supplied. Drives the overdue-review cron (the old review-date trigger kind is removed; stored ones read as a removed condition). For PENDING, set to `createdAt` so first review fires immediately. |
 | `targetSizePct` | Optional. Position sizing intent at full position. (`scalingPlan` was deleted 2026-09-02 — written on 69 rows, read by nothing; scaling in is an ADD rung on the ladder.) |
 
@@ -504,8 +504,7 @@ No agent calls it: the Writer's save and `pass_on_stock` run it in code, and eac
 **Agents cannot mint `direction='PENDING'`** — the tool rejects with instructions pointing at `update_thesis` (for promoting an existing PENDING seed) or LONG/SHORT/PASS (for net-new coverage). PENDING is reserved for non-agent server actions (`addWatchlistItem`, `createAnalystFromConfig`, editor analyst-update).
 
 Playbook-conditional requireds:
-- **setup_id=PRE_CATALYST** → catalyst_date REQUIRED
-- **horizon=TRADE** → max_hold_days REQUIRED (no silent default)
+- **setup_id=PRE_CATALYST** → catalyst_date REQUIRED (on the Writer's save, the company's filing fills a missing one first)
 
 Gates (in order): shape · belief · no-PASS-on-held · ROUTED_SIGNAL validation · legal-pair · same-direction reject (redirects to update_thesis) · DAY-only cross-analyst overlap · ENTER-trigger guard (LONG/SHORT WATCHING only).
 

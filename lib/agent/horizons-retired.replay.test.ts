@@ -67,6 +67,48 @@ describe("the Writer's save: the playbook, not a label", () => {
   });
 });
 
+describe("the company's filing fills a missing event date before the check, not after it (review of #1255)", () => {
+  // DYN's 8-K on file says the FDA decides on 2027-01-21; the Writer names the before-an-event playbook and gives no date.
+  const onFile = { kind: "PDUFA", eventDate: "2027-01-21", daysAway: 48, announcedDate: "2026-11-04", url: "https://www.sec.gov/dyn-8k", quote: "PDUFA target action date of January 21, 2027" };
+  const decision = {
+    direction: "LONG" as const, rationale: "A dated FDA decision; watch until a base forms above the range low.", setup_id: "PRE_CATALYST",
+    company: "Dyne Therapeutics develops oligonucleotide therapies for muscle diseases, sold to neuromuscular specialists.",
+    core_belief: mint.core_belief, kpis: mint.kpis, bull_case: ["Accepted filing.", "Clean safety."], bear_case: ["A refusal.", "Delay."],
+    conviction: "MEDIUM" as const, conviction_rationale: mint.conviction_rationale, outlook: "BULLISH" as const, opinion: "Worth a half-size run-up trade if a base forms.",
+  };
+
+  it("the Writer's check passes it, the save is built with the filing's date and says where it came from, and record_thesis lands it", async () => {
+    let built: { toolArgs: Record<string, unknown> } | null = null;
+    let refused: string[] = [];
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
+      jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
+      const { validateThesisDecision } = await import("@/lib/agent/thesis-research/decision");
+      const { buildWriterSaveCall, resolveEventDate } = await import("@/lib/agent/run-thesis-writer");
+      const pull = { currentPrice: 16.51, catalystOnFile: onFile, priceStructure: null } as never;
+      // Before the fix the check refused it here, so the filing never got to fill it.
+      refused = validateThesisDecision(decision as never, { mode: "mint" }).errors;
+      const v = validateThesisDecision(decision as never, { mode: "mint", eventDateOnFile: resolveEventDate({ setup_id: "PRE_CATALYST" }, pull).iso ?? null });
+      expect(v.ok).toBe(true);
+      built = buildWriterSaveCall({ childRunId: "run", analystId: REPLAY_ANALYST_ID, ticker: "DYN", mode: "mint", reason: "r" } as never, pull, v.decision!, null) as never;
+    });
+    jest.dontMock("@/lib/prisma");
+    jest.dontMock("@/lib/inngest/client");
+    expect(refused.join(" ")).toContain("catalyst_date: the before-an-event playbook is built on its event's date");
+    expect(built!.toolArgs.catalyst_date).toBe("2027-01-21T00:00:00.000Z");
+    expect(String(built!.toolArgs.reasoning_summary)).toContain("taken from the company's own filing");
+    const r = await save(built!.toolArgs);
+    expect(r.refusal).toBeNull();
+    expect((r.db.store.thesis as Array<Record<string, unknown>>)[0]).toMatchObject({ ticker: "DYN", setupId: "PRE_CATALYST" });
+    expect(((r.db.store.thesis as Array<Record<string, unknown>>)[0].catalystDate as Date).toISOString()).toBe("2027-01-21T00:00:00.000Z");
+  });
+
+  it("a PASS on the before-an-event playbook needs no date: it has no plan", async () => {
+    const { validateThesisDecision } = await import("@/lib/agent/thesis-research/decision");
+    expect(validateThesisDecision({ direction: "PASS", rationale: "The trial design can't win; passing on this one.", setup_id: "PRE_CATALYST" } as never, { mode: "mint" }).ok).toBe(true);
+  });
+});
+
 describe("research age on the read: the playbook's number, the watch cap on top", () => {
   const stock = (id: string, ticker: string, status: string, setupId: string | null, age: number) =>
     thesisRow({ id, ticker, status, direction: "LONG", setupId, analystId: REPLAY_ANALYST_ID, researchUpdatedAt: daysBefore(age) });
