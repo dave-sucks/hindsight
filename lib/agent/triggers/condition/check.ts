@@ -8,7 +8,7 @@
  * Pure and client-safe.
  */
 
-import { measureOf } from "./catalog";
+import { measureOf, settingDefs } from "./catalog";
 import type { CheckContext } from "./measure";
 import type { Condition, Direction, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
@@ -39,6 +39,15 @@ export function variableOptions(c: Condition, ctx: CheckContext): readonly Varia
 export function withDirection(c: Condition, is: Direction, ctx: CheckContext): Condition {
   const next: Condition = { ...c, is };
   if (next.variable && !variableOptions(next, ctx).some((o) => o.id === next.variable)) delete next.variable;
+  // A button with no number (a named day) drops the number; leaving it drops its day.
+  const noneFor = measureOf(c).value.noneFor ?? [];
+  if (noneFor.includes(is)) delete next.value;
+  else if (c.is && noneFor.includes(c.is) && next.settings) {
+    const dated = new Set(settingDefs(c).filter((s) => s.date).map((s) => s.key));
+    const kept = Object.entries(next.settings).filter(([k]) => !dated.has(k));
+    if (kept.length) next.settings = Object.fromEntries(kept);
+    else delete next.settings;
+  }
   return next;
 }
 
@@ -46,7 +55,9 @@ export function conditionProblem(c: Condition, ctx: CheckContext): string | null
   const m = measureOf(c);
   const replaced = m.variables?.mode === "replace" && c.variable != null;
 
-  if (!m.value.none && !replaced && c.value == null && m.value.zero == null) return m.value.missing ?? "Enter a number.";
+  const noNumber = c.is != null && m.value.noneFor?.includes(c.is);
+  if (noNumber && !settingDefs(c).some((s) => s.date && c.settings?.[s.key] != null)) return "Pick the day.";
+  if (!m.value.none && !noNumber && !replaced && c.value == null && m.value.zero == null) return m.value.missing ?? "Enter a number.";
   if (m.variables?.required && !c.variable) return m.variables.required;
   if (c.variable && variableDef(c.variable).position && ctx.level === "THESIS" && !ctx.held) {
     return "What we paid and the high since we bought exist only once we own the stock.";

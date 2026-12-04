@@ -22,7 +22,7 @@ import { shapeOf } from "./valid";
 import type { Condition, Watch, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { num } from "./words";
-import { afterBuyUntilOf, untilOf } from "./measures/schedule";
+import { afterBuyUntilOf, dayInNewYork, namedDayOf, untilOf } from "./measures/schedule";
 
 interface Reader {
   holds(c: Condition, ctx: EvaluationContext): boolean;
@@ -226,6 +226,9 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     opens: (c, eventDate) =>
       c.variable === "event" && c.is === "before" && c.value != null ? new Date(eventDate.getTime() - c.value * DAY).toISOString().slice(0, 10) : null,
     holds: (c, ctx) => {
+      // A named day: true from that day on in New York, so it fires once.
+      const day = namedDayOf(c);
+      if (day) return dayInNewYork(ctx.now) >= day;
       if (c.value == null) return false;
       if (c.variable === "buy") {
         // Trading days from the fill, the buy's own day 0; a watch can carry it ahead of one. A far end shuts it ("the first 3").

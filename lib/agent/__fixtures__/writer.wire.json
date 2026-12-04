@@ -168,7 +168,7 @@
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
          "look_again": {
-          "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event, add a review clock with edit_triggers after the save.",
+          "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on that day with edit_triggers after the save ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
           "type": "object",
           "properties": {
            "after_next_report": {
@@ -466,7 +466,7 @@
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
           "look_again": {
-           "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event, add a review clock with edit_triggers after the save.",
+           "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on that day with edit_triggers after the save ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
            "type": "object",
            "properties": {
             "after_next_report": {
@@ -847,7 +847,7 @@
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
          "look_again": {
-          "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event, add a review clock with edit_triggers after the save.",
+          "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on that day with edit_triggers after the save ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
           "type": "object",
           "properties": {
            "after_next_report": {
@@ -1146,7 +1146,7 @@
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
           "look_again": {
-           "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event, add a review clock with edit_triggers after the save.",
+           "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on that day with edit_triggers after the save ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
            "type": "object",
            "properties": {
             "after_next_report": {

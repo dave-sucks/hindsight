@@ -303,7 +303,7 @@ A high note from the Market Reviewer on the stock. Read right after the Market R
 
 ## Schedule
 
-Clocks, not conditions: look again, or leave on time. Every N days counts calendar days from the last real review, so a stock someone just looked at waits its full interval. After the buy counts trading days from the fill, the day of the buy being 0, and can shut after a far end (the first 3 trading days after the buy) so it joins a condition. Around the event date counts calendar days from the date on the thesis.
+Clocks, not conditions: look again, or leave on time. Every N days counts calendar days from the last real review, so a stock someone just looked at waits its full interval. After the buy counts trading days from the fill, the day of the buy being 0, and can shut after a far end (the first 3 trading days after the buy) so it joins a condition. Around the event date counts calendar days from the date on the thesis. On a named day is true from that day on in New York, so it fires once.
 
 ### Repeat
 
@@ -319,9 +319,9 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 ### From a date
 
-`watch: "from_date"` · is: `after` / `before` · value: a whole number from 0 to 260 days · actions: trim, sell, stop watching, review · a clock, stands alone
+`watch: "from_date"` · is: `after` / `before` / `on` · value: a whole number from 0 to 260 days · actions: trim, sell, stop watching, review · a clock, stands alone
 
-`is`: after fires once that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away.
+`is`: after fires once that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away; on fires once the day in settings.date (YYYY-MM-DD, New York) has come: a look on a named day, an investor day or a conference; no value and no variable.
 
 **Variables** (the number is measured from it):
 
@@ -331,6 +331,7 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 **Settings:**
 
 - `until`: When the window shuts: days before the event (70 to 21 days before), or trading days after the buy (the first 3), a whole number from 1 to 364 days
+- `date`: The day, YYYY-MM-DD (On only)
 
 **Examples:**
 
@@ -344,6 +345,12 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
   ```json
   {"action":"REVIEW","predicate":{"watch":"from_date","is":"before","value":10,"variable":"event"}}
+  ```
+
+- "Review on Dec 7, 2026". The R&D day: one look at what it showed, then nothing more (g-look-on-a-day).
+
+  ```json
+  {"action":"REVIEW","predicate":{"watch":"from_date","is":"on","settings":{"date":"2026-12-07"}}}
   ```
 
 ## The account's own

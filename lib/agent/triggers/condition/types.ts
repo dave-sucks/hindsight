@@ -32,7 +32,8 @@ export type Watch =
   | "from_date";
 
 /** A measure's buttons. A measure with one choice has no buttons and no `is`: its input says the word. */
-export type Direction = "below" | "above" | "near" | "before" | "after";
+/** "on": a named day (the date-count measure's, its day in `settings.date`). */
+export type Direction = "below" | "above" | "near" | "before" | "after" | "on";
 
 /** A price a condition can be measured against instead of a typed number. */
 export type PriceVariable =
@@ -105,6 +106,8 @@ export interface SettingDef {
   looser?: boolean | ((was: SettingValue | undefined, now: SettingValue | undefined, c: Condition) => boolean);
   /** Added to the sentence when set: ", counting from the day after". */
   words?: (v: SettingValue, s: Settings) => string;
+  /** A day, written YYYY-MM-DD (a named day's date), not a number. */
+  date?: boolean;
 }
 
 export interface Condition {

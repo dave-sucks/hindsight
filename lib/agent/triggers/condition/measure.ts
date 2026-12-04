@@ -28,6 +28,8 @@ export interface ValueDef {
   missing?: string;
   /** How 0 reads ("any amount" for a beat of 0%). */
   zero?: string;
+  /** The buttons that take no number: their day is a setting (a named day, "on Dec 7, 2026"). */
+  noneFor?: readonly Direction[];
 }
 
 export interface VariablesDef {
