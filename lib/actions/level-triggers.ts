@@ -1,6 +1,8 @@
 /**
  * Add / edit / delete standing triggers at the ACCOUNT and ANALYST levels
- * of the cascade — the write side of lib/agent/triggers/levels.
+ * of the cascade — the write side of lib/agent/triggers/levels — and the
+ * account's own triggers on the market (MARKET: Account.marketTriggers,
+ * lib/agent/triggers/market.ts), which no stock inherits.
  *
  * The thesis-level equivalents live in ./thesis-edit and do considerably
  * more work (canonical stop/target mirroring onto Thesis + Position, a
@@ -27,9 +29,11 @@ import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
 import { ThesisEditError, buildPrincipalTrigger } from "@/lib/actions/thesis-edit";
 import type { When } from "@/lib/agent/triggers/condition";
+import { triggerSchema } from "@/lib/agent/triggers/schema";
+import { marketTriggerProblem } from "@/lib/agent/triggers/market-defaults";
 
-/** The two levels this module writes. THESIS goes through ./thesis-edit. */
-export type WritableLevel = "ACCOUNT" | "ANALYST";
+/** The levels this module writes: an analyst's rules, the account's rules, the account's market triggers. THESIS goes through ./thesis-edit. */
+export type WritableLevel = "ACCOUNT" | "ANALYST" | "MARKET";
 
 
 export interface LevelTriggerContext {
@@ -49,26 +53,28 @@ async function resolveTarget(
   ownerId: string,
   ctx: LevelTriggerContext,
 ): Promise<LevelTarget> {
-  if (level === "ACCOUNT") {
+  if (level === "ACCOUNT" || level === "MARKET") {
     // ownerId is the accountId; it must match the caller's own account —
     // the session's accountId is the authority, never the request body.
     if (ownerId !== ctx.accountId) {
       throw new ThesisEditError("FORBIDDEN", "That is not your account.");
     }
+    const column = level === "MARKET" ? "marketTriggers" : "triggers";
+    const label = level === "MARKET" ? "account's market" : "account";
     return {
-      label: "account",
+      label,
       read: async () => {
         const row = await prisma.account.findUnique({
           where: { id: ctx.accountId },
-          select: { triggers: true },
+          select: { [column]: true },
         });
         if (!row) throw new ThesisEditError("NOT_FOUND", "Account not found.");
-        return parseOrRefuse(row.triggers, "account");
+        return parseOrRefuse((row as Record<string, unknown>)[column], label);
       },
       write: async (next) => {
         await prisma.account.update({
           where: { id: ctx.accountId },
-          data: { triggers: next as unknown as object },
+          data: { [column]: next as unknown as object },
         });
       },
     };
@@ -111,9 +117,18 @@ function parseOrRefuse(raw: unknown, label: string): Trigger[] {
   return parsed.data as Trigger[];
 }
 
-function assertLevelEligible(predicate: When): void {
-  const problem = addProblem(predicate, "ANALYST");
+/** A market trigger reads the S&P and runs the Portfolio Manager; an account or analyst rule means the same on every stock. */
+function assertLevelEligible(level: WritableLevel, input: { predicate: When; action: TriggerAction }): void {
+  const problem = level === "MARKET" ? marketTriggerProblem(input) : addProblem(input.predicate, "ANALYST");
   if (problem) throw new ThesisEditError("INVALID", problem);
+}
+
+/** The trigger a save writes: the owner's, with its note. A market trigger has no fire mode: it starts one run. */
+function buildLevelTrigger(level: WritableLevel, input: LevelTriggerAddInput): Trigger {
+  if (level !== "MARKET") return buildPrincipalTrigger({ ...input, defaultRationale: defaultNote(input.action, input.predicate), standing: true });
+  const parsed = triggerSchema.safeParse({ predicate: input.predicate, action: input.action, rationale: input.rationale?.trim() || defaultNote(input.action, input.predicate) });
+  if (!parsed.success) throw new ThesisEditError("INVALID", parsed.error.issues.map((i) => i.message).join("; "));
+  return { ...(parsed.data as Trigger), source: "PRINCIPAL" };
 }
 
 export interface LevelTriggerAddInput {
@@ -130,7 +145,7 @@ export async function addLevelTrigger(
   input: LevelTriggerAddInput,
   ctx: LevelTriggerContext,
 ): Promise<Trigger> {
-  assertLevelEligible(input.predicate);
+  assertLevelEligible(level, input);
   const target = await resolveTarget(level, ownerId, ctx);
   const existing = await target.read();
 
@@ -148,11 +163,7 @@ export async function addLevelTrigger(
     );
   }
 
-  const created = buildPrincipalTrigger({
-    ...input,
-    defaultRationale: defaultNote(input.action, input.predicate),
-    standing: true,
-  });
+  const created = buildLevelTrigger(level, input);
 
   const next = [...existing, created];
   if (!triggersArraySchema.safeParse(next).success) {
@@ -167,8 +178,8 @@ export async function addLevelTrigger(
  * slot, the rule keeps its id (and with it each stock's fire history, which
  * is stored per stock under that id); moved to another slot it is a new rule
  * with a new id, so no stock inherits the old rule's fire history. A changed
- * condition or action in the same slot clears each stock's fire time, so the
- * rule fires on each when it is true.
+ * condition or action in the same slot clears each stock's fire time (a
+ * market trigger's, on itself), so the rule fires on each when it is true.
  */
 export async function replaceLevelTrigger(
   level: WritableLevel,
@@ -177,7 +188,7 @@ export async function replaceLevelTrigger(
   input: LevelTriggerAddInput,
   ctx: LevelTriggerContext,
 ): Promise<Trigger> {
-  assertLevelEligible(input.predicate);
+  assertLevelEligible(level, input);
   const target = await resolveTarget(level, ownerId, ctx);
   const existing = await target.read();
   const found = existing.find((t) => t.id === triggerId);
@@ -191,14 +202,13 @@ export async function replaceLevelTrigger(
       `A "${conditionSentence(input.predicate)}" rule already exists at this level — edit that one instead.`,
     );
   }
-  const built = buildPrincipalTrigger({
-    ...input,
-    defaultRationale: defaultNote(input.action, input.predicate),
-    standing: true,
-  });
+  const built = buildLevelTrigger(level, input);
   const sameSlot = triggerSlot(found) === bucket;
+  const changed = !samePredicate(found.predicate, built.predicate) || found.action !== built.action;
+  // A market trigger keeps its fire state on itself: a changed condition is a new rule to fire.
+  const kept: Trigger = changed ? { ...found, lastFiredAt: undefined, falseAtCloseAt: undefined } : found;
   const updated: Trigger = sameSlot
-    ? { ...found, predicate: built.predicate, action: built.action, fireMode: built.fireMode, trimPct: built.trimPct, source: built.source }
+    ? { ...kept, predicate: built.predicate, action: built.action, fireMode: built.fireMode, trimPct: built.trimPct, source: built.source }
     : built;
   const next = existing.map((t) => (t.id === triggerId ? updated : t));
   if (!triggersArraySchema.safeParse(next).success) {
@@ -207,7 +217,7 @@ export async function replaceLevelTrigger(
   await target.write(next);
   // A changed condition or action is a new rule to fire: on every stock it fires when it is true. Its fire
   // time on each stock lives in that stock's triggerState (the filings and reports it fired for stay).
-  if (sameSlot && (!samePredicate(found.predicate, updated.predicate) || found.action !== updated.action)) {
+  if (sameSlot && changed && level !== "MARKET") {
     await prisma.$executeRaw`UPDATE "Thesis" SET "triggerState" = CASE WHEN jsonb_typeof("triggerState" -> ${triggerId}) = 'object' THEN jsonb_set("triggerState", ARRAY[${triggerId}]::text[], ("triggerState" -> ${triggerId}) - 'firedAt' - 'falseAtCloseAt') ELSE "triggerState" - ${triggerId} END WHERE "triggerState" ? ${triggerId}`;
   }
   return updated;

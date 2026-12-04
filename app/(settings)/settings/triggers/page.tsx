@@ -8,7 +8,7 @@ import {
 import { LevelTriggersSection } from "@/components/settings/LevelTriggersSection";
 import { AutoStopSetting } from "@/components/settings/AutoStopSetting";
 import { AgentsRaiseStopsSetting } from "@/components/settings/AgentsRaiseStopsSetting";
-import { TriggerGroups } from "@/components/agent/sheets/ThesisTriggersSection";
+import { MarketTriggersSetting } from "@/components/settings/MarketTriggersSetting";
 import { prisma } from "@/lib/prisma";
 import { parseLevelTriggers } from "@/lib/agent/triggers/load-levels";
 
@@ -30,9 +30,9 @@ export default async function TriggerSettingsPage() {
   const role = await getUserRole(user.id, accountId);
   if (!role) redirect("/settings");
 
-  // The account's own triggers, on the market (lib/agent/triggers/market.ts). Read-only here.
+  // The account's own triggers, on the market (lib/agent/triggers/market.ts).
   const account = await prisma.account.findUnique({ where: { id: accountId }, select: { marketTriggers: true, agentsOnlyRaiseStops: true } });
-  const marketTriggers = parseLevelTriggers(account?.marketTriggers, `market account=${accountId}`).map((t) => ({ ...t, level: "ACCOUNT" as const }));
+  const marketTriggers = parseLevelTriggers(account?.marketTriggers, `market account=${accountId}`);
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 px-4 py-6">
@@ -66,19 +66,13 @@ export default async function TriggerSettingsPage() {
         title="Market"
         description="A trigger on the market belongs to the account, not to a stock. When it fires it starts one Portfolio Manager run for the account, without waiting for Tuesday or Thursday."
       >
-        <div className="space-y-2">
-          {marketTriggers.length > 0 ? (
-            <TriggerGroups triggers={marketTriggers} editable={false} held level="ACCOUNT" endpointBase="" />
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              No market triggers. The Portfolio Manager runs only on its schedule.
-            </p>
-          )}
+        <div className="space-y-3">
+          <MarketTriggersSetting accountId={accountId} initial={marketTriggers} canEdit={role !== "VIEWER"} />
           <p className="text-xs text-muted-foreground">
             The S&amp;P is read by SPY against yesterday&rsquo;s close, on the same
-            5-minute check as every trigger. Each fires once, and not again
-            until a 4:20 PM close finds it false. You can read them here; they
-            can&rsquo;t be changed here yet.
+            5-minute check as every trigger; the turn is read once, on the
+            4:20 PM close. Each fires once, and not again until a 4:20 PM close
+            finds it false. Off removes it; on puts it back as it started.
           </p>
         </div>
       </SettingsSection>

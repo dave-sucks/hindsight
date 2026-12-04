@@ -21,6 +21,7 @@ import { statusForEditError, ThesisEditError } from "@/lib/actions/thesis-edit";
 function parseLevel(raw: string): WritableLevel | null {
   if (raw === "account") return "ACCOUNT";
   if (raw === "analyst") return "ANALYST";
+  if (raw === "market") return "MARKET";
   return null;
 }
 
