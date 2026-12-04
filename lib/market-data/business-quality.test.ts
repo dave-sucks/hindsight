@@ -3,7 +3,7 @@
  * gross profit, operating income, net income, free cash flow, total assets, current liabilities). ACN's, V's and
  * MU's newest 10-K came with no balance sheet, so their five years end a year earlier.
  */
-import { businessQuality, businessQualityText } from "./business-quality";
+import { businessQuality, businessQualityText, qualityGap } from "./business-quality";
 import type { ReportedPeriod } from "./finnhub-financials";
 
 type Row = [string, string, number, number, number, number, number, number | null, number | null];
@@ -11,8 +11,37 @@ const periods = (rows: Row[]): ReportedPeriod[] =>
   rows.map(([period, filed, revenue, grossProfit, operatingIncome, netIncome, freeCashFlow, totalAssets, currentLiabilities]) => ({
     period, filed, revenue, grossProfit, operatingIncome, netIncome, freeCashFlow, totalAssets, currentLiabilities,
     periodStart: null, year: Number(period.slice(0, 4)), quarter: null, form: "10-K", costOfRevenue: null, dilutedEps: null,
+    depreciation: null, operatingCashFlow: null, capex: null, cash: null, equity: null, pretaxIncome: null, interestExpense: null,
+  }));
+
+/** Filings with no operating income line (expert review 1.0a-8): period, filed, revenue, gross profit, operating income, income before tax, interest expense, net income, free cash flow, total assets, current liabilities. */
+type StandInRow = [string, string, number, number | null, number | null, number, number | null, number, number | null, number, number | null];
+const standIn = (rows: StandInRow[]): ReportedPeriod[] =>
+  rows.map(([period, filed, revenue, grossProfit, operatingIncome, pretaxIncome, interestExpense, netIncome, freeCashFlow, totalAssets, currentLiabilities]) => ({
+    period, filed, revenue, grossProfit, operatingIncome, pretaxIncome, interestExpense, netIncome, freeCashFlow, totalAssets, currentLiabilities,
+    periodStart: null, year: Number(period.slice(0, 4)), quarter: null, form: "10-K", costOfRevenue: null, dilutedEps: null,
     depreciation: null, operatingCashFlow: null, capex: null, cash: null, equity: null,
   }));
+// As Finnhub returned them on 2026-12-03.
+const LLY = standIn([
+  ["2021-12-31", "2022-02-23", 28318400000, 21005600000, null, 6155500000, null, 5581700000, 5950900000, 48806000000, 15052700000],
+  ["2022-12-31", "2023-02-22", 28541400000, 21911600000, null, 6806400000, null, 6244800000, 5230100000, 49489800000, 17138200000],
+  ["2023-12-31", "2024-02-21", 34124100000, 27041900000, null, 6554600000, null, 5240400000, 792500000, 64006300000, 27293200000],
+  ["2024-12-31", "2025-02-19", 45042700000, 36624400000, null, 12680400000, null, 10590000000, 3760100000, 78714900000, 28376600000],
+  ["2025-12-31", "2026-02-12", 65179000000, 54127000000, null, 25731000000, null, 20640000000, 8972000000, 112476000000, 35228000000],
+]);
+const ZTS = standIn([
+  ["2021-12-31", "2022-02-15", 7776000000, 5473000000, null, 2488000000, 224000000, 2037000000, 1736000000, 13900000000, 1797000000],
+  ["2022-12-31", "2023-02-14", 8080000000, 5626000000, null, 2656000000, 221000000, 2114000000, 1326000000, 14900000000, 3167000000],
+  ["2023-12-31", "2024-02-13", 8544000000, 5983000000, null, 2936000000, 239000000, 2344000000, 1621000000, 14300000000, 1889000000],
+  ["2024-12-31", "2025-02-13", 9256000000, 6537000000, null, 3133000000, 225000000, 2486000000, 2298000000, 14200000000, 3412000000],
+  ["2025-12-31", "2026-02-12", 9467000000, 6801000000, null, 3360000000, 222000000, 2673000000, 2283000000, 15500000000, 2235000000],
+]);
+// An insurer: its balance sheet isn't split into current and long-term.
+const TRV = standIn([
+  ["2024-12-31", "2025-02-13", 46423000000, null, null, 6180000000, 392000000, 4999000000, null, 133189000000, null],
+  ["2025-12-31", "2026-02-12", 48828000000, null, null, 7796000000, 425000000, 6288000000, null, 143708000000, null],
+]);
 
 const ACN = periods([
   ["2021-08-31", "2021-10-15", 50533389000, 16364128000, 7621529000, 5906809000, 8395016000, 43175843000, 15708867000],
@@ -81,7 +110,35 @@ describe("the compounder test's numbers, from the filed statements", () => {
     expect(text).not.toMatch(/meets|misses|pass|fail/i);
   });
 
+  it("ZTS files no operating income: income before tax plus interest expense stands in, and the text says so (expert review 1.0a-8)", () => {
+    const q = businessQuality(ZTS, DEC_2)!;
+    expect(q).toMatchObject({ averageReturn: 26.1, lowestReturn: 22.4, cashPct: 79 });
+    expect(q.years.every((y) => y.from === "PRETAX_PLUS_INTEREST")).toBe(true);
+    expect(businessQualityText("ZTS", q)).toContain("No operating income is filed in these years, so it is income before tax plus interest expense, the usual stand-in.");
+  });
+
+  it("LLY files neither operating income nor interest expense: income before tax alone, and the text says the return reads a little low", () => {
+    const q = businessQuality(LLY, DEC_2)!;
+    expect(q).toMatchObject({ averageReturn: 23.1, lowestReturn: 17.9 });
+    expect(q.years.map((y) => y.from)).toEqual(["PRETAX", "PRETAX", "PRETAX", "PRETAX", "PRETAX"]);
+    expect(businessQualityText("LLY", q)).toContain("so it is income before tax alone, and the return reads a little low.");
+    expect(businessQualityText("LLY", q)).not.toMatch(/No annual statement/);
+  });
+
+  it("TRV files full statements but no current liabilities: the text names that number, not a missing filing", () => {
+    expect(businessQuality(TRV, DEC_2)).toBeNull();
+    expect(qualityGap(TRV, DEC_2)).toBe("The newest annual statement files no current liabilities, so return on capital can't be worked out.");
+    expect(businessQualityText("TRV", null, qualityGap(TRV, DEC_2))).not.toMatch(/No annual statement/);
+    expect(qualityGap(ZTS, DEC_2)).toBeNull();
+  });
+
+  it("names the year whose free cash flow can't be worked out, instead of calling net income a loss", () => {
+    const gap = ZTS.map((p, i) => (i === 0 ? { ...p, freeCashFlow: null } : p));
+    expect(businessQualityText("ZTS", businessQuality(gap, DEC_2))).toContain("free cash flow can't be worked out for 2021 (no operating cash flow or capital spending is filed), so there is no cash ratio");
+  });
+
   it("says when nothing with a balance sheet is filed", () => {
     expect(businessQualityText("XYZ", businessQuality([], DEC_2))).toContain("can't be worked out");
+    expect(qualityGap([], DEC_2)).toBe("No annual statement is filed, so these numbers can't be worked out.");
   });
 });
