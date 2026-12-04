@@ -42,8 +42,8 @@ it("edit_triggers says only the owner lowers or removes a floor, with no excepti
 });
 
 it("the review, which reaches stocks we hold in both runs, ends only a watch: a holding whose case broke is a proposed sale", () => {
-  expect(situationText("REVIEW_DUE", false)).toContain("The case no longer holds: stop watching.");
+  expect(situationText("REVIEW_DUE", false)).toContain("The case broke: stop watching.");
   expect(situationText("REVIEW_DUE", true)).not.toContain("stop watching");
-  expect(situationText("REVIEW_DUE", true)).toContain("A line proved the case wrong: propose the sale.");
+  expect(situationText("REVIEW_DUE", true)).toContain("A KPI broke, a failure sign of its playbook happened, or its time limit came with the stock not working: propose the playbook's planned sale; hold only on new evidence.");
 });
 

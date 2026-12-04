@@ -66,7 +66,7 @@ describe("MA 10-09: the strength wake fired on a seed with its own clock", () =>
     const morning = await read("MORNING_PLAN", withView);
     expect(morning.screen.find((t) => t.id === MA_ID)?.situations).toEqual(["REVIEW_DUE"]);
     expect(morning.model.guidance).toEqual({ REVIEW_DUE: situationText("REVIEW_DUE", false) });
-    expect(morning.model.guidance?.REVIEW_DUE).toContain("The case no longer holds: stop watching.");
+    expect(morning.model.guidance?.REVIEW_DUE).toContain("The case broke: stop watching.");
     expect(morning.model.guidance?.REVIEW_DUE).not.toContain("A stock we hold.");
   });
 
