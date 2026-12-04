@@ -14,12 +14,12 @@ describe("applySetupOverride", () => {
   it("an empty map is the catalog as written", () => {
     const pead = getSetup("PEAD")!;
     expect(getSetup("PEAD", {})).toEqual(pead);
-    expect(setupNumbers(pead)).toEqual({ stopMaxPct: 8, minAtr: 1 });
+    expect(setupNumbers(pead)).toEqual({ minAtr: 1 });
   });
   it("a number a template now carries is not an override", () => {
     expect(parseSetupOverrides({ PEAD: { partialAtR: 3 }, COMPOUNDER_ACCUMULATION: { minAtr: 2 } })).toEqual({ COMPOUNDER_ACCUMULATION: { minAtr: 2 } });
   });
-  it("a trade stop cap is the sale's (place_trade, place-trade.sale-rules.replay.test.ts): the Writer's watch line is held to none", () => {
+  it("the Writer's watch line is held to no % cap: how wide a stop goes is the analyst's widest stop", () => {
     const decision = {
       direction: "LONG" as const, horizon: "TRADE" as const, setup_id: "PEAD" as const,
       rationale: "A drift trade with a 10% stop under the gap-day low.",
@@ -34,10 +34,10 @@ describe("applySetupOverride", () => {
     };
     const asWritten = validateThesisDecision(ratedNow(decision), { mode: "mint" });
     expect(asWritten.errors).toEqual([]);
-    expect(getSetup("PEAD", { PEAD: { stopMaxPct: 12 } })!.sale.maxPct).toBe(12);
   });
-  it("null clears a cap; a malformed row is dropped, the rest kept", () => {
-    expect(getSetup("PEAD", { PEAD: { stopMaxPct: null } })!.sale.maxPct).toBeNull();
+  it("an old stored % cap is dropped on read (expert review 1.12-6); a malformed row is dropped, the rest kept", () => {
+    expect(parseSetupOverrides({ PEAD: { stopMaxPct: 12, minAtr: 2 } })).toEqual({ PEAD: { minAtr: 2 } });
+    expect(getSetup("PEAD", { PEAD: { stopMaxPct: 12 } } as never)!.sale).toEqual(getSetup("PEAD")!.sale);
     expect(parseSetupOverrides({ PEAD: { minAtr: 2 }, MA_PULLBACK: { minAtr: "lots" } })).toEqual({ PEAD: { minAtr: 2 } });
     expect(parseSetupOverrides(null)).toEqual({});
   });

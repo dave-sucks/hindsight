@@ -355,36 +355,34 @@ export function secondHalfSize(p: {
 }
 
 /**
- * The setup's two sale rules can't both hold: its closest distance, in ATR, is past its widest %, so every sale
- * breaks one of them. The refusal says so once, with no sale left to try. Null when a legal sale exists, the
- * playbook has no widest sale, or the ATR is unknown.
+ * The stop's two rules can't both hold: the playbook's closest distance, in ATR, is past the analyst's widest
+ * stop, so every stop breaks one of them. The refusal says so once, with no stop left to try. Null when a legal
+ * stop exists or the ATR is unknown.
  */
-export function noLegalFloor(p: { setup: Setup; entry: number; atr: number | null }): string | null {
-  const { minAtr, maxPct } = p.setup.sale;
-  if (maxPct == null) return null;
+export function noLegalFloor(p: { setup: Setup; entry: number; atr: number | null; widestPct: number }): string | null {
+  const { minAtr } = p.setup.sale;
   if (p.atr == null || !(p.atr > 0) || !(p.entry > 0)) return null;
   const closest = minAtr * p.atr;
   const pct = (closest / p.entry) * 100;
-  if (pct <= maxPct) return null;
-  return `the stock moves too much for ${p.setup.name}'s ${maxPct}% floor right now: ${minAtr} ATR is $${closest.toFixed(2)}, ${pct.toFixed(1)}% of the $${p.entry.toFixed(2)} buy, so no sale can be at least ${minAtr} ATR away and within ${maxPct}%. Keep watching it until its daily range narrows`;
+  if (pct <= p.widestPct) return null;
+  return `the stock moves too much for this analyst's ${p.widestPct}% widest stop right now: ${minAtr} ATR is $${closest.toFixed(2)}, ${pct.toFixed(1)}% of the $${p.entry.toFixed(2)} buy, so no stop can be at least ${minAtr} ATR away and within ${p.widestPct}%. Keep watching it until its daily range narrows`;
 }
 
 /**
- * The setup's rules for the holding's sale, read on `sell_if_below` (until 2026-11-16 they were read on a
- * watch's line, which never sells): at least the setup's minimum ATR from the buy, and at most its widest %, on
- * every stock on the playbook whatever its horizon. The account's setup overrides apply. Null when the sale
- * keeps them or the ATR is unknown.
+ * The rules for the sale a buy names (`sell_if_below`): at least the playbook's closest distance in ATR from the
+ * buy (the account's override applies), and never wider than the analyst's widest stop (its stop-when-buying %,
+ * expert review 1.12-1). Null when the sale keeps them; the ATR rule is skipped when the ATR is unknown.
  */
-export function saleRuleProblem(p: { setup: Setup; entry: number; stop: number; atr: number | null }): string | null {
+export function saleRuleProblem(p: { setup: Setup; entry: number; stop: number; atr: number | null; widestPct: number }): string | null {
   const dist = Math.abs(p.entry - p.stop);
   const $ = (n: number) => `$${n.toFixed(2)}`;
-  const { minAtr, maxPct } = p.setup.sale;
+  const { minAtr } = p.setup.sale;
   if (p.atr != null && p.atr > 0 && dist < minAtr * p.atr) {
     return `the sale ${$(p.stop)} is ${(dist / p.atr).toFixed(2)} ATR from the ${$(p.entry)} buy (ATR ${$(p.atr)}). ${p.setup.name} needs it at least ${minAtr} ATR away — inside that it sells on an ordinary day's movement. Put it under real structure at least ${$(minAtr * p.atr)} from the buy`;
   }
   // To the hundredth of a percent, so a sale at exactly the widest % ($377.20 under a $410 buy, 8%) keeps it.
-  if (maxPct != null && Math.round((dist / p.entry) * 10_000) / 100 > maxPct) {
-    return `the sale ${$(p.stop)} is ${((dist / p.entry) * 100).toFixed(1)}% from the buy; ${p.setup.name} caps it at ${maxPct}%. If structure needs a wider sale, the position is smaller, not the sale wider: tighten it`;
+  if (Math.round((dist / p.entry) * 10_000) / 100 > p.widestPct) {
+    return `the sale ${$(p.stop)} is ${((dist / p.entry) * 100).toFixed(1)}% from the buy, and this analyst's widest stop is ${p.widestPct}% (the owner's setting): no lower than ${$(autoStopPrice(p.entry, p.widestPct))}. Where the chart's line is deeper than that, the stop sits at the widest inside it, or the buy waits for a closer price, or passes; the stop doesn't go wider`;
   }
   return null;
 }

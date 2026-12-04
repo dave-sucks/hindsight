@@ -72,6 +72,9 @@ const seed = (extra: Record<string, unknown[]> = {}) => ({
       maxPositionTotal: fx.analyst.maxPositionTotal,
       maxOpenPositions: fx.analyst.maxOpenPositions,
       riskPct: fx.analyst.riskPct,
+      // The run's sale, $103.90, is 8.6% under the $113.71 buy: inside a 10% widest stop (expert review 1.12-1,
+      // 1.12-2), the most an analyst's can be. The case is the pre-event line, not the stop's width.
+      autoStopPct: 10,
       triggers: fx.analyst.triggers,
     }),
   ],

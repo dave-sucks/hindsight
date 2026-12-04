@@ -13,10 +13,10 @@
  * sized by the rules — and the principal's own number, from the chat, is
  * honored with a line when it sits outside the band.
  *
- * Since expert review 1.5 a playbook's widest sale binds on every horizon, so
- * on its Base breakout playbook the $164.55 sale (14.7% under the buy) is
- * refused. The sizing cases run on a stock with no playbook, which has no
- * widest sale, so they still test the size.
+ * Since expert review 1.12-1 no stop is wider than the analyst's widest
+ * (here 8%), so the $164.55 sale the model named (14.7% under the buy) is
+ * refused. The sizing cases name a sale at $177.46, 8% under the buy, so
+ * they still test the size.
  */
 import { replayTool, thesisRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, planTriggers } from "@/lib/replay";
 
@@ -63,7 +63,7 @@ const seed = () => ({
 
 // The call verbatim: the analyst_id the model sent is no field of the tool's and is ignored.
 // Its stop_loss is the sale today's call names (sell_if_below, with its reason): the old field is read by nothing.
-const args = { ...fx, thesis_id: PLTR_THESIS, sell_if_below: fx.stop_loss, sell_reason: "Under the base's last low." };
+const args = { ...fx, thesis_id: PLTR_THESIS, sell_if_below: 177.46, sell_reason: "Under the base's last low." };
 
 describe("PLTR 2026-09-25 — the fired buy the size refusal killed", () => {
   it("inside a run, the model's $11,222 is ignored and the buy is sized by the rules", async () => {
@@ -84,7 +84,7 @@ describe("PLTR 2026-09-25 — the fired buy the size refusal killed", () => {
     expect(shares * 192.89).toBeLessThanOrEqual(10000);
     const sizing = (result.data?.sizing as string[]).join(" ");
     expect(sizing).not.toMatch(/Sized by (you|the analyst)/);
-    expect(sizing).toMatch(/sized by risk|Sized from the analyst's band/);
+    expect(sizing).toMatch(/sized by risk|Sized from the analyst's band|capped at this analyst's largest trade/);
   });
 
   it("in the principal's chat, $11,222 is honored and the line says it is above the largest trade", async () => {

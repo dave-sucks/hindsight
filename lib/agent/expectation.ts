@@ -67,10 +67,10 @@ export function priceExpectation(p: { setup: Setup; from: number; floor: number 
 }
 
 /** A watch's expectation if bought at `buy`: the playbook's floor priced as the buy would get it (playbookFloor), then the expectation. */
-export function watchExpectation(p: { setup: Setup; buy: number; chart: PriceStructure | null; templates: Template[] | null; event?: Date | null; at?: Date }): Expectation | null {
+export function watchExpectation(p: { setup: Setup; buy: number; chart: PriceStructure | null; templates: Template[] | null; widestPct: number; event?: Date | null; at?: Date }): Expectation | null {
   if (!p.setup.expectation) return null;
   const atr = p.chart?.atr14?.dollars ?? null;
-  const floor = playbookFloor({ setup: p.setup, entry: p.buy, chart: p.chart, atr: atr != null ? cents(atr) : null, buyAverage: buyAverageOf(p.templates) });
+  const floor = playbookFloor({ setup: p.setup, entry: p.buy, chart: p.chart, atr: atr != null ? cents(atr) : null, buyAverage: buyAverageOf(p.templates), widestPct: p.widestPct });
   return priceExpectation({ setup: p.setup, from: p.buy, floor: "price" in floor ? floor.price : null, chart: p.chart, event: p.event, at: p.at });
 }
 

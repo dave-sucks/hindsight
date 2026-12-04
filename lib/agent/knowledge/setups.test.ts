@@ -45,13 +45,13 @@ describe("the setup catalog", () => {
     for (const s of SETUPS) {
       expect(Object.keys(s).filter((k) => ["stop", "target", "trail", "time", "manage"].includes(k))).toEqual([]);
       expect("template" in s.entry || "text" in s.entry).toBe(false);
-      expect(Object.keys(s.sale).filter((k) => k !== "floor" && k !== "maxPctOn")).toEqual(["maxPct", "minAtr"]);
+      // No % cap of its own: how wide a stop goes is the analyst's widest stop (expert review 1.12-6).
+      expect(Object.keys(s.sale).filter((k) => k !== "floor")).toEqual(["minAtr"]);
     }
   });
 
-  // The floor a buy gets when it names none (playbookFloor) is its floor's words in code: the key they name, the
-  // most % they allow, the other level they take when it is higher. Each is pinned to the words, and each condition
-  // in words with a key is in code.
+  // The stop a buy gets when it names none (playbookFloor) is its playbook's chart line in code: the key its words
+  // name. The words name no % of their own: the analyst's widest stop holds it (expert review 1.12-1, 1.12-6).
   const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/, "{flagLow}": /flag's low/ };
   it("prices the floor only from its own words, and every condition in them is in code", () => {
     const said = SETUPS.flatMap((s) => {
@@ -64,25 +64,21 @@ describe("the setup catalog", () => {
       // A floor with no key is one ATR under the average the playbook's buy names (or under the buy when lower).
       if (!("key" in f)) {
         expect([s.id, /^1 ATR under the average bought, or under the buy if that is lower/.test(words), buyAverageOf(s.triggers)]).toEqual([s.id, true, "sma50"]);
-        const most = words.match(/at most (\d+)%/);
-        expect([s.id, f.maxPct ?? null]).toEqual([s.id, most ? Number(most[1]) : null]);
-        return [`${s.id} 1 ATR under the average${f.maxPct != null ? ` at most ${f.maxPct}%` : ""}`];
+        expect([s.id, /\d+%/.test(words)]).toEqual([s.id, false]);
+        return [`${s.id} 1 ATR under the average`];
       }
       expect([s.id, KEY_WORDS[f.key]?.test(words)]).toEqual([s.id, true]);
-      const max = words.match(/(?:never more than|at most) (\d+)%/);
-      expect([s.id, f.maxPct ?? null]).toEqual([s.id, max ? Number(max[1]) : null]);
-      const pctOr = words.match(/or (\d+)% under the buy, whichever is higher/);
-      expect([s.id, f.orHigher ?? null]).toEqual([s.id, pctOr ? { pctUnder: Number(pctOr[1]) } : null]);
-      return [`${s.id} ${f.key}${f.maxPct != null ? ` at most ${f.maxPct}%` : ""}${f.orHigher ? ` or ${JSON.stringify(f.orHigher)}` : ""}`];
+      expect([s.id, /\d+%/.test(words)]).toEqual([s.id, false]);
+      return [`${s.id} ${f.key}`];
     });
     expect(said).toEqual([
-      'BASE_BREAKOUT {baseLow} or {"pctUnder":8}',
-      'MOMENTUM_FLAG {flagLow} or {"pctUnder":8}',
+      "BASE_BREAKOUT {baseLow}",
+      "MOMENTUM_FLAG {flagLow}",
       "EPISODIC_PIVOT {gapDayLow}",
-      'PEAD {reportDayLow} or {"pctUnder":8}',
-      "MA_PULLBACK 1 ATR under the average at most 8%",
+      "PEAD {reportDayLow}",
+      "MA_PULLBACK 1 ATR under the average",
       "PRE_CATALYST {swingLow}",
-      "COMPOUNDER_ACCUMULATION {swingLow} at most 15%",
+      "COMPOUNDER_ACCUMULATION {swingLow}",
     ]);
   });
 

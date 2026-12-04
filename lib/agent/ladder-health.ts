@@ -205,7 +205,7 @@ export function computeLadderHealth(opts: {
   triggers: Trigger[];
   /** When the ladder was last edited; null → daysSinceLadderEdit omitted. */
   lastLadderEditAt?: Date | null;
-  /** The stock's playbook floor width, %; null or omitted → DEFAULT_FLOOR_WIDTH_PCT. */
+  /** The analyst's widest stop, %; null or omitted → DEFAULT_FLOOR_WIDTH_PCT. */
   floorWidthPct?: number | null;
   now: Date;
 }): LadderHealth | null {

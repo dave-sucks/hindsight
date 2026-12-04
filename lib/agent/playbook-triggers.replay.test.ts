@@ -80,10 +80,9 @@ const triggerFor = (sentence: string) => stockTriggers().find((t) => triggerSent
 
 function seed() {
   store = {
-    agentConfig: [agentConfigRow({ setupIds: ["BASE_BREAKOUT"], autoStopOnBuy: null, autoStopPct: null })],
-    // The real $325.33 sale is 9.5% under the $359.36 buy. Since expert review 1.5 the breakout's 8% binds on every
-    // horizon, the compounder's included, so the account widens it (Settings → Playbook) and the fill is still tested.
-    account: [accountRow({ autoStopOnBuy: false, requireApprovalBuysPaper: true, setupOverrides: { BASE_BREAKOUT: { stopMaxPct: 10 } } })],
+    // The real $325.33 sale is 9.5% under the $359.36 buy: inside the analyst's widest stop, 10% (expert review 1.12-1).
+    agentConfig: [agentConfigRow({ setupIds: ["BASE_BREAKOUT"], autoStopOnBuy: null, autoStopPct: 10 })],
+    account: [accountRow({ autoStopOnBuy: false, requireApprovalBuysPaper: true })],
     thesis: [thesisRow({ ...fx.aapl.thesis, triggers: [...fx.aapl.thesis.triggers, WATCH_CLOCK] })],
   };
 }
@@ -296,7 +295,7 @@ describe("AAPL 2026-11-13, fixed forward", () => {
     seed();
     // Settings → Playbook: the owner set BASE_BREAKOUT's Trim to 30%.
     const templates = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.map((t) => (t.action === "TRIM" ? { ...t, trimPct: 30 } : t));
-    store = { ...store, account: [accountRow({ autoStopOnBuy: false, requireApprovalBuysPaper: true, setupOverrides: { BASE_BREAKOUT: { stopMaxPct: 10 } }, playbooks: { BASE_BREAKOUT: templates }, playbooksSeededAt: new Date("2026-11-10T00:00:00Z") })] };
+    store = { ...store, account: [accountRow({ autoStopOnBuy: false, requireApprovalBuysPaper: true, playbooks: { BASE_BREAKOUT: templates }, playbooksSeededAt: new Date("2026-11-10T00:00:00Z") })] };
     const order = await proposeWith({ ...fx.aapl.placeTrade, ...sale });
     fillNow();
     await approveAndFill(order);

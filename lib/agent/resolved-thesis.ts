@@ -108,7 +108,7 @@ export interface ResolverThesisInput {
   structure?: FloorStructure | null;
   /** The analyst's risk per trade, %: a floor may risk 1.5 times it. */
   riskPct?: number | null;
-  /** The stock's playbook floor width, % (floorWidthPct, setups.ts). */
+  /** The analyst's widest stop, % (its stop-when-buying %, work-inputs.ts). */
   floorWidthPct?: number | null;
   /**
    * Paired open Position's water mark (high LONG / low SHORT) — feeds the

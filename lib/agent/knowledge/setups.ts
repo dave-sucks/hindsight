@@ -24,8 +24,6 @@ import { PLAYBOOK_TEMPLATES, type Template } from "./playbook-templates";
 
 // ── The numbers (DAV-245 ruling 1: playbook defaults accepted) ───────────
 
-/** A breakout's, flag's or PEAD buy's sale is never wider than this from the buy (O'Neil 7–8%), on every horizon. */
-export const TRADE_STOP_MAX_PCT = 8;
 /** A stop closer than this many ATR(14) to entry is inside the noise. */
 export const MIN_STOP_ATR = 1;
 /** Breakout-day volume vs the average that makes a breakout real. */
@@ -40,8 +38,6 @@ export const FLAG_EXPECTED_PCT = 20;
 export const PORTFOLIO_HEAT_PCT = 6;
 /** Most names held in one industry group. */
 export const MAX_NAMES_PER_INDUSTRY = 2;
-/** The widest a compounder's floor may sit under its buy. */
-export const COMPOUNDER_STOP_MAX_PCT = 15;
 /** A compounder that is still up on the buy and gives back this much from its high is a sale (the Secular Compounder's rule). */
 export const COMPOUNDER_GIVEBACK_PCT = 15;
 
@@ -85,7 +81,6 @@ export const CATALYST_WINDOW_DAYS: [number, number] = [PRE_CATALYST_ENTRY_CUTOFF
 /** Insider cluster: buyers within the window. */
 export const INSIDER_MIN_BUYERS = 3;
 export const INSIDER_WINDOW_DAYS = 30;
-export const INSIDER_STOP_MAX_PCT = 12;
 // ── Types ─────────────────────────────────────────────────────────────────
 
 export type Horizon = "TRADE" | "TARGET" | "CATALYST" | "COMPOUNDER";
@@ -97,14 +92,14 @@ export type Horizon = "TRADE" | "TARGET" | "CATALYST" | "COMPOUNDER";
 export type Placeholder = `{${string}}`;
 
 /**
- * A playbook's floor words in code (playbookFloor): the key they name, the most % under the buy they
- * allow, and the other level they take when it is higher (a % under the buy); or, with no key, one ATR
- * under the average the playbook's own buy trigger names.
+ * Where a playbook's stop goes on the chart (playbookFloor): the key it names, or, with no key, one ATR
+ * under the average the playbook's own buy trigger names. How wide it may be is the analyst's widest
+ * stop, one number in the owner's settings (expert review 1.12-6), never the playbook's.
  */
 export type SaleFloor =
-  | { key: Placeholder; maxPct?: number; orHigher?: { pctUnder: number } }
+  | { key: Placeholder }
   /** One ATR under the average the playbook's buy trigger names, or under the buy when that is lower. */
-  | { atrUnderBuyAverage: true; maxPct?: number };
+  | { atrUnderBuyAverage: true };
 
 /**
  * An entry condition with holes: the condition shape (lib/agent/triggers/condition),
@@ -159,10 +154,11 @@ export interface Setup {
     windowDays?: [number, number];
   };
   /**
-   * The sell price's numbers, read on the sell price a buy names (saleRuleProblem): the widest from the buy price, % (null = no cap), on every stock on the playbook whatever its horizon, and the closest, in ATR(14).
-   * `floor`: the floor's own words in code, which price the floor when a buy names none (playbookFloor); none when the words name no key.
+   * The stop's place: the closest it may sit under the buy, in ATR(14), read on the sell price a buy names (saleRuleProblem), and
+   * `floor`, the chart line the stop goes on when a buy names none (playbookFloor); none when the playbook names no line. The widest is
+   * the analyst's (its stop-when-buying %), never the playbook's.
    */
-  sale: { maxPct: number | null; minAtr: number; floor?: SaleFloor };
+  sale: { minAtr: number; floor?: SaleFloor };
   /**
    * What a buy on the playbook expects: the price it should reach, either a
    * chart key code prices at the buy (../knowledge/playbooks.ts fillValue) or a
@@ -385,13 +381,13 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       // The buy trigger says it ({pivotChase}): the volume and the 5% are not said twice.
       chaseLimitPct: null,
     },
-    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{baseLow}", orHigher: { pctUnder: TRADE_STOP_MAX_PCT } } },
+    sale: { minAtr: MIN_STOP_ATR, floor: { key: "{baseLow}" } },
     // Its trim: a third at 20% above the pivot, in about 8 weeks (O'Neil).
     expectation: { to: "{pivotExpected}", by: { tradingDays: 40 } },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: ["Closes back under the pivot", "Breakout-day volume below average"],
-    line: `A trade of weeks to months: buy the breakout from a tight base on heavy volume, sell on a close back under the pivot or at the floor (at most 8% below the buy), and trim a third at ${BREAKOUT_EXPECTED_PCT}% above the pivot.`,
+    line: `A trade of weeks to months: buy the breakout from a tight base on heavy volume, sell on a close back under the pivot or at the floor (the base's low), and trim a third at ${BREAKOUT_EXPECTED_PCT}% above the pivot.`,
     summary:
       `A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects ${BREAKOUT_EXPECTED_PCT}% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.`,
   },
@@ -414,13 +410,13 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       // The buy trigger says it ({flagHighChase}): the volume and the 5% are not said twice.
       chaseLimitPct: null,
     },
-    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{flagLow}", orHigher: { pctUnder: TRADE_STOP_MAX_PCT } } },
+    sale: { minAtr: MIN_STOP_ATR, floor: { key: "{flagLow}" } },
     // Expert review 1.9a: 27% of 1,077 flag buys (2023–2026) reached +20% before the floor within 30 sessions, a median 13 sessions in.
     expectation: { to: { pct: FLAG_EXPECTED_PCT }, by: { tradingDays: 30 } },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: ["Closes back inside the flag", "Gone nowhere a month after the buy"],
-    line: "A trade of weeks to months: buy a leader clearing its flag's high on heavy volume, at most 5% past it; sell on a close back inside the flag or at the floor (the flag's low, at most 8% below the buy); no trim, and an add of half on its next new high.",
+    line: "A trade of weeks to months: buy a leader clearing its flag's high on heavy volume, at most 5% past it; sell on a close back inside the flag or at the floor (the flag's low); no trim, and an add of half on its next new high.",
     summary:
       `A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects ${FLAG_EXPECTED_PCT}% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.`,
   },
@@ -439,7 +435,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       confirmation: ["It trades above the gap day's high within 10 trading days, without a close under the gap day's low"],
       chaseLimitPct: CHASE_LIMIT_PCT,
     },
-    sale: { maxPct: null, minAtr: MIN_STOP_ATR, floor: { key: "{gapDayLow}" } },
+    sale: { minAtr: MIN_STOP_ATR, floor: { key: "{gapDayLow}" } },
     expectation: { to: { pct: 25 }, by: { tradingDays: 30 } },
     // The owner's call (expert review 1.7-10): half, until 20 of our own gap buys show they beat the market.
     riskMultiplier: 0.5,
@@ -468,7 +464,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       chaseLimitPct: PEAD_MAX_RUN_PAST_GAP_PCT,
       windowDays: PEAD_ENTRY_WINDOW,
     },
-    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{reportDayLow}", orHigher: { pctUnder: 8 } } },
+    sale: { minAtr: MIN_STOP_ATR, floor: { key: "{reportDayLow}" } },
     // Expert review 1.6: the drift scales with the report day's move, and so does the floor's distance, so twice the risk is reached about as often (35–40%) whatever the size.
     expectation: { to: "{twiceRisk}", by: { tradingDays: 60 } },
     riskMultiplier: 1,
@@ -478,7 +474,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "A beat with flat or vague guidance",
       "Revisions don't follow in the 1–10 days after the print",
     ],
-    line: "A trade of weeks after a strong report: buy while the stock holds above the report day's middle, sell under that day's low or 8% below the buy, and hold to the next report, through it only with a cushion.",
+    line: "A trade of weeks after a strong report: buy while the stock holds above the report day's middle, sell under that day's low, and hold to the next report, through it only with a cushion.",
     summary:
       "A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. The drift runs to the next report, about 60 trading days, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.",
   },
@@ -498,7 +494,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       confirmation: ["The 50-day still rising", "The pullback came on below-average volume"],
       chaseLimitPct: CHASE_LIMIT_PCT,
     },
-    sale: { maxPct: TRADE_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { atrUnderBuyAverage: true, maxPct: TRADE_STOP_MAX_PCT } },
+    sale: { minAtr: MIN_STOP_ATR, floor: { atrUnderBuyAverage: true } },
     // Its trim and its 10-session review: back to the prior high the pullback came from.
     expectation: { to: "{priorHigh}", by: { tradingDays: 10 } },
     riskMultiplier: 1,
@@ -526,7 +522,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       confirmation: ["Nothing in the stock's own news since the watch was written that changes the odds of a yes", "No peer's decision on the same kind of drug went against it"],
       chaseLimitPct: CHASE_LIMIT_PCT,
     },
-    sale: { maxPct: null, minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}" } },
+    sale: { minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}" } },
     expectation: { to: { pct: PRE_CATALYST_EXPECTED_PCT }, by: { daysBeforeEvent: PRE_CATALYST_SELL_DAYS } },
     riskMultiplier: BINARY_RISK_MULTIPLIER,
     sizing: `Half the normal risk for the run-up. Held through the decision, a ${HOLD_THROUGH_GAP_PCT}% fall may cost at most ${BINARY_MAX_GAP_LOSS_PCT}% of the account: about a quarter of a run-up position.`,
@@ -549,11 +545,11 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       confirmation: [],
       chaseLimitPct: null,
     },
-    sale: { maxPct: INSIDER_STOP_MAX_PCT, minAtr: MIN_STOP_ATR },
+    sale: { minAtr: MIN_STOP_ATR },
     riskMultiplier: 1,
     sizing: "Sized by risk.",
     failureSigns: ["Insiders sell into the rally"],
-    line: "A screen for stocks where three or more insiders bought in a month. A breakout or pullback does the buying, and it sells under the insiders' lowest price or 12% below the buy.",
+    line: "A screen for stocks where three or more insiders bought in a month. A breakout or pullback does the buying, and it sells under the insiders' lowest price.",
     summary:
       "Three or more insiders buying within a month predicts positive returns over 6–12 months — roughly double a single buy.",
   },
@@ -574,7 +570,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       confirmation: ["The thesis intact", "The 50-day average rising", "A stock at new highs on a working thesis is working, not extended"],
       chaseLimitPct: null,
     },
-    sale: { maxPct: COMPOUNDER_STOP_MAX_PCT, minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}", maxPct: COMPOUNDER_STOP_MAX_PCT } },
+    sale: { minAtr: MIN_STOP_ATR, floor: { key: "{swingLow}" } },
     addSize: "SAME_AS_FIRST",
     riskMultiplier: 1,
     sizing: "Two equal halves: the first sized so a sale at the floor costs the risk per trade, the second the same dollars once the stock is up 7% from the buy.",
@@ -612,16 +608,6 @@ export function setupsForAnalyst(setupIds: readonly string[] | null | undefined,
 export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefined {
   const s = SETUPS.find((x) => x.id === id.toUpperCase());
   return s && overrides ? applySetupOverride(s, overrides[s.id]) : s;
-}
-
-/**
- * A playbook's floor width, % under the buy (`sale.maxPct`, with the account's
- * numbers laid over it). Null for a stock with no playbook or one whose floor
- * has no width of its own: the reader falls back to a trade's 8%.
- */
-export function floorWidthPct(setupId: string | null | undefined, overrides?: SetupOverrides): number | null {
-  if (!setupId) return null;
-  return getSetup(setupId, overrides)?.sale.maxPct ?? null;
 }
 
 export function setupIndex(): { id: SetupId; code: string; name: string; role: Setup["role"]; horizons: Horizon[] }[] {

@@ -88,7 +88,7 @@ describe("TRV: an Auto-buy on a base breakout", () => {
 
 describe("CORT: an Auto-buy on a watch with no floor", () => {
   const cort = CORT as unknown as typeof TRV;
-  it("is sized as the analyst's own buy would be, on its playbook's floor, and waits for approval", async () => {
+  it("is sized as the analyst's own buy would be, on its stop priced by code, and waits for approval", async () => {
     const doIt = await buy(cort, CATALYST, 126.5, { payFromCash: 50_000 });
     expect(doIt.crashed).toBe(false);
     expect(doIt.refused).toBe(false);
@@ -102,10 +102,13 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
     expect(cost).toBeLessThanOrEqual(CATALYST.maxPositionSize);
     // The reason is the trigger's line alone (the write-up replaces it); the sizing is in the reply.
     expect(orderOf(doIt)?.rationale).toBe(autoTradeLine(CORT.triggers[0] as Trigger));
-    // Its floor is the run-up's {swingLow}, $108.41, sized by risk to it; the stock's lines were never its sale,
-    // and the floor is the playbook's, so it carries no analyst's reason.
-    expect(doIt.db.store.position?.[0]).toMatchObject({ stopLoss: 108.41, stopReason: null });
-    expect((doIt.result.data?.sizing as string[]).join(" ")).toContain("$18.09 to the stop");
+    // The run-up's {swingLow}, $108.41, is 14.3% under the buy, deeper than the analyst's 8% widest stop, so the stop is
+    // the widest, $116.38, sized by risk to it (expert review 1.12-1); the stock's lines were never its sale, and the
+    // stop is priced by code, so it carries no analyst's reason.
+    expect(doIt.db.store.position?.[0]).toMatchObject({ stopLoss: 116.38, stopReason: null });
+    const sizing = (doIt.result.data?.sizing as string[]).join(" ");
+    expect(sizing).toContain("$10.12 to the stop");
+    expect(sizing).toContain("the playbook's line {swingLow} (the last swing low) is $108.41, 14.3% under the buy, so the stop sits $7.97 above that line");
   });
 
   it("is refused cleanly when the cash doesn't cover it, and nothing is written", async () => {
@@ -124,20 +127,20 @@ describe("CORT: an Auto-buy on a watch with no floor", () => {
   });
 });
 
-describe("an Auto-buy whose floor can't be priced is refused, and the refusal is its Activity line", () => {
-  it("TRV with a chart that can't be read", async () => {
+// Expert review 1.12-1: with no chart line to read, the stop is the analyst's widest, and the reply says why.
+describe("an Auto-buy whose playbook line can't be read gets the analyst's widest stop", () => {
+  it("TRV with a chart that can't be read: 8% under the $398.95 buy", async () => {
     const r = await buy(TRV, SECULAR, 398.95, { payFromCash: 50_000 }, false);
-    expect(r.refused).toBe(true);
-    expect(r.refusal?.message).toBe("Trade blocked: The playbook's floor is {baseLow} (the base's low), and the chart couldn't be read. Name the floor (sell_if_below) under structure on the chart, with its reason.");
-    expect(r.db.store.position ?? []).toHaveLength(0);
-    expect(r.db.store.order ?? []).toHaveLength(0);
-    expect(r.db.store.gateRejection?.[0]).toMatchObject({ tool: "place_trade", ticker: "TRV" });
+    expect(r.refused).toBe(false);
+    expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03 });
+    expect((r.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $367.03: the playbook's line is {baseLow} (the base's low), and the chart couldn't be read.");
   });
 
-  it("TRV on a playbook whose floor words name no key (insider buying's lowest purchase price)", async () => {
+  it("TRV on a playbook that names no chart line (insider buying)", async () => {
     const r = await buy({ ...TRV, setupId: "INSIDER_CLUSTER" }, SECULAR, 398.95, { payFromCash: 50_000 });
-    expect(r.refusal?.message).toMatch(/^Trade blocked: The playbook's floor names no chart key\. Name the floor \(sell_if_below\)/);
-    expect(r.db.store.order ?? []).toHaveLength(0);
+    expect(r.refused).toBe(false);
+    expect(r.db.store.position?.[0]).toMatchObject({ stopLoss: 367.03 });
+    expect((r.result.data?.sizing as string[]).join(" ")).toContain("the playbook names no chart line for it");
   });
 });
 

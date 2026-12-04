@@ -1,6 +1,7 @@
 -- account_gain_gone_look_2026_12_03.sql — the account's look at a gain that's gone (expert review 1.11-4).
 --
--- STATUS: not yet run. Operator-run, AFTER the PR that adds the % move's "read at the high since we bought"
+-- STATUS: run 2026-12-03 after #1198's production deploy: 1 Account row (34f5c589…), 10 → 11 triggers, the look's id 5f439ee2-6677-432a-9b8e-0214982fd683.
+-- Operator-run, AFTER the PR that adds the % move's "read at the high since we bought"
 -- setting (`settings.at = "peak"`) and "below our entry" on the price measure is deployed. Before that deploy the
 -- check drops the `at` setting and can't read "below our entry", so the rule would never fire, and a Settings save
 -- would refuse it.

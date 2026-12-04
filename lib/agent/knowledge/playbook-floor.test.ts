@@ -1,6 +1,6 @@
 /**
- * The floor a buy gets when it names none (playbookFloor): its floor's words
- * in code, on the chart, held to the sale rules. TRV's chart as its
+ * The stop a buy gets when it names none (playbookFloor): its playbook's chart
+ * line, never wider than the analyst's widest stop. TRV's chart as its
  * 2026-10-21 trigger run read it: a $398.95 buy, the base's low $341.52, the
  * last swing low $353.79, the 50-day $370.18, ATR $7.78, and a gap on 10-16
  * whose low was $368.63.
@@ -20,59 +20,64 @@ const TRV = {
   range: { high20: 399.71, low20: 353.79 },
   gaps: [{ date: "2026-10-16", direction: "DOWN", pct: -3.62, volumeRatio: 2.56, low: 368.63, mid: 379.77, high: 390.91 }],
 } as unknown as PriceStructure;
-const at = (setupId: string, o: { entry?: number; chart?: PriceStructure | null; atr?: number | null; buyAverage?: string | null } = {}) =>
-  playbookFloor({ setup: getSetup(setupId)!, entry: o.entry ?? 398.95, chart: o.chart === undefined ? TRV : o.chart, atr: o.atr === undefined ? 7.78 : o.atr, buyAverage: o.buyAverage === undefined ? "sma50" : o.buyAverage });
+const at = (setupId: string, o: { entry?: number; chart?: PriceStructure | null; atr?: number | null; buyAverage?: string | null; widestPct?: number } = {}) =>
+  playbookFloor({ setup: getSetup(setupId)!, entry: o.entry ?? 398.95, chart: o.chart === undefined ? TRV : o.chart, atr: o.atr === undefined ? 7.78 : o.atr, buyAverage: o.buyAverage === undefined ? "sma50" : o.buyAverage, widestPct: o.widestPct ?? 10 });
+const price = (r: ReturnType<typeof playbookFloor>) => ("price" in r ? r.price : r.refused);
 
-describe("the playbook's floor, when a buy names none: its words in code", () => {
-  it("the key its words name: a run-up's swing low, a compounder's swing low inside its 15%", () => {
-    expect(at("PRE_CATALYST")).toEqual({ price: 353.79 });
-    expect(at("COMPOUNDER_ACCUMULATION")).toEqual({ price: 353.79 });
+describe("the stop a buy gets when it names none: the playbook's chart line, never wider than the analyst's widest (expert review 1.12-1)", () => {
+  it("the line when it is closer than the widest stop: a swing low 5.7% under a $375 buy", () => {
+    const r = at("PRE_CATALYST", { entry: 375 });
+    expect(r).toEqual({ price: 353.79, note: "The stop is the playbook's line {swingLow} (the last swing low), $353.79, 5.7% under the buy, inside this analyst's 10% widest stop." });
   });
 
-  it("a breakout's base low 14.4% under the buy: the floor is 8% under the buy, the higher of the two (review 1.3)", () => {
-    // Until Dec 3, 2026 a base low past 8% was refused, and on 122 of 122 replay breakouts it was.
-    expect(at("BASE_BREAKOUT")).toEqual({ price: 367.03 });
+  it("a line deeper than the widest: the stop sits at the widest, and the note says how far inside the line", () => {
+    // TRV's base low $341.52 is 14.4% under the $398.95 buy; the analyst's widest is 10%: $359.06.
+    const r = at("BASE_BREAKOUT");
+    expect(price(r)).toBe(359.06);
+    expect("note" in r && r.note).toMatch(/widest, 10% under the buy at \$359\.06: the playbook's line \{baseLow\} .* is \$341\.52, 14\.4% under the buy, so the stop sits \$17\.54 above that line/);
+    // The same buy for an 8% analyst sits at $367.03.
+    expect(price(at("BASE_BREAKOUT", { widestPct: 8 }))).toBe(367.03);
+    expect(price(at("COMPOUNDER_ACCUMULATION"))).toBe(359.06);
   });
 
-  it("the words' other level when it is higher: PEAD's 8% under the buy", () => {
-    // The report day's low $368.63 against 8% under the buy: $367.03 at $398.95, $377.20 at $410. The floor is the
-    // report day's (review 1.6), gap or no gap: TRV's 10-16 session, read as the session that traded a report.
+  it("PEAD's line is the report day's low; past the widest, the widest; no report day, the widest", () => {
     const g = TRV.gaps[0];
     const reported = { ...TRV, reportDay: { reportDate: "2026-10-16", hour: "bmo", date: g.date, pct: 2, openPct: g.pct, spyPct: 0.5, volumeRatio: g.volumeRatio, low: g.low, mid: g.mid, high: g.high, sessionsAgo: 3 } } as unknown as PriceStructure;
-    expect(at("PEAD", { chart: reported })).toEqual({ price: 368.63 });
-    expect(at("PEAD", { chart: reported, entry: 410 })).toEqual({ price: 377.2 });
-    expect(at("PEAD")).toEqual({ refused: "The playbook's floor is {reportDayLow} (the report day's low), and the chart has no report day in the last 10 sessions: no report, its session hasn't closed yet, or the calendar couldn't be read." });
+    expect(price(at("PEAD", { chart: reported }))).toBe(368.63);
+    expect(price(at("PEAD", { chart: reported, widestPct: 7 }))).toBe(371.02);
+    const none = at("PEAD");
+    expect(price(none)).toBe(359.06);
+    expect("note" in none && none.note).toMatch(/the chart has no report day in the last 10 sessions/);
   });
 
-  it("a pullback's floor is one ATR under the average its buy names, or under the buy when that is lower, at most 8% under the buy", () => {
+  it("a pullback's line is one ATR under the average its buy names, or under the buy when that is lower", () => {
     // A touch at $375 over the $370.18 50-day: $370.18 − $7.78. Edited to the 20-day: $371.38 − $7.78. Under the average at $365: $365 − $7.78, rounded down.
-    expect(at("MA_PULLBACK", { entry: 375 })).toEqual({ price: 362.4 });
-    expect(at("MA_PULLBACK", { entry: 375, buyAverage: "sma20" })).toEqual({ price: 363.6 });
-    expect(at("MA_PULLBACK", { entry: 365 })).toEqual({ price: 357.21 });
-    // TRV's $398.95 buy was 7.8% over its 50-day, not a pullback: the floor would be 9.2% under it.
-    expect(at("MA_PULLBACK")).toEqual({ refused: "The playbook's floor one ATR under the 50-day average at $362.40 is 9.2% under the buy, and its words allow at most 8%." });
+    expect(price(at("MA_PULLBACK", { entry: 375 }))).toBe(362.4);
+    expect(price(at("MA_PULLBACK", { entry: 375, buyAverage: "sma20" }))).toBe(363.6);
+    expect(price(at("MA_PULLBACK", { entry: 365 }))).toBe(357.21);
+    // TRV's $398.95 buy is 9.2% over its line: inside a 10% widest, past an 8% one.
+    expect(price(at("MA_PULLBACK"))).toBe(362.4);
+    expect(price(at("MA_PULLBACK", { widestPct: 8 }))).toBe(367.03);
   });
 
-  it("refused when it can't be checked: no ATR, a buy trigger that names no average, or its average unread", () => {
-    expect(at("PRE_CATALYST", { atr: null, chart: { ...TRV, atr14: null } as PriceStructure })).toEqual({ refused: "The ATR couldn't be read, so the floor's distance from the buy can't be checked." });
-    expect(at("MA_PULLBACK", { buyAverage: null })).toEqual({ refused: "The playbook's floor is one ATR under the average bought, and its buy trigger names no average." });
-    expect(at("MA_PULLBACK", { chart: { ...TRV, sma: { d50: null } } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor is one ATR under the 50-day average, and it couldn't be read." });
+  it("no line to read: the widest, saying why", () => {
+    const why = (r: ReturnType<typeof playbookFloor>) => ("note" in r ? r.note : r.refused);
+    expect(why(at("INSIDER_CLUSTER"))).toBe("The stop is this analyst's widest, 10% under the buy at $359.06: the playbook names no chart line for it.");
+    expect(why(at("PRE_CATALYST", { atr: null, chart: { ...TRV, atr14: null } as PriceStructure }))).toMatch(/^The stop is this analyst's widest.*the ATR couldn't be read/);
+    expect(why(at("MA_PULLBACK", { buyAverage: null }))).toMatch(/one ATR under the average bought, couldn't be read/);
+    expect(why(at("EPISODIC_PIVOT", { chart: { ...TRV, gaps: [] } as unknown as PriceStructure }))).toMatch(/^The stop is this analyst's widest.*no gap up of 3% or more/);
+    expect(why(at("BASE_BREAKOUT", { chart: null }))).toMatch(/^The stop is this analyst's widest.*the chart couldn't be read/);
   });
 
-  it("refused when the level is within one ATR of the buy, or not under it", () => {
-    expect(at("PRE_CATALYST", { entry: 358 })).toEqual({ refused: expect.stringMatching(/fails its rule: the sale \$353\.79 is 0\.54 ATR from the \$358\.00 buy/) });
-    expect(at("PRE_CATALYST", { entry: 350 })).toEqual({ refused: "The playbook's floor {swingLow} is $353.79, not under the $350.00 buy." });
+  it("a line within one ATR of the buy: the stop is one ATR under the buy; a line above the buy is refused", () => {
+    const r = at("PRE_CATALYST", { entry: 358 });
+    expect(price(r)).toBe(350.21); // $358 − $7.78, a cent lower where float rounding left it inside 1 ATR
+    expect("note" in r && r.note).toMatch(/is within 1 ATR of the buy, so the stop sits 1 ATR under the buy/);
+    expect(at("PRE_CATALYST", { entry: 350 })).toEqual({ refused: "The playbook's line {swingLow} (the last swing low) is $353.79, not under the $350.00 buy." });
   });
 
-  it("a flag's floor is the flag's low or 8% under the buy, whichever is higher (expert review 1.9a)", () => {
-    // TRV's 20-day low is far under its $398.95 buy, so the floor is 8% under it.
-    expect(at("MOMENTUM_FLAG")).toEqual({ price: 367.03 });
-  });
-
-  it("refused when its words name no key, or the chart has no number for it", () => {
-    expect(at("INSIDER_CLUSTER")).toEqual({ refused: "The playbook's floor names no chart key." });
-    expect(at("EPISODIC_PIVOT", { chart: { ...TRV, gaps: [] } as unknown as PriceStructure })).toEqual({ refused: "The playbook's floor is {gapDayLow} (the gap day's low), and the chart has no gap up of 3% or more in the last 10 sessions." });
-    expect(at("BASE_BREAKOUT", { chart: null })).toEqual({ refused: "The playbook's floor is {baseLow} (the base's low), and the chart couldn't be read." });
+  it("refused when the stock moves too much for the widest stop: one ATR is more than the widest", () => {
+    expect(at("PRE_CATALYST", { atr: 45 })).toEqual({ refused: expect.stringMatching(/^The stock moves too much for this analyst's 10% widest stop/), noLegalFloor: true });
   });
 });
 

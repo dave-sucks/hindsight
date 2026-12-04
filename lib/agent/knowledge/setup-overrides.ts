@@ -1,8 +1,9 @@
 /**
- * setup-overrides.ts — the playbook's sell-distance numbers as settings
- * (DAV-273). An account carries per-setup overrides of the widest sale and
- * the closest one (in ATR), and every reader of the catalog applies them
- * through getSetup(id, overrides). The chase limit, the partial, the time
+ * setup-overrides.ts — the playbook's sell-distance number as a setting
+ * (DAV-273). An account carries per-setup overrides of the closest sale (in
+ * ATR), and every reader of the catalog applies them through
+ * getSetup(id, overrides). The widest stop is the analyst's, never the
+ * playbook's (expert review 1.12-6): one stored before that is ignored. The chase limit, the partial, the time
  * limit and the beat-and-fade review are trigger templates now
  * (./playbooks). An empty override map is the playbook as written.
  *
@@ -13,29 +14,24 @@
 import { z } from "zod";
 import type { Setup, SetupId } from "./setups";
 
-export const setupOverrideSchema = z
-  .object({
-    /** Widest the stop may be from the buy, %, on every stock on the playbook. Null = no cap. */
-    stopMaxPct: z.number().positive().max(50).nullable().optional(),
-    /** A stop closer than this many ATR is inside the noise. */
-    minAtr: z.number().min(0).max(5).optional(),
-  })
-  .strict();
+// Not strict: a widest stop an account saved before 1.12-6 is dropped on read, not a reason to lose its other numbers.
+export const setupOverrideSchema = z.object({
+  /** A stop closer than this many ATR is inside the noise. */
+  minAtr: z.number().min(0).max(5).optional(),
+});
 
 export type SetupOverride = z.infer<typeof setupOverrideSchema>;
 export type SetupOverrides = Partial<Record<SetupId, SetupOverride>>;
 
 export const setupOverridesSchema = z.record(z.string(), setupOverrideSchema);
 
-/** Parse a stored map, dropping anything malformed rather than failing a read. */
+/** Parse a stored map, dropping anything malformed, and any row left with no number, rather than failing a read. */
 export function parseSetupOverrides(raw: unknown): SetupOverrides {
-  const parsed = setupOverridesSchema.safeParse(raw ?? {});
-  if (parsed.success) return parsed.data as SetupOverrides;
   const out: SetupOverrides = {};
   if (raw && typeof raw === "object") {
     for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
       const one = setupOverrideSchema.safeParse(v);
-      if (one.success) out[k as SetupId] = one.data;
+      if (one.success && Object.keys(one.data).length > 0) out[k as SetupId] = one.data;
     }
   }
   return out;
@@ -48,7 +44,6 @@ export function applySetupOverride(setup: Setup, o: SetupOverride | undefined): 
     ...setup,
     sale: {
       ...setup.sale,
-      maxPct: o.stopMaxPct !== undefined ? o.stopMaxPct : setup.sale.maxPct,
       minAtr: o.minAtr ?? setup.sale.minAtr,
     },
   };
@@ -56,5 +51,5 @@ export function applySetupOverride(setup: Setup, o: SetupOverride | undefined): 
 
 /** The numbers a setup exposes as settings, read back off a (possibly overridden) setup. */
 export function setupNumbers(s: Setup): Required<SetupOverride> {
-  return { stopMaxPct: s.sale.maxPct, minAtr: s.sale.minAtr };
+  return { minAtr: s.sale.minAtr };
 }

@@ -65,7 +65,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "ENTER", predicate: breakout, rationale: "The base's pivot plus 0.1–0.3%, and at most 5% past it.", writtenOn: "WATCH" },
     ...clock(7, "The base can extend and its pivot move."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{baseLow}"), rationale: "The base's low.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The base's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.", writtenOn: "PROPOSAL" },
+    { action: "EXIT", predicate: sell, rationale: "The base's low, at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.", writtenOn: "PROPOSAL" },
     // A stock holds one floor, so the pivot is a look sent to the agent at once, as the episodic pivot's gap middle is.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{pivot}"), rationale: "A close back under the pivot is a failed breakout: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "TRIM", trimPct: 33, predicate: above("{pivotExpected}"), rationale: "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.", writtenOn: "PROPOSAL" },
@@ -75,7 +75,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "ENTER", predicate: { match: "all", conditions: [near50, aboveThe200, upOnTheDay] }, rationale: "The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.", writtenOn: "WATCH" },
     ...clock(7, "Re-checks that the average is still rising."),
     { action: "STOP_WATCHING", predicate: under50OnVolume, rationale: "A close below the 50-day on volume ends the pullback.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy.", writtenOn: "PROPOSAL" },
+    { action: "EXIT", predicate: sell, rationale: "1 ATR under the average bought, or under the buy if that is lower.", writtenOn: "PROPOSAL" },
     { action: "EXIT", predicate: under50OnVolume, rationale: "A close below the 50-day on volume: the pullback is over.", writtenOn: "FILL" },
     trimAtHigh("The prior high the pullback came from."),
     { action: "REVIEW", predicate: afterBuy(14), rationale: "10 sessions to reclaim the prior high.", writtenOn: "FILL" },
@@ -86,7 +86,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "ENTER", predicate: above("{reportDayMid}"), rationale: "The report held: above the report day's middle.", writtenOn: "WATCH" },
     ...clock(7, "The first one after day 3 re-writes the stock on the pullback playbook or lets it go."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{reportDayLow}"), rationale: "The report day's low.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The report day's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
+    { action: "EXIT", predicate: sell, rationale: "The report day's low, at least 1 ATR under the buy.", writtenOn: "PROPOSAL" },
   ],
   EPISODIC_PIVOT: [
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below.", writtenOn: "WATCH" },
@@ -116,7 +116,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "ENTER", predicate: { match: "all", conditions: [near50, aboveThe200] }, rationale: "A pullback to a rising 50-day average, in a long uptrend.", writtenOn: "WATCH" },
     { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "sma50" }, aboveThe200] }, rationale: "Back above the 50-day average, in a long uptrend.", writtenOn: "WATCH" },
     ...clock(30, "A monthly look at the business between reports."),
-    { action: "EXIT", predicate: sell, rationale: "Under the last swing low, the last low the stock held: at most 15% under the buy and at least the playbook's ATR distance under it.", writtenOn: "PROPOSAL" },
+    { action: "EXIT", predicate: sell, rationale: "Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(60), rationale: "The business checkpoint.", writtenOn: "FILL" },
     { action: "ADD", predicate: { watch: "move", is: "above", value: 7, variable: "entry" }, rationale: "The second half.", writtenOn: "FILL" },
   ],
@@ -125,7 +125,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{flagHigh}" }, { watch: "volume", value: 1.5 }, { watch: "price", is: "below", value: "{flagHighChase}" }] }, rationale: "The flag's high, and at most 5% past it.", writtenOn: "WATCH" },
     ...clock(7, "Re-checks the flag."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{flagLow}"), rationale: "The flag's low.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.", writtenOn: "PROPOSAL" },
+    { action: "EXIT", predicate: sell, rationale: "The flag's low, at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.", writtenOn: "PROPOSAL" },
     // A stock holds one floor, so the flag's high is a look sent to the agent at once, as the breakout's pivot is.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{flagHigh}"), rationale: "A close back inside the flag is a failed flag: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(28), rationale: "20 sessions. A flag that has gone nowhere in a month has failed; one that is working is held for the run.", writtenOn: "FILL" },
@@ -138,6 +138,6 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   ],
   INSIDER_CLUSTER: [
     { action: "REVIEW", predicate: { watch: "insiders", value: 3, settings: { days: 30 } }, rationale: "A screen: the run writes the breakout's or pullback's triggers.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The lowest insider purchase price, or 12% under the buy if that is higher.", writtenOn: "PROPOSAL" },
+    { action: "EXIT", predicate: sell, rationale: "The lowest insider purchase price.", writtenOn: "PROPOSAL" },
   ],
 };

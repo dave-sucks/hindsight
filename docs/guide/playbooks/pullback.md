@@ -30,7 +30,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy.
+- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower.
 - Trim 50% if above {priorHigh}. The prior high the pullback came from.
 
 **Triggers at the fill:**
@@ -64,7 +64,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Buying the turn, not the touch.** Pullback traders buy the day the stock turns up off the average, not while it is still falling into it. A trigger works like an order: it fires once and is used up until a close finds it false. A buy on the touch alone fires mid-drop, and an analyst who passes then has lost the turn. So the buy is three conditions at once: within 2% of the 50-day, above the 200-day (Weinstein buys only in a stage 2 uptrend, above a rising 30-week average), and up 1% on the day. The run answering the buy checks the two things the trigger can't read: the 50-day still rising, and below-average volume on the pullback.
 
-**Selling.** The floor is one ATR under the average bought, or under the buy when that is lower. That gives the stock's normal daily range room under the line the trade leans on, and it is known the moment the buy fires, before the pullback's own low has formed. It is at most 8% under the buy (O'Neil's 7–8%); a stock too loose for that is a pass (Minervini). Half comes off at the prior high, the first test; a buy that hasn't reclaimed it in 10 sessions is failing, so a look comes then.
+**Selling.** The floor is one ATR under the average bought, or under the buy when that is lower. That gives the stock's normal daily range room under the line the trade leans on, and it is known the moment the buy fires, before the pullback's own low has formed. It is never wider than the analyst's widest stop (O'Neil's 7–8%, at most 10%); a deeper line puts the stop at the widest, and a stock too loose for even one ATR inside it is a pass (Minervini). Half comes off at the prior high, the first test; a buy that hasn't reclaimed it in 10 sessions is failing, so a look comes then.
 
 ## Decisions
 
@@ -72,6 +72,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - **Dec 3, 2026 (expert review 2.4).** What a buy expects: the prior high the pullback came from, in about 10 trading days, wrong under the floor. Its trim and its 10-session review already said so; now the stock's row says it in numbers. A holding reads "Bought Dec 3 at $108.49 on Pullback to a rising moving average, to $126.50 (+16.6%) in about 10 trading days; wrong under $94.61. So far +0.9%, 5% of the move, in 0 of 10 days." A watch reads the same from its buy line, with the room left above today's price against the risk to the floor. It is a fact on the row, priced by code at the buy and kept with it; nothing trades on it. This is the one playbook whose words already imply an expectation; each other playbook's review writes its own.
 - **Dec 2, 2026 (expert review 1.4).** The horizons are trade and target. The buy waits for the turn (up 1% on the day) and the long uptrend (above the 200-day). "Confirm a buy by" names only what a run can check at the fire. The floor is one ATR under the average, at most 8% under the buy, on every stock on the playbook. A replay of the real trigger check showed the old buy firing CPA at 2:30 PM on Nov 20 at $137.44, down 2.3% on the day, as it did in production, and LUXE at 10:30 AM at $9.88, down 6.4%. The new buy was silent on Nov 20 and Nov 23 and fired on NDAQ's turn on Oct 9 at 10:50 AM, $93.34.
 - **Dec 2, 2026 (expert review 0.3).** "Never a stock under a falling 200-day average" is in the playbook's words. The review proposed the app refuse such a pick; the owner chose words over a block. Its buy already needs the stock above the 200-day, so a stock under a falling one is never bought by the trigger; the words keep the Writer from picking the playbook for it at all.
+- **Dec 3, 2026 (expert review 1.12-1, 1.12-6).** The playbook names its chart line and no % of its own. A buy's stop sits on that line when it is closer than the analyst's widest stop (its Stop when buying %, at most 10%); with no line on the chart, at the widest; with a deeper line, at the widest, and the buy's reply says how far inside the line it sits. A closer line is never widened.
 
 ## Open questions
 

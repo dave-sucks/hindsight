@@ -22,6 +22,8 @@
  * history_limit if you need more context.
  */
 
+import { loadAutoStop } from "@/lib/trading/auto-stop";
+import { WIDEST_STOP_MAX_PCT } from "@/lib/agent/triggers/stop-cap";
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { isNotelessEdit } from "@/lib/agent/no-note";
 import { z } from "zod";
@@ -577,6 +579,13 @@ export const getTheses = defineTool({
     // A watch's expectation if bought at its buy line, from today's chart
     // (expert review 2.4): only on a playbook that names one.
     const watchExpect = new Map<string, Expectation | "no buy">();
+    // Each analyst's widest stop, which caps the stop the buy would get (expert review 1.12-1).
+    const widest = new Map<string, Promise<number>>();
+    const widestOf = (analystId: string | null | undefined): Promise<number> => {
+      if (!analystId) return Promise.resolve(WIDEST_STOP_MAX_PCT);
+      if (!widest.has(analystId)) widest.set(analystId, loadAutoStop(analystId).then((a) => a.pct).catch(() => WIDEST_STOP_MAX_PCT));
+      return widest.get(analystId)!;
+    };
     await Promise.all(
       fullTheses
         .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.expectation)
@@ -584,7 +593,7 @@ export const getTheses = defineTool({
           const setup = getSetup(t.setupId!, setupOverrides)!;
           const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
           if (buy == null || !(buy > 0)) return void watchExpect.set(t.id, "no buy");
-          const e = watchExpectation({ setup, buy, chart: await chartOf(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, event: t.catalystDate ? new Date(t.catalystDate) : null });
+          const e = watchExpectation({ setup, buy, chart: await chartOf(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, widestPct: await widestOf(t.researchRun?.agentConfigId), event: t.catalystDate ? new Date(t.catalystDate) : null });
           if (e) watchExpect.set(t.id, e);
         }),
     );

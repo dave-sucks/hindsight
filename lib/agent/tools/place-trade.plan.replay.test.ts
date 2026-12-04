@@ -97,11 +97,11 @@ async function bought(call: Record<string, unknown>, floor: number | null, targe
 const positionOf = (r: Replay) => (r.db.store.position as Array<Record<string, unknown>>)[0];
 
 describe("ANET 08-20: the trigger run's buy", () => {
-  it("the call as sent on 08-20 names no sale: no floor can be priced for ANET, so the buy is refused, asking for one, and nothing is bought", async () => {
+  it("the call as sent on 08-20 names no sale: ANET has no playbook, so the stop is the analyst's widest, 8% under the $186.76 buy (expert review 1.12-1)", async () => {
     const { buy } = await sentVerbatim(entry.call, 175.99);
-    expect(buy?.refused).toBe(true);
-    expect(buy?.refusal?.message).toMatch(/Name the floor \(sell_if_below\) under structure on the chart, with its reason\.$/);
-    expect(buy?.db.store.position ?? []).toHaveLength(0);
+    expect(buy?.refused).toBe(false);
+    expect(positionOf(buy!)).toMatchObject({ status: "PENDING_APPROVAL", stopLoss: 171.82 });
+    expect((buy!.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $171.82: $ANET has no playbook to name a chart line.");
   });
 
   it("the same call with its sale: the pending position holds $175.99 and its reason, and the size reads it", async () => {

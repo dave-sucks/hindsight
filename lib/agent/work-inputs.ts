@@ -21,7 +21,6 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load-levels";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
-import { floorWidthPct } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { notExpired } from "@/lib/proposals/position-lock";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
@@ -195,12 +194,20 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   // account's playbook numbers (a winner's floor width): what the held-row
   // flags measure against. Fail-soft to the default 1% and the catalog.
   const riskPctOf = new Map<string, number>();
+  // Each analyst's widest stop (its stop-when-buying %, else the account's): how far under a winner's gain its floor may sit.
+  const widestOf = new Map<string, number>();
   let overrides: SetupOverrides = {};
   if (analystIds.length > 0) {
     try {
-      const configs = await prisma.agentConfig.findMany({ where: { id: { in: analystIds } }, select: { id: true, riskPct: true, accountId: true } });
+      const configs = await prisma.agentConfig.findMany({ where: { id: { in: analystIds } }, select: { id: true, riskPct: true, accountId: true, autoStopPct: true } });
       for (const c of configs) if (typeof c.riskPct === "number" && c.riskPct > 0) riskPctOf.set(c.id, c.riskPct);
-      overrides = await loadSetupOverrides(configs.find((c) => c.accountId)?.accountId ?? null);
+      const accountId = configs.find((c) => c.accountId)?.accountId ?? null;
+      overrides = await loadSetupOverrides(accountId);
+      const account = accountId ? await prisma.account.findUnique({ where: { id: accountId }, select: { autoStopPct: true } }) : null;
+      for (const c of configs) {
+        const pct = c.autoStopPct ?? account?.autoStopPct ?? null;
+        if (pct != null && pct > 0) widestOf.set(c.id, pct);
+      }
     } catch (err) {
       console.warn("[work-inputs] risk per trade lookup failed; the default 1% stands:", err);
     }
@@ -509,7 +516,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
         peakPrice: pos?.peakPrice ?? null,
         quantity: pos && pos.quantity > 0 ? pos.quantity : null,
         structure: structure.get(t.ticker.toUpperCase()) ?? null,
-        floorWidthPct: floorWidthPct(t.setupId, overrides),
+        floorWidthPct: widestOf.get(analystOfRow(t) ?? "") ?? null,
         paperTenureDays: t.paperTenureDays ?? null,
         paperRealizedPnl: t.paperRealizedPnl != null ? Number(t.paperRealizedPnl) : null,
         paperReviewCount: t.paperReviewCount ?? null, promotedAt: t.promotedAt ?? null,
