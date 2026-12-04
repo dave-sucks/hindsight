@@ -509,5 +509,41 @@ describe("a stop whose sale the owner declined (expert review 1.11-7)", () => {
     // Bought at $160, 10% widest: the lower of the buy and today's $140 is $140, so no lower than $126.
     expect(held(130, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: true });
     expect(held(120, new Set([floor.id]), { buy: 160, pct: 10 }).results[0]).toMatchObject({ ok: false });
+describe("an edit that changes a trigger's condition (g-edit-condition)", () => {
+  const withVolume = { match: "all" as const, conditions: [{ watch: "price" as const, is: "above" as const, value: 183 }, { watch: "volume" as const, value: 1.5 }] };
+  const held = (ops: Parameters<typeof applyTriggerOps>[0]["ops"], stored: Trigger[] = [floor]) =>
+    applyTriggerOps({ stored, ops, direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 170, mintId });
+
+  it("adds volume to a buy: the same id, a fresh fire, and the line says what it now reads", () => {
+    const fired = { ...buy, lastFiredAt: "2026-12-01T15:00:00.000Z" };
+    const out = watch([{ op: "edit", id: "buy", predicate: withVolume as never, rationale: "Only a breakout on volume is the real one." }], [fired, target, stopLine, clock]);
+    expect(out.results[0]).toMatchObject({ op: "edit", id: "buy", ok: true });
+    const edited = out.triggers.find((t) => t.id === "buy")!;
+    expect(edited.predicate).toEqual(withVolume);
+    expect(edited.lastFiredAt).toBeUndefined();
+    expect(edited.rationale).toBe("Only a breakout on volume is the real one.");
+    expect(out.results[0].text).toBe(`${describeTrigger(buy)} → ${describeTrigger(edited)}`);
+    expect(out.results[0].saved?.startsWith(describeTrigger(edited))).toBe(true);
+  });
+
+  it("needs its reason, and its number inside the condition", () => {
+    expect(watch([{ op: "edit", id: "buy", predicate: withVolume as never }]).results[0]).toMatchObject({ ok: false, reason: expect.stringContaining("needs its reason") });
+    expect(watch([{ op: "edit", id: "buy", value: 190, predicate: withVolume as never, rationale: "x" }]).results[0]).toMatchObject({ ok: false, reason: expect.stringContaining("inside the new condition") });
+  });
+
+  it("goes through every refusal: the floor only goes up, and a kind of trigger the stock already has", () => {
+    // A floor moved down by a new condition is still a lowered floor.
+    expect(held([{ op: "edit", id: "floor", predicate: { watch: "price", is: "below", value: 140 } as never, rationale: "Under the base." }]).results[0]).toMatchObject({ ok: false });
+    // Up is fine.
+    expect(held([{ op: "edit", id: "floor", predicate: { watch: "price", is: "below", value: 155 } as never, rationale: "Under the new base." }]).results[0]).toMatchObject({ ok: true });
+    // A review turned into a second floor clashes with the one the stock has.
+    const look: Trigger = { id: "look", predicate: { watch: "price", is: "below", value: 160 }, action: "REVIEW", rationale: "A look at $160.", source: "AGENT" };
+    const r = held([{ op: "edit", id: "look", action: "EXIT", predicate: { watch: "price", is: "below", value: 158 } as never, rationale: "Sell under $158." }], [floor, look]).results[0];
+    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining('already has "Sell if below $150"') });
+  });
+
+  it("on a watch, a sale-side condition is refused as on an add", () => {
+    const r = watch([{ op: "edit", id: "buy", action: "EXIT", predicate: { watch: "price", is: "below", value: 170 } as never, rationale: "x" }]).results[0];
+    expect(r.ok).toBe(false);
   });
 });

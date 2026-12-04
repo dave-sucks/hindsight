@@ -308,8 +308,12 @@ export const triggersInputArraySchema = z
  * was a free string, update_thesis's the enum) and a PRAX refresh passed the
  * writer's check, then failed at save with no retry (DAV-257).
  */
+/** An edit's new condition (g-edit-condition): the add's shape, replacing the old one whole. */
+export const EDIT_CONDITION = "A new condition, replacing the old one whole: to add volume to a buy, send the buy's condition and the volume together.";
+
 export const editTriggerOpSchema = z.looseObject({
   id: z.string().describe("The trigger's id, as shown on the thesis."),
+  condition: predicateInputSchema().optional().describe(EDIT_CONDITION),
   value: z.number().optional().describe("The new number, in the trigger's own unit (a price, a %, a count of days)."),
   action: triggerActionSchema.optional().describe(TRIGGER_ACTION_WORDS),
   fire_mode: z.enum(FIRE_MODES).optional().describe(FIRE_MODE_WORDS),
