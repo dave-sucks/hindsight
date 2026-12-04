@@ -67,7 +67,7 @@ export function AutoStopSetting({ level, ownerId }: { level: "account" | "analys
         ) : (
           <div className="min-w-0 space-y-0.5">
             <Label htmlFor={id}>Stop when buying</Label>
-            <p className="text-xs text-muted-foreground">Sets a stop this far under the buy price when a stock is bought. It is also this analyst&apos;s widest stop: no agent sets one further under the buy. At most 10%.</p>
+            <p className="text-xs text-muted-foreground">Sets a stop this far under the buy price when a stock is bought. It is also this analyst&apos;s widest stop: no agent sets one further under the buy.</p>
           </div>
         )}
         <div className="flex shrink-0 items-center gap-2">

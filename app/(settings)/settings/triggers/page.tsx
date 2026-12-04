@@ -42,7 +42,7 @@ export default async function TriggerSettingsPage() {
 
       <SettingsSection
         title="Stop when buying"
-        description="A new holding gets a stop this far under its buy price, or on the chart line its playbook names when that is closer. It is also the widest stop: no agent sets one further under the buy, and it can be at most 10%. You may set one up to 12% on a single stock, from its page. An analyst can set its own."
+        description="A new holding gets a stop this far under its buy price, or on the chart line its playbook names when that is closer. It is also the widest stop: no agent sets one further under the buy. Your own stops on a stock are yours. An analyst can set its own."
       >
         <AutoStopSetting level="account" ownerId={accountId} />
       </SettingsSection>

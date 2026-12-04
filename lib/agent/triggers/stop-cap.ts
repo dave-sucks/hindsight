@@ -1,10 +1,10 @@
 /**
- * The widest stop (expert review 1.12-2): how far under what we paid a stop on
- * a stock we hold may sit. Each analyst's widest stop is its "Stop when
- * buying" percent (lib/trading/auto-stop.ts), which can't be saved above 10%.
- * An agent's stop stays inside it; the owner alone may set one up to 12% on
- * one stock, from its page. Run by applyTriggerOps on every add and edit an
- * agent or the owner makes; a buy fill (SYSTEM) writes what the buy approved.
+ * The widest stop (expert review 1.12-2): how far under what we paid an
+ * agent's stop on a stock we hold may sit. Each analyst's widest stop is its
+ * "Stop when buying" percent, the owner's setting (lib/trading/auto-stop.ts).
+ * It binds every agent's stop the same way; the owner's own stops are his and
+ * pass (no number in code limits the owner, Dec 4). Run by applyTriggerOps on
+ * every add and edit; a buy fill (SYSTEM) writes what the buy approved.
  *
  * Pure: no DB, no clock.
  */
@@ -13,10 +13,6 @@ import { conditionsOf, levelOf, sentenceOf, shapeOf, type Condition } from "./co
 import { levelSlotOf } from "./price-levels";
 import type { Trigger } from "./types";
 
-/** The owner's ceiling: an analyst's widest stop is never more than this % under the buy. */
-export const WIDEST_STOP_MAX_PCT = 10;
-/** The widest stop the owner may set on one stock, from its page. */
-export const OWNER_STOP_MAX_PCT = 12;
 /** A new analyst's widest stop (expert review 1.12-9). */
 export const NEW_ANALYST_STOP_PCT = 8;
 
@@ -36,14 +32,13 @@ export interface StopCap {
  * else is no stop and passes.
  */
 export function stopCapProblem(t: Trigger, cap: StopCap, who: { owner: boolean; price?: number | null }): string | null {
-  if (t.action !== "EXIT" || !(cap.buy > 0) || !(cap.pct > 0)) return null;
+  // The owner's own stop is his: his setting binds the agents, never him.
+  if (who.owner || t.action !== "EXIT" || !(cap.buy > 0) || !(cap.pct > 0)) return null;
   const shape = shapeOf(t.predicate) as Condition | null;
   if (!shape) return null;
-  const pct = who.owner ? Math.max(OWNER_STOP_MAX_PCT, cap.pct) : cap.pct;
-  const rule = who.owner
-    ? `a stop goes at most ${pct}% under it, the owner's limit on one stock`
-    : `this analyst's widest stop is ${pct}% under it (the owner's setting)`;
-  const instead = who.owner ? "" : " A trade that needs more room is a smaller trade or a sale, not a wider stop.";
+  const pct = cap.pct;
+  const rule = `this analyst's widest stop is ${pct}% under it (the owner's "Stop when buying" setting)`;
+  const instead = " A trade that needs more room is a smaller trade or a sale, or the owner widens the setting.";
   const fromBuy = conditionsOf(shape).find((c) => c.watch === "move" && c.variable === "entry" && c.is === "below");
   if (fromBuy && typeof fromBuy.value === "number" && fromBuy.value > pct) {
     return `"${sentenceOf(t)}" is ${fromBuy.value}% under our buy, and ${rule}.${instead}`;

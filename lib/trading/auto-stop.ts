@@ -1,8 +1,8 @@
 /**
  * Stop when buying — a broker's "stop on buy" as a setting, and the analyst's
  * widest stop: no stop an agent sets on a stock we hold sits further under
- * the buy than this % (lib/agent/triggers/stop-cap.ts), and it can't be saved
- * above 10%.
+ * the buy than this % (lib/agent/triggers/stop-cap.ts). The owner picks the
+ * percent; code holds no ceiling on it.
  *
  * On: when a buy makes a new long holding, its stop is the one the buy came
  * with (the playbook's chart line, or the analyst's), set to Auto-sell; with
@@ -22,12 +22,14 @@ import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { levelOf, shapeOf, type Condition } from "@/lib/agent/triggers/condition";
 import { fireModeOf } from "@/lib/agent/triggers/fire-mode";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
-import { WIDEST_STOP_MAX_PCT, type StopCap } from "@/lib/agent/triggers/stop-cap";
+import type { StopCap } from "@/lib/agent/triggers/stop-cap";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 export const AUTO_STOP_PCT_MIN = 0.5;
-/** The analyst's widest stop: never saved wider than this (expert review 1.12-2). */
-export const AUTO_STOP_PCT_MAX = WIDEST_STOP_MAX_PCT;
+/** Under 100%: a stop at or past zero is no stop. The owner's choice inside it. */
+export const AUTO_STOP_PCT_MAX = 99;
+/** The percent when neither the analyst nor the account has one saved. */
+export const FALLBACK_STOP_PCT = 8;
 
 export interface AutoStop {
   on: boolean;
@@ -38,7 +40,7 @@ export interface AutoStop {
 export function autoStopPctProblem(pct: unknown): string | null {
   return typeof pct === "number" && Number.isFinite(pct) && pct >= AUTO_STOP_PCT_MIN && pct <= AUTO_STOP_PCT_MAX
     ? null
-    : `The stop must be between ${AUTO_STOP_PCT_MIN}% and ${AUTO_STOP_PCT_MAX}% under the buy price. A trade that needs more room is a smaller trade, not a wider stop.`;
+    : `The stop must be between ${AUTO_STOP_PCT_MIN}% and ${AUTO_STOP_PCT_MAX}% under the buy price.`;
 }
 
 /** The analyst's own value where it has one, else the account's. */
@@ -48,7 +50,7 @@ export function effectiveAutoStop(
 ): AutoStop {
   return {
     on: analyst?.autoStopOnBuy ?? account?.autoStopOnBuy ?? false,
-    pct: analyst?.autoStopPct ?? account?.autoStopPct ?? 8,
+    pct: analyst?.autoStopPct ?? account?.autoStopPct ?? FALLBACK_STOP_PCT,
   };
 }
 
