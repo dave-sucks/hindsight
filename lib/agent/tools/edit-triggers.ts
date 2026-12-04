@@ -36,6 +36,7 @@ import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { editNumber } from "@/lib/agent/triggers/schema";
 import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
 import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
+import { withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 
 /** One of the stock's playbook triggers, by its reference as the playbook lists it. */
@@ -291,6 +292,8 @@ export const editTriggers = defineTool({
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
   ui: "thesis-card" as const,
   gateLog: "edit_triggers",
+  // The card is the chat's screen's; the agent reads the reply and the triggers against the price (expert review 4.3-1).
+  forModel: withoutCard,
   progressLabel: () => "Editing triggers",
   execute: async (args, ctx) => {
     if (!args.add?.length && !args.edit?.length && !args.remove?.length && args.setup_id === undefined) {

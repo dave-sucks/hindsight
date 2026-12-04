@@ -44,7 +44,7 @@ import {
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import type { When } from "@/lib/agent/triggers/condition";
+import { actionProblem, readsThePosition, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { fillTemplateOps } from "@/lib/agent/knowledge/playbooks";
@@ -74,7 +74,6 @@ import {
   checkWatchingOptOut,
   needsPairedCloseCheck,
 } from "@/lib/agent/thesis-transitions";
-import { holdDurationFromHorizon } from "@/lib/agent/horizon-policy";
 import { isYourEdit } from "@/components/agent/sheets/thesis-timeline-utils";
 import { claimNamesOldLevel } from "@/lib/agent/tools/claim-names-level";
 import { ruleOnTheLine } from "@/lib/agent/thesis-updates";
@@ -409,7 +408,33 @@ export const updateThesis = defineTool({
  * The save every thesis tool goes through (update_thesis, edit_triggers, write_note,
  * stop_watching, watch_again, and the Writer's save): one place for every rule.
  */
-export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { removeReasons?: Record<string, string> } = {}) {
+/**
+ * What write_note's answer says was saved (expert review 4.3-2): the note, its verdict, and conviction and
+ * outlook, moved or kept. NVDA, Dec 4: a note with verdict WEAKER came back "Reviewed NVDA thesis: no changes."
+ * ("Note saved on NVDA: verdict WEAKER; conviction stays medium; outlook bullish to neutral.")
+ */
+export function noteSavedLine(o: {
+  ticker: string;
+  verdict?: string;
+  conviction: { from?: string | null; to?: string | null };
+  outlook: { from?: string | null; to?: string | null };
+}): string {
+  const word = (v: string | null | undefined) => (v ? v.toLowerCase() : null);
+  const said = (name: string, from: string | null, to: string | null) =>
+    to && to !== from ? `${name} ${from ?? "none"} to ${to}` : o.verdict && from ? `${name} stays ${from}` : null;
+  const parts = [
+    o.verdict ? `verdict ${o.verdict}` : null,
+    said("conviction", word(o.conviction.from), word(o.conviction.to)),
+    said("outlook", word(o.outlook.from), word(o.outlook.to)),
+  ].filter(Boolean);
+  return `Note saved on ${o.ticker}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
+}
+
+export async function saveThesis(
+  args: UpdateArgs,
+  ctx: ToolContext,
+  extra: { removeReasons?: Record<string, string>; /** write_note's: the answer says what was saved (noteSavedLine). */ noteAnswer?: boolean } = {},
+) {
   // Resolve priceAtTime defensively. The agent SHOULD pass price_at_time
   // (it just called get_stock_data on this ticker). When it forgets, we
   // fall back to a fresh live quote so the timeline row never has a
@@ -500,7 +525,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
   }
   const answers = args.answers_update_id?.trim() || undefined;
   if (answers && !(await prisma.thesisUpdate.findFirst({ where: { id: answers, thesisId: existing.id }, select: { id: true } }))) {
-    refuseField("answers_update_id", `No Activity line ${answers} on ${existing.ticker}: send the [id …] at the end of the line this note answers.`, "no such line on this stock");
+    refuseField("answers_update_id", `No Activity line ${answers} on ${existing.ticker}: send the [id …] at the end of the Activity line this note answers (a note or a report), never a trigger's id.`, "no such line on this stock");
   }
   const review = {
     verdict: args.verdict !== undefined ? verdict : undefined,
@@ -1158,13 +1183,24 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
         patch.retiredReason = null;
         patch.closedAt = null;
         patch.closeReason = null;
-        // Watched again, it has nothing to sell: its Sell lines come off with the status, each a line in
-        // Activity (a sale exists only on a holding, 2026-11-16).
+        // Watched again, it has no position: every line that needs one comes off with the status, each a
+        // line in Activity: a sale, a trim, an add, and a line counted from our buy or our cost. These are
+        // the lines the trigger tool refuses on a watch (actionProblem, readsThePosition). Expert review
+        // 4.3-5: V (Nov 20) and IOT (Dec 4) kept "Review 60 days after the buy" on a watch.
         const list = parseTriggersResilient(patch.triggers ?? existing.triggers).triggers as unknown as Trigger[];
-        const sales = list.filter((t) => t.action === "EXIT");
-        if (sales.length) {
-          patch.triggers = list.filter((t) => t.action !== "EXIT") as unknown as object;
-          opResults.push(...sales.map((t) => ({ op: "remove" as const, id: t.id, ok: true, text: `Removed: ${describeTrigger(t)}` })));
+        const needsAPosition = (t: Trigger) => {
+          if (actionProblem(t.action, { held: false })) return true;
+          try {
+            const w = shapeOf(t.predicate);
+            return w != null && readsThePosition(w);
+          } catch {
+            return false;
+          }
+        };
+        const gone = list.filter(needsAPosition);
+        if (gone.length) {
+          patch.triggers = list.filter((t) => !needsAPosition(t)) as unknown as object;
+          opResults.push(...gone.map((t) => ({ op: "remove" as const, id: t.id, ok: true, text: `Removed: ${describeTrigger(t)}` })));
         }
       }
       updateType = "STATUS_CHANGED";
@@ -1263,6 +1299,15 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
     ...opResults.filter((r) => !r.ok && r.to !== undefined).map((r) => ({ field: "triggers", id: r.id, to: r.to, why: r.text, reason: r.reason })),
   ];
   const notAppliedChange: ThesisFieldChanges = notAppliedList.length ? { notApplied: { from: null, to: notAppliedList } } : {};
+  // A verdict that was refused is named in notChanged, not said as saved.
+  const savedVerdict = verdict && (VERDICTS as readonly string[]).includes(verdict) ? verdict : undefined;
+  const noteSaved = (moved: { conviction?: unknown; outlook?: unknown }) =>
+    noteSavedLine({
+      ticker: existing.ticker,
+      verdict: savedVerdict,
+      conviction: { from: existing.conviction, to: (moved.conviction as string | undefined) ?? existing.conviction },
+      outlook: { from: existing.outlook, to: (moved.outlook as string | undefined) ?? existing.outlook },
+    });
   if (changedKeys.length === 0) {
     if (ctx.dryRun) return dryRunPassed(existing.ticker, opResults, refusedFields, kpiData);
     // A door with no note that changed nothing writes no line and leaves the review clock, its refusals in the reply.
@@ -1292,8 +1337,9 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       ...review,
     });
     const reviewedMeans = catalystDateMissing(existing);
+    const head = extra.noteAnswer ? noteSaved({}) : `Reviewed ${existing.ticker} thesis: no changes.`;
     return {
-      summary: `Reviewed ${existing.ticker} thesis: no changes.${reviewedMeans.length ? ` ⚠ ${reviewedMeans[0]}` : ""}${notChanged ? ` ${notChanged}` : ""}`,
+      summary: `${head}${reviewedMeans.length ? ` ⚠ ${reviewedMeans[0]}` : ""}${notChanged ? ` ${notChanged}` : ""}`,
       data: {
         ok: true,
         thesis_id: existing.id,
@@ -1483,7 +1529,7 @@ export async function saveThesis(args: UpdateArgs, ctx: ToolContext, extra: { re
       : null;
 
   return {
-    summary: [backOnWatchNoBuy, summary, ...claimNotes, ...catalystNotes, kpiNote, notChanged || null].filter(Boolean).join(" "),
+    summary: [backOnWatchNoBuy, extra.noteAnswer ? noteSaved(patch) : summary, ...claimNotes, ...catalystNotes, kpiNote, notChanged || null].filter(Boolean).join(" "),
     data: {
       ok: true,
       thesis_id: existing.id,
@@ -1529,7 +1575,10 @@ async function paidFor(t: { ticker: string; status?: unknown }, analystId: strin
 /**
  * Map a Thesis row (from prisma) to the ThesisCardData shape consumed by
  * ThesisCardRenderer: the stock's own triggers as their sentences, and what
- * we paid on a holding. A stock has triggers and nothing else.
+ * we paid on a holding. A stock has triggers and nothing else. The chat's
+ * screen draws it; an agent reads the answer without it (thesis-reply.ts).
+ * Five fields that were always empty or zero, and the old holding-period
+ * label, are gone (expert review 4.3-1).
  */
 function thesisToCardData(t: Record<string, unknown>, paid: number | null): {
   thesis_id: string;
@@ -1537,39 +1586,16 @@ function thesisToCardData(t: Record<string, unknown>, paid: number | null): {
   // P1-24: `LONG | SHORT | null`. A pass stores direction=null and carries
   // the pass fact on status=PASSED below; the renderer + sheet key on status.
   direction: "LONG" | "SHORT" | null;
-  confidence_score: number;
-  reasoning_summary: string;
-  thesis_bullets: string[];
-  risk_flags: string[];
   triggers: string[];
   paid: number | null;
-  hold_duration?: string;
-  signal_types: string[];
   status: "HOLDING" | "WATCHING" | "PROMOTED" | "RETIRED" | "PASSED";
 } {
   return {
     thesis_id: t.id as string,
     ticker: t.ticker as string,
     direction: (t.direction as "LONG" | "SHORT" | null) ?? null,
-    confidence_score: (t.confidenceScore as number) ?? 0,
-    reasoning_summary: (t.reasoningSummary as string) ?? "",
-    thesis_bullets: (t.thesisBullets as string[]) ?? [],
-    risk_flags: (t.riskFlags as string[]) ?? [],
     triggers: (parseTriggersResilient(t.triggers).triggers as Trigger[]).map(describeTrigger),
     paid,
-    // Hold duration is now derived from `horizon` at card-data assembly
-    // time (PR-4 — the legacy column drops in PR-5). Falls back to the
-    // legacy column for rows that don't yet have horizon set.
-    hold_duration:
-      typeof t.horizon === "string" && t.horizon.length > 0
-        ? holdDurationFromHorizon(t.horizon)
-        : ((t.holdDuration as string) ?? undefined),
-    signal_types: [],
-    status: (t.status as
-      | "HOLDING"
-      | "WATCHING"
-      | "PROMOTED"
-      | "RETIRED"
-      | "PASSED") ?? "WATCHING",
+    status: (t.status as "HOLDING" | "WATCHING" | "PROMOTED" | "RETIRED" | "PASSED") ?? "WATCHING",
   };
 }

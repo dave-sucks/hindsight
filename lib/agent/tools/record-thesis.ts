@@ -205,7 +205,12 @@ export const recordThesis = defineTool({
       // Exception: if ctx.calledTickers is undefined (older call paths that
       // don't initialize the tracker, e.g. builder/editor modes), fall
       // through without gating. The research-run path always sets it.
-      if (ctx.calledTickers) {
+      //
+      // A pass is "we looked, and we pass": a decision on the record, often
+      // made from a report or a screen, with no quote needed to decline a
+      // stock. Expert review 4.3-8: on Nov 19 four of nine passes in chat
+      // (GPS, INTU, ESTC, ROST) were refused here and sent again.
+      if (ctx.calledTickers && args.direction !== "PASS") {
         const tickerKey = args.ticker.toUpperCase();
         const callsForTicker = ctx.calledTickers.get(tickerKey);
         const researched = callsForTicker?.has("get_stock_data") ?? false;

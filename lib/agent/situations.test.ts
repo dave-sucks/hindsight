@@ -111,6 +111,17 @@ describe("the situations a stock is in", () => {
     ]).toEqual([["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["REVIEW_DUE"], ["REVIEW_DUE"]]);
   });
 
+  // Expert review 3.4-3: the look the day after an FDA date got the routine-look skill.
+  it("a look counted after the event date is news; a window opening before it, or a count from the buy, is a review", () => {
+    const look = (predicate: unknown) => situationsFor(sources(input({ triggers: [trig("t", "REVIEW", predicate)] }, { activity: [fire("t")] })));
+    expect([
+      look({ watch: "from_date", is: "after", value: 1, variable: "event" }),
+      look({ watch: "from_date", is: "before", value: 60, variable: "event" }),
+      look({ watch: "from_date", is: "after", value: 5, variable: "buy" }),
+      look({ watch: "repeat", value: 30 }),
+    ]).toEqual([["NEWS"], ["REVIEW_DUE"], ["REVIEW_DUE"], ["REVIEW_DUE"]]);
+  });
+
   it("a trade's look is its trade's, whatever its trigger watches: an add on a big day is a possible add", () => {
     const add = input({ triggers: [trig("add", "ADD", { watch: "move", is: "above", value: 7, variable: "prev_close" })] }, { activity: [fire("add")] });
     expect(situationsFor(sources(add))).toEqual(["ADD_FIRED"]);

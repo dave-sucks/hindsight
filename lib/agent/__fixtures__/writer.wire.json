@@ -84,7 +84,7 @@
          },
          "catalyst_date": {
           "type": "string",
-          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
          },
          "core_belief": {
           "type": "string",
@@ -378,7 +378,7 @@
           },
           "catalyst_date": {
            "type": "string",
-           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
           },
           "core_belief": {
            "type": "string",
@@ -750,7 +750,7 @@
          },
          "catalyst_date": {
           "type": "string",
-          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+          "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
          },
          "core_belief": {
           "type": "string",
@@ -1031,7 +1031,7 @@
           },
           "catalyst_date": {
            "type": "string",
-           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
+           "description": "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day (YYYY-MM-DD). Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST."
           },
           "core_belief": {
            "type": "string",

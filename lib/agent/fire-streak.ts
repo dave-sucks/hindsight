@@ -12,8 +12,8 @@
  *
  * `fireStreak` is that missing INPUT: how many times this rung has fired
  * since the plan last changed, and when that was. It goes in the row text
- * the run reads. It refuses nothing (QB ruling on the ticket: two inputs,
- * one obligation, no gate).
+ * the run reads, as a fact. It refuses nothing and asks for nothing: what a
+ * look does with a repeat is its skill's (review.md, expert review 3.4-4).
  *
  * The count and the date are measured against the same event — the last
  * change to the plan — so the sentence can't contradict itself. Nine fires
@@ -151,8 +151,7 @@ function buildLine(
   const what = lastChangedAt
     ? `its triggers have not changed since ${day}`
     : `its triggers have not changed since it started firing on ${day}`;
-  return (
-    `This has fired ${fireCount} times and ${what} (${daysUnchanged}d). ` +
-    `Either change a trigger or say what is different from the last time you answered it.`
-  );
+  // The fact only: what a look does with a repeat is its skill's (review.md: no change is an answer; a price look
+  // that brings the same answer twice moves). Expert review 3.4-4.
+  return `This has fired ${fireCount} times and ${what} (${daysUnchanged}d).`;
 }

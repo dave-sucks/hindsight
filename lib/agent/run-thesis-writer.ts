@@ -94,7 +94,8 @@ import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { TRUE_NOW, trueNowIds } from "@/lib/agent/triggers/true-now";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
-import { PLAYBOOK_UNREAD, playbookRefs, playbookWatchTriggers, templateSentence } from "@/lib/agent/knowledge/playbooks";
+import { PLAYBOOK_UNREAD, missingPlaybookTriggers, playbookWatchTriggers, type MissingPlaybookTrigger } from "@/lib/agent/knowledge/playbooks";
+export { missingPlaybookTriggers, type MissingPlaybookTrigger };
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 
 // ── Phase budgets ───────────────────────────────────────────────────────
@@ -1416,32 +1417,6 @@ const TAILOR_TIMEOUT_MS = 120_000;
 /** A watch with a view and nothing on it can never come back (DAV-291, LUXE 2026-09-18): what the Writer is told. */
 export function nothingCanFire(ticker: string, direction: string): string {
   return `$${ticker} is a ${direction} with no buy, no trigger and no review, so it can never come back: nothing on it can fire. Add what you are waiting for with edit_triggers: a review at the price you'd look again ({watch:"price", is:"below", value}) or a short review schedule ({watch:"repeat", value: days}), with your reason.`;
-}
-
-/** A playbook watch trigger the stock doesn't carry, as the Writer reads it after a refresh on the same playbook. */
-export interface MissingPlaybookTrigger {
-  ref: string;
-  sentence: string;
-  rationale: string;
-  /** When it could first fire if put back ("can first fire Nov 26, 2026"), when its condition has a date. */
-  fires?: string | null;
-}
-
-/**
- * The stock's playbook's watch triggers it doesn't carry now (by slot, as the
- * save matches them), each by its reference and, with a date in it, when it
- * could first fire. BBIO, Nov 25: its event moved to Feb 4 and the window buys
- * taken off before stayed off, and the refresh never saw them.
- */
-export function missingPlaybookTriggers(templates: Template[] | null, on: Trigger[], when: { now: Date; event: Date | null }): MissingPlaybookTrigger[] {
-  if (!templates) return [];
-  const taken = new Set(on.map((t) => triggerSlot(t)));
-  return playbookRefs(templates)
-    .filter((r) => r.template.writtenOn === "WATCH" && !taken.has(triggerSlot(r.template as unknown as Trigger)))
-    .map(({ ref, template }) => {
-      const fires = firstFireDate(template.predicate, when);
-      return { ref, sentence: templateSentence(template), rationale: template.rationale ?? "", fires: fires ? fireDateLabel(fires) : null };
-    });
 }
 
 /** What the Writer reads after its save: the decision it sent, the stock's triggers as saved with when each dated one can fire, what wasn't written, and on a refresh its playbook's triggers the stock lacks. */

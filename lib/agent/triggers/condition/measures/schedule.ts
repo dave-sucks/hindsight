@@ -69,4 +69,6 @@ export const fromDate: MeasureDef = {
   // True from N days before the event until it (or until its near end): inside an "and", the days a buy may fire in.
   window: (c) => c.variable === "event" && c.is === "before",
   fromTheBuy: (c) => c.variable === "buy",
+  // The day after an event (an FDA decision, a vote) is that stock's news; a window opening before it, or a count from the buy, is a review (expert review 3.4-3).
+  wakes: (c) => (c.variable === "event" && c.is === "after" ? "NEWS" : null),
 };

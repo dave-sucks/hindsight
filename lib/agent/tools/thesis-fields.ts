@@ -56,8 +56,9 @@ export type Conviction = (typeof CONVICTIONS)[number];
 /** What an event date is: a day someone set (expert review 5.5-12). */
 const EVENT_DAY = "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day";
 /** A guided window is no date: SRRK's "first half of 2027" was saved as Jun 30, 2027 and timed its buys to the guess. */
+/** Never the next report: the report's own lines read that from the earnings calendar, and a typed copy goes stale when the company moves it (expert review 4.3-7: PANW's Nov 18 report date was still stored Dec 4). */
 const EVENT_WINDOW =
-  "A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST.";
+  "Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required when horizon is CATALYST.";
 
 export function thesisFields() {
   // The four notes went 2026-11-03: nothing read them. A sent note is kept; none is asked for.
@@ -147,7 +148,9 @@ export function thesisFields() {
       ),
     answers_update_id: z
       .string()
-      .describe("The id of the earlier Activity line this note answers, when it answers one (the pre-report note, after the report): the [id …] at the end of that line."),
+      .describe(
+        "The id of the earlier Activity line this note answers, when it answers one (the pre-report note, after the report): the [id …] at the end of that Activity line, a note or a report. Never a trigger's id: a fired trigger goes in trigger_id, and a trigger run fills in its own.",
+      ),
 
     // The writer's research note, saved section by section.
     bull_case: sectionBullets.describe("Bull case: three to five cited bullets."),

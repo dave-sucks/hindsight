@@ -57,7 +57,7 @@ describe("the morning run — the daily run as a portfolio manager", () => {
     expect(prompt).toContain("## Filings on your book this week");
     expect(prompt).toContain("PRAX 2026-07-02 — 8-K — auditor change (4.01) · serious");
     // The playbook's checklist is the review skill's, and the filing's reading is the filing skill's.
-    expect(situationText("REVIEW_DUE", true)).toContain("3. Is the playbook still working? Check its failure signs and its time limit.");
+    expect(situationText("REVIEW_DUE", true)).toContain("4. Is the playbook still working? Check its failure signs and time limit.");
     expect(situationText("FILING", true)).toContain("1. What does the document say? Read it.");
     expect(prompt).not.toContain("REVIEW from a filing trigger");
   });

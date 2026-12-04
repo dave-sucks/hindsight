@@ -122,11 +122,17 @@ describe("what the skills say", () => {
     const buy = situationText("BUY_FIRED", false);
     for (const words of ["A report or news since the last close", "A quiet pullback's buy crossed by a big gap isn't that buy: wait for the gap to settle."]) expect([words, buy.includes(words)]).toEqual([words, true]);
   });
-  it("the review is the clock and a price worth a second look: no report, no filing, no stock without a view", () => {
+  it("the review is a look set ahead of time, read by its reason: no report, no filing, no stock without a view (expert review 3.4)", () => {
     const review = file("REVIEW_DUE");
-    expect(review).toContain("The review clock came due, or the price reached a level you asked to look at again.");
-    expect(review.match(/report|filing|no view|write-up|Writer reads|restatement/gi)).toBeNull();
-    expect(review).toContain("If you gave the same answer last time, change a trigger or say what is different now.");
+    for (const words of [
+      "A look you set ahead of time came due.",
+      "1. What was this look for? Read its reason",
+      "a failure sign or time limit of the playbook",
+      "that is the sale the playbook planned; propose it, and hold only on new evidence.",
+      "no change is an answer",
+      "A price look that brings the same answer twice is in the wrong place: move it to the price that would change your answer, or take it off.",
+    ]) expect([words, review.includes(words)]).toEqual([words, true]);
+    expect(review.match(/report|filing|no view|write-up|Writer reads|restatement|Nothing may have happened|change a trigger or say/gi)).toBeNull();
   });
   it("a sale: the trigger was the decision; the look says why we planned to sell there, holds only on evidence the stock should go well higher; after the owner declines the sale the stop stays: raise it or sell again, never lower it (the owner, Dec 4)", () => {
     for (const words of ["The trigger was the decision, made while calm.", "1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "\"Nothing in the business broke\" is no reason", "Did the owner decline this sale? Read their words.", "After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it.", "Far under the floor in a market flush, sell as the playbook's rules say"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
