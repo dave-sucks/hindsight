@@ -9,6 +9,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # By hand, for a push GitHub dropped (its Actions incident on Dec 3 started
+  # no run for main's commits): `gh workflow run code-checks.yml --ref main`.
+  workflow_dispatch:
 
 permissions:
   contents: read
