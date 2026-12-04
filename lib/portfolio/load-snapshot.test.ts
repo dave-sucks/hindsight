@@ -93,9 +93,17 @@ describe("the snapshot at 10 PM ET", () => {
     ]);
     const buyQuery = order.findMany.mock.calls.map((c) => c[0]).find((a) => a.where.symbol === "WST");
     expect(buyQuery.where).toMatchObject({ side: "BUY", ...PROPOSED, position: { accountId: "acct", analystId: "a1" }, createdAt: { gt: new Date("2026-10-28T14:00:00Z") } });
-    // Broker rejections were never proposals: only orders with an expiry, or a trigger's sale card, count.
-    const sellQuery = order.findMany.mock.calls.map((c) => c[0]).find((a) => a.where.positionId === "p1" && "OR" in a.where);
-    expect(sellQuery.where).toMatchObject(PROPOSED);
+    // The sale's holding is read once, for its history and its first sale (the lead's review of 2.5).
+    expect(order.findMany.mock.calls.filter((c) => c[0].where.positionId === "p1")).toHaveLength(1);
+  });
+
+  it("a broker rejection on the holding was never a proposal: it isn't counted", async () => {
+    const rejected = { ...saleOn("o0", "2026-11-08T14:40:00Z", 282, "REJECTED"), proposedAt: null, expiresAt: null, triggerIds: [] };
+    const base = order.findMany.getMockImplementation()!;
+    order.findMany.mockImplementation(async (args: { where: Record<string, unknown> }) => (args.where.positionId === "p1" ? [rejected, ...(await base(args))] : base(args)));
+    const s = await load();
+    expect(s.waiting[0]).toMatchObject({ ticker: "CEG", times: 3, firstProposed: "2026-11-09T14:40:00.000Z" });
+    order.findMany.mockImplementation(base);
   });
 
   it("a stock with no trade that day (its quote is older) is flat", async () => {

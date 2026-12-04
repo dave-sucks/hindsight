@@ -428,8 +428,8 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
   const T = opts.ticker.toUpperCase();
   const refreshing = opts.mode === "refresh" && opts.existingThesis != null;
   const t = refreshing ? opts.existingThesis! : null;
-  // The stock's playbook as its analyst has it (the setups in hand), else the catalog's.
-  const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId) ?? null) : null;
+  // The stock's playbook as its analyst has it (the setups in hand), else the catalog's with the account's numbers, as the live loader reads it.
+  const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId, opts.analyst.setupOverrides ?? undefined) ?? null) : null;
   return {
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),

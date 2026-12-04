@@ -407,8 +407,9 @@ function writerArgs(c: HeroCase): any {
   const ticker = String(p.ticker).toUpperCase();
   const saved = e ? { id: e.id, ticker, status: e.status, direction: e.direction, horizon: e.horizon, company: e.company ?? null, coreBelief: e.coreBelief, triggers: e.triggers.map((x) => ({ id: x.id, says: sentenceOf(x), rationale: x.rationale })), situations: [] } : null;
   const stockRow = saved ? (stockFromRead({ ok: true, data: { theses: [saved] } }, e!.id)?.row ?? null) : null;
-  // The playbooks as an account that hasn't edited them reads them (the catalog's seed).
-  return { ...p, analyst, stockRow, setupRecord: recordOf(p.setupRecord), setups: setupsForAnalyst(analyst.setupIds as string[]), playbooks: (id: string) => playbookTemplates(null, id) };
+  // The playbooks with the account's numbers the case saved (none on older cases), and the catalog's seed templates.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return { ...p, analyst, stockRow, setupRecord: recordOf(p.setupRecord), setups: setupsForAnalyst(analyst.setupIds as string[], (analyst as any).setupOverrides ?? undefined), playbooks: (id: string) => playbookTemplates(null, id) };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

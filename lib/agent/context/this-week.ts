@@ -5,8 +5,8 @@
  * them in the last 7 days, with what each is (EDGAR, lib/agent/filings-on-book.ts).
  * What came out, never what to do about it (expert review 2.5-9). Coming
  * reports are on each stock's row and in the market numbers. Fail-soft: a
- * calendar that can't be read is no reason to skip the run; a filings read
- * that fails is said.
+ * read that fails (the calendar or EDGAR) is no reason to skip the run, and
+ * is said, so an empty week is never a failed read.
  */
 import { filingsOnBook, type FilingsOnBook } from "@/lib/agent/filings-on-book";
 import { EARNINGS_LOOKBACK_DAYS } from "@/lib/agent/triggers/earnings";
@@ -17,16 +17,19 @@ export interface EarningsWeek {
   /** A recorded run's coming reports: kept on the recording, not sent. */
   reportingSoon?: Array<{ ticker: string; date: string; hour: string | null }>;
   justReported: Array<{ ticker: string; date: string; summary: string }>;
+  /** The calendar couldn't be read. */
+  error?: string;
 }
 
 /** The week on the analyst's stocks under its heading, or null when nothing came out. */
 export function thisWeekText(earnings: EarningsWeek | null | undefined, filings: FilingsOnBook | null | undefined): string | null {
   const reported = earnings?.justReported ?? [];
   const filed = filings?.recent ?? [];
-  if (!reported.length && !filed.length && !filings?.error) return null;
+  if (!reported.length && !filed.length && !filings?.error && !earnings?.error) return null;
   const lines = ["## Your stocks this week"];
   if (reported.length) lines.push(`Reported in the last ${EARNINGS_LOOKBACK_DAYS} days:`, ...reported.map((e) => `- ${e.ticker} ${e.date}: ${e.summary}`));
   if (filed.length) lines.push("Serious and material filings in the last 7 days:", ...filed.map((f) => `- ${f.ticker} ${f.date}: ${f.summary} · ${f.tier}`));
+  if (earnings?.error) lines.push(`The earnings calendar couldn't be read (${earnings.error}): reports in the last ${EARNINGS_LOOKBACK_DAYS} days aren't listed.`);
   if (filings?.error) lines.push(`The filings couldn't be read: ${filings.error}`);
   return lines.join("\n");
 }
@@ -41,6 +44,7 @@ export const thisWeek: Fact = {
         try {
           const { describeEarningsReport, fetchEarningsWindow } = await import("@/lib/agent/triggers/earnings");
           const w = await fetchEarningsWindow({ now: run.now });
+          if (w.error) return { justReported: [], error: w.error };
           return {
             justReported: [...w.reported.values()]
               .filter((r) => held.has(r.symbol))
@@ -49,7 +53,7 @@ export const thisWeek: Fact = {
           };
         } catch (err) {
           console.error("[context] the week's reports failed (non-fatal):", err);
-          return null;
+          return { justReported: [], error: err instanceof Error ? err.message : String(err) };
         }
       })(),
       (async (): Promise<FilingsOnBook> => {

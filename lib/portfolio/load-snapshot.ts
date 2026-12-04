@@ -15,7 +15,7 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { movePctOverSessions, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { buildSnapshot, type PortfolioSnapshot, type SnapshotProposal } from "@/lib/portfolio/snapshot";
-import { PROPOSED } from "@/lib/proposals/staged";
+import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
 import { firstSaleOf } from "@/lib/proposals/waiting-words";
 
@@ -102,7 +102,9 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   const priced = await proposedPriceOf(waiting, creds).catch(() => new Map<string, number>());
   const proposals: SnapshotProposal[] = await Promise.all(
     waiting.map(async (w) => {
-      const [history, sale] = await Promise.all([proposalHistory(w, { accountId, environment }, names), w.side === "SELL" ? firstSaleOn(w, creds) : null]);
+      // A sale's holding: its orders read once, for its history and its first sale.
+      const orders = w.side === "SELL" ? await positionOrders(w) : null;
+      const [history, sale] = await Promise.all([proposalHistory(w, { accountId, environment }, names, orders), orders ? firstSaleOn(w, orders, creds) : null]);
       const now = quotes[w.symbol.toUpperCase()]?.quote?.c;
       return { ...history, intent: w.intent, placedAt: w.createdAt.toISOString(), proposedPrice: priced.get(w.id) ?? null, price: now && now > 0 ? now : null, firstSale: sale };
     }),
@@ -173,14 +175,24 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
 
 type Waiting = { id: string; symbol: string; side: string; intent: string | null; quantity: number; rationale: string | null; positionId: string; createdAt: Date; proposedPrice: number | null; position: { analystId: string; openedAt: Date } };
 
-/** A waiting sale's first sale on the holding since its last buy or add filled, with its price; null when it is the first. */
-async function firstSaleOn(w: Waiting, creds: Parameters<typeof proposedPriceOf>[1]): Promise<SnapshotProposal["firstSale"]> {
+/** Every order on a waiting sale's holding, oldest first; null when they couldn't be read. */
+async function positionOrders(w: Waiting) {
   try {
-    const orders = await prisma.order.findMany({
+    return await prisma.order.findMany({
       where: { positionId: w.positionId },
       orderBy: { createdAt: "asc" },
-      select: { id: true, symbol: true, side: true, intent: true, status: true, createdAt: true, filledAt: true, proposedAt: true, proposedPrice: true },
+      select: { id: true, symbol: true, side: true, intent: true, status: true, createdAt: true, filledAt: true, proposedAt: true, proposedPrice: true, expiresAt: true, triggerIds: true },
     });
+  } catch (err) {
+    console.warn(`[snapshot] the orders on ${w.symbol} couldn't be read:`, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+type PositionOrder = NonNullable<Awaited<ReturnType<typeof positionOrders>>>[number];
+
+/** A waiting sale's first sale on the holding since its last buy or add filled, with its price; null when it is the first. */
+async function firstSaleOn(w: Waiting, orders: PositionOrder[], creds: Parameters<typeof proposedPriceOf>[1]): Promise<SnapshotProposal["firstSale"]> {
+  try {
     const sale = firstSaleOf(orders, w.position.openedAt);
     if (!sale || sale.first.id === w.id) return null;
     const price = (await proposedPriceOf([sale.first], creds)).get(sale.first.id) ?? null;
@@ -197,7 +209,7 @@ async function firstSaleOn(w: Waiting, creds: Parameters<typeof proposedPriceOf>
  * one is set aside), so a buy is matched by its analyst, stock and side, since
  * the stock's last fill.
  */
-async function proposalHistory(w: Waiting, book: { accountId: string; environment: string }, names: Map<string, string>): Promise<SnapshotProposal> {
+async function proposalHistory(w: Waiting, book: { accountId: string; environment: string }, names: Map<string, string>, positionOrders: PositionOrder[] | null): Promise<SnapshotProposal> {
   const ticker = w.symbol.toUpperCase();
   let since: Date | null = null;
   if (w.side !== "SELL") {
@@ -208,21 +220,25 @@ async function proposalHistory(w: Waiting, book: { accountId: string; environmen
     });
     since = lastFill?.filledAt ?? null;
   }
-  const history = await prisma.order.findMany({
-    where:
-      w.side === "SELL"
-        ? { positionId: w.positionId, side: "SELL", status: { in: PROPOSAL_STATUSES }, ...PROPOSED }
-        : {
-            environment: book.environment,
-            symbol: w.symbol,
-            side: w.side,
-            status: { in: PROPOSAL_STATUSES },
-            ...PROPOSED,
-            position: { accountId: book.accountId, analystId: w.position.analystId },
-            ...(since ? { createdAt: { gt: since } } : {}),
-          },
-    select: { createdAt: true },
-  });
+  // A sale: the holding's orders already read. A buy: its analyst's proposals on the stock since the last fill.
+  const history =
+    w.side === "SELL" && positionOrders
+      ? positionOrders.filter((o) => o.side === "SELL" && PROPOSAL_STATUSES.includes(o.status) && wasProposed(o))
+      : await prisma.order.findMany({
+          where:
+            w.side === "SELL"
+              ? { positionId: w.positionId, side: "SELL", status: { in: PROPOSAL_STATUSES }, ...PROPOSED }
+              : {
+                  environment: book.environment,
+                  symbol: w.symbol,
+                  side: w.side,
+                  status: { in: PROPOSAL_STATUSES },
+                  ...PROPOSED,
+                  position: { accountId: book.accountId, analystId: w.position.analystId },
+                  ...(since ? { createdAt: { gt: since } } : {}),
+                },
+          select: { createdAt: true },
+        });
   const first = history.reduce((d, h) => (h.createdAt < d ? h.createdAt : d), w.createdAt);
   return {
     side: w.side === "SELL" ? "SELL" : "BUY",
