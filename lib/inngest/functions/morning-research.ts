@@ -516,7 +516,7 @@ export const morningResearch = inngest.createFunction(
           });
           const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
           if (await endRun(run.id, ending) && ending.failed !== null) {
-            console.warn(`[morning-research] ⚠️ ${config.name} run=${run.id} FAILED (${ending.failed}): ${ending.note}. Steps: ${steps.length}, tool calls: ${toolCalls}.`);
+            console.warn(`[morning-research] ⚠️ ${config.name} run=${run.id} FAILED (${ending.failed}): ${ending.note.replace(/\.$/, "")}. Steps: ${steps.length}, tool calls: ${toolCalls}.`);
           }
           // Enrich parameters with run metadata + toolStats (non-critical,
           // separate write). toolStats mirrors /api/agent/[mode]/route.ts
