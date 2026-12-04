@@ -38,7 +38,7 @@ const F = thesisFields();
 
 /** The analyst's note, in a run. */
 const RUN_NOTE =
-  "Your note, written by How you write: what happened to the company and the stock and why, whether it touches why we own it, and what you did; after a trade you proposed this run, it is the reason on the proposal.";
+  "Your note, written by How you write: what happened to the company and the stock and why, and whether it touches why we own it. When this run proposed or placed a trade, the note is that trade's reason, written by \"A trade's reason\" in How you write.";
 
 const schema = z.object({
   thesis_id: z.string().optional().describe("The stock's thesis id."),

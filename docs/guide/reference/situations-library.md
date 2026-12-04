@@ -125,7 +125,7 @@ A sale or trim trigger fired. It fired or is true now, or the owner declined its
 
 A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it. Far under the floor in a market flush, sell as the playbook's rules say: at the floor, or the first bounce. Two sales that fired together get one decision.
 
-Done: one note on why we planned to sell here and what happened today, with the sale, the trim, or the evidence that holds it.
+Done: one note. With the sale or the trim, it is that trade's reason, by "A trade's reason" in How you write; held, why we planned to sell here, what happened today and the evidence that holds it.
 ```
 
 ## Possible buy
@@ -151,7 +151,7 @@ A buy trigger fired: one written in advance to buy this stock fired or is true n
 
 A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and how sure the case is decide a full or half buy, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near: keep the buy, add a review after it. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: buy a pullback at a chart level. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
 
-Done: one note on what is new and whether now is the time to buy, with the buy or what you wait for.
+Done: one note. With the buy, it is the buy's reason, by "A trade's reason" in How you write; without it, what is new and what you wait for.
 ```
 
 ## Possible add
@@ -176,7 +176,7 @@ An add trigger fired: a line written in advance to buy more of this holding is t
 
 A stock we hold. The playbook adds here and the case confirms it: propose the add, with the floor the playbook's rules give the bigger position. It doesn't: leave the add, and set the floor where the playbook's rules put it. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim. Not today, though the plan holds: keep the add and say what you wait for (a near report the playbook doesn't buy into: a review after it).
 
-Done: one note on why the stock moved and whether it confirms why we own it, with the add and its floor, the trim, or the kept add and what it waits for.
+Done: one note. With the add or the trim, it is that trade's reason, by "A trade's reason" in How you write; with the add kept, why the stock moved and what it waits for.
 ```
 
 ## Report coming

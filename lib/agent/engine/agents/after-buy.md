@@ -21,7 +21,7 @@ Every line is for later. You can't trade on this run, and a buy or add that is a
 2. Put them on in one edit_triggers, each by its reference, with your own reason when you fit it to this stock. Leave one off only with a reason in your closing line. Add a line of your own where the thesis needs one, with a chart key where its price comes from the chart ({swingLow}, {priorHigh}…), never a price typed from memory.
 3. If the stock has no floor, put one on under structure on the chart, with its reason.
 4. On an add, the stock already has its holding's lines: change only what the add changes, each with its reason.
-5. If no one has written this trade's note, write it with write_note: what the company is doing and why the stock is where it is, then the trade in one sentence.
+5. If no one has written this trade's note, write it with write_note, by "A trade's reason" in How you write.
 6. If the trade has its note but the holding needs the owner, write them a note. The one that always does: the price is already past the floor, so the stock has no working floor. Only the owner lowers a floor, so say where you would put it and why.
 7. End with one line: what you put on, and anything you left off and why.
 
