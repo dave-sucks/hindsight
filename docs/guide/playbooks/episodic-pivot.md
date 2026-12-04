@@ -43,6 +43,14 @@ A neglected stock reprices on unexpected news with volume many times average; in
 - A close under the gap day's middle
 - Not above the buy 5 trading days after it
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds nothing: the gap is bought once, and a third comes off once it works
+- Bought after its news; its next report is a new event, gone through only when up at least its risk
+- Once the third comes off, the floor moves up to the buy
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again only on a new gap of its own
+
 ## Why
 
 **Who belongs.** Pradeep Bonde's episodic pivot is three things: a stock nobody was watching, a surprise that changes what the business will earn, and volume that says institutions are moving. So the playbook asks for three facts. The stock is not up 30% or more in the 3 months before the news. It gaps 8% or more at the open on at least 3× normal volume. And the news changes next year's numbers: a report with sales up 15% or more from a year earlier and guidance raised, an approval, or a contract large against sales. An offer to buy the company is never one, since that stock pins to the offer price. Of these, only the neglect line showed up in the market data: from Sep 2025 to Dec 2026, gaps that had already run 30% in 3 months lost a median 12.7% a buy, against 8.4% for the rest. The news is the agent's judgment, read on the day of the gap.

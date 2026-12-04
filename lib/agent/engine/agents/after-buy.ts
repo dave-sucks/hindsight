@@ -28,7 +28,8 @@ export const AFTER_BUY: RunnableRecord = {
   maxSteps: MODES["tactical"].maxSteps,
   timeoutMs: (MODES["tactical"].maxDuration - 30) * 1000,
   instructions: ["the_analyst", "after-buy.md"],
-  context: ["the_stock", "stock_data", "holding_triggers", "market_numbers", "message"],
+  // How the playbook adds and what it does with the floor are its rules (gap g-style-rules-shared).
+  context: ["the_stock", "stock_data", "holding_triggers", "playbook_rules", "market_numbers", "message"],
   tools: ["get_stock_data", "get_earnings_data", "get_sec_filings", "get_catalyst_calendar", "web_search", "get_theses", "edit_triggers", "write_note"],
   output: "The holding's triggers, through edit_triggers; the trade's note when it had none, or a note to the owner when the holding needs them; then one closing line.",
 };

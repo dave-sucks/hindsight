@@ -110,6 +110,7 @@ describe("what the skills say", () => {
       "Name it, or say none",
       "4. What follows?",
       "A fall with its group touches no line: the floor and sell triggers stand.",
+      "Where the playbook adds on weakness and the case holds, it may add.",
       "A working floor only moves up.",
     ]) expect([words, news.includes(words)]).toEqual([words, true]);
   });
@@ -128,30 +129,33 @@ describe("what the skills say", () => {
     expect(review).toContain("If you gave the same answer last time, change a trigger or say what is different now.");
   });
   it("a sale: the trigger was the decision; the look says why we planned to sell there, holds only on evidence the stock should go well higher; a working stop only goes up, and a declined one is replaced under today's price (expert review 1.11-7, 1.11-8)", () => {
-    for (const words of ["The trigger was the decision, made while calm.", "1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "\"Nothing in the business broke\" is no reason", "Did the owner decline this sale? Read their words.", "only the owner lowers a working stop", "A declined or expired stop no longer guards: set the next just under the recent low or nearest support, or about 5% under today's price"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
+    for (const words of ["The trigger was the decision, made while calm.", "1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "\"Nothing in the business broke\" is no reason", "Did the owner decline this sale? Read their words.", "only the owner lowers a working stop", "A declined or expired stop no longer guards: set the next on the playbook's line, inside the analyst's widest stop", "Far under the floor in a market flush, sell as the playbook's rules say"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
     expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse/);
     for (const c of SKILLS) expect([c, /lower (the|a) (floor|sale price)|move the floor down|loosen/i.test(file(c))]).toEqual([c, false]);
   });
-  it("a report coming: a floor doesn't hold through it, so a short trade with a thin cushion trims; a long one holds; nothing is added; a watch for weeks waits", () => {
+  it("a report coming: a floor doesn't hold through it; what to do before it, a hold, a trim, a sale or a buy, is the playbook's (gap g-style-rules-shared)", () => {
     const held = situationText("REPORT_AHEAD", true);
     for (const words of [
       "3. How far does this stock usually move on a report day?",
       "A floor does not hold through a report: the stock can open past it, and the gap is the loss.",
-      "A trade meant for weeks with less gain than that usual move: trim before the report. One meant for years holds through it.",
-      "Add nothing into the report.",
+      "Do what the playbook's rules say before a report, set against the gain and that usual move: hold through it, or sell or trim before it.",
+      "Add into a report only where the playbook's rules buy before one.",
     ]) expect([words, held.includes(words)]).toEqual([words, true]);
-    expect(situationText("REPORT_AHEAD", false)).toContain("A trade meant for weeks waits for the report. One meant for years may buy before it.");
+    expect(situationText("REPORT_AHEAD", false)).toContain("The playbook's rules say whether a buy waits out the report or may come before it.");
   });
   it("a report out: how the stock took it can be a sale, beat or miss; a beat on costs, a miss it shrugged off, no buy on a beat alone", () => {
     const held = situationText("REPORT", true);
     for (const words of [
       "3. How did the stock take it: the gap, the volume, and where it closed in the day's range?",
-      "A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss. On a trade meant for weeks, propose the sale. One meant for years stays only if every line of the case cleared, floored under that day's low.",
+      "A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss: do what the playbook's rules say, a sale or a stay floored under that day's low.",
       "A miss the stock shrugged off stays, floored under structure: say what would change your mind.",
       "A profit beat with revenue short came from costs: raise nothing on it.",
       "A beat alone is no reason to buy, nor a miss alone to sell.",
     ]) expect([words, held.includes(words)]).toEqual([words, true]);
     expect(situationText("REPORT", false)).toContain("A beat alone is no reason to buy, nor a miss alone to sell.");
+  });
+  it("no skill carries one trading style's rule: the playbook's rules say how it adds, a report, the floor, a flush and after a sale (gap g-style-rules-shared)", () => {
+    for (const c of SKILLS) expect([c, /meant for (weeks|years)|weeks-long|below what we paid|averaging into a loser|about 5% under|20-day average, on good volume|lock in a real share/i.test(file(c))]).toEqual([c, false]);
   });
   it("just sold: the four ways it can end", () => {
     for (const words of ["with a buy priced off today's chart", "on a review clock", "with nothing set", "or let it go"]) expect(file("SOLD_ONE_REVIEW")).toContain(words);

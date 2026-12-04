@@ -226,7 +226,7 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
 
 **How it sizes, in words.** The larger size for a business that clears the test with room to spare, in a theme the book doesn't hold yet; the smaller for a theme it already owns, so the book spreads across the themes.
 
-**What it never does.** Sell because a stock is up, or to de-risk, lock in a gain or rotate. Add below what it paid.`,
+**What it never does.** Sell because a stock is up, or to de-risk, lock in a gain or rotate. Add to a business that is falling for its own reasons: a fall that is the market's or its group's, with the case intact, is its playbook's to add on.`,
     watchOutFor: [
       "Themes are obvious in hindsight — avoid paying for narrative premium.",
       "Best-in-class at a bad price still underperforms — valuation discipline matters.",

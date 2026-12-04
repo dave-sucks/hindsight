@@ -109,6 +109,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The stock's playbook's triggers for a holding, by reference (H1, H2…): those that come with the buy, then those written at the fill, each with its reason and where each chart key's number comes from.",
     source: "lib/agent/knowledge/playbooks.ts (playbookTriggerText)",
   },
+  playbook_rules: {
+    title: "The playbooks' rules",
+    about: "Each playbook's needs and its own rules: how it adds (on strength, on weakness, or not at all), a report, the floor as the stock works, a market flush, and after a sale. The stock's own on a one-stock run; each of the analyst's otherwise.",
+    source: "lib/agent/context/playbooks.ts (playbookRulesText)",
+  },
   stock_data: {
     title: "The stock's data",
     about: "Price and chart levels, financials, earnings history, the Street's view, insiders, peers, filings, headlines, and our history with the stock.",

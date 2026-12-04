@@ -44,6 +44,15 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - Closes below the 50-day on heavy volume
 - The pullback comes on rising volume
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone
+- Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each higher low on the average, keeping part of the gain
+- A broken floor, or a close below the 50-day on heavy volume, sells, a market flush included
+- After a sale, it is watched again at its next pullback to a rising average
+
 ## Why
 
 **Who belongs.** A leader that passes the Trend Template (Minervini: price above a rising 150- and 200-day, the 50-day above both, near its high and well off its low, ahead of the S&P), on its first or second pullback to the average since it broke out, on below-average volume. O'Neil finds the first and second pullbacks to the 50-day line the ones worth buying; later ones fail more often. Volume drying up on the way down says sellers are few; heavy volume says institutions are leaving. The Writer reads the Trend Template's score and its failing checks in the stock's chart block, and picks the playbook.

@@ -32,6 +32,8 @@ import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { holdingTriggersText } from "@/lib/agent/knowledge/playbooks";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
+import { getSetup } from "@/lib/agent/knowledge/setups";
+import { playbookRulesText } from "@/lib/agent/context/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
@@ -140,6 +142,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
             the_stock: stockRowText(held),
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             holding_triggers: holdingTriggersText({ ticker: held.ticker, playbook: "Base breakout", templates: PLAYBOOK_TEMPLATES.BASE_BREAKOUT, floor: fill.floor.sentence }),
+            playbook_rules: playbookRulesText([getSetup("BASE_BREAKOUT")!]),
           },
         }),
       };

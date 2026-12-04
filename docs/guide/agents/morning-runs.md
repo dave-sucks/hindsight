@@ -72,7 +72,7 @@ It works the list one stock at a time and gives each one [look](../concepts/look
 - **Look back once:** a stock sold in the last two weeks is either watched again with a re-entry level or let go.
 - **Change nothing:** one sentence on what it checked and what would change its mind.
 
-The market's mood sets how hard it leans in. Risk-on is full size. Cautious (the S&P more than 1% under its 50-day) halves buys and holds off on breakouts, except at a turn up: a watch whose buy fires near its 52-week high and ahead of the S&P over the month is bought at that half size once the market turns up, since stocks that held up through the fall lead the way out. Risk-off (more than 1% under its 200-day) halves buys too and tells it to take only event-driven and mean-reversion buys. And idle cash is a decision: over a quarter of the account in cash, a watched stock at its buy and a risk-on market means the run acts or says why not.
+The market's mood sets the size: in a cautious market (the S&P more than 1% under its 50-day) or a risk-off one (more than 1% under its 200-day), `place_trade` halves a buy on its own. Which buys a market allows is each playbook's to say, in its Needs and its rules, which the run reads once for its analyst's playbooks (the momentum flag, for one, buys a leader on the market's turn up). And idle cash with a watched stock at its buy is a decision: the run acts or says why not (gap g-style-rules-shared, Dec 3: these rules moved from the run's text to the playbooks).
 
 ## What happens next
 

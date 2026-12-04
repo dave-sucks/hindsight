@@ -9,7 +9,7 @@ A trader plans each of these once, at the buy, so no exit is decided in the heat
 - When we lose patience: a time check, a look when the stock has done nothing for as long as the playbook gives it.
 - Where we take some off: a partial sale into strength, at the level the playbook names.
 - What lets the rest run: a sale that follows the stock up and gives back only part of the gain. The playbook's, when it has one. When it has none, the analyst's or the account's give-back sale already applies to this stock on its own, and a line of yours of the same kind would replace it.
-- An add, only where the playbook adds, and only once the stock is up from our buy: below what we paid, an add doubles a mistake.
+- An add, only where the playbook adds, and on the terms its rules set: on strength, on weakness, or both.
 
 Each line does one job no other line does. A look set below the floor never comes before the sale, and a second clock beside the playbook's adds nothing. A line's reason says what that line does: a review's reason asks for a look, an add's says why we would own more.
 

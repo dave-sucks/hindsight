@@ -43,6 +43,14 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 - Closes back under the pivot
 - Breakout-day volume below average
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds on strength only: a second buy on a new base above the first, never below what we paid
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each new tight stretch, keeping part of the gain
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again for a new base and its pivot
+
 ## Why
 
 **Who belongs.** A stock that passes the Trend Template (Minervini: price above a rising 150- and 200-day, the 50-day above both, near its high and well off its low, ahead of the S&P), sitting in a base the chart shows: 20 or more sessions inside a 15% range, its last 10 sessions tighter than the base. O'Neil's and Minervini's bases tighten from left to right; the tight last stretch says the sellers are done. The next report is at least 10 trading days away (a breakout into earnings week is a coin flip), and the market is risk-on: breakouts fail most in a cautious market. The Writer reads the Trend Template's score and the Base line in the stock's chart block, and picks the playbook.

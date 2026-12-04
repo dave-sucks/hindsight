@@ -37,7 +37,8 @@ export const MORNING_RUN: AgentRecord = {
   // The analyst opens the instructions: in the first message, MU's review stopped lowering its conviction (3 of 3 runs to 0 of 3).
   instructions: ["the_analyst", "morning-run.md"],
   // No 8 PM portfolio digest: it retells the live snapshot above it, a day older (expert review 2.3).
-  context: ["market_numbers", "market_digest", "portfolio", "the_book", "earnings_this_week", "filings_this_week", "message"],
+  // Each playbook's Needs and rules: a situation's guidance says "what the playbook says", and the market a buy needs is the playbook's (gap g-style-rules-shared).
+  context: ["market_numbers", "market_digest", "portfolio", "the_book", "earnings_this_week", "filings_this_week", "playbook_rules", "message"],
   tools: MODES["research-run"].toolAllowlist ?? [],
   output: "A note or a trade proposal on each stock on its work list, then record_run_summary and complete_run.",
 };

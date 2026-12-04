@@ -44,6 +44,15 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 - Closes back inside the flag
 - Gone nowhere a month after the buy
 
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Adds on strength only: half again on its next new high, never below what we paid
+- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up, at the size place_trade gives a cautious market, without waiting for risk-on
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each new flag's low, keeping part of the gain
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again for a new flag's high
+
 ## Why
 
 **Who belongs.** A leader in the middle of a run: its last leg rose 30% or more in about 3 months, it is above its 50- and 200-day averages, it has paused at least 3 sessions off its 20-day high without falling more than 25% under it, it moves 3% or more a day, and its next report is at least 10 trading days away. Kullamägi trades this flag; it is the continuation of O'Neil's and Minervini's leaders. Each line is a fact the chart shows, so the agent and the market replay test the same thing. The old test asked for a rank in the market's top 1–2%, which no agent sees, and kept nothing out under its 200-day or days from a report: ENPH in April 2023 passed it and fell 17% through the floor on its report; under the five lines it fails three.
