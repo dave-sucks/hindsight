@@ -45,3 +45,18 @@ export function bookTickersOf(run: ContextRun, analystId: string) {
     return [...new Set([...open.map((p) => p.symbol.toUpperCase()), ...theses.map((t) => t.ticker.toUpperCase())])];
   });
 }
+
+/** Every stock the account holds and watches in this book, upper-case: the reports, filings and headlines on the whole book are read for these. */
+export function accountTickersOf(run: ContextRun, book: { accountId: string; environment: "PAPER" | "LIVE" }) {
+  return once(run, `account-tickers:${book.accountId}:${book.environment}`, async () => {
+    const { prisma } = await import("@/lib/prisma");
+    const [theses, open] = await Promise.all([
+      prisma.thesis.findMany({
+        where: { status: { in: ["HOLDING", "WATCHING"] }, researchRun: { agentConfig: { accountId: book.accountId, tradingEnvironment: book.environment } } },
+        select: { ticker: true },
+      }),
+      prisma.position.findMany({ where: { accountId: book.accountId, environment: book.environment, status: "OPEN" }, select: { symbol: true } }),
+    ]);
+    return [...new Set([...open.map((p) => p.symbol.toUpperCase()), ...theses.map((t) => t.ticker.toUpperCase())])].sort();
+  });
+}

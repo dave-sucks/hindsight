@@ -19,6 +19,7 @@ import { withReview04 } from "./__fixtures__/review-0-4-text";
 import { withStyleManager } from "./__fixtures__/style-rules-text";
 import { withSizingManager } from "./__fixtures__/sizing-text";
 import { withReview23 } from "./__fixtures__/review-2-3-text";
+import { withReview58 } from "./__fixtures__/review-5-8-text";
 import { withReview110Manager } from "./__fixtures__/review-1-10-text";
 import { withGroupStrength } from "./__fixtures__/group-strength-text";
 import { withWhoMovesManager } from "./__fixtures__/who-moves-text";
@@ -120,7 +121,8 @@ describe("the Portfolio Manager", () => {
     const houseAndWrite = between(old, "The principal's words", "\n\n## Market and portfolio");
     // Expert review 2.3: the market line's new wording and its two new lines (./__fixtures__/review-2-3-text.ts).
     // Expert review 2.5-8: a waiting trade in the stock row's words (./__fixtures__/review-2-5-text.ts).
-    const market = withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job"))));
+    // Expert review 5.8: the market line says what it measures (./__fixtures__/review-5-8-text.ts).
+    const market = withReview58(withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job")))));
     const job = old.slice(old.indexOf("## Your job"));
     // Its own text now names where the holdings and watches are (the one sentence that moved with them).
     const ownJob = job.replace(
@@ -224,12 +226,12 @@ describe("the Market Reviewer", () => {
         { id: "market_numbers", text: "### Market numbers (as of 9:30 AM ET)\nn" },
         { id: "portfolio_snapshot", text: "### Portfolio snapshot\ns" },
       ],
-      context: { the_cases: "## The book, and what each case rests on\nc", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
+      context: { the_cases: "## The book, and what each case rests on\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
     });
     expect(built.instructions).toBe(withThesisFields(REVIEWER_GOLDEN.system));
-    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "The Market Reviewer's last digest and notes"]);
+    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "Headlines on our stocks", "The Market Reviewer's last digest and notes"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
-    expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
+    expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
     expect(MARKET_REVIEWER.providerTools).toEqual(["web_search"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);
   });

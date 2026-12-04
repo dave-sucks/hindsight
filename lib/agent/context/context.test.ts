@@ -10,6 +10,7 @@ import { prismaDouble, positionRow, agentConfigRow, thesisRow, REPLAY_ACCOUNT_ID
 import { AGENTS } from "@/lib/agent/engine/agents";
 import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun } from "./fact";
+import { HEADLINES_DEADLINE_MS } from "./headlines";
 
 const NOW = new Date("2026-11-18T14:00:00Z");
 const IN_BOOK = { userId: "user_1", accountId: REPLAY_ACCOUNT_ID, environment: "PAPER" as const };
@@ -223,6 +224,98 @@ describe("this_week: what came out on the analyst's stocks", () => {
       withDb(seed, async ({ FACTS }) => FACTS.this_week.analyst!(analystRun as never)),
     );
     expect(text).toBe("## Your stocks this week\nThe filings couldn't be read: EDGAR timed out");
+  });
+});
+
+describe("this_week and headlines on the account: every stock it holds and watches (expert review 5.8)", () => {
+  const inBook = (agentConfigId: string, accountId = REPLAY_ACCOUNT_ID, tradingEnvironment = "PAPER") => ({ researchRun: { agentConfigId, agentConfig: { accountId, tradingEnvironment } } });
+  const seed = {
+    thesis: [
+      thesisRow({ id: "t1", ticker: "NVDA", status: "WATCHING", ...inBook(REPLAY_ANALYST_ID) }),
+      thesisRow({ id: "t2", ticker: "AMD", status: "HOLDING", ...inBook("analyst_other") }),
+      thesisRow({ id: "t3", ticker: "INTC", status: "PASSED", ...inBook(REPLAY_ANALYST_ID) }),
+      thesisRow({ id: "t4", ticker: "ORCL", status: "WATCHING", ...inBook("analyst_live", REPLAY_ACCOUNT_ID, "LIVE") }),
+    ],
+    position: [positionRow({ id: "p1", analystId: "analyst_other", symbol: "msft", status: "OPEN" }), positionRow({ id: "p2", symbol: "TSLA", status: "OPEN", environment: "LIVE" })],
+  };
+  const accountRun = { subject: { kind: "account" as const, ...IN_BOOK }, now: NOW };
+
+  it("this week reads every analyst's held and watched stocks in this book, and no other book's", async () => {
+    const fetchBookFilings = jest.fn(async () => filings(filing("AMD", "2026-11-17", "MATERIAL")));
+    const fetchEarningsWindow = jest.fn(async () => window(report("MSFT", "2026-11-17"), report("ORCL", "2026-11-17")));
+    const text = await withVendors({ "@/lib/agent/triggers/earnings": { fetchEarningsWindow }, "@/lib/market-data/sec-filings": { fetchBookFilings } }, () =>
+      withDb(seed, async ({ FACTS }) => FACTS.this_week.account!(accountRun as never)),
+    );
+    expect((fetchBookFilings.mock.calls[0] as unknown as [{ tickers: string[] }])[0].tickers).toEqual(["AMD", "MSFT", "NVDA"]);
+    expect(text).toContain("- MSFT 2026-11-17: Reported 2026-11-17");
+    expect(text).toContain("- AMD 2026-11-17: 8-K");
+    expect(text).not.toMatch(/ORCL|TSLA|INTC/);
+  });
+
+  it("headlines: each stock's news since the last close, at most 3, newest first; a stock with none is left out and one that can't be read is named", async () => {
+    // Wed Nov 18, 9:00 AM ET: the last close was Tue Nov 17 at 4:00 PM ET (21:00 UTC).
+    const at = (iso: string) => Date.parse(iso) / 1000;
+    const news: Record<string, unknown> = {
+      AMD: [
+        { headline: "Before the close", source: "A", datetime: at("2026-11-17T20:00:00Z") },
+        { headline: "After the close", source: "B", datetime: at("2026-11-17T22:00:00Z") },
+        { headline: "Overnight", source: "C", datetime: at("2026-11-18T03:00:00Z") },
+        { headline: "overnight", source: "D", datetime: at("2026-11-18T02:00:00Z") },
+        { headline: "Pre-market", source: "E", datetime: at("2026-11-18T12:00:00Z") },
+        { headline: "Oldest after the close", source: "F", datetime: at("2026-11-17T21:30:00Z") },
+      ],
+      NVDA: [],
+    };
+    const finnhub = jest.fn(async (path: string) => {
+      const sym = path.match(/symbol=([A-Z]+)/)![1];
+      return sym in news ? { data: news[sym] } : { data: null, error: "429" };
+    });
+    const text = await withVendors({ "@/lib/agent/research-helpers": { finnhub } }, () => withDb(seed, async ({ FACTS }) => FACTS.headlines.account!({ ...accountRun, now: new Date("2026-11-18T14:00:00Z") } as never)));
+    expect(finnhub.mock.calls.map(([p]) => p).sort()).toEqual([
+      "/company-news?symbol=AMD&from=2026-11-17&to=2026-11-18",
+      "/company-news?symbol=MSFT&from=2026-11-17&to=2026-11-18",
+      "/company-news?symbol=NVDA&from=2026-11-17&to=2026-11-18",
+    ]);
+    expect(text).toBe(
+      [
+        "## Headlines on our stocks since the last close",
+        "Company news since the close on Tue Nov 17 (4:00 PM ET), up to 3 a stock, newest first.",
+        "- AMD: Pre-market (E, Wed 7:00 AM) · Overnight (C, Tue 10:00 PM) · After the close (B, Tue 5:00 PM)",
+        "1 stock more had none.",
+        "The news on MSFT couldn't be read this run.",
+      ].join("\n"),
+    );
+  });
+
+  const headlinesWith = (finnhub: jest.Mock, now = new Date("2026-11-18T14:00:00Z")) =>
+    withVendors({ "@/lib/agent/research-helpers": { finnhub } }, () => withDb(seed, async ({ FACTS }) => FACTS.headlines.account!({ ...accountRun, now } as never)));
+
+  it("headlines: a failed read is said as failed, never as no headlines: an error, a reply that isn't a list, and every read failing", async () => {
+    const someFail = await headlinesWith(jest.fn(async (path: string) => (path.includes("AMD") ? { data: { error: "bad" } } : path.includes("MSFT") ? { data: null, error: "429" } : { data: [] })));
+    expect(someFail).toContain("None of the 1 stock read had a headline since then.");
+    expect(someFail).toContain("The news on AMD, MSFT couldn't be read this run.");
+    const allFail = await headlinesWith(jest.fn(async () => ({ data: null, error: "Finnhub /company-news returned 500" })));
+    expect(allFail).toContain("The news on our stocks couldn't be read this run: none of the 3 stocks came back.");
+    expect(allFail).not.toMatch(/had a headline|had none/);
+  });
+
+  it("headlines: a stock whose news isn't back by the deadline couldn't be read", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    try {
+      const pending = headlinesWith(jest.fn((path: string) => (path.includes("NVDA") ? new Promise(() => {}) : Promise.resolve({ data: [] }))));
+      await jest.advanceTimersByTimeAsync(HEADLINES_DEADLINE_MS);
+      const text = await pending;
+      expect(text).toContain("None of the 2 stocks read had a headline since then.");
+      expect(text).toContain("The news on NVDA couldn't be read this run.");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("headlines: after a half day the news runs from its 1:00 PM close", async () => {
+    // Mon Nov 30, 9:00 AM ET: the last session was Fri Nov 27, the half day after Thanksgiving.
+    const text = await headlinesWith(jest.fn(async () => ({ data: [] })), new Date("2026-11-30T14:00:00Z"));
+    expect(text).toContain("Company news since the close on Fri Nov 27 (1:00 PM ET)");
   });
 });
 

@@ -111,8 +111,13 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   this_week: {
     title: "Your stocks this week",
-    about: "The analyst's stocks that reported in the last 5 days, with their numbers, and the serious and material filings on them in the last 7 days, with what each is.",
+    about: "The analyst's stocks (for the account, every stock we hold and watch) that reported in the last 5 days, with their numbers, and the serious and material filings on them in the last 7 days, with what each is.",
     source: "lib/agent/context/this-week.ts (the earnings calendar; filingsOnBook)",
+  },
+  headlines: {
+    title: "Headlines on our stocks",
+    about: "Each stock we hold and watch with its company headlines since the last close, up to 3 each, newest first: the title, the outlet and the time. One line counts the stocks with none, and one names those whose news couldn't be read.",
+    source: "lib/agent/context/headlines.ts (Finnhub company news)",
   },
   earnings_calendar: {
     title: "The earnings calendar",
