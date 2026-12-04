@@ -1,5 +1,5 @@
 import type { FireFact, LookFact, ProposalFact, RunFact, TradeFact } from "./facts";
-import { OTHER, bucketOf, bucketsBetween, byStock, byTrigger, funnelOf, groupBy, longestStreak, overTime, percentile, pnlCurve, resultBands, runStats, sameDayPairs, tally, topKeys, tradeStats, unanswered, daysBefore } from "./slice";
+import { OTHER, bucketOf, bucketsBetween, byStock, byTrigger, funnelOf, groupBy, legendOf, longestStreak, overTime, percentile, pnlCurve, resultBands, runStats, sameDayPairs, tally, topKeys, tradeStats, unanswered, daysBefore } from "./slice";
 
 const fire = (id: string, over: Partial<FireFact> = {}): FireFact => ({
   id, date: "2026-12-01", thesisId: "t1", ticker: "CEG", analystId: "a1", analyst: "Compounder", trigger: "t1|s1", sentence: "Sell if below $300",
@@ -64,6 +64,17 @@ describe("time", () => {
     const runs = [{ date: "2026-12-05", type: "Discovery", tokens: 40 }, { date: "2026-12-04", type: "Morning", tokens: 100 }, { date: "2026-12-04", type: "Morning", tokens: 50 }];
     const s = overTime(runs, (r) => r.type, { by: "day", since: "2026-12-04", until: "2026-12-06", measure: (rs) => rs.reduce((n, r) => n + r.tokens, 0) });
     expect(s.data).toEqual([{ bucket: "2026-12-04", Morning: 150, Discovery: 0 }, { bucket: "2026-12-05", Morning: 0, Discovery: 40 }]);
+  });
+
+  it("totals a chart's groups for its legend, in the chart's order, the rest as Other", () => {
+    const fires = [fire("f1", { action: "Review" }), fire("f2", { action: "Review" }), fire("f3", { action: "Sell" }), fire("f4", { action: "Buy", date: "2026-12-03" }), fire("f5", { action: "Add", date: "2026-12-03" })];
+    const s = overTime(fires, (f) => f.action, { by: "day", since: "2026-12-01", until: "2026-12-03", top: 2 });
+    expect(legendOf(fires, (f) => f.action, s.keys)).toEqual([{ key: "Review", total: 2 }, { key: "Add", total: 1 }, { key: OTHER, total: 2 }]);
+    const runs = [{ date: "2026-12-04", type: "Morning", tokens: 100 }, { date: "2026-12-04", type: "Morning", tokens: 50 }, { date: "2026-12-05", type: "Discovery", tokens: 40 }];
+    expect(legendOf(runs, (r) => r.type, ["Morning", "Discovery"], (rs) => rs.reduce((n, r) => n + r.tokens, 0))).toEqual([{ key: "Morning", total: 150 }, { key: "Discovery", total: 40 }]);
+    // A row in two groups past the named ones is one row of Other, as in the chart.
+    const looks = [{ date: "2026-12-04", in: ["a", "b", "c"] }, { date: "2026-12-04", in: ["a"] }];
+    expect(legendOf(looks, (l) => l.in, ["a", OTHER])).toEqual([{ key: "a", total: 2 }, { key: OTHER, total: 1 }]);
   });
 
   it("counts a run of trading days across a weekend and a holiday", () => {

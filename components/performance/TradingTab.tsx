@@ -5,23 +5,23 @@
  * closed trade on the book is one row from lib/performance/facts, loaded once;
  * the date range, the analyst filter, the group-by and the list's slice are
  * lib/performance/slice over those rows, so none of them fetches. It is the
- * closed trades, realized; the account's own result is the first figure.
+ * closed trades, realized; the account's own result is the first figure. The
+ * page's toolbar holds the filters (analyst, date range).
  */
 import { useState, type ReactNode } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
 import { ChipTabs } from "@/components/ui/chip-tabs";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
-import { Choose, Empty, Loading, Section, SimpleTable, Tiles, chartSize, dayLabel, useShort, type Tile } from "@/components/performance/parts";
+import { Empty, Loading, Pick, Section, SimpleTable, Stats, chartSize, dayLabel, useShort, type Stat } from "@/components/performance/parts";
 import { formatCurrency, formatSignedCurrency } from "@/lib/format";
 import type { AccountLoad } from "@/lib/performance/account";
 import type { TradeFact, Trades } from "@/lib/performance/facts";
 import { daysBefore, groupBy, pnlCurve, resultBands, tradeStats } from "@/lib/performance/slice";
 
-type Range = "30" | "90" | "all";
-const RANGES: Array<[Range, string]> = [["30", "30D"], ["90", "90D"], ["all", "All"]];
+export type TradingRange = "30" | "90" | "all";
+export const TRADING_RANGES: Array<{ value: TradingRange; label: string }> = [{ value: "30", label: "30D" }, { value: "90", label: "90D" }, { value: "all", label: "All" }];
 const BAND_CHART = { n: { label: "Trades", color: "var(--muted-foreground)" } } satisfies ChartConfig;
 
 /** To one decimal, as it is shown; a figure that rounds to nothing is 0, not −0.0. */
@@ -39,47 +39,43 @@ const monthLabel = (month: string) => dayLabel(`${month}-15`, { month: "short", 
 export interface TradingLoad { data: Trades | null; error: string | null; retry: () => void }
 export interface AccountState { data: AccountLoad | null; error: string | null }
 
-export function TradingTab({ analyst, load, account }: { analyst: string | null; load: TradingLoad; account: AccountState }) {
-  const [range, setRange] = useState<Range>("90");
+export function TradingTab({ analyst, range, load, account }: { analyst: string | null; range: TradingRange; load: TradingLoad; account: AccountState }) {
   const [sheet, setSheet] = useState<{ id: string; ticker: string } | null>(null);
   const { data, error, retry } = load;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Closed trades on your {data ? (data.environment === "LIVE" ? "live " : "paper ") : ""}book, realized, beside what the account itself has made.</p>
-        <Tabs value={range} onValueChange={(v) => setRange(v as Range)}>
-          <TabsList size="sm">{RANGES.map(([v, label]) => <TabsTrigger key={v} value={v}>{label}</TabsTrigger>)}</TabsList>
-        </Tabs>
-      </div>
       {!data ? <Loading error={error} what="trading numbers" onRetry={retry} /> : <Body d={data} account={account} analyst={analyst} range={range} open={(id, ticker) => setSheet({ id, ticker })} />}
       {sheet && <ThesisSheet open onOpenChange={(o) => !o && setSheet(null)} thesis_id={sheet.id} ticker={sheet.ticker} direction={null} />}
     </div>
   );
 }
 
-function Body({ d, account, analyst, range, open }: { d: Trades; account: AccountState; analyst: string | null; range: Range; open: (thesisId: string, ticker: string) => void }) {
+function Body({ d, account, analyst, range, open }: { d: Trades; account: AccountState; analyst: string | null; range: TradingRange; open: (thesisId: string, ticker: string) => void }) {
   const since = range === "all" ? null : daysBefore(d.asOf, Number(range));
   const trades = d.trades.filter((t) => (!analyst || t.analystId === analyst) && (!since || t.closedOn >= since));
   const s = tradeStats(trades);
   const a = account.data?.account ?? null;
   const reading = !account.data && !account.error;
 
-  const tiles: Tile[] = [
-    { label: "Account, all time", value: a ? formatSignedCurrency(a.gain) : reading ? "…" : "—", tone: tone(a?.gain ?? null),
-      sub: a ? `${pct(a.pct)} on ${formatCurrency(a.contributed).replace(/\.00$/, "")} put in, the whole account` : reading ? "Reading the broker." : "The broker couldn't be read just now." },
-    { label: "Realized P&L", value: s.trades ? formatSignedCurrency(s.realizedPnl) : "—", tone: tone(s.realizedPnl),
-      sub: `${s.pricedTrades} closed trades${s.trimmedTrades ? `, ${s.trimmedTrades} trimmed first (closing leg only)` : ""}` },
-    { label: "Win rate", value: s.trades ? `${s.winRatePct}%` : "—", sub: `${s.wins} won, ${s.losses} lost` },
-    { label: "Win vs loss size", value: s.avgWinPct != null && s.avgLossPct ? `${(s.avgWinPct / -s.avgLossPct).toFixed(1)}×` : "—", sub: `average win ${pct(s.avgWinPct)}, average loss ${pct(s.avgLossPct)}` },
-    { label: "Average trade", value: s.expectancy == null ? "—" : formatSignedCurrency(s.expectancy), tone: tone(s.expectancy),
-      sub: `per closed trade${s.avgR == null ? "" : `, or ${inR(s.avgR)}`}` },
-    { label: "Profit factor", value: s.profitFactor == null ? "—" : s.profitFactor.toFixed(2), sub: "dollars won per dollar lost" },
+  const book = d.environment === "LIVE" ? "live" : "paper";
+  const stats: Stat[] = [
+    { label: "Account", value: a ? formatSignedCurrency(a.gain) : reading ? "…" : "—", tone: tone(a?.gain ?? null),
+      note: a ? `${pct(a.pct)} all time` : reading ? "reading the broker" : "broker not read",
+      hint: `The whole ${book} account, open positions included: its value less the money put in${a ? ` (${formatCurrency(a.contributed).replace(/\.00$/, "")})` : ""}. The date range doesn't change it.` },
+    { label: "Realized P&L", value: s.trades ? formatSignedCurrency(s.realizedPnl) : "—", tone: tone(s.realizedPnl), note: `${s.pricedTrades} trades`,
+      hint: `What the closed trades made.${s.trimmedTrades ? ` ${s.trimmedTrades} were trimmed first; only their closing leg is counted.` : ""}` },
+    { label: "Win rate", value: s.trades ? `${s.winRatePct}%` : "—", note: `${s.wins} won, ${s.losses} lost` },
+    { label: "Win vs loss", value: s.avgWinPct != null && s.avgLossPct ? `${(s.avgWinPct / -s.avgLossPct).toFixed(1)}×` : "—", note: `${pct(s.avgWinPct)} vs ${pct(s.avgLossPct)}`,
+      hint: "The average win against the average loss." },
+    { label: "Average trade", value: s.expectancy == null ? "—" : formatSignedCurrency(s.expectancy), tone: tone(s.expectancy), note: s.avgR == null ? undefined : inR(s.avgR),
+      hint: "Per closed trade. R is the result against what the buy risked down to its floor: +1R made as much as it risked." },
+    { label: "Profit factor", value: s.profitFactor == null ? "—" : s.profitFactor.toFixed(2), note: "won per $1 lost", hint: "Dollars won for each dollar lost." },
   ];
 
   return (
     <div className="space-y-6">
-      <Tiles tiles={tiles} />
+      <Stats stats={stats} />
       {!trades.length ? (
         <Empty>No trades closed in this range.</Empty>
       ) : (
@@ -101,22 +97,22 @@ function PnlOverTime({ trades }: { trades: TradeFact[] }) {
   const color = (curve.at(-1)?.cumulative ?? 0) < 0 ? "var(--negative)" : "var(--positive)";
   const config = { cumulative: { label: "Realized, running total", color } } satisfies ChartConfig;
   return (
-    <Section title="Realized P&L over time" description="The running total of what closed trades made, by the day they closed. Only the closing leg of a trimmed trade is counted.">
+    <Section title="Realized P&L" hint="The running total of what closed trades made, by the day they closed. Only the closing leg of a trimmed trade is counted.">
       <ChartContainer config={config} style={chartSize(260)}>
         <AreaChart data={curve} margin={{ left: 8, right: 8, top: 8 }}>
           <defs>
             <linearGradient id="fill-pnl" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--color-cumulative)" stopOpacity={0.6} />
-              <stop offset="95%" stopColor="var(--color-cumulative)" stopOpacity={0.05} />
+              <stop offset="0%" stopColor="var(--color-cumulative)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--color-cumulative)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid vertical={false} />
+          <CartesianGrid vertical={false} strokeDasharray="2 4" />
           <XAxis dataKey="date" axisLine={false} tickLine={false} tickMargin={8} minTickGap={32} tickFormatter={(x: string) => dayLabel(x)} />
-          <YAxis axisLine={false} tickLine={false} width={64} tickFormatter={(v: number) => formatSignedCurrency(v).replace(/\.\d\d$/, "")} />
+          <YAxis axisLine={false} tickLine={false} width={64} tickCount={4} tickFormatter={(v: number) => formatSignedCurrency(v).replace(/\.\d\d$/, "")} />
           <ReferenceLine y={0} stroke="var(--border)" />
           <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" labelFormatter={(x) => dayLabel(String(x))}
             formatter={(v, _n, item) => `${formatSignedCurrency(Number(v))} (that day ${formatSignedCurrency(item.payload.realized)})`} />} />
-          <Area dataKey="cumulative" type="stepAfter" fill="url(#fill-pnl)" stroke="var(--color-cumulative)" strokeWidth={2} isAnimationActive={false} />
+          <Area dataKey="cumulative" type="linear" fill="url(#fill-pnl)" stroke="var(--color-cumulative)" strokeWidth={1.5} isAnimationActive={false} />
         </AreaChart>
       </ChartContainer>
     </Section>
@@ -127,14 +123,14 @@ function ResultBands({ trades }: { trades: TradeFact[] }) {
   // The best band on top, the worst at the bottom.
   const bands = resultBands(trades).reverse();
   return (
-    <Section title="Each trade's result" description="How many trades closed in each band, by the gain or loss on what we paid.">
+    <Section title="Each trade's result" hint="How many trades closed in each band, by the gain or loss on what we paid.">
       <ChartContainer config={BAND_CHART} style={chartSize(260)}>
-        <BarChart data={bands} layout="vertical" margin={{ left: 0, right: 8, top: 8 }} barCategoryGap="20%">
-          <CartesianGrid horizontal={false} />
-          <XAxis type="number" axisLine={false} tickLine={false} allowDecimals={false} />
+        <BarChart data={bands} layout="vertical" margin={{ left: 0, right: 8, top: 8 }}>
+          <CartesianGrid horizontal={false} strokeDasharray="2 4" />
+          <XAxis type="number" axisLine={false} tickLine={false} allowDecimals={false} tickCount={4} />
           <YAxis type="category" dataKey="label" axisLine={false} tickLine={false} width={104} interval={0} />
           <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent hideIndicator />} />
-          <Bar dataKey="n" radius={4} isAnimationActive={false}>
+          <Bar dataKey="n" radius={3} maxBarSize={14} isAnimationActive={false}>
             {bands.map((b) => <Cell key={b.label} fill={b.winning ? "var(--positive)" : "var(--negative)"} />)}
           </Bar>
         </BarChart>
@@ -143,12 +139,13 @@ function ResultBands({ trades }: { trades: TradeFact[] }) {
   );
 }
 
-interface Dim { id: string; label: string; of: (t: TradeFact) => string; show?: (key: string) => string; newestFirst?: boolean }
+/** A way to group the trades; `by` finishes the picker's "By …". */
+interface Dim { id: string; by: string; label: string; of: (t: TradeFact) => string; show?: (key: string) => string; newestFirst?: boolean }
 const DIMS: Dim[] = [
-  { id: "analyst", label: "Analyst", of: (t) => t.analyst },
-  { id: "playbook", label: "Playbook", of: (t) => t.playbook },
-  { id: "endedBy", label: "How it ended", of: (t) => t.endedBy },
-  { id: "month", label: "Month", of: (t) => t.closedOn.slice(0, 7), show: monthLabel, newestFirst: true },
+  { id: "analyst", by: "analyst", label: "Analyst", of: (t) => t.analyst },
+  { id: "playbook", by: "playbook", label: "Playbook", of: (t) => t.playbook },
+  { id: "endedBy", by: "how it ended", label: "How it ended", of: (t) => t.endedBy },
+  { id: "month", by: "month", label: "Month", of: (t) => t.closedOn.slice(0, 7), show: monthLabel, newestFirst: true },
 ];
 
 /** The trader's figures for the whole list, then for each group of what you pick. */
@@ -165,9 +162,9 @@ function ResultsBy({ trades }: { trades: TradeFact[] }) {
     ];
   };
   return (
-    <Section title="Results by"
-      description="R is the result against what the buy risked down to its floor: +1R made as much as it risked. A trade with no floor at the buy counts everywhere else. Gave back: the best gain while held, less the result, in points."
-      actions={<Choose label="Group by" items={DIMS.map((x) => ({ value: x.id, label: x.label }))} value={dim.id} onChange={setDimId} />}>
+    <Section title="Results"
+      hint="R is the result against what the buy risked down to its floor: +1R made as much as it risked. A trade with no floor at the buy counts everywhere else. Gave back: the best gain while held, less the result, in points."
+      actions={<Pick label="Group by" items={DIMS.map((x) => ({ value: x.id, label: `By ${x.by}` }))} value={dim.id} onChange={setDimId} />}>
       <SimpleTable empty="No trades in this range."
         head={[dim.label, ["Trades", "num"], ["Win rate", "num"], ["Average win", "num"], ["Average loss", "num"], ["Average trade", "num"], ["Average R", "num"], ["Realized", "num"], ["Days held", "num"], ["Gave back", "num"]]}
         rows={[row(<span key="all" className="font-medium">All trades</span>, trades), ...groups.map((g) => row(dim.show?.(g.key) ?? g.key, g.rows))]} />
@@ -187,7 +184,7 @@ function ClosedTrades({ trades, open }: { trades: TradeFact[]; open: (thesisId: 
   const shown = [...trades].reverse().filter((t) => slice === "all" || (slice === "won") === t.gainPct > 0);
   const list = useShort(shown, 15);
   return (
-    <Section title="Closed trades" description="Newest first. Best: the most the trade was up while we held it."
+    <Section title="Closed trades" hint="Newest first. Best: the most the trade was up while we held it."
       actions={<ChipTabs options={slices} value={slice} onChange={(v) => v && setSlice(v)} clearable={false} size="sm" />}>
       <div className="space-y-3">
         <SimpleTable head={["Stock", "Analyst", "Playbook", "Closed", ["Result", "num"], ["Best", "num"], ["R", "num"], ["Days", "num"], "Ended by", ["Realized", "num"]]} empty="No trades here in this range."

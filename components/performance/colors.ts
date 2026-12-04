@@ -1,42 +1,49 @@
 /**
- * The Performance charts' colours, all from the app's tokens.
- *
- * Five that stay apart for a colour-blind reader in this order (purple, orange,
- * blue, green, ink; checked pair by pair), and grey for the quiet group: a
- * review, a note, "Other". A sixth named colour would be a guess between two
- * of these, so a chart names five groups at most and folds the rest.
+ * The Performance charts' colours, all from the app's tokens, and few of them:
+ * the app's blue for plain volume, green for what went well or bought, orange
+ * for what went badly or sold, grey for the quiet rest. A second or third group
+ * of the same kind is a lighter step of the same colour, mixed toward the
+ * card, so a chart reads as one thing and not as a box of crayons.
  *
  * A group that means the same thing everywhere (a sell, a fill, an expiry)
- * keeps one colour on every chart and table; anything else takes the next
- * colour by its size over the whole range, so a filter never repaints it.
+ * keeps one colour on every chart and table; anything else takes the next step
+ * of blue by its size over the whole range, so a filter never repaints it.
  */
-import { COMPLETED } from "@/lib/performance/agent-work-terms";
+import { COMPLETED, NO_REASON } from "@/lib/performance/agent-work-terms";
 import { OTHER } from "@/lib/performance/slice";
 import { END_REASON_LABEL } from "@/lib/runs/ending";
 
-export const PALETTE = ["var(--chart-3)", "var(--negative)", "var(--brand-blue)", "var(--positive)", "var(--foreground)"] as const;
-export const QUIET = "var(--muted-foreground)";
-const [PURPLE, ORANGE, BLUE, GREEN, INK] = PALETTE;
+/** A token at part strength, the rest the card behind it. */
+const step = (token: string, pct: number) => `color-mix(in oklab, var(--${token}) ${pct}%, var(--card))`;
 
-/** What a fire or a look is for, in the order a chart stacks them. */
-export const ACTION_COLORS = { Review: QUIET, Sell: ORANGE, Trim: PURPLE, Buy: GREEN, Add: BLUE, "Stop watching": INK };
+const BLUE = "var(--brand-blue)", BLUE_2 = step("brand-blue", 68), BLUE_3 = step("brand-blue", 46), BLUE_4 = step("brand-blue", 30);
+const GREEN = "var(--positive)", GREEN_2 = step("positive", 50);
+const ORANGE = "var(--negative)", ORANGE_2 = step("negative", 68), ORANGE_3 = step("negative", 46), ORANGE_4 = step("negative", 30);
+export const QUIET = step("muted-foreground", 48);
+const FAINT = step("muted-foreground", 24);
+
+/** The steps a chart's groups take when they have no colour of their own: four, then the rest fold into Other. */
+export const RAMP = [BLUE, BLUE_2, BLUE_3, BLUE_4] as const;
+
+/** What a fire or a look is for, in the order a chart stacks them: reviews at the bottom, then selling, then buying. */
+export const ACTION_COLORS = { Review: QUIET, Sell: ORANGE, Trim: ORANGE_3, Buy: GREEN, Add: GREEN_2, "Stop watching": FAINT };
 /** How a fire was handled. */
-export const ON_FIRE_COLORS = { "Send to Agent": PURPLE, "Flag for Review": BLUE, Auto: INK, "Stopped watching": QUIET };
+export const ON_FIRE_COLORS = { "Send to Agent": BLUE, "Flag for Review": BLUE_3, Auto: GREEN, "Stopped watching": FAINT };
 /** What a run did with a stock. */
-export const OUTCOME_COLORS = { "Proposal or trade": PURPLE, "Level or trigger change": GREEN, "Research rewrite": BLUE, "Note only": QUIET, "Trade refused": INK, Nothing: ORANGE };
-/** How a proposal stands or ended; the rarer endings fold into Other. */
-export const PROPOSAL_COLORS = { Filled: GREEN, Expired: ORANGE, Waiting: BLUE, Declined: INK, Withdrawn: PURPLE };
-/** How a run ended: completed, or the reason it gave; the rarer endings fold into Other. */
-export const END_COLORS = {
-  [COMPLETED]: GREEN, [END_REASON_LABEL.step_limit]: ORANGE, [END_REASON_LABEL.timeout]: PURPLE,
-  [END_REASON_LABEL.missing_output]: BLUE, [END_REASON_LABEL.error]: INK,
-};
+export const OUTCOME_COLORS = { "Proposal or trade": GREEN, "Level or trigger change": BLUE, "Research rewrite": BLUE_3, "Note only": QUIET, "Trade refused": ORANGE, Nothing: FAINT };
+/** How a proposal stands or ended. */
+export const PROPOSAL_COLORS = { Filled: GREEN, Waiting: BLUE, Expired: ORANGE, Declined: ORANGE_3, Withdrawn: QUIET };
 /** Which kind of run looked. */
-export const LOOKED_BY_COLORS = { "Morning run": PURPLE, "Trigger run": BLUE };
+export const LOOKED_BY_COLORS = { "Morning run": BLUE, "Trigger run": BLUE_3 };
+/** How a run ended: blue when it completed, a step of orange for each way it failed. */
+export const END_COLORS = {
+  [COMPLETED]: BLUE, [END_REASON_LABEL.step_limit]: ORANGE, [END_REASON_LABEL.timeout]: ORANGE_2, [END_REASON_LABEL.missing_output]: ORANGE_3,
+  [END_REASON_LABEL.error]: ORANGE_4, [END_REASON_LABEL.repeat_refusal]: ORANGE_3, [NO_REASON]: ORANGE_2,
+};
 
-/** The colours for a chart's named groups: the fixed ones when the grouping has them, else the palette in order. */
+/** The colours for a chart's named groups: the fixed ones when the grouping has them, else the steps of blue in order. */
 export function colorsFor(keys: readonly string[], fixed?: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = { [OTHER]: QUIET };
-  keys.forEach((k, i) => { out[k] = fixed?.[k] ?? PALETTE[i] ?? QUIET; });
+  keys.forEach((k, i) => { out[k] = fixed?.[k] ?? RAMP[i] ?? QUIET; });
   return out;
 }
