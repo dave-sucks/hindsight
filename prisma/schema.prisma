@@ -362,7 +362,8 @@ model Thesis {
   // earnings, catalysts and events, analyst consensus, insider and
   // technical) left the schema 2026-12-03: nothing had written them since
   // #1031 (Nov 18), so a refresh couldn't correct them, and nothing read
-  // them. A second PR drops their columns.
+  // them. Their columns are dropped by
+  // 20261204010000_drop_thesis_old_research_sections.
   //
   // Content shapes:
   //   text section:   { text: string, citations?: Citation[] }
