@@ -704,9 +704,9 @@ export async function POST(
 
     // ── toolStats aggregator (Session 4 — observability) ────────────────────
     // Collects per-tool call count / latency / error count across the run so
-    // /intelligence/health and run failure triage can see what the agent
-    // actually did. Persisted into ResearchRun.parameters.toolStats in
-    // onFinish (merged; doesn't overwrite the existing config snapshot).
+    // run failure triage can see what the agent actually did. Persisted into
+    // ResearchRun.parameters.toolStats in onFinish (merged; doesn't overwrite
+    // the existing config snapshot).
     const toolStats: Record<string, { count: number; totalLatencyMs: number; errors: number }> = {};
     const failedToolCalls: Array<{ toolName: string; error: string; at: string }> = [];
     let lastStepTimeMs = t0;

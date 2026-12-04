@@ -27,3 +27,7 @@ export const MODE_LABEL: Record<string, string> = {
   PORTFOLIO_DIGEST: "Portfolio Digest", MARKET_REVIEWER: "Market Reviewer", AFTER_BUY: "After the buy",
   PORTFOLIO_MANAGER: "Portfolio Manager", DISCOVERY: "Discovery",
 };
+
+/** A run that finished, and a failed run from before reasons were kept (December 2026), as the run's ending reads. */
+export const COMPLETED = "Completed";
+export const NO_REASON = "Failed, reason not kept";

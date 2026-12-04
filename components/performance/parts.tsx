@@ -148,7 +148,8 @@ export function Swatch({ color, children }: { color?: string; children: ReactNod
   );
 }
 
-const dayLabel = (ymd: string, opts: Intl.DateTimeFormatOptions) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
+/** A day as a person reads it ("Dec 4"), from its date. */
+export const dayLabel = (ymd: string, opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
 
 /**
  * Groups over time as stacked bars: one bar per day or week, one segment per
@@ -172,6 +173,13 @@ export function StackedBars({ series, colors, by, height = 260, empty, format }:
         <YAxis axisLine={false} tickLine={false} allowDecimals={false} width={format ? 48 : 32} tickFormatter={format ? (n: number) => format(n) : undefined} />
         <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent indicator="dot"
           labelFormatter={(d) => (by === "week" ? `Week of ${dayLabel(String(d), { month: "short", day: "numeric" })}` : dayLabel(String(d), { weekday: "short", month: "short", day: "numeric" }))}
+          formatter={format ? (value, _name, item) => (
+            <div className="flex w-full items-center gap-2">
+              <span aria-hidden className="size-2.5 shrink-0 rounded-[2px]" style={{ background: item.color }} />
+              <span className="flex-1 text-muted-foreground">{config[String(item.dataKey)]?.label}</span>
+              <span className="font-medium tabular-nums text-foreground">{format(Number(value))}</span>
+            </div>
+          ) : undefined}
           />} />
         {series.keys.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
         {ids.map((id) => <Bar key={id} dataKey={id} stackId="s" fill={`var(--color-${id})`} stroke="var(--card)" strokeWidth={1} radius={2} maxBarSize={36} isAnimationActive={false} />)}

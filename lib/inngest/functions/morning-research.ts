@@ -336,9 +336,9 @@ export const morningResearch = inngest.createFunction(
         console.log(`[morning-research] Starting generateText for ${config.name} run=${run.id} systemPrompt=${systemPrompt.length}chars`);
 
         // toolStats aggregator — mirrors the pattern in /api/agent/[mode]/route.ts
-        // so morning-cron runs are observable in /intelligence/health alongside
-        // UI-triggered runs. Without this, toolStats is null on every cron row
-        // and we cannot tell from the DB what the agent actually called.
+        // so a cron run's row says what the agent called, as a UI-started run's
+        // does. Without this, toolStats is null on every cron row and we cannot
+        // tell from the DB what the agent actually called.
         const toolStats: Record<string, { count: number; totalLatencyMs: number; errors: number }> = {};
         // Token accounting (2026-08-13 cost fix). Per-step usage was logged
         // to console and thrown away while the fleet quietly burned ~1M
@@ -498,8 +498,7 @@ export const morningResearch = inngest.createFunction(
           }
           // Enrich parameters with run metadata + toolStats (non-critical,
           // separate write). toolStats mirrors /api/agent/[mode]/route.ts
-          // shape so /intelligence/health can read cron runs and UI runs
-          // uniformly.
+          // shape so cron runs and UI runs read the same.
           const totalToolCalls = Object.values(toolStats).reduce((s, b) => s + b.count, 0);
           try {
             const freshRun = await prisma.researchRun.findUnique({ where: { id: run.id }, select: { parameters: true } });
@@ -533,8 +532,7 @@ export const morningResearch = inngest.createFunction(
             console.error(`[morning-research] Failed to persist toolStats for ${config.name}:`, err);
           }
 
-          // Thin-run warning (mirrors agent route) — surface as log; the
-          // /intelligence/health dashboard's run-failure-triage reads these.
+          // Thin-run warning (mirrors agent route), surfaced as a log line.
           if (finalStatus === "COMPLETE" && (totalToolCalls < 5 || elapsed < 60_000)) {
             console.warn(
               `[morning-research] ⚠️ THIN RUN ${config.name} run=${run.id} tool_calls=${totalToolCalls} duration_ms=${elapsed}`
