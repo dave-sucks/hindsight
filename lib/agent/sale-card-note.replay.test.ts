@@ -165,7 +165,9 @@ describe("complete_run owes the stocks the read lists, a sale card waiting or no
       replayTool("complete-run", "completeRun", { seed: rows, args: {}, ctx: ctxOf(c, { runId: RUN.id }), quotes: { [c.thesis.ticker]: c.price } }),
     );
     expect(crashed).toBe(false);
-    return { message: String((result.data as { error?: string } | undefined)?.error ?? ""), status: db.store.researchRun[0].status };
+    // "Run complete" in the log is the close-out; the runner sets the status when the run stops.
+    const closedOut = (db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete");
+    return { message: String((result.data as { error?: string } | undefined)?.error ?? ""), closedOut, status: db.store.researchRun[0].status };
   }
 
   it.each(CASES)("%s: the read lists the stock for its sale, so a run that wrote nothing on it is asked to", async (ticker, c) => {
@@ -177,10 +179,10 @@ describe("complete_run owes the stocks the read lists, a sale card waiting or no
 
   it.each(CASES)("%s: a note from the run answers it, and the run closes", async (_ticker, c) => {
     const note = { id: "act_run_note", type: "REVIEWED", triggerId: null, timestamp: "2026-11-16T13:01:00.000Z", runId: RUN.id, priceAtTime: c.price, summary: "Reviewed", rationale: "The sale waiting for the owner still stands.", fieldChanges: {} };
-    const { message, status } = await closeOut(c, [...c.activity, note]);
+    const { message, closedOut } = await closeOut(c, [...c.activity, note]);
 
     expect(message).toBe("");
-    expect(status).toBe("COMPLETE");
+    expect(closedOut).toBe(true);
   });
 });
 

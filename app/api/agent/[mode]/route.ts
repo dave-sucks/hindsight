@@ -32,6 +32,7 @@ import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { saveRunThread } from "@/lib/agent/run-thread";
+import { COMPLETED, closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { bookCardInThread, withBookCardFirst } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
@@ -58,27 +59,10 @@ export const maxDuration = 800;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-async function markRunFailed(runId: string | undefined, reason: string) {
+/** Ends a run the route started that threw or broke mid-stream (lib/agent/run-end.ts). */
+async function markRunFailed(runId: string | undefined, reason: string, timedOut = false) {
   if (!runId) return;
-  try {
-    const result = await prisma.researchRun.updateMany({
-      where: { id: runId, status: "RUNNING" },
-      data: { status: "FAILED", completedAt: new Date() },
-    });
-    if (result.count === 0) return;
-    await prisma.runEvent.create({
-      data: {
-        runId,
-        type: "run_error",
-        title: "Run failed",
-        message: reason.slice(0, 500),
-        payload: { error: reason, timestamp: new Date().toISOString() } as object,
-      },
-    });
-    console.error(`[agent/${runId}] ❌ Marked FAILED: ${reason}`);
-  } catch (dbErr) {
-    console.error(`[agent] Failed to mark run failed:`, dbErr);
-  }
+  if (await endRun(runId, endingOf({ timedOut, error: reason, missing: null }))) console.error(`[agent/${runId}] ❌ Marked FAILED: ${reason}`);
 }
 
 // ── Route ────────────────────────────────────────────────────────────────────
@@ -875,7 +859,7 @@ export async function POST(
         const msg = error instanceof Error ? error.message : String(error);
         console.error(`[agent/${agentMode}] ❌ STREAM ERROR elapsed=${elapsed}ms: ${msg}`);
         if (agentMode === "research-run") {
-          waitUntil(markRunFailed(runId, `Stream error after ${(elapsed / 1000).toFixed(0)}s: ${msg}`));
+          waitUntil(markRunFailed(runId, `Stream error after ${(elapsed / 1000).toFixed(0)}s: ${msg}`, isTimeout(error)));
         }
         resolveOnFinish!();
       },
@@ -901,22 +885,15 @@ export async function POST(
 
         try {
           if (agentMode === "research-run") {
-            // Ensure stuck RUNNING runs get a terminal status
-            const [thesisCount, tradeCount] = await Promise.all([
-              prisma.thesis.count({ where: { researchRunId: runId } }),
-              prisma.tradeDecision.count({ where: { runId } }),
-            ]);
-            const hasWork = thesisCount > 0 || tradeCount > 0;
-            const finalStatus = hasWork ? "COMPLETE" : "FAILED";
-            const stuckResult = await prisma.researchRun.updateMany({
-              where: { id: runId, status: "RUNNING" },
-              data: { status: finalStatus, completedAt: new Date() },
+            // How the run ended (lib/agent/run-end.ts): a morning run owes
+            // its close-out, complete_run passing its checks. A follow-up on
+            // a run that already ended changes nothing.
+            const ending = endingOf({
+              hitStepLimit: hitStepLimit(steps, modeConfig.maxSteps),
+              missing: await closeOutMissing(runId, steps),
             });
-            if (stuckResult.count > 0) {
-              console.warn(
-                `[agent/${agentMode}] ⚠️ Run ${runId} was RUNNING after finish. Marked ${finalStatus}.`,
-              );
-            }
+            const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
+            if (await endRun(runId, ending)) console.log(`[agent/${agentMode}] Run ${runId} ended ${finalStatus}${ending.failed ? ` (${ending.failed})` : ""}.`);
 
             // Persist toolStats into ResearchRun.parameters (merge — don't
             // clobber the config snapshot). Thin-run warning only.
@@ -965,12 +942,8 @@ export async function POST(
               data: { status: "COMPLETE", completedAt: new Date() },
             });
           } else {
-            // podcast-segment-run: safety guard — mark RUNNING → COMPLETE if the
-            // save_podcast_segment_transcript tool didn't already do so.
-            await prisma.researchRun.updateMany({
-              where: { id: runId, status: "RUNNING" },
-              data: { status: "COMPLETE", completedAt: new Date() },
-            });
+            // podcast-segment-run: the segment's stream finished, so the run did.
+            await endRun(runId, COMPLETED);
           }
 
           // After the toolStats merge above, which reads and rewrites

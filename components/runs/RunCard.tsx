@@ -8,6 +8,7 @@ import {
 } from "@/lib/run-summary";
 import type { RunCardRun } from "@/lib/actions/run-cards";
 import { ACCOUNT_RUN_NAMES } from "@/lib/runs/modes";
+import { failedEnding } from "@/lib/runs/ending";
 import { cn } from "@/lib/utils";
 
 /**
@@ -114,6 +115,10 @@ export function RunCard({ run }: { run: RunCardRun }) {
       )
     : null;
 
+  // A failed run's dot says how it ended on hover (lib/agent/run-end.ts).
+  const ended = failedEnding(run);
+  const endingTitle = ended ? [ended.title, ended.note].filter(Boolean).join(": ") : undefined;
+
   const statusDotClass =
     run.status === "RUNNING"
       ? "bg-amber-500 animate-pulse"
@@ -136,7 +141,7 @@ export function RunCard({ run }: { run: RunCardRun }) {
           <div className="flex items-center justify-between gap-3 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               {statusDotClass && (
-                <div className={`h-2 w-2 rounded-full shrink-0 ${statusDotClass}`} />
+                <div className={`h-2 w-2 rounded-full shrink-0 ${statusDotClass}`} title={endingTitle} />
               )}
               <span className="text-sm font-medium text-foreground truncate">
                 {titlePrefix ? `${titlePrefix} ${analystName}` : analystName}

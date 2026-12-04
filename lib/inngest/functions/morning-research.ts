@@ -2,6 +2,7 @@ import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
+import { closeOutMissing, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { bookCardInThread } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
@@ -24,23 +25,6 @@ import {
   isTradingDay,
   etWeekdayName,
 } from "@/lib/market-hours";
-
-/**
- * complete_run is the morning run's close-out. When its last call was refused and the model stopped
- * there, the run did not complete; this is the refusal, else null.
- */
-function refusedCloseOut(steps: ReadonlyArray<{ toolResults?: ReadonlyArray<unknown> }>): string | null {
-  let last: string | null = null;
-  for (const step of steps) {
-    for (const r of step.toolResults ?? []) {
-      const res = r as { toolName?: string; output?: unknown; result?: unknown };
-      if (res.toolName !== "complete_run") continue;
-      const out = (res.output ?? res.result) as { ok?: boolean; summary?: string; error?: string; data?: { ok?: boolean } } | undefined;
-      last = out?.ok === false || out?.data?.ok === false ? out.summary ?? out.error ?? "complete_run refused" : null;
-    }
-  }
-  return last;
-}
 
 // ─── Agent Watch write-ups (DAV-349) ─────────────────────────────────────────
 
@@ -501,83 +485,18 @@ export const morningResearch = inngest.createFunction(
             },
           });
 
-          // Ensure run is marked terminal. complete_run normally does this,
-          // but if the agent stopped mid-workflow without calling it we
-          // need to do it here AND honestly report the outcome.
-          //
-          // Decision-framework v1 (2026-04-25): the success signal is
-          // "record_run_summary fired" (which only happens after the agent
-          // explicitly captures its primary_decision). A run that reaches
-          // record_run_summary with HOLD as the decision and 0 theses /
-          // 0 trades IS a successful run — that's the agent saying "no
-          // A-grade setups today, preserve capital." Forcing such runs to
-          // FAILED was the old compliance-machine bug.
-          //
-          // FAILED criteria (any one):
-          //   • stopped for sending the same refused call three times
-          //   • complete_run refused the close and the model stopped there
-          //   • record_run_summary never fired AND there's no thesis or
-          //     trade decision (agent died mid-flow with no work output)
-          // Theses touched: distinct thesisIds on ThesisUpdate rows with
-          // this runId. Captures both record_thesis
-          // (writes a CREATED entry) and update_thesis (writes UPDATED /
-          // REVIEWED / TRIGGER_FIRED / etc.) so a run that legitimately
-          // updates 5 held theses isn't false-failed for "0 thesis rows
-          // inserted."
-          const [touchedTheses, decisionCount, runSummaryEvent] =
-            await Promise.all([
-              prisma.thesisUpdate.findMany({
-                where: { runId: run.id },
-                select: { thesisId: true },
-                distinct: ["thesisId"],
-              }),
-              prisma.tradeDecision.count({ where: { runId: run.id } }),
-              prisma.runEvent.findFirst({
-                where: { runId: run.id, type: "run_summary" },
-                select: { id: true },
-              }),
-            ]);
-          const thesisCount = touchedTheses.length;
-          const ranSummary = runSummaryEvent !== null;
-          const hasWork = thesisCount > 0 || decisionCount > 0 || ranSummary;
-
-          const refused = refusedCloseOut(steps);
-          const finalStatus = stopped || refused ? "FAILED" : hasWork ? "COMPLETE" : "FAILED";
-          // Atomic: only transition RUNNING → terminal. No-op if complete_run
-          // already marked it COMPLETE.
-          const beltResult = await prisma.researchRun.updateMany({
-            where: { id: run.id, status: "RUNNING" },
-            data: { status: finalStatus, completedAt: new Date() },
+          // How the run ended (lib/agent/run-end.ts): a morning run owes its
+          // close-out, complete_run passing its checks. A HOLD with no trades
+          // is a complete run; one stopped for a repeated refusal, or that
+          // stopped before its close-out, failed with that reason.
+          const ending = endingOf({
+            repeatRefusal: stopped,
+            hitStepLimit: hitStepLimit(steps, MODES["research-run"].maxSteps),
+            missing: await closeOutMissing(run.id, steps),
           });
-          if (beltResult.count > 0 && finalStatus === "FAILED") {
-            const reason = stopped
-              ? stopped
-              : refused
-                ? `the run stopped after ${refused}`
-              : !ranSummary
-                ? "agent stopped before record_run_summary — no decision captured"
-                : "no work output (no theses, no trades, no run summary)";
-            console.warn(
-              `[morning-research] ⚠️ ${config.name} run=${run.id} FAILED — ${reason}. Steps: ${steps.length}, tool calls: ${toolCalls}, theses: ${thesisCount}, decisions: ${decisionCount}.`
-            );
-            // Surface the failure in the run UI
-            try {
-              await prisma.runEvent.create({
-                data: {
-                  runId: run.id,
-                  type: "run_failed",
-                  title: "Run did not complete",
-                  message: `Run marked FAILED: ${reason}. Agent ran ${steps.length} steps and ${toolCalls} tool calls.`,
-                  payload: {
-                    steps: steps.length,
-                    toolCalls,
-                    thesisCount,
-                    decisionCount,
-                    ranSummary,
-                  } as object,
-                },
-              });
-            } catch { /* event write is best-effort */ }
+          const finalStatus = ending.failed === null ? "COMPLETE" : "FAILED";
+          if (await endRun(run.id, ending) && ending.failed !== null) {
+            console.warn(`[morning-research] ⚠️ ${config.name} run=${run.id} FAILED (${ending.failed}): ${ending.note}. Steps: ${steps.length}, tool calls: ${toolCalls}.`);
           }
           // Enrich parameters with run metadata + toolStats (non-critical,
           // separate write). toolStats mirrors /api/agent/[mode]/route.ts
@@ -644,25 +563,21 @@ export const morningResearch = inngest.createFunction(
 
           return { tradesPlaced, steps: steps.length, toolCalls, elapsedMs: elapsed };
         } catch (err) {
-          const isTimeout = err instanceof Error && (err.name === "AbortError" || err.message.includes("aborted") || err.message.includes("timed out"));
+          const timedOut = isTimeout(err);
           const abortBudgetS = MODES["research-run"].maxDuration - 30;
-          const message = isTimeout
+          const message = timedOut
             ? `Agent timed out after ${abortBudgetS}s (${Math.round((Date.now() - t0) / 1000)}s elapsed). Any theses and trades completed before timeout are preserved.`
             : err instanceof Error ? err.message : String(err);
-          console.error(`[morning-research] Agent ${isTimeout ? "TIMED OUT" : "FAILED"} for ${config.name}: ${message}`);
+          console.error(`[morning-research] Agent ${timedOut ? "TIMED OUT" : "FAILED"} for ${config.name}: ${message}`);
 
           // Check if any theses/trades were placed before the timeout
           const partialTheses = await prisma.thesis.count({ where: { researchRunId: run.id } });
           const partialTrades = await prisma.tradeDecision.count({ where: { runId: run.id, decision: "BUY" } });
           const hasPartialWork = partialTheses > 0 || partialTrades > 0;
 
-          const finalStatus = isTimeout && hasPartialWork ? "COMPLETE" : "FAILED";
-          // Atomic: only transition RUNNING → terminal. If complete_run already
-          // marked it COMPLETE, this is a no-op and we preserve that status.
-          const timeoutResult = await prisma.researchRun.updateMany({
-            where: { id: run.id, status: "RUNNING" },
-            data: { status: finalStatus, completedAt: new Date() },
-          });
+          // A run that timed out or threw ended there, whatever it saved first
+          // (what it saved stays, and the parameters below count it).
+          await endRun(run.id, endingOf({ timedOut, error: message, missing: null }));
           // Enrich parameters with error metadata + toolStats (non-critical,
           // separate write). Writing toolStats on the error path is the
           // most valuable case — it's how we diagnose WHY a run failed.

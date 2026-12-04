@@ -38,6 +38,7 @@
  * own its lifecycle.
  */
 
+import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { AnalystCapacity } from "@/lib/agent/capacity";
 import { setupRecordText } from "@/lib/agent/context/playbook-record";
@@ -1704,20 +1705,12 @@ export async function writerPersistPhase(
     );
   }
 
-  // 2. Terminal status — atomic RUNNING → terminal. Status is derived
-  //    SOLELY from whether a thesis row landed; nothing else can stamp
-  //    COMPLETE on a run that wrote nothing.
-  try {
-    await prisma.researchRun.updateMany({
-      where: { id: args.childRunId, status: "RUNNING" },
-      data: { status: finalStatus, completedAt: new Date() },
-    });
-  } catch (statusErr) {
-    console.error(
-      `[thesis-writer] terminal status write failed for child=${args.childRunId}:`,
-      statusErr instanceof Error ? statusErr.message : statusErr,
-    );
-  }
+  // 2. How the run ended (lib/agent/run-end.ts): the Writer owes a saved
+  //    thesis, and nothing else can end it complete.
+  await endRun(
+    args.childRunId,
+    endingOf({ missing: thesisId !== null ? null : `No thesis was saved: ${persistError ?? research.error ?? "the research ended without a save"}` }),
+  );
 
   // 3. Parameters enrichment (best-effort).
   try {
@@ -1776,24 +1769,7 @@ export async function writerPersistPhase(
     } catch {
       /* the ledger is telemetry — never fails the writer */
     }
-    try {
-      await prisma.runEvent.create({
-        data: {
-          runId: args.childRunId,
-          type: "run_failed",
-          title: "Thesis-writer did not produce a thesis",
-          message: persistError ?? research.error ?? "unknown",
-          payload: {
-            ticker: T,
-            mode: args.mode,
-            steps: research.stepCount,
-            toolCalls: research.toolCallCount,
-          } as object,
-        },
-      });
-    } catch {
-      /* best-effort */
-    }
+    /* its run_failed line is the ending's (endRun) */
   }
 
   return {

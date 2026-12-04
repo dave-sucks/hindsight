@@ -135,10 +135,25 @@ it("marks it FAILED when the call fails", async () => {
   expect(errors).toEqual([{ date: "2026-11-18", error: "the model is down" }]);
 });
 
-it("marks it FAILED when it ends without its last reply", async () => {
+it("marks it FAILED when an agent with no save of its own ends without its reply: the reply is what it owes", async () => {
   reply = { text: "  " };
   expect((await runAgentAsRun(agent(), FOR)).status).toBe("FAILED");
-  expect(errors).toEqual([{ date: "2026-11-18", error: "The run ended without its last reply." }]);
+  expect(errors).toEqual([{ date: "2026-11-18", error: "It ended without its reply." }]);
+  expect(statusWrites[0]).toEqual({ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "FAILED", endReason: "missing_output", endNote: "It ended without its reply." }) });
+});
+
+it("marks it COMPLETE when an agent with its own save saved, though its last reply is empty (After the buy, Dec 2026)", async () => {
+  reply = { text: "  " };
+  const run = await runAgentAsRun(agent({ keep: async () => undefined }), FOR);
+  expect(run.status).toBe("COMPLETE");
+  expect(statusWrites[0]).toEqual({ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "COMPLETE", endReason: null, endNote: null }) });
+});
+
+it("marks it FAILED, saying why, when its own save throws: a save that failed is never a complete run", async () => {
+  const run = await runAgentAsRun(agent({ keep: async () => { throw new Error("the digest table is gone"); } }), FOR);
+  expect(run.status).toBe("FAILED");
+  expect(run.error).toBe("Its save failed: the digest table is gone");
+  expect(statusWrites[0]).toEqual({ where: { id: "run_1", status: "RUNNING" }, data: expect.objectContaining({ status: "FAILED", endReason: "missing_output" }) });
 });
 
 it("marks it FAILED, with the thread saved, when a block can't be read", async () => {

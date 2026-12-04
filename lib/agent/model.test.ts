@@ -201,7 +201,7 @@ describe("a trigger run", () => {
     net.restore();
     expect(net.sent).toHaveLength(1);
     expect((db.store.researchRun as Array<{ status: string }>)[0].status).toBe("FAILED");
-    expect((db.store.runEvent as Array<{ type: string; title: string }>).filter((e) => e.type === "run_failed").map((e) => e.title)).toEqual(["Tactical run did not close out"]);
+    expect((db.store.runEvent as Array<{ type: string; title: string }>).filter((e) => e.type === "run_failed").map((e) => e.title)).toEqual(["Ended without its output"]);
     // The failure handler gets the fire (retry-then-tell): the run threw, it didn't end quietly.
     expect(ended).toBeInstanceOf(Error);
     expect((ended as Error).message).toMatch(/^trigger run .+ failed$/);

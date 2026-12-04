@@ -75,32 +75,22 @@ export const completeRun = defineTool({
         preflightFinished = true;
       }
 
-      // Atomic: only transition RUNNING → COMPLETE. Was previously
-      // `status: { not: "COMPLETE" }`, which clobbered FAILED status set
-      // by an upstream gate (or any other
-      // upstream terminal-state writer). RUNNING-only matches the
-      // morning-research cron-level gate's transition shape.
-      const completeResult = await prisma.researchRun.updateMany({
-        where: { id: ctx.runId, status: "RUNNING" },
-        data: { status: "COMPLETE", completedAt: new Date() },
-      });
-      if (completeResult.count === 0) {
-        console.log(`[tool] complete_run: run ${ctx.runId} not RUNNING (already terminal), skipping status update`);
-      }
-
+      // The checks passed: "Run complete" in the run's log is the close-out.
+      // The status is the runner's to write when the run stops (endRun,
+      // lib/agent/run-end.ts), which reads this line, so a dropped
+      // connection gets a second try (DAV-332).
       if (ctx.runId) {
+        const closeOut = {
+          data: { runId: ctx.runId, type: "run_complete", title: "Run complete", message: null, payload: {} as object },
+        };
         try {
-          await prisma.runEvent.create({
-            data: {
-              runId: ctx.runId,
-              type: "run_complete",
-              title: "Run complete",
-              message: null,
-              payload: {} as object,
-            },
-          });
-        } catch (evtErr) {
-          console.error(`[tool] complete_run run_complete event failed:`, evtErr instanceof Error ? evtErr.message : evtErr);
+          await prisma.runEvent.create(closeOut);
+        } catch {
+          try {
+            await prisma.runEvent.create(closeOut);
+          } catch (evtErr) {
+            console.error(`[tool] complete_run run_complete event failed:`, evtErr instanceof Error ? evtErr.message : evtErr);
+          }
         }
       }
 
@@ -247,18 +237,11 @@ export const completeRun = defineTool({
     } catch (err) {
       const msg = err instanceof Error ? err.message : "unknown error";
       console.error(`[tool] complete_run FAILED:`, msg);
-      // Only a run whose checks actually ran may be marked complete here. A
-      // throw before that leaves it RUNNING, so the obligations are still
-      // owed and the agent can try again in-conversation — the same shape
-      // as a preflight refusal, which is what this effectively is.
-      if (preflightFinished) {
-        try {
-          await prisma.researchRun.updateMany({
-            where: { id: ctx.runId, status: "RUNNING" },
-            data: { status: "COMPLETE", completedAt: new Date() },
-          });
-        } catch { /* already tried */ }
-      } else {
+      // A throw after the checks passed leaves the close-out standing: its
+      // "Run complete" line is written, and the runner ends the run COMPLETE.
+      // A throw before that leaves the obligations owed, so the agent can try
+      // again in-conversation, the same shape as a preflight refusal.
+      if (!preflightFinished) {
         // Say it on the run, not just in a log line nobody reads.
         try {
           await prisma.runEvent.create({

@@ -7,6 +7,8 @@ import type { UIMessage } from "ai";
 import type { TranscriptRowData } from "@/components/ui/transcript-row";
 import { ACCOUNT_RUN_NAMES, READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
 import { loadRunRequests } from "@/lib/agent/run-requests";
+import { failedEnding } from "@/lib/runs/ending";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
@@ -152,8 +154,19 @@ export default async function RunPage({
         }
       : null;
 
+  // How a failed run ended, from its own row (lib/agent/run-end.ts).
+  const ending = failedEnding(run);
+
   return (
     <div className="flex flex-col h-[calc(100dvh-3rem)] overflow-hidden">
+      {ending && hasReplay && (
+        <div className="px-4 pt-3 shrink-0">
+          <Alert variant="destructive">
+            <AlertTitle>Run failed · {ending.title}</AlertTitle>
+            {ending.note && <AlertDescription>{ending.note}</AlertDescription>}
+          </Alert>
+        </div>
+      )}
       <div className="flex-1 min-h-0">
         {isLive || hasReplay ? (
           <AgentChat
@@ -171,14 +184,14 @@ export default async function RunPage({
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground gap-2 px-6">
             <div className="h-2.5 w-2.5 rounded-full bg-negative" />
             <p className="text-sm font-medium text-foreground">
-              {run.status === "FAILED" ? "Run failed" : "No replay data available"}
+              {run.status === "FAILED" ? (ending ? `Run failed · ${ending.title}` : "Run failed") : "No replay data available"}
             </p>
             <p className="text-xs max-w-xs">
               {run.status === "FAILED"
-                ? "This run stopped before completing. It may have timed out or encountered an error."
+                ? (ending?.note ?? "This run stopped before completing. It may have timed out or encountered an error.")
                 : "This run completed before message persistence was enabled."}
             </p>
-            {run.status === "FAILED" && typeof config.error === "string" && (
+            {run.status === "FAILED" && !ending?.note && typeof config.error === "string" && (
               <p className="text-xs max-w-md font-mono text-negative mt-2 bg-negative/5 rounded-md px-3 py-2 border border-negative/10">
                 {config.error}
               </p>
