@@ -56,8 +56,10 @@ function proposalFc(intent: string, quantity?: number) {
   return { proposal: { to: { intent, quantity } } };
 }
 
-describe("titleSegments — trade rows read like the thesis banners", () => {
-  it("Bought N shares at $fill for an approved buy", () => {
+// A trade's title is its badge (lib/trade-tag.ts: the action, and where it stands in the badge's look) and then
+// its shares; the words say only what the badge can't (how it ended, why).
+describe("titleSegments — a trade is its badge, then its shares", () => {
+  it("a filled buy: Buy, filled, N shares at $fill", () => {
     expect(
       titleSegments(
         row({
@@ -66,10 +68,10 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           priceAtTime: 832.84,
         }),
       ),
-    ).toEqual({ primary: "Bought", secondary: "10 shares at $832.84" });
+    ).toEqual({ primary: "", secondary: "10 shares at $832.84", trade: { action: "BUY", state: "filled" } });
   });
 
-  it("Sold N shares at $fill for an approved close", () => {
+  it("a filled close: Sell, filled, N shares at $fill", () => {
     expect(
       titleSegments(
         row({
@@ -78,7 +80,7 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           priceAtTime: 53.13,
         }),
       ),
-    ).toEqual({ primary: "Sold", secondary: "100 shares at $53.13" });
+    ).toEqual({ primary: "", secondary: "100 shares at $53.13", trade: { action: "SELL", state: "filled" } });
   });
 
   it("omits the price when no fill is known yet", () => {
@@ -86,10 +88,10 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
       titleSegments(
         row({ type: "PROPOSAL_APPROVED", fieldChanges: proposalFc("ADD", 5) }),
       ),
-    ).toEqual({ primary: "Bought", secondary: "5 shares" });
+    ).toEqual({ primary: "", secondary: "5 shares", trade: { action: "ADD", state: "filled" } });
   });
 
-  it("a proposal names its trade and how it ended, then its shares", () => {
+  it("a proposal is its action, then its shares and how it ended", () => {
     expect(
       titleSegments(
         row({
@@ -97,24 +99,24 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "Sell declined", secondary: "75 shares" });
+    ).toEqual({ primary: "", secondary: "75 shares — declined", trade: { action: "SELL", state: "ended" } });
     expect(
       titleSegments(
         row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("OPEN", 74) }),
       ),
-    ).toEqual({ primary: "Buy expired", secondary: "74 shares — no decision" });
+    ).toEqual({ primary: "", secondary: "74 shares — expired, no decision", trade: { action: "BUY", state: "ended" } });
     expect(
-      titleSegments(row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("ADD", 13) })).primary,
-    ).toBe("Add expired");
+      titleSegments(row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("ADD", 13) })).trade,
+    ).toEqual({ action: "ADD", state: "ended" });
     expect(
       titleSegments(row({ type: "PROPOSAL_WITHDRAWN", summary: "Withdrawn", fieldChanges: proposalFc("PARTIAL_CLOSE", 9) })),
-    ).toEqual({ primary: "Trim withdrawn", secondary: "9 shares" });
+    ).toEqual({ primary: "", secondary: "9 shares — withdrawn", trade: { action: "TRIM", state: "ended" } });
     // Approved and sent, waiting for the open: not sold yet.
     expect(
       titleSegments(
         row({ type: "PROPOSAL_APPROVED", fieldChanges: { proposal: { to: { intent: "CLOSE", quantity: 31, status: "PENDING" } } } }),
       ),
-    ).toEqual({ primary: "Sell approved", secondary: "31 shares" });
+    ).toEqual({ primary: "", secondary: "31 shares — approved, waiting to fill", trade: { action: "SELL", state: "placed" } });
     expect(
       titleSegments(
         row({
@@ -126,8 +128,8 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           },
         }),
       ),
-    ).toEqual({ primary: "Proposed buying", secondary: "10 shares" });
-    // Amber on the rail says it waits; the title reads the same once it's answered.
+    ).toEqual({ primary: "", secondary: "10 shares", trade: { action: "BUY", state: "proposed", waiting: true } });
+    // The amber dot says it waits; once answered the dot goes gray and the words stay.
     expect(
       titleSegments(
         row({
@@ -135,15 +137,15 @@ describe("titleSegments — trade rows read like the thesis banners", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "Proposed selling", secondary: "75 shares" });
-    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("ADD", 5) })).primary).toBe("Proposed adding");
-    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("PARTIAL_CLOSE", 5) })).primary).toBe("Proposed trimming");
+    ).toEqual({ primary: "", secondary: "75 shares", trade: { action: "SELL", state: "proposed" } });
+    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("ADD", 5) })).trade?.action).toBe("ADD");
+    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("PARTIAL_CLOSE", 5) })).trade?.action).toBe("TRIM");
   });
 
   it("a proposal that carries a look takes its verdict on the thesis (CRWD, Dec 3)", () => {
     expect(
       titleSegments(row({ type: "PROPOSAL_PROPOSED", verdict: "STRONGER", fieldChanges: { proposal: { to: { intent: "OPEN", quantity: 14, status: "AWAITING_APPROVAL" } } } })),
-    ).toEqual({ primary: "Proposed buying", secondary: "14 shares · Thesis stronger" });
+    ).toEqual({ primary: "", secondary: "14 shares · Thesis stronger", trade: { action: "BUY", state: "proposed", waiting: true } });
   });
 });
 
@@ -543,8 +545,9 @@ describe("toRow — one shape for every item", () => {
       }),
     });
     expect(bought.title).toEqual({
-      primary: "Bought",
+      primary: "",
       secondary: "37 shares at $183.83",
+      trade: { action: "BUY", state: "filled" },
     });
     expect(bought.showDescription).toBe(true);
     expect(bought.description).toBe("Entry trigger validated; structure intact.");
@@ -730,7 +733,7 @@ describe("the most recent durable event, worded once", () => {
         },
       },
     });
-    expect(titleSegments(smmt)).toEqual({ primary: "Sold", secondary: "450 shares" });
+    expect(titleSegments(smmt)).toEqual({ primary: "", secondary: "450 shares", trade: { action: "SELL", state: "filled" } });
   });
 
   it("ETN's review that changed nothing still says a run looked", () => {

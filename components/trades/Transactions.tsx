@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The Transactions tab: every fill on the stock (or on a thesis's trades) as
+ * The Transactions tab: every order on the stock (or on a thesis's trades) as
  * one table, the same columns on every row so the eye runs down them —
  * Action · Shares · Price · Amount · Gain · Date — each row its own muted,
  * rounded, hoverable card with room between rows, grouped by period. A
@@ -13,14 +13,14 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { PriceChange } from "@/components/ui/price-change";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { TransactionDialog } from "@/components/trades/TransactionDialog";
 import { periodLabel } from "@/components/agent/sheets/thesis-timeline-utils";
 import { formatCurrency } from "@/lib/format";
 import { fmtQty } from "@/lib/trade-statement";
-import { fillSummary, fillVerb, type FillFacts } from "@/lib/stocks/stock-history";
+import { TradeBadge } from "@/components/domain/trade-badge";
+import { fillNote, fillSummary, fillTag, type FillFacts } from "@/lib/stocks/stock-history";
 
 // Fixed-width cells so the columns line up row to row; the price and the amount
 // step out at narrow widths (the card's own width, not the window's).
@@ -117,21 +117,23 @@ export function Transactions({
           <div key={group.label} className="space-y-1.5">
             <p className="px-1 text-xs font-medium text-muted-foreground/60">{group.label}</p>
             {group.fills.map((f) => {
-              const { label, dotClass } = fillVerb(f);
-              const amount = f.price != null ? f.price * f.quantity : null;
+              const tag = fillTag(f);
+              const ended = tag.state === "ended";
+              // An order that never traded has no dollars; its price is the one it was proposed at.
+              const amount = f.price != null && !ended ? f.price * f.quantity : null;
+              const note = fillNote(f);
               return (
                 <button key={f.id} type="button" className={ROW} onClick={() => setOpenId(f.id)}>
                   <span className="w-24 shrink-0">
-                    <Badge variant="secondary" className="gap-1.5 font-normal">
-                      <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", dotClass)} />
-                      {label}
-                    </Badge>
+                    <TradeBadge tag={tag} />
                   </span>
-                  <span className="w-20 shrink-0 text-foreground">{fmtQty(f.quantity)} {f.quantity === 1 ? "share" : "shares"}</span>
+                  <span className={cn("w-20 shrink-0", ended ? "text-muted-foreground" : "text-foreground")}>{fmtQty(f.quantity)} {f.quantity === 1 ? "share" : "shares"}</span>
                   <span className="hidden w-24 shrink-0 text-muted-foreground @sm:inline">{f.price != null ? `@ ${formatCurrency(f.price)}` : ""}</span>
                   <span className="hidden w-24 shrink-0 text-foreground @md:inline">{amount != null ? formatCurrency(amount) : ""}</span>
                   <span className="ml-auto shrink-0">
-                    {f.result ? (
+                    {note ? (
+                      <span className="text-xs text-muted-foreground">{note}</span>
+                    ) : f.result ? (
                       <>
                         <span className="@md:hidden"><PriceChange dollarChange={f.result.dollar} size="sm" /></span>
                         <span className="hidden @md:inline"><PriceChange dollarChange={f.result.dollar} percentChange={f.result.pct} size="sm" /></span>

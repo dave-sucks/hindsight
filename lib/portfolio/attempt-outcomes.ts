@@ -39,6 +39,8 @@
  * Pure: rows in, feed lines out. No prisma, no clock.
  */
 
+import type { TradeAction } from "@/lib/trade-tag";
+
 export type AttemptKind = "BLOCKED" | "PASSED" | "FAILED";
 
 /** The four trigger actions that are supposed to end in a transaction. */
@@ -142,6 +144,14 @@ export interface AttemptNote {
   timestamp: Date;
 }
 
+/** The trade an attempt was, for its badge: by the trigger's action, or by the tool that was refused. */
+const TRADE_OF_ACTION: Record<string, TradeAction> = { ENTER: "BUY", ADD: "ADD", EXIT: "SELL", TRIM: "TRIM" };
+const TRADE_OF_TOOL: Record<string, TradeAction> = { place_trade: "BUY", add: "ADD", sell: "SELL", close_position: "SELL" };
+/** The trade a refused tool call was; null when the tool names none. */
+export function tradeOfTool(tool: string): TradeAction | null {
+  return TRADE_OF_TOOL[tool] ?? null;
+}
+
 export interface AttemptLine {
   /** Stable across reads: one line per attempt. */
   id: string;
@@ -149,6 +159,8 @@ export interface AttemptLine {
   ticker: string;
   /** "Buy passed", "Sale blocked", "Add failed". */
   label: string;
+  /** The trade it was (Buy, Add, Trim, Sell), for its badge; null when the tool names none (manage_position). */
+  action: TradeAction | null;
   reason: string;
   side: "BUY" | "SELL" | "EITHER";
   runId: string;
@@ -229,6 +241,7 @@ export function attemptOutcomes(input: {
     const base = {
       ticker: run.ticker,
       side,
+      action: TRADE_OF_ACTION[run.action] ?? null,
       runId: run.id,
       analystId: run.analystId,
       at: run.startedAt,
@@ -283,6 +296,7 @@ export function attemptOutcomes(input: {
       label: `${WORD_OF_TOOL[r.tool]} blocked`,
       reason: refusalReason(r),
       side,
+      action: tradeOfTool(r.tool),
       runId: r.runId!,
       analystId: run.analystId,
       at: r.createdAt,

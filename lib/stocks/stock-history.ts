@@ -1,6 +1,7 @@
 /**
- * A stock's transactions — every fill on it (the owner's design, 2026-11-05):
- * the buy at the open, each add, each trim, each sale. A sell's gain is its
+ * A stock's transactions — every order on it (the owner's design, 2026-11-05;
+ * every order, with its badge, 2026-12-04): the buy at the open, each add,
+ * each trim, each sale, and the proposals, waiting, sent or ended unfilled. A sell's gain is its
  * price against the average cost of the shares at that moment (buys and adds
  * move the average, sells don't), and the stock's total is the sum of its
  * sells plus what the open shares are worth today. Pure: the page or the
@@ -8,11 +9,13 @@
  */
 
 import { fmtQty } from "@/lib/trade-statement";
+import { TRADE_ACTION_WORD, endedWord, tradeActionOf, tradeStateOf, type TradeTag } from "@/lib/trade-tag";
 
 /**
- * One fill's facts, as every surface hands them in (ISO dates): a row of the
- * Transactions tab and the dialog it opens. An order still waiting for the
- * owner is a fill-to-be, shown as a Proposal row.
+ * One order's facts, as every surface hands them in (ISO dates): a row of the
+ * Transactions tab and the dialog it opens. Its badge (`fillTag`) is the
+ * action and where it stands: a proposal waiting for you, sent and not filled,
+ * filled, or ended without trading.
  */
 export type FillFacts = {
   id: string;
@@ -23,10 +26,10 @@ export type FillFacts = {
   side: "BUY" | "SELL";
   /** OPEN | ADD | PARTIAL_CLOSE | CLOSE; null on old rows. */
   intent: string | null;
-  /** FILLED, or AWAITING_APPROVAL while the owner still has to answer. */
+  /** The order's status: FILLED, AWAITING_APPROVAL, PENDING, or how it ended (REJECTED, EXPIRED, WITHDRAWN, CANCELLED). */
   status: string;
   quantity: number;
-  /** The fill price; null while still proposed. */
+  /** The fill price; on an order that never filled, the price when it was proposed (null when none was kept). */
   price: number | null;
   /** When it filled, or when it was proposed. */
   at: string;
@@ -53,9 +56,11 @@ export type FillOrder = {
   createdAt: Date;
   rationale: string | null;
   closeReason: string | null;
+  /** The price when it was proposed. */
+  proposedPrice?: number | null;
 };
 
-/** A position with its filled and waiting orders, as the route and the stock page load it. */
+/** A position with its orders, as the route and the stock page load it. */
 export type FillPosition = {
   id: string;
   direction: string;
@@ -73,7 +78,8 @@ export type FillPosition = {
 };
 
 /**
- * The fills of these positions, newest first. A position from before the
+ * The orders of these positions, newest first (a cancel order, which only
+ * takes another back, is not one). A position from before the
  * order rows were kept (or whose fill never landed as one) still shows: its
  * buy is made from the position's own open, and its sale from its close.
  * An old sell with no intent on a closed position is taken as its close.
@@ -85,7 +91,7 @@ export function fillFacts(positions: FillPosition[]): FillFacts[] {
     const wholeResult = p.status === "CLOSED" && p.realizedPnl != null ? { dollar: p.realizedPnl, pct: cost > 0 ? (p.realizedPnl / cost) * 100 : null } : null;
     const base = { positionId: p.id, thesisId: p.thesisId, analyst: p.analyst, direction: p.direction };
     const orders = p.orders
-      .filter((o) => o.status === "FILLED" || o.status === "AWAITING_APPROVAL")
+      .filter((o) => o.intent !== "CANCEL")
       .sort((x, y) => (x.filledAt ?? x.createdAt).getTime() - (y.filledAt ?? y.createdAt).getTime());
     const hasOpen = orders.some((o) => o.status === "FILLED" && o.side === "BUY" && (o.intent === "OPEN" || o.intent == null));
     const hasClose = orders.some((o) => o.status === "FILLED" && o.side === "SELL" && (o.intent === "CLOSE" || o.intent == null));
@@ -109,7 +115,7 @@ export function fillFacts(positions: FillPosition[]): FillFacts[] {
     for (const o of all) {
       const filled = o.status === "FILLED";
       const qty = o.filledQty ?? o.quantity;
-      const price = o.filledPrice;
+      const price = filled ? o.filledPrice : (o.proposedPrice ?? null);
       const sell = o.side === "SELL";
       const closing = filled && sell && p.status === "CLOSED" && (o.intent === "CLOSE" || o.intent == null);
       let result: FillFacts["result"] = null;
@@ -157,30 +163,28 @@ export function fillSummary(fills: FillFacts[]): { sells: number; realized: numb
 const money = (n: number) => `$${n.toFixed(2)}`;
 const shares = (n: number) => `${fmtQty(n)} ${n === 1 ? "share" : "shares"}`;
 
-/** The row's word for a fill: what was done. */
-export function fillVerb(f: FillFacts): { label: string; dotClass: string } {
-  if (f.status === "AWAITING_APPROVAL") return { label: "Proposal", dotClass: "bg-amber-500" };
-  const short = f.direction === "SHORT";
-  switch (f.intent) {
-    case "ADD":
-      return { label: "Added", dotClass: "bg-positive" };
-    case "PARTIAL_CLOSE":
-      return { label: "Trimmed", dotClass: "bg-muted-foreground/60" };
-    case "CLOSE":
-      return { label: short ? "Covered" : "Sold", dotClass: "bg-muted-foreground/60" };
-    default:
-      return f.side === "SELL"
-        ? { label: short ? "Shorted" : "Sold", dotClass: short ? "bg-negative" : "bg-muted-foreground/60" }
-        : { label: short ? "Shorted" : "Bought", dotClass: short ? "bg-negative" : "bg-positive" };
-  }
+/** The row's badge: the order's action, and where it stands. */
+export function fillTag(f: FillFacts): TradeTag {
+  const action = tradeActionOf(f.intent, f.side, f.direction) ?? (f.side === "SELL" ? "SELL" : "BUY");
+  const state = tradeStateOf(f.status);
+  return state === "proposed" ? { action, state, waiting: true } : { action, state };
 }
 
-/** One sentence for a fill: "Bought 17 shares at $531.01", "Buy 4 shares" while proposed. */
+/** What the row says after its numbers, for an order that has not traded: waiting for you, waiting to fill, or how it ended. */
+export function fillNote(f: FillFacts): string | null {
+  const state = tradeStateOf(f.status);
+  if (state === "proposed") return "waiting for you";
+  if (state === "placed") return "waiting to fill";
+  return endedWord(f.status);
+}
+
+const DONE: Record<string, string> = { BUY: "Bought", ADD: "Added", TRIM: "Trimmed", SELL: "Sold", SHORT: "Shorted", COVER: "Covered" };
+
+/** One sentence for an order: "Bought 17 shares at $531.01"; "Buy 4 shares at $230.10" while it waits; "Buy 16 shares, declined" once it ended. */
 export function fillSentence(f: FillFacts): string {
-  const { label } = fillVerb(f);
-  if (f.status === "AWAITING_APPROVAL") {
-    const verb = f.intent === "ADD" ? "Add" : f.intent === "PARTIAL_CLOSE" ? "Trim" : f.intent === "CLOSE" ? "Sell" : f.direction === "SHORT" ? "Short" : "Buy";
-    return `${verb} ${shares(f.quantity)}${f.price != null ? ` at ${money(f.price)}` : ""}`;
-  }
-  return `${label} ${shares(f.quantity)}${f.price != null ? ` at ${money(f.price)}` : ""}`;
+  const { action, state } = fillTag(f);
+  const at = f.price != null ? ` at ${money(f.price)}` : "";
+  if (state === "filled") return `${DONE[action]} ${shares(f.quantity)}${at}`;
+  if (state === "ended") return `${TRADE_ACTION_WORD[action]} ${shares(f.quantity)}, ${endedWord(f.status) ?? "ended"}`;
+  return `${TRADE_ACTION_WORD[action]} ${shares(f.quantity)}${at}`;
 }

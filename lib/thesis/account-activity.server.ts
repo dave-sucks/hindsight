@@ -30,7 +30,7 @@ import {
   ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityLine, activityPage, attemptActivityLine, oneRowPerProposal,
   type AccountActivityLine, type ActivityFilter, type ActivityPage, type ActivitySource,
 } from "@/lib/thesis/account-activity";
-import { attemptOutcomes, refusalReason, TRADE_TOOLS } from "@/lib/portfolio/attempt-outcomes";
+import { attemptOutcomes, refusalReason, tradeOfTool, TRADE_TOOLS } from "@/lib/portfolio/attempt-outcomes";
 import { describeRefusalTool, NO_LONGER_OWED } from "@/lib/agent/refusals";
 
 type Book = { accountId: string; environment: AlpacaEnvironment };
@@ -195,7 +195,7 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
       ...attempts.map(attemptActivityLine),
       ...blocked.flatMap((b) =>
         b.ticker
-          ? [attemptActivityLine({ id: `blocked-${b.id}`, kind: "BLOCKED", ticker: b.ticker, label: `${describeRefusalTool(b.tool)} blocked`, reason: refusalReason(b), at: b.createdAt, runId: null })]
+          ? [attemptActivityLine({ id: `blocked-${b.id}`, kind: "BLOCKED", ticker: b.ticker, label: `${describeRefusalTool(b.tool)} blocked`, reason: refusalReason(b), at: b.createdAt, runId: null, action: tradeOfTool(b.tool) })]
           : [],
       ),
     ],

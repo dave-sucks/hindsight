@@ -16,6 +16,15 @@ const badgeVariants = cva(
         // fill at the regular weight, so the pills side by side read alike.
         status:
           "bg-secondary text-secondary-foreground font-normal gap-1.5",
+        // A trade that has not gone to the broker: a proposal, waiting or
+        // answered, or one a rule refused. The status pill, dashed and
+        // unfilled (the owner, 2026-12-04). Drawn by TradeBadge.
+        proposal:
+          "bg-transparent border-dashed border-muted-foreground/50 text-secondary-foreground font-normal gap-1.5",
+        // A trade that ended without trading (declined, expired, withdrawn,
+        // cancelled): dashed and faint. Drawn by TradeBadge.
+        ended:
+          "bg-transparent border-dashed border-muted-foreground/25 text-muted-foreground font-normal gap-1.5",
         destructive:
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
         outline:

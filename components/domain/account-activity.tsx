@@ -14,6 +14,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { TradeBadge } from '@/components/domain/trade-badge';
 import type { AccountActivityKind, AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
 
 // A dropdown filter starts on a real "All …" item, and `items` gives the
@@ -125,6 +126,15 @@ function ActivityRow({ item }: { item: AccountActivityLine }) {
   // Only a proposal still waiting for you is amber; it's decided on the trade page the row opens.
   const status = item.waiting ? { ...kind, dotClass: 'bg-amber-500' } : kind;
   const gain = item.gain;
+  // A trade's line draws the one trade badge (the action, and where it stands); any other line, its kind's.
+  const badge = item.trade ? (
+    <TradeBadge tag={item.trade} />
+  ) : (
+    <Badge variant="status">
+      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', status.dotClass)} />
+      {status.label}
+    </Badge>
+  );
 
   // prefetch={false}: Next fetches every link as it scrolls into view, so the
   // feed asked the server for each row's page before anything was clicked
@@ -147,12 +157,7 @@ function ActivityRow({ item }: { item: AccountActivityLine }) {
           <StockLogo ticker={item.ticker} size="sm" />
           <span className="text-sm font-semibold font-brand truncate">{item.ticker}</span>
         </span>
-        <span className="min-w-0 overflow-hidden">
-          <Badge variant="secondary" className="gap-1.5 font-normal shrink-0">
-            <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', status.dotClass)} />
-            {status.label}
-          </Badge>
-        </span>
+        <span className="min-w-0 overflow-hidden">{badge}</span>
         <span className="min-w-0 text-xs text-muted-foreground tabular-nums truncate">
           {item.text}
         </span>
@@ -167,10 +172,7 @@ function ActivityRow({ item }: { item: AccountActivityLine }) {
             <span className="text-base font-semibold font-brand">{item.ticker}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="gap-1.5 font-normal">
-              <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', status.dotClass)} />
-              {status.label}
-            </Badge>
+            {badge}
             {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="sm" />}
           </div>
           <p className="text-sm text-muted-foreground line-clamp-6">{item.detail ?? item.text}</p>

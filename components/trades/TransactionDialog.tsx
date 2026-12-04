@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * One fill, in a dialog: what a Transactions row opens. The dollars (or the
+ * One order, in a dialog: what a Transactions row opens. The dollars (or the
  * position's result, on its closing fill) large at the top, when and who
  * under it, the facts as label / value rows, the reason it was proposed, and
  * a way to the thesis's sheet. It replaced the trade page's Trade Details
@@ -14,13 +14,12 @@ import { PriceChange } from "@/components/ui/price-change";
 import { humanizeCloseReason } from "@/components/domain/trade-summary";
 import { formatCurrency } from "@/lib/format";
 import { fmtQty } from "@/lib/trade-statement";
-import { fillSentence, fillVerb, type FillFacts } from "@/lib/stocks/stock-history";
+import { fillNote, fillSentence, fillTag, type FillFacts } from "@/lib/stocks/stock-history";
+import { TRADE_ACTION_WORD } from "@/lib/trade-tag";
 
 function fmtDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
 }
-
-const ORDER_WORD: Record<string, string> = { OPEN: "Buy", ADD: "Add", PARTIAL_CLOSE: "Trim", CLOSE: "Sell" };
 
 export function TransactionDialog({
   ticker,
@@ -36,17 +35,20 @@ export function TransactionDialog({
   onOpenThesis?: (thesisId: string) => void;
 }) {
   const f = fill;
-  const proposed = f?.status === "AWAITING_APPROVAL";
-  const dollars = f && f.price != null ? f.price * f.quantity : null;
+  const tag = f ? fillTag(f) : null;
+  const filled = tag?.state === "filled";
+  const note = f ? fillNote(f) : null;
+  // An order that ended never cost anything: its price is the one it was proposed at, and it has no dollars.
+  const dollars = f && f.price != null && tag?.state !== "ended" ? f.price * f.quantity : null;
   const exit = f ? humanizeCloseReason(f.closeReason) : null;
   const rows: Array<{ label: string; value: string }> = !f
     ? []
     : [
-        { label: "Order", value: `${ORDER_WORD[f.intent ?? ""] ?? (f.side === "SELL" ? "Sell" : "Buy")}${proposed ? ", waiting for your answer" : ""}` },
+        { label: "Order", value: `${TRADE_ACTION_WORD[tag!.action]}${note ? `, ${note}` : ""}` },
         { label: "Shares", value: fmtQty(f.quantity) },
         ...(f.price != null ? [{ label: "Price", value: formatCurrency(f.price) }] : []),
         ...(dollars != null ? [{ label: "Dollars", value: formatCurrency(dollars) }] : []),
-        { label: proposed ? "Proposed" : "Filled", value: fmtDateTime(f.at) },
+        { label: filled ? "Filled" : "Proposed", value: fmtDateTime(f.at) },
         ...(exit ? [{ label: "Exit", value: exit }] : []),
         { label: "Direction", value: f.direction },
         ...(f.analyst ? [{ label: "Analyst", value: f.analyst.name }] : []),
@@ -59,7 +61,7 @@ export function TransactionDialog({
           <>
             <DialogHeader>
               <DialogTitle>
-                {fillVerb(f).label === "Proposal" ? fillSentence(f) : `${fillSentence(f).split(" at ")[0]} of ${ticker}`}
+                {filled ? `${fillSentence(f).split(" at ")[0]} of ${ticker}` : fillSentence(f)}
               </DialogTitle>
               <DialogDescription>
                 {fmtDateTime(f.at)}

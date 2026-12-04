@@ -24,6 +24,7 @@
 
 import { SectionLabel } from "@/components/domain/section-label";
 import { READING_TEXT } from "@/components/domain/reading-text";
+import { TradeBadge } from "@/components/domain/trade-badge";
 import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Ban, ChevronsUpDown, Plus, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
@@ -476,7 +477,11 @@ function Row({
             )}
             onClick={interactive ? onToggle : undefined}
           >
-            {row.title.primary ? (
+            {row.title.trade ? (
+              <span className="mr-1.5 inline-flex align-text-bottom">
+                <TradeBadge tag={row.title.trade} />
+              </span>
+            ) : row.title.primary ? (
               <span className="font-semibold">{row.title.primary} </span>
             ) : null}
             {row.hot ? (
