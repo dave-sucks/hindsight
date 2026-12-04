@@ -57,9 +57,10 @@ export const proposeMove = defineTool({
         sources: [],
       };
     }
-    notifyProposalPending(out.orderId);
     const words = moveWords(out.card, ticker);
+    // The event first: the approval email reads it to know this run will write the card's reason (writeupComing).
     await recordProposalRunEvent({ runId: ctx.runId, type: "move_proposed", ticker, orderId: out.orderId, title: `Proposed: ${words}` });
+    notifyProposalPending(out.orderId);
     const message = [
       `${words}: proposed, and waiting for the owner.`,
       out.note ?? null,

@@ -56,12 +56,15 @@ import {
   missingPlaybookTriggers,
   runThesisWriterAgent,
   tailorMessage,
+  afterSaveTools,
   writerRecordFor,
   writerRequest,
   type WriterResearchPromptOpts,
 } from "./run-thesis-writer";
 import { writerSent } from "./__fixtures__/writer-sent";
 import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
+import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
+import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { prisma } from "@/lib/prisma";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
@@ -598,5 +601,19 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
 
   it("says nothing of missing triggers when none are given", () => {
     expect(tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [buy], notWritten: [] })).not.toContain("aren't on the stock now");
+  });
+});
+
+describe("after the save, as the record says (review of #1251)", () => {
+  it("the refresh gets edit_triggers and propose_move; one the owner's chat started keeps its levels and still gets propose_move", () => {
+    expect(afterSaveTools(HOLDING_REFRESH.id, false).names).toEqual(["edit_triggers", "propose_move"]);
+    expect(afterSaveTools(HOLDING_REFRESH.id, true).names).toEqual(["propose_move"]);
+    expect(afterSaveTools(WRITER.id, true).names).toEqual([]);
+    expect(afterSaveTools(WRITER.id, false).record).toBe(WRITER);
+  });
+  it("the chat's refresh is told its triggers stay, not to tailor them", () => {
+    const msg = tailorMessage({ ticker: "CSCO", decision: {}, status: "HOLDING", direction: "LONG", triggers: [], notWritten: [], levelsKept: true });
+    expect(msg.endsWith("These stay as the owner's chat left them.")).toBe(true);
+    expect(msg).not.toContain("edit_triggers");
   });
 });

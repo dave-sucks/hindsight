@@ -40,16 +40,26 @@ async function withDb<T, M>(db: ReturnType<typeof prismaDouble>, path: string, f
 
 describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads them", () => {
   const read = () =>
-    withDb(prismaDouble({ agentConfig: analysts, account: [{ id: ACCOUNT, setupOverrides: null }] }), "@/lib/agent/context/other-analysts", (m: typeof import("@/lib/agent/context/other-analysts")) =>
+    withDb(prismaDouble({ agentConfig: analysts, account: [{ id: ACCOUNT, setupOverrides: null }], position: [{ ...positionRow({ id: "pos_csco_secular", symbol: "CSCO", analystId: "secular" }), accountId: ACCOUNT, environment: "LIVE", status: "OPEN" }] }), "@/lib/agent/context/other-analysts", (m: typeof import("@/lib/agent/context/other-analysts")) =>
       m.otherAnalysts.thesis!({ subject: { kind: "thesis", userId: "u", accountId: ACCOUNT, environment: "LIVE", analystId: PEAD, ticker: "CSCO", thesisId: "th_csco" }, now: AT }),
     );
 
   it("every other analyst in the live book, each with its strategy and its playbooks' Needs; a paused one marked", async () => {
     const text = (await read())!;
     expect(text.startsWith("## The other analysts in this book\n\n### Catalyst Event PM (paused)\n\n**The edge.** Before a yes-or-no decision")).toBe(true);
-    expect(text).toContain("### Secular Compounder\n\n**The edge.** The market prices a great business");
+    expect(text).toContain("### Secular Compounder · already holds CSCO\n\n**The edge.** The market prices a great business");
     expect(text).toContain("### Tech Leaders\n\n**The edge.** The leaders of a new technology cycle make most of its gains.\n\nPlaybooks:\n- BASE_BREAKOUT — Base breakout: ");
     expect(text).toMatch(/- BASE_BREAKOUT — Base breakout: [^\n]+\n {2}Needs: /);
+  });
+
+  it("a playbook it trades too is named only (never a reason to move); an analyst holding the stock says so (review of #1251)", async () => {
+    const text = (await read())!;
+    expect(text).toContain("### Secular Compounder · already holds CSCO");
+    expect(text).toContain("### Tech Leaders\n");
+    expect(text).not.toContain("- EPISODIC_PIVOT —");
+    expect(text).not.toContain("- MA_PULLBACK —");
+    expect(text).toContain("- Also yours: EPISODIC_PIVOT, MA_PULLBACK");
+    expect(text).toContain("- MOMENTUM_FLAG —");
   });
 
   it("not its own analyst, and not the paper book's", async () => {
@@ -76,11 +86,16 @@ describe("the record: the refresh reads them and may propose the move after its 
 
 describe("the move card's reason is the refresh's note", () => {
   const RUN = "run_csco_refresh";
-  const NOTE = "Cisco no longer trades like a post-earnings gap: the gap filled and it built a 7-week base under $72. That is Tech Leaders' base breakout, not a PEAD stock; I proposed moving it to Tech Leaders.";
+  const NOTE = "Cisco no longer trades like a post-earnings gap: the gap filled and it built a 7-week base under $72. That is Tech Leaders' base breakout, not a PEAD stock; it belongs with Tech Leaders.";
   const book = (runStatus = "RUNNING") =>
     prismaDouble({
       position: [positionRow({ id: "pos_csco", symbol: "CSCO", analystId: PEAD })],
-      order: [{ id: "ord_move", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", intent: "MOVE", side: "MOVE", status: "AWAITING_APPROVAL", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } }],
+      order: [
+        { id: "ord_move", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", intent: "MOVE", side: "MOVE", status: "AWAITING_APPROVAL", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } },
+        // A trim the chat proposed on CSCO while the refresh ran, and one a trigger run withdrew mid-run: neither is the refresh's.
+        { id: "ord_chat_trim", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", intent: "PARTIAL_CLOSE", side: "SELL", status: "AWAITING_APPROVAL", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } },
+        { id: "ord_withdrawn", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", intent: "PARTIAL_CLOSE", side: "SELL", status: "WITHDRAWN", withdrawnReason: "WITHDRAWN_BY_ANALYST", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } },
+      ],
       researchRun: [{ id: RUN, agentConfigId: PEAD, mode: "THESIS_WRITER", status: runStatus, startedAt: new Date(AT.getTime() - 4 * 60_000), createdAt: new Date(AT.getTime() - 4 * 60_000), parameters: { ticker: "CSCO" } }],
       runEvent: [{ id: "e_move", runId: RUN, type: "move_proposed", payload: { ticker: "CSCO", orderId: "ord_move" }, createdAt: AT }],
       thesisUpdate: [
@@ -103,5 +118,14 @@ describe("the move card's reason is the refresh's note", () => {
     const soon = new Date(AT.getTime() + 30_000);
     expect(await withDb(book(), "@/lib/proposals/auto-writeup", (m: W) => m.writeupComing("ord_move", soon))).toBe(true);
     expect(await withDb(book("COMPLETE"), "@/lib/proposals/auto-writeup", (m: W) => m.writeupComing("ord_move", soon))).toBe(false);
+  });
+
+  it("a card the refresh didn't make doesn't wait for it, and doesn't get its note (review of #1251)", async () => {
+    const soon = new Date(AT.getTime() + 30_000);
+    expect(await withDb(book(), "@/lib/proposals/auto-writeup", (m: W) => m.writeupComing("ord_chat_trim", soon))).toBe(false);
+    const db = book();
+    expect(await withDb(db, "@/lib/proposals/auto-writeup", (m: W) => m.putNotesOnRunProposals({ runId: RUN, analystId: PEAD, since: new Date(AT.getTime() - 4 * 60_000) }))).toEqual(["ord_move"]);
+    const orders = db.store.order as Array<{ id: string; rationale?: string }>;
+    expect(orders.filter((o) => o.rationale).map((o) => o.id)).toEqual(["ord_move"]);
   });
 });

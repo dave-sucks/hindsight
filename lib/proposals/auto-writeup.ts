@@ -104,9 +104,11 @@ export async function sendNoteWritten(orderId: string): Promise<void> {
 /**
  * Whether the analyst is still writing up this order: no note is on it yet,
  * and a run of its analyst that started before the order is still running
- * (a trigger run or a Writer on its stock, or the morning run). The card shows that it
- * is being written; the approval email waits for it. Your chat's proposals
- * carry your chat's words at once.
+ * (a trigger run on its stock, or the morning run), or a Writer still running
+ * that proposed this very order (its move_proposed event names it,
+ * `ordersOfRun`). The card shows that it is being written; the approval email
+ * waits for it. Your chat's proposals carry your chat's words at once, and a
+ * card someone else made while a Writer runs on the stock doesn't wait for it.
  */
 export async function writeupComing(orderId: string, now: Date = new Date()): Promise<boolean> {
   const order = await prisma.order.findUnique({
@@ -116,19 +118,17 @@ export async function writeupComing(orderId: string, now: Date = new Date()): Pr
   if (!order || now.getTime() - order.createdAt.getTime() > WRITEUP_WINDOW_MS) return false;
   const noted = await prisma.thesisUpdate.findFirst({ where: { tradeId: orderId }, select: { id: true } });
   if (noted) return false;
+  const window = { agentConfigId: order.position.analystId, status: "RUNNING" as const, startedAt: { gte: new Date(order.createdAt.getTime() - WRITEUP_WINDOW_MS), lte: order.createdAt } };
   const run = await prisma.researchRun.findFirst({
     where: {
-      agentConfigId: order.position.analystId,
-      status: "RUNNING",
-      startedAt: { gte: new Date(order.createdAt.getTime() - WRITEUP_WINDOW_MS), lte: order.createdAt },
-      OR: [
-        { mode: "MORNING_PLAN" },
-        { mode: "INTRADAY_TACTICAL", parameters: { path: ["ticker"], equals: order.position.symbol } },
-        // The Holding refresh proposes a move after its save; its note is the card's reason (g-writer-move).
-        { mode: "THESIS_WRITER", parameters: { path: ["ticker"], equals: order.position.symbol } },
-      ],
+      ...window,
+      OR: [{ mode: "MORNING_PLAN" }, { mode: "INTRADAY_TACTICAL", parameters: { path: ["ticker"], equals: order.position.symbol } }],
     },
     select: { id: true },
   });
-  return run != null;
+  if (run) return true;
+  // The Holding refresh proposes a move after its save; its note is the card's reason (g-writer-move). Only a card it made.
+  const writers = await prisma.researchRun.findMany({ where: { ...window, mode: "THESIS_WRITER", parameters: { path: ["ticker"], equals: order.position.symbol } }, select: { id: true } });
+  for (const w of writers) if ((await ordersOfRun(w.id)).has(orderId)) return true;
+  return false;
 }
