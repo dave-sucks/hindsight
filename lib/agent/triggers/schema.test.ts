@@ -62,7 +62,7 @@ describe("parseTriggersResilient", () => {
 });
 
 describe("review clock keeps its counting-from choice through the schema", () => {
-  it("'sell 30 days after the buy' survives the parse as a count from the buy — on main it came back as a review clock", () => {
+  it("'sell 30 trading days after the buy' survives the parse as a count from the buy — on main it came back as a review clock", () => {
     const parsed = triggerPredicateSchema.parse({ watch: "from_date", is: "after", value: 30, variable: "buy" });
     expect(parsed).toEqual({ watch: "from_date", is: "after", value: 30, variable: "buy" });
     const before = triggerPredicateSchema.parse({ watch: "from_date", is: "before", value: 3, variable: "event" });
@@ -79,7 +79,7 @@ describe("the condition a model writes", () => {
   it("lists every setting it can send, and keeps the one it sent", () => {
     const schema = predicateInputSchema();
     const json = JSON.stringify(zodSchema(schema as never).jsonSchema);
-    for (const key of ["close", "period", "window", "days"]) expect(json).toContain(`"${key}":`);
+    for (const key of ["close", "at", "window", "days", "until"]) expect(json).toContain(`"${key}":`);
     // Deleted: an agent has no field to write them in.
     for (const key of ["startOnceUpPct", "widenAtr", "fastWinnerPct", "fastWinnerDays", "withinDays", "fromDay"]) expect(json).not.toContain(`"${key}"`);
     expect(schema.parse({ watch: "price", is: "above", value: 183, settings: { close: true } })).toEqual({ watch: "price", is: "above", value: 183, settings: { close: true } });
@@ -88,7 +88,7 @@ describe("the condition a model writes", () => {
   it("defines each measure once, not once per level of nesting", () => {
     const json = JSON.stringify(zodSchema(predicateInputSchema() as never).jsonSchema);
     expect(json.split('"Condition":{').length - 1).toBe(1);
-    for (const watch of ["price", "move", "volume", "rsi", "strength", "gap", "report", "surprise", "filing", "insiders", "repeat", "from_date"]) {
+    for (const watch of ["price", "move", "volume", "strength", "gap", "report", "filing", "insiders", "repeat", "from_date"]) {
       expect({ watch, branches: json.split(`"const":"${watch}"`).length - 1 }).toEqual({ watch, branches: 1 });
     }
   });
@@ -100,13 +100,11 @@ describe("the condition a model writes", () => {
     expect(fields).toEqual({
       note: [],
       price: ["close"],
-      move: ["at"],
+      move: ["close", "at"],
       volume: [],
-      rsi: ["period"],
       strength: ["window"],
       gap: [],
       report: [],
-      surprise: [],
       trend: [],
       filing: [],
       insiders: ["days"],
@@ -136,27 +134,27 @@ describe("the condition a model writes", () => {
 });
 
 describe("a setting the measure doesn't take is dropped at the gate", () => {
-  // Reproduced in review: a % move carrying `close` passed both schemas, so
-  // the close pass picked it up while the move's reader ignores `close`.
-  const undeclared = { watch: "move", is: "below", value: 7, variable: "prev_close", settings: { close: true } };
+  // Reproduced in review: a measure carrying a `close` it doesn't declare passed both schemas, so
+  // the close pass picked it up while its reader ignores `close`. (A % move declares it since expert review 1.2-2; volume doesn't.)
+  const undeclared = { watch: "volume", value: 2, settings: { close: true } };
 
-  it("the save gate stores the move without it, and the close pass doesn't pick it up", () => {
+  it("the save gate stores the volume without it, and the close pass doesn't pick it up", () => {
     const stored = triggerPredicateSchema.parse(undeclared);
-    expect(stored).toEqual({ watch: "move", is: "below", value: 7, variable: "prev_close" });
+    expect(stored).toEqual({ watch: "volume", value: 2 });
     expect(waitsForClose(stored)).toBe(false);
   });
 
   it("the condition a model writes drops it too, and keeps what the measure declares", () => {
-    expect(predicateInputSchema().parse(undeclared)).toEqual({ watch: "move", is: "below", value: 7, variable: "prev_close" });
+    expect(predicateInputSchema().parse(undeclared)).toEqual({ watch: "volume", value: 2 });
     const trail = { watch: "move", is: "below", value: 12, variable: "peak", settings: { startOnceUpPct: 10, widenAtr: 3, close: true } };
-    expect(predicateInputSchema().parse(trail)).toEqual({ watch: "move", is: "below", value: 12, variable: "peak" });
+    expect(predicateInputSchema().parse(trail)).toEqual({ watch: "move", is: "below", value: 12, variable: "peak", settings: { close: true } });
     const closeBuy = { watch: "price", is: "above", value: 183, settings: { close: true } };
     expect(triggerPredicateSchema.parse(closeBuy)).toEqual(closeBuy);
   });
 
   it("inside a group too", () => {
     const group = { match: "all", conditions: [undeclared, { watch: "volume", value: 1.5, settings: { window: "3M" } }] };
-    expect(triggerPredicateSchema.parse(group)).toEqual({ match: "all", conditions: [{ watch: "move", is: "below", value: 7, variable: "prev_close" }, { watch: "volume", value: 1.5 }] });
+    expect(triggerPredicateSchema.parse(group)).toEqual({ match: "all", conditions: [{ watch: "volume", value: 2 }, { watch: "volume", value: 1.5 }] });
   });
 });
 

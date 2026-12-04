@@ -2,7 +2,7 @@
  * A trim's size is its size in every On fire mode.
  *
  * NVDA (PEAD, LIVE, 33 shares at $218.23) carried the setup's 2R partial,
- * "Trim if above 16.6% from our entry", written at the fill. Here the owner has
+ * "Trim if up 16.6% from what we paid", written at the fill. Here the owner has
  * set its size to 30%. Auto sells 30%. Send to Agent tells the analyst
  * "Trim 30%", and its sale sells 30% unless the run names another
  * size. The morning run reads the same sentence on the stock's trigger line.
@@ -90,7 +90,7 @@ describe("NVDA's trim, sized 30%, in every mode", () => {
 
   it("Send to Agent tells the analyst \"Trim 30%\", and its tools carry the size", async () => {
     const r = await fire("ASK_NOW");
-    expect(r.told).toContain("Trim 30% if above 16.6% from our entry");
+    expect(r.told).toContain("Trim 30% if up 16.6% from what we paid");
     expect(r.told).toMatch(/A trigger fired on \$NVDA: "Trim 30% if [^"]+"/);
     expect(r.contexts.at(-1)).toMatchObject({ firedTrim: { ticker: "NVDA", pct: 30 } });
   });
@@ -102,7 +102,7 @@ describe("NVDA's trim, sized 30%, in every mode", () => {
   });
 
   it("Flag for Review: the morning run's trigger line says the size", () => {
-    expect(triggerForAgent({ ...TRIM, fireMode: "NEXT_MORNING" }).says).toBe("Trim 30% if above 16.6% from our entry");
-    expect(triggerForAgent({ ...TRIM, trimPct: undefined }).says).toBe("Trim 50% if above 16.6% from our entry");
+    expect(triggerForAgent({ ...TRIM, fireMode: "NEXT_MORNING" }).says).toBe("Trim 30% if up 16.6% from what we paid");
+    expect(triggerForAgent({ ...TRIM, trimPct: undefined }).says).toBe("Trim 50% if up 16.6% from what we paid");
   });
 });

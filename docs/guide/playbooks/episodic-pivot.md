@@ -22,7 +22,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Triggers on a watch:**
 
-- Review if above 8% gap up and above 3× normal volume. The run reads the news and writes the triggers below.
+- Review if gapped up 8% or more and on 3× normal volume or more. The run reads the news and writes the triggers below.
 - Buy if above {gapDayHigh}. The gap day's high.
 - Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
@@ -34,8 +34,8 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Triggers at the fill:**
 
-- Review 7 days after the buy. 5 trading days. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
-- Trim 33% if 7 days after the buy and above 1% from our entry. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
+- Review 5 trading days after the buy. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
+- Trim 33% if 5 trading days after the buy and up 1% from what we paid. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
 
 **When it's failing:**
 

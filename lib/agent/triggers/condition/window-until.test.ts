@@ -61,7 +61,7 @@ describe("a window before the event with a near end", () => {
   it("a near end at or past the far end is refused with the numbers; one out of range by its range", () => {
     expect(conditionRefusal(window(21))).toBeNull();
     expect(conditionRefusal({ ...window(), settings: { until: 70 } })).toMatch(/70 to 70 days before the event shuts before it opens/);
-    expect(conditionRefusal({ ...window(), settings: { until: 0 } })).toMatch(/near end/);
+    expect(conditionRefusal({ ...window(), settings: { until: 0 } })).toMatch(/window.s end/);
   });
 
   it("means nothing off a window before the event, so the form (which doesn't show it) can't strand a trigger", () => {

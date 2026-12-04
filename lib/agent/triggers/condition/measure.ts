@@ -61,7 +61,7 @@ export interface PillPart {
 export interface Line {
   price: number | null;
   side: "UPSIDE" | "DOWNSIDE";
-  /** It moves with the position: a give-back off the high, a gain off our entry. */
+  /** It moves with the position: a give-back off the high, a gain off what we paid. */
   projected: boolean;
 }
 

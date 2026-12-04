@@ -128,7 +128,7 @@ describe("MU 8-K 5.02, 2026-08-26 — held, under the account's filing rule", ()
 
   it("the evaluator loads filings only for a ladder with a filing trigger, and the cron path evaluates it", () => {
     expect(__test__.needsFilings({ watch: "filing", variable: "tier:MATERIAL" })).toBe(true);
-    expect(__test__.needsFilings({ watch: "surprise", is: "beat", value: 0 })).toBe(false);
+    expect(__test__.needsFilings({ watch: "report", is: "after", value: 0 })).toBe(false);
     expect(__test__.isPriceSidePredicate({ watch: "filing", variable: "tier:RED" })).toBe(true);
   });
 });

@@ -21,6 +21,7 @@
  */
 import raw from "@/lib/agent/__fixtures__/trv-watched-floor-2026-09-29.json";
 import {
+  healedTriggers,
   prismaDouble,
   thesisRow,
   agentConfigRow,
@@ -37,6 +38,8 @@ const fx = raw as unknown as {
   account: { triggers: unknown[]; triggersSeededAt: string };
   setDown: { at: string; price: number; triggerId: string; summary: string; removed: Array<{ id: string; text: string }> };
 };
+// Its two earnings-result reviews come off, as the Dec 4 heal leaves the row (expert review 1.2-7).
+fx.thesisBefore = { ...fx.thesisBefore, triggers: healedTriggers(fx.thesisBefore.triggers) };
 
 /** TRV's 09-28 close — the mint's own data block and the ticket. */
 const PRIOR_CLOSE = 363.16;

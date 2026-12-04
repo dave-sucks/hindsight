@@ -24,12 +24,14 @@ import { generateText, stepCountIs, tool } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/sale-lapses-2026-10-13.json";
-import { oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_RUN_ID, REPLAY_USER_ID, type Replay, type Row } from "@/lib/replay";
+import { healCase, oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_RUN_ID, REPLAY_USER_ID, type Replay, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import type { NeedsAction } from "@/lib/agent/needs-action";
 import type { z } from "zod";
+// Its rows as the Dec 4 heal leaves them: no RSI or earnings-result trigger (expert review 1.2-6, 1.2-7); what the read said, in today's words.
+healCase(fixture);
 
 const FIXTURE = "lib/agent/__fixtures__/sale-lapses-2026-10-13.json";
 const NVDA_FLOOR_ID = "6306936b-bb02-4298-9ca0-90f586772512";

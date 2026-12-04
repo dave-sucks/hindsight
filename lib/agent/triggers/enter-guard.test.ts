@@ -42,7 +42,7 @@ const STOP_WATCHING: Trigger = {
 
 const REVIEW_EARNINGS: Trigger = {
   id: "trig-review-earnings",
-  predicate: { watch: "surprise", is: "beat", value: 0 },
+  predicate: { watch: "report", is: "after", value: 0 },
   action: "REVIEW",
   rationale: "Earnings beat — re-score",
 };
@@ -80,7 +80,7 @@ describe("validateEnterTriggerRequired", () => {
   it("WATCHING LONG with multiple ENTER triggers (price + event): ok", () => {
     const eventEnter: Trigger = {
       id: "trig-enter-event",
-      predicate: { watch: "surprise", is: "beat", value: 0 },
+      predicate: { watch: "report", is: "after", value: 0 },
       action: "ENTER",
       rationale: "Entry on catalyst",
     };
@@ -312,7 +312,7 @@ describe("validateEnterTriggerRequired", () => {
     };
     const add: Trigger = {
       id: "trig-add",
-      predicate: { watch: "surprise", is: "beat", value: 0 },
+      predicate: { watch: "report", is: "after", value: 0 },
       action: "ADD",
       rationale: "Add on beat",
     };

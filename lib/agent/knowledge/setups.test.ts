@@ -138,7 +138,7 @@ describe("read_knowledge_library — topic 'setup'", () => {
     // A holding's triggers are H1, H2…: those that come with the buy, then those written at the fill.
     expect(content).toContain("The triggers that come with the buy:\n- H1 · Sell if below {sellPrice} (the sell price) — ");
     // No trim and no look of its own after the buy (review 1.6): the floor, then the kept 7-day clock.
-    expect(content).not.toMatch(/Trim|Review 60 days after the buy/);
+    expect(content).not.toMatch(/Trim|Review 60 trading days after the buy/);
     expect(content).not.toContain('"predicate"');
     expect(content).not.toMatch(/^(Stop|Target|Trail|Time|  Condition):/m);
   });

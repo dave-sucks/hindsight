@@ -20,22 +20,22 @@ const mk = (triggerId: string, action: string, sentence: string, extra: { thesis
 
 describe("collapseFires", () => {
   it("MU 09-14: the stop and the trail fold into one event carrying the other", () => {
-    const out = collapseFires([mk("stop-969", "EXIT", "Sell if below $969"), mk("trail-8", "EXIT", "Sell if below 8% from the high since we bought")]);
+    const out = collapseFires([mk("stop-969", "EXIT", "Sell if below $969"), mk("trail-8", "EXIT", "Sell if down 8% from the high since we bought")]);
     expect(out).toHaveLength(1);
     expect(out[0].triggerId).toBe("stop-969");
-    expect(out[0].coFired).toEqual([{ triggerId: "trail-8", sentence: "Sell if below 8% from the high since we bought", action: "EXIT" }]);
+    expect(out[0].coFired).toEqual([{ triggerId: "trail-8", sentence: "Sell if down 8% from the high since we bought", action: "EXIT" }]);
   });
 
   it("NVDA 11-18: two reviews on one stock are one run", () => {
-    const out = collapseFires([mk("rep-a", "REVIEW", "Review if within 1 day after earnings"), mk("rep-b", "REVIEW", "Review if within 1 day after earnings")]);
+    const out = collapseFires([mk("rep-a", "REVIEW", "Review if within 1 trading day after the report's first trading day"), mk("rep-b", "REVIEW", "Review if within 1 trading day after the report's first trading day")]);
     expect(out).toHaveLength(1);
     expect(out[0].coFired?.map((c) => c.triggerId)).toEqual(["rep-b"]);
   });
 
   it("every fire a run answers on one stock is one run, led by the one that moves the most money", () => {
     const out = collapseFires([
-      mk("rev", "REVIEW", "Review if above 10% from our entry"),
-      mk("add", "ADD", "Add if above 7% from yesterday's close"),
+      mk("rev", "REVIEW", "Review if up 10% from what we paid"),
+      mk("add", "ADD", "Add if up 7% from yesterday's close"),
       mk("trim", "TRIM", "Trim if above $1,100"),
       mk("stop", "EXIT", "Sell if below $969"),
     ]);
@@ -48,7 +48,7 @@ describe("collapseFires", () => {
     const out = collapseFires([
       mk("rev", "REVIEW", "Review if a filing lands"),
       mk("floor", "EXIT", "Sell if below $969", { auto: true }),
-      mk("trail", "EXIT", "Sell if below 8% from the high since we bought", { auto: true }),
+      mk("trail", "EXIT", "Sell if down 8% from the high since we bought", { auto: true }),
     ]);
     expect(out.map((e) => [e.triggerId, !!e.auto])).toEqual([["floor", true], ["rev", false]]);
     expect(out[0].coFired?.map((c) => c.triggerId)).toEqual(["trail"]);

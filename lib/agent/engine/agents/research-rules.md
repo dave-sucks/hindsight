@@ -34,7 +34,6 @@ You do not size the trade. The run that buys names the holding's sale and picks 
 
 Two measures, both live (they read the earnings calendar, not news):
 - `{ watch: "report", is: "before", value: N }` — N days before the report, the heads-up. Fires once per approaching report.
-- `{ watch: "surprise", is: "beat" | "miss", value: % (0 = any) }` — reported EPS against the estimate, at the first open after it.
 
 The account already looks at every stock before each report and the day after it, so a stock's own earnings trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look: one look per report is how a desk reads it. A playbook whose rules want a wider heads-up says so. A beat alone is never a buy: a beat the stock sold off on is the market saying it wanted more.
 

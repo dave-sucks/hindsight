@@ -60,7 +60,7 @@ const PAID = 357.4625;
 const NOTE = "Palo Alto reported FQ1'27 after the close on Nov 18: revenue $3.44B vs $3.31B expected, adj EPS $1.05 vs $0.97, and management raised full-year revenue guidance to $14.52–14.57B.";
 const SALE_REASON = "The Nov 18 gap-day low — if the stock closes back below the gap, the earnings reaction has been fully rejected and the drift is over.";
 const FLOOR: Trigger = { id: "16935fdc-d1df-4982-83e6-b693acfa4294", action: "EXIT", source: "PRINCIPAL", fireMode: "DO_IT", predicate: { watch: "price", is: "below", value: 336.01 }, rationale: "Sell if below $336.01. You set this." } as Trigger;
-const EARNINGS_REVIEW: Trigger = { id: "0741d0f1-e2e3-4a6d-8f2b-2b9de9e3144b", action: "REVIEW", source: "AGENT", fireMode: "NEXT_MORNING", predicate: { watch: "report", is: "before", value: 0 }, rationale: "Review on the day of earnings." } as unknown as Trigger;
+const EARNINGS_REVIEW: Trigger = { id: "0741d0f1-e2e3-4a6d-8f2b-2b9de9e3144b", action: "REVIEW", source: "AGENT", fireMode: "NEXT_MORNING", predicate: { watch: "report", is: "before", value: 0 }, rationale: "Review on the report's first trading day." } as unknown as Trigger;
 
 const analyst = () => agentConfigRow({ id: PEAD, name: "PEAD Specialist", tradingEnvironment: "LIVE", autoStopOnBuy: null, autoStopPct: null });
 const account = () => accountRow({ autoStopOnBuy: false, requireApprovalBuysLive: true, requireApprovalBuysPaper: false, requireApprovalSellsPaper: false });

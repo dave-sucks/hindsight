@@ -66,7 +66,7 @@ const MA = { ...belief, horizon: "TARGET", direction: "LONG", catalyst_date: und
 describe("A. a watch the save would leave with nothing that can fire is refused", () => {
   it("SNDK's view with no playbook and its look-again after the January report saves, with that one review", () => {
     const call = buildWriterSaveCall(args("SNDK"), pull(SNDK_CHART), SNDK, null, playbooks);
-    expect(said(call.toolArgs.triggers)).toEqual(["Review if within 1 day after earnings"]);
+    expect(said(call.toolArgs.triggers)).toEqual(["Review if within 1 trading day after the report's first trading day"]);
     expect(nothingCanFireRefusal(call, SNDK, null)).toBeNull();
   });
 

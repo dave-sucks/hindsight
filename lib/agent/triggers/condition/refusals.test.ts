@@ -53,10 +53,10 @@ const refused: Array<{ name: string; c: Condition; says: RegExp; inside: Conditi
     inside: { watch: "volume", value: 50 },
   },
   {
-    name: "a 7-day RSI",
-    c: { watch: "rsi", is: "below", value: 30, settings: { period: 7 } },
-    says: /^`period` takes one of 14, 2; 7 isn't\. Leave `period` out unless you mean it\.$/,
-    inside: { watch: "rsi", is: "below", value: 30, settings: { period: 2 } },
+    name: "a close that is a word",
+    c: { watch: "price", is: "below", value: 30, settings: { close: "yes" } },
+    says: /^`close` takes one of false, true; "yes" isn't\. Leave `close` out unless you mean it\.$/,
+    inside: { watch: "price", is: "below", value: 30, settings: { close: true } },
   },
   {
     name: "12 insiders",
@@ -83,7 +83,7 @@ const refused: Array<{ name: string; c: Condition; says: RegExp; inside: Conditi
     inside: { watch: "price", is: "below", value: 5 },
   },
   {
-    name: "below 150% from yesterday's close",
+    name: "down 150% from yesterday's close",
     c: { watch: "move", is: "below", value: 150, variable: "prev_close" },
     says: /^A fall takes more than 0% and under 100%; 150% isn't\. A fall of 100% or more can't happen\.$/,
     inside: { watch: "move", is: "below", value: 99, variable: "prev_close" },
@@ -119,8 +119,8 @@ describe("a refusal names the number, and the form, the save and the agents agre
 describe("what all three accept, and store the same way", () => {
   it.each([
     // A setting the measure doesn't take is dropped everywhere, never refused.
-    { name: "a stray close on a move", c: { watch: "move", is: "below", value: 7, variable: "prev_close", settings: { close: true } }, stored: { watch: "move", is: "below", value: 7, variable: "prev_close" } },
-    { name: "a stray RSI length on a price", c: { watch: "price", is: "below", value: 150, settings: { period: 14 } }, stored: { watch: "price", is: "below", value: 150 } },
+    { name: "a stray close on volume", c: { watch: "volume", value: 2, settings: { close: true } }, stored: { watch: "volume", value: 2 } },
+    { name: "a stray length on a price", c: { watch: "price", is: "below", value: 150, settings: { period: 14 } }, stored: { watch: "price", is: "below", value: 150 } },
     { name: "every 14 days", c: { watch: "repeat", value: 14 }, stored: { watch: "repeat", value: 14 } },
   ] as Array<{ name: string; c: Condition; stored: Condition }>)("$name", ({ c, stored }) => {
     expect(triggerPredicateSchema.parse(c)).toEqual(stored);
@@ -128,7 +128,7 @@ describe("what all three accept, and store the same way", () => {
     expect(conditionProblem(c, held)).toBeNull();
   });
 
-  it("a sale below our entry is the form's to refuse on a stock we only watch; the save doesn't know who owns it", () => {
+  it("a sale below what we paid is the form's to refuse on a stock we only watch; the save doesn't know who owns it", () => {
     const c: Condition = { watch: "move", is: "below", value: 8, variable: "entry" };
     expect(conditionProblem(c, { level: "THESIS", held: false })).toMatch(/only once we own the stock/);
     expect(conditionProblem(c, held)).toBeNull();
@@ -143,7 +143,7 @@ describe("an old kind from a model gets the list of measures", () => {
     expect(agent.success).toBe(false);
     const said = agent.error?.issues.map((i) => i.message).join(" ") ?? "";
     expect(said).toMatch(/"kind: PRICE_BELOW" is an old trigger kind, retired/);
-    expect(said).toMatch(/watch one of: price, move, volume, rsi, strength, gap, trend, report, surprise, filing, insiders, note, repeat, from_date/);
+    expect(said).toMatch(/watch one of: price, move, volume, strength, gap, trend, report, filing, insiders, note, repeat, from_date/);
     expect(triggerPredicateSchema.safeParse(old).error?.issues[0]?.message).toBe(said);
   });
 });

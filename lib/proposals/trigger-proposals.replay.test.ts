@@ -274,7 +274,7 @@ describe("a trigger's buy and add come down on the close too", () => {
       order: [order({ id: "cmvtp3cpx000208jsyarhgkiv", positionId: "cmt1h3x8p001604jlbxnkzwpb", thesisId: "cmsplcu9u000004l71leub93x", symbol: "WST", intent: "ADD", quantity: 11, triggerIds: [ADD.id], proposedPrice: 432.5, createdAt: new Date("2026-10-29T15:25:28Z") })],
     });
     await closePass(db, "WST", { "2026-10-28": DAY(396.95, 404.985, 396.83, 403.64), "2026-10-29": DAY(420.69, 438.27, 415.32, 416.67) }, "2026-10-29T20:20:05Z");
-    expect(db.store.order[0]).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "closed at $416.67; no longer above 7% from yesterday's close" });
+    expect(db.store.order[0]).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "closed at $416.67; no longer up 7% from yesterday's close" });
     expect(db.store.position[0]).toMatchObject({ status: "OPEN" });
   });
 

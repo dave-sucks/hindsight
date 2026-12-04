@@ -8,8 +8,10 @@
  * held stock is refused there by the ratchet (an agent may not slow a stop on a stock we own).
  */
 import raw from "@/lib/agent/__fixtures__/no-morning-sale-2026-11-14.json";
-import { prismaDouble, replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
+import { healCase, prismaDouble, replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
+// Its rows as the Dec 4 heal leaves them: no RSI or earnings-result trigger (expert review 1.2-6, 1.2-7); what the read said, in today's words.
+healCase(raw);
 
 type Row = Record<string, unknown> & { id: string; ticker: string; createdAt: string; triggers: Trigger[] };
 const fx = raw as unknown as {

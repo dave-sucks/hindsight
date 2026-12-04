@@ -15,6 +15,8 @@ import { replayTool, thesisRow, thesisUpdateRow, type Replay, type Row } from "@
 import type { z } from "zod";
 
 const BUY = fixture.fire.triggerId;
+/** Its triggers as the Dec 4 heal leaves them: the two earnings-result reviews come off (expert review 1.2-7). */
+const HEALED = (fixture.thesis.triggers as Trig[]).filter((t) => t.predicate.watch !== "surprise") as unknown as Row[];
 const tactical = { runMode: "INTRADAY_TACTICAL" };
 type Trig = { id: string; predicate: { watch: string; is?: string; value?: number; settings?: { close?: boolean } } };
 type Op = { op: string; id: string; ok: boolean; text: string; reason?: string; unchanged?: true };
@@ -31,7 +33,7 @@ async function triggerRunSchema(): Promise<z.ZodTypeAny> {
 }
 
 /** The 09-28 call with `change` added, parsed by the door's schema the way the SDK hands it to the save. */
-async function save(change: Record<string, unknown>, triggers: Row[] = fixture.thesis.triggers as Row[]): Promise<Replay> {
+async function save(change: Record<string, unknown>, triggers: Row[] = HEALED): Promise<Replay> {
   const args = (await triggerRunSchema()).parse({ ...fixture.call, ...change }) as Record<string, unknown>;
   return replayTool("update-thesis", "updateThesis", {
     seed: {
@@ -75,19 +77,21 @@ describe("DOCU 09-28: the trigger run's call, and the buy moved to the close", (
   });
 
   it("edit_triggers close: false on an on-close buy: the setting comes off and the reply line says it fires intraday", async () => {
-    const onClose = (fixture.thesis.triggers as Trig[]).map((t) => (t.id === BUY ? { ...t, predicate: { ...t.predicate, settings: { close: true } } } : t));
+    const onClose = (HEALED as unknown as Trig[]).map((t) => (t.id === BUY ? { ...t, predicate: { ...t.predicate, settings: { close: true } } } : t));
     const r = await save({ edit_triggers: [{ id: BUY, close: false }] }, onClose as Row[]);
     landed(r);
     expect(stored(r, BUY).predicate).toEqual({ watch: "price", is: "below", value: 67 });
     expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: expect.stringContaining("fires intraday") })]);
   });
 
-  it("close on a trigger that isn't a price level: the trigger is left as it was, the reply says so, and the call lands", async () => {
+  it("close on a trigger that isn't a price level or a move: the trigger is left as it was, the reply says so, and the call lands", async () => {
+    // Its earnings-result review, as a review before the report: a date has no close to wait for.
     const REVIEW = "05da8147-8aa7-415e-92dc-0dff5f8b228f";
-    const r = await save({ edit_triggers: [{ id: REVIEW, close: true }] });
+    const before = { id: REVIEW, action: "REVIEW", fireMode: "NEXT_MORNING", predicate: { watch: "report", is: "before", value: 5 }, rationale: "Before the print." };
+    const r = await save({ edit_triggers: [{ id: REVIEW, close: true }] }, [...HEALED, before as unknown as Row]);
     landed(r);
-    expect(stored(r, REVIEW).predicate).toEqual({ watch: "surprise", is: "beat", value: 0 });
-    expect(opsOf(r)).toEqual([expect.objectContaining({ id: REVIEW, reason: expect.stringContaining("on the close is for a typed price or an average") })]);
+    expect(stored(r, REVIEW).predicate).toEqual({ watch: "report", is: "before", value: 5 });
+    expect(opsOf(r)).toEqual([expect.objectContaining({ id: REVIEW, reason: expect.stringContaining("on the close is for a typed price, an average or a % move") })]);
     expect((r.db.store.thesisUpdate as Row[]).filter((u) => u.type !== "TRIGGER_FIRED")).toEqual([expect.objectContaining({ rationale: fixture.call.rationale })]);
   });
 });

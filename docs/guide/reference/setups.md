@@ -25,7 +25,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 **Triggers on a watch:**
 
-- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase}. The base's pivot plus 0.1–0.3%, and at most 5% past it.
+- Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase}. The base's pivot plus 0.1–0.3%, and at most 5% past it.
 - Review every 7 days. The base can extend and its pivot move.
 - Stop watching if below {baseLow} · only on the close. The base's low.
 
@@ -38,7 +38,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 28 days after the buy. 20 sessions. No progress in 10–20 sessions is a failed breakout.
+- Review 20 trading days after the buy. No progress in 10–20 sessions is a failed breakout.
 
 **When it's failing:**
 
@@ -73,7 +73,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 **Triggers on a watch:**
 
-- Buy if above {flagHigh} and above 1.5× normal volume and below {flagHighChase}. The flag's high, and at most 5% past it.
+- Buy if above {flagHigh} and on 1.5× normal volume or more and below {flagHighChase}. The flag's high, and at most 5% past it.
 - Review every 7 days. Re-checks the flag.
 - Stop watching if below {flagLow} · only on the close. The flag's low.
 
@@ -85,8 +85,8 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 28 days after the buy. 20 sessions. A flag that has gone nowhere in a month has failed; one that is working is held for the run.
-- Add if above the 20-day high and above 1.5× normal volume and 14 days after the buy and above 1% from our entry. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
+- Review 20 trading days after the buy. A flag that has gone nowhere in a month has failed; one that is working is held for the run.
+- Add if above the 20-day high and on 1.5× normal volume or more and 10 trading days after the buy and up 1% from what we paid. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
 
 **When it's failing:**
 
@@ -120,7 +120,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Triggers on a watch:**
 
-- Review if above 8% gap up and above 3× normal volume. The run reads the news and writes the triggers below.
+- Review if gapped up 8% or more and on 3× normal volume or more. The run reads the news and writes the triggers below.
 - Buy if above {gapDayHigh}. The gap day's high.
 - Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
@@ -132,8 +132,8 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Triggers at the fill:**
 
-- Review 7 days after the buy. 5 trading days. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
-- Trim 33% if 7 days after the buy and above 1% from our entry. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
+- Review 5 trading days after the buy. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
+- Trim 33% if 5 trading days after the buy and up 1% from what we paid. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
 
 **When it's failing:**
 
@@ -219,9 +219,9 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Triggers on a watch:**
 
-- Buy if within 2% of the 50-day average and above the 200-day average and above 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
+- Buy if within 2% of the 50-day average and above the 200-day average and up 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
 - Review every 7 days. Re-checks that the average is still rising.
-- Stop watching if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
+- Stop watching if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
 
 **Triggers with the buy:**
 
@@ -231,8 +231,8 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Sell if below the 50-day average · only on the close and above 1.5× normal volume and below 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
-- Review 14 days after the buy. 10 sessions to reclaim the prior high.
+- Sell if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
+- Review 10 trading days after the buy. 10 sessions to reclaim the prior high.
 
 **When it's failing:**
 
@@ -314,7 +314,7 @@ A great business held for years, bought in two equal halves while it is in a lon
 
 **Triggers on a watch:**
 
-- Buy if above {pivot} and above 1.5× normal volume and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
+- Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
 - Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
 - Review every 30 days. A monthly look at the business between reports.
 
@@ -325,8 +325,8 @@ A great business held for years, bought in two equal halves while it is in a lon
 **Triggers at the fill:**
 
 - Review every 30 days. The watch's clock, kept on the holding.
-- Review 60 days after the buy. The business checkpoint.
-- Add if above 7% from our entry and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
+- Review 42 trading days after the buy. The business checkpoint.
+- Add if up 7% from what we paid and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
 
 **When it's failing:**
 

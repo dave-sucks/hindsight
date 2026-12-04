@@ -328,7 +328,7 @@ const CHECKS: ReadonlyArray<{ s: string; l: string; act?: string }> = [
   { s: "CRWD", l: "Closed below the $384 floor", act: "Selling position" },
   { s: "NVDA", l: "Fell 5% in a day", act: "Agent reviewing" },
   { s: "SHOP", l: "Crossed above its 50-day average" },
-  { s: "AVGO", l: "Up 30% from our entry", act: "Trimming position" },
+  { s: "AVGO", l: "Up 30% from what we paid", act: "Trimming position" },
   { s: "MU", l: "Volume three times its average", act: "Agent reviewing" },
   { s: "LLY", l: "RSI under 30" },
   { s: "ANET", l: "Pulled back to its 20-day average", act: "Proposing a buy" },
@@ -392,7 +392,7 @@ function ApprovalCard() {
 const WORK = [
   { s: "CRWD", tag: "Possible sell", l: "Closed under the $384 floor." },
   { s: "AMD", tag: "Review", l: "Reports Thursday after the close." },
-  { s: "NVDA", tag: "Floor to fix", l: "Up 31%, with the floor still at our entry." },
+  { s: "NVDA", tag: "Floor to fix", l: "Up 31%, with the floor still at what we paid." },
   { s: "SNOW", tag: "Review", l: "Thirty days since the last look." },
   { s: "ANET", tag: "Possible buy", l: "Pulled back to the 20-day average." },
   { s: "LLY", tag: "Review", l: "Filed an 8-K on Monday: a new finance chief." },

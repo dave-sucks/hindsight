@@ -104,7 +104,7 @@ describe("evaluateTrigger", () => {
   });
 
   // Expert review 1.11-4: a holding that was up 10% or more since we bought and is now under what we paid.
-  describe("a gain that's gone: our best gain since the buy, and below our entry", () => {
+  describe("a gain that's gone: our best gain since the buy, and below what we paid", () => {
     const best10: When = { watch: "move", is: "above", value: 10, variable: "entry", settings: { at: "peak" } };
     const underEntry: When = { watch: "price", is: "below", variable: "entry" };
     const gone: When = { match: "all", conditions: [best10, underEntry] };
@@ -384,21 +384,6 @@ describe("evaluateTrigger", () => {
     });
   });
 
-  describe("RSI — computed, not stubbed", () => {
-    it("RSI(14) is high after a straight climb", () => {
-      expect(evaluateTrigger({ watch: "rsi", is: "above", value: 70 }, at(160))).toBe(true);
-    });
-    it("RSI(2) drops under 10 on a sharp two-day flush", () => {
-      const flush = { ...snap, closes: [...closes.slice(0, 58), 150, 140] };
-      expect(
-        evaluateTrigger({ watch: "rsi", is: "below", value: 10, settings: { period: 2 } }, at(135, { indicators: flush })),
-      ).toBe(true);
-    });
-    it("is false with no snapshot", () => {
-      expect(evaluateTrigger({ watch: "rsi", is: "below", value: 30 }, makeCtx({ latestQuote: { price: 1, changePct: 0 } }))).toBe(false);
-    });
-  });
-
   describe("move from a close 5D / 20D — off the snapshot's closes", () => {
     it("5D: the live price vs the close five sessions back", () => {
       // closes[55] = 155 → 170 is +9.7%.
@@ -465,52 +450,6 @@ describe("evaluateTrigger", () => {
       };
     }
 
-    it("fires earnings beat off a reported beat", () => {
-      const predicate: When = { watch: "surprise", is: "beat", value: 0 };
-      expect(evaluateTrigger(predicate, makeCtx({ earnings: report() }))).toBe(
-        true,
-      );
-    });
-
-    it("respects minSurprisePct on the calendar path", () => {
-      const ctx = makeCtx({ earnings: report({ surprisePct: 3.8159 }) });
-      expect(
-        evaluateTrigger({ watch: "surprise", is: "beat", value: 3 }, ctx),
-      ).toBe(true);
-      expect(
-        evaluateTrigger({ watch: "surprise", is: "beat", value: 5 }, ctx),
-      ).toBe(false);
-    });
-
-    it("does not fire earnings beat on a reported miss", () => {
-      const ctx = makeCtx({ earnings: report({ surprisePct: -4 }) });
-      expect(evaluateTrigger({ watch: "surprise", is: "beat", value: 0 }, ctx)).toBe(false);
-      expect(evaluateTrigger({ watch: "surprise", is: "miss", value: 0 }, ctx)).toBe(true);
-    });
-
-    it("compares earnings miss thresholds on the absolute surprise", () => {
-      const ctx = makeCtx({ earnings: report({ surprisePct: -5 }) });
-      expect(
-        evaluateTrigger({ watch: "surprise", is: "miss", value: 3 }, ctx),
-      ).toBe(true);
-      expect(
-        evaluateTrigger({ watch: "surprise", is: "miss", value: 8 }, ctx),
-      ).toBe(false);
-    });
-
-    it("does not fire when the report has no computable surprise", () => {
-      const ctx = makeCtx({ earnings: report({ surprisePct: null }) });
-      expect(evaluateTrigger({ watch: "surprise", is: "beat", value: 0 }, ctx)).toBe(false);
-      expect(evaluateTrigger({ watch: "surprise", is: "miss", value: 0 }, ctx)).toBe(false);
-    });
-
-    it("does not fire when nothing reported", () => {
-      expect(
-        evaluateTrigger({ watch: "surprise", is: "beat", value: 0 }, makeCtx({ earnings: null })),
-      ).toBe(false);
-      expect(evaluateTrigger({ watch: "surprise", is: "beat", value: 0 }, makeCtx())).toBe(false);
-    });
-
     // ── The heads-up BEFORE a report ─────────────────────────────────
     describe("before-earnings", () => {
       const NOW_SEP_27 = new Date("2026-09-27T14:30:00Z");
@@ -557,20 +496,31 @@ describe("evaluateTrigger", () => {
     });
 
     // ── The window AFTER a report ────────────────────────────────────
+    // Trading days from the first session that traded it (expert review 1.2-4): NVDA reported
+    // Wednesday Aug 26 after the close, so Thursday Aug 27 is day 0.
     describe("after-earnings", () => {
       const reported = report({ reportDate: "2026-08-26", surprisePct: 3.8 });
-      const at = (iso: string) => makeCtx({ earnings: reported, now: new Date(`${iso}T15:00:00Z`) });
+      const at = (iso: string, r: EarningsReport = reported) => makeCtx({ earnings: r, now: new Date(`${iso}T15:00:00Z`) });
 
-      it("fires inside the window, counting from the report day (0)", () => {
-        expect(evaluateTrigger({ watch: "report", is: "after", value: 3 }, at("2026-08-26"))).toBe(true);
-        expect(evaluateTrigger({ watch: "report", is: "after", value: 3 }, at("2026-08-29"))).toBe(true);
-        expect(evaluateTrigger({ watch: "report", is: "after", value: 0 }, at("2026-08-26"))).toBe(true);
-        // A stored fromDay no longer holds back the report day.
-        expect(evaluateTrigger({ watch: "report", is: "after", value: 3, settings: { fromDay: 1 } }, at("2026-08-26"))).toBe(true);
+      it("counts from the next session for a report after the close", () => {
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 0 }, at("2026-08-26"))).toBe(false);
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 3 }, at("2026-08-26"))).toBe(false);
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 0 }, at("2026-08-27"))).toBe(true);
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 0 }, at("2026-08-28"))).toBe(false);
+        // Thu 0, Fri 1, Mon 2, Tue 3: the weekend is no session.
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 3 }, at("2026-09-01"))).toBe(true);
+        // A stored fromDay no longer holds back the first day.
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 3, settings: { fromDay: 1 } }, at("2026-08-27"))).toBe(true);
+      });
+
+      it("counts from the report day for one before the open", () => {
+        const bmo = report({ reportDate: "2026-08-26", hour: "bmo" });
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 0 }, at("2026-08-26", bmo))).toBe(true);
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 0 }, at("2026-08-27", bmo))).toBe(false);
       });
 
       it("does not fire after the window", () => {
-        expect(evaluateTrigger({ watch: "report", is: "after", value: 3 }, at("2026-08-30"))).toBe(false);
+        expect(evaluateTrigger({ watch: "report", is: "after", value: 3 }, at("2026-09-02"))).toBe(false);
       });
 
       it("does not fire on an upcoming row or with nothing reported", () => {
@@ -581,14 +531,14 @@ describe("evaluateTrigger", () => {
     });
 
     it("composes with price predicates", () => {
-      // "Missed AND broke the floor" — the composite the cron path can now
-      // evaluate end-to-end, because both halves need no signal.
-      const predicate: When = { match: "all", conditions: [{ watch: "surprise", is: "miss", value: 3 }, { watch: "price", is: "below", value: 100 }] };
+      // "Traded the report down through the floor": both halves read live.
+      const predicate: When = { match: "all", conditions: [{ watch: "report", is: "after", value: 0 }, { watch: "price", is: "below", value: 100 }] };
       expect(
         evaluateTrigger(
           predicate,
           makeCtx({
             earnings: report({ surprisePct: -5 }),
+            now: new Date("2026-08-27T15:00:00Z"),
             latestQuote: { price: 95, changePct: -6 },
           }),
         ),
@@ -598,6 +548,7 @@ describe("evaluateTrigger", () => {
           predicate,
           makeCtx({
             earnings: report({ surprisePct: -5 }),
+            now: new Date("2026-08-27T15:00:00Z"),
             latestQuote: { price: 105, changePct: -1 },
           }),
         ),
@@ -794,7 +745,7 @@ describe("shouldFire — a trigger fires when it becomes true, and again only af
   });
 });
 
-describe("the move from our entry: a sale and an add both fire once until a close finds them false", () => {
+describe("the move from what we paid: a sale and an add both fire once until a close finds them false", () => {
   const [sale, add] = applyTriggerDefaults([
     { id: "s", action: "EXIT", predicate: { watch: "move", is: "below", value: 8, variable: "entry" }, rationale: "stop" },
     { id: "a", action: "ADD", predicate: { watch: "move", is: "above", value: 10, variable: "entry" }, rationale: "press" },
@@ -826,16 +777,17 @@ describe("review clock — counting from the buy or the thesis's event date (one
   const SRRK_EVENT = new Date("2026-09-30T04:00:00.000Z");
   const AGIO_EVENT = new Date("2026-11-01T04:00:00.000Z");
 
-  it("60 days after the buy: MU on 09-15 is day 60 — fires; on 09-14 it does not", () => {
-    const sixty: When = { watch: "from_date", is: "after", value: 60, variable: "buy" };
+  // Trading days (gap g-session-counts): bought Friday Jul 17 after the bell; Labor Day is no session.
+  it("42 trading days after the buy: MU on 09-16 is session 42 — fires; on 09-15 it does not", () => {
+    const sixty: When = { watch: "from_date", is: "after", value: 42, variable: "buy" };
     const at = (iso: string) =>
       makeCtx({
         now: new Date(iso),
         position: { avgCost: 895.935, peakPrice: 1101, openedAt: MU_OPENED },
         thesis: { createdAt: THESIS_CREATED, lastReviewedAt: new Date("2026-09-14T17:40:38Z") },
       });
-    expect(evaluateTrigger(sixty, at("2026-09-15T21:00:00Z"))).toBe(true);
-    expect(evaluateTrigger(sixty, at("2026-09-14T21:00:00Z"))).toBe(false);
+    expect(evaluateTrigger(sixty, at("2026-09-16T21:00:00Z"))).toBe(true);
+    expect(evaluateTrigger(sixty, at("2026-09-15T21:00:00Z"))).toBe(false);
   });
 
   it("a count from the buy is false on a watch — it starts counting at the fill", () => {

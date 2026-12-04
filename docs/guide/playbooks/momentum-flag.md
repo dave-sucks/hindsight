@@ -24,7 +24,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 **Triggers on a watch:**
 
-- Buy if above {flagHigh} and above 1.5× normal volume and below {flagHighChase}. The flag's high, and at most 5% past it.
+- Buy if above {flagHigh} and on 1.5× normal volume or more and below {flagHighChase}. The flag's high, and at most 5% past it.
 - Review every 7 days. Re-checks the flag.
 - Stop watching if below {flagLow} · only on the close. The flag's low.
 
@@ -36,8 +36,8 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Review 28 days after the buy. 20 sessions. A flag that has gone nowhere in a month has failed; one that is working is held for the run.
-- Add if above the 20-day high and above 1.5× normal volume and 14 days after the buy and above 1% from our entry. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
+- Review 20 trading days after the buy. A flag that has gone nowhere in a month has failed; one that is working is held for the run.
+- Add if above the 20-day high and on 1.5× normal volume or more and 10 trading days after the buy and up 1% from what we paid. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
 
 **When it's failing:**
 
@@ -69,8 +69,8 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 **Selling a leader.** A leader that works is sold by its analyst's two rules, on its Triggers tab, which every stock it holds inherits:
 
-- "Sell if below 20% from the high since we bought and above 1% from our entry", sent to the analyst. A leader gives back 20% or more in its normal pullbacks; it shares the account's 6% give-back's slot, so it replaces that line on this analyst's stocks, as the Secular Compounder's 15% does. It only fires while the stock is still up on the buy, so it locks in a gain and never adds a loss.
-- "Sell if below the 50-day average · only on the close and above 1.5× normal volume", sent to the analyst. Big funds leaving a leader show as a heavy close under its 50-day (O'Neil's sell signal); a light close under it is a leader undercutting the line and reclaiming it.
+- "Sell if down 20% from the high since we bought and up 1% from what we paid", sent to the analyst. A leader gives back 20% or more in its normal pullbacks; it shares the account's 6% give-back's slot, so it replaces that line on this analyst's stocks, as the Secular Compounder's 15% does. It only fires while the stock is still up on the buy, so it locks in a gain and never adds a loss.
+- "Sell if below the 50-day average · only on the close and on 1.5× normal volume or more", sent to the analyst. Big funds leaving a leader show as a heavy close under its 50-day (O'Neil's sell signal); a light close under it is a leader undercutting the line and reclaiming it.
 
 Stop when buying is 8% on this analyst: every buy's sale is Auto, at the flag's low when that is closer and 8% under the buy otherwise, so a loss is capped where O'Neil caps it. The sale lives on the analyst, not on the playbook, because the four playbooks are shared with other analysts and a leader's sale doesn't depend on which pattern bought it. The agent that sets up a stock after a buy writes the playbook's holding lines and leaves this inherited sale alone: a stock's own trigger in the same slot would beat the analyst's.
 
@@ -94,7 +94,7 @@ On the 21 flag holdings the replay held on the crash day, Nov 5, 2026, the heavy
 ## Open questions
 
 - **Adding to a winner.** Answered for the flag Dec 3, 2026 (expert review 1.9a): an add of half on the holding's next new high. The breakout and the pullback don't add yet (gap g-leader-add).
-- **An add only within N days of the buy.** The date measure counts days after the buy but can't say "within N days of it" (gap g-within-days-of-buy).
+- **An add only within N days of the buy.** Answered Dec 4, 2026 (expert review 1.2-5): days after the buy take a far end ("within the first 3 trading days after the buy") and join an "and".
 - **A gap through the floor.** CRDO passed every line in February 2023 and gapped 40% through its floor on a customer warning. No rule catches that; only the size does.
 - **A give-back in days' ranges.** A 20% give-back is one number for every leader; a give-back measured in the stock's own average daily range would fit a calm one and a wild one alike. That waits on unit 1.2.
 - **The base breakout's trim.** Answered Dec 3, 2026 (expert review 1.3): the breakout takes a third at 20% above the pivot, and a stock that gets there within 3 weeks of the buy is held 8 weeks, so a leader is no longer trimmed early. See [the breakout playbook](breakout.md).

@@ -64,7 +64,7 @@ describe("one feed: the read and the close-out", () => {
 /**
  * The day's move. A trigger on it reads the quote's own change on the day;
  * the read used to pass 0, so it was never true now on any surface that
- * shares the loader. MU 10-07: "Review if above 4% from yesterday's close".
+ * shares the loader. MU 10-07: "Review if up 4% from yesterday's close".
  */
 describe("a trigger on the day's move reads the day's change", () => {
   const dayMoveSeed = () => ({

@@ -19,19 +19,17 @@ describe("which rules are the same rule (the slot)", () => {
     expect(slot({ watch: "move", is: "below", value: 12, variable: "peak" }, "EXIT")).toBe(slot({ watch: "move", is: "below", value: 25, variable: "peak" }, "EXIT"));
   });
 
-  it("the RSI length is identity: a 2-day and a 14-day RSI rule are two rules", () => {
-    const two = slot({ watch: "rsi", is: "below", value: 10, settings: { period: 2 } }, "ENTER");
-    const fourteen = slot({ watch: "rsi", is: "below", value: 30, settings: { period: 14 } }, "ENTER");
-    expect(two).not.toBe(fourteen);
-    // Unset is the default length, the same rule as 14 written out.
-    expect(slot({ watch: "rsi", is: "below", value: 25 }, "ENTER")).toBe(fourteen);
+  it("waiting for the close is not identity: a % move on the day and the same move at the close are one rule", () => {
+    expect(slot({ watch: "move", is: "below", value: 5, variable: "prev_close", settings: { close: true } }, "STOP_WATCHING")).toBe(
+      slot({ watch: "move", is: "below", value: 5, variable: "prev_close" }, "STOP_WATCHING"),
+    );
   });
 
   it("the window of strength vs the S&P is identity", () => {
     expect(slot({ watch: "strength", value: 5, settings: { window: "1M" } })).not.toBe(slot({ watch: "strength", value: 5, settings: { window: "3M" } }));
   });
 
-  it("what a move is measured from is identity: a trail and a fall from our entry are two rules", () => {
+  it("what a move is measured from is identity: a trail and a fall from what we paid are two rules", () => {
     expect(slot({ watch: "move", is: "below", value: 12, variable: "peak" }, "EXIT")).not.toBe(slot({ watch: "move", is: "below", value: 12, variable: "entry" }, "EXIT"));
   });
 

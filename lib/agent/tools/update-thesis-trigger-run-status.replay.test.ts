@@ -14,15 +14,15 @@
  * trigger run makes now (asTheNewTools), through the real tools.
  */
 import fixture from "@/lib/agent/__fixtures__/trigger-run-status-2026-10.json";
-import { asTheNewTools, oldLevelFieldsAsTriggerOps, replayCalls, replayTool, thesisRow, positionRow, thesisUpdateRow, type Replay, type Row } from "@/lib/replay";
+import { asTheNewTools, healedTriggers, oldLevelFieldsAsTriggerOps, replayCalls, replayTool, thesisRow, positionRow, thesisUpdateRow, type Replay, type Row } from "@/lib/replay";
 import { isAgentAnswer, type ActivityRow } from "@/lib/agent/stock-context";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 type Case = (typeof fixture)["nvda"] | (typeof fixture)["docu"];
 
-/** A stock's triggers as stored after the 2026-11-16 migration: on a watch, its sale line is its Stop watching line on the close. */
+/** A stock's triggers as stored after the 2026-11-16 migration (on a watch, its sale line is its Stop watching line on the close) and the Dec 4 heal. */
 const asStored = (c: Case) =>
-  (c.thesis.triggers as Array<{ id: string; action: string; predicate: Record<string, unknown> }>).map((t) =>
+  healedTriggers(c.thesis.triggers as Array<{ id: string; action: string; predicate: Record<string, unknown> }>).map((t) =>
     c.thesis.status !== "HOLDING" && t.action === "EXIT" ? { ...t, action: "STOP_WATCHING", predicate: { ...t.predicate, settings: { close: true } } } : t,
   );
 

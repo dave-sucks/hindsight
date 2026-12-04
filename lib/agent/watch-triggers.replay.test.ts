@@ -3,7 +3,7 @@
  * price, the high since we bought, days since the buy) is refused at the save on a stock we only
  * watch, by id, with the fix; the rest of the call lands. On a holding it lands.
  *
- * TRV (Secular Compounder, WATCHING) carries "Review 60 days after the buy", saved by a run; it
+ * TRV (Secular Compounder, WATCHING) carries "Review 60 trading days after the buy", saved by a run; it
  * reads false until there is a buy. The stored row stays as it is: nothing fixes it in code, and
  * removing it is the fix. Its triggers as stored on 2026-11-17, notes left out.
  */
@@ -16,8 +16,7 @@ const AFTER_BUY = "d7ee0098-e1c7-4ce9-8ad9-81e922500234";
 const t = (id: string, action: string, fireMode: string, predicate: Record<string, unknown>) => ({ id, action, fireMode, source: "AGENT", predicate, rationale: "(as set)" });
 const STORED = [
   t("c3dd145a-2420-45cf-a815-d071112883b6", "REVIEW", "NEXT_MORNING", { is: "before", value: 7, watch: "report" }),
-  t("4dc33c7d-8b00-45dd-8b1e-a6a302094567", "REVIEW", "NEXT_MORNING", { is: "beat", value: 10, watch: "surprise" }),
-  t("1a4dd264-2bb6-4d51-904b-386e7516e0ab", "REVIEW", "NEXT_MORNING", { is: "miss", value: 0, watch: "surprise" }),
+  // Its two earnings-result reviews (a beat of 10%, any miss) are left out: the measure was deleted Dec 4 (expert review 1.2-7).
   t(AFTER_BUY, "REVIEW", "NEXT_MORNING", { is: "after", value: 60, watch: "from_date", variable: "buy" }),
   t("968ed379-b566-4419-9094-b01238612cd8", "ENTER", "ASK_NOW", { is: "above", value: 407.87, watch: "price", settings: { close: true } }),
   t("e1642d0c-b315-4bee-ac35-e23a531a1b1c", "STOP_WATCHING", "ASK_NOW", { is: "below", value: 391, watch: "price", settings: { close: true } }),
@@ -58,7 +57,7 @@ describe("TRV, a watch: a trigger on our position is refused at the save, the re
     expect(after.some((x) => x.predicate.watch === "price" && x.predicate.value === 395)).toBe(true);
   }, LOAD_MS);
 
-  it("editing the stored 'Review 60 days after the buy' is refused; removing it lands", async () => {
+  it("editing the stored 'Review 60 trading days after the buy' is refused; removing it lands", async () => {
     const edited = await save({ edit_triggers: [{ action: "REVIEW", id: AFTER_BUY, value: 45, rationale: "Sooner." }] });
     expect(ops(edited.result).find((o) => o.id === AFTER_BUY)).toMatchObject({ ok: false, reason: POSITION_ON_A_WATCH });
     expect(stored(edited.db).find((x) => x.id === AFTER_BUY)!.predicate.value).toBe(60);
@@ -111,7 +110,7 @@ describe("TRV, a watch: its Stop watching line comes off only with its buy (the 
 });
 
 describe("record_thesis: a new watch with a trigger on our position is refused with the fix", () => {
-  it("'Review 60 days after the buy' on a mint", async () => {
+  it("'Review 60 trading days after the buy' on a mint", async () => {
     const { result, db } = await replayTool("record-thesis", "recordThesis", {
       seed: { thesis: [] },
       ctx: { runMode: "THESIS_WRITER", runId: "run-mint", analystId: SECULAR, runEnvironment: "LIVE" },

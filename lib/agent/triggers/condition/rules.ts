@@ -13,7 +13,7 @@ import type { Condition, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { variableDef } from "./variables";
 
-/** The label a protective sale closes with (a typed price, or a % from a close, our entry or the high); null for a judgment sale the agent labels itself. */
+/** The label a protective sale closes with (a typed price, or a % from a close, what we paid or the high); null for a judgment sale the agent labels itself. */
 export function protectiveCloseReason(w: When, direction: string | null): "STOP" | "TARGET" | null {
   return isGroup(w) ? null : (measureOf(w).closeReason?.(w, direction !== "SHORT") ?? null);
 }
@@ -57,7 +57,7 @@ export function lineOf(w: When, ctx: LineContext): Line | null {
   return isGroup(w) ? null : (measureOf(w).line?.(w, ctx) ?? null);
 }
 
-/** One condition measured from our position (our entry, the high since we bought): inert until we own the stock. */
+/** One condition measured from our position (what we paid, the high since we bought): inert until we own the stock. */
 export function fromPosition(w: When): boolean {
   return !isGroup(w) && w.variable != null && variableDef(w.variable).position === true;
 }
@@ -112,7 +112,11 @@ export function loosens(prev: When, next: When): boolean {
   const fewerIsLooser = prev.is === "before";
   if (level ? (level.above ? b > a : b < a) : fewerIsLooser ? b < a : b > a) return true;
   const n = (v: unknown) => (typeof v === "number" ? v : v === true ? 1 : 0);
-  return settingDefs(next).some((s) => s.looser === true && n(next.settings?.[s.key]) > n(prev.settings?.[s.key]));
+  return settingDefs(next).some((s) => {
+    const was = prev.settings?.[s.key];
+    const now = next.settings?.[s.key];
+    return typeof s.looser === "function" ? s.looser(was, now, next) : s.looser === true && n(now) > n(was);
+  });
 }
 
 /** A review schedule's days (every N days, or N days from the buy or the event date), or null. */
@@ -120,12 +124,12 @@ export function scheduleDays(w: When | null): number | null {
   return w != null && !isGroup(w) && measureOf(w).timed === true && w.value != null ? w.value : null;
 }
 
-/** A protective line: a typed price, or a % from our position (a floor, a trail, a gain or drawdown off our entry). */
+/** A protective line: a typed price, or a % from our position (a floor, a trail, a gain or drawdown off what we paid). */
 export function isProtectiveLine(w: When): boolean {
   return isLevel(w) || fromPosition(w);
 }
 
-/** It carries a number a person adjusts: a price, a %, a count. Not one that may be zero or negative (a beat by any amount, strength vs. the S&P). */
+/** It carries a number a person adjusts: a price, a %, a count. Not one that may be zero or negative (strength vs. the S&P). */
 export function carriesNumber(w: When): boolean {
   return conditionsOf(w).some((c) => {
     const value = measureOf(c).value;

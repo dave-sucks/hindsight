@@ -22,8 +22,8 @@ describe("firstFireDate: when a dated trigger can first fire", () => {
     expect(d && fireDateLabel(d)).toBe("fires Mar 15, 2027");
   });
 
-  it("counts from the buy on a holding", () => {
-    const d = firstFireDate({ watch: "from_date", is: "after", value: 60, variable: "buy" }, { now: NOW, event: null, boughtAt: new Date("2026-11-02T15:00:00Z") });
+  it("counts trading days from the buy on a holding: 42 sessions from Nov 2, past Thanksgiving, Christmas and New Year's", () => {
+    const d = firstFireDate({ watch: "from_date", is: "after", value: 42, variable: "buy" }, { now: NOW, event: null, boughtAt: new Date("2026-11-02T15:00:00Z") });
     expect(d && fireDateLabel(d)).toBe("fires Jan 4, 2027");
   });
 

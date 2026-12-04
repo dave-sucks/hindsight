@@ -41,7 +41,9 @@ const fx = raw as unknown as {
 };
 
 const HEADER = "Activity on $ABT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline.";
+/** As the app wrote it then; since Dec 4 (expert review 1.2-3) a % move reads "down 6%". */
 const REMOVED_BUY = "Buy if below 6% from the close 5 days ago";
+const inTodaysWords = (s: string) => s.replace(/\bbelow (\d+(?:\.\d+)?)% from/g, "down $1% from").replace(/\babove (\d+(?:\.\d+)?)% from/g, "up $1% from");
 const toRow = (l: Line): ActivityRow & { id: string; summary: string } => ({ ...l, timestamp: new Date(l.timestamp) });
 const rowsBefore = (iso: string) => fx.updates.filter((u) => new Date(u.timestamp).getTime() < new Date(iso).getTime()).map(toRow);
 /** A listed trigger as the thesis stores it. */
@@ -56,7 +58,7 @@ describe("the fixture is the production case", () => {
     for (const t of [...fx.at.morning1007.triggers, ...fx.at.morning1008.triggers, fx.removedBuy]) {
       // ABT was watched: its sale line, stored as a sale, read "Take the plan down" until 2026-11-16; the 11-16 migration stores it as STOP_WATCHING.
       const migrated = t.action === "EXIT" ? { ...t, action: "STOP_WATCHING" } : t;
-      expect(sentenceOf(migrated as never)).toBe(t.says.replace("Take the plan down if", "Stop watching if"));
+      expect(sentenceOf(migrated as never)).toBe(inTodaysWords(t.says.replace("Take the plan down if", "Stop watching if")));
     }
     expect(fx.removedBuy.says).toBe(REMOVED_BUY);
   });
@@ -78,6 +80,7 @@ describe("the 10-07 08:00 read, the run that set the buy again", () => {
     expect(text.startsWith(HEADER)).toBe(true);
     expect(text).not.toContain("Edited by you");
     expect(text).not.toContain(REMOVED_BUY);
+    expect(text).not.toContain(inTodaysWords(REMOVED_BUY));
     expect(text.split("\n").slice(1, -1).map((l) => l.slice(0, l.indexOf(": ")))).toEqual(["  Review by its analyst, Oct 5, 8:04 AM at $97.50"]);
     expect(text).not.toBe(fx.runs.morning1007.said);
   });

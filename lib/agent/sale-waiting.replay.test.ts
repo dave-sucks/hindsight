@@ -26,10 +26,13 @@ import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
 import waiting from "@/lib/agent/__fixtures__/sale-waiting-2026-10.json";
 import lapses from "@/lib/agent/__fixtures__/sale-lapses-2026-10-13.json";
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
+import { healCase, replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import type { Trigger } from "@/lib/agent/triggers/types";
+// Its rows as the Dec 4 heal leaves them: no RSI or earnings-result trigger (expert review 1.2-6, 1.2-7); what the read said, in today's words.
+healCase(waiting);
+healCase(lapses);
 
 const FIXTURE = "lib/agent/__fixtures__/sale-waiting-2026-10.json";
 

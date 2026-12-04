@@ -44,7 +44,7 @@ export const CRWD_ROW: Row = {
   reviewDueAt: "2026-10-14T12:00:00.000Z",
   catalystDate: "2026-12-02T00:00:00.000Z",
   researchWritten: { on: "2026-10-05", price: 397.8, daysAgo: 11 },
-  context: "WHAT'S BEEN SAID ON $CRWD\nToday · Trigger: Review if above 10% from our entry\nThis week · Review: the beat held and the floor was raised to $384.",
+  context: "WHAT'S BEEN SAID ON $CRWD\nToday · Trigger: Review if up 10% from what we paid\nThis week · Review: the beat held and the floor was raised to $384.",
   situations: ["ADD_FIRED", "REVIEW_DUE"],
   needsAction: { kind: "TRIGGER_FIRED", action: "REVIEW", repeatLine: "This has fired 3 days running." },
   position: { quantity: 14, avgCost: 404.1, openedAt: "2026-10-15T14:31:00.000Z", peakPrice: 420.5 },
@@ -59,7 +59,7 @@ export const CRWD_ROW: Row = {
   },
   triggers: [
     T("t_floor", "Sell if below $384 on the close", { rationale: "Under the gap day's low.", setBy: "PRINCIPAL" }),
-    T("t_gain", "Review if above 10% from our entry", { rationale: "Press or take: the setup's first checkpoint.", lastFiredAt: "2026-10-16T14:30:00.000Z" }),
+    T("t_gain", "Review if up 10% from what we paid", { rationale: "Press or take: the setup's first checkpoint.", lastFiredAt: "2026-10-16T14:30:00.000Z" }),
     T("t_street", "Review if above the Street's average target", { rationale: "Past the Street's average the easy part is done." }),
     T("t_report", "Review if within 5 days before earnings", { setBy: "DEFAULT" }),
     T("t_clock", "Review every 30 days", { setBy: "DEFAULT" }),
@@ -74,7 +74,7 @@ export const CRWD_ROW: Row = {
   floorId: "t_floor",
   equity: 112_000,
   history: [
-    { id: "u_2", type: "TRIGGER_FIRED", summary: "Trigger: Review if above 10% from our entry", timestamp: "2026-10-16T14:30:00.000Z" },
+    { id: "u_2", type: "TRIGGER_FIRED", summary: "Trigger: Review if up 10% from what we paid", timestamp: "2026-10-16T14:30:00.000Z" },
     { id: "u_1", type: "REVIEWED", summary: "Review: the beat held and the floor was raised to $384.", timestamp: "2026-10-13T12:05:00.000Z" },
   ],
 };

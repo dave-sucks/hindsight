@@ -81,21 +81,19 @@ evaluation, so the gate rejects it up front, with the list of measures.
 | Measure (`watch`) | Means | Number · variable · settings |
 |---|---|---|
 | `price` | The price against a typed level ("buy above $183"), or against a line from the chart: a moving average, the 20-day or 52-week high or low, a recent close, our entry, the high since we bought, or (from below only, since 2026-11-04) Wall Street's average, high or low 12-month target off the newest `StreetConsensus` row within 14 days — never a floor against the Street, and no row reads false. `settings.close` = the day must **close** past it (a typed price or an average: "Stop watching if below the 200-day average · only on the close") — the 5-minute passes skip it and the close pass (16:20–16:34 ET) reads the day's consolidated close. A typed level is the only **plan level** (buy, floor, target). Below or above a moving average is a state (§6). | `value` ($) **or** `variable`; `settings.close` |
-| `move` | A % distance from something. From yesterday's close (`prev_close`): today's move off the quote. From the close 5 or 20 sessions back: off the snapshot. **From our entry** (`entry`): the cumulative % vs the open position's `avgCost` — not the day's move; LONG `(price−avg)/avg`, SHORT inverts. **From the high since we bought** (`peak`): the give-back off `Position.peakPrice` (high-water for LONG, low-water for SHORT, kept by the five-minute check from the live price and, for a position held since before the open, the session's high) — the trail. **Near** (`is: "near"`) an average or the 52-week high: within that %. Entry and peak are **HOLDING-only**: no open position in context ⇒ false. | `value` (%), `variable` required |
+| `move` | A % distance from something. From yesterday's close (`prev_close`): today's move off the quote. From the close 5 or 20 sessions back: off the snapshot. **From our entry** (`entry`): the cumulative % vs the open position's `avgCost` — not the day's move; LONG `(price−avg)/avg`, SHORT inverts. **From the high since we bought** (`peak`): the give-back off `Position.peakPrice` (high-water for LONG, low-water for SHORT, kept by the five-minute check from the live price and, for a position held since before the open, the session's high) — the trail. **Near** (`is: "near"`) an average or the 52-week high: within that %. Entry and peak are **HOLDING-only**: no open position in context ⇒ false. `settings.close` = only on the close, like a price line (expert review 1.2-2); not with `at: "peak"`. | `value` (%), `variable` required; `settings.close`, `settings.at` |
 | `market` | The S&P 500's move on the day: SPY against its prior close, off the live quote. **The account's own**, never a stock's: stored on `Account.marketTriggers`, action `RUN_PORTFOLIO_MANAGER`, one Portfolio Manager run for the account when it fires (`triggers/market.ts`). No Add trigger menu and no agent's tool offers it. Not read on a quote older than 15 minutes. | `value` (%), `is` below (down) or above (up) |
 | `volume` | Today's volume so far ÷ the normal volume by this time of day: the 20-session average × the share of a day that has normally traded by now (`normalVolumeShare`, `lib/market-data/indicator-snapshot.ts`, a curve measured from the book's minute bars, held at its 30-minute share before 10:00). Outside the session and on the close pass it is the day's volume ÷ the average. | `value` (×) |
-| `rsi` | RSI over the snapshot's closes with the live price as today's. | `value`; `settings.period` 14 or 2 |
 | `strength` | Return over the window minus the S&P's, percentage points, as of the last close. A state (§6). | `value`; `settings.window` 1M / 3M / 6M |
 | `gap` | Opened ≥ `value`% over the prior close, whatever the volume — today, or the snapshot's latest session. Fires once per gap. | `value` (%) |
-| `report` | **Before** a report: "reports within N days" (the heads-up; 14-day lookahead). **After** one: "reported up to N days ago", counting from the report day (0) — the post-report drift window. Off the Finnhub calendar on the cron (`triggers/earnings.ts`), one firm-wide call per pass. A heads-up fires once per report (the report dates it fired for are remembered); the audit row carries the date, bell and estimates. | `value` (days) |
-| `surprise` | Earnings beat or miss — reported EPS vs estimate, same calendar call. Fires at the first open after the report, once per report (3-day lookback). The audit row carries the figures. 0 = any amount. | `value` (% or more) |
+| `report` | **Before** a report: "reports within N days" (the heads-up; 14-day lookahead). **After** one: "up to N trading days after the report's first trading day", counting from the first session that traded it (0): the report day for one before the open or at an unknown hour, the next session for one after the close (`reactionDay`, expert review 1.2-4) — the post-report drift window. The trigger check looks 12 days back (`TRIGGER_EARNINGS_LOOKBACK_DAYS`) so 5 sessions after a Friday after-close report still read it. Off the Finnhub calendar on the cron (`triggers/earnings.ts`), one firm-wide call per pass. A heads-up fires once per report (the report dates it fired for are remembered); the audit row carries the date, bell and estimates. | `value` (days) |
 | `note` | The Market Reviewer wrote a high note on the stock (its 9:00 AM notes; medium and low start nothing). No value and no variable. It holds on a note written in the last day and after the trigger last fired, so each note fires once per stock. Checked when the notes are saved (the `app/market-notes.saved` pass, before the session) and on every pass in market hours. A review fire puts the stock in the news situation. |
 | `filing` | The company filed something with the SEC. Keyed on the 8-K item or the form, never "a 10-Q was filed": `tier:MATERIAL` / `tier:RED` ("at least" — material matches serious too), `item:8.01`, `form:S-3`. Several events are several triggers, one each. Read live off EDGAR — one search per pass for every name carrying a filing trigger, 4-day lookback. **One fire per filing** (the filing IDs are remembered on the trigger, or in `triggerState` for an inherited rule); whatever its fired state, because filings cluster. A serious filing on a HOLDING spawns a tactical run the same day; everything else goes to the next daily review. The tier table is `lib/market-data/sec-events.ts`. | `variable` |
 | `insiders` | At least N distinct insiders bought on the open market (Form 4 code P; grants and exercises excluded) within 30 or 90 days. Read from the snapshot's `insiderBuys` (Finnhub, refreshed 06:30 ET). The fire's audit row names the buyers. | `value`; `settings.days` |
 | `repeat` | The review clock: N days since the last actual review (`lastReviewedAt`), repeating: it fires when due, and the review it asks for starts the next period (that day's close finds it false). | `value` (days) |
-| `from_date` | N days after the buy (false until held — the playbook's time limits: "sell 20 days after the buy if still held"), or N days before or after the thesis's own `catalystDate` (the FDA decision, the deal close) — read off the thesis, never typed into the trigger. After the buy, or after the event, it stays true, so it fires once; before the event it is a window, and a close past the event makes it ready for the next one. Inside an "and", a count before the event is a window on the other condition (`window` on the entry): it may join one, reads "within N days before the event date", and lets the trigger buy ("Buy if above $H and within 70 days before the event date", the pre-catalyst buys). A window can also shut before the day: `settings.until` is its near end ("within 70 to 21 days before the event date" holds only while the event is 70 days away or fewer and more than 21). Alone it can't buy. | `value` (days), `variable` buy / event, `settings.until` (days) |
+| `from_date` | N trading days after the buy (false until held; the buy's day is 0 — the playbook's time limits: "sell 20 trading days after the buy if still held"; with `settings.until` it shuts after that many, "the first 3 trading days after the buy", and joins an "and" as a window), or N days before or after the thesis's own `catalystDate` (the FDA decision, the deal close) — read off the thesis, never typed into the trigger. After the buy, or after the event, it stays true, so it fires once; before the event it is a window, and a close past the event makes it ready for the next one. Inside an "and", a count before the event is a window on the other condition (`window` on the entry): it may join one, reads "within N days before the event date", and lets the trigger buy ("Buy if above $H and within 70 days before the event date", the pre-catalyst buys). A window can also shut before the day: `settings.until` is its near end ("within 70 to 21 days before the event date" holds only while the event is 70 days away or fewer and more than 21). Alone it can't buy. | `value` (days), `variable` buy / event, `settings.until` (days) |
 
-**What a review's look is about** is the measure's (`wakes` on its catalog entry, read by `wakesOf` in `lib/agent/situations.ts`): `report` before → a report coming, `report` after and `surprise` → a report out, `filing` → a filing, `note`, `volume`, `gap`, a `move` above or below, and a `from_date` count after the event date (the day after an FDA decision, expert review 3.4) → news or a big move; a `from_date` count before the event (a window opening) or after the buy stays a review; a report or filing in the same trigger takes the place of news. Any other review is a review. A Sell, Trim, Buy or Add fire is its trade's look whatever it watches.
+**What a review's look is about** is the measure's (`wakes` on its catalog entry, read by `wakesOf` in `lib/agent/situations.ts`): `report` before → a report coming, `report` after → a report out, `filing` → a filing, `note`, `volume`, `gap`, a `move` above or below, and a `from_date` count after the event date (the day after an FDA decision, expert review 3.4) → news or a big move; a `from_date` count before the event (a window opening) or after the buy stays a review; a report or filing in the same trigger takes the place of news. Any other review is a review. A Sell, Trim, Buy or Add fire is its trade's look whatever it watches.
 
 **A trail is one number.** Its line is the give-back % off the tracked high,
 computed in ONE function, `lib/agent/triggers/trail.ts` → `trailFireLevel`,
@@ -109,15 +107,16 @@ trigger carries is a visible field in the trigger form, or it doesn't exist.
 A stored trigger still carrying one of those keys reads without it
 (`declaredOnly` in `condition/catalog.ts`).
 
-**A day count is always calendar days.** A playbook's short time limits are
-said in sessions ("no progress in 10–20 sessions is a failed breakout"); its
-fill template stores them as calendar days, written as listed (5 sessions = 7
-days, 10 = 14, 20 = 28; `lib/agent/knowledge/playbook-templates.ts`), so what
-fires is what Settings → Playbook shows. Nothing converts a count at the fill.
+**Days after the buy are trading days** (gap g-session-counts, Dec 4): the
+buy's own day is 0, and holidays and weekends don't count, so a playbook's
+time limit is the sessions its reason says ("no progress in 10–20 sessions is
+a failed breakout" is `afterBuy(20)`; `lib/agent/knowledge/playbook-templates.ts`).
+The review clock and days around the event date stay calendar days. Stored
+counts were converted with the deploy, by the migration `20261204210000_trigger_measures_1_2`.
 
 **Two conditions.** The dialog takes a second condition and posts
-`{ match: "all", conditions: [a, b] }` — "earnings beat and down 3% on the day
-→ review", the way the playbook writes it. A schedule can't be one of the two
+`{ match: "all", conditions: [a, b] }` — "on the report's first trading day and down 3% on the day
+→ review". A schedule can't be one of the two
 (it is a clock, not a condition). The dialog saves the whole trigger. An
 agent's number edit (`edit_triggers`) moves the one condition with a number
 that isn't a window: a pre-catalyst buy's price, never its 70 days. A trigger
@@ -246,10 +245,10 @@ There are two evaluation paths, sharing the pure `shouldFire` in
 | `move` from the close 5 / 20 sessions back | ✅ (snapshot) | ✅ (snapshot) |
 | **`move` from our entry** (HOLDING-only) | ✅ **fires** | ✅ |
 | **`move` from the high since we bought — the trail** (HOLDING-only) | ✅ **fires** | ✅ |
-| `price` vs an average or a high · `move` near one · `strength` · `rsi` · `insiders` | ✅ (snapshot) | ✅ (snapshot) |
+| `price` vs an average or a high · `move` near one · `strength` · `insiders` | ✅ (snapshot) | ✅ (snapshot) |
 | `volume` · `gap` | ✅ (snapshot + today's volume) | ❌ (no volume on that path) |
-| `price` with `settings.close` — and any floor on a stock we don't hold | ✅ **close pass only** (16:20–16:34 ET) | ✅ (read as a plain level) |
-| **`report` · `surprise`** | ✅ **fires** (calendar) | — |
+| `price` or `move` with `settings.close` — and any floor on a stock we don't hold | ✅ **close pass only** (16:20–16:34 ET) | ✅ (read as a plain level) |
+| **`report`** | ✅ **fires** (calendar) | — |
 | **`filing`** | ✅ **fires** (EDGAR) | — |
 | `repeat` · `from_date` | ✅ | ✅ |
 
@@ -463,7 +462,7 @@ fires again after a close back above $150" (`firesAgainWords`).
 
 How each measure reads:
 
-- **A price, an average, a high or low, RSI, a move, the move from our entry,
+- **A price, an average, a high or low, a move, the move from what we paid,
   the trail, volume:** fires on the check it becomes true, again after a close
   on the other side. A day's move or volume is that day's, so a day that closes
   past the line keeps it fired; the next day's close, read on its own move or
@@ -473,12 +472,12 @@ How each measure reads:
 - **A gap:** once per gap; ready two closes after it (the next morning's
   snapshot still carries it).
 - **A report, before:** once per report; **after:** once per report (true for
-  its N days, ready at the close after). **A surprise:** once per report (its
-  3-day lookback).
+  its N trading days from the first session that traded it, ready at the close after).
 - **A filing:** once per filing, whatever its fired state.
 - **The review clock:** fires when due; the review it asks for starts the next
   period. Unanswered it stays on the morning list (REVIEW_DUE), not fired again.
-- **Days after the buy, days after the event:** true from then on, so once.
+- **Days after the buy** (trading days, the buy's day 0), **days after the event:** true from then on, so once;
+  days after the buy with `settings.until` shut after that many trading days ("the first 3"), a window inside an "and".
   **Days before the event:** a window, once per event.
 
 ## 7. Cadence + market hours

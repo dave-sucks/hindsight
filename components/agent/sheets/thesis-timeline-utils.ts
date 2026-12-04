@@ -349,7 +349,6 @@ export function fireTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigg
 /** Why a look happened, for a review trigger on a measure that has a plain name. Any other condition says itself. */
 const REVIEW_KINDS: Partial<Record<Watch, (c: Condition) => string>> = {
   report: (c) => (c.is === "after" ? "After earnings" : "Before earnings"),
-  surprise: () => "After earnings",
   repeat: () => "On schedule",
   filing: () => "New filing",
   note: () => "News",
@@ -369,7 +368,7 @@ export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
 /**
  * A look's title: "Reviewed", why, and its verdict, the way a person says
  * it. Why is the trigger in its own words: a review trigger says its
- * condition ("Reviewed · Above 8% from yesterday's close"), or its plain
+ * condition ("Reviewed · Up 8% from yesterday's close"), or its plain
  * name on an earnings, schedule, filing or news measure ("Reviewed · Before
  * earnings", "Reviewed · On schedule"); any other trigger says itself whole
  * ("Reviewed · Sell if below $42.70"). A look no trigger started (a morning

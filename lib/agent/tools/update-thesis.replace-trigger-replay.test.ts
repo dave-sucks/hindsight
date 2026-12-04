@@ -117,7 +117,7 @@ describe("the fixture is the production call", () => {
     // them; each trigger now reads the way its pill does.
     const SAID_NOW: Record<string, string> = {
       "Price below $132: wording updated": "Review if below $132: wording updated",
-      "Added: 0–2 days after the report → review": "Added: Review if within 2 days after earnings",
+      "Added: 0–2 days after the report → review": "Added: Review if within 2 trading days after the report's first trading day",
       "Removed: review every 30 days": "Removed: Review every 30 days",
       "Removed: buy above $146": "Removed: Buy if above $146 · only on the close",
       "Removed: Price below $132 → review": "Removed: Review if below $132",
@@ -151,7 +151,7 @@ describe("VST 2026-09-28 — the writer's refresh, through its check and its sav
       REVIEW_146,
       "Added: Review every 30 days",
       "Added: Review if below $132 · only on the close",
-      "Added: Review if within 2 days after earnings",
+      "Added: Review if within 2 trading days after the report's first trading day",
     ]);
     expect(check.db.store.thesisUpdate ?? []).toHaveLength(0);
 

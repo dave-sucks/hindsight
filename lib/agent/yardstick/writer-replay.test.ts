@@ -39,7 +39,7 @@ describe("a Writer mint replayed on T1's flow", () => {
   it("the save writes EPISODIC_PIVOT's watch triggers at the chart's prices", () => {
     expect(saved).toMatchObject({ status: "WATCHING", direction: "LONG" });
     expect(saved.triggers.map((t) => sentenceOf(t))).toEqual([
-      "Review if above 8% gap up and above 3× normal volume",
+      "Review if gapped up 8% or more and on 3× normal volume or more",
       "Buy if above $1153.19",
       "Review every 7 days",
       "Stop watching if below $1100.53 · only on the close",
@@ -119,7 +119,7 @@ describe("a view kept with a look-again (SNDK 2026-11-04)", () => {
   it("the save writes its one review beside nothing else, and the case reads it as a REVIEW trigger", () => {
     const decision = { direction: "LONG", rationale: "r", horizon: "TARGET", look_again: { after_next_report: true, why: "Whether the January report confirms NAND pricing." } };
     const saved = savedByWriter(decision, wc);
-    expect(saved.triggers.map((t) => sentenceOf(t))).toEqual(["Review if within 1 day after earnings"]);
+    expect(saved.triggers.map((t) => sentenceOf(t))).toEqual(["Review if within 1 trading day after the report's first trading day"]);
     const scored = writerInOldShape({ toolName: "submit_thesis", input: decision }, saved, afterTailoring(saved, decision, wc, []), wc, []);
     expect(score({ call: [{ tool: "submit_thesis", where: { direction: { regex: "^(LONG|SHORT)$" }, "triggers.*.action": "REVIEW" } }] }, [scored], "").pass).toBe(true);
   });

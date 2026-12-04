@@ -61,24 +61,23 @@ import type { Trigger } from "./types";
 /**
  * Is this the kind of rule that belongs to the seat or the account rather
  * than to one stock? Read with its action, because the same condition means
- * different things under different actions — "up 15% from our entry" is seat
+ * different things under different actions — "up 15% from what we paid" is seat
  * policy as a REVIEW and this stock's own 2R partial as a TRIM. The rules
  * about how to trade a position: an add on a day's or a week's move, a gain
- * review, a trail, an earnings-result review.
+ * review, a trail.
  */
 export function isPortfolioPolicyRung(t: { predicate: unknown; action: string }): boolean {
   const w = shapeOf(t.predicate);
   if (!w || isGroup(w)) return false;
   if (w.variable === "peak") return true;
   if (w.variable === "entry") return t.action === "REVIEW";
-  if (w.variable === "prev_close" || w.variable === "close_5d" || w.variable === "close_20d") return t.action === "ADD";
-  return measureOf(w).type === "earnings" && (w.is === "beat" || w.is === "miss") && t.action === "REVIEW";
+  return (w.variable === "prev_close" || w.variable === "close_5d" || w.variable === "close_20d") && t.action === "ADD";
 }
 
 /**
  * The number a rung is set at, for "is this the same rung at the same level".
- * A measure whose 0 reads as "any amount" (an earnings beat of any size) has
- * no number there: the account's "any beat" is not the same rung as a stock's.
+ * A measure whose 0 reads as "any amount" has no number there: the
+ * account's "any amount" is not the same rung as a stock's.
  */
 export function triggerValue(t: { predicate: unknown }): number | null {
   const w = shapeOf(t.predicate);

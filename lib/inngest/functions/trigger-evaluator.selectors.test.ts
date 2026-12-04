@@ -50,7 +50,6 @@ describe("isPriceSidePredicate", () => {
       { watch: "move", is: "near", value: 5, variable: "high52" },
       { watch: "strength", value: 0, settings: { window: "3M" } },
       { watch: "gap", value: 8, settings: { volume: 3 } },
-      { watch: "rsi", is: "below", value: 30 },
       breakout,
     ] as When[]) {
       expect({ p, cron: isPriceSidePredicate(p) }).toEqual({ p, cron: true });

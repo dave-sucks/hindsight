@@ -27,6 +27,7 @@
  */
 
 import { finnhub } from "@/lib/agent/research-helpers";
+import { isTradingDay } from "@/lib/market-hours";
 
 /**
  * One calendar row for one company — either its most recent reported
@@ -69,6 +70,15 @@ export interface EarningsReport {
  * prior Thursday, so a Friday after-close report is still inside the window.
  */
 export const EARNINGS_LOOKBACK_DAYS = 5;
+
+/**
+ * How far back the trigger check looks. "After earnings" counts up to 5
+ * trading days from the first session that traded the report (expert review
+ * 1.2-4): a Friday after-close report trades Monday, and 5 sessions on, over
+ * a holiday, is 11 calendar days after the report date. Each report fires an
+ * "after" look once: the count passes its number and stays past it.
+ */
+export const TRIGGER_EARNINGS_LOOKBACK_DAYS = 12;
 
 /**
  * Below this, a surprise percentage means nothing: a one-cent estimate
@@ -165,6 +175,22 @@ function bellLabel(hour: string | null): string {
  * Calendar days from `now` to the report date. 0 = reports today; negative
  * = already past. Whole days in UTC, which is what the calendar's dates are.
  */
+/**
+ * The first session that traded a report, as YYYY-MM-DD: the report day for
+ * one before the open or at an unknown hour, the next session for one after
+ * the close. "On the day" of a report is this day (expert review 1.2-4: CRWD
+ * reported Dec 2 after the close and traded it Dec 3).
+ */
+export function reactionDay(r: Pick<EarningsReport, "reportDate" | "hour">): string {
+  if (r.hour !== "amc") return r.reportDate;
+  let day = new Date(`${r.reportDate}T17:00:00Z`);
+  for (let i = 0; i < 10; i++) {
+    day = new Date(day.getTime() + 86_400_000);
+    if (isTradingDay(day)) break;
+  }
+  return day.toISOString().slice(0, 10);
+}
+
 export function daysUntilReport(r: EarningsReport, now: Date): number {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const [y, m, d] = r.reportDate.split("-").map(Number);

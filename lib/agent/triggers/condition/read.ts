@@ -10,17 +10,18 @@
  */
 
 import type { Checker, EvaluationContext } from "../evaluate";
-import { daysUntilReport } from "../earnings";
+import { daysUntilReport, reactionDay } from "../earnings";
 import { trailFireLevel } from "../trail";
 import { snapshotLevel, variableLevel } from "../distance";
-import { liveRsi, movePctOverSessions, volumeRatio } from "@/lib/market-data/indicator-snapshot";
+import { movePctOverSessions, volumeRatio } from "@/lib/market-data/indicator-snapshot";
+import { tradingDaysBetween } from "@/lib/market-hours";
 import { insiderCluster } from "@/lib/market-data/insider-cluster";
 import { unfiredMatches } from "@/lib/market-data/sec-events";
 import { shapeOf } from "./valid";
 import type { Condition, Watch, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { num } from "./words";
-import { untilOf } from "./measures/schedule";
+import { afterBuyUntilOf, untilOf } from "./measures/schedule";
 
 interface Reader {
   holds(c: Condition, ctx: EvaluationContext): boolean;
@@ -54,6 +55,9 @@ export function windowOpens(w: When, eventDate: Date | null | undefined): string
 
 const isLong = (ctx: EvaluationContext) => ctx.thesis.direction !== "SHORT";
 const setting = (c: Condition, key: string) => c.settings?.[key];
+/** "Only on the close" waits for the 16:20 pass, on every measure that offers it. */
+const waitsForTheClose = (c: Condition, ctx: EvaluationContext) => setting(c, "close") === true && ctx.session === "INTRADAY";
+const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 /** Our gain from the entry, a short's being a fall. */
 function gainFrom(base: number, price: number, ctx: EvaluationContext): number {
@@ -64,9 +68,7 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
   price: {
     holds: (c, ctx) => {
       const price = ctx.latestQuote?.price;
-      if (price == null) return false;
-      // "Only on the close" waits for the 16:20 pass.
-      if (setting(c, "close") === true && ctx.session === "INTRADAY") return false;
+      if (price == null || waitsForTheClose(c, ctx)) return false;
       const line = c.variable === "entry" ? (ctx.position?.avgCost ?? null) : c.variable ? variableLevel(c.variable, ctx) : c.value;
       if (line == null || (c.variable === "entry" && line <= 0)) return false;
       return c.is === "above" ? price > line : price < line;
@@ -78,7 +80,7 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
       const v = c.value;
       const variable = c.variable;
       const price = ctx.latestQuote?.price;
-      if (v == null || variable == null) return false;
+      if (v == null || variable == null || waitsForTheClose(c, ctx)) return false;
       if (c.is === "near") {
         const line = snapshotLevel(variable, ctx);
         if (line == null || line <= 0 || price == null) return false;
@@ -122,15 +124,6 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     },
   },
 
-  rsi: {
-    holds: (c, ctx) => {
-      if (!ctx.indicators || ctx.latestQuote == null || c.value == null) return false;
-      const value = liveRsi(ctx.indicators, ctx.latestQuote.price, num(setting(c, "period")) ?? 14);
-      if (value == null) return false;
-      return c.is === "above" ? value > c.value : value < c.value;
-    },
-  },
-
   strength: {
     holds: (c, ctx) => {
       const window = setting(c, "window");
@@ -170,23 +163,16 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
         const days = daysUntilReport(next, ctx.now);
         return days >= 0 && days <= c.value;
       }
+      // Counted in sessions from the first one that traded the report: the report day before the open, the next session after the close.
       const r = ctx.earnings;
       if (!r || r.epsActual == null) return false;
-      const since = -daysUntilReport(r, ctx.now);
-      return since >= 0 && since <= c.value;
+      const first = reactionDay(r);
+      if (etDay(ctx.now) < first) return false;
+      const since = tradingDaysBetween(new Date(`${first}T17:00:00Z`), ctx.now);
+      return since <= c.value;
     },
     readsReport: (c) => c.is === "before",
     oncePerEvent: (c) => c.is === "before",
-  },
-
-  surprise: {
-    holds: (c, ctx) => {
-      const surprise = ctx.earnings?.surprisePct ?? null;
-      const min = c.value != null && c.value > 0 ? c.value : null;
-      if (surprise == null) return false;
-      if (c.is === "beat") return surprise > 0 && (min == null || surprise >= min);
-      return surprise < 0 && (min == null || Math.abs(surprise) >= min);
-    },
   },
 
   filing: {
@@ -232,9 +218,12 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     holds: (c, ctx) => {
       if (c.value == null) return false;
       if (c.variable === "buy") {
-        // Counts from the fill; a watch can carry it ahead of one.
+        // Trading days from the fill, the buy's own day 0; a watch can carry it ahead of one. A far end shuts it ("the first 3").
         const opened = ctx.position?.openedAt;
-        return opened != null && (ctx.now.getTime() - opened.getTime()) / DAY >= c.value;
+        if (opened == null) return false;
+        const sessions = tradingDaysBetween(opened, ctx.now);
+        const farEnd = afterBuyUntilOf(c);
+        return sessions >= c.value && (farEnd == null || sessions <= farEnd);
       }
       const event = ctx.thesis.catalystDate;
       if (c.variable !== "event" || !event) return false;

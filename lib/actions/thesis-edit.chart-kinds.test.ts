@@ -19,7 +19,7 @@ const DIALOG_POSTS: When[] = [
   { watch: "move", is: "near", value: 5, variable: "high52" },
   { watch: "volume", value: 1.5 },
   { watch: "gap", value: 8 },
-  { watch: "rsi", is: "below", value: 10, settings: { period: 2 } },
+  { watch: "move", is: "below", value: 5, variable: "prev_close", settings: { close: true } },
   { watch: "strength", value: 0, settings: { window: "3M" } },
   { watch: "insiders", value: 3, settings: { days: 30 } },
   { watch: "price", is: "above", value: 517.88, settings: { close: true } },
@@ -57,16 +57,15 @@ describe("the Add-trigger dialog's chart conditions", () => {
     ).toThrow(/Invalid trigger/);
   });
 
-  // DAV-281 — "a beat the market sold", the trigger a PEAD fill writes, built
-  // by hand. On main both write paths stop at the first line: the sheet says
-  // "can't be added from the sheet (got AND)", the level says it is
-  // "specific to one thesis".
-  const BEAT_THE_MARKET_SOLD: When = { match: "all", conditions: [{ watch: "surprise", is: "beat", value: 0 }, { watch: "move", is: "below", value: 3, variable: "prev_close" }] };
+  // DAV-281 — "a report the market sold", built by hand. On main both write paths stopped at the first line:
+  // the sheet said "can't be added from the sheet (got AND)", the level said it was "specific to one thesis".
+  // (It was a beat the market sold until the earnings-result measure was deleted, expert review 1.2-7.)
+  const BEAT_THE_MARKET_SOLD: When = { match: "all", conditions: [{ watch: "report", is: "after", value: 0 }, { watch: "move", is: "below", value: 3, variable: "prev_close" }] };
   const ctx = { userId: "u1", accountId: "a1", actorUserId: "u1" } as never;
 
-  it("a beat and a miss are conditions the dialog can post, on a stock and as a standing rule", () => {
-    for (const is of ["beat", "miss"] as const) {
-      const result: When = { watch: "surprise", is, value: 0 };
+  it("a report's days are conditions the dialog can post, on a stock and as a standing rule", () => {
+    for (const is of ["before", "after"] as const) {
+      const result: When = { watch: "report", is, value: 1 };
       expect(addProblem(result, "THESIS")).toBeNull();
       expect(addProblem(result, "ANALYST")).toBeNull();
     }
@@ -83,7 +82,7 @@ describe("the Add-trigger dialog's chart conditions", () => {
   });
 
   it("a pair holding a price level is still refused as a standing rule", async () => {
-    const p: When = { match: "all", conditions: [{ watch: "surprise", is: "beat", value: 0 }, { watch: "price", is: "below", value: 96 }] };
+    const p: When = { match: "all", conditions: [{ watch: "report", is: "after", value: 0 }, { watch: "price", is: "below", value: 96 }] };
     await expect(addLevelTrigger("ACCOUNT", "a1", { action: "REVIEW", predicate: p }, ctx)).rejects.toThrow(/same thing on every stock/);
   });
 });

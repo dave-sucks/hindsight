@@ -47,8 +47,12 @@ describe("every stored condition", () => {
     expect(rows.reduce((a, r) => a + r.count, 0)).toBe(914);
   });
 
-  it("is in the shape, except the one condition removed in August, on retired theses only", () => {
-    const removed = rows.filter((r) => shapeOf(r.predicate) == null);
+  // RSI and the earnings result were deleted in expert review 1.2 (6 and 7); in production on Dec 4 they sat on retired and passed
+  // theses only, and the migration 20261204210000_trigger_measures_1_2 removes them. This snapshot is older.
+  const deleted = (p: unknown) => /"watch":"(rsi|surprise)"/.test(JSON.stringify(p));
+
+  it("is in the shape, except the one condition removed in August, on retired theses only, and the two measures deleted in December", () => {
+    const removed = rows.filter((r) => shapeOf(r.predicate) == null && !deleted(r.predicate));
     expect(removed).toHaveLength(1);
     expect(removed.every((r) => r.scopes.every((s) => s === "retired"))).toBe(true);
   });
@@ -74,20 +78,18 @@ describe("every stored condition", () => {
 describe("what people read: the form's words, direction · value", () => {
   it.each([
     ["EXIT", { watch: "price", is: "below", value: 248 }, "Sell if below $248"],
-    ["EXIT", { watch: "move", is: "below", value: 25, variable: "peak" }, "Sell if below 25% from the high since we bought"],
+    ["EXIT", { watch: "move", is: "below", value: 25, variable: "peak" }, "Sell if down 25% from the high since we bought"],
     ["REVIEW", { watch: "price", is: "below", variable: "sma200" }, "Review if below the 200-day average"],
-    ["ADD", { watch: "move", is: "below", value: 7, variable: "prev_close" }, "Add if below 7% from yesterday's close"],
+    ["ADD", { watch: "move", is: "below", value: 7, variable: "prev_close" }, "Add if down 7% from yesterday's close"],
     ["ENTER", { watch: "move", is: "near", value: 2, variable: "sma50" }, "Buy if within 2% of the 50-day average"],
-    ["REVIEW", { watch: "move", is: "above", value: 15, variable: "entry" }, "Review if above 15% from our entry"],
+    ["REVIEW", { watch: "move", is: "above", value: 15, variable: "entry" }, "Review if up 15% from what we paid"],
     ["ENTER", { watch: "price", is: "above", value: 183, settings: { close: true } }, "Buy if above $183 · only on the close"],
     ["REVIEW", { watch: "repeat", value: 30 }, "Review every 30 days"],
-    ["EXIT", { watch: "from_date", is: "after", value: 60, variable: "buy" }, "Sell 60 days after the buy"],
+    ["EXIT", { watch: "from_date", is: "after", value: 60, variable: "buy" }, "Sell 60 trading days after the buy"],
     ["REVIEW", { watch: "report", is: "before", value: 5 }, "Review if within 5 days before earnings"],
-    ["REVIEW", { watch: "surprise", is: "beat", value: 0 }, "Review if earnings beat any amount"],
-    ["REVIEW", { watch: "surprise", is: "miss", value: 3 }, "Review if earnings miss 3% or more"],
+    ["REVIEW", { watch: "report", is: "after", value: 0 }, "Review if on the report's first trading day"],
     ["REVIEW", { watch: "filing", variable: "tier:MATERIAL" }, "Review if it files something material with the SEC"],
-    ["REVIEW", { watch: "strength", value: 0, settings: { window: "6M" } }, "Review if above 0 points ahead of the S&P · over 6 months"],
-    ["REVIEW", { watch: "rsi", is: "below", value: 30 }, "Review if below RSI 30"],
+    ["REVIEW", { watch: "strength", value: 0, settings: { window: "6M" } }, "Review if ahead of the S&P by 0 points or more over 6 months"],
   ] as [TriggerAction, When, string][])("%s %j", (action, w, expected) => {
     expect(triggerText(action, w)).toBe(expected);
   });
@@ -105,9 +107,9 @@ describe("what people read: the form's words, direction · value", () => {
 
   it("a pill leaves off only a % move's usual reference, yesterday's close; the popover and the sentence keep it", () => {
     const day: When = { watch: "move", is: "above", value: 6, variable: "prev_close" };
-    expect(pillParts(day, true)).toEqual([{ label: "above", value: "6%" }]);
-    expect(pillParts(day)).toEqual([{ label: "above", value: "6% from yesterday's close" }]);
-    expect(triggerText("REVIEW", day)).toBe("Review if above 6% from yesterday's close");
+    expect(pillParts(day, true)).toEqual([{ label: "up", value: "6%" }]);
+    expect(pillParts(day)).toEqual([{ label: "up", value: "6% from yesterday's close" }]);
+    expect(triggerText("REVIEW", day)).toBe("Review if up 6% from yesterday's close");
     // Every other reference changes what the number means, so the pill says it.
     for (const variable of ["peak", "entry", "sma50"] as const) {
       const w: When = { watch: "move", is: "below", value: 6, variable };
@@ -117,12 +119,13 @@ describe("what people read: the form's words, direction · value", () => {
     expect(pillParts(date, true)).toEqual(pillParts(date));
   });
 
-  it("volume, strength and a gap say \"above\", like every other more-than check: the form, the pill and the sentence", () => {
-    expect(pillParts({ watch: "volume", value: 2 })).toEqual([{ label: "above", value: "2× normal volume" }]);
-    expect(pillParts({ watch: "gap", value: 4 })).toEqual([{ label: "above", value: "4% gap up" }]);
-    expect(pillParts({ watch: "strength", value: 5 })).toEqual([{ label: "above", value: "5 points ahead of the S&P" }]);
-    expect(triggerText("REVIEW", { watch: "volume", value: 2 })).toBe("Review if above 2× normal volume");
-    expect(triggerText("REVIEW", { watch: "gap", value: 4 })).toBe("Review if above 4% gap up");
+  it("volume, strength and a gap read the way a trader says them (expert review 1.2-3): the form, the pill and the sentence", () => {
+    expect(pillParts({ watch: "volume", value: 2 })).toEqual([{ label: "on", value: "2× normal volume or more" }]);
+    expect(pillParts({ watch: "gap", value: 4 })).toEqual([{ label: "gapped up", value: "4% or more" }]);
+    expect(pillParts({ watch: "strength", value: 5 })).toEqual([{ label: "ahead of the S&P by", value: "5 points or more" }]);
+    expect(triggerText("REVIEW", { watch: "volume", value: 2 })).toBe("Review if on 2× normal volume or more");
+    expect(triggerText("REVIEW", { watch: "gap", value: 4 })).toBe("Review if gapped up 4% or more");
+    expect(triggerText("REVIEW", { watch: "strength", value: 5 })).toBe("Review if ahead of the S&P by 5 points or more over 3 months");
     // A head count stays "at least": "above 3 insiders" would read as four.
     expect(pillParts({ watch: "insiders", value: 3 })).toEqual([{ label: "at least", value: "3 insiders buying" }]);
     expect(triggerText("REVIEW", { watch: "insiders", value: 3 })).toBe("Review if at least 3 insiders buying");
@@ -131,7 +134,7 @@ describe("what people read: the form's words, direction · value", () => {
 
 describe("the catalog", () => {
   /** A sample number for each measure, the way a person would fill it in. */
-  const SAMPLE: Record<string, number> = { price: 248, move: 7, volume: 1.5, rsi: 30, strength: 0, gap: 4, report: 3, surprise: 0, insiders: 3, repeat: 30, from_date: 60 };
+  const SAMPLE: Record<string, number> = { price: 248, move: 7, volume: 1.5, strength: 0, gap: 4, report: 3, insiders: 3, repeat: 30, from_date: 60 };
 
   it("has one entry per measure, each in one type of the Add trigger menu, but the account's own (the market)", () => {
     const listed = TRIGGER_TYPES.flatMap((t) => t.measures.map((m) => m.id));
@@ -200,7 +203,7 @@ describe("the catalog", () => {
 
   it("a stored trail still carrying a deleted key says only its number", () => {
     const trail: Condition = { watch: "move", is: "below", value: 25, variable: "peak", settings: { startOnceUpPct: 20, widenAtr: 3 } };
-    expect(triggerText("EXIT", trail)).toBe("Sell if below 25% from the high since we bought");
+    expect(triggerText("EXIT", trail)).toBe("Sell if down 25% from the high since we bought");
     expect(withVariable(trail, "prev_close")).toMatchObject({ variable: "prev_close" });
   });
 });

@@ -62,8 +62,8 @@ describe("protectiveExitCloseReason — protective/price EXIT → STOP/TARGET ta
   it("returns null for judgment predicates (they keep the LLM's tag → cooldown applies)", () => {
     const judgment: When[] = [
       { watch: "move", is: "near", value: 2, variable: "sma50" },
-      { watch: "surprise", is: "miss", value: 0 },
-      { watch: "rsi", is: "above", value: 70 },
+      { watch: "report", is: "after", value: 1 },
+      { watch: "strength", value: 5 },
       { watch: "repeat", value: 30 },
       { watch: "repeat", value: 7 },
     ];

@@ -218,7 +218,7 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
     const r = await afterTheBuy();
     expect(r.refused).toBe(false);
     expect(triggerSentences(thesis()).sort()).toEqual(
-      ["Review if above $406.68", `Sell if below $${SALE}`, PIVOT_SALE, `Trim 33% if above $${TRIM}`, "Review every 7 days", "Review 28 days after the buy"].sort(),
+      ["Review if above $406.68", `Sell if below $${SALE}`, PIVOT_SALE, `Trim 33% if above $${TRIM}`, "Review every 7 days", "Review 20 trading days after the buy"].sort(),
     );
     expect(stockTriggers().map((t) => t.id)).not.toEqual(expect.arrayContaining(["clock-watch"]));
     expect(triggerFor("Review every 7 days")).toMatchObject({ playbook: "FILL" });

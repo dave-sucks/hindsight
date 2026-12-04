@@ -1,4 +1,4 @@
-/** Indicator: volume, RSI, strength vs. the S&P, a gap up, an average's direction. docs/plans/TRIGGER_TYPES.md §3.3. */
+/** Indicator: volume, strength vs. the S&P, a gap up, an average's direction. docs/plans/TRIGGER_TYPES.md §3.3. */
 
 
 import { FLAT_SLOPE_PCT, SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
@@ -7,15 +7,16 @@ import type { Condition } from "../types";
 import { PRICE_VARIABLES } from "../variables";
 
 const window = (c: Condition) => (typeof c.settings?.window === "string" ? c.settings.window : "3M");
+const WINDOW_WORDS: Readonly<Record<string, string>> = { "1M": "1 month", "3M": "3 months", "6M": "6 months" };
 
 export const volume: MeasureDef = {
   id: "volume",
   reads: ["snapshot", "volume"],
   type: "indicator",
   label: "Volume",
-  word: "Above",
-  why: (_c, words) => words,
-  value: { suffix: "× normal volume", placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
+  // "on 2× normal volume or more"
+  word: "On",
+  value: { suffix: "× normal volume or more", placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
   // Heavy volume is a sign something happened: its look is news.
   wakes: () => "NEWS",
   fresh: () => ({ watch: "volume" }),
@@ -23,44 +24,19 @@ export const volume: MeasureDef = {
   shape: "Volume takes a number: how many times normal volume.",
 };
 
-export const rsi: MeasureDef = {
-  id: "rsi",
-  reads: ["snapshot"],
-  type: "indicator",
-  label: "RSI",
-  buttons: [
-    { is: "below", label: "Below", means: "RSI is below the number (oversold)" },
-    { is: "above", label: "Above", means: "RSI is above the number (overbought)" },
-  ],
-  why: (c, words) => words.replace(/^RSI /, `RSI ${c.is === "above" ? "above" : "below"} `),
-  value: { prefix: "RSI", placeholder: "30", range: { what: "RSI", min: 0, max: 100 } },
-  settings: [
-    {
-      key: "period",
-      label: "RSI length",
-      default: 14,
-      identity: true,
-      options: [
-        { value: 14, label: "14-day RSI" },
-        { value: 2, label: "2-day RSI" },
-      ],
-    },
-  ],
-  rises: (c) => (c.is === "above" ? true : c.is === "below" ? false : null),
-  fresh: () => ({ watch: "rsi", is: "below" }),
-  fits: (c) => c.value != null && (c.is === "above" || c.is === "below"),
-  shape: "RSI is above or below a number.",
-};
-
 export const strength: MeasureDef = {
   id: "strength",
   reads: ["snapshot"],
   type: "indicator",
   label: "vs. S&P",
-  word: "Above",
-  why: (_c, words) => words.replace(" · over ", " over "),
-  // Points ahead of the S&P; behind it is legal ("not lagging by more than 5").
-  value: { suffix: "points ahead of the S&P", placeholder: "0", range: { what: "Strength vs the S&P", unit: " points", min: -100, max: 500 } },
+  word: "Ahead of the S&P by",
+  // "ahead of the S&P by 5 points or more over 3 months"; behind it is legal: "no more than 5 points behind the S&P over 3 months".
+  says: (c) => {
+    const n = c.value ?? 0;
+    const over = WINDOW_WORDS[window(c)] ?? "3 months";
+    return n < 0 ? `no more than ${-n} points behind the S&P over ${over}` : `ahead of the S&P by ${n} points or more over ${over}`;
+  },
+  value: { suffix: "points or more", placeholder: "0", range: { what: "Strength vs the S&P", unit: " points", min: -100, max: 500 } },
   settings: [
     {
       key: "window",
@@ -86,9 +62,9 @@ export const gap: MeasureDef = {
   reads: ["snapshot"],
   type: "indicator",
   label: "Gap up",
-  word: "Above",
-  why: (c) => `gapped up ${c.value ?? 0}%`,
-  value: { suffix: "% gap up", placeholder: "4", range: { what: "A gap", unit: "%", over: 0, max: 100 } },
+  // "gapped up 8% or more"
+  word: "Gapped up",
+  value: { suffix: "% or more", placeholder: "4", range: { what: "A gap", unit: "%", over: 0, max: 100 } },
   rises: () => true,
   wakes: () => "NEWS",
   fresh: () => ({ watch: "gap" }),

@@ -255,6 +255,32 @@ function beforeHeavyCloseDownDay(t: Template): Template {
   return conditions.length === p.conditions.length ? t : { ...t, predicate: { ...p, conditions } as unknown as Template["predicate"] };
 }
 
+/** A sentence in the words a trigger read in before expert review 1.2-3 (Dec 4, 2026). */
+const inOldWords = (s: string) =>
+  s
+    .replace(/\bon ([-\d.]+)× normal volume or more\b/g, "above $1× normal volume")
+    .replace(/\bgapped up ([-\d.]+)% or more\b/g, "above $1% gap up")
+    .replace(/\bup ([-\d.]+)% from\b/g, "above $1% from")
+    .replace(/\bdown ([-\d.]+)% from\b/g, "below $1% from")
+    .replace(/\bwhat we paid\b/g, "our entry")
+    .replace(/\b(\d+) trading days after the buy\b/g, "$1 days after the buy");
+
+/** Days after the buy as the calendar days the playbooks stored before g-session-counts (Dec 4, 2026), with the reasons that named the sessions. */
+const CALENDAR_DAYS: Readonly<Record<number, number>> = { 20: 28, 10: 14, 5: 7, 42: 60 };
+const SESSION_REASONS: ReadonlyArray<readonly [string, string]> = [
+  ["No progress in 10–20 sessions is a failed breakout.", "20 sessions. "],
+  ["A gap buy not above the buy by now", "5 trading days. "],
+  ["A flag that has gone nowhere in a month", "20 sessions. "],
+];
+function beforeSessionCounts(t: Template): Template {
+  type C = { watch: string; is?: string; value?: unknown; variable?: string };
+  const one = (c: C): C => (c.watch === "from_date" && c.variable === "buy" && typeof c.value === "number" && CALENDAR_DAYS[c.value] ? { ...c, value: CALENDAR_DAYS[c.value] } : c);
+  const p = t.predicate as unknown as C & { conditions?: C[] };
+  const predicate = p.conditions ? { ...p, conditions: p.conditions.map(one) } : one(p);
+  const prefix = SESSION_REASONS.find(([starts]) => t.rationale.startsWith(starts))?.[1];
+  return { ...t, predicate: predicate as unknown as Template["predicate"], rationale: prefix ? prefix + t.rationale : t.rationale };
+}
+
 /** A playbook's list as playbookTriggerText printed it before T1: each trigger's sentence, its JSON as written, its reason. */
 function oldPlaybookTriggerText(templates: Template[], on: WrittenOn): string[] {
   const mine = templates.filter((t) => t.writtenOn === on);
@@ -265,7 +291,7 @@ function oldPlaybookTriggerText(templates: Template[], on: WrittenOn): string[] 
     ...mine.map((t) => {
       const sized = on === "PROPOSAL" && t.trimPct != null ? { trimPct: t.trimPct } : {};
       const written = { action: t.action, predicate: asWritten(t.predicate), ...(t.fireMode ? { fireMode: t.fireMode } : {}), ...sized };
-      return `- ${saidAtLeast(sentenceOf(t as unknown as Trigger))}${t.fireMode ? ` (${fireModeLabel(t.fireMode, t.action)})` : ""}: ${JSON.stringify(written)} — ${t.rationale}`;
+      return `- ${saidAtLeast(inOldWords(sentenceOf(t as unknown as Trigger)))}${t.fireMode ? ` (${fireModeLabel(t.fireMode, t.action)})` : ""}: ${JSON.stringify(written)} — ${t.rationale}`;
     }),
     ...(marks.length ? [`Where each chart number comes from: ${marks.map((m) => `${m} ${OLD_PLACEHOLDERS[m]}`).join("; ")}.`] : []),
   ];
@@ -277,7 +303,7 @@ function playbookLists(): Array<[string, string]> {
   for (const s of SETUPS) {
     for (const on of WRITTEN_ON) {
       for (const sep of ["\n  ", "\n"]) {
-        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, beforeEventReview(s.id, beforeBreakoutReview(s.id, s.triggers))).map(beforeHeavyCloseDownDay).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
+        const was = oldPlaybookTriggerText(beforeBuySideReview(s.id, beforeEventReview(s.id, beforeBreakoutReview(s.id, s.triggers.map(beforeSessionCounts)))).map(beforeHeavyCloseDownDay).map(beforePullbackReview).map(beforeIntradayBuys), on).join(sep);
         const is = playbookTriggerText(s.triggers, on).join(sep);
         if (was === is) continue;
         if (pairs.has(was) && pairs.get(was) !== is) throw new Error(`t1-text: one old list reads two ways now: ${was.slice(0, 120)}`);
