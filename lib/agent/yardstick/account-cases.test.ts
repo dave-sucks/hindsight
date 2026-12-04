@@ -1,0 +1,215 @@
+/**
+ * The cases for the Portfolio Manager and the Market Reviewer: a run's facts
+ * read in today's names, the day's snapshot read for what was held and
+ * waiting, today's request built from the day's facts, and each agent's
+ * grade on stand-in text.
+ */
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
+import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
+import { accountRequest, bookTickers, gradeManager, gradeReviewer, inTodaysNames, snapshotOf, weekAsOf } from "./account-cases";
+
+const NOW = new Date("2026-12-01T15:30:00Z");
+
+const SNAPSHOT = [
+  "### Portfolio snapshot",
+  "The account, Tue, Dec 1, 10:30 AM ET (market open, latest prices)",
+  "Holdings (2), largest first:",
+  "- PLTR: 10 shares at $100.00 = $1,000 (5.0%) · day +2.0% (+$20) · since bought at $110.00: −9.1% (−$100) · 5-day +4.0%, 20-day −1.0% · conviction HIGH · Secular Compounder",
+  "- MU: 20 shares at $200.00 = $4,000 (20.0%) · day +0.5% · conviction LOW · Secular Compounder",
+  "",
+  "Waiting for the owner's approval (proposals, not trades, until approved):",
+  '- Buy 5 shares of CRWD, proposed Thu, Dec 3 · Secular Compounder. Its reason: "CrowdStrike is up."',
+  '- Buy 7 shares of CRWD, proposed Thu, Dec 3 · PEAD Specialist. Its reason: "CrowdStrike jumped."',
+  '- Sell 20 shares of MU, proposed 3 times since Mon, Nov 2 · Secular Compounder. Its reason: "Micron is down."',
+].join("\n");
+
+const TABLE = [
+  "## The stock table",
+  "Stock | Status | Analyst | Price",
+  "PLTR | held | Secular Compounder | $100.00",
+  "PANW | watch | PEAD Specialist | $396.10",
+].join("\n");
+
+describe("a run's facts in today's names", () => {
+  it("the Portfolio Manager's stock table is today's the_book and its last output its write-up", () => {
+    const { facts, notes } = inTodaysNames("portfolio_manager", { market_numbers: "M", portfolio: SNAPSHOT, stock_table: TABLE, last_output: "Written Thu Nov 26: …" });
+    expect(facts).toEqual({ market_numbers: "M", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26: …" });
+    expect(notes).toEqual([]);
+  });
+
+  it("before the stock table, its the_book was the one-line list, kept and said", () => {
+    const { facts, notes } = inTodaysNames("portfolio_manager", { the_book: "## The book\nHolding (1):\n- PLTR · Secular Compounder · Palantir…" });
+    expect(facts.the_book).toContain("Holding (1)");
+    expect(notes.join(" ")).toMatch(/one-line list/);
+  });
+
+  it("the Market Reviewer's book and cases are today's one list, and its last output is reviewer_last", () => {
+    const { facts } = inTodaysNames("market_reviewer", { the_book: "## The book\n- CEG · …", the_cases: "## What each thesis rests on\n- CEG", last_output: "## Your notes" });
+    expect(facts.the_cases).toBe("## The book\n- CEG · …\n\n## What each thesis rests on\n- CEG");
+    expect(facts.reviewer_last).toBe("## Your notes");
+    expect(facts.the_book).toBeUndefined();
+  });
+
+  it("a name no fact has today is left out and said", () => {
+    expect(inTodaysNames("portfolio_manager", { old_thing: "x" }).notes).toEqual(["old_thing: no fact of that name today, left out"]);
+  });
+});
+
+describe("the day's snapshot and book", () => {
+  it("reads each holding with its analyst and each waiting trade", () => {
+    const { held, waiting } = snapshotOf(SNAPSHOT);
+    expect(held).toEqual([
+      { ticker: "PLTR", analyst: "Secular Compounder" },
+      { ticker: "MU", analyst: "Secular Compounder" },
+    ]);
+    expect(waiting.map((w) => `${w.side} ${w.shares} ${w.ticker} ${w.analyst}`)).toEqual(["buy 5 CRWD Secular Compounder", "buy 7 CRWD PEAD Specialist", "sell 20 MU Secular Compounder"]);
+  });
+
+  it("reads the tickers from the stock table or the older list", () => {
+    expect(bookTickers(TABLE)).toEqual(["PANW", "PLTR"]);
+    expect(bookTickers("## The book\nHolding (1):\n- CEG · Secular Compounder · Constellation…\nWatching (1):\n- BRK.B · X · Y")).toEqual(["BRK.B", "CEG"]);
+  });
+});
+
+describe("the week as a run at its moment could have read it", () => {
+  const WEEK = [
+    "## Your stocks this week",
+    "Reported in the last 5 days:",
+    "- ADI 2026-11-24: Reported 2026-11-24 (before open): EPS $4.06 vs $3.92 est.",
+    "- NTNX 2026-11-24: Reported 2026-11-24 (after close): EPS $0.73 vs $0.62 est.",
+    "- HPE 2026-11-23: Reported 2026-11-23 (after close): EPS $1.43 vs $1.30 est.",
+    "Serious and material filings in the last 7 days:",
+    "- NTNX 2026-11-24: 8-K — earnings results (2.02) · material",
+  ].join("\n");
+
+  it("takes out what came after a 9 AM run: the day's after-close report, the day's filings and an empty section", () => {
+    const { text, dropped } = weekAsOf(WEEK, new Date("2026-11-24T14:01:00Z"));
+    expect(text).toBe(["## Your stocks this week", "Reported in the last 5 days:", "- ADI 2026-11-24: Reported 2026-11-24 (before open): EPS $4.06 vs $3.92 est.", "- HPE 2026-11-23: Reported 2026-11-23 (after close): EPS $1.43 vs $1.30 est."].join("\n"));
+    expect(dropped).toEqual(["NTNX 2026-11-24 report", "NTNX 2026-11-24 filing"]);
+  });
+
+  it("keeps the day's after-close report for a run after the close", () => {
+    expect(weekAsOf(WEEK, new Date("2026-11-24T21:30:00Z")).text).toContain("- NTNX 2026-11-24: Reported");
+  });
+});
+
+describe("today's request from the day's facts", () => {
+  it("prints the day's facts under today's instructions and names a fact the day had none of", () => {
+    const facts = { market_numbers: "### Market numbers (Dec 1)", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26" };
+    const { request, missing } = accountRequest(PORTFOLIO_MANAGER, facts, { now: NOW, environment: "LIVE", message: "" });
+    expect(request.instructions).toContain("You are the Portfolio Manager");
+    expect(request.message).toContain("### Market numbers (Dec 1)");
+    expect(request.message).toContain("PANW | watch");
+    expect(request.message).toContain("Written Thu Nov 26");
+    expect(missing).toEqual(["market_digest", "the_analyst", "industries"]);
+  });
+
+  it("carries the market trigger's line as the run's message", () => {
+    const { request } = accountRequest(PORTFOLIO_MANAGER, { portfolio: SNAPSHOT }, { now: NOW, environment: "LIVE", message: "The S&P is up 4.7% today." });
+    expect(request.message).toContain("The S&P is up 4.7% today.");
+  });
+
+  it("builds the Market Reviewer's with its stocks for its reply", () => {
+    const { request, missing } = accountRequest(MARKET_REVIEWER, { the_cases: "## The book" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
+    expect(request.message).toContain("## The book");
+    expect(missing).toContain("headlines");
+  });
+});
+
+const WRITEUP = (queue: string, best: string) =>
+  [
+    `### The queue\n${queue}`,
+    "### Where the money is\nMostly cash.",
+    `### The stocks acting best\n${best}`,
+    "### The ranking\n1. PANW",
+    "### What I did\nNothing.",
+    "### Open questions\nNone.",
+    "### What the account needs\nSemiconductors.",
+  ].join("\n\n");
+
+describe("the Portfolio Manager's grade", () => {
+  const g = { leaders: ["PANW", "PLTR"], queue: ["CRWD", "MU"] };
+  const thesisOf = (t: string) => `th-${t}`;
+
+  it("passes a write-up that ranks each waiting stock once and says why we don't own each leader", () => {
+    const r = gradeManager(g, {
+      writeup: WRITEUP("1. CRWD, one buy for both analysts: approve.\n2. MU sale: decline.", "- PANW: a buy now on its playbook, at half.\n- PLTR: we own it."),
+      calls: [],
+      held: ["PLTR", "MU"],
+      thesisOf,
+    });
+    expect(r.broken).toEqual([]);
+    expect(r.pass).toBe(true);
+  });
+
+  it("breaks on a stock ranked twice, a leader left out and a watch with no why", () => {
+    const r = gradeManager(g, {
+      writeup: WRITEUP("1. CRWD for the Compounder.\n2. CRWD for PEAD.\n3. MU: decline.", "- PANW is strong."),
+      calls: [],
+      held: ["PLTR", "MU"],
+      thesisOf,
+    });
+    expect(r.broken).toEqual([
+      "leaders: PANW named without why we don't own it (a buy, research to re-aim its buy line, or a pass)",
+      'leaders: PLTR not under "The stocks acting best"',
+      "queue: CRWD ranked 2 times; its trades waiting are one",
+    ]);
+  });
+
+  it("breaks on a missing heading and on a trade with no note on its stock", () => {
+    const r = gradeManager(g, {
+      writeup: "### The queue\n1. CRWD\n2. MU",
+      calls: [{ toolName: "place_trade", input: { ticker: "PANW", thesis_id: "th-PANW", size: "half" } }],
+      held: [],
+      thesisOf,
+    });
+    expect(r.broken[0]).toMatch(/^write-up: no "Where the money is"/);
+    expect(r.broken).toContain("notes: place_trade on PANW with no note on the stock");
+  });
+
+  it("meets its calls: a half-size buy of a leader", () => {
+    const writeup = WRITEUP("1. CRWD: approve.\n2. MU: decline.", "- PANW: buying half now.\n- PLTR: held.");
+    const expectHalf = { call: [{ tool: "place_trade", where: { size: "half", ticker: { regex: "^(PANW|CSCO)$" } } }] };
+    const none = gradeManager({ ...g, expect: expectHalf }, { writeup, calls: [], held: ["PLTR"], thesisOf });
+    expect(none.broken.some((b) => b.startsWith("calls:"))).toBe(true);
+    const bought = gradeManager({ ...g, expect: expectHalf }, {
+      writeup,
+      calls: [
+        { toolName: "place_trade", input: { ticker: "PANW", thesis_id: "th-PANW", size: "half" } },
+        { toolName: "write_note", input: { thesis_id: "th-PANW", note: "The turn: PANW leads." } },
+      ],
+      held: ["PLTR"],
+      thesisOf,
+    });
+    expect(bought.broken).toEqual([]);
+  });
+});
+
+describe("the Market Reviewer's grade", () => {
+  const g = { mustNote: ["HPE", "ZS"], bigDays: [{ ticker: "HPE", day: "2026-11-24", move: "-16.3%" }, { ticker: "ADI", day: "2026-11-24", move: "-17.4%" }], read: { neverText: { regex: "relief rally" } } };
+
+  it("passes notes on each stock that moved on its news, and a read that matches the S&P", () => {
+    const r = gradeReviewer(g, {
+      digest: "The S&P rose 4.7% yesterday off Friday's low.",
+      notes: [
+        { tickers: ["HPE"], text: "HPE guided below after the close.", impact: "high", effect: "weaker" },
+        { tickers: ["ZS"], text: "Zscaler agreed a deal.", impact: "high", effect: "stronger" },
+      ],
+    });
+    expect(r.broken).toEqual([]);
+    expect(r.seen.bigDaysNoted).toBe("1 of 2");
+  });
+
+  it("breaks on a missed stock, a high note on a broker's view and a read that leans on the old word", () => {
+    const r = gradeReviewer(g, {
+      digest: "A relief rally, not proof yet.",
+      notes: [{ tickers: ["HPE"], text: "Morgan Stanley cut its price target ahead of the report.", impact: "high", effect: "weaker" }],
+    });
+    expect(r.broken).toEqual([
+      "notes: none on ZS",
+      'high: on a view or a coming date, HPE: "Morgan Stanley cut its price target ahead of the report."',
+      "read: the digest says /relief rally/",
+    ]);
+  });
+});

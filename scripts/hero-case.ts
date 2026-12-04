@@ -37,7 +37,7 @@
  */
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
 import { dirname } from "path";
-import { asSchema, generateText, stepCountIs, type ModelMessage, type ToolSet } from "ai";
+import { asSchema, generateText, jsonSchema, NoObjectGeneratedError, Output, stepCountIs, type ModelMessage, type ToolSet } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { MODES } from "@/lib/agent/modes";
@@ -76,6 +76,11 @@ import { explainOldShape, waitsForNote } from "@/lib/agent/yardstick/old-shape";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
 import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerInOldShape, writerOwnCalls, type WriterReplayCase } from "@/lib/agent/yardstick/writer-replay";
 import { nothingCanFire, tailorMessage } from "@/lib/agent/run-thesis-writer";
+import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
+import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
+import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
+import { managerPick } from "@/lib/agent/portfolio-manager/limits";
+import { modelFor } from "@/lib/agent/model";
 
 interface HeroCase {
   what: string;
@@ -108,7 +113,7 @@ interface HeroCase {
   /** The run the case was cut from: an executed read runs as its owner, on its account. */
   /** `at`: the moment of the case when the run row's start is not it (a run started after its fire). */
   source?: { runId?: string; at?: string };
-  mode: "principal" | "tactical" | "thesis-writer" | "research-run" | "after-buy";
+  mode: "principal" | "tactical" | "thesis-writer" | "research-run" | "after-buy" | "portfolio-manager" | "market-reviewer";
   runMode: string;
   promptArgs: Record<string, unknown>;
   toolCtx: Record<string, unknown>;
@@ -117,7 +122,20 @@ interface HeroCase {
   afterBuy?: AfterBuyExpect;
   /** A Writer case: its stock's triggers that held at the case's moment, by id, named in the triggers it reads after its save (true-now.ts). */
   trueNow?: string[];
+  /**
+   * A Portfolio Manager or Market Reviewer case (lib/agent/yardstick/account-cases.ts):
+   * the facts its record reads today that its run wasn't sent, written when
+   * the case was cut, as of the run's moment and on the day's stocks.
+   */
+  cutFacts?: DayFacts;
+  /** Its grade, set by hand from expert reviews 5.7 and 5.8. */
+  account?: ManagerGrade | ReviewerGrade;
+  /** A Portfolio Manager case's stock rows from its day, by ticker: what its get_theses reads are answered with. */
+  dayReads?: { get_theses?: Record<string, Record<string, unknown>> };
 }
+
+/** The agents of the whole account: a case is the whole run, from its start. */
+const ACCOUNT_MODES = new Set<HeroCase["mode"]>(["portfolio-manager", "market-reviewer"]);
 
 /** An after-buy case's recorded inputs: the trade as the fill sends it, and its context as of the fill. */
 type AfterBuyArgs = { now: string; environment?: "PAPER" | "LIVE"; facts: AfterBuyFacts; context: Record<string, string> };
@@ -195,7 +213,7 @@ function describedTools(c: HeroCase): ToolSet {
     runId: "hero-case", userId: "hero", accountId: "hero", runMode: c.runMode, runEnvironment: "PAPER", ...c.toolCtx, ...(runStock ? { runStock, firedTrim: firedTrimOf(c) } : {}),
   } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
   // A fire's tools are its agent's: the post-trade write-up (promptArgs.autoTrade) has no trade tools, as the live run.
-  const allowed = c.mode === "tactical" ? [...recordFor(c.promptArgs as { autoTrade?: { line: string } | null }).tools] : (MODES[c.mode].toolAllowlist ?? Object.keys(all));
+  const allowed = c.mode === "tactical" ? [...recordFor(c.promptArgs as { autoTrade?: { line: string } | null }).tools] : (MODES[c.mode as keyof typeof MODES].toolAllowlist ?? Object.keys(all));
   // The chat with no analyst pinned has its whole menu, as the route gives it: each write acts for the stock's analyst or names one.
   return Object.fromEntries(
     allowed
@@ -501,6 +519,9 @@ function systemFor(c: HeroCase, now: Date): string {
       return morningRequest(c, now).instructions;
     case "after-buy":
       return requestFor(c, now).system;
+    case "portfolio-manager":
+    case "market-reviewer":
+      return accountRequestOf(c, now).request.instructions;
     default:
       return buildPrincipalSystemPrompt(c.promptArgs as never);
   }
@@ -604,8 +625,9 @@ function writtenBy(calls: Call[]): Array<{ tool: string; field: string; text: st
 
 async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
+  if (ACCOUNT_MODES.has(c.mode)) return runAccountCase(name, c, runs, writtenPath, inputsOnly);
   // The run after a buy runs on the trigger run's model and steps (lib/agent/engine/agents/after-buy.ts).
-  const mode = MODES[c.mode === "after-buy" ? "tactical" : c.mode];
+  const mode = MODES[(c.mode === "after-buy" ? "tactical" : c.mode) as keyof typeof MODES];
   const now = await caseNow(c);
   // The stock's returns, a section of its data (expert review 2.5-4), from the statements filed by the case's day: the Writer's and After the buy's.
   const qualityOf = c.mode === "thesis-writer" ? String(c.promptArgs.ticker) : c.mode === "after-buy" ? (c.promptArgs as unknown as AfterBuyArgs).facts.ticker : null;
@@ -838,6 +860,178 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   return { name, passes, runs, lookFor: c.lookFor };
 }
 
+/** An account case's record, and its request from its facts: the day's as its run was sent them, the rest written when it was cut. */
+function accountRequestOf(c: HeroCase, now: Date) {
+  const record = c.mode === "portfolio-manager" ? PORTFOLIO_MANAGER : MARKET_REVIEWER;
+  const p = c.promptArgs as { environment?: "PAPER" | "LIVE"; message?: string; stocks?: string[] };
+  const input = { now, environment: p.environment ?? "LIVE", message: p.message || null, ...(p.stocks ? { stocks: p.stocks } : {}) };
+  return { record, input, ...accountRequest(record, { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) }, input) };
+}
+
+/** The Portfolio Manager's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */
+function managerTools(c: HeroCase, held: string[], book: string[]): ToolSet {
+  const env = (c.promptArgs as { environment?: string }).environment === "PAPER" ? "PAPER" : "LIVE";
+  const all = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode: "PORTFOLIO_MANAGER", runEnvironment: env, positionTickers: held, watchlist: book } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
+  return Object.fromEntries(PORTFOLIO_MANAGER.tools.filter((n) => all[n]).map((n) => [n, { description: all[n].description, inputSchema: all[n].inputSchema, toModelOutput: all[n].toModelOutput }])) as ToolSet;
+}
+
+type ToModel = (o: { toolCallId: string; input: unknown; output: unknown }) => unknown;
+
+/**
+ * A get_theses read in a Portfolio Manager replay: the day's rows the case
+ * kept, under its run's budget of watched stocks (managerPick), in the shape
+ * the model reads them. A stock whose row wasn't recorded that day comes
+ * back with its thesis id and status only, and says so.
+ */
+async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; input: unknown }, shape: ToModel | undefined): Promise<unknown> {
+  const rows = c.dayReads?.get_theses ?? {};
+  const held = new Set(Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker)));
+  const pick = managerPick(budget, (call.input ?? {}) as { tickers?: string[] }, held);
+  const shaped = async (raw: object) => (shape ? await shape({ toolCallId: call.toolCallId, input: call.input, output: raw }) : { type: "json", value: raw }) as { type: string; value: Record<string, unknown> };
+  // As the tool answers a manager run past its budget (lib/agent/tools/get-theses.ts).
+  if (pick.refused) return JSON.parse(JSON.stringify(await shaped({ ok: true, ui: "tool-ui", summary: pick.refused, data: { count: 0, theses: [], manager: { note: pick.refused } }, sources: [] })));
+  const full = pick.tickers.filter((t) => rows[t] && !rows[t].notRecorded).map((t) => rows[t]);
+  const thin = pick.tickers.filter((t) => rows[t]?.notRecorded).map((t) => ({ ticker: t, thesis_id: rows[t].id, status: rows[t].status, analyst: rows[t].analyst }));
+  const unknown = pick.tickers.filter((t) => !rows[t]);
+  const summary = [
+    `${full.length} stock${full.length === 1 ? "" : "s"} with its row.`,
+    thin.length ? `${thin.map((x) => x.ticker).join(", ")}: no row was recorded for ${thin.length === 1 ? "it" : "them"} that day; the stock table's line is what there is, and the thesis id is below.` : "",
+    unknown.length ? `${unknown.join(", ")}: not one of our stocks.` : "",
+  ].filter(Boolean).join(" ");
+  const out = await shaped({ ok: true, ui: "tool-ui", summary, data: { count: full.length, theses: full, ...(pick.note ? { manager: { note: pick.note } } : {}) }, sources: [] });
+  if (thin.length && out.type === "json") out.value = { ...out.value, data: { ...((out.value.data as object) ?? {}), notRecorded: thin } };
+  return JSON.parse(JSON.stringify(out));
+}
+
+/** The reads a replay doesn't run: the case has the day's facts and rows only. */
+const NOT_RUN = new Set(["get_stock_data", "web_search", "get_sec_filings"]);
+
+/**
+ * A Portfolio Manager or Market Reviewer case (lib/agent/yardstick/account-cases.ts):
+ * today's instructions and its run's facts, the whole run, graded by its
+ * agent's rules. The Portfolio Manager goes on turn by turn, as its run's
+ * steps do, until it answers with its write-up and no call: its reads of the
+ * stocks get the day's rows, its other reads and its writes a stub, and
+ * nothing is run. The Market Reviewer is its one call, with OpenAI's web
+ * search live: the search reads today's web, so a case grades how it reads
+ * its day's facts, not what the search found.
+ */
+async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPath: string | null, inputsOnly: boolean): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
+  const pm = c.mode === "portfolio-manager";
+  const now = await caseNow(c);
+  const { record, input, request, missing } = accountRequestOf(c, now);
+  const day = Object.keys(c.sentFacts ?? {});
+  const cut = Object.keys(c.cutFacts ?? {});
+  const none = missing.filter((id) => !cut.includes(id));
+  console.log(`${name}: Facts: the run's own, as sent on its day (${day.join(", ") || "none"}); written at the cut as of its moment (${cut.join(", ") || "none"})${none.length ? `; nothing that day: ${none.join(", ")}` : ""}.`);
+  const rows = c.dayReads?.get_theses ?? {};
+  const held = Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker));
+  const tools = pm ? managerTools(c, held, Object.keys(rows)) : {};
+  const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: request.message }])}`;
+  if (writtenPath) {
+    mkdirSync(`${dirname(writtenPath)}/inputs`, { recursive: true });
+    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.txt`, shown);
+    const defs = await Promise.all(Object.entries(toolsForModel(record.model, record.api, tools)).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema })));
+    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(pm ? defs : [{ name: "web_search", provider: "openai.tools.webSearch" }], null, 1));
+  }
+  console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${request.message.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
+  console.log(c.what);
+  console.log(`Look for: ${c.lookFor}`);
+  if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
+  if (!c.account) throw new Error(`${name} has no grade (account)`);
+
+  const model = modelFor(record.model, { runId: null, call: "Main", source: "hero-case", api: record.api } as never);
+  const providerOptions = { openai: { promptCacheKey: `hero-${name}` } };
+  let passes = 0;
+  let tokensIn = 0, tokensOut = 0;
+  for (let i = 1; i <= runs; i++) {
+    let graded: Graded;
+    let said = "";
+    const calls: Call[] = [];
+    const invalid: Array<{ tool: string; error: string }> = [];
+    let turns = 0;
+    let reply: { digest?: string; notes?: ReviewNoteLike[] } = {};
+    let searches: string[] = [];
+    let error: string | null = null;
+    if (pm) {
+      // Turn by turn, as its run's steps: until its write-up, with no call.
+      const messages: ModelMessage[] = [{ role: "user", content: request.message }];
+      const budget = {};
+      const maxTurns = c.maxTurns ?? 12;
+      for (let turn = 1; turn <= maxTurns; turn++) {
+        turns = turn;
+        const r = await generateText({ model, system: cachedSystem("openai", request.instructions), messages, tools: cachedTools("openai", toolsForModel(record.model, record.api, tools)), stopWhen: stepCountIs(1), providerOptions });
+        tokensIn += r.usage.inputTokens ?? 0;
+        tokensOut += r.usage.outputTokens ?? 0;
+        const all = r.toolCalls as Array<{ toolCallId: string; toolName: string; input: unknown; invalid?: boolean; error?: unknown }>;
+        for (const t of all) {
+          if (t.invalid) invalid.push({ tool: t.toolName, error: String((t.error as Error)?.message ?? t.error).slice(-400) });
+          else calls.push({ toolName: t.toolName, input: t.input });
+        }
+        if (!all.length) {
+          said = r.text;
+          break;
+        }
+        messages.push(...(r.response.messages as ModelMessage[]));
+        const answered = new Set((r.response.messages as ModelMessage[]).flatMap((m) => (m.role === "tool" ? (m.content as Array<{ toolCallId?: string }>).map((p) => p.toolCallId) : [])));
+        const open = all.filter((t) => !answered.has(t.toolCallId));
+        if (!open.length) continue;
+        messages.push({
+          role: "tool",
+          content: await Promise.all(
+            open.map(async (t) => ({
+              type: "tool-result" as const,
+              toolCallId: t.toolCallId,
+              toolName: t.toolName,
+              output: (t.toolName === "get_theses" && !t.invalid
+                ? await dayRead(c, budget, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
+                : { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: "Replay: this call was recorded, not executed." } }) as { type: "json"; value: never },
+            })),
+          ),
+        });
+      }
+      graded = gradeManager(c.account as ManagerGrade, { writeup: said, calls, held, thesisOf: (t) => (rows[t]?.id as string | undefined) ?? null });
+    } else {
+      // Its one call, as its run makes it (runAgent): its reply is data, with OpenAI's web search.
+      try {
+        const r = await generateText({
+          model,
+          system: request.instructions,
+          prompt: request.message,
+          tools: toolsForModel(record.model, record.api, { web_search: openai.tools.webSearch({}) }) as ToolSet,
+          output: Output.object({ schema: jsonSchema(record.reply!.schema(input)), name: record.reply!.name }),
+          ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),
+          stopWhen: stepCountIs(record.maxSteps),
+          providerOptions,
+        });
+        tokensIn += r.usage.inputTokens ?? 0;
+        tokensOut += r.usage.outputTokens ?? 0;
+        reply = (r.output ?? {}) as typeof reply;
+        searches = r.steps.flatMap((s) => (s.toolResults ?? []).flatMap((x) => {
+          const action = (x.output as { action?: { type?: string; query?: string } } | undefined)?.action;
+          return action?.type === "search" && action.query ? [action.query] : [];
+        }));
+      } catch (err) {
+        error = NoObjectGeneratedError.isInstance(err) ? "The reply wasn't the shape asked for." : err instanceof Error ? err.message : String(err);
+      }
+      said = reply.digest ?? "";
+      graded = error ? { pass: false, broken: [`the call failed: ${error}`], seen: {} } : gradeReviewer(c.account as ReviewerGrade, { digest: said, notes: reply.notes ?? [] });
+    }
+    if (graded.pass) passes++;
+    console.log(`## run ${i} — ${graded.pass ? "pass" : `fail: ${graded.broken.length} broken`}${turns > 1 ? ` (${turns} turns)` : ""}`);
+    for (const b of graded.broken) console.log(`BROKEN ${b}`);
+    if (said.trim()) console.log(said.trim().length > 900 ? said.trim().slice(0, 900) + "…" : said.trim());
+    for (const n of reply.notes ?? []) console.log(`NOTE ${n.tickers.join(",")} · ${n.impact} · ${n.effect}: ${n.text.replace(/\s+/g, " ").slice(0, 200)}`);
+    if (searches.length) console.log(`SEARCHED ${searches.map((q) => `“${q}”`).join(" · ")}`);
+    for (const call of calls) console.log(`CALL ${brief(call)}`);
+    for (const bad of invalid) console.log(`INVALID ${bad.tool}: ${bad.error}`);
+    console.log(`GRADES ${JSON.stringify(graded.seen)}`);
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, run: i, pass: graded.pass, broken: graded.broken, seen: graded.seen, said: said.trim(), notes: reply.notes ?? [], searches, invalid, calls: calls.map((x) => ({ tool: x.toolName, input: x.input })) }) + "\n");
+  }
+  console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")}, out ${tokensOut.toLocaleString("en-US")}`);
+  return { name, passes, runs, lookFor: c.lookFor };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const runsAt = args.indexOf("--runs");
@@ -845,7 +1039,7 @@ async function main() {
   const writtenAt = args.indexOf("--written");
   const writtenPath = writtenAt >= 0 ? args[writtenAt + 1] : null;
   const names = args.includes("--all")
-    ? readdirSync("scripts/hero-cases").filter((f) => f.endsWith(".json")).map((f) => f.replace(/\.json$/, "")).sort()
+    ? readdirSync("scripts/hero-cases").filter((f) => f.endsWith(".json") && f !== "account-grades.json").map((f) => f.replace(/\.json$/, "")).sort()
     : args.filter((a) => !a.startsWith("--") && a !== String(runs) && a !== writtenPath);
   if (names.length === 0) throw new Error("usage: hero-case.ts <case>... | --all  [--runs N] [--print]");
   // --print: each case's system prompt, built as a run builds it, and no model call.

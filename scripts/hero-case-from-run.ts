@@ -29,6 +29,9 @@
  * A chat with no analyst selected has no stock decision to cut before: give
  * `-` for the ticker and the conversation is cut before the model's first
  * turn, so the case replays its answer to the opening question.
+ *
+ * A Portfolio Manager or Market Reviewer run (give `-` for the ticker) is
+ * cut at its start: the case is its whole run (accountRun, below).
  */
 import { readFileSync, writeFileSync } from "fs";
 import { prisma } from "@/lib/prisma";
@@ -43,6 +46,16 @@ import { loadExistingThesis, loadWriterAnalyst } from "@/lib/agent/run-thesis-wr
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { factsSentFirst, REQUEST_ROLE, type RequestRecord } from "@/lib/agent/run-requests";
 import type { DayFacts } from "@/lib/agent/yardstick/day-facts";
+import { bookTickers, inTodaysNames, snapshotOf, weekAsOf, type AccountAgent, type Holding, type Waiting } from "@/lib/agent/yardstick/account-cases";
+import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
+import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
+import { openingOf, PIECE_OF } from "@/lib/agent/engine/engine";
+import type { ContextId, SentPartManifest } from "@/lib/agent/engine/types";
+import { FACTS } from "@/lib/agent/context";
+import { once, type ContextRun } from "@/lib/agent/context/fact";
+import { analystRoomLines } from "@/lib/agent/analyst-scope";
+import { analystsText } from "@/lib/agent/system-prompts/chat";
+import type { SlotRow } from "@/lib/agent/slots";
 
 // The one-job tools since 2026-11-18 decide too, beside the old ones a case recorded before.
 const DECIDING = new Set([
@@ -92,7 +105,8 @@ async function main() {
   const [runId, tickerArg, name, flag, atTool] = process.argv.slice(2);
   if (!runId || !tickerArg || !name || (flag && (flag !== "--at" || !atTool))) throw new Error("usage: hero-case-from-run.ts <runId> <TICKER|-> <case-name> [--at <tool>]");
   const ticker = tickerArg.toUpperCase();
-  const run = await prisma.researchRun.findUniqueOrThrow({ where: { id: runId }, select: { mode: true, parameters: true, agentConfigId: true, userId: true, startedAt: true, environment: true } });
+  const run = await prisma.researchRun.findUniqueOrThrow({ where: { id: runId }, select: { mode: true, parameters: true, agentConfigId: true, userId: true, accountId: true, startedAt: true, environment: true } });
+  if (run.mode === "PORTFOLIO_MANAGER" || run.mode === "MARKET_REVIEWER") return accountRun(runId, run, name);
   const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
   if (!thread) throw new Error("no saved conversation on this run");
   const messages = JSON.parse(thread.content) as Msg[];
@@ -234,6 +248,163 @@ async function writerRun(runId: string, run: { startedAt: Date; parameters: unkn
   const file = `scripts/hero-cases/${name}.json`;
   writeFileSync(file, caseJson(out));
   console.log(`${file}: the run's first message, ${text.length.toLocaleString("en-US")} characters`);
+}
+
+type Book = "PAPER" | "LIVE";
+
+/**
+ * A run of an agent of the whole account (the Portfolio Manager, the Market
+ * Reviewer), cut at its start: the case is the whole run. Its facts are the
+ * run's own, word for word, in today's names (`sentFacts`, inTodaysNames in
+ * lib/agent/yardstick/account-cases.ts). A fact its record reads today that
+ * the run wasn't sent (one added since) is written now by today's loader as
+ * of the run's moment, on the day's stocks (`cutFacts`): the industries, the
+ * headlines and the week read the vendors by date; each analyst's room is
+ * counted from the day's snapshot, for the analysts with a morning run that
+ * week, with their settings as they are today. A Portfolio Manager case keeps the day's stock rows (`dayReads`):
+ * every get_theses row read on the book that day up to and in its run, and
+ * for each other stock a line with its thesis id, so its replay's reads,
+ * trades and notes have the day's rows and real ids. The grade (`account`)
+ * is left for the person writing the case.
+ */
+async function accountRun(runId: string, run: { mode: string; startedAt: Date; environment: string; accountId: string | null; userId: string }, name: string) {
+  const agent: AccountAgent = run.mode === "PORTFOLIO_MANAGER" ? "portfolio_manager" : "market_reviewer";
+  const record = agent === "portfolio_manager" ? PORTFOLIO_MANAGER : MARKET_REVIEWER;
+  const env: Book = run.environment === "LIVE" ? "LIVE" : "PAPER";
+  if (!run.accountId) throw new Error("the run has no account");
+  const book = { accountId: run.accountId, environment: env };
+  const row = await prisma.runMessage.findFirst({ where: { runId, role: REQUEST_ROLE }, orderBy: { createdAt: "asc" }, select: { content: true } });
+  if (!row) throw new Error("no request saved on this run");
+  const request = JSON.parse(row.content) as RequestRecord;
+  const raw = factsSentFirst(request);
+  if (!raw || !Object.keys(raw).length) throw new Error("the run kept no named parts (before 2026-11-18): its facts can't be read back");
+  const { facts: sentFacts, notes } = inTodaysNames(agent, raw as Record<string, string>);
+  const body = (request.requests[0] ?? {}) as { input?: Msg[]; messages?: Msg[]; text?: { format?: { schema?: unknown } } };
+  const first = [...(body.input ?? []), ...(body.messages ?? [])].find((m) => m.role !== "system" && m.role !== "developer");
+  const firstText = typeof first?.content === "string" ? first.content : (first?.content ?? []).map((p) => p.text ?? "").join("\n\n");
+  const message = openingOf({ agent: record.id, instructions: "", message: firstText, parts: (request.parts ?? []) as SentPartManifest[], tools: [] });
+  // The Market Reviewer's notes may name only the day's stocks: its reply's schema listed them.
+  const schemaTickers = (body.text?.format?.schema as { properties?: { notes?: { items?: { properties?: { tickers?: { items?: { enum?: string[] } } } } } } } | undefined)?.properties?.notes?.items?.properties?.tickers?.items?.enum ?? [];
+  const snap = snapshotOf(sentFacts.portfolio ?? "");
+  const held = [...new Set(snap.held.map((h) => h.ticker))].sort();
+  const tickers = schemaTickers.length ? [...schemaTickers] : [...new Set([...held, ...bookTickers(sentFacts.the_book ?? sentFacts.the_cases ?? "")])].sort();
+
+  // The facts the run wasn't sent, written now as of its moment, on the day's stocks.
+  const ctxRun: ContextRun = { subject: { kind: "account", userId: run.userId, ...book }, now: run.startedAt, toolset: {} };
+  void once(ctxRun, `account-stocks:${book.accountId}:${env}`, async () => ({ held, theses: tickers, tickers, analystIds: [] as string[] }));
+  const cutFacts: DayFacts = {};
+  for (const e of record.context) {
+    const id = e as ContextId;
+    if (e === "message" || sentFacts[id] != null || PIECE_OF[id]) continue;
+    let text = id === "the_analyst" ? await dayRooms(book, run.startedAt, snap.held, snap.waiting, notes) : await (FACTS as Record<string, { account?: (r: ContextRun) => Promise<string | null> }>)[id]?.account?.(ctxRun);
+    // The vendors now carry what came after the run: a report or filing from after its moment is taken out.
+    if (text && id === "this_week") {
+      const asOf = weekAsOf(text, run.startedAt);
+      text = asOf.text;
+      if (asOf.dropped.length) notes.push(`cutFacts.this_week: taken out as after the run (a report after its moment; a filing dated its day, since EDGAR gives no time): ${asOf.dropped.join(", ")}`);
+    }
+    if (text && /couldn't be read|rate limited/.test(text)) console.warn(`WARNING: cutFacts.${id} has a failed read in it; cut the case again later: ${text.split("\n").find((l) => /couldn't be read|rate limited/.test(l))}`);
+    if (text) cutFacts[id] = text;
+    if (id !== "the_analyst") notes.push(`cutFacts.${id}: written at the cut by today's loader as of the run's moment, on the day's ${tickers.length} stocks${text ? "" : " (it had nothing to say)"}`);
+  }
+
+  const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
+  const did = threadCalls(thread?.content ?? "[]");
+  const dayReads = agent === "portfolio_manager" ? await dayRows(runId, run.startedAt, book, tickers, new Set(held)) : null;
+  if (dayReads) notes.push(`dayReads.get_theses: ${Object.values(dayReads).filter((r) => !r.notRecorded).length} of the day's ${tickers.length} stocks have the day's row; the rest have their thesis id and status only`);
+
+  const day = etDateOf(run.startedAt);
+  const waitingTickers = [...new Set(snap.waiting.map((w) => w.ticker))];
+  // A case graded before keeps its grade (account-grades.json): the cases are local, their grades are committed.
+  const graded = (JSON.parse(readFileSync("scripts/hero-cases/account-grades.json", "utf8")) as Record<string, { what: string; lookFor: string; account: Record<string, unknown> } | string>)[name];
+  const grade = typeof graded === "object" ? graded : null;
+  const out = {
+    what: grade?.what ?? `${day}, a ${record.name} run ${runId} on the ${env} book${message ? `, woken by: ${message.replace(/\s+/g, " ").slice(0, 160)}` : ""}. FILL IN: what a desk head would have done that day.`,
+    lookFor: grade?.lookFor ?? "FILL IN: the question the replay answers.",
+    sentFacts,
+    cutFacts,
+    source: { runId, at: run.startedAt.toISOString(), theRunDid: did, notes },
+    account:
+      agent === "portfolio_manager"
+        ? { leaders: [] as string[], why: "FILL IN: the leaders a desk head would name that day (expert review 5.7).", ...grade?.account, queue: waitingTickers }
+        : (grade?.account ?? { mustNote: [] as string[], bigDays: [] as unknown[], read: {}, why: "FILL IN: the big moves on our stocks known before the run, and the S&P that day (expert review 5.8)." }),
+    mode: agent === "portfolio_manager" ? "portfolio-manager" : "market-reviewer",
+    runMode: run.mode,
+    promptArgs: { environment: env, message, ...(agent === "market_reviewer" ? { stocks: tickers } : {}) },
+    toolCtx: {},
+    messages: [],
+    ...(dayReads ? { dayReads: { get_theses: dayReads } } : {}),
+  };
+  const file = `scripts/hero-cases/${name}.json`;
+  writeFileSync(file, caseJson(out));
+  console.log(`${file}: ${record.name}, ${day}; the day's facts ${Object.keys(sentFacts).join(", ")}; written at the cut ${Object.keys(cutFacts).join(", ") || "none"}`);
+  console.log(`the run then did: ${did.join(" | ") || "(no calls)"}`);
+  for (const n of notes) console.log(`note: ${n}`);
+}
+
+/** Each analyst's room as the day's snapshot had it: its holdings and its buys waiting take its slots; its trade size and limits are as they are today. */
+async function dayRooms(book: { accountId: string; environment: Book }, at: Date, held: Holding[], waiting: Waiting[], notes: string[]): Promise<string | null> {
+  // The analysts on in this book that day: those with a morning run on it in the week up to the run (a paused analyst has none).
+  const morning = await prisma.researchRun.findMany({
+    where: { accountId: book.accountId, environment: book.environment, mode: "MORNING_PLAN", startedAt: { gte: new Date(at.getTime() - 7 * 86_400_000), lte: at } },
+    select: { agentConfigId: true },
+  });
+  const on = [...new Set(morning.map((r) => r.agentConfigId).filter((id): id is string => !!id))];
+  const analysts = await prisma.agentConfig.findMany({ where: { accountId: book.accountId }, select: { id: true, name: true } });
+  const idOf = new Map(analysts.sort((a, b) => Number(on.includes(a.id)) - Number(on.includes(b.id))).map((a) => [a.name, a.id]));
+  const rows: SlotRow[] = [
+    ...held.map((h) => ({ analystId: idOf.get(h.analyst) ?? "", symbol: h.ticker, status: "OPEN" })),
+    ...waiting.filter((w) => w.side === "buy").map((w) => ({ analystId: idOf.get(w.analyst) ?? "", symbol: w.ticker, status: "PENDING_APPROVAL" })),
+  ];
+  const unknown = [...new Set([...held, ...waiting].map((x) => x.analyst).filter((a) => !idOf.has(a)))];
+  if (unknown.length) notes.push(`cutFacts.the_analyst: no analyst named ${unknown.join(", ")} today; its stocks take no slot`);
+  notes.push(`cutFacts.the_analyst: the analysts on that day are those with a morning run on the book in the week before (${analysts.filter((a) => on.includes(a.id)).map((a) => a.name).join(", ") || "none"}); each one's room is counted from the day's snapshot (its holdings and its buys waiting), with its trade size and limits as they are today`);
+  return analystsText(await analystRoomLines(book, [...new Set(rows.map((r) => r.analystId).filter(Boolean))], { rows: rows.filter((r) => r.analystId), on }));
+}
+
+/**
+ * The day's stock rows for a Portfolio Manager case: every get_theses row read
+ * on the book from the day's earlier runs and the run itself (the newest
+ * wins), and for each other stock of the day its thesis id, status and
+ * analyst, marked not recorded.
+ */
+async function dayRows(runId: string, at: Date, book: { accountId: string; environment: Book }, tickers: string[], held: Set<string>): Promise<Record<string, Record<string, unknown>>> {
+  const day = etDateOf(at);
+  const runs = await prisma.researchRun.findMany({
+    where: { ...book, startedAt: { gte: new Date(at.getTime() - 16 * 3_600_000), lte: at } },
+    orderBy: { startedAt: "asc" },
+    select: { id: true, startedAt: true },
+  });
+  const ids = [...runs.filter((r) => r.id !== runId && etDateOf(r.startedAt) === day).map((r) => r.id), runId];
+  const rows: Record<string, Record<string, unknown>> = {};
+  for (const id of ids) {
+    const t = await prisma.runMessage.findFirst({ where: { runId: id, role: "thread" }, select: { content: true } });
+    for (const m of JSON.parse(t?.content ?? "[]") as Msg[]) {
+      for (const p of Array.isArray(m.content) ? m.content : []) {
+        const out = p as { type: string; toolName?: string; output?: { value?: { data?: { theses?: Array<Record<string, unknown>> } } } };
+        if (out.type !== "tool-result" || out.toolName !== "get_theses") continue;
+        for (const r of out.output?.value?.data?.theses ?? []) if (typeof r.ticker === "string") rows[r.ticker.toUpperCase()] = r;
+      }
+    }
+  }
+  const missing = tickers.filter((t) => !rows[t]);
+  const theses = await prisma.thesis.findMany({
+    where: { accountId: book.accountId, ticker: { in: missing }, createdAt: { lte: at }, researchRun: { agentConfig: { tradingEnvironment: book.environment } } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, ticker: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
+  });
+  for (const t of theses) {
+    const ticker = t.ticker.toUpperCase();
+    rows[ticker] = { id: t.id, ticker, status: held.has(ticker) ? "HOLDING" : "WATCHING", analyst: t.researchRun?.agentConfig?.name ?? null, notRecorded: true };
+  }
+  return rows;
+}
+
+/** What a recorded run called, in order, in a line each. */
+function threadCalls(content: string): string[] {
+  const out: string[] = [];
+  for (const m of JSON.parse(content) as Msg[]) for (const p of Array.isArray(m.content) ? m.content : []) if (p.type === "tool-call") out.push(`${p.toolName} ${JSON.stringify(p.input).slice(0, 160)}`);
+  return out;
 }
 
 /** A chat with no analyst selected: cut before the model's first turn. */
