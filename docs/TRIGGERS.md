@@ -179,15 +179,18 @@ fired the day-one floor for a LOSS.
 As stored on 2026-11-19, read from the rows of the account that trades
 (`Account.triggers` and `AgentConfig.triggers`, filtered to the account the
 enabled analysts belong to — the database holds a second, empty account whose
-rows are not these). The account's rules were reviewed in expert review unit
-1.1 (`docs/plans/EXPERT_REVIEW_1_1.md`), which also proposes two more to the
-owner: a look on a big day up and on a big day down (7% from yesterday's close
-on twice the normal volume, Send to Agent). A new account starts with those
-two and the rest of this list (`accountSeedTriggers`, `seed-account.ts`).
+rows are not these), with the account's looks as changed on 2026-12-03
+(expert review 1.11-1 to 1.11-4, 1.12-4, 1.12-5). The account's rules were
+reviewed in expert review unit 1.1 (`docs/plans/EXPERT_REVIEW_1_1.md`). A new
+account starts with this list (`accountSeedTriggers`, `seed-account.ts`).
 
 | Level | Rule | Does |
 |---|---|---|
-| Account | 6% off the high since we bought | EXIT — Send to Agent |
+| Account | 15% off the high since we bought (6% until 2026-12-03) | EXIT — Send to Agent |
+| Account | up 4% on the day on twice normal volume; the same down (8% up and 7% down, no volume, until 2026-12-03) | REVIEW — Send to Agent |
+| Account | 5% under our entry | REVIEW — Send to Agent |
+| Account | down 10% from the close 5 days ago and 10% under the high since we bought | REVIEW — Send to Agent |
+| Account | was up 10% or more since we bought (the % move read at the high, `at: "peak"`) and now below our entry | REVIEW — Send to Agent |
 | Account | every 7 days | REVIEW — the clock of a stock with none of its own |
 | Account | reports earnings within 5 days | REVIEW — Flag for Review |
 | Account | within 1 day after earnings | REVIEW — Send to Agent; a stock's own after-earnings review replaces it |
@@ -207,8 +210,8 @@ Two things the table used to say that the rows do not:
   account's "up 7% in a day → add" is gone from the account and from a new
   account's rules. The Secular Compounder's "down 7% in a day → add" and the
   analysts' own sales (PEAD's 12% and the Compounder's 25% off the high) were
-  removed from the starter rules on 2026-10-27; the account's 6% off the high
-  governs every holding.
+  removed from the starter rules on 2026-10-27; the account's give-back off
+  the high (15% since 2026-12-03) governs every holding whose analyst has none.
 - The Catalyst Event PM has no "down 10% → review". Its reviews are tied to the
   event date; the thesis carries the stop.
 

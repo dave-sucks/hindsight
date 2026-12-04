@@ -24,8 +24,9 @@ import { variableDef } from "./variables";
 
 export function conditionSlot(c: Condition): string {
   const variable = c.variable ? (variableDef(c.variable).slot ?? c.variable) : undefined;
+  // An identity setting at its default adds nothing: a setting added later leaves every stored rule's slot as it was.
   const identity = settingDefs(c)
-    .filter((s) => s.identity)
+    .filter((s) => s.identity && settingOf(c, s.key) !== s.default)
     .map((s) => `${s.key}=${String(settingOf(c, s.key))}`);
   return [c.watch, c.is, variable, ...identity].filter((x) => x != null).join(":");
 }

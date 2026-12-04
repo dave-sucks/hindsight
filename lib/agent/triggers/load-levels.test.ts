@@ -153,7 +153,7 @@ describe("resolveThesisLadder", () => {
     expect(ladder.every((t) => t.inherited)).toBe(true);
     expect(ladder.every((t) => t.level === "ACCOUNT")).toBe(true);
     expect(ladder.some((t) => t.action === "ADD")).toBe(false);
-    expect(ladder.filter((t) => t.action === "EXIT").map((t) => t.predicate)).toEqual([{ watch: "move", is: "below", value: 6, variable: "peak" }]);
+    expect(ladder.filter((t) => t.action === "EXIT").map((t) => t.predicate)).toEqual([{ watch: "move", is: "below", value: 15, variable: "peak" }]);
   });
 
   it("resolves an account rule, and lets an analyst rule override the account", () => {

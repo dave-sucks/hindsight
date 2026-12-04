@@ -88,6 +88,10 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 - `street_high`: Street high target
 - `street_low`: Street low target
 
+**Settings:**
+
+- `at`: Read at, default price
+
 **Examples:**
 
 - "Buy if within 2% of the 20-day average". Buy the pullback, not the spike: the setup is true near a rising average.

@@ -100,7 +100,7 @@ describe("the condition a model writes", () => {
     expect(fields).toEqual({
       note: [],
       price: ["close"],
-      move: [],
+      move: ["at"],
       volume: [],
       rsi: ["period"],
       strength: ["window"],

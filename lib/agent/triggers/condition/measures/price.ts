@@ -56,15 +56,16 @@ export const price: MeasureDef = {
     }
     return null;
   },
-  // A typed price either way; an average either way; a high, or a Street target, only from below (a new high; the Street is never a floor). On the close only for a typed price or an average.
+  // A typed price either way; an average or our entry either way; a high, or a Street target, only from below (a new high; the Street is never a floor). On the close only for a typed price or an average.
   fits: (c) => {
     if (c.is !== "above" && c.is !== "below") return false;
     if (!c.variable) return c.value != null;
     if (SMA_PERIOD[c.variable] != null) return true;
+    if (c.variable === "entry") return c.settings?.close !== true;
     if (c.settings?.close === true) return false;
     return ((c.variable === "high20" || c.variable === "high52" || STREET.has(c.variable)) && c.is === "above");
   },
-  shape: "A price is above or below a typed price or an average, or above a high or one of the Street's targets (never below the Street: it is evidence, not a floor); only a typed price or an average can wait for the close.",
+  shape: "A price is above or below a typed price, an average or our entry, or above a high or one of the Street's targets (never below the Street: it is evidence, not a floor); only a typed price or an average can wait for the close.",
 };
 
 export const move: MeasureDef = {
@@ -102,9 +103,23 @@ export const move: MeasureDef = {
     required: "Choose what the % is measured from.",
     usual: "prev_close",
   },
+  settings: [
+    {
+      key: "at",
+      label: "Read at",
+      // Our best gain since the buy is a different rule from today's gain (expert review 1.11-4).
+      identity: true,
+      default: "price",
+      options: [
+        { value: "price", label: "Today's price" },
+        { value: "peak", label: "At the high since we bought" },
+      ],
+    },
+  ],
   // A % from our position is a line that moves with it: a give-back off the high, a gain or loss off our entry.
+  // Our best gain since the buy is a fact about the past, with no line today.
   line: (c, ctx) => {
-    if (c.value == null || (c.is !== "above" && c.is !== "below")) return null;
+    if (c.value == null || (c.is !== "above" && c.is !== "below") || atPeak(c)) return null;
     const side = c.is === "above" ? "UPSIDE" : "DOWNSIDE";
     if (c.variable === "peak") {
       return { price: trailFireLevel(c.value, { peak: ctx.peakPrice, isLong: ctx.isLong }), side, projected: true };
@@ -117,22 +132,29 @@ export const move: MeasureDef = {
   },
   // A give-back from our entry or the high protects a gain (STOP); a move off a recent close with the position is a TARGET.
   closeReason: (c, isLong) => {
-    if (!c.variable) return null;
+    if (!c.variable || atPeak(c)) return null;
     if (variableDef(c.variable).position) return "STOP";
     if (MOVE_WINDOW[c.variable] == null) return null;
     return (c.is === "above") === isLong ? "TARGET" : "STOP";
   },
   // Near the 52-week high is up; near an average is neither.
-  rises: (c) => (c.is === "near" ? (c.variable === "high52" ? true : null) : c.is === "above" ? true : c.is === "below" ? false : null),
+  rises: (c) => (atPeak(c) ? null : c.is === "near" ? (c.variable === "high52" ? true : null) : c.is === "above" ? true : c.is === "below" ? false : null),
   // A sharp move up or down is a sign something happened: its look is news. Within a line is a level, a routine look.
   wakes: (c) => (c.is === "above" || c.is === "below" ? "NEWS" : null),
   fresh: () => ({ watch: "move", is: "below", variable: "prev_close" }),
   // Within: of an average or the 52-week high. Above or below: a recent close or our entry; below only for the high since we bought.
+  // Read at the high since we bought: only a gain from our entry ("our best gain since the buy").
   fits: (c) => {
     if (!c.variable || c.value == null) return false;
+    if (atPeak(c)) return c.variable === "entry" && c.is === "above";
     if (c.is === "near") return SMA_PERIOD[c.variable] != null || c.variable === "high52";
     if (c.is !== "above" && c.is !== "below") return false;
     return MOVE_WINDOW[c.variable] != null || c.variable === "entry" || (c.variable === "peak" && c.is === "below");
   },
-  shape: "A % move is within an average or the 52-week high, above or below a recent close or our entry, or below the high since we bought.",
+  shape: "A % move is within an average or the 52-week high, above or below a recent close or our entry, or below the high since we bought. Read at the high since we bought, it is only a gain above our entry: our best gain since the buy.",
 };
+
+/** A % move read at the high since we bought, not today's price: our best gain since the buy. */
+function atPeak(c: { settings?: Record<string, unknown> }): boolean {
+  return c.settings?.at === "peak";
+}
