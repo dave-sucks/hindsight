@@ -1,14 +1,14 @@
 /**
  * The one rule for a run that never ended (endStaleRuns, lib/agent/run-end.ts):
  * past every run's time limit, a run still open timed out; if it reports
- * later, its own ending replaces that guess.
+ * later, its own ending replaces that guess. A chat is never touched.
  */
 import { prismaDouble } from "@/lib/replay";
 
 const db = prismaDouble();
 jest.mock("@/lib/prisma", () => ({ prisma: db }));
 
-import { STALE_AFTER_MS, STALE_ENDING, endRun, endStaleRuns, endingOf } from "./run-end";
+import { CHAT_STATUS, STALE_AFTER_MS, STALE_ENDING, endRun, endStaleRuns, endingOf } from "./run-end";
 
 const NOW = new Date("2026-12-04T15:30:00Z");
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
@@ -61,6 +61,13 @@ describe("endStaleRuns: a run open past every run's time limit timed out", () =>
     await endStaleRuns({ agentConfigId: "analyst_1" });
 
     expect(rows().map((r) => r.status)).toEqual(["FAILED", "RUNNING"]);
+  });
+
+  it("never a chat: it is written once and never as running", async () => {
+    db.store.researchRun = [run("chat", { mode: "PRINCIPAL_CHAT", status: CHAT_STATUS, startedAt: ago(10 * STALE_AFTER_MS) })];
+
+    expect(await endStaleRuns({ accountId: "acct" })).toBe(0);
+    expect(rows()[0].status).toBe(CHAT_STATUS);
   });
 });
 
