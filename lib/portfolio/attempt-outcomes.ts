@@ -16,6 +16,11 @@
  *   PROPOSED  an order for that stock, on that side, from that run — or
  *             one already waiting for an answer when the run started. The
  *             feed already shows these; nothing is added.
+ *   WATCH     no order, and the run changed the stock's watch status
+ *             instead (stopped watching it, passed on it). The feed already
+ *             shows that line, with its reason; nothing is added (ZS,
+ *             2026-11-24: "Stopped watching" and "Buy passed" carried the
+ *             same paragraph).
  *   BLOCKED   no order, and the trade tool was refused in that run. The
  *             refusal's own words are the reason.
  *   FAILED    no order, no refusal, and the run did not finish.
@@ -142,6 +147,8 @@ export interface AttemptNote {
   ticker: string;
   rationale: string | null;
   timestamp: Date;
+  /** The line changed the stock's watch status: a line of its own on the feed. */
+  changedStatus?: boolean;
 }
 
 /** The trade an attempt was, for its badge: by the trigger's action, or by the tool that was refused. */
@@ -236,6 +243,7 @@ export function attemptOutcomes(input: {
     // Still running: no outcome yet.
     if (run.status === "RUNNING") continue;
     if (reachedThePrincipal(run, run.ticker, side, orders)) continue;
+    if (notes.some((n) => n.runId === run.id && n.ticker === run.ticker && n.changedStatus)) continue;
 
     const word = WORD_OF_ACTION[run.action];
     const base = {

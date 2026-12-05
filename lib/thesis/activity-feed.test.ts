@@ -350,3 +350,73 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     ]);
   });
 });
+
+describe("one line per trade on the screen (CSCO's buy, Dec 3; IOT's sale, Dec 4)", () => {
+  // The rows as stored. The fill writes the change of status a few milliseconds after the fill's own time.
+  const CSCO_POSITION = "cmx7nprjn000c07k1x65vxslk";
+  const swapped = [
+    { op: "remove", text: "Removed: Review if below $95.93 · only on the close" },
+    { op: "remove", text: "Removed: Review every 7 days" },
+    { op: "remove", text: "Removed: Stop watching if below $94.61 · only on the close" },
+    { op: "remove", text: "Removed: Buy if above $105.42 and above 1.5× normal volume" },
+    { op: "add", text: "Stop set: $94.61" },
+    { op: "edit", text: "Changed: Sell if below $94.61 → Sell if below $101.99" },
+  ];
+  const filled = (o: Partial<ProposalOrder> & Pick<ProposalOrder, "id" | "intent" | "side" | "quantity" | "symbol" | "positionId">): ProposalOrder => ({
+    status: "FILLED", rationale: null, rejectionMessage: null, expiresAt: null, alpacaConfirmedAt: null, filledPrice: null, createdAt: at("2026-12-01T00:00:00Z"), updatedAt: at("2026-12-01T00:00:00Z"), ...o,
+  });
+  const BUY = filled({ id: "cmx7nprjr000d07k1q7edoa66", intent: "OPEN", side: "BUY", quantity: 35, symbol: "CSCO", positionId: CSCO_POSITION, filledPrice: 108.49, proposedPrice: 106.15, proposedAt: at("2026-12-03T14:35:23.728Z"), createdAt: at("2026-12-03T14:35:23.695Z"), alpacaConfirmedAt: at("2026-12-03T20:40:56.536Z"), filledAt: at("2026-12-03T20:40:56.551Z"), updatedAt: at("2026-12-03T20:45:03.305Z") });
+  const OPENED: StoredLine = { id: "cmx7q2274000107l1tehvuj1g", type: "STATUS_CHANGED", timestamp: at("2026-12-03T20:40:56.608Z"), tradeId: CSCO_POSITION, summary: "Promoted CSCO LONG WATCHING → HOLDING on approved proposal", fieldChanges: { status: { from: "WATCHING", to: "HOLDING" }, triggerOps: { from: null, to: swapped } } };
+  // A buy from before the orders were kept (June): its line is the only one that says it.
+  const OLD: StoredLine = { id: "old-opened", type: "STATUS_CHANGED", timestamp: at("2026-06-18T14:00:00Z"), tradeId: "pos-june", summary: "Promoted CSCO LONG ACTIVE → HOLDING", fieldChanges: { status: { from: "WATCHING", to: "HOLDING" } } };
+  const row = (i: ReturnType<typeof foldLooks>[number]) => toRow({ kind: "event", row: serializeFeedItem(i) as unknown as TimelineUpdate });
+
+  it("a buy is one line: the position opened goes inside the buy's fill, with the triggers it swapped", () => {
+    const screen = foldLooks(activityFeed({ updates: [OPENED, OLD], orders: [BUY] }));
+    expect(screen.map((i) => [i.id, (i.folded ?? []).map((f) => f.id)])).toEqual([
+      ["order:cmx7nprjr000d07k1q7edoa66:approved", ["cmx7q2274000107l1tehvuj1g"]],
+      ["order:cmx7nprjr000d07k1q7edoa66:proposed", []],
+      ["old-opened", []],
+    ]);
+    const buy = row(screen[0]);
+    expect(buy.title).toEqual({ primary: "Trade:", secondary: "Bought 35 shares, $3,797.15 cost", trade: { action: "BUY", state: "filled" } });
+    expect(buy.moved).toBe("6 triggers changed");
+    expect(buy.chips).toHaveLength(6);
+    // Alone, it says the event, never the raw status words.
+    expect(row(screen[2]).title).toEqual({ primary: "Position opened", secondary: null });
+  });
+
+  it("a sale is one line: the position closed goes inside the sale's fill written with it", () => {
+    const IOT = "cmv9m90g0000a06l3zv45o24s";
+    const SALE = filled({ id: "cmx92zndo000t07ifc4g8sw5w", intent: "CLOSE", side: "SELL", quantity: 300, symbol: "IOT", positionId: IOT, filledPrice: 42.240167, proposedPrice: 41.02, proposedAt: at("2026-12-04T14:30:45.239Z"), createdAt: at("2026-12-04T14:30:45.239Z"), alpacaConfirmedAt: at("2026-12-04T19:34:41.811Z"), filledAt: at("2026-12-04T19:34:41.801Z"), updatedAt: at("2026-12-04T19:35:01.736Z") });
+    const CLOSED: StoredLine = { id: "cmx934pxi000108l55hgndh3l", type: "CLOSED", timestamp: at("2026-12-04T19:34:41.862Z"), summary: "Closed IOT position on approved proposal — MANUAL", rationale: "Samsara beat and raised, but the stock is down this morning", fieldChanges: { status: { from: "HOLDING", to: "RETIRED" }, retiredReason: { from: null, to: "SOLD" } } };
+    // The next morning the analyst put it back on watch: a change of its own.
+    const BACK: StoredLine = { id: "back", type: "STATUS_CHANGED", timestamp: at("2026-12-04T20:01:16Z"), summary: "Updated IOT: RETIRED → WATCHING", fieldChanges: { status: { from: "RETIRED", to: "WATCHING" } } };
+    const screen = foldLooks(activityFeed({ updates: [BACK, CLOSED], orders: [SALE] }));
+    expect(screen.map((i) => [i.id, (i.folded ?? []).map((f) => f.id)])).toEqual([
+      ["back", []],
+      ["order:cmx92zndo000t07ifc4g8sw5w:approved", ["cmx934pxi000108l55hgndh3l"]],
+      ["order:cmx92zndo000t07ifc4g8sw5w:proposed", []],
+    ]);
+    expect(row(screen[1]).title.secondary).toBe("Sold 300 shares for $12,672.05");
+    expect(row(screen[1]).moved).toBeNull();
+    // A sale more than ten minutes from the line is another trade: the line says itself.
+    const later = { ...SALE, alpacaConfirmedAt: at("2026-12-04T19:50:00Z") };
+    expect(foldLooks(activityFeed({ updates: [CLOSED], orders: [later] })).find((i) => i.id === CLOSED.id)).toBeDefined();
+  });
+
+  it("a sale that kept the stock on watch (CORT, 10-20) says so on the sale's line", () => {
+    const SALE = filled({ id: "o-cort", intent: "CLOSE", side: "SELL", quantity: 43, symbol: "CORT", positionId: "pos-cort", filledPrice: 112.580465, expiresAt: at("2026-10-20T22:02:23.037Z"), createdAt: at("2026-10-20T13:02:23.037Z"), alpacaConfirmedAt: at("2026-10-20T13:45:44.900Z") });
+    const CLOSED: StoredLine = { id: "cort-closed", type: "CLOSED", timestamp: at("2026-10-20T13:45:45.063Z"), summary: "Closed CORT on approved proposal — MANUAL; belief intact, kept on watch", rationale: "Selling Corcept at ~$112.", fieldChanges: { status: { from: "HOLDING", to: "WATCHING" }, beliefSurvived: { from: null, to: true } } };
+    const [sale] = foldLooks(activityFeed({ updates: [CLOSED], orders: [SALE] })).filter((i) => i.id === "order:o-cort:approved");
+    expect(sale.folded?.map((f) => f.id)).toEqual(["cort-closed"]);
+    expect(row(sale).moved).toBe("Back to watching");
+  });
+
+  it("the agents' read keeps every line", () => {
+    const feed = activityFeed({ updates: [OPENED, OLD], orders: [BUY] });
+    foldLooks(feed);
+    expect(feed.map((i) => i.id)).toContain(OPENED.id);
+    expect(activityRead({ ticker: "CSCO", feed })).toBe(activityRead({ ticker: "CSCO", feed: activityFeed({ updates: [OPENED, OLD], orders: [BUY] }) }));
+  });
+});

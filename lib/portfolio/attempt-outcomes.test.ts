@@ -55,6 +55,14 @@ describe("a buy price is hit", () => {
     expect(out[0].reason).toContain("Price is also sitting below the 20-day moving average at $67.43 rather than reclaiming it.");
   });
 
+  it("ZS 11-24 — the run stopped watching it instead: the feed has that line, with its reason; no pass is added", () => {
+    const zs = run({ id: "r_zs", ticker: "ZS", action: "ENTER", startedAt: at("2026-11-24T14:31:10Z") });
+    const note = { runId: "r_zs", ticker: "ZS", timestamp: at("2026-11-24T14:31:37Z"), rationale: "CrowdStrike agreed to buy Zscaler, the stock is now trading on deal terms" };
+    expect(lines({ runs: [zs], notes: [{ ...note, changedStatus: true }] })).toEqual([]);
+    // The same run, its note a review that changed no status: the buy passed.
+    expect(lines({ runs: [zs], notes: [note] })).toMatchObject([{ kind: "PASSED", label: "Buy passed", reason: note.rationale }]);
+  });
+
   it("VST 09-08 — a rule stopped it; a refusal with no sentence of its own shows its summary as written", () => {
     const out = lines({
       runs: [run({ id: "r_vst", ticker: "VST", action: "ENTER", startedAt: at("2026-09-08T13:35:00Z"), analystId: "compounder" })],

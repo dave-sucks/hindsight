@@ -25,11 +25,14 @@ export interface OpenRefusal {
 }
 
 /**
- * Gates that refuse a field, not a call, since update_thesis became a patch
- * (#808): the rest of the call lands, so an open row with one of these codes
- * is history, not a call that failed.
+ * Refusals that owe nothing. Gates that refuse a field, not a call, since
+ * update_thesis became a patch (#808): the rest of the call lands, so an open
+ * row with one of these codes is history, not a call that failed. And a
+ * closed or passed stock's (`terminal_status`): it takes no notes or edits,
+ * and the refusal itself says nothing more is owed on it.
  */
 export const NO_LONGER_OWED: ReadonlySet<string> = new Set([
+  "terminal_status",
   "direction_change_only_from_pending",
   "watching_transition_from_non_promoted",
   "terminate_active_without_close",

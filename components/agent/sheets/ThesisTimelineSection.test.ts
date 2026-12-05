@@ -297,7 +297,7 @@ describe("titleSegments — the rest of the grammar", () => {
           fieldChanges: { status: { from: "WATCHING", to: "HOLDING" } },
         }),
       ),
-    ).toEqual({ primary: "Position opened", secondary: "watching → holding" });
+    ).toEqual({ primary: "Position opened", secondary: null });
     expect(
       titleSegments(
         row({

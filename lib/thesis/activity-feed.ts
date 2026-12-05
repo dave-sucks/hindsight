@@ -277,6 +277,40 @@ export function notedItems<T extends FeedItem>(feed: T[]): T[] {
 /** A line as the screen draws it: a look carries the lines folded into it (`foldLooks`). */
 export type ScreenItem = FeedItem & { folded?: FeedItem[] };
 
+/** How far apart a sale's fill and the line its fill wrote can be: the fill writes both together. */
+const SAME_FILL_MS = 10 * 60_000;
+
+/**
+ * The changes of status a trade made, each with the trade's line that
+ * already says it, on the screens (the owner, 2026-12-04: one line per
+ * trade): a buy's fill opened the position, a sale's fill closed it. The
+ * opened line carries the position as its `tradeId`, as the fill's step does;
+ * the closed line carries none, so it goes with the sale's fill written at
+ * the same moment. A line with no fill beside it (positions from before the
+ * orders were kept) says it alone. The agents' read keeps every line.
+ */
+export function statusSaidByTrade(feed: FeedItem[]): Map<string, string> {
+  const fills = feed.flatMap((i) => {
+    const to = (i.fieldChanges as { proposal?: { to?: { status?: unknown; intent?: unknown } } } | null)?.proposal?.to;
+    const filled = (i.type === "PROPOSAL_APPROVED" || i.type === "ORDER_FILLED") && to?.status === "FILLED";
+    return filled && (to.intent === "OPEN" || to.intent === "CLOSE") ? [{ item: i, intent: to.intent }] : [];
+  });
+  const said = new Map<string, string>();
+  for (const i of feed) {
+    if (i.type !== "STATUS_CHANGED" && i.type !== "CLOSED") continue;
+    const status = (i.fieldChanges as { status?: { from?: unknown; to?: unknown } } | null)?.status;
+    if (status?.to === "HOLDING") {
+      const buy = fills.find((f) => f.intent === "OPEN" && i.tradeId != null && f.item.tradeId === i.tradeId);
+      if (buy) said.set(i.id, buy.item.id);
+    } else if (status?.from === "HOLDING") {
+      const gap = (f: (typeof fills)[number]) => Math.abs(f.item.timestamp.getTime() - i.timestamp.getTime());
+      const sale = fills.filter((f) => f.intent === "CLOSE" && gap(f) <= SAME_FILL_MS).sort((a, b) => gap(a) - gap(b))[0];
+      if (sale) said.set(i.id, sale.item.id);
+    }
+  }
+  return said;
+}
+
 /** A line the screen folds into its run's look: a fire, or an edit saved with no paragraph of its own. */
 function foldsIntoLook(i: FeedItem): boolean {
   return !i.verdict && !hasWrittenParagraph(i) && (i.type === "TRIGGER_FIRED" || i.type === "UPDATED" || i.type === "REVIEWED");
@@ -290,15 +324,21 @@ function foldsIntoLook(i: FeedItem): boolean {
  * paragraph of their own and go inside it, so the look reads as one item;
  * each run's newest look takes them. A fire that started no run (Flag for
  * Review) goes inside the next look that answered its trigger, unless the
- * trigger fired again first. A fire no look followed keeps its own line. The
- * agents' read (lib/agent/stock-context.ts) is not folded.
+ * trigger fired again first. A fire no look followed keeps its own line. A
+ * change of status a trade made (the position opened, the position closed)
+ * goes inside the trade's line (`statusSaidByTrade`), so a buy or a sale
+ * reads as one item, with the triggers the change swapped. The agents' read
+ * (lib/agent/stock-context.ts) is not folded.
  */
 export function foldLooks(feed: FeedItem[]): ScreenItem[] {
   const isLook = (i: FeedItem) => i.verdict != null && i.type !== "TRIGGER_FIRED";
   const lookOf = new Map<string, string>();
   for (const i of feed) if (i.runId && isLook(i) && !lookOf.has(i.runId)) lookOf.set(i.runId, i.id);
+  const trades = statusSaidByTrade(feed);
   const hostOf = (j: number): string | undefined => {
     const i = feed[j];
+    const trade = trades.get(i.id);
+    if (trade) return trade;
     if (!foldsIntoLook(i)) return undefined;
     const ofRun = i.runId ? lookOf.get(i.runId) : undefined;
     if (ofRun) return ofRun === i.id ? undefined : ofRun;
