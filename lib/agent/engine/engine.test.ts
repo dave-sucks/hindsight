@@ -29,6 +29,7 @@ import { withGroupStrength } from "./__fixtures__/group-strength-text";
 import { withWhoMovesManager } from "./__fixtures__/who-moves-text";
 import { withReview57Manager } from "./__fixtures__/review-5-7-text";
 import { withApprovalSwitchManager } from "./__fixtures__/approval-switch-text";
+import { withManagerWithdraw } from "./__fixtures__/manager-withdraw-text";
 import GOLDEN from "./__fixtures__/portfolio-manager.golden.json";
 import DIGEST_GOLDEN from "./__fixtures__/portfolio-digest.golden.json";
 import REVIEWER_GOLDEN from "./__fixtures__/market-reviewer.golden.json";
@@ -161,7 +162,7 @@ describe("the Portfolio Manager", () => {
     // Expert review 0.2: the watches that lead a turn up are read next (./__fixtures__/review-0-2-text.ts); 0.4: no clearing the book on a flush (./__fixtures__/review-0-4-text.ts).
     // Expert review 1.10-3: how invested it would be, and the gap (./__fixtures__/review-1-10-text.ts).
     // Expert review 5.7: its whole job section (./__fixtures__/review-5-7-text.ts).
-    expect(built.instructions).toBe(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`)))))));
+    expect(built.instructions).toBe(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))));
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));
@@ -197,7 +198,7 @@ describe("the Portfolio Manager", () => {
   });
 
   it("has the tools its old run listed, in the same order, with web search and filings after its reads", () => {
-    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_theses", "get_stock_data", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "dispatch_thesis_research", "propose_move"]);
+    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_theses", "get_stock_data", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
   });
 
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {

@@ -35,6 +35,10 @@ type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" 
 
 /** The words a card's Activity shows after "Withdrawn" when its analyst withdrew it (withdraw_trade). */
 export const WITHDRAWN_BY_ANALYST = "its analyst withdrew it";
+/** The same when the Portfolio Manager, which looks across every analyst's stocks, withdrew it (change 5.7-7). */
+export const WITHDRAWN_BY_MANAGER = "the Portfolio Manager withdrew it";
+/** Every reason withdraw_trade writes: who took the card back. */
+export const WITHDRAWN_BY_RUN: readonly string[] = [WITHDRAWN_BY_ANALYST, WITHDRAWN_BY_MANAGER];
 
 /** The kind of card an order is: a buy, an add, a trim, a sale, or a move to another analyst (lib/proposals/move.ts). */
 export type TradeKind = "OPEN" | "ADD" | "PARTIAL_CLOSE" | "CLOSE" | "MOVE";
