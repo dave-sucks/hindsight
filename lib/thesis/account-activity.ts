@@ -8,7 +8,7 @@
  */
 import { titleSegments } from "@/components/agent/sheets/thesis-timeline-utils";
 import { asTimelineUpdate } from "@/lib/agent/stock-context";
-import type { FeedItem } from "@/lib/thesis/activity-feed";
+import { statusSaidByTrade, type FeedItem } from "@/lib/thesis/activity-feed";
 import type { AttemptLine } from "@/lib/portfolio/attempt-outcomes";
 import type { TradeTag } from "@/lib/trade-tag";
 import { inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
@@ -125,6 +125,22 @@ export function accountActivityKind(item: Pick<FeedItem, "type" | "fieldChanges"
 }
 
 const orderOf = (item: Pick<FeedItem, "fieldChanges">) => (item.fieldChanges as Fields | null)?.proposal?.to?.orderId;
+
+/**
+ * The homepage leaves off a change of status a trade made: the trade's own
+ * line says it (`statusSaidByTrade`, lib/thesis/activity-feed.ts), so a buy
+ * is one line and a sale is one line. A sale that kept the stock on watch
+ * (lines before 2026-11-21) keeps that half, as the watch change it was,
+ * with no paragraph: the sale's reason is on the sale.
+ */
+export function withoutTradeStatus(feed: FeedItem[]): FeedItem[] {
+  const said = statusSaidByTrade(feed);
+  return feed.flatMap((i) => {
+    if (!said.has(i.id)) return [i];
+    const status = (i.fieldChanges as Fields | null)?.status;
+    return status?.to === "WATCHING" ? [{ ...i, type: "STATUS_CHANGED", rationale: null, fieldChanges: { status } }] : [];
+  });
+}
 
 /**
  * The homepage shows a proposal once, at its latest step: the Proposed step

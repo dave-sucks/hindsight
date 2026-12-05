@@ -27,7 +27,7 @@ import { prisma } from "@/lib/prisma";
 import { activityFeed, type ProposalOrder, type StoredLine } from "@/lib/thesis/activity-feed";
 import { FEED_ORDER_SELECT } from "@/lib/thesis/activity-feed.server";
 import {
-  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityLine, activityPage, attemptActivityLine, oneRowPerProposal,
+  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityKind, accountActivityLine, activityPage, attemptActivityLine, inActivityFilter, oneRowPerProposal, withoutTradeStatus,
   type AccountActivityLine, type ActivityFilter, type ActivityPage, type ActivitySource,
 } from "@/lib/thesis/account-activity";
 import { attemptOutcomes, refusalReason, tradeOfTool, TRADE_TOOLS } from "@/lib/portfolio/attempt-outcomes";
@@ -109,12 +109,18 @@ async function loadStockLines(book: Book, before: Date | null, take: number, fil
       })
     : [];
 
+  // The fills behind a position opened or closed, on every filter and every page: the change goes with its
+  // trade's line (withoutTradeStatus), and never shows alone because the page read that fill elsewhere.
+  const traded = [...new Set(lines.filter((l) => movesPosition(l.fieldChanges)).map((l) => l.thesisId))];
+  const fills = traded.length > 0 ? await prisma.order.findMany({ where: { thesisId: { in: traded }, position: onBook, status: "FILLED", intent: { in: ["OPEN", "CLOSE"] } }, select }) : [];
+  const read = new Set([...inFlight, ...orders].map((o) => o.id));
+
   const stocks = new Map<string, { ticker: string; updates: StoredLine[]; orders: ProposalOrder[] }>();
   const stock = (id: string, ticker: string) => stocks.get(id) ?? stocks.set(id, { ticker, updates: [], orders: [] }).get(id)!;
-  for (const o of [...inFlight, ...orders]) stock(o.thesisId!, o.symbol).orders.push(o as unknown as ProposalOrder);
+  for (const o of [...inFlight, ...orders, ...fills.filter((f) => !read.has(f.id))]) stock(o.thesisId!, o.symbol).orders.push(o as unknown as ProposalOrder);
   for (const l of lines) stock(l.thesisId, l.thesis.ticker).updates.push(l);
   return {
-    lines: [...stocks.entries()].flatMap(([thesisId, s]) => oneRowPerProposal(activityFeed(s)).flatMap((item) => accountActivityLine(item, s.ticker, thesisId) ?? [])),
+    lines: [...stocks.entries()].flatMap(([thesisId, s]) => oneRowPerProposal(withoutTradeStatus(activityFeed(s))).flatMap((item) => accountActivityLine(item, s.ticker, thesisId) ?? [])),
     floor: latest(orders.length === take ? orders[take - 1].updatedAt : null, lines.length === take ? lines[take - 1].timestamp : null),
   };
 }
@@ -172,7 +178,7 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
     }),
     prisma.thesisUpdate.findMany({
       where: { runId: { in: [...triggerRunIds, ...refusedRunIds] }, run: { mode: "INTRADAY_TACTICAL" }, NOT: { type: "TRIGGER_FIRED" } },
-      select: { runId: true, rationale: true, timestamp: true, thesis: { select: { ticker: true } } },
+      select: { runId: true, type: true, rationale: true, timestamp: true, fieldChanges: true, thesis: { select: { ticker: true } } },
     }),
   ]);
 
@@ -189,18 +195,24 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
     }),
     orders: orders.map((o) => ({ ...o, intent: String(o.intent), status: String(o.status) })),
     refusals,
-    notes: notes.filter((n) => n.runId != null).map((n) => ({ runId: n.runId!, ticker: n.thesis.ticker, rationale: n.rationale, timestamp: n.timestamp })),
+    notes: notes.filter((n) => n.runId != null).map((n) => ({ runId: n.runId!, ticker: n.thesis.ticker, rationale: n.rationale, timestamp: n.timestamp, changedStatus: changesWatch(n) })),
   });
   // Each attempt opens its stock's sheet: the account's newest thesis on the ticker.
   const tickers = [...new Set([...attempts.map((a) => a.ticker), ...blocked.flatMap((b) => (b.ticker ? [b.ticker] : []))])];
-  const theses = tickers.length > 0 ? await prisma.thesis.findMany({ where: { accountId: book.accountId, ticker: { in: tickers } }, orderBy: { createdAt: "desc" }, select: { id: true, ticker: true } }) : [];
+  const theses = tickers.length > 0 ? await prisma.thesis.findMany({ where: { accountId: book.accountId, ticker: { in: tickers } }, orderBy: { createdAt: "desc" }, select: { id: true, ticker: true, status: true } }) : [];
   const thesisOf = new Map<string, string>();
-  for (const t of theses) if (!thesisOf.has(t.ticker)) thesisOf.set(t.ticker, t.id);
+  const ended = new Set<string>();
+  for (const t of theses) {
+    if (thesisOf.has(t.ticker)) continue;
+    thesisOf.set(t.ticker, t.id);
+    if (ENDED.has(t.status)) ended.add(t.ticker);
+  }
   return {
     lines: [
       ...attempts.map((a) => attemptActivityLine({ ...a, thesisId: thesisOf.get(a.ticker) ?? null })),
+      // A refusal on a stock since closed or passed can't be answered there any more: it is owed no more.
       ...blocked.flatMap((b) =>
-        b.ticker
+        b.ticker && !ended.has(b.ticker)
           ? [attemptActivityLine({ id: `blocked-${b.id}`, kind: "BLOCKED", ticker: b.ticker, label: `${describeRefusalTool(b.tool)} blocked`, reason: refusalReason(b), at: b.createdAt, runId: null, action: tradeOfTool(b.tool), thesisId: thesisOf.get(b.ticker) ?? null })]
           : [],
       ),
@@ -212,6 +224,21 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
     ),
   };
 }
+
+/** The run's line changed the stock's watch status: a line of its own on the homepage, under Watch status. */
+function changesWatch(n: { type: string; fieldChanges: unknown }): boolean {
+  const kind = accountActivityKind(n);
+  return kind != null && inActivityFilter(kind, "watch");
+}
+
+/** The line opened or closed a position. */
+function movesPosition(fieldChanges: unknown): boolean {
+  const status = (fieldChanges as { status?: { from?: unknown; to?: unknown } } | null)?.status;
+  return status?.to === "HOLDING" || status?.from === "HOLDING";
+}
+
+/** A stock that is closed or passed: it takes no notes or edits (`terminal_status`). */
+const ENDED: ReadonlySet<string> = new Set(["RETIRED", "PASSED"]);
 
 const RUN_SELECT = { id: true, mode: true, status: true, startedAt: true, completedAt: true, agentConfigId: true, parameters: true } as const;
 

@@ -14,6 +14,7 @@ const orderFind = jest.fn();
 const lineFind = jest.fn();
 const refusalFind = jest.fn();
 const runFind = jest.fn();
+const thesisFind = jest.fn();
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     order: { findMany: (a: unknown) => orderFind(a) },
@@ -22,7 +23,7 @@ jest.mock("@/lib/prisma", () => ({
     researchRun: { findMany: (a: unknown) => runFind(a) },
     agentConfig: { findMany: async () => [{ id: "cmmqxola3000004lbj7c11bfn" }] },
     // The stocks an attempt opens: GEV's thesis; HTFL was never written up.
-    thesis: { findMany: async () => [{ id: "thesis-gev", ticker: "GEV" }] },
+    thesis: { findMany: (a: unknown) => thesisFind(a) },
   },
 }));
 
@@ -77,8 +78,12 @@ const OPEN_REFUSALS = [{ id: "cmwei7r59000502t04fhmno63", tool: "thesis_writer",
 type Range = { lte?: Date; gte?: Date; gt?: Date };
 type Args = { where: Record<string, unknown>; orderBy?: Record<string, "desc">; take?: number; distinct?: string[] };
 function read<T extends object>(rows: T[], a: Args): T[] {
-  const status = (a.where.status ?? {}) as { in?: string[]; notIn?: string[] };
+  const asked = a.where.status;
+  const status = (typeof asked === "string" ? { in: [asked] } : (asked ?? {})) as { in?: string[]; notIn?: string[] };
   const of = (row: T, k: string) => (row as Record<string, unknown>)[k];
+  // A list asked for on another field the row has (the stocks, the intents): the row's value is in it.
+  const listed = (row: T) =>
+    Object.entries(a.where).every(([k, v]) => k === "status" || !(k in row) || !Array.isArray((v as { in?: unknown } | null)?.in) || (v as { in: unknown[] }).in.includes(of(row, k)));
   const inRange = (row: T) =>
     Object.entries(a.where).every(([k, v]) => {
       const t = of(row, k);
@@ -88,7 +93,7 @@ function read<T extends object>(rows: T[], a: Args): T[] {
     });
   const kept = rows.filter((row) => {
     const st = of(row, "status") as string;
-    return inRange(row) && (!status.in || status.in.includes(st)) && (!status.notIn || !status.notIn.includes(st));
+    return inRange(row) && listed(row) && (!status.in || status.in.includes(st)) && (!status.notIn || !status.notIn.includes(st));
   });
   const key = a.orderBy ? Object.keys(a.orderBy)[0] : null;
   const sorted = key ? [...kept].sort((x, y) => (of(y, key) as Date).getTime() - (of(x, key) as Date).getTime()) : kept;
@@ -100,6 +105,7 @@ let moreLines: typeof LINES = [];
 
 beforeEach(() => {
   moreLines = [];
+  thesisFind.mockResolvedValue([{ id: "thesis-gev", ticker: "GEV", status: "HOLDING" }]);
   // HTFL's refusal is still open: the read is as of the morning after GEV's run.
   jest.spyOn(Date, "now").mockReturnValue(at("2026-11-17T00:00:00Z").getTime());
   orderFind.mockImplementation(async (a: Args) =>
@@ -120,18 +126,26 @@ describe("the homepage Activity, from the live account's rows", () => {
       "MU proposed", // still waiting: its one row is the proposal
       "MSFT watching", // back on watch the morning after the sale
       "HTFL blocked",
-      "MSFT closed",
-      "MSFT sold",
+      "MSFT sold", // the position closed: the sale's line says it
       "SNDK passed",
       "CORT stopped-watching",
-      "CORT watching", // sold, kept on watch
+      "CORT watching", // sold, kept on watch: the watch half of the sale's line
       "CORT sold",
       "SMCI stopped-watching",
-      "IOT holding",
-      "IOT bought",
+      "IOT bought", // the position opened: the buy's line says it
+
       "CEG sold", // your own click: its fill is its one line
     ]);
+    // The sale's reason is on the sale; the watch half says only what it changed.
+    expect(feed.find((l) => l.ticker === "CORT" && l.kind === "watching")).toMatchObject({ text: "Back to watching", detail: null, trade: null });
     expect(feed.find((l) => l.ticker === "MU")).toMatchObject({ waiting: true, label: null, trade: { action: "SELL", state: "proposed", kind: "Proposal" }, text: "Sell 11 shares", thesisId: "cmv9nm3xo000o06l3om8r7ath" });
+  });
+
+  it("leaves off a refusal on a stock since closed or passed: nothing there can answer it", async () => {
+    thesisFind.mockResolvedValue([{ id: "thesis-gev", ticker: "GEV", status: "HOLDING" }, { id: "thesis-htfl", ticker: "HTFL", status: "PASSED" }]);
+    const feed = await loadAccountActivity({ accountId: "acct", environment: "LIVE" });
+    expect(feed.some((l) => l.ticker === "HTFL")).toBe(false);
+    expect(feed.find((l) => l.ticker === "GEV")).toMatchObject({ kind: "held" });
   });
 
   it("gives a sale its price and its gain on the cost it sold from", async () => {

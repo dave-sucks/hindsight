@@ -295,8 +295,9 @@ const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => stri
   "edited-by-you":    { primary: "Edited by you",    secondary: () => null },
   invalidated:        { primary: "Invalidated",      secondary: () => "belief broken" },
   superseded:         { primary: "Superseded",       secondary: () => "replaced by a newer thesis" },
-  opened:             { primary: "Position opened",  secondary: () => "watching → holding" },
-  sold:               { primary: "Position closed",  secondary: () => "retired — sold" },
+  // Said alone only where no fill is beside it (positions from before the orders were kept); else it is inside the trade's line (statusSaidByTrade).
+  opened:             { primary: "Position opened",  secondary: () => null },
+  sold:               { primary: "Position closed",  secondary: () => null },
   dropped:            { primary: "Archived",         secondary: () => "dropped from watch" },
   "back-to-watching": { primary: "Back to watching", secondary: () => null },
   status:             { primary: "Status changed",   secondary: statusSecondary },
@@ -531,7 +532,8 @@ export function movedParts(u: TimelineUpdate): string[] {
   const fc: Record<string, FieldChange> = {};
   for (const set of sets) for (const [k, v] of Object.entries(set.fieldChanges ?? {})) if (!(k in fc)) fc[k] = v;
   const ops = sets.flatMap(ladderChangeLines).length;
-  const parts: string[] = [];
+  // A sale's own line says the position closed; one that kept the stock on watch says that too (lines before 2026-11-21).
+  const parts: string[] = fc.status?.to === "WATCHING" ? ["Back to watching"] : [];
   for (const { key, label, fmt } of SCALAR_LINES) {
     const entry = fc[key];
     // A level move (entry / target / stop) on an older line is written as a trigger op too: counted once, there.
