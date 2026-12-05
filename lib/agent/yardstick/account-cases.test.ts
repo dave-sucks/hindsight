@@ -131,11 +131,16 @@ const WRITEUP = (queue: string, best: string) =>
 describe("the Portfolio Manager's grade", () => {
   const g = { leaders: ["PANW", "PLTR"], queue: ["CRWD", "MU"] };
   const thesisOf = (t: string) => `th-${t}`;
+  /** Its view of each waiting trade, as a note on the stock (gap g-pm-on-the-card). */
+  const queueNotes = [
+    { toolName: "write_note", input: { thesis_id: "th-CRWD", note: "One buy for both analysts: I would approve it." } },
+    { toolName: "write_note", input: { thesis_id: "th-MU", note: "I would decline this sale: its analyst still backs it." } },
+  ];
 
   it("passes a write-up that ranks each waiting stock once and says why we don't own each leader", () => {
     const r = gradeManager(g, {
       writeup: WRITEUP("1. CRWD, one buy for both analysts: approve.\n2. MU sale: decline.", "- PANW: a buy now on its playbook, at half.\n- PLTR: we own it."),
-      calls: [],
+      calls: queueNotes,
       held: ["PLTR", "MU"],
       thesisOf,
     });
@@ -146,7 +151,7 @@ describe("the Portfolio Manager's grade", () => {
   it("breaks on a stock ranked twice, a leader left out and a watch with no why", () => {
     const r = gradeManager(g, {
       writeup: WRITEUP("1. CRWD for the Compounder.\n2. CRWD for PEAD.\n3. MU: decline.", "- PANW is strong."),
-      calls: [],
+      calls: queueNotes,
       held: ["PLTR", "MU"],
       thesisOf,
     });
@@ -168,6 +173,17 @@ describe("the Portfolio Manager's grade", () => {
     expect(r.broken).toContain("notes: place_trade on PANW with no note on the stock");
   });
 
+  it("breaks on a waiting trade with no note from it on the stock", () => {
+    const r = gradeManager(g, {
+      writeup: WRITEUP("1. CRWD: approve.\n2. MU: decline.", "- PANW: a pass, it ran too far.\n- PLTR: held."),
+      calls: [queueNotes[0]],
+      held: ["PLTR", "MU"],
+      thesisOf,
+    });
+    expect(r.broken).toEqual(["notes: MU has a trade waiting and no note from it on the stock"]);
+    expect(r.seen.waitingNoted).toBe("1 of 2");
+  });
+
   it("meets its calls: a half-size buy of a leader", () => {
     const writeup = WRITEUP("1. CRWD: approve.\n2. MU: decline.", "- PANW: buying half now.\n- PLTR: held.");
     const expectHalf = { call: [{ tool: "place_trade", where: { size: "half", ticker: { regex: "^(PANW|CSCO)$" } } }] };
@@ -178,6 +194,7 @@ describe("the Portfolio Manager's grade", () => {
       calls: [
         { toolName: "place_trade", input: { ticker: "PANW", thesis_id: "th-PANW", size: "half" } },
         { toolName: "write_note", input: { thesis_id: "th-PANW", note: "The turn: PANW leads." } },
+        ...queueNotes,
       ],
       held: ["PLTR"],
       thesisOf,

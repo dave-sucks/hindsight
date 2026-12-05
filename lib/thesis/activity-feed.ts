@@ -44,6 +44,8 @@ export interface FeedItem {
   runId: string | null;
   /** The run's mode when a run wrote the line; null otherwise. */
   runMode: string | null;
+  /** The analyst whose run wrote it, by name, where the loader read it (the Activity tab's byline, lib/thesis/writers.ts). */
+  runAnalyst?: string | null;
   tradeId: string | null;
   /** A review's verdict (STRONGER / UNCHANGED / WEAKER / BROKEN); null when it gave none. */
   verdict: string | null;
@@ -73,7 +75,7 @@ export interface StoredLine {
   runId?: string | null;
   tradeId?: string | null;
   /** The run that wrote it: its kind, and when it started. */
-  run?: { mode: string | null; startedAt?: Date | null } | null;
+  run?: { mode: string | null; startedAt?: Date | null; agentConfig?: { name: string } | null } | null;
   runMode?: string | null;
   verdict?: string | null;
   answersUpdateId?: string | null;
@@ -188,6 +190,7 @@ export function toFeedItem(u: StoredLine): FeedItem {
     signalIds: u.signalIds ?? [],
     runId: u.runId ?? null,
     runMode: u.runMode ?? u.run?.mode ?? null,
+    runAnalyst: u.run?.agentConfig?.name ?? null,
     tradeId: u.tradeId ?? null,
     verdict: u.verdict ?? null,
     answersUpdateId: u.answersUpdateId ?? null,
@@ -242,8 +245,8 @@ export function activityFeed(args: { updates: StoredLine[]; orders: ProposalOrde
     const withdrawal = s.type === "PROPOSAL_WITHDRAWN" ? withdrawalNote.get(oid) : undefined;
     const note = withdrawal ?? (s.type === "PROPOSAL_PROPOSED" || s.type === "ORDER_FILLED" ? noteFor.get(oid) : undefined);
     if (note) {
-      const { rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime, verdict, answersUpdateId, answersAt } = note;
-      return { ...s, ...(withdrawal ? { timestamp: note.timestamp } : {}), rationale, runId, runMode, triggerId, triggerAction, triggerCondition, priceAtTime: s.priceAtTime ?? priceAtTime, verdict, answersUpdateId, answersAt, noteId: note.id, noteChanges: note.fieldChanges };
+      const { rationale, runId, runMode, runAnalyst, triggerId, triggerAction, triggerCondition, priceAtTime, verdict, answersUpdateId, answersAt } = note;
+      return { ...s, ...(withdrawal ? { timestamp: note.timestamp } : {}), rationale, runId, runMode, runAnalyst, triggerId, triggerAction, triggerCondition, priceAtTime: s.priceAtTime ?? priceAtTime, verdict, answersUpdateId, answersAt, noteId: note.id, noteChanges: note.fieldChanges };
     }
     const price = priceFor.get(`${oid}:${s.type}`);
     return price != null ? { ...s, priceAtTime: price } : s;

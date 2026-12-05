@@ -330,8 +330,8 @@ describe("the 7:30 Market Reviewer", () => {
     const lines = feed.filter((i) => i.type === "SHARED_NOTE");
     // The Market Reviewer's note is the news, with its effect said on the thesis on the line under the title (a neutral note leaves it unchanged).
     expect(lines.map((i) => [titleSegments(serializeFeedItem(i) as unknown as TimelineUpdate), i.rationale, i.priceAtTime])).toEqual([
-      [expect.objectContaining({ primary: "News", secondary: null }), NOTES[1].text, 650],
-      [expect.objectContaining({ primary: "News", secondary: null }), NOTES[0].text, 650],
+      [expect.objectContaining({ primary: "News", secondary: "by the Market Reviewer" }), NOTES[1].text, 650],
+      [expect.objectContaining({ primary: "News", secondary: "by the Market Reviewer" }), NOTES[0].text, 650],
     ]);
     expect(lines.map((i) => toRow({ kind: "event", row: serializeFeedItem(i) as unknown as TimelineUpdate }).moved)).toEqual(["Thesis unchanged", "Thesis weaker"]);
     // On ASML's Activity the same note carries ASML's price.

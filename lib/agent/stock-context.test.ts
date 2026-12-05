@@ -141,6 +141,13 @@ describe("the block: the stock's Activity as one list", () => {
     expect(body(buildStockContext({ ticker: "X", feed: [note] }).text)).toEqual([`  Note by you, Oct 1, 6:00 AM at $100.00: ${long} [id n]`]);
   });
 
+  it("the Portfolio Manager's view of a waiting trade reaches its analyst's next look, named as its (g-pm-on-the-card)", () => {
+    const pm = toFeedItem({ id: "pm", type: "REVIEWED", timestamp: new Date("2026-12-10T15:40:00Z"), runId: "run-pm", run: { mode: "PORTFOLIO_MANAGER" }, summary: "Reviewed X thesis", rationale: "I would decline this sale: the company just raised its outlook, and the money is better left here than moved.", priceAtTime: 50 });
+    expect(body(buildStockContext({ ticker: "X", feed: [pm] }).text)).toEqual([
+      "  Review by the Portfolio Manager, Dec 10, 10:40 AM at $50.00: I would decline this sale: the company just raised its outlook, and the money is better left here than moved. [id pm]",
+    ]);
+  });
+
   it("nothing on record, or only fires and edits → no block", () => {
     expect(buildStockContext({ ticker: "X", feed: [] }).text).toBeNull();
     const fire = toFeedItem(byId("cmule97cz000004jzj66w096e"));

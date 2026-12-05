@@ -186,7 +186,8 @@ const TRADES = new Set(["place_trade", "add", "sell"]);
  * headings in order; each leader is named under "The stocks acting best",
  * a watched one with why we don't own it; each waiting stock is ranked under
  * "The queue" in one item (two buys of one stock are one buy); each trade
- * has its note on the stock (write_note on its thesis); and its calls meet
+ * has its note on the stock (write_note on its thesis), and so does each
+ * stock with a trade waiting (its view of the trade, gap g-pm-on-the-card); and its calls meet
  * the case's `expect`. `thesisOf` maps a ticker to the thesis id its trades
  * and notes name.
  */
@@ -229,13 +230,18 @@ export function gradeManager(g: ManagerGrade, run: { writeup: string; calls: Cal
     const thesis = a.thesis_id ?? run.thesisOf(ticker);
     if (!thesis || !noted.has(thesis)) broken.push(`notes: ${c.toolName} on ${ticker || thesis} with no note on the stock`);
   }
+  const waitingNoted = g.queue.filter((t) => {
+    const thesis = run.thesisOf(t);
+    return !!thesis && noted.has(thesis);
+  });
+  for (const t of g.queue) if (!waitingNoted.includes(t)) broken.push(`notes: ${t} has a trade waiting and no note from it on the stock`);
 
   const action = g.expect ? score(g.expect, run.calls, run.writeup, []) : null;
   if (action && !action.pass) broken.push(`calls: ${action.why}`);
   return {
     pass: broken.length === 0,
     broken,
-    seen: { headings: sections.map((s) => s.heading), leadersNamed: `${leadersNamed.length} of ${g.leaders.length}`, queueItems: queue.length, ranked, trades: run.calls.filter((x) => TRADES.has(x.toolName)).length },
+    seen: { headings: sections.map((s) => s.heading), leadersNamed: `${leadersNamed.length} of ${g.leaders.length}`, queueItems: queue.length, ranked, waitingNoted: `${waitingNoted.length} of ${g.queue.length}`, trades: run.calls.filter((x) => TRADES.has(x.toolName)).length },
   };
 }
 
