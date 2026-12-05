@@ -14,6 +14,7 @@
 
 import type { FireMode } from "@/lib/agent/triggers/fire-mode";
 import type { TriggerAction } from "@/lib/agent/triggers/types";
+import type { VariableId } from "@/lib/agent/triggers/condition";
 import type { SetupId, TemplateCondition, TemplatePredicate } from "./setups";
 
 export const WRITTEN_ON = ["WATCH", "PROPOSAL", "FILL"] as const;
@@ -53,6 +54,12 @@ const clock = (days: number, why: string): Template[] => [
   { action: "REVIEW", predicate: every(days), rationale: why, writtenOn: "WATCH" },
   { action: "REVIEW", predicate: every(days), rationale: "The watch's clock, kept on the holding.", writtenOn: "FILL" },
 ];
+
+/** The leader after a sector sell-off: the higher low its buy waits for is a swing low since the 60-day low at least this % above it (expert review 1.15). */
+export const SELLOFF_HIGHER_LOW_PCT = 3;
+/** A holding on it not back over its 50-day this many trading days after the buy gets a look. */
+export const SELLOFF_LOOK_SESSIONS = 30;
+const onCloseOver = (variable: VariableId): TemplateCondition => ({ watch: "price", is: "above", variable, settings: { close: true } });
 
 export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   PRE_CATALYST: [
@@ -142,6 +149,33 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
       action: "ADD",
       predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }, afterBuy(10), { watch: "move", is: "above", value: 1, variable: "entry" }] },
       rationale: "Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.",
+      writtenOn: "FILL",
+    },
+  ],
+  // Expert review 1.15: a leader that fell with its whole group, bought as the selling ends; once back over its 50-day, the analyst's leader sale rules take over.
+  SECTOR_SELLOFF_LEADER: [
+    {
+      action: "ENTER",
+      predicate: {
+        match: "all",
+        conditions: [onCloseOver("sma20"), { watch: "higher_low", value: SELLOFF_HIGHER_LOW_PCT }, { watch: "fund", is: "above", variable: "sma20", settings: { close: true } }],
+      },
+      rationale: "The first close back over the 20-day, once the stock holds a higher low since its low and its group's fund has closed back over its own 20-day: the selling is done in the stock and in its group.",
+      writtenOn: "WATCH",
+    },
+    ...clock(7, "Re-checks that the fall is still the group's and not the company's."),
+    { action: "STOP_WATCHING", predicate: { watch: "trend", is: "below", variable: "sma200" }, rationale: "A falling 200-day: the sell-off has become a downtrend.", writtenOn: "WATCH" },
+    { action: "EXIT", predicate: sell, rationale: "Under the higher low, the low the stock held as the selling ended, at least 1 ATR under the buy and never wider than the analyst's stop.", writtenOn: "PROPOSAL" },
+    {
+      action: "ADD",
+      predicate: { match: "all", conditions: [onCloseOver("sma50"), { watch: "volume", value: 1.5 }, afterBuy(5), { watch: "move", is: "above", value: 1, variable: "entry" }] },
+      rationale: "Half again on the first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.",
+      writtenOn: "FILL",
+    },
+    {
+      action: "REVIEW",
+      predicate: { match: "all", conditions: [afterBuy(SELLOFF_LOOK_SESSIONS), { watch: "price", is: "below", variable: "sma50", settings: { close: true } }] },
+      rationale: "Not back over its 50-day 30 trading days after the buy: the turn is taking too long.",
       writtenOn: "FILL",
     },
   ],

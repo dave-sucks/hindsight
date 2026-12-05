@@ -237,7 +237,8 @@
            "PEAD",
            "MA_PULLBACK",
            "PRE_CATALYST",
-           "COMPOUNDER_ACCUMULATION"
+           "COMPOUNDER_ACCUMULATION",
+           "SECTOR_SELLOFF_LEADER"
           ],
           "description": "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it."
          },
@@ -689,7 +690,8 @@
             "PEAD",
             "MA_PULLBACK",
             "PRE_CATALYST",
-            "COMPOUNDER_ACCUMULATION"
+            "COMPOUNDER_ACCUMULATION",
+            "SECTOR_SELLOFF_LEADER"
            ],
            "description": "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it."
           },
@@ -1216,6 +1218,7 @@
            "MA_PULLBACK",
            "PRE_CATALYST",
            "COMPOUNDER_ACCUMULATION",
+           "SECTOR_SELLOFF_LEADER",
            "NONE"
           ]
          },
@@ -1669,6 +1672,7 @@
             "MA_PULLBACK",
             "PRE_CATALYST",
             "COMPOUNDER_ACCUMULATION",
+            "SECTOR_SELLOFF_LEADER",
             "NONE"
            ]
           },

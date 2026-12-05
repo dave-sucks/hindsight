@@ -388,7 +388,8 @@
           "PEAD",
           "MA_PULLBACK",
           "PRE_CATALYST",
-          "COMPOUNDER_ACCUMULATION"
+          "COMPOUNDER_ACCUMULATION",
+          "SECTOR_SELLOFF_LEADER"
          ]
         }
        },
@@ -799,7 +800,8 @@
            "PEAD",
            "MA_PULLBACK",
            "PRE_CATALYST",
-           "COMPOUNDER_ACCUMULATION"
+           "COMPOUNDER_ACCUMULATION",
+           "SECTOR_SELLOFF_LEADER"
           ]
          }
         },

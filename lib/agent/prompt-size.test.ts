@@ -57,7 +57,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
   // 2026-12-04: −199, expert review 5.3-5: complete_run is deleted; the run ends when every stock on its work list has its note or its trade, and its runner checks the list.
   // 2026-12-05: −494, expert review 5.3-1 to 5.3-4: the morning text rewritten, each thing said once; after the work list it reads down its watches; a stock answered this morning with nothing new gets one line; the playbooks' market lines decide a buy; the owner's settings named as Settings names them; the kickoff drops what the instructions say.
-  daily: 26_918,
+  // 2026-12-05: +1,522, expert review 1.15: the sample analyst has no playbooks chosen, so it reads all of them, now with the leader after a sector sell-off's Needs and rules.
+  daily: 28_440,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -245,7 +246,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
   // 2026-12-05: +189, expert review 1.15 (g-group-turn-measure): edit_triggers can watch a higher low ("higher_low").
   // 2026-12-05: +567, expert review 1.15 (g-group-turn-measure): edit_triggers can watch the group's fund against its average ("fund").
-  "research-run": 33_342,
+  // 2026-12-05: expert review 1.15: the playbook list in the tools' fields names SECTOR_SELLOFF_LEADER.
+  "research-run": 33_390,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -296,7 +298,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
   // 2026-12-05: +189, expert review 1.15 (g-group-turn-measure): edit_triggers can watch a higher low ("higher_low").
   // 2026-12-05: +567, expert review 1.15 (g-group-turn-measure): edit_triggers can watch the group's fund against its average ("fund").
-  tactical: 32_645,
+  // 2026-12-05: expert review 1.15: the playbook list in the tools' fields names SECTOR_SELLOFF_LEADER.
+  tactical: 32_693,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -359,7 +362,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
   // 2026-12-05: +164, expert review 1.15 (g-group-turn-measure): edit_triggers can watch a higher low ("higher_low").
   // 2026-12-05: +567, expert review 1.15 (g-group-turn-measure): edit_triggers can watch the group's fund against its average ("fund").
-  principal: 48_841,
+  // 2026-12-05: expert review 1.15: the playbook list in the tools' fields names SECTOR_SELLOFF_LEADER.
+  principal: 48_865,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

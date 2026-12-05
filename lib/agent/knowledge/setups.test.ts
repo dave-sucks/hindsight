@@ -21,10 +21,10 @@ import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 describe("the setup catalog", () => {
-  it("has the seven playbook setups, each code once (D6, D7, D9, D10 and D12 were deleted, expert review 1.9b–f)", () => {
-    expect(SETUPS).toHaveLength(7);
-    expect(SETUPS.map((s) => s.code)).toEqual(["D1", "D2", "D3", "D4", "D5", "D8", "D11"]);
-    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(7);
+  it("has the eight playbook setups, each code once (D6, D7, D9, D10 and D12 were deleted, expert review 1.9b–f; D14 added, 1.15)", () => {
+    expect(SETUPS).toHaveLength(8);
+    expect(SETUPS.map((s) => s.code)).toEqual(["D1", "D2", "D3", "D4", "D5", "D8", "D11", "D14"]);
+    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(8);
     expect(SETUPS.map((s) => s.id)).toEqual([...SETUP_IDS]);
   });
 
@@ -51,7 +51,7 @@ describe("the setup catalog", () => {
 
   // The stop a buy gets when it names none (playbookFloor) is its playbook's chart line in code: the key its words
   // name. The words name no % of their own: the analyst's widest stop holds it (expert review 1.12-1, 1.12-6).
-  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/, "{flagLow}": /flag's low/ };
+  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/, "{flagLow}": /flag's low/, "{higherLow}": /higher low/ };
   it("prices the floor only from its own words, and every condition in them is in code", () => {
     const said = SETUPS.flatMap((s) => {
       const words = s.triggers.find((t) => t.action === "EXIT" && JSON.stringify(t.predicate).includes("{sellPrice}"))?.rationale ?? "";
@@ -78,6 +78,7 @@ describe("the setup catalog", () => {
       "MA_PULLBACK 1 ATR under the average",
       "PRE_CATALYST {swingLow}",
       "COMPOUNDER_ACCUMULATION {swingLow}",
+      "SECTOR_SELLOFF_LEADER {higherLow}",
     ]);
   });
 
@@ -113,7 +114,7 @@ describe("the setup catalog", () => {
 
   it("looks up case-insensitively and indexes all eight", () => {
     expect(getSetup("base_breakout")?.code).toBe("D1");
-    expect(setupIndex()).toHaveLength(7);
+    expect(setupIndex()).toHaveLength(8);
   });
 });
 
@@ -122,11 +123,11 @@ describe("read_knowledge_library — topic 'setup'", () => {
   const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
   const opts = { toolCallId: "t", messages: [] };
 
-  it("returns the index of seven", async () => {
+  it("returns the index of eight", async () => {
     const r = await tool.execute({ topic: "setup" }, opts);
     expect(r.ok).toBe(true);
-    expect(r.data.count).toBe(7);
-    expect(r.summary).toMatch(/^7 playbooks:/);
+    expect(r.data.count).toBe(8);
+    expect(r.summary).toMatch(/^8 playbooks:/);
   });
 
   it("returns a full entry with readable content: the playbook's words, then its triggers", async () => {

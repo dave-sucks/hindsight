@@ -123,6 +123,6 @@ describe("no playbook carries a size multiplier", () => {
       expect(s.sizing).toMatch(/trade size/);
     }
     const half = SETUPS.filter((s) => (s.rules ?? []).some((r) => /^Buys (half|in two halves)/.test(r))).map((s) => s.id).sort();
-    expect(half).toEqual(["COMPOUNDER_ACCUMULATION", "EPISODIC_PIVOT", "PRE_CATALYST"]);
+    expect(half).toEqual(["COMPOUNDER_ACCUMULATION", "EPISODIC_PIVOT", "PRE_CATALYST", "SECTOR_SELLOFF_LEADER"]);
   });
 });

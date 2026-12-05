@@ -52,6 +52,35 @@ describe("the who-belongs checks", () => {
     expect(belongsLines(setup).notChecked).toEqual([setup.preconditions[4]]);
   });
 
+  it("the leader after a sector sell-off needs a leader's run, a fall of 20%+ with its group's fund, and a 200-day not falling (review 1.15)", () => {
+    const setup = getSetup("SECTOR_SELLOFF_LEADER")!;
+    // $100 for 100 sessions, up to a $200 high, then down to `low` over 40 sessions: 200 sessions in all.
+    const day = (i: number) => `2026-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`;
+    const bar = (i: number, c: number) => ({ date: day(i), open: c, high: c + 1, low: c - 1, close: c, volume: 1 });
+    const stock = (low = 140, top = 200) => [
+      ...Array.from({ length: 100 }, (_, i) => bar(i, 100)),
+      ...Array.from({ length: 60 }, (_, i) => bar(100 + i, 100 + ((top - 100) * (i + 1)) / 60)),
+      ...Array.from({ length: 40 }, (_, i) => bar(160 + i, top - ((top - low) * (i + 1)) / 40)),
+    ];
+    // The fund: flat at $50, then down `fall`% over the same 40 sessions.
+    const fund = (fall = 20) => [...Array.from({ length: 160 }, (_, i) => bar(i, 50)), ...Array.from({ length: 40 }, (_, i) => bar(160 + i, 50 * (1 - (fall / 100) * ((i + 1) / 40))))];
+    const chart = (slope = "RISING") => ({ price: 140, sma: { d200: { value: 120, slope } } }) as unknown as PriceStructure;
+    expect(belongs(setup, { chart: chart(), bars: stock(), fund: fund() })).toBe(true);
+    // Up 50% to the high: a leader; up 40%, not one.
+    expect(belongs(setup, { chart: chart(), bars: stock(105, 150), fund: fund() })).toBe(true);
+    expect(belongs(setup, { chart: chart(), bars: stock(110, 140), fund: fund() })).toBe(false);
+    // 15% under its high: not a sell-off yet.
+    expect(belongs(setup, { chart: chart(), bars: stock(170), fund: fund() })).toBe(false);
+    // The stock fell 30%. Its fund fell 8%: the stock fell alone. A 13% fall in the fund is within 2.5 times; 11% is not.
+    expect(belongs(setup, { chart: chart(), bars: stock(), fund: fund(8) })).toBe(false);
+    expect(belongs(setup, { chart: chart(), bars: stock(), fund: fund(13) })).toBe(true);
+    expect(belongs(setup, { chart: chart(), bars: stock(), fund: fund(11) })).toBe(false);
+    expect(belongs(setup, { chart: chart("FALLING"), bars: stock(), fund: fund() })).toBe(false);
+    // No fund bars: the group's line is unknown, not failed.
+    expect(verdict(setup, { chart: chart(), bars: stock() })).toBe("no numbers");
+    expect(belongsLines(setup).notChecked).toEqual([setup.preconditions[4]]);
+  });
+
   it("the compounder needs five filed years: 20% average return, none under 15%, cash 80% of income, margin within 5 points", () => {
     const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
     const chart = {} as PriceStructure;
