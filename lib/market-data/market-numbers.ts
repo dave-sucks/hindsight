@@ -17,20 +17,19 @@ import { sma } from "@/lib/market-data/price-structure";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { computeRegime, regimeLine, type RegimeReading } from "@/lib/agent/regime";
 import { EARNINGS_LOOKAHEAD_DAYS, type EarningsReport } from "@/lib/agent/triggers/earnings";
+import { GICS_FUNDS, GICS_SECTOR_NODES } from "@/lib/universe/gics";
+import { fundsOver3MOf } from "@/lib/market-data/funds-board";
 
 export const INDEXES = [
   { symbol: "SPY", name: "S&P 500" },
   { symbol: "QQQ", name: "Nasdaq 100" },
 ] as const;
-/** The 11 S&P sector funds, each with the word the text gives it. */
-export const SECTORS: Record<string, string> = {
-  XLK: "tech", XLF: "financials", XLV: "health care", XLY: "discretionary", XLP: "staples", XLE: "energy",
-  XLI: "industrials", XLB: "materials", XLRE: "real estate", XLU: "utilities", XLC: "communications",
-};
+/** The 11 S&P sector funds, each with its GICS sector's name (expert review 1.14-10), from the one table. */
+export const SECTORS: Record<string, string> = Object.fromEntries(GICS_SECTOR_NODES.map((n) => [n.fund!, n.name]));
 /** Every symbol priced, in the one quotes call. */
 export const MARKET_SYMBOLS = [...INDEXES.map((i) => i.symbol), ...Object.keys(SECTORS), "VIXY"];
-/** The funds the 06:30 chart snapshot keeps for the market numbers (SPY for the regime and its low, the sector funds for breadth): never a stock of ours. */
-export const MARKET_FUNDS: readonly string[] = ["SPY", ...Object.keys(SECTORS)];
+/** The funds the 06:30 chart snapshot keeps (SPY for the regime and its low, the sector funds for breadth, every fund in the GICS table for the funds board): never a stock of ours. */
+export const MARKET_FUNDS: readonly string[] = ["SPY", ...new Set(GICS_FUNDS.map((f) => f.fund))];
 /** The sessions SPY's low is looked for in. */
 export const LOW_LOOKBACK_SESSIONS = 20;
 
@@ -87,19 +86,9 @@ export interface SectorsOver3M {
   funds: { symbol: string; vsSpy: number }[];
 }
 
-/** The sector funds ranked over 3 months against the S&P, from their snapshots. Null when none was read. */
+/** The sector funds ranked over 3 months against the S&P, from their snapshots (the funds board's own ranking). Null when none was read. */
 export function sectorsOver3MOf(funds: Map<string, IndicatorSnapshot> | null | undefined): SectorsOver3M | null {
-  if (!funds) return null;
-  let asOf = "";
-  const ranked: { symbol: string; vsSpy: number }[] = [];
-  for (const symbol of Object.keys(SECTORS)) {
-    const s = funds.get(symbol);
-    const v = s?.rsVsSpy?.["3M"];
-    if (!s || v == null) continue;
-    ranked.push({ symbol, vsSpy: v });
-    if (s.asOf > asOf) asOf = s.asOf;
-  }
-  return ranked.length ? { asOf, funds: ranked.sort((a, b) => b.vsSpy - a.vsSpy) } : null;
+  return fundsOver3MOf(funds, Object.keys(SECTORS));
 }
 
 export interface Breadth {

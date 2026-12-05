@@ -58,10 +58,11 @@ jest.mock("@/lib/agent/research-helpers", () => ({
           : { data: null, error: "not stood in" },
 }));
 // EDGAR, stood in: no filing on the book this week.
-// The industries leading the market: a stand-in ranking (gap g-industry-leaders).
-jest.mock("@/lib/market-data/industry-leaders", () => ({
-  ...jest.requireActual("@/lib/market-data/industry-leaders"),
-  loadIndustryLeaders: async () => jest.requireActual("@/lib/market-data/__fixtures__/industry-leaders-standin").STANDIN_INDUSTRY_LEADERS,
+// The funds board: a stand-in (expert review 1.14-10).
+jest.mock("@/lib/market-data/funds-board", () => ({
+  ...jest.requireActual("@/lib/market-data/funds-board"),
+  loadFundsBoard: async () => jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_FUNDS_BOARD,
+  ourPlaces: async (tickers: string[]) => new Map(tickers.map((t) => [t, jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_PLACES.get(t) ?? null])),
 }));
 jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
 /** OpenAI's Responses endpoint, stood in: the bodies it was sent, and its one reply (or a failure the API reports). */
@@ -208,7 +209,7 @@ describe("the 7:30 Market Reviewer", () => {
         "- S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Tuesday's close, Nov 10.",
         "- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10. That word says where the S&P sits against its 50-day and 200-day averages, and it changes weeks after the market turns: whether the market has turned is in the lines below.",
         "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
-        "- Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, XLV health care +0.50%, XLP staples +0.30%, XLRE real estate +0.10%, XLB materials −0.10%, XLI industrials −0.30%, XLF financials −0.40%, XLC communications −0.60%, XLY discretionary −0.90%, XLK tech −1.40%.",
+        "- Sectors on the day, best to worst: XLU Utilities +1.20%, XLE Energy +0.80%, XLV Health Care +0.50%, XLP Consumer Staples +0.30%, XLRE Real Estate +0.10%, XLB Materials −0.10%, XLI Industrials −0.30%, XLF Financials −0.40%, XLC Communication Services −0.60%, XLY Consumer Discretionary −0.90%, XLK Information Technology −1.40%.",
         "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
         "- The sector funds over 3 months couldn't be read: none is in the morning chart snapshot.",
         "- VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.",
@@ -234,11 +235,13 @@ describe("the 7:30 Market Reviewer", () => {
         "- MU: Memory maker raises its quarter's outlook (Wire, Wed 6:05 AM)",
         "1 stock more had none.",
         "",
-        // Gap g-industry-leaders: the industries leading the market (a stand-in ranking), with ours in each.
-        "## Industries leading the market",
-        "The 2 industries with 5 or more U.S.-listed stocks of $300 million or more (Nasdaq's industry names), ranked by their stocks' median 3-month return minus the S&P's, in points, from the close on Fri Aug 7 to the close on Tue Nov 10. The 2 strongest, with the stocks we hold or watch in each:",
-        "1. Semiconductors +12.4 (40 stocks): MU",
-        "2. Biotechnology: Pharmaceutical Preparations +8.1 (210 stocks): none of ours",
+        // Expert review 1.14-10: the funds board (a stand-in), with ours under each.
+        "## Sectors and industries against the S&P",
+        "Each sector's SPDR fund and each industry fund, by its 3-month return minus the S&P's, in points, best to worst, as of the close on Tue Nov 10. After each, the stocks we hold or watch in it.",
+        "- Semiconductors & Semiconductor Equipment (SMH, industry) +12.4: MU",
+        "- Information Technology (XLK, sector) +6.1: MU",
+        "- Biotechnology (XBI, industry) −3.2",
+        "Not classified yet, so on no line: ASML.",
         "",
         "## Your notes in the last 5 days",
         "- none",
@@ -267,7 +270,7 @@ describe("the 7:30 Market Reviewer", () => {
       ["Context", "The portfolio", "portfolio"],
       ["Context", "The book, and what each case rests on", "read"],
       ["Context", "Headlines on our stocks", "read"],
-      ["Context", "Industries leading the market", "read"],
+      ["Context", "Sectors and industries against the S&P", "read"],
       ["Context", "The Market Reviewer's last digest and notes", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);

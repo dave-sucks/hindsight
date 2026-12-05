@@ -125,9 +125,9 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     source: "lib/agent/context/headlines.ts (Finnhub company news)",
   },
   industries: {
-    title: "Industries leading the market",
-    about: "The 10 strongest industries by their stocks' median 3-month return against the S&P (every industry with 5 or more U.S.-listed stocks of $300 million or more), each with the stocks we hold or watch in it.",
-    source: "lib/agent/context/industries.ts (lib/market-data/industry-leaders.ts: Nasdaq's industries, Alpaca's closes)",
+    title: "Sectors and industries against the S&P",
+    about: "Each sector's SPDR fund and each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, with the stocks we hold or watch in each.",
+    source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund; each stock's saved GICS place)",
   },
   earnings_calendar: {
     title: "The earnings calendar",
