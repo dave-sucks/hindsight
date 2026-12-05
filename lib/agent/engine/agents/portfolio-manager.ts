@@ -1,6 +1,6 @@
 /**
  * The Portfolio Manager's record (docs/plans/AGENT_ENGINE.md): the one agent
- * that looks at the whole account at once. Twice a week, one run per traded
+ * that looks at the whole account at once. Thursdays, one run per traded
  * book (run by lib/agent/portfolio-manager/run.ts), and once more when the
  * account's market trigger fires (lib/agent/triggers/market.ts). Its
  * instructions: portfolio-manager.md, which imports the rules. Its context:

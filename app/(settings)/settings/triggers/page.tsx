@@ -64,7 +64,7 @@ export default async function TriggerSettingsPage() {
 
       <SettingsSection
         title="Market"
-        description="A trigger on the market belongs to the account, not to a stock. When it fires it starts one Portfolio Manager run for the account, without waiting for Tuesday or Thursday."
+        description="A trigger on the market belongs to the account, not to a stock. When it fires it starts one Portfolio Manager run for the account, without waiting for Thursday."
       >
         <div className="space-y-3">
           <MarketTriggersSetting accountId={accountId} initial={marketTriggers} canEdit={role !== "VIEWER"} />

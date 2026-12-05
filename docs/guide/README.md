@@ -48,7 +48,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Chat](agents/chat.md):** talk to one analyst, or to the whole account.
 - **[Market Reviewer](agents/market-reviewer.md):** every weekday at 9:00, researches the market itself and writes the market digest and notes on the stocks it touches.
 - **[The Portfolio Digest](agents/portfolio-digest.md):** at 8 PM, your account's day, written from one snapshot of your portfolio.
-- **[Portfolio Manager](agents/portfolio-manager.md):** twice a week, reads the whole account and decides where the money belongs.
+- **[Portfolio Manager](agents/portfolio-manager.md):** once a week, reads the whole account and decides where the money belongs.
 - **[The analyst builder](agents/analyst-builder.md):** interviews you and proposes a whole analyst, checked against today's market. It sets up the analysts the other agents work for.
 
 ## The concepts

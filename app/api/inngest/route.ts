@@ -120,7 +120,7 @@ export const { GET, POST, PUT } = serve({
     // 9:00 AM ET: the Market Reviewer researches the market and saves the market digest.
     marketReviewer,
     // Every agent on the schedule (lib/agent/engine/schedule.ts) at its time:
-    // the Portfolio Manager (Tue and Thu 10:30 AM ET, each traded book).
+    // the Portfolio Manager (Thursday 10:30 AM ET, each traded book).
     agentScheduler,
     proposalPendingEmail,
   ],

@@ -45,7 +45,7 @@ Eastern time, on trading days unless it says otherwise.
 - **9:30 AM – 4:00 PM (1 PM on half days):** The trigger check, every five minutes. Each check first brings every holding's high since the buy up to date for the trails. No order waits at the broker, so a floor broken overnight is acted on at the first check after the open. A buy or an add waits for a price from the last 15 minutes; a sale or a review doesn't.
 - **4:00 AM – 8:00 PM:** Orders are matched to the broker's fills every five minutes, and every thirty minutes a sweep lapses a proposal staged before Dec 1, 2026 with a 24-hour deadline (none has one since: a proposal waits for you or its analyst, and one a trigger made comes down at the 4:20 PM pass on a close back past its line, or once its trigger is off the stock).
 - **10:00 AM:** Morning runs, on each analyst's run days, on live prices half an hour after the open.
-- **10:30 AM, Tue and Thu:** The [Portfolio Manager](agents/portfolio-manager.md): reads the whole account in a line a stock, ranks the trades waiting for you, and may propose trades, each through your approval switch.
+- **10:30 AM, Thursday:** The [Portfolio Manager](agents/portfolio-manager.md): reads the whole account in a line a stock, ranks the trades waiting for you, and may propose trades, each through your approval switch.
 - **11:00 AM:** The morning digest: what the runs did, in one email.
 - **4:20 PM:** The close pass: triggers that read "only on the close", checked once on the day's closing price.
 - **5:00 PM:** End-of-day snapshots of every position, and the post-trade review of any position closed that day that hasn't had one.
@@ -84,7 +84,7 @@ Each agent's own page opens with its model, steps and tools. What sets them apar
 | [Trigger run](agents/trigger-runs.md) | Minutes after a trigger fires; right after an Auto trade, to write it up | The one stock it woke for, with the fire | Its triggers and a note; an Auto trade's reason | Proposes (an Auto trade is made before it reads) |
 | [After the buy](agents/after-the-buy.md) | Right after a buy or an add fills | The stock, its chart and its playbook, each holding line marked on the stock or not | The holding's triggers (never the floor); the trade's note if none | Never |
 | [Chat](agents/chat.md) | When you type | Stocks by name, when the conversation needs them | The triggers, conviction, catalyst date, whether we watch, notes; the belief goes through the Writer | Proposes, at your word |
-| [Portfolio Manager](agents/portfolio-manager.md) | 10:30 AM ET, Tuesday and Thursday | The whole account, a line a stock | Notes and triggers | Proposes trades |
+| [Portfolio Manager](agents/portfolio-manager.md) | 10:30 AM ET, Thursday | The whole account, a line a stock | Notes and triggers | Proposes trades |
 | [Market Reviewer](agents/market-reviewer.md) | 9:00 AM ET on market days | The market, on the web | The market digest and notes on stocks | Never |
 | [Analyst builder](agents/analyst-builder.md) | When you build or edit one | Your answers, the playbook, today's market | A whole analyst, on your yes | Never |
 

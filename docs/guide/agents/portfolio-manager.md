@@ -1,6 +1,6 @@
 # Portfolio Manager
 
-**The one agent that looks at the whole account at once.** Each stock has its own analyst, who decides whether it is worth owning. The Portfolio Manager decides whether it is the best use of the account's money. Twice a week, and when the S&P moves 2% in a day or turns up after a fall, it reads the table of every stock you hold and watch: the stocks acting best first (near their 52-week high, ahead of the S&P over the month), and for each one we only watch, why we don't own it; then the holdings acting worst; then the industries the account is missing; then the trades waiting for you, which it ranks. It gets the thesis on the few it is weighing a trade on and leaves a write-up, notes on the stocks where its view should change what you or the analyst does next, and any proposals for you.
+**The one agent that looks at the whole account at once.** Each stock has its own analyst, who decides whether it is worth owning. The Portfolio Manager decides whether it is the best use of the account's money. Once a week, on Thursday, and when the S&P moves 2% in a day or turns up after a fall, it reads the table of every stock you hold and watch: the stocks acting best first (near their 52-week high, ahead of the S&P over the month), and for each one we only watch, why we don't own it; then the holdings acting worst; then the industries the account is missing; then the trades waiting for you, which it ranks. It gets the thesis on the few it is weighing a trade on and leaves a write-up, notes on the stocks where its view should change what you or the analyst does next, and any proposals for you.
 
 It also runs, on any day, when one of the account's market triggers fires: "Run the Portfolio Manager if the S&P is down 2% on the day", the same for up 2%, and on the S&P's turn up after a fall of 8% or more (Settings → Triggers).
 
@@ -8,7 +8,7 @@ Every trade it makes goes through your approval switch, like any run's: with it 
 
 ```facts
 Model: gpt-5.4
-Starts: Tue and Thu · 10:30 AM ET
+Starts: Thu · 10:30 AM ET
 Steps: up to 40
 Tools: theses by ticker, stock data, web search, filings, a note, the trades, a move, a research request
 Saves: a write-up, notes on stocks, proposals (trades and moves), research requests
@@ -22,7 +22,7 @@ The third is the turn: "Run the Portfolio Manager if the S&P closes back over it
 
 - **Two triggers, not one "either way".** Like every trigger, each fires when it becomes true, and not again until a 4:20 PM close finds it false. Kept apart, a sharp rise the day after a fall that closed down 2% still fires. After a day that closes down 2% or more, the fall stays quiet until a day closes better than that; the rise works the same way.
 - **Up to two runs a day.** The fall and the rise can't both fire on one day (that takes the S&P 2% down and 2% up against the same prior close), but a day up 2% that is also the turn runs it twice: the rise during the day, the turn at the close.
-- **On a Tuesday or Thursday** they fire all the same. After 10:30 the move is news since the morning's run. Before 10:30 both runs happen, one after the other, and the second reads the first's write-up.
+- **On a Thursday** they fire all the same. After 10:30 the move is news since the morning's run. Before 10:30 both runs happen, one after the other, and the second reads the first's write-up.
 - **No stock inherits them.** They are the account's, not rules for every stock: a move in the market starts one run, not one per stock.
 
 ## What it's given
@@ -98,7 +98,7 @@ Its last reply, kept on the run, under these headings: the queue (every trade wa
 <summary>Technical details</summary>
 
 #### Runs as
-Its line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`): 10:30 AM ET, Tue and Thu, one run per traded book, not on a market holiday. The one scheduler (`agent-scheduler`, `lib/inngest/functions/agent-scheduler.ts`) runs it through the runner, mode `PORTFOLIO_MANAGER`.
+Its line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`): 10:30 AM ET, Thursday, one run per traded book (Tuesday and Thursday until Dec 4, 2026: the owner's call, 5.7-11, since its job is a look back over the last week or two, not a daily read), not on a market holiday. The one scheduler (`agent-scheduler`, `lib/inngest/functions/agent-scheduler.ts`) runs it through the runner, mode `PORTFOLIO_MANAGER`.
 
 #### The market triggers
 Stored on `Account.marketTriggers`, in the trigger shape, each with its fire state on it; a stock's triggers are read from `Account.triggers` only. Its measure is `market` (`lib/agent/triggers/condition/measures/market.ts`) and its action `RUN_PORTFOLIO_MANAGER`; no Add trigger menu and no agent's tool offers either, and a save of either on a stock is refused (`actionProblem`, `addProblem`). The trigger check reads it after the stocks on each pass (`checkMarketTriggers`, `lib/agent/triggers/market.ts`, with `shouldFire`), and a fire sends `app/market.trigger.fired`. The scheduler takes that event and runs the Portfolio Manager for each traded book of the account, with the fire's line as its message; the scheduler runs one function at a time, so this run and a scheduled one never overlap. Settings → Triggers writes them through the account rules' write path, at their own level (`MARKET` in `lib/actions/level-triggers.ts`, `/api/levels/market/:accountId/triggers`; `components/settings/MarketTriggersSetting.tsx`): a new percent keeps the trigger and clears its fire state, so it fires when it is next true; off removes it; on puts it back from `MARKET_TRIGGER_DEFAULTS` (`lib/agent/triggers/market-defaults.ts`, the column's default); a trigger that doesn't read the S&P and run the Portfolio Manager is refused (`marketTriggerProblem`). The migration that added the column wrote the two rules on every account; the turn (`market_turn`, `lib/agent/triggers/market-turn.ts`) was added to every account by its own migration (`20261205000000_market_turn_trigger`), and the close pass fires it from two years of SPY's daily closes (`getDailyBars`). The run takes no messages afterwards (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`).
