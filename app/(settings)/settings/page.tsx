@@ -7,8 +7,9 @@ import {
 } from "@/components/settings/SettingsSection";
 import { ModelPreferenceForm } from "@/components/settings/ModelPreferenceForm";
 import { ApprovalTogglesForm } from "@/components/settings/ApprovalTogglesForm";
+import { TradeCardSettingsForm } from "@/components/settings/TradeCardSettingsForm";
 import { EmailNotificationsForm } from "@/components/settings/EmailNotificationsForm";
-import { getAccountApprovalSettings } from "@/lib/actions/account-settings.actions";
+import { getAccountApprovalSettings, getTradeCardSettings } from "@/lib/actions/account-settings.actions";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { prisma } from "@/lib/prisma";
 
@@ -22,9 +23,10 @@ export default async function ProfileSettingsPage() {
   const accountId = await getAccountId(user.id);
   if (!accountId) redirect("/sign-in");
 
-  const [role, approvalSettings, membership] = await Promise.all([
+  const [role, approvalSettings, cardSettings, membership] = await Promise.all([
     getUserRole(user.id, accountId),
     getAccountApprovalSettings(),
+    getTradeCardSettings(),
     prisma.accountMembership.findUnique({
       where: { accountId_userId: { accountId, userId: user.id } },
       select: {
@@ -62,6 +64,7 @@ export default async function ProfileSettingsPage() {
         }
       >
         <ApprovalTogglesForm initial={approvalSettings} canEdit={isOwner} />
+        <TradeCardSettingsForm initial={cardSettings} canEdit={isOwner} />
       </SettingsSection>
 
       {membership && (

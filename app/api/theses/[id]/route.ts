@@ -22,6 +22,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { asFiredLine } from "@/lib/proposals/staged";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
@@ -264,6 +265,7 @@ export async function GET(
             rationale: true,
             createdAt: true,
             proposedPrice: true,
+            firedLine: true,
             move: true,
           },
         },
@@ -330,6 +332,7 @@ export async function GET(
               writing,
               proposedAt: picked.order.createdAt.toISOString(),
               proposedPrice: review ? review.proposedPrice : (picked.order.proposedPrice ?? null),
+              firedLine: asFiredLine(picked.order.firedLine),
               update: review?.update ?? null,
               move: moveTo(picked.order.move),
             }

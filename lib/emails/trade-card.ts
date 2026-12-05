@@ -31,6 +31,10 @@
  * user runs the app at much tighter row density.
  */
 
+import { waitsUntilWords } from "@/lib/proposals/card-life";
+import { firedLineText } from "@/lib/agent/triggers/distance";
+import type { FiredLine } from "@/lib/proposals/staged";
+
 // ─── Tokens ──────────────────────────────────────────────────────────────────
 // Email-safe hex equivalents of the app's CSS oklch() variables (see
 // app/globals.css). Email clients don't reliably support oklch() — Gmail
@@ -129,8 +133,11 @@ export interface TradeCardData {
   /** Full-width body text under a "Reasoning" label. Truncated at 480 chars for email clients. */
   reasoning?: string | null;
 
-  /** Proposal expiry — shown in the CTA footer copy. None on a trigger's proposal, which stays open while its trigger holds. */
+  /** The close the card waits until (lib/proposals/card-life.ts), shown in the CTA footer copy. */
   expiresAt?: Date | null;
+
+  /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
+  firedLine?: FiredLine | null;
 
   /** Destination of the Open button. Required. */
   hindsightUrl: string;
@@ -204,9 +211,6 @@ function fmtDateShort(d: Date): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function hoursUntil(d: Date): number {
-  return Math.max(1, Math.round((d.getTime() - Date.now()) / (60 * 60 * 1000)));
-}
 
 /** Bought/Shorted/Sold/Covered — past tense for executed, present for proposal. */
 function verbForHeader(data: TradeCardData): string {
@@ -281,6 +285,10 @@ export function renderTradeCard(d: TradeCardData): string {
     // The order's own sell price, said as the trigger it becomes. "Target" is Wall Street's word.
     rows.push({ label: "Sell if below", value: fmtPrice(d.stopLoss), color: C.negative });
   }
+  // A trigger's card: the line it fired on, as it stood then, and the price it fired at.
+  if (isProposal && d.firedLine) {
+    rows.push({ label: "Its line", value: escapeHtml(firedLineText(d.firedLine)) });
+  }
   rows.push({
     label: `${estPrefix}Market value`,
     value: fmtMoney(d.marketValue),
@@ -336,7 +344,7 @@ export function renderTradeCard(d: TradeCardData): string {
   const ctaCopy = isProposal
     ? `Open Hindsight to approve or reject this proposal${
         d.expiresAt
-          ? `. Expires in ${hoursUntil(d.expiresAt)}h.`
+          ? `. ${waitsUntilWords(d.expiresAt)}.`
           : "."
       }`
     : isSell

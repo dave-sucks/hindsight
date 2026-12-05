@@ -58,11 +58,13 @@ export interface MockTrade {
      * the trade keeps meaning "position size" for every P&L / value calc.
      */
     quantity: number;
-    /** ISO — when the proposal lapses; drives the Expired state on the Review control. */
+    /** ISO — the close the card waits until; drives the Expired state on the Review control. */
     expiresAt?: string;
     /** ISO — when it was proposed, and the price the run read then (null before 2026-11-14). */
     proposedAt?: string;
     proposedPrice?: number | null;
+    /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
+    firedLine?: import("@/lib/proposals/staged").FiredLine | null;
     /** A move's analyst (intent MOVE): the row reads "Move to Tech Leaders", not shares. */
     moveTo?: string | null;
     /**

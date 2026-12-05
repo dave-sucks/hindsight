@@ -226,7 +226,7 @@ Approve. Any deviation is a finding.**
 1. **Tool-call → proposal coverage.** For every `place_trade` / `close_position`
    / `manage_position(action='add_to_position')` / `manage_position(action='full_close')`
    call today on a toggle-ON analyst: confirm the resulting `Order.status =
-   'AWAITING_APPROVAL'`, `Order.expiresAt` is set ~24h forward, `Order.rationale`
+   'AWAITING_APPROVAL'`, `Order.expiresAt` is set to the close of the account's `cardWaitDays` trading days ahead (3 by default), `Order.rationale`
    is populated. If the Order ended up `PENDING` / `FILLED` without a
    `PROPOSAL_APPROVED` audit row in between, the gate bypass — flag with run
    ID + ticker + tool.

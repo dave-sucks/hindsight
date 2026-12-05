@@ -66,7 +66,7 @@ Days after the buy count trading days, the day of the buy being 0: "Review 20 tr
 | Buy | When it becomes true, then again after a close where it no longer holds. Two buys on one stock true on the same check start one run. The fill takes every buy off. |
 | Add | When it becomes true, then again after a close where it no longer holds. Its fill takes it off. |
 | Trim | When it becomes true, then again after a close where it no longer holds. Its fill takes it off. |
-| Sell | When it becomes true, then again after a close back on the other side. Until then the stock is on the morning run's list every day, declined or not, until a new sale price is set or a close goes back past the line. While a sale waits for your approval nothing new starts; it waits until you answer it or the stock closes back past the line (4:20 PM). |
+| Sell | When it becomes true, then again after a close back on the other side. Until then the stock is on the morning run's list every day, declined or not, until a new sale price is set or a close goes back past the line. While a sale waits for your approval nothing new starts; it waits the trading days you set (3 by default) for your answer, and a close back past the line doesn't take it down. |
 | Review | When it becomes true, then again after a close where it no longer holds. A review clock fires when due; the review starts the next period. |
 
 There are no waits. A filing fires once per filing, an earnings heads-up once per report and a news note once per note, whatever else has fired. A trigger's card says when it fired and what makes it ready again: "Fired Nov 18 · fires again after a close back above $150".

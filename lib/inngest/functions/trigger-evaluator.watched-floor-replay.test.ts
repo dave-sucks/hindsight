@@ -219,10 +219,10 @@ describe("TRV 2026-09-29 — a watched plan and a floor just under the price", (
 });
 
 /**
- * A pullback buy waiting for approval when the watch ends. The buy ("below
- * $100") is still true at an $89 close, so the close pass keeps its proposal
- * (withdrawOnTheClose); the $90 Stop watching line closes below, the watch retires, and
- * the waiting buy goes with it: WITHDRAWN, its staged position CANCELLED.
+ * A pullback buy waiting for approval when the watch ends. The close pass takes
+ * no card down on its own (expert review 1.13-1); the $90 Stop watching line
+ * closes below, the watch retires, and the buy can no longer be done, so it goes
+ * with it: WITHDRAWN, its staged position CANCELLED.
  */
 describe("a buy waiting for approval when its watch ends", () => {
   const BUY = { id: "buy-100", action: "ENTER", predicate: { watch: "price", is: "below", value: 100 }, rationale: "I buy the pullback to $100." };

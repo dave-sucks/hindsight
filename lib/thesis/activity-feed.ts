@@ -93,7 +93,7 @@ export interface ProposalOrder {
   rationale: string | null;
   rejectionMessage: string | null;
   expiresAt: Date | null;
-  /** A trigger's proposal the close pass took down: why, in words (lib/proposals/trigger-proposals.ts). Absent on older loaders' rows. */
+  /** A withdrawn proposal: why, in words (who took it back, what replaced it; before Dec 5, 2026 the close pass's reason). Absent on older loaders' rows. */
   withdrawnReason?: string | null;
   alpacaConfirmedAt: Date | null;
   filledPrice: number | null;

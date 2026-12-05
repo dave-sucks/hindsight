@@ -148,7 +148,7 @@ A trader's orders and alerts fire once: a buy-stop above a breakout, a stop-loss
 
 ### One card per stock
 
-A trade that waits for you is one card. A new trade on the stock replaces it, and the old card says what replaced it. Every run on the stock sees the card, with its reason, the trigger behind it and the price it was proposed at, and may leave it, withdraw it or replace it. A card has no deadline: it waits until you answer, its analyst withdraws or replaces it, or it can no longer be done. One a trigger made comes down at the 4:20 close pass when the stock closes back past its line. A sale you decline doesn't go silent: while the price stays past the line, the analyst is asked again, and proposes the sale again or says why it holds. **Built**, Dec 1 (#1132, #1134, #1136). Open: whether the card shows the analyst's newest note, your call on the Task Tracker.
+A trade that waits for you is one card. A new trade on the stock replaces it, and the old card says what replaced it. Every run on the stock sees the card, with its reason, the trigger behind it and the price it was proposed at, and may leave it, withdraw it or replace it. A card waits the trading days you set (3 by default), to that day's close: until you answer, its analyst withdraws or replaces it, or its days run out, which emails you and is never a decline. Its trigger turning false doesn't take it down (Dec 5, expert review 1.13). A sale you decline doesn't go silent: while the price stays past the line, the analyst is asked again, and proposes the sale again or says why it holds. **Built**, Dec 1 (#1132, #1134, #1136). Open: whether the card shows the analyst's newest note, your call on the Task Tracker.
 
 ### What a trader sets, and when
 

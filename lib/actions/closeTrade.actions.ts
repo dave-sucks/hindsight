@@ -15,9 +15,11 @@ import { getEmailRecipients } from "@/lib/emails/recipients";
 import { tradeClosedHtml } from "@/lib/emails/trade-closed";
 import {
   approvalRequired,
+  cardWaitDays,
   notifyProposalPending,
 } from "@/lib/proposals/maybe-await-approval";
-import { staged } from "@/lib/proposals/staged";
+import { staged, type FiredLine } from "@/lib/proposals/staged";
+import { CARD_WAIT_DAYS_DEFAULT } from "@/lib/proposals/card-life";
 import {
   cancelOrphanedSellProposals,
   lockPositionSales,
@@ -54,7 +56,7 @@ export interface ClosedPositionResult {
 export interface ProposalCreatedSummary {
   positionId: string;
   orderId: string;
-  /** Null on a trigger's proposal: open while its trigger holds (lib/proposals/trigger-proposals.ts). */
+  /** The close the card waits until (lib/proposals/card-life.ts). */
   expiresAt: Date | null;
   rationale: string | null;
   idempotencyKey: string;
@@ -158,10 +160,10 @@ export async function closeOpenPosition(
   runId?: string,
   /**
    * propose: always a proposal, whatever the approval switch says (a paused analyst's sale that was set to ask for judgment).
-   * triggerIds: the triggers whose fire this sale answers; its proposal stays open while they hold (lib/proposals/trigger-proposals.ts).
+   * triggerIds: the triggers whose fire this sale answers; firedLine: their line, priced when they fired (staged.ts).
    * proposedPrice: the live price the caller read, shown with the proposal.
    */
-  opts?: { propose?: boolean; triggerIds?: string[]; proposedPrice?: number | null },
+  opts?: { propose?: boolean; triggerIds?: string[]; firedLine?: FiredLine; proposedPrice?: number | null },
 ): Promise<CloseOpenPositionOutcome> {
   const position = await prisma.position.findUniqueOrThrow({
     where: { id: positionId },
@@ -211,8 +213,8 @@ export async function closeOpenPosition(
       })));
   // The caller's words or none: a sale with no reason given has none.
   const rationale = auditReason ?? null;
-  // A proposal has no deadline; a trigger's stays open while the trigger holds (staged.ts).
-  const proposal = staged(opts?.triggerIds, placedAt);
+  // It waits the owner's number of trading days; a trigger's keeps its fired line (staged.ts).
+  const proposal = staged(opts?.triggerIds, placedAt, { waitDays: needsApproval ? await cardWaitDays(position.accountId) : CARD_WAIT_DAYS_DEFAULT, line: opts?.firedLine });
 
   // 1. DB tx — one full close at a time per position. The position row is
   //    locked, so the "is a sale already under way" check and the create are

@@ -62,6 +62,8 @@ import { EXECUTING_LABEL, EXECUTING_TOOLTIP, getTradeStatusDisplay } from "@/lib
 import { formatCurrency } from "@/lib/format";
 import { TRADE_DOT, TRADE_FADED, tradeSentence } from "@/lib/trade-tag";
 import type { ThesisPendingProposal, ThesisStatePosition } from "@/lib/types/thesis-sheet";
+import { waitsUntilWords } from "@/lib/proposals/card-life";
+import { firedLineText } from "@/lib/agent/triggers/distance";
 
 export type TradeSummaryPnl = {
   currentPrice: number;
@@ -271,20 +273,31 @@ export function tradeLine(props: Omit<TradeSummaryProps, "look">) {
 function ProposalStamp({ pp }: { pp: ThesisPendingProposal }) {
   const proposed = pp.proposedAt ? proposedLine(pp.proposedAt, pp.proposedPrice) : null;
   const u = pp.update;
-  if (!u) return proposed;
+  // A trigger's card keeps the line it fired on; every card says how long it waits for you (expert review 1.13-2).
+  const line = pp.firedLine ? `Its line: ${firedLineText(pp.firedLine)}` : null;
+  const waits = pp.expiresAt ? waitsUntilWords(new Date(pp.expiresAt)) : null;
+  if (!u && !line && !waits) return proposed;
   const from = pp.proposedPrice;
-  const move = u.price != null && from ? u.price - from : null;
+  const move = u && u.price != null && from ? u.price - from : null;
   return (
     <Tooltip>
       <TooltipTrigger render={<span className="cursor-default" />}>
-        Updated {fmtTradeDate(u.at)}
-        {u.price != null ? ` at ${usd(u.price)}` : null}
-        {move != null && from ? <> <PriceChange dollarChange={move} percentChange={(move / from) * 100} percentOnly size="inherit" /></> : null}
+        {u ? (
+          <>
+            Updated {fmtTradeDate(u.at)}
+            {u.price != null ? ` at ${usd(u.price)}` : null}
+            {move != null && from ? <> <PriceChange dollarChange={move} percentChange={(move / from) * 100} percentOnly size="inherit" /></> : null}
+          </>
+        ) : (
+          proposed
+        )}
       </TooltipTrigger>
       <TooltipContent className="text-xs">
         <div>
-          {proposed ? <p>{proposed}</p> : null}
-          <p>{updatedLine(u.at, u.price)}</p>
+          {u && proposed ? <p>{proposed}</p> : null}
+          {u ? <p>{updatedLine(u.at, u.price)}</p> : null}
+          {line ? <p className="tabular-nums">{line}</p> : null}
+          {waits ? <p className="tabular-nums">{waits}</p> : null}
         </div>
       </TooltipContent>
     </Tooltip>

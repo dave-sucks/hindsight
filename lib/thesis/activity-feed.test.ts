@@ -237,7 +237,7 @@ describe("the rule kept on a line (2026-11-03)", () => {
   });
 });
 
-describe("a trigger's proposal the close pass took down (lib/proposals/trigger-proposals.ts)", () => {
+describe("a trigger's proposal the close pass took down (before Dec 5, 2026), as its Activity still reads", () => {
   // PLTR 10-23, as the 30-day replay leaves it: the Auto-sell at $196, withdrawn on the $196.75 close.
   const card: ProposalOrder = { id: "card-pltr", status: "WITHDRAWN", intent: "CLOSE", side: "SELL", quantity: 38, symbol: "PLTR", rationale: null, rejectionMessage: null, expiresAt: null, triggerIds: ["trail-pltr"], withdrawnReason: "closed back above $196 at $196.75", alpacaConfirmedAt: null, filledPrice: null, createdAt: at("2026-10-23T18:40:20Z"), updatedAt: at("2026-10-23T20:20:05Z"), positionId: "pos-pltr" };
 

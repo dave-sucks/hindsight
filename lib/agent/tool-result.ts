@@ -98,7 +98,7 @@ export type ToolUIItem =
       shares?: number;
       estimatedPrice?: number;
       estimatedCost?: number;
-      /** ISO 8601 — when the proposal auto-expires if no decision lands; null on a trigger's sale card (open while its trigger holds) */
+      /** ISO 8601 — the close the card waits until for the owner's answer (lib/proposals/card-life.ts) */
       expiresAt: string | null;
       /** Agent's reasoning for this specific proposal: the run's note on the stock */
       rationale?: string | null;

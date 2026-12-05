@@ -38,7 +38,7 @@ export async function stopWatching(args: {
       where: { id: thesis.id, status: "WATCHING" },
       data: { status: "RETIRED", retiredReason: "DROPPED", closedAt: now, closeReason: line },
     });
-    // A buy waiting for approval goes with the watch, withdrawn as the close pass withdraws one (trigger-proposals.ts).
+    // A buy waiting for approval goes with the watch: nothing is left to buy on (withdrawn, its staged position cancelled).
     const waiting = n > 0 ? await tx.order.findMany({ where: { thesisId: thesis.id, intent: "OPEN", status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true } }) : [];
     for (const o of waiting) {
       await tx.order.updateMany({ where: { id: o.id, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: line } });

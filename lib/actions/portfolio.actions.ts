@@ -2,6 +2,7 @@
 
 import { loadHoldingFloors } from "@/lib/trading/holding-floor";
 import { prisma } from "@/lib/prisma";
+import { asFiredLine } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
 import { loadAccountActivity } from "@/lib/thesis/account-activity.server";
 import type { AccountActivityLine } from "@/lib/thesis/account-activity";
@@ -425,6 +426,7 @@ export async function getDashboardData(
             intent: true,
             expiresAt: true,
             proposedPrice: true,
+            firedLine: true,
             floor: true,
             move: true,
           },
@@ -751,6 +753,7 @@ export async function getDashboardData(
           expiresAt: rowOrder.order.expiresAt?.toISOString(),
           proposedAt: rowOrder.order.createdAt.toISOString(),
           proposedPrice: rowOrder.order.proposedPrice ?? null,
+          firedLine: asFiredLine(rowOrder.order.firedLine),
           executing: rowOrder.executing,
           moveTo: moveOf(rowOrder.order.move)?.toAnalyst ?? null,
         }

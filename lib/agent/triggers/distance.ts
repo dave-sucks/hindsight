@@ -7,7 +7,8 @@
  * The words for a line on a book row are here too. Pure: no DB, no vendor.
  */
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
-import { conditionsOf, shapeOf, type Condition, type When } from "./condition";
+import { conditionSentence, conditionsOf, shapeOf, type Condition, type When } from "./condition";
+import type { FiredLine } from "@/lib/proposals/staged";
 import type { EvaluationContext } from "./evaluate";
 import { trailFireLevel } from "./trail";
 import type { Trigger } from "./types";
@@ -212,4 +213,32 @@ export function lineCell(l: LineState, price: number): string {
   // A line fired on the way down (a floor the price is under) says by how much.
   if (l.fires === "below" && l.pastPct != null && l.pastPct < -0.05) return `${lineDollars(l)} · price ${Math.abs(l.pastPct).toFixed(1)}% under it`;
   return `${lineDollars(l)} · met`;
+}
+
+/**
+ * A trigger's line as it stood when it fired (expert review 1.13-3): its condition in words, the price it fired at,
+ * and each priced condition's line then. The card it leads to keeps this while the chart moves on (CRWD 2026-12-04:
+ * its 20-day high rose $21.64 overnight when its own breakout day joined the 20).
+ */
+export function firedLineOf(t: Pick<Trigger, "predicate">, ctx: LineContext): FiredLine | null {
+  const w = shapeOf(t.predicate);
+  if (!w) return null;
+  return {
+    sentence: conditionSentence(t.predicate),
+    price: ctx.latestQuote?.price ?? null,
+    lines: lineStates(w, ctx).map(({ low, high, fires }) => ({ low, high, fires })),
+  };
+}
+
+/** A fired line's dollars: "$256.73", "$277.60–$288.93", "$1,040.00 or higher"; null with no priced line. */
+export function firedLineDollars(line: Pick<FiredLine, "lines">): string | null {
+  const parts = line.lines.map((l) => lineDollars({ ...l, typed: false, met: false, toLinePct: 0, pastPct: null }));
+  return parts.length ? parts.join(" and ") : null;
+}
+
+/** "below $236, fired at $220.55": how the card's corner and the email say a fired line. */
+export function firedLineText(line: FiredLine): string {
+  const dollars = firedLineDollars(line);
+  const words = dollars && !line.sentence.includes("$") ? `${line.sentence} (${dollars})` : line.sentence;
+  return `${words}${line.price != null ? `, fired at $${line.price.toFixed(2)}` : ""}`;
 }

@@ -29,8 +29,8 @@
 // pivot" is not an intraday poke. A trigger fires on the timing it saved:
 // a Stop watching line saved "only on the close" ends a watch on a close
 // below it, never an intraday dip (DAV-337). A trigger fired on the first
-// close tick is still true on the next two, so they don't fire it again. It
-// also takes down a proposal a trigger made when none of its triggers holds on the close (lib/proposals/trigger-proposals.ts).
+// close tick is still true on the next two, so they don't fire it again. A
+// card a fire made is not read here: it waits the owner's days (lib/proposals/card-life.ts).
 //
 // Each intraday pass first brings every held position's high since the buy
 // up to date from its quote (lib/trading/water-mark), so the trails read it;
@@ -80,7 +80,8 @@ import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { isMarketOpen, isTradingDay } from "@/lib/market-hours";
 import { getTodaySessionBars } from "@/lib/alpaca";
 import { raiseMarksFromDayBars, raiseWaterMarks } from "@/lib/trading/water-mark";
-import { triggerIdsOnStock, withdrawOnTheClose, type TriggerProposal } from "@/lib/proposals/trigger-proposals";
+import { firedLineOf } from "@/lib/agent/triggers/distance";
+import type { FiredLine } from "@/lib/proposals/staged";
 import { ensureIndicatorSnapshots } from "@/lib/market-data/ensure-snapshots";
 import { newestStreetRows } from "@/lib/market-data/street-consensus-store";
 import { describeChartFire, describeStreetFire } from "@/lib/agent/triggers/condition/facts";
@@ -319,6 +320,8 @@ interface FiringEvent {
    * have no price in the Activity tab.
    */
   firedPrice?: number | null;
+  /** The trigger's line, priced from the chart when it fired: the card it leads to keeps it (lib/proposals/staged.ts). */
+  firedLine?: FiredLine | null;
   /**
    * One sentence of the facts that fired it, when the predicate had any
    * beyond the price — today that means the reported earnings figures.
@@ -545,16 +548,6 @@ export const triggerEvaluator = inngest.createFunction(
         theses.map((t) => t.researchRun.agentConfigId).filter((id): id is string => !!id),
       );
 
-      // The close pass reads every proposal a trigger made that still waits, by its stock.
-      const waitingByThesis = new Map<string, TriggerProposal[]>();
-      if (session === "CLOSE") {
-        const waiting = await prisma.order.findMany({
-          where: { status: "AWAITING_APPROVAL", triggerIds: { isEmpty: false }, thesisId: { in: theses.map((t) => t.id) } },
-          select: { id: true, intent: true, positionId: true, triggerIds: true, thesisId: true },
-        });
-        for (const o of waiting) waitingByThesis.set(o.thesisId!, [...(waitingByThesis.get(o.thesisId!) ?? []), o]);
-      }
-
       // Resolve BEFORE picking tickers to quote. Dropping the
       // `triggers: { not: [] }` DB filter widened the candidate set, and
       // a thesis whose resolved ladder is empty would consume one of the
@@ -575,26 +568,19 @@ export const triggerEvaluator = inngest.createFunction(
             ? { ...c, ladder: pausedAnalystTriggers(c.ladder, c.thesis.status) }
             : c,
         )
-        // The whole ladder, read before the close pass narrows it: a trigger's proposal is read against it on the close,
-        // and comes down when its trigger is no longer on the stock (read before a pause narrows the ladder).
-        .map((c) => {
-          const waiting = waitingByThesis.get(c.thesis.id) ?? [];
-          const onStock = waiting.length > 0 ? triggerIdsOnStock(c.thesis.triggers, levelSources.get(c.analystId ?? "")) : undefined;
-          return { ...c, all: c.ladder, waiting, onStock };
-        })
         // The close pass fires only rungs that wait for the close, and reads
         // every trigger that fired and hasn't been found false at a close since.
         .map((c) =>
           session === "CLOSE"
-            ? { ...c, ladder: c.ladder.filter((t) => hasCloseBasis(t.predicate)), fired: c.all.filter(firedSinceFalseClose) }
+            ? { ...c, ladder: c.ladder.filter((t) => hasCloseBasis(t.predicate)), fired: c.ladder.filter(firedSinceFalseClose) }
             : // The pass a saved note starts fires only the triggers that watch notes: it runs before the session, and nothing else is read then.
-              { ...c, ladder: session === "NOTES" ? c.ladder.filter((t) => needsNotes(t.predicate)) : c.ladder, fired: [] as typeof c.all },
+              { ...c, ladder: session === "NOTES" ? c.ladder.filter((t) => needsNotes(t.predicate)) : c.ladder, fired: [] as typeof c.ladder },
         )
-        // No analyst owner ⇒ tactical-run can't dispatch; no rungs, no fired
-        // trigger to read on the close and no trigger's proposal waiting ⇒ nothing to evaluate.
-        .filter((c) => c.analystId && (c.ladder.length > 0 || c.waiting.length > 0 || c.fired.length > 0));
-      // What a stock's checks read: on the close pass, its fired triggers and the triggers behind its waiting proposals too.
-      const checked = (c: (typeof candidates)[number]) => [...c.ladder, ...c.fired, ...c.all.filter((t) => c.waiting.some((p) => p.triggerIds.includes(t.id)))];
+        // No analyst owner ⇒ tactical-run can't dispatch; no rungs and no fired
+        // trigger to read on the close ⇒ nothing to evaluate.
+        .filter((c) => c.analystId && (c.ladder.length > 0 || c.fired.length > 0));
+      // What a stock's checks read: on the close pass, its fired triggers too.
+      const checked = (c: (typeof candidates)[number]) => [...c.ladder, ...c.fired];
       if (candidates.length === 0) return [] as FiringEvent[];
 
       // Cap unique tickers per tick. Theses past the cap defer to the next
@@ -739,7 +725,7 @@ export const triggerEvaluator = inngest.createFunction(
         : [];
 
       const events: FiringEvent[] = [];
-      for (const { thesis, analystId, ladder: triggers, all, waiting, onStock, fired } of candidates) {
+      for (const { thesis, analystId, ladder: triggers, fired } of candidates) {
         // Non-null by the filter above; narrowed for the FiringEvent below.
         if (!analystId) continue;
         const quote = quoteByTicker.get(thesis.ticker) ?? undefined;
@@ -819,12 +805,7 @@ export const triggerEvaluator = inngest.createFunction(
           // The day's move needs yesterday's close: with no quote and no snapshot close it reads 0, not false.
           (!readsTheDaysMove(t.predicate) || prevForClose != null);
 
-        // The close pass takes down a trigger's proposal whose triggers no longer hold on the close, or are no longer on the stock.
-        if (session === "CLOSE" && waiting.length > 0) {
-          await withdrawOnTheClose({ ladder: all, onStock, ctx, proposals: waiting, readable: read }).catch((e) =>
-            console.error(`[trigger-evaluator] ${thesis.ticker}: the close-pass proposal check failed; it waits for tomorrow's close.`, e),
-          );
-        }
+        // A trigger's waiting card is not read here: once fired it waits the owner's days, whatever its trigger does (card-life.ts).
 
         // A fired trigger is ready again once a close finds its condition false, read
         // with everything it reads in hand.
@@ -966,6 +947,7 @@ export const triggerEvaluator = inngest.createFunction(
             ticker: thesis.ticker,
             action,
             firedPrice: latestQuote?.price ?? null,
+            firedLine: firedLineOf(t, ctx),
             firedContext,
             sentence: sentenceOf(t),
             auto: doItTrade(t, posInfo != null) != null,

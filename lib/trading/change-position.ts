@@ -31,6 +31,7 @@ import { isExcluded } from "@/lib/agent/universe";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import {
   approvalRequired,
+  cardWaitDays,
   maybeAwaitApproval,
   awaitingApprovalEnvelope,
   notifyProposalPending,
@@ -38,7 +39,8 @@ import {
 } from "@/lib/proposals/maybe-await-approval";
 import { lockPositionSales } from "@/lib/proposals/position-lock";
 import { alreadyWaits, makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
-import { answers, staged as stagedSale } from "@/lib/proposals/staged";
+import { answeredLine, answers, staged as stagedSale } from "@/lib/proposals/staged";
+import { CARD_WAIT_DAYS_DEFAULT } from "@/lib/proposals/card-life";
 import { DEFAULT_TRIM_PCT } from "@/lib/agent/triggers/fire-mode";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
@@ -181,10 +183,6 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const closeSide: "buy" | "sell" = position.direction === "LONG" ? "sell" : "buy";
         const idempotencyKey = randomUUID();
         const placedAt = new Date();
-        // A trigger run woken by this stock's sale or trim: the proposal stays open while that trigger holds.
-        const proposal = stagedSale(answers(ctx.firedTrigger, ticker, "SELL"), placedAt);
-        const expiresAt = proposal.expiresAt;
-
         // Trade-as-Proposal: sells flow through requireApprovalSells{Live,Paper}.
         // On, the trim is created already AWAITING_APPROVAL and we return
         // before Alpaca; off, it is sent below.
@@ -193,6 +191,12 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           intent: "PARTIAL_CLOSE",
           environment: position.environment as "PAPER" | "LIVE",
         });
+        // It waits the owner's number of trading days; a trigger run's keeps its fired line (staged.ts).
+        const proposal = stagedSale(answers(ctx.firedTrigger, ticker, "SELL"), placedAt, {
+          waitDays: needsApproval ? await cardWaitDays(ctx.accountId) : CARD_WAIT_DAYS_DEFAULT,
+          line: answeredLine(ctx.firedTrigger, ticker, "SELL"),
+        });
+        const expiresAt = proposal.expiresAt;
 
         // 1. DB tx under the position lock (DAV-282): a trim is a market
         //    sell, so it never sells past what is held and not already in a
@@ -692,6 +696,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
               environment: position.environment as "PAPER" | "LIVE",
             rationale: args.reason ?? null,
             triggerIds: answers(ctx.firedTrigger, ticker, "BUY"),
+            firedLine: answeredLine(ctx.firedTrigger, ticker, "BUY"),
             proposedPrice: addPrice,
           });
           if (awaiting?.alreadyWaiting) {

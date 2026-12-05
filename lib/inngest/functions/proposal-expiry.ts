@@ -1,9 +1,11 @@
 /**
- * Proposal expiry — terminal-state cleanup for Trade-as-Proposal.
+ * Proposal expiry — a card's wait runs out.
  *
- * Since 2026-12-01 no proposal is staged with a deadline (staged.ts): this
- * sweeps the rows staged before then, and a manual order whose send never
- * finished (PROPOSAL_TTL_MS).
+ * Every card waits the owner's number of trading days and ends at that day's
+ * close (lib/proposals/card-life.ts); a manual order whose send never finished
+ * lapses after PROPOSAL_TTL_MS. A card staged before the owner's wait
+ * (2026-12-05) with no end gets one on the first sweep: the full wait from then,
+ * so no card he was weighing ends the moment the rule arrives.
  *
  * Every 30 min, around the clock, find every
  * Order(AWAITING_APPROVAL, expiresAt < now) and:
@@ -13,14 +15,10 @@
  *     existed for it)
  *   - write ThesisUpdate(type='PROPOSAL_EXPIRED') with the stock's price
  *     then, so the agent reads the expiry on its next run and can re-propose
+ *   - email the owner that the card ran out unanswered
  *
- * 30 min is the right granularity: 24h default expiry × 48 cron ticks per
- * day means we never leave an expired proposal more than 30 min past its
- * deadline. It used to keep reconcile-orders' weekday 4 AM–8 PM hours; a
- * proposal lapses by the clock, so a Friday-afternoon ask lapsed Saturday
- * and stayed "waiting" in the record (and on the Proposals list) until
- * Monday 4 AM, while the card had already dropped its Review button
- * (2026-10-31: seven sales). Nights and weekends count.
+ * Every 30 minutes, around the clock: a card ends by 4:30 PM ET on its last
+ * day, and a manual order's lapse can fall at any hour.
  *
  * See docs/plans/TRADE_AS_PROPOSAL.md §5.8 + §8.4.
  */
@@ -31,9 +29,10 @@ import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { readPrice } from "@/lib/market-data/quote-age";
+import { CARD_WAIT_DAYS_DEFAULT, cardEndsAt } from "@/lib/proposals/card-life";
+import { sendCardEndedEmail } from "@/lib/emails/card-ended";
 
-// Every 30 min, every day — a proposal lapses 24 h after it is made, by the
-// clock, so nights and weekends count.
+// Every 30 min, every day: a card ends at a close, so it lapses by 4:30 PM ET.
 const THIRTY_MIN_CRON = "TZ=America/New_York */30 * * * *";
 
 export const proposalExpiry = inngest.createFunction(
@@ -45,6 +44,21 @@ export const proposalExpiry = inngest.createFunction(
   { cron: THIRTY_MIN_CRON },
   async ({ step }) => {
     const now = new Date();
+
+    // 0. A card staged with no end (before 2026-12-05) gets the owner's full wait from now.
+    await step.run("end-unended", async () => {
+      const unended = await prisma.order.findMany({ where: { status: "AWAITING_APPROVAL", expiresAt: null }, select: { id: true, positionId: true } });
+      if (unended.length === 0) return 0;
+      const positions = await prisma.position.findMany({ where: { id: { in: unended.map((o) => o.positionId) } }, select: { id: true, accountId: true } });
+      const accountOf = new Map(positions.map((p) => [p.id, p.accountId]));
+      const accounts = await prisma.account.findMany({ where: { id: { in: [...new Set(positions.map((p) => p.accountId))] } }, select: { id: true, cardWaitDays: true } });
+      const days = new Map(accounts.map((a) => [a.id, a.cardWaitDays]));
+      for (const o of unended) {
+        const expiresAt = cardEndsAt(now, days.get(accountOf.get(o.positionId) ?? "") ?? CARD_WAIT_DAYS_DEFAULT);
+        await prisma.order.updateMany({ where: { id: o.id, status: "AWAITING_APPROVAL", expiresAt: null }, data: { expiresAt } });
+      }
+      return unended.length;
+    });
 
     // 1. Find expired proposals.
     const expired = await step.run("fetch-expired", async () => {
@@ -61,6 +75,8 @@ export const proposalExpiry = inngest.createFunction(
           expiresAt: true,
           quantity: true,
           rationale: true,
+          proposedAt: true,
+          userId: true,
           position: {
             select: {
               id: true,
@@ -173,6 +189,18 @@ export const proposalExpiry = inngest.createFunction(
           );
         }
       });
+
+      // A card the owner saw ran out unanswered: he is told (a manual order's unfinished send was never a card).
+      if (order.proposedAt != null) {
+        await step.run(`tell-${order.id}`, async () => {
+          const held = await prisma.position.findUnique({ where: { id: order.positionId }, select: { accountId: true } });
+          if (!held) return false;
+          return sendCardEndedEmail({ accountId: held.accountId, userId: order.userId, ticker: order.symbol, intent: order.intent, quantity: Number(order.quantity) }).catch((e) => {
+            console.warn(`[proposal-expiry] the email for ${order.symbol}'s ended card didn't send:`, e instanceof Error ? e.message : e);
+            return false;
+          });
+        });
+      }
     }
 
     return {

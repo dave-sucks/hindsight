@@ -5,9 +5,9 @@
  * account behaves: the four Trade-as-Proposal toggles (require approval
  * for agent-initiated buys / sells, split per environment so PAPER can
  * auto-execute while LIVE requires review) and Buys need a playbook
- * (expert review 4.1), and Use margin. Single chokepoint
- * so future settings (notification channel, default expiry window, etc.)
- * land in the same place.
+ * (expert review 4.1), and Use margin; and how long a trade card waits
+ * (expert review 1.13). Single chokepoint so future settings land in the
+ * same place.
  *
  * See docs/plans/TRADE_AS_PROPOSAL.md §6.
  */
@@ -16,6 +16,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
+import { CARD_WAIT_DAYS_DEFAULT, cardWaitDaysProblem } from "@/lib/proposals/card-life";
 
 export interface AccountApprovalSettings {
   requireApprovalBuysLive: boolean;
@@ -124,4 +125,51 @@ export async function setAccountApprovalToggle(input: {
     buysNeedPlaybook: updated.buysNeedPlaybook,
     useMargin: updated.useMargin,
   };
+}
+
+// ── How a trade card waits (expert review 1.13) ─────────────────────────────
+
+/** The owner's numbers for a trade card: how many trading days it waits for him. */
+export interface TradeCardSettings {
+  cardWaitDays: number;
+}
+
+export type TradeCardField = keyof TradeCardSettings;
+
+const CARD_SELECT = { cardWaitDays: true } as const;
+
+/** Why a value can't be saved, by field; null when it can. */
+const CARD_PROBLEM: Record<TradeCardField, (v: unknown) => string | null> = {
+  cardWaitDays: cardWaitDaysProblem,
+};
+
+export async function getTradeCardSettings(): Promise<TradeCardSettings> {
+  const fallback: TradeCardSettings = { cardWaitDays: CARD_WAIT_DAYS_DEFAULT };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return fallback;
+  const accountId = await getAccountId(user.id);
+  if (!accountId) return fallback;
+  return (await prisma.account.findUnique({ where: { id: accountId }, select: CARD_SELECT })) ?? fallback;
+}
+
+/** Save one of the trade card's numbers. OWNER-only; an impossible value is refused with what to enter instead. */
+export async function setTradeCardSetting(input: { field: TradeCardField; value: number }): Promise<{ ok: true; settings: TradeCardSettings } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Unauthorized" };
+  const accountId = await getAccountId(user.id);
+  if (!accountId) return { ok: false, error: "No account" };
+  if ((await getUserRole(user.id, accountId)) !== "OWNER") return { ok: false, error: "Only the account owner can change this." };
+  const check = CARD_PROBLEM[input.field];
+  if (!check) return { ok: false, error: "Unknown setting" };
+  const problem = check(input.value);
+  if (problem) return { ok: false, error: problem };
+  const settings = await prisma.account.update({ where: { id: accountId }, data: { [input.field]: input.value }, select: CARD_SELECT });
+  revalidatePath("/settings");
+  return { ok: true, settings };
 }
