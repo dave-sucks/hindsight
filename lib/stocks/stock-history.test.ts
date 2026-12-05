@@ -4,7 +4,7 @@
  * (CRWD, 2026-12-04: a declined 16-share buy read "Bought 16 shares @ $265.70").
  */
 import { fillFacts, fillNote, fillSentence, fillTag, type FillOrder, type FillPosition } from "./stock-history";
-import { tradeActionOf, tradeStateOf } from "@/lib/trade-tag";
+import { tradeActionOf, tradeLabel, tradeStateOf } from "@/lib/trade-tag";
 
 const at = (iso: string) => new Date(iso);
 
@@ -73,24 +73,24 @@ describe("fillFacts", () => {
   });
 });
 
-// Every order is a row, named by the one trade badge (lib/trade-tag.ts): the action always, where it stands in its look.
-describe("a Transactions row is its order: the action, where it stands, and what the badge can't say", () => {
-  it("a declined buy is an ended Buy at the price it was proposed at, never bought (CRWD, 2026-12-04)", () => {
+// Every order is a row: the trade's label, its dot, and the one sentence every surface writes (lib/trade-tag.ts).
+describe("a Transactions row is its order: its label, where it stands, and how it ended", () => {
+  it("a declined buy is an ended proposal at the price it was proposed at, never bought (CRWD, 2026-12-04)", () => {
     const [row] = fillFacts([position({ status: "CANCELLED", orders: [order({ status: "REJECTED" })] })]);
     expect(row).toMatchObject({ status: "REJECTED", price: 265.7, quantity: 16 });
-    expect([fillTag(row), fillNote(row), fillSentence(row)]).toEqual([{ action: "BUY", state: "ended" }, "declined", "Buy 16 shares, declined"]);
+    expect([fillTag(row), tradeLabel(fillTag(row)), fillNote(row), fillSentence(row)]).toEqual([{ action: "BUY", state: "ended" }, "Proposal · Buy", "declined", "Buy 16 shares, $4,251.20 cost — declined"]);
   });
 
-  it("a waiting buy is a proposed Buy, amber, with its price; an approved one waits to fill", () => {
+  it("a waiting buy is a proposal, its price in the sentence, and nothing says it waits (the dot does); an approved one is an order", () => {
     const [waiting] = fillFacts([position({ status: "PENDING_APPROVAL", orders: [order({})] })]);
-    expect([fillTag(waiting), fillNote(waiting), fillSentence(waiting)]).toEqual([{ action: "BUY", state: "proposed", waiting: true }, "waiting for you", "Buy 16 shares at $265.70"]);
+    expect([fillTag(waiting), tradeLabel(fillTag(waiting)), fillNote(waiting), fillSentence(waiting)]).toEqual([{ action: "BUY", state: "proposed" }, "Proposal · Buy", null, "Buy 16 shares, $4,251.20 cost"]);
     const [placed] = fillFacts([position({ status: "PENDING_APPROVAL", orders: [order({ status: "PENDING" })] })]);
-    expect([fillTag(placed), fillNote(placed)]).toEqual([{ action: "BUY", state: "placed" }, "waiting to fill"]);
+    expect([fillTag(placed), tradeLabel(fillTag(placed)), fillNote(placed)]).toEqual([{ action: "BUY", state: "placed" }, "Order · Buy", null]);
   });
 
-  it("a fill is the action done, at its fill price; a trim and a sale are named by their intent", () => {
+  it("a fill is a trade, in the past tense, at its fill price; a trim and a sale are named by their intent", () => {
     const [bought] = fillFacts([position({ orders: [order({ status: "FILLED", filledQty: 16, filledPrice: 266.1, filledAt: at("2026-12-03T14:40:00Z") })] })]);
-    expect([fillTag(bought), fillNote(bought), fillSentence(bought)]).toEqual([{ action: "BUY", state: "filled" }, null, "Bought 16 shares at $266.10"]);
+    expect([fillTag(bought), tradeLabel(fillTag(bought)), fillNote(bought), fillSentence(bought)]).toEqual([{ action: "BUY", state: "filled" }, "Trade · Buy", null, "Bought 16 shares, $4,257.60 cost"]);
     expect(tradeActionOf("PARTIAL_CLOSE", "SELL")).toBe("TRIM");
     expect(tradeActionOf("CLOSE", "SELL")).toBe("SELL");
     expect(tradeActionOf("CLOSE", "BUY", "SHORT")).toBe("COVER");

@@ -17,7 +17,7 @@ import { loadNotesSince } from "@/lib/agent/shared-notes.server";
 
 export const FEED_ORDER_SELECT = {
   id: true, status: true, intent: true, side: true, quantity: true, symbol: true, rationale: true, rejectionMessage: true,
-  expiresAt: true, withdrawnReason: true, alpacaConfirmedAt: true, filledPrice: true, createdAt: true, updatedAt: true, positionId: true,
+  expiresAt: true, withdrawnReason: true, alpacaConfirmedAt: true, filledPrice: true, proposedPrice: true, createdAt: true, updatedAt: true, positionId: true,
   triggerIds: true, proposedAt: true, filledAt: true, move: true, position: { select: { avgCost: true } },
 } as const;
 

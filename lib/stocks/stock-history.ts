@@ -1,6 +1,6 @@
 /**
  * A stock's transactions — every order on it (the owner's design, 2026-11-05;
- * every order, with its badge, 2026-12-04): the buy at the open, each add,
+ * every order, with its label, 2026-12-04): the buy at the open, each add,
  * each trim, each sale, and the proposals, waiting, sent or ended unfilled. A sell's gain is its
  * price against the average cost of the shares at that moment (buys and adds
  * move the average, sells don't), and the stock's total is the sum of its
@@ -8,12 +8,11 @@
  * sheet route hands in the positions and their orders.
  */
 
-import { fmtQty } from "@/lib/trade-statement";
-import { TRADE_ACTION_WORD, endedWord, tradeActionOf, tradeStateOf, type TradeTag } from "@/lib/trade-tag";
+import { endedWord, tradeActionOf, tradeSentence, tradeStateOf, type TradeTag } from "@/lib/trade-tag";
 
 /**
  * One order's facts, as every surface hands them in (ISO dates): a row of the
- * Transactions tab and the dialog it opens. Its badge (`fillTag`) is the
+ * Transactions tab and the dialog it opens. Its tag (`fillTag`) is the
  * action and where it stands: a proposal waiting for you, sent and not filled,
  * filled, or ended without trading.
  */
@@ -161,31 +160,18 @@ export function fillSummary(fills: FillFacts[]): { sells: number; realized: numb
   return { sells: sold.length, realized: sold.reduce((sum, f) => sum + (f.result?.dollar ?? 0), 0) };
 }
 
-const money = (n: number) => `$${n.toFixed(2)}`;
-const shares = (n: number) => `${fmtQty(n)} ${n === 1 ? "share" : "shares"}`;
-
-/** The row's badge: the order's action, and where it stands. */
+/** The row's badge: the order's action, and where it stands (lib/trade-tag.ts). */
 export function fillTag(f: FillFacts): TradeTag {
   const action = tradeActionOf(f.intent, f.side, f.direction) ?? (f.side === "SELL" ? "SELL" : "BUY");
-  const state = tradeStateOf(f.status);
-  return state === "proposed" ? { action, state, waiting: true } : { action, state };
+  return { action, state: tradeStateOf(f.status) };
 }
 
-/** What the row says after its numbers, for an order that has not traded: waiting for you, waiting to fill, or how it ended. */
+/** What the row says after its numbers: how an order that never traded ended, and nothing else (the dot says the rest). */
 export function fillNote(f: FillFacts): string | null {
-  const state = tradeStateOf(f.status);
-  if (state === "proposed") return "waiting for you";
-  if (state === "placed") return "waiting to fill";
-  return endedWord(f.status);
+  return tradeStateOf(f.status) === "ended" ? endedWord(f.status) : null;
 }
 
-const DONE: Record<string, string> = { BUY: "Bought", ADD: "Added", TRIM: "Trimmed", SELL: "Sold", SHORT: "Shorted", COVER: "Covered" };
-
-/** One sentence for an order: "Bought 17 shares at $531.01"; "Buy 4 shares at $230.10" while it waits; "Buy 16 shares, declined" once it ended. */
+/** The order in the one sentence every surface writes: "Bought 17 shares, $9,027.17 cost"; "Buy 4 shares, $920.40 cost" while it waits; "Buy 16 shares, $4,251.20 cost — declined" once it ended. */
 export function fillSentence(f: FillFacts): string {
-  const { action, state } = fillTag(f);
-  const at = f.price != null ? ` at ${money(f.price)}` : "";
-  if (state === "filled") return `${DONE[action]} ${shares(f.quantity)}${at}`;
-  if (state === "ended") return `${TRADE_ACTION_WORD[action]} ${shares(f.quantity)}, ${endedWord(f.status) ?? "ended"}`;
-  return `${TRADE_ACTION_WORD[action]} ${shares(f.quantity)}${at}`;
+  return tradeSentence({ ...fillTag(f), quantity: f.quantity, price: f.price, outcome: fillNote(f) });
 }

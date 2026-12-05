@@ -1,28 +1,43 @@
 /**
- * A trade as every list names it (the owner, 2026-12-04): always its action,
- * in one plain pill, and where it stands as the pill's dot and the words
- * after it, never as other words in the pill. One place, so the Transactions
- * tab, the home and Runs Activity and a stock's Activity tab name a trade
- * alike; `TradeBadge` (components/domain/trade-badge.tsx) draws it.
+ * A trade as every surface draws it (the owner, 2026-12-04): one label, one
+ * dot, one sentence, the same on the stock's card and the sheet's banner,
+ * the homepage Activity, the stock's Activity and its Transactions. The
+ * surfaces differ only in how they hold the pieces (a card writes the label
+ * beside its dot, a list draws it in a badge, the stock's Activity leads its
+ * line with the label's first word), never in the words or the colors.
  *
- *   proposed  a proposal: an amber dot while it waits for you, gray once answered
- *   placed    approved and sent, not filled yet: an amber dot (it waits to fill)
- *   filled    it traded: a green dot on a buy or an add, gray on a trim or a sale
- *   ended     declined, expired, withdrawn or cancelled, so it never traded: gray
- *   blocked   a rule refused it, or its run failed: a red dot
+ *   where it stands        label             dot                         sentence
+ *   waiting for your yes   Proposal · Buy    yellow, breathing; the      Buy 162 shares, $6,969.24 cost
+ *                                            label shimmers
+ *   approved, at the       Order · Buy       yellow, still               Buy 162 shares, $6,969.24 cost
+ *   broker, not filled
+ *   filled                 Trade · Buy       solid                       Bought 162 shares, $6,969.24 cost
+ *   never traded           Proposal · Buy    light gray, the whole line  Buy 162 shares, $6,969.24 cost — expired
+ *   (declined, expired,                      faded
+ *   withdrawn, cancelled,
+ *   blocked)
+ *
+ * The color says where it stands and nothing else: not the side, not the
+ * result. Nothing says "waiting for you": the breathing yellow does.
  *
  * A move to another analyst (g-who-moves) is not a trade, but it is a
- * proposal you answer, so it is named the same way: "Move".
+ * proposal you answer: "Proposal · Move", "Move to Tech Leaders".
  */
+import { formatCurrency } from "@/lib/format";
 
 export type TradeAction = "BUY" | "ADD" | "TRIM" | "SELL" | "SHORT" | "COVER" | "MOVE";
+/** Where an order stands: proposed (waiting for your answer), placed (at the broker), filled, ended (never traded), blocked (a rule refused it, or its run broke). */
 export type TradeState = "proposed" | "placed" | "filled" | "ended" | "blocked";
+/** What the line is: something asked of you, an order sent, or a trade that happened. */
+export type TradeKind = "Proposal" | "Order" | "Trade";
+/** The look, by where it stands: the one table every surface draws from. */
+export type TradeTone = "open" | "working" | "done" | "ended";
 
 export interface TradeTag {
   action: TradeAction;
   state: TradeState;
-  /** A proposal still waiting for your answer. */
-  waiting?: boolean;
+  /** Set where the line is not what its state alone says: a proposal's own line whose order has since filled is still the proposal; an approved order cancelled is an order. */
+  kind?: TradeKind;
 }
 
 export const TRADE_ACTION_WORD: Record<TradeAction, string> = {
@@ -34,6 +49,95 @@ export const TRADE_ACTION_WORD: Record<TradeAction, string> = {
   COVER: "Cover",
   MOVE: "Move",
 };
+
+const DONE_WORD: Record<TradeAction, string> = {
+  BUY: "Bought",
+  ADD: "Added",
+  TRIM: "Trimmed",
+  SELL: "Sold",
+  SHORT: "Shorted",
+  COVER: "Covered",
+  MOVE: "Moved",
+};
+
+/** The buying side states what it costs; the selling side, what it sells for. */
+const BUYING: ReadonlySet<TradeAction> = new Set(["BUY", "ADD", "COVER"]);
+
+export function toneOf(tag: Pick<TradeTag, "state">): TradeTone {
+  switch (tag.state) {
+    case "proposed":
+      return "open";
+    case "placed":
+      return "working";
+    case "filled":
+      return "done";
+    default:
+      return "ended";
+  }
+}
+
+/** The dot, by tone. Yellow is only ever a trade not yet done; the breath only one waiting for you (`proposal-dot`, globals.css). */
+export const TRADE_DOT: Record<TradeTone, string> = {
+  open: "bg-amber-500 proposal-dot",
+  working: "bg-amber-500",
+  done: "bg-foreground",
+  ended: "bg-muted-foreground/40",
+};
+
+/** A trade that never traded is drawn faded, the whole line: its label, its sentence, its words. */
+export const TRADE_FADED = "opacity-50";
+
+/** The label's text while a proposal waits: the shimmer the sheet's banner has always had (`shimmer-text`, globals.css). */
+export const TRADE_SHIMMER = "shimmer-text";
+
+export function kindOf(tag: TradeTag): TradeKind {
+  if (tag.kind) return tag.kind;
+  // A move is never a trade: once approved, it is a proposal you said yes to.
+  if (tag.action === "MOVE") return "Proposal";
+  if (tag.state === "placed") return "Order";
+  if (tag.state === "filled") return "Trade";
+  return "Proposal";
+}
+
+/** "Proposal · Buy", "Order · Sell", "Trade · Trim". */
+export function tradeLabel(tag: TradeTag): string {
+  return `${kindOf(tag)} · ${TRADE_ACTION_WORD[tag.action]}`;
+}
+
+/** Everything the look needs, from the tag alone. */
+export function tradeLook(tag: TradeTag): { tone: TradeTone; dot: string; faded: boolean; shimmer: boolean; label: string; kind: TradeKind } {
+  const tone = toneOf(tag);
+  return { tone, dot: TRADE_DOT[tone], faded: tone === "ended", shimmer: tone === "open", label: tradeLabel(tag), kind: kindOf(tag) };
+}
+
+const shares = (n: number) => `${Number.isInteger(n) ? n : Number(n.toFixed(4))} ${n === 1 ? "share" : "shares"}`;
+
+export interface TradeSentenceFacts extends TradeTag {
+  quantity: number | null;
+  /** The order's price: the fill's once filled, else the price it was proposed at. */
+  price: number | null;
+  /** A move's analyst. */
+  moveTo?: string | null;
+  /** How a line that did not trade ended, after a dash: "expired", "withdrawn, closed back above $148 at $150.57". */
+  outcome?: string | null;
+}
+
+/**
+ * The trade in one sentence, the same on every surface: "Buy 162 shares,
+ * $6,969.24 cost", "Sell 33 shares for $4,580.73", "Bought 35 shares,
+ * $3,714.55 cost", "Buy 27 shares, $2,470.63 cost — withdrawn", "Move to
+ * Tech Leaders". A trade that happened is in the past tense; anything else
+ * says the trade.
+ */
+export function tradeSentence(t: TradeSentenceFacts): string {
+  const end = t.outcome ? ` — ${t.outcome}` : "";
+  if (t.action === "MOVE") return `Move to ${t.moveTo?.trim() || "another analyst"}${end}`;
+  const verb = kindOf(t) === "Trade" ? DONE_WORD[t.action] : TRADE_ACTION_WORD[t.action];
+  if (t.quantity == null) return `${verb}${end}`;
+  const dollars = t.price != null ? t.quantity * t.price : null;
+  const money = dollars == null ? "" : BUYING.has(t.action) ? `, ${formatCurrency(dollars)} cost` : ` for ${formatCurrency(dollars)}`;
+  return `${verb} ${shares(t.quantity)}${money}${end}`;
+}
 
 /** The action an order is, by its intent and its position's direction; an old order with no intent, by its side. */
 export function tradeActionOf(intent: unknown, side: unknown, direction?: string | null): TradeAction | null {

@@ -24,7 +24,7 @@
 
 import { SectionLabel } from "@/components/domain/section-label";
 import { READING_TEXT } from "@/components/domain/reading-text";
-import { TradeBadge } from "@/components/domain/trade-badge";
+import { TRADE_DOT, TRADE_FADED, TRADE_SHIMMER, toneOf } from "@/lib/trade-tag";
 import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Ban, ChevronsUpDown, Plus, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
@@ -100,17 +100,13 @@ function RunArrow() {
 }
 
 /**
- * Rail dot, by `dotFor` (thesis-timeline-utils.ts): amber glows only on a
- * proposal still waiting for you; a line this run wrote pulses in the app's
- * blue on its run page. Quiet base sits at foreground/15 so the marks carry
- * the contrast.
+ * Rail dot, by `dotFor` (thesis-timeline-utils.ts): a trade's line has the
+ * trade's own dot, the one every surface draws (TRADE_DOT, lib/trade-tag.ts);
+ * a line this run wrote pulses in the app's blue on its run page. Quiet base
+ * sits at foreground/15 so the marks carry the contrast.
  */
 const DOT_CLASS: Record<DotKind, string> = {
-  waiting: "bg-amber-500 ring-2 ring-amber-500/30 animate-pulse [animation-duration:3s]",
-  answered: "bg-foreground",
-  buy: "bg-positive",
-  sell: "bg-negative",
-  "no-trade": "bg-transparent border border-foreground",
+  ...TRADE_DOT,
   quiet: "bg-transparent border border-foreground/15",
   default: "bg-foreground/15",
 };
@@ -296,13 +292,13 @@ export function RecentActivity({ items, triggers, onViewAll }: { items: Timeline
   const { rows, spans, labels } = useMemo(() => {
     const built = assembleRows(items, "all", open, null, triggers);
     // This cut hides a proposal's Expired / Declined / Approved step (no paragraph), so its Proposed
-    // row says how it ended. The Overview's words only: the Activity tab shows the step itself, and
-    // the agents' read is untouched.
+    // row's sentence says how it ended ("Buy 27 shares, $2,470.63 cost — withdrawn"). The Overview's
+    // words only: the Activity tab shows the step itself, and the agents' read is untouched.
     const byId = new Map(items.map((u) => [u.id, u]));
     const rows = built.rows.map((r) => {
       const u = byId.get(r.key);
       const word = u ? proposalOutcomeWord(u) : null;
-      return word && !r.title.outcome ? { ...r, title: { ...r.title, outcome: word } } : r;
+      return word && r.title.secondary ? { ...r, title: { ...r.title, secondary: `${r.title.secondary} — ${word}` } } : r;
     });
     return { ...built, rows };
   }, [items, open, triggers]);
@@ -459,6 +455,8 @@ function Row({
   // changed, or a roll-up.
   const interactive = row.fold || row.description != null || row.chips.length > 0 || row.fired.length > 0;
   const showDescription = row.description != null && (open || row.showDescription);
+  // A trade's line: faded, all of it, once it ended without trading; its label's word shimmers while it waits for you.
+  const tone = row.title.trade ? toneOf(row.title.trade) : null;
   return (
     <div className="group/row flex gap-3">
       {/* Rail: dot + connector, dashed through a proposal's stretch. */}
@@ -467,7 +465,7 @@ function Row({
         {!isLast ? <RailLine span={span} className="mt-1" /> : null}
       </div>
 
-      <div className={cn("flex-1 min-w-0", !isLast && "pb-4")}>
+      <div className={cn("flex-1 min-w-0", !isLast && "pb-4", tone === "ended" && TRADE_FADED)}>
         <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-3">
           <p
             className={cn(
@@ -477,12 +475,8 @@ function Row({
             )}
             onClick={interactive ? onToggle : undefined}
           >
-            {row.title.trade ? (
-              <span className="mr-1.5 inline-flex align-text-bottom">
-                <TradeBadge tag={row.title.trade} />
-              </span>
-            ) : row.title.primary ? (
-              <span className="font-semibold">{row.title.primary} </span>
+            {row.title.primary ? (
+              <span className={cn("font-semibold", tone === "open" && TRADE_SHIMMER)}>{row.title.primary} </span>
             ) : null}
             {row.hot ? (
               <span className="inline-flex align-baseline pr-1">

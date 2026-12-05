@@ -15,7 +15,7 @@ import { humanizeCloseReason } from "@/components/domain/trade-summary";
 import { formatCurrency } from "@/lib/format";
 import { fmtQty } from "@/lib/trade-statement";
 import { fillNote, fillSentence, fillTag, type FillFacts } from "@/lib/stocks/stock-history";
-import { TRADE_ACTION_WORD } from "@/lib/trade-tag";
+import { tradeLabel } from "@/lib/trade-tag";
 
 function fmtDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
@@ -39,12 +39,12 @@ export function TransactionDialog({
   const filled = tag?.state === "filled";
   const note = f ? fillNote(f) : null;
   // An order that ended never cost anything: its price is the one it was proposed at, and it has no dollars.
-  const dollars = f && f.price != null && tag?.state !== "ended" ? f.price * f.quantity : null;
+  const dollars = f && f.price != null && tag?.state !== "ended" && tag?.state !== "blocked" ? f.price * f.quantity : null;
   const exit = f ? humanizeCloseReason(f.closeReason) : null;
   const rows: Array<{ label: string; value: string }> = !f
     ? []
     : [
-        { label: "Order", value: `${TRADE_ACTION_WORD[tag!.action]}${note ? `, ${note}` : ""}` },
+        { label: "Order", value: `${tradeLabel(tag!)}${note ? `, ${note}` : ""}` },
         { label: "Shares", value: fmtQty(f.quantity) },
         ...(f.price != null ? [{ label: "Price", value: formatCurrency(f.price) }] : []),
         ...(dollars != null ? [{ label: "Dollars", value: formatCurrency(dollars) }] : []),
@@ -61,10 +61,10 @@ export function TransactionDialog({
           <>
             <DialogHeader>
               <DialogTitle>
-                {filled ? `${fillSentence(f).split(" at ")[0]} of ${ticker}` : fillSentence(f)}
+                {fillSentence(f)}
               </DialogTitle>
               <DialogDescription>
-                {fmtDateTime(f.at)}
+                {ticker} · {fmtDateTime(f.at)}
                 {f.analyst ? ` · ${f.analyst.name}` : ""}
               </DialogDescription>
             </DialogHeader>

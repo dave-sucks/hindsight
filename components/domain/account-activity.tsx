@@ -4,8 +4,9 @@
  * The book's Activity list, as the homepage and the Runs page's Activity tab
  * both draw it: the filter, the lines grouped by day, one row per line. One
  * component, so the two lists can't drift apart. The lines and the filter are
- * lib/thesis/account-activity.ts.
+ * lib/thesis/account-activity.ts. A row opens its stock's Thesis Sheet.
  */
+import { useState } from 'react';
 import Link from 'next/link';
 import { StockLogo } from '@/components/StockLogo';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +16,8 @@ import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { TradeBadge } from '@/components/domain/trade-badge';
+import { ThesisSheet } from '@/components/agent/sheets/ThesisSheet';
+import { TRADE_FADED, toneOf } from '@/lib/trade-tag';
 import type { AccountActivityKind, AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
 
 // A dropdown filter starts on a real "All …" item, and `items` gives the
@@ -82,25 +85,31 @@ function groupByDay(items: AccountActivityLine[]) {
   return groups;
 }
 
-/** The lines, newest first, under a label for each day. */
+/** The lines, newest first, under a label for each day. A row opens its stock's Thesis Sheet. */
 export function ActivityDays({ items }: { items: AccountActivityLine[] }) {
+  const [sheet, setSheet] = useState<{ id: string; ticker: string } | null>(null);
   return (
     <>
       {groupByDay(items).map((group) => (
         <div key={group.label}>
           <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60 px-1 pb-1.5">{group.label}</p>
           <Card className="p-1 gap-1">
-            {group.items.map((item) => <ActivityRow key={item.id} item={item} />)}
+            {group.items.map((item) => (
+              <ActivityRow key={item.id} item={item} onOpen={item.thesisId ? () => setSheet({ id: item.thesisId!, ticker: item.ticker }) : undefined} />
+            ))}
           </Card>
         </div>
       ))}
+      {sheet ? <ThesisSheet open onOpenChange={(o) => { if (!o) setSheet(null); }} thesis_id={sheet.id} ticker={sheet.ticker} direction={null} /> : null}
     </>
   );
 }
 
-// One row per kind: its badge. The server names each line by its stored
-// fields (lib/thesis/account-activity.ts); a proposal and an attempt carry
-// their own label ("Proposed selling", "Held, not sold"), and these are the fallback.
+// One row per kind: its badge. A trade's line draws the trade's own label
+// and dot (lib/trade-tag.ts); any other line, its kind's. The server names
+// each line by its stored fields (lib/thesis/account-activity.ts); an old
+// proposal and an attempt carry their own label ("Trade withdrawn", "Held,
+// not sold"), and these are the fallback.
 const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: string }> = {
   proposed:           { label: 'Proposal',         dotClass: 'bg-muted-foreground/40' },
   declined:           { label: 'Declined',         dotClass: 'bg-muted-foreground/40' },
@@ -121,44 +130,35 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
   failed:             { label: 'Failed',           dotClass: 'bg-negative' },
 };
 
-function ActivityRow({ item }: { item: AccountActivityLine }) {
+function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () => void }) {
   const kind = { ...ACTIVITY_KIND[item.kind], label: item.label ?? ACTIVITY_KIND[item.kind].label };
-  // Only a proposal still waiting for you is amber; it's decided on the trade page the row opens.
-  const status = item.waiting ? { ...kind, dotClass: 'bg-amber-500' } : kind;
   const gain = item.gain;
-  // A trade's line draws the one trade badge (the action, and where it stands); any other line, its kind's.
+  // A trade that never traded is faded, its badge and its sentence alike.
+  const faded = item.trade != null && toneOf(item.trade) === 'ended';
   const badge = item.trade ? (
     <TradeBadge tag={item.trade} />
   ) : (
     <Badge variant="status">
-      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', status.dotClass)} />
-      {status.label}
+      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', kind.dotClass)} />
+      {kind.label}
     </Badge>
   );
+  // Fixed columns so every row lines up: ticker, label, sentence, gain. On a phone the label column sizes to its badge.
+  const row = 'grid w-full text-left grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors';
 
-  // prefetch={false}: Next fetches every link as it scrolls into view, so the
-  // feed asked the server for each row's page before anything was clicked
-  // (2026-09-29). Those pages have no loading file, so the early fetch saved
-  // nothing on the click.
+  // The row opens its stock's Thesis Sheet; a line with no thesis (an attempt on a stock never written up) opens the stock's page.
+  // prefetch={false}: Next fetches every link as it scrolls into view (2026-09-29), and the early fetch saved nothing on the click.
   return (
     <HoverCard>
       <HoverCardTrigger
-        render={
-          <Link
-            prefetch={false}
-            href={item.positionId ? `/trades/${item.positionId}` : item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`}
-            // Fixed columns so every row lines up: ticker, status, sentence,
-            // gain. On a phone the status column sizes to its badge.
-            className="grid grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors"
-          />
-        }
+        render={onOpen ? <button type="button" onClick={onOpen} className={row} /> : <Link prefetch={false} href={item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`} className={row} />}
       >
         <span className="flex items-center gap-1.5 min-w-0">
           <StockLogo ticker={item.ticker} size="sm" />
           <span className="text-sm font-semibold font-brand truncate">{item.ticker}</span>
         </span>
-        <span className="min-w-0 overflow-hidden">{badge}</span>
-        <span className="min-w-0 text-xs text-muted-foreground tabular-nums truncate">
+        <span className={cn('min-w-0 overflow-hidden', faded && TRADE_FADED)}>{badge}</span>
+        <span className={cn('min-w-0 text-xs text-muted-foreground tabular-nums truncate', faded && TRADE_FADED)}>
           {item.text}
         </span>
         <span className="justify-self-end">

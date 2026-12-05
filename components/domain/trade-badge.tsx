@@ -1,29 +1,32 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { TRADE_ACTION_WORD, type TradeTag } from "@/lib/trade-tag";
+import { tradeLook, type TradeTag } from "@/lib/trade-tag";
 
 /**
- * The one trade badge: the action, always, in the same plain pill as every
- * other Activity line ("Started watching", "Position closed"). Only the dot
- * says something, and only what can be named in a line (lib/trade-tag.ts):
- * amber, it waits (for you, or to fill); green, shares were bought; red, a
- * rule refused it or its run broke; gray, anything else. How a trade ended
- * (declined, expired, withdrawn) is in the words after the badge, never in
- * the pill's look (the owner, 2026-12-04: no dashed pills). The Transactions
- * tab, the home and Runs Activity and a stock's Activity tab all draw this one.
+ * A trade's label and its dot, as every surface draws them (lib/trade-tag.ts):
+ * "Proposal · Buy" beside a dot that is yellow and breathing while it waits
+ * for you, yellow and still at the broker, solid once filled, light gray once
+ * it ended. A list holds it in the plain status pill (`TradeBadge`); the
+ * stock's card and the sheet's banner write it beside their own dot. The
+ * fading of a line that never traded is the line's (`TRADE_FADED`), so the
+ * label, the sentence and the words fade together.
  */
+export function TradeDot({ tag, className }: { tag: TradeTag; className?: string }) {
+  return <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", tradeLook(tag).dot, className)} />;
+}
+
+/** The label's words: shimmering while the proposal waits for you. */
+export function TradeLabelText({ tag }: { tag: TradeTag }) {
+  const look = tradeLook(tag);
+  return <span className={look.shimmer ? "shimmer-text" : undefined}>{look.label}</span>;
+}
+
+/** The label in the plain status pill, for the lists: the homepage Activity and the Transactions tab. */
 export function TradeBadge({ tag }: { tag: TradeTag }) {
   return (
     <Badge variant="status">
-      <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", dotClass(tag))} />
-      {TRADE_ACTION_WORD[tag.action]}
+      <TradeDot tag={tag} />
+      <TradeLabelText tag={tag} />
     </Badge>
   );
-}
-
-function dotClass(tag: TradeTag): string {
-  if ((tag.state === "proposed" && tag.waiting) || tag.state === "placed") return "bg-amber-500";
-  if (tag.state === "filled" && (tag.action === "BUY" || tag.action === "ADD")) return "bg-positive";
-  if (tag.state === "blocked") return "bg-negative";
-  return "bg-muted-foreground/60";
 }

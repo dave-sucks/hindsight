@@ -297,8 +297,8 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     // 1. the mint: one watch line (5. the sale retires the stock; the Just sold look decides the rest).
     expect(of(T, "watching")).toHaveLength(1);
     // 2–3. the buy, once, at its outcome, with the proposal's reason; and the stock becoming a holding.
-    // Its badge says Buy, filled; the text after it is the shares and the fill.
-    expect(of(T, "bought").map((l) => [l.trade, l.text])).toEqual([[{ action: "BUY", state: "filled" }, "268 shares at $52.18"]]);
+    // Its label says Trade · Buy; the text after it is the trade's sentence, at the fill.
+    expect(of(T, "bought").map((l) => [l.trade, l.text])).toEqual([[{ action: "BUY", state: "filled" }, "Bought 268 shares, $13,984.24 cost"]]);
     expect(of(T, "bought")[0].detail).toContain("sell if below $48.61");
     expect(of(T, "holding")).toHaveLength(1);
     // 4. the sale, once, at its fill, with its loss on the $52.18 cost.

@@ -8,14 +8,17 @@
  *     `primary` (medium weight — the core event) + `secondary` (light
  *     weight — the variable values). titleSegments() owns that grammar.
  *   - One item per look (the owner's design, 2026-12-03): a title that says
- *     what happened, why and the verdict ("Reviewed · Before earnings ·
- *     Thesis weaker", "Proposed buying 14 shares · Thesis stronger"), a
- *     quieter line with what it changed ("Outlook now Bullish · Opinion
- *     updated · 3 triggers changed", movedParts), then the note. Every
- *     judgment word says what it judges: the thesis.
- *   - Colored rail dots carry the money semantics: green = bought,
- *     red = sold, amber = a proposal that did NOT trade (declined /
- *     expired / awaiting).
+ *     what happened and why ("Reviewed · Before earnings"), a quieter line
+ *     with the verdict and what it changed ("Thesis weaker · Outlook now
+ *     Bullish · Opinion updated · 3 triggers changed", the owner,
+ *     2026-12-04), then the note. Every judgment word says what it judges:
+ *     the thesis.
+ *   - A trade's line is the one every surface writes (lib/trade-tag.ts):
+ *     its label's first word, then its sentence ("Proposal: Buy 162 shares,
+ *     $6,969.24 cost", "Trade: Bought 35 shares, $3,714.55 cost"), and its
+ *     rail dot is the trade's dot: yellow and breathing while it waits for
+ *     you, yellow at the broker, solid once filled, light gray with the
+ *     line faded once it ended without trading.
  *   - Stored `summary` strings are inconsistent legacy prose — the title
  *     is DERIVED here, never rendered verbatim.
  *
@@ -25,7 +28,7 @@
  */
 
 import { conditionsOf, shapeOf, triggerText, whenText, type Condition, type Watch, type When } from "@/lib/agent/triggers/condition";
-import { tradeActionOf, type TradeTag } from "@/lib/trade-tag";
+import { kindOf, toneOf, tradeActionOf, tradeSentence, tradeStateOf, type TradeTag, type TradeTone } from "@/lib/trade-tag";
 
 export type FieldChange = { from: unknown; to: unknown };
 
@@ -134,9 +137,10 @@ export interface TitleSegments {
   primary: string;
   secondary: string | null;
   /**
-   * A trade's line: its badge, drawn in place of `primary` (the owner,
-   * 2026-12-04; lib/trade-tag.ts). `secondary` then says the rest: the
-   * shares, the price, and how a trade that did not fill ended.
+   * A trade's line (lib/trade-tag.ts): where it stands. `primary` is its
+   * label's first word ("Proposal:"), `secondary` its sentence ("Buy 162
+   * shares, $6,969.24 cost — expired"); the homepage draws the tag as its
+   * badge beside the sentence.
    */
   trade?: TradeTag | null;
   /** Trailing medium-weight clause — the decision on trigger episodes
@@ -175,7 +179,8 @@ function fmtPrice(v: number | null | undefined): string | null {
   return typeof v === "number" ? `$${v.toFixed(2)}` : null;
 }
 
-function tradeSentence(u: TimelineUpdate): string | null {
+/** "35 shares at $106.13": an old line whose order names no trade. */
+function fillWords(u: TimelineUpdate): string | null {
   const { quantity } = proposalMeta(u);
   const qty = fmtQty(quantity);
   const fill = fmtPrice(u.priceAtTime);
@@ -296,111 +301,103 @@ const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => stri
   "back-to-watching": { primary: "Back to watching", secondary: () => null },
   status:             { primary: "Status changed",   secondary: statusSecondary },
   closed:             { primary: "Position closed",  secondary: closedSecondary },
-  bought:             { primary: "Bought",           secondary: tradeSentence },
-  "sold-fill":        { primary: "Sold",             secondary: tradeSentence },
+  bought:             { primary: "Bought",           secondary: fillWords },
+  "sold-fill":        { primary: "Sold",             secondary: fillWords },
   // A proposal's ending names its trade and how it ended ("Sell declined", "Buy expired"); the rest is the shares and why.
-  approved:           { primary: proposalTitle("approved"),  secondary: tradeSentence },
+  approved:           { primary: proposalTitle("approved"),  secondary: fillWords },
   declined:           { primary: proposalTitle("declined"),  secondary: proposalShares },
   expired:            { primary: proposalTitle("expired"),   secondary: (u) => dashed(proposalShares(u), "no decision") },
   // Taken down with its reason, whoever wrote it: its summary is "Withdrawn: closed back above $236 at $238.10".
   withdrawn:          { primary: proposalTitle("withdrawn"), secondary: (u) => dashed(proposalShares(u), (u.summary ?? "").replace(/^Withdrawn:?\s*/, "")) },
-  // Amber on the rail says it waits for you; the title says what was proposed.
-  proposed:           { primary: "Proposed a trade",         secondary: proposalShares },
+  // An old proposal that names no order: its sentence, on the plain dot (a proposal with an order is tradeLine's).
+  proposed:           { primary: "Proposal:",                secondary: oldProposalSentence },
   unknown:            { primary: "",                 secondary: () => null },
 };
 
 export function titleSegments(u: TimelineUpdate): TitleSegments {
   const kind = eventKind(u);
   if (kind === "unknown")
-    return withVerdict(u, {
+    return {
       // Legacy/unrecognised type — title-case it rather than invent grammar.
       primary: u.type.charAt(0) + u.type.slice(1).toLowerCase().replace(/_/g, " "),
       secondary: null,
-    });
-  // The Market Reviewer's note is the news, with its effect on the thesis: "News · Thesis stronger".
-  const news = newsOf(u);
-  if (news) return { primary: "News", secondary: dotted(thesisWord(news.effect)) };
+    };
+  // The Market Reviewer's note is the news; its effect on the thesis is the line under the title (verdictWord).
+  if (newsOf(u)) return { primary: "News", secondary: null };
   const cut = kind === "shared-note" ? (u.summary ?? "").indexOf(" to ") : -1;
-  if (cut > 0) return withVerdict(u, { primary: u.summary!.slice(0, cut), secondary: u.summary!.slice(cut + 1) });
-  const trade = tradeTitle(u, kind);
-  if (trade) return withVerdict(u, trade);
+  if (cut > 0) return { primary: u.summary!.slice(0, cut), secondary: u.summary!.slice(cut + 1) };
+  const trade = tradeTitle(u);
+  if (trade) return trade;
   const t = TITLES[kind];
-  return withVerdict(u, { primary: typeof t.primary === "string" ? t.primary : t.primary(u), secondary: t.secondary(u) });
+  return { primary: typeof t.primary === "string" ? t.primary : t.primary(u), secondary: t.secondary(u) };
 }
 
-/**
- * A trade's line (the owner, 2026-12-04): the badge, which is always the
- * action (Buy, Add, Trim, Sell) and whose look says where the trade stands,
- * then the shares, the price, and how a trade that did not fill ended. Null
- * for an old row whose order names no trade, which keeps its words (TITLES).
- */
 /** Where a move goes, by name, from its line (lib/thesis/activity-feed.ts); null on a trade or an older line. */
 function moveTarget(u: TimelineUpdate): string | null {
   const to = (u.fieldChanges as { proposal?: { to?: { move?: { toAnalyst?: unknown } } } } | null)?.proposal?.to?.move?.toAnalyst;
   return typeof to === "string" && to.trim() ? to.trim() : null;
 }
 
-/** A move's title: its badge, "Move", then where it goes and how it ended ("to Tech Leaders · waiting for you" is the home page's). */
-function moveTitle(u: TimelineUpdate, kind: EventKind): TitleSegments | null {
-  const target = moveTarget(u);
-  const where = target ? `to ${target}` : null;
-  const line = (state: TradeTag["state"], secondary: string | null, waiting?: boolean): TitleSegments => ({
-    primary: "",
-    secondary,
-    trade: { action: "MOVE", state, ...(waiting ? { waiting } : {}) },
-  });
+/** An order's prices on its line: what it was proposed at, and what it filled at (absent on older lines). */
+function orderPrices(u: TimelineUpdate): { proposed: number | null; filled: number | null } {
+  const to = (u.fieldChanges as { proposal?: { to?: { proposedPrice?: unknown; filledPrice?: unknown } } } | null)?.proposal?.to;
+  const num = (v: unknown) => (typeof v === "number" ? v : null);
+  return { proposed: num(to?.proposedPrice), filled: num(to?.filledPrice) };
+}
+
+/** How a withdrawn proposal came down: "withdrawn, closed back above $236 at $238.10"; a reason that already says it was withdrawn stands alone. */
+function withdrawnWords(u: TimelineUpdate): string {
+  const why = (u.summary ?? "").replace(/^Withdrawn:?\s*/, "");
+  return !why ? "withdrawn" : /withdr/i.test(why) ? why : `withdrawn, ${why}`;
+}
+
+/**
+ * A trade's line, as every surface writes it (lib/trade-tag.ts): where it
+ * stands (its tag) and its sentence. A proposal's own line stays the
+ * proposal ("Proposal: Buy 162 shares, $6,969.24 cost") and takes the
+ * order's look as it stands now: breathing while it waits, faded once it
+ * ended. Null on a line that is no trade, and on an old line whose order
+ * names none, which keeps its words (TITLES).
+ */
+export function tradeLine(u: TimelineUpdate): { tag: TradeTag; sentence: string } | null {
+  const kind = eventKind(u);
+  const action = intentOf(u) === "MOVE" ? "MOVE" : tradeActionOf(intentOf(u), proposalMeta(u).side);
+  if (!action) return null;
+  const status = proposalStatus(u);
+  const line = (tag: TradeTag, outcome?: string) => {
+    const prices = orderPrices(u);
+    const price = kindOf(tag) === "Trade" ? (prices.filled ?? u.priceAtTime) : (prices.proposed ?? u.priceAtTime);
+    return { tag, sentence: tradeSentence({ ...tag, quantity: proposalMeta(u).quantity, price, moveTo: moveTarget(u), outcome }) };
+  };
   switch (kind) {
     case "proposed":
-      return line("proposed", where, isAwaiting(u));
+      // An old line that names no order can't say where it stands: it keeps the sentence, with no trade look (TITLES).
+      if (status == null) return null;
+      return line({ action, state: tradeStateOf(status), kind: "Proposal" });
+    case "bought":
+    case "sold-fill":
+      return line({ action, state: "filled" });
     case "approved":
-      return line("filled", dashed(where, "moved"));
+      // A move is done once you say yes; a trade is sent and waiting to fill, or cancelled before it did. An old approval with neither keeps its words.
+      if (action === "MOVE") return line({ action, state: "filled" }, "approved");
+      if (status === "PENDING") return line({ action, state: "placed" });
+      if (status === "CANCELLED") return line({ action, state: "ended", kind: "Order" }, "cancelled");
+      return null;
     case "declined":
-      return line("ended", dashed(where, "declined"));
+      return line({ action, state: "ended" }, "declined");
     case "expired":
-      return line("ended", dashed(where, "expired, no decision"));
-    case "withdrawn": {
-      const why = (u.summary ?? "").replace(/^Withdrawn:?\s*/, "");
-      return line("ended", dashed(where, why ? `withdrawn, ${why}` : "withdrawn"));
-    }
+      return line({ action, state: "ended" }, "expired");
+    case "withdrawn":
+      return line({ action, state: "ended" }, withdrawnWords(u));
     default:
       return null;
   }
 }
 
-function tradeTitle(u: TimelineUpdate, kind: EventKind): TitleSegments | null {
-  if (intentOf(u) === "MOVE") return moveTitle(u, kind);
-  const action = tradeActionOf(intentOf(u), proposalMeta(u).side);
-  if (!action) return null;
-  const status = proposalStatus(u);
-  const line = (state: TradeTag["state"], secondary: string | null, waiting?: boolean): TitleSegments => ({
-    primary: "",
-    secondary,
-    trade: { action, state, ...(waiting ? { waiting } : {}) },
-  });
-  switch (kind) {
-    case "bought":
-    case "sold-fill":
-      return line("filled", tradeSentence(u));
-    case "approved":
-      // Sent and waiting to fill, or cancelled before it did; an old approval with neither keeps its words.
-      if (status === "PENDING") return line("placed", dashed(tradeSentence(u), "approved, waiting to fill"));
-      if (status === "CANCELLED") return line("ended", dashed(tradeSentence(u), "approved, then cancelled"));
-      return null;
-    case "declined":
-      return line("ended", dashed(proposalShares(u), "declined"));
-    case "expired":
-      return line("ended", dashed(proposalShares(u), "expired, no decision"));
-    case "withdrawn": {
-      // Taken down with its reason, whoever wrote it: its summary is "Withdrawn: closed back above $236 at $238.10".
-      // A reason that already says it was withdrawn ("its analyst withdrew it") stands alone.
-      const why = (u.summary ?? "").replace(/^Withdrawn:?\s*/, "");
-      return line("ended", dashed(proposalShares(u), !why ? "withdrawn" : /withdr/i.test(why) ? why : `withdrawn, ${why}`));
-    }
-    case "proposed":
-      return line("proposed", proposalShares(u), isAwaiting(u));
-    default:
-      return null;
-  }
+/** A trade's title: its label's first word, then its sentence ("Proposal: Buy 162 shares, $6,969.24 cost"). */
+function tradeTitle(u: TimelineUpdate): TitleSegments | null {
+  const line = tradeLine(u);
+  return line ? { primary: `${kindOf(line.tag)}:`, secondary: line.sentence, trade: line.tag } : null;
 }
 
 /** A trigger as a review's title reads it: the one the review answered, found by the row's `triggerId`. */
@@ -451,7 +448,7 @@ export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
  */
 export function reviewTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): TitleSegments {
   const t = lookTrigger(u, triggers);
-  return withVerdict(u, { primary: "Reviewed", secondary: t ? dotted(lookReason(t)) : null });
+  return { primary: "Reviewed", secondary: t ? dotted(lookReason(t)) : null };
 }
 
 function lookReason(t: { action: string; when: When }): string {
@@ -470,11 +467,9 @@ export function lookTriggerText(u: TimelineUpdate, triggers?: ReadonlyArray<Titl
   return t ? triggerText(t.action, t.when) : null;
 }
 
-/** A look's verdict after its title: "· Thesis weaker". */
-function withVerdict(u: TimelineUpdate, t: TitleSegments): TitleSegments {
-  const word = thesisWord(u.verdict);
-  if (!word) return t;
-  return { ...t, secondary: [t.secondary, dotted(word)].filter(Boolean).join(" ") };
+/** A look's verdict, or a news note's effect, on the thesis: "Thesis weaker", the first words of the line under the title (the owner, 2026-12-04). */
+export function verdictWord(u: TimelineUpdate): string | null {
+  return thesisWord(u.verdict) ?? thesisWord(newsOf(u)?.effect);
 }
 
 /** "· Before earnings": a clause after a title, each with its dot; null when there is none. */
@@ -497,6 +492,12 @@ export function proposalSideQty(u: TimelineUpdate): string | null {
 }
 
 /** "28 shares": a proposal's size; its title already names the trade. */
+/** An old proposal's sentence, its order unknown: "Sell 75 shares". */
+function oldProposalSentence(u: TimelineUpdate): string | null {
+  const action = tradeActionOf(intentOf(u), proposalMeta(u).side);
+  return action ? tradeSentence({ action, state: "proposed", quantity: proposalMeta(u).quantity, price: u.priceAtTime }) : proposalShares(u);
+}
+
 function proposalShares(u: TimelineUpdate): string | null {
   return fmtQty(proposalMeta(u).quantity);
 }
@@ -576,34 +577,24 @@ const RESEARCH_KEYS = [
 ] as const;
 
 // ── Rail dot ─────────────────────────────────────────────────────────────────
-// One mark, one meaning, on every line (the owner's design, 2026-12-02):
-//   waiting   a proposal still waiting for you: amber, glowing. Nothing else is amber.
-//   answered  a proposal that has ended, on its Proposed line: solid, the foreground.
-//   buy/sell  a trade that happened: green in, orange out, whether it was proposed or not.
-//   no-trade  a proposal that ended with nothing traded (declined, expired,
-//             withdrawn, approved and then cancelled): a hollow ring.
-// Everything else gray. Until 2026-12-02 every declined and expired ending
-// was amber too, so a stock with 28 lapsed sales read as 28 waiting ones.
+// One mark, one meaning, on every line (the owner, 2026-12-04): a trade's
+// line takes the trade's dot (lib/trade-tag.ts, TRADE_DOT): yellow and
+// breathing while it waits for you, yellow and still at the broker, solid
+// once filled, light gray once it ended without trading. A position opened or
+// closed is a trade done. Everything else is the quiet gray.
 
-export type DotKind =
-  | "buy"
-  | "sell"
-  | "waiting"
-  | "answered"
-  | "no-trade"
-  | "quiet"
-  | "default";
+export type DotKind = TradeTone | "quiet" | "default";
 
 const DOTS: Record<EventKind, DotKind> = {
-  opened: "buy",
-  bought: "buy",
-  sold: "sell",
-  "sold-fill": "sell",
-  closed: "sell",
-  declined: "no-trade",
-  expired: "no-trade",
-  withdrawn: "no-trade",
-  proposed: "waiting",
+  opened: "done",
+  bought: "done",
+  sold: "done",
+  "sold-fill": "done",
+  closed: "done",
+  declined: "ended",
+  expired: "ended",
+  withdrawn: "ended",
+  proposed: "default",
   approved: "default",
   fired: "default",
   reviewed: "default",
@@ -621,19 +612,15 @@ const DOTS: Record<EventKind, DotKind> = {
 };
 
 export function dotFor(u: TimelineUpdate): DotKind {
-  const kind = eventKind(u);
-  // Only a proposal still waiting on the owner glows; once it is answered or ends, its Proposed line is the answered mark.
-  if (kind === "proposed" && !isAwaiting(u)) return "answered";
-  // Approved, then cancelled before it filled: nothing traded.
-  if (kind === "approved" && proposalStatus(u) === "CANCELLED") return "no-trade";
-  return DOTS[kind];
+  const line = tradeLine(u);
+  return line ? toneOf(line.tag) : DOTS[eventKind(u)];
 }
 
-/** The word for a proposal's end, from the Order's status on its Proposed row; null while it still waits. */
+/** How a proposal ended, from the Order's status on its Proposed row ("expired", "approved"); null while it still waits. */
 export function proposalOutcomeWord(u: TimelineUpdate): string | null {
   if (eventKind(u) !== "proposed" || isAwaiting(u)) return null;
-  const status = (u.fieldChanges as { proposal?: { to?: { status?: unknown } } } | null)?.proposal?.to?.status;
-  return status === "EXPIRED" ? "— expired" : status === "WITHDRAWN" ? "— withdrawn" : status === "REJECTED" ? "— declined" : typeof status === "string" ? "— approved" : null;
+  const status = proposalStatus(u);
+  return status === "EXPIRED" ? "expired" : status === "WITHDRAWN" ? "withdrawn" : status === "REJECTED" ? "declined" : typeof status === "string" ? "approved" : null;
 }
 
 // ── Timeline assembly (grouping · clustering · spans) ────────────────────────
@@ -1006,7 +993,7 @@ export function toRow(item: TimelineItem): TimelineRow {
     const text = describe(u);
     const sets = changeSets(u);
     const carriesLook = u.verdict != null || u.folded != null || u.noteChanges != null;
-    const moved = SAYS_CHANGES.has(eventKind(u)) || carriesLook ? movedParts(u) : [];
+    const moved = [verdictWord(u), ...(SAYS_CHANGES.has(eventKind(u)) || carriesLook ? movedParts(u) : [])].filter((p): p is string => Boolean(p));
     return {
       key: u.id,
       type: u.type,
@@ -1017,8 +1004,7 @@ export function toRow(item: TimelineItem): TimelineRow {
       fired: firedFigures(u),
       // What changed, a chip each: the row's own trigger ops and the ones folded into it.
       chips: [...sets.flatMap(ladderChangeLines), ...sets.flatMap(kpiLines), ...sets.flatMap(notAppliedLines)],
-      // A Bought/Sold title already reads "… at $832.84" — don't repeat it.
-      price: u.type === "PROPOSAL_APPROVED" || u.type === "ORDER_FILLED" ? null : u.priceAtTime,
+      price: u.priceAtTime,
       description: text,
       // A review's own row follows the same rule as an episode's: if it
       // changed nothing, its paragraph is the agent restating the thesis and

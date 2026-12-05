@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
+import { TRADE_DOT } from "@/lib/trade-tag";
 import {
   getTradeStatusDisplay,
   shortAlpacaId,
@@ -423,13 +424,14 @@ export function TradeRow({
           )}
           <span className="text-sm font-medium">{ticker}</span>
           <StatusDot
-            // Pending proposal — amber dot overrides whatever the underlying
-            // status would normally show. Same amber the Coverage Table uses.
+            // A pending proposal: the trade's own dot (lib/trade-tag.ts), the
+            // one every surface draws. Yellow and breathing while it waits for
+            // you; yellow and still once the order is at the broker.
             className={
-              // Amber is "waiting on you". Once the order is at Alpaca there
-              // is nothing to decide, so it takes the live-and-open blue.
               isAwaitingApproval
-                ? getTradeStatusDisplay(isExecuting ? "OPEN" : "PENDING").dotClass
+                ? isExecuting
+                  ? TRADE_DOT.working
+                  : TRADE_DOT.open
                 : cfg.dotClass
             }
             label={timeLabel}

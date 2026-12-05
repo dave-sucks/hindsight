@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { TRADE_DOT } from '@/lib/trade-tag';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -350,7 +351,7 @@ export default function TradesPage({
                                 <span
                                   className={cn(
                                     'h-1.5 w-1.5 rounded-full shrink-0 cursor-default',
-                                    awaitingApproval ? 'bg-amber-500' : cfg.dotClass,
+                                    awaitingApproval ? TRADE_DOT.open : executing ? TRADE_DOT.working : cfg.dotClass,
                                   )}
                                   aria-label={awaitingApproval ? getTradeStatusDisplay('PENDING').label : cfg.label}
                                 />

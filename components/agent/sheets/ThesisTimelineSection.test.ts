@@ -56,10 +56,10 @@ function proposalFc(intent: string, quantity?: number) {
   return { proposal: { to: { intent, quantity } } };
 }
 
-// A trade's title is its badge (lib/trade-tag.ts: the action, and where it stands in the badge's look) and then
-// its shares; the words say only what the badge can't (how it ended, why).
-describe("titleSegments — a trade is its badge, then its shares", () => {
-  it("a filled buy: Buy, filled, N shares at $fill", () => {
+// A trade's title is its kind ("Proposal:", "Order:", "Trade:") and then its sentence, the same sentence every surface
+// writes (lib/trade-tag.ts); the rail's dot and the line's fade say where it stands. No badge.
+describe("titleSegments — a trade is its kind, then its sentence", () => {
+  it("a filled buy: Trade: Bought N shares, $X cost", () => {
     expect(
       titleSegments(
         row({
@@ -68,10 +68,10 @@ describe("titleSegments — a trade is its badge, then its shares", () => {
           priceAtTime: 832.84,
         }),
       ),
-    ).toEqual({ primary: "", secondary: "10 shares at $832.84", trade: { action: "BUY", state: "filled" } });
+    ).toEqual({ primary: "Trade:", secondary: "Bought 10 shares, $8,328.40 cost", trade: { action: "BUY", state: "filled" } });
   });
 
-  it("a filled close: Sell, filled, N shares at $fill", () => {
+  it("a filled close: Trade: Sold N shares for $X", () => {
     expect(
       titleSegments(
         row({
@@ -80,18 +80,18 @@ describe("titleSegments — a trade is its badge, then its shares", () => {
           priceAtTime: 53.13,
         }),
       ),
-    ).toEqual({ primary: "", secondary: "100 shares at $53.13", trade: { action: "SELL", state: "filled" } });
+    ).toEqual({ primary: "Trade:", secondary: "Sold 100 shares for $5,313.00", trade: { action: "SELL", state: "filled" } });
   });
 
-  it("omits the price when no fill is known yet", () => {
+  it("omits the dollars when no price is known", () => {
     expect(
       titleSegments(
         row({ type: "PROPOSAL_APPROVED", fieldChanges: proposalFc("ADD", 5) }),
       ),
-    ).toEqual({ primary: "", secondary: "5 shares", trade: { action: "ADD", state: "filled" } });
+    ).toEqual({ primary: "Trade:", secondary: "Added 5 shares", trade: { action: "ADD", state: "filled" } });
   });
 
-  it("a proposal is its action, then its shares and how it ended", () => {
+  it("a proposal is its sentence, and how it ended", () => {
     expect(
       titleSegments(
         row({
@@ -99,24 +99,25 @@ describe("titleSegments — a trade is its badge, then its shares", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "", secondary: "75 shares — declined", trade: { action: "SELL", state: "ended" } });
+    ).toEqual({ primary: "Proposal:", secondary: "Sell 75 shares — declined", trade: { action: "SELL", state: "ended" } });
     expect(
       titleSegments(
         row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("OPEN", 74) }),
       ),
-    ).toEqual({ primary: "", secondary: "74 shares — expired, no decision", trade: { action: "BUY", state: "ended" } });
+    ).toEqual({ primary: "Proposal:", secondary: "Buy 74 shares — expired", trade: { action: "BUY", state: "ended" } });
     expect(
       titleSegments(row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("ADD", 13) })).trade,
     ).toEqual({ action: "ADD", state: "ended" });
     expect(
       titleSegments(row({ type: "PROPOSAL_WITHDRAWN", summary: "Withdrawn", fieldChanges: proposalFc("PARTIAL_CLOSE", 9) })),
-    ).toEqual({ primary: "", secondary: "9 shares — withdrawn", trade: { action: "TRIM", state: "ended" } });
-    // Approved and sent, waiting for the open: not sold yet.
+    ).toEqual({ primary: "Proposal:", secondary: "Trim 9 shares — withdrawn", trade: { action: "TRIM", state: "ended" } });
+    // Approved and sent, waiting for the open: an order, not a trade yet.
     expect(
       titleSegments(
         row({ type: "PROPOSAL_APPROVED", fieldChanges: { proposal: { to: { intent: "CLOSE", quantity: 31, status: "PENDING" } } } }),
       ),
-    ).toEqual({ primary: "", secondary: "31 shares — approved, waiting to fill", trade: { action: "SELL", state: "placed" } });
+    ).toEqual({ primary: "Order:", secondary: "Sell 31 shares", trade: { action: "SELL", state: "placed" } });
+    // Waiting for you: the dot breathes and "Proposal:" shimmers; no words say it waits.
     expect(
       titleSegments(
         row({
@@ -128,8 +129,14 @@ describe("titleSegments — a trade is its badge, then its shares", () => {
           },
         }),
       ),
-    ).toEqual({ primary: "", secondary: "10 shares", trade: { action: "BUY", state: "proposed", waiting: true } });
-    // The amber dot says it waits; once answered the dot goes gray and the words stay.
+    ).toEqual({ primary: "Proposal:", secondary: "Buy 10 shares", trade: { action: "BUY", state: "proposed", kind: "Proposal" } });
+    // The same line once it expired: faded (its Expired step says how it ended).
+    expect(
+      titleSegments(
+        row({ type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { to: { intent: "OPEN", quantity: 10, status: "EXPIRED" } } } }),
+      ),
+    ).toEqual({ primary: "Proposal:", secondary: "Buy 10 shares", trade: { action: "BUY", state: "ended", kind: "Proposal" } });
+    // An old line that names no order keeps its sentence on the plain dot: it can't say where it stands.
     expect(
       titleSegments(
         row({
@@ -137,15 +144,25 @@ describe("titleSegments — a trade is its badge, then its shares", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "", secondary: "75 shares", trade: { action: "SELL", state: "proposed" } });
-    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("ADD", 5) })).trade?.action).toBe("ADD");
-    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("PARTIAL_CLOSE", 5) })).trade?.action).toBe("TRIM");
+    ).toEqual({ primary: "Proposal:", secondary: "Sell 75 shares" });
+    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("ADD", 5) })).secondary).toBe("Add 5 shares");
+    expect(titleSegments(row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("PARTIAL_CLOSE", 5) })).secondary).toBe("Trim 5 shares");
   });
 
-  it("a proposal that carries a look takes its verdict on the thesis (CRWD, Dec 3)", () => {
+  it("the price is the one proposed; the fill's once it filled", () => {
+    const to = { intent: "OPEN", quantity: 162, proposedPrice: 43.02, filledPrice: 43.1 };
     expect(
-      titleSegments(row({ type: "PROPOSAL_PROPOSED", verdict: "STRONGER", fieldChanges: { proposal: { to: { intent: "OPEN", quantity: 14, status: "AWAITING_APPROVAL" } } } })),
-    ).toEqual({ primary: "", secondary: "14 shares · Thesis stronger", trade: { action: "BUY", state: "proposed", waiting: true } });
+      titleSegments(row({ type: "PROPOSAL_PROPOSED", priceAtTime: 44, fieldChanges: { proposal: { to: { ...to, status: "AWAITING_APPROVAL" } } } })).secondary,
+    ).toBe("Buy 162 shares, $6,969.24 cost");
+    expect(
+      titleSegments(row({ type: "ORDER_FILLED", priceAtTime: 44, fieldChanges: { proposal: { to: { ...to, status: "FILLED" } } } })).secondary,
+    ).toBe("Bought 162 shares, $6,982.20 cost");
+  });
+
+  it("a proposal that carries a look keeps its verdict for the line under the title (CRWD, Dec 3)", () => {
+    const crwd = row({ type: "PROPOSAL_PROPOSED", verdict: "STRONGER", fieldChanges: { proposal: { to: { intent: "OPEN", quantity: 14, status: "AWAITING_APPROVAL" } } } });
+    expect(titleSegments(crwd)).toEqual({ primary: "Proposal:", secondary: "Buy 14 shares", trade: { action: "BUY", state: "proposed", kind: "Proposal" } });
+    expect(toRow({ kind: "event", row: crwd }).moved).toBe("Thesis stronger");
   });
 });
 
@@ -216,16 +233,16 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
     expect(reviewTitle(review("ceg-before"))).toEqual({ primary: "Reviewed", secondary: null });
   });
 
-  it("the verdict says what it judges: the thesis", () => {
-    expect(reviewTitle(review("ceg-before", { verdict: "WEAKER" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Before earnings · Thesis weaker" });
-    expect(reviewTitle(review("sma200", { verdict: "UNCHANGED" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Below the 200-day average · Thesis unchanged" });
-    expect(reviewTitle(review("acct-trail", { verdict: "BROKEN" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if down 6% from the high since we bought · Thesis broken" });
-    expect(reviewTitle(review(null, { verdict: "STRONGER" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Thesis stronger" });
+  it("the verdict is the line under the title, not the title (the owner, Dec 4)", () => {
+    expect(reviewTitle(review("ceg-before", { verdict: "WEAKER" }), triggers)).toEqual({ primary: "Reviewed", secondary: "· Before earnings" });
+    expect(reviewTitle(review(null, { verdict: "STRONGER" }), triggers)).toEqual({ primary: "Reviewed", secondary: null });
+    expect(toRow({ kind: "event", row: review("ceg-before", { verdict: "WEAKER" }) }).moved?.startsWith("Thesis weaker")).toBe(true);
+    expect(toRow({ kind: "event", row: review("acct-trail", { verdict: "BROKEN" }) }).moved?.startsWith("Thesis broken")).toBe(true);
   });
 
   it("a look whose own line kept no trigger is titled from the fire folded into it", () => {
     const fire = row({ id: "f1", type: "TRIGGER_FIRED", triggerAction: "REVIEW", triggerCondition: { watch: "move", is: "above", value: 8, variable: "prev_close" } });
-    expect(reviewTitle(review(null, { verdict: "STRONGER", folded: [fire] }))).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close · Thesis stronger" });
+    expect(reviewTitle(review(null, { verdict: "STRONGER", folded: [fire] }))).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close" });
   });
 });
 
@@ -353,7 +370,7 @@ describe("movedParts — the line under a title says what a look or an edit chan
 
   it("a proposal reads what the note it carries changed", () => {
     const proposed = row({ type: "PROPOSAL_PROPOSED", verdict: "STRONGER", fieldChanges: proposalFc("OPEN", 14), noteChanges: { outlook: { from: "NEUTRAL", to: "BULLISH" }, outlookReason: { from: "a", to: "b" } } });
-    expect(toRow({ kind: "event", row: proposed }).moved).toBe("Outlook now Bullish · Opinion updated");
+    expect(toRow({ kind: "event", row: proposed }).moved).toBe("Thesis stronger · Outlook now Bullish · Opinion updated");
     expect(toRow({ kind: "event", row: row({ type: "PROPOSAL_PROPOSED", fieldChanges: proposalFc("OPEN", 14) }) }).moved).toBeNull();
   });
 });
@@ -375,40 +392,26 @@ describe("one kind per row, then one table each", () => {
     expect(k("UPDATED", { source: { from: null, to: "USER" } }, "You added this trigger: Sell if below $150. It stands until you change it.")).toBe("edited-by-you");
   });
 
-  it("green in, red out, amber for proposals that didn't trade", () => {
-    expect(
-      dotFor(
-        row({
-          type: "STATUS_CHANGED",
-          fieldChanges: { status: { from: "WATCHING", to: "HOLDING" } },
-        }),
-      ),
-    ).toBe("buy");
-    expect(
-      dotFor(
-        row({ type: "PROPOSAL_APPROVED", fieldChanges: proposalFc("ADD", 5) }),
-      ),
-    ).toBe("buy");
-    expect(dotFor(row({ type: "CLOSED" }))).toBe("sell");
-    expect(
-      dotFor(
-        row({
-          type: "PROPOSAL_APPROVED",
-          fieldChanges: proposalFc("PARTIAL_CLOSE", 5),
-        }),
-      ),
-    ).toBe("sell");
-    // An ending with nothing traded is a hollow ring, never amber: NVDA's 28 lapsed sales read as 28 waiting ones (Dec 2).
-    expect(dotFor(row({ type: "PROPOSAL_REJECTED" }))).toBe("no-trade");
-    expect(dotFor(row({ type: "PROPOSAL_EXPIRED" }))).toBe("no-trade");
-    expect(dotFor(row({ type: "PROPOSAL_WITHDRAWN" }))).toBe("no-trade");
-    expect(dotFor(row({ type: "PROPOSAL_APPROVED", fieldChanges: { proposal: { to: { intent: "CLOSE", side: "SELL", status: "CANCELLED" } } } }))).toBe("no-trade");
-    // Only a proposal still waiting glows; an ended one's Proposed row is the answered mark.
+  it("the dot says where a trade stands, the same table every surface draws (lib/trade-tag.ts)", () => {
+    // Done: solid, whichever side.
+    expect(dotFor(row({ type: "STATUS_CHANGED", fieldChanges: { status: { from: "WATCHING", to: "HOLDING" } } }))).toBe("done");
+    expect(dotFor(row({ type: "PROPOSAL_APPROVED", fieldChanges: proposalFc("ADD", 5) }))).toBe("done");
+    expect(dotFor(row({ type: "CLOSED" }))).toBe("done");
+    expect(dotFor(row({ type: "PROPOSAL_APPROVED", fieldChanges: proposalFc("PARTIAL_CLOSE", 5) }))).toBe("done");
+    // Never traded: light gray, never yellow (NVDA's 28 lapsed sales read as 28 waiting ones, Dec 2).
+    expect(dotFor(row({ type: "PROPOSAL_REJECTED" }))).toBe("ended");
+    expect(dotFor(row({ type: "PROPOSAL_EXPIRED" }))).toBe("ended");
+    expect(dotFor(row({ type: "PROPOSAL_WITHDRAWN" }))).toBe("ended");
+    expect(dotFor(row({ type: "PROPOSAL_APPROVED", fieldChanges: { proposal: { to: { intent: "CLOSE", side: "SELL", status: "CANCELLED" } } } }))).toBe("ended");
+    // Sent and not filled: yellow, still.
+    expect(dotFor(row({ type: "PROPOSAL_APPROVED", fieldChanges: { proposal: { to: { intent: "CLOSE", side: "SELL", status: "PENDING" } } } }))).toBe("working");
+    // A proposal's own line takes its order's look as it stands now: breathing only while it waits.
     const proposed = (status: string) =>
       dotFor(row({ type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { to: { intent: "OPEN", status } } } }));
-    expect(proposed("AWAITING_APPROVAL")).toBe("waiting");
-    expect(proposed("EXPIRED")).toBe("answered");
-    expect(proposed("FILLED")).toBe("answered");
+    expect(proposed("AWAITING_APPROVAL")).toBe("open");
+    expect(proposed("PENDING")).toBe("working");
+    expect(proposed("EXPIRED")).toBe("ended");
+    expect(proposed("FILLED")).toBe("done");
     expect(dotFor(row({ type: "TRIGGER_FIRED" }))).toBe("default");
     expect(dotFor(row({ type: "REVIEWED" }))).toBe("default");
   });
@@ -545,13 +548,13 @@ describe("toRow — one shape for every item", () => {
       }),
     });
     expect(bought.title).toEqual({
-      primary: "",
-      secondary: "37 shares at $183.83",
+      primary: "Trade:",
+      secondary: "Bought 37 shares, $6,801.71 cost",
       trade: { action: "BUY", state: "filled" },
     });
     expect(bought.showDescription).toBe(true);
     expect(bought.description).toBe("Entry trigger validated; structure intact.");
-    expect(bought.dot).toBe("buy");
+    expect(bought.dot).toBe("done");
   });
 
   it("a review shows its note without a click", () => {
@@ -687,14 +690,14 @@ describe("relativeTimestamp — precision decays with age", () => {
 });
 
 describe("price on the row model", () => {
-  it("carries the quote, except on trade rows whose title already shows it", () => {
+  it("carries the quote on every row: a trade's title says its dollars, the right side its price", () => {
     expect(
       toRow({
         kind: "event",
         row: row({ type: "TRIGGER_FIRED", priceAtTime: 186.45 }),
       }).price,
     ).toBe(186.45);
-    // "Bought 37 shares at $183.83" — no second copy on the right.
+    // "Bought 37 shares, $6,801.71 cost", and $183.83 on the right.
     expect(
       toRow({
         kind: "event",
@@ -704,7 +707,7 @@ describe("price on the row model", () => {
           priceAtTime: 183.83,
         }),
       }).price,
-    ).toBeNull();
+    ).toBe(183.83);
   });
 });
 
@@ -733,7 +736,7 @@ describe("the most recent durable event, worded once", () => {
         },
       },
     });
-    expect(titleSegments(smmt)).toEqual({ primary: "", secondary: "450 shares", trade: { action: "SELL", state: "filled" } });
+    expect(titleSegments(smmt)).toEqual({ primary: "Trade:", secondary: "Sold 450 shares", trade: { action: "SELL", state: "filled" } });
   });
 
   it("ETN's review that changed nothing still says a run looked", () => {
@@ -918,7 +921,7 @@ describe("reviewTitle — the rule kept on the line (2026-11-03)", () => {
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone", triggerAction: "REVIEW", triggerCondition: { watch: "report", is: "before", value: 5 } }), LIST))
       .toEqual({ primary: "Reviewed", secondary: "· Before earnings" });
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone", triggerAction: "EXIT", triggerCondition: { watch: "price", is: "below", value: 42.7 }, verdict: "UNCHANGED" }), LIST))
-      .toEqual({ primary: "Reviewed", secondary: "· Sell if below $42.70 · Thesis unchanged" });
+      .toEqual({ primary: "Reviewed", secondary: "· Sell if below $42.70" });
     expect(reviewTitle(row({ type: "REVIEWED", triggerId: "gone", triggerAction: "REVIEW", triggerCondition: { watch: "repeat", value: 7 } }), LIST))
       .toEqual({ primary: "Reviewed", secondary: "· On schedule" });
   });

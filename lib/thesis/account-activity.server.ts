@@ -114,7 +114,7 @@ async function loadStockLines(book: Book, before: Date | null, take: number, fil
   for (const o of [...inFlight, ...orders]) stock(o.thesisId!, o.symbol).orders.push(o as unknown as ProposalOrder);
   for (const l of lines) stock(l.thesisId, l.thesis.ticker).updates.push(l);
   return {
-    lines: [...stocks.values()].flatMap((s) => oneRowPerProposal(activityFeed(s)).flatMap((item) => accountActivityLine(item, s.ticker) ?? [])),
+    lines: [...stocks.entries()].flatMap(([thesisId, s]) => oneRowPerProposal(activityFeed(s)).flatMap((item) => accountActivityLine(item, s.ticker, thesisId) ?? [])),
     floor: latest(orders.length === take ? orders[take - 1].updatedAt : null, lines.length === take ? lines[take - 1].timestamp : null),
   };
 }
@@ -191,12 +191,17 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
     refusals,
     notes: notes.filter((n) => n.runId != null).map((n) => ({ runId: n.runId!, ticker: n.thesis.ticker, rationale: n.rationale, timestamp: n.timestamp })),
   });
+  // Each attempt opens its stock's sheet: the account's newest thesis on the ticker.
+  const tickers = [...new Set([...attempts.map((a) => a.ticker), ...blocked.flatMap((b) => (b.ticker ? [b.ticker] : []))])];
+  const theses = tickers.length > 0 ? await prisma.thesis.findMany({ where: { accountId: book.accountId, ticker: { in: tickers } }, orderBy: { createdAt: "desc" }, select: { id: true, ticker: true } }) : [];
+  const thesisOf = new Map<string, string>();
+  for (const t of theses) if (!thesisOf.has(t.ticker)) thesisOf.set(t.ticker, t.id);
   return {
     lines: [
-      ...attempts.map(attemptActivityLine),
+      ...attempts.map((a) => attemptActivityLine({ ...a, thesisId: thesisOf.get(a.ticker) ?? null })),
       ...blocked.flatMap((b) =>
         b.ticker
-          ? [attemptActivityLine({ id: `blocked-${b.id}`, kind: "BLOCKED", ticker: b.ticker, label: `${describeRefusalTool(b.tool)} blocked`, reason: refusalReason(b), at: b.createdAt, runId: null, action: tradeOfTool(b.tool) })]
+          ? [attemptActivityLine({ id: `blocked-${b.id}`, kind: "BLOCKED", ticker: b.ticker, label: `${describeRefusalTool(b.tool)} blocked`, reason: refusalReason(b), at: b.createdAt, runId: null, action: tradeOfTool(b.tool), thesisId: thesisOf.get(b.ticker) ?? null })]
           : [],
       ),
     ],

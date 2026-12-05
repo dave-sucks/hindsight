@@ -95,6 +95,8 @@ export interface ProposalOrder {
   withdrawnReason?: string | null;
   alpacaConfirmedAt: Date | null;
   filledPrice: number | null;
+  /** The price it was proposed at; absent on older loaders' rows. */
+  proposedPrice?: number | null;
   createdAt: Date;
   updatedAt: Date;
   positionId: string | null;
@@ -124,7 +126,8 @@ export function proposalSteps(o: ProposalOrder): FeedItem[] {
       proposal: {
         from: { orderId: o.id, status: "AWAITING_APPROVAL" },
         // A move names where it goes, for the screen's title ("Move · to Tech Leaders"); a trade carries none.
-        to: { orderId: o.id, status: o.status, intent, side: o.side, quantity, userMessage: o.rejectionMessage, ...(move ? { move: { toAnalyst: move.toAnalyst, fromAnalyst: move.fromAnalyst } } : {}) },
+        // Its prices, for the screen's sentence: what it was proposed at, and what it filled at.
+        to: { orderId: o.id, status: o.status, intent, side: o.side, quantity, proposedPrice: o.proposedPrice ?? null, filledPrice: o.filledPrice ?? null, userMessage: o.rejectionMessage, ...(move ? { move: { toAnalyst: move.toAnalyst, fromAnalyst: move.fromAnalyst } } : {}) },
       },
     },
     priceAtTime: null,
