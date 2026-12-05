@@ -26,7 +26,7 @@ import { fillNote, fillSummary, fillTag, type FillFacts } from "@/lib/stocks/sto
 // Fixed-width cells so the columns line up row to row; the price and the amount
 // step out at narrow widths (the card's own width, not the window's).
 const ROW =
-  "flex w-full items-center gap-3 rounded-lg bg-muted/40 px-3 py-2 text-left text-sm tabular-nums whitespace-nowrap transition-colors hover:bg-muted/70";
+  "flex w-full items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-left text-sm tabular-nums whitespace-nowrap transition-colors hover:bg-muted/70";
 
 /** One of the two tiles over the list: the small line, then the count at the left and the gain at the right, at the body size, on the rows' surface. Dimmed when there is nothing to say. */
 function SummaryTile({ label, left, right, empty }: { label: string; left: string; right: ReactNode; empty: boolean }) {
@@ -125,7 +125,7 @@ export function Transactions({
               const note = fillNote(f);
               return (
                 <button key={f.id} type="button" className={cn(ROW, ended && TRADE_FADED)} onClick={() => setOpenId(f.id)}>
-                  <span className="w-32 shrink-0">
+                  <span className="w-28 shrink-0">
                     <TradeBadge tag={tag} />
                   </span>
                   <span className="w-20 shrink-0 text-foreground">{fmtQty(f.quantity)} {f.quantity === 1 ? "share" : "shares"}</span>
