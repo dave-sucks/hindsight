@@ -1,58 +1,22 @@
 /**
- * universe.test.ts — regression coverage for the Session A follow-up fixes.
+ * universe.test.ts: the analyst's fence against a stock's saved GICS sector.
  *
- * The scenario this locks in:
- *   1. Analyst fence is canonical GICS ("Information Technology") after the
- *      Session A migration.
- *   2. Finnhub's `finnhubIndustry` returns a mix of sectors, industries, and
- *      aliases ("Technology", "Semiconductors", "Software", "Biotech").
- *   3. checkUniverse normalizes the ticker-side value through the canonical
- *      alias table + industry→parent-sector lookup so all of the above match
- *      an IT fence.
- *   4. Held and watchlisted tickers bypass the fence unconditionally.
+ *   1. The fence holds canonical GICS sector names ("Information Technology").
+ *   2. The stock's sector is its saved GICS sector, read from its
+ *      sub-industry code; the vendor's word is never read.
+ *   3. A stock not yet classified has no sector: the check is inconclusive.
+ *   4. Held and watched stocks bypass the fence; the exclusion list wins.
  */
 
 import { checkUniverse } from "./universe";
-import { parentSectorOf, normalizeTickerSector } from "@/lib/universe/canonical";
+import { parentSectorOf } from "@/lib/universe/canonical";
+import { gicsPlace } from "@/lib/universe/gics";
 
-describe("normalizeTickerSector", () => {
-  it("maps canonical sectors to themselves", () => {
-    expect(normalizeTickerSector("Information Technology")).toBe(
-      "Information Technology",
-    );
-    expect(normalizeTickerSector("Health Care")).toBe("Health Care");
-  });
-
-  it("maps Finnhub sector aliases to canonical", () => {
-    expect(normalizeTickerSector("Technology")).toBe("Information Technology");
-    expect(normalizeTickerSector("Tech")).toBe("Information Technology");
-    expect(normalizeTickerSector("Healthcare")).toBe("Health Care");
-  });
-
-  it("resolves GICS industries to their parent sector", () => {
-    expect(normalizeTickerSector("Semiconductors")).toBe("Information Technology");
-    expect(normalizeTickerSector("Software")).toBe("Information Technology");
-    expect(normalizeTickerSector("Biotechnology")).toBe("Health Care");
-  });
-
-  it("resolves industry aliases via the industry table then up to the parent sector", () => {
-    // "Biotech" is an industry alias that resolves to "Biotechnology",
-    // whose parent sector is "Health Care".
-    expect(normalizeTickerSector("Biotech")).toBe("Health Care");
-    expect(normalizeTickerSector("Pharma")).toBe("Health Care");
-  });
-
-  it("returns null for unknown values", () => {
-    expect(normalizeTickerSector("Digital Circus")).toBeNull();
-    expect(normalizeTickerSector("")).toBeNull();
-    expect(normalizeTickerSector(null)).toBeNull();
-    expect(normalizeTickerSector(undefined)).toBeNull();
-  });
-});
+const sectorOf = (code: string) => gicsPlace(code)!.sector.name;
 
 describe("parentSectorOf", () => {
-  it("resolves industries to their parent sector", () => {
-    expect(parentSectorOf("Semiconductors")).toBe("Information Technology");
+  it("reads an industry's sector from the GICS table", () => {
+    expect(parentSectorOf("Semiconductors & Semiconductor Equipment")).toBe("Information Technology");
     expect(parentSectorOf("Software")).toBe("Information Technology");
     expect(parentSectorOf("Biotechnology")).toBe("Health Care");
     expect(parentSectorOf("Automobiles")).toBe("Consumer Discretionary");
@@ -64,104 +28,65 @@ describe("parentSectorOf", () => {
   });
 });
 
-describe("checkUniverse — Session A follow-up regression cases", () => {
-  const ITFence = {
-    sectors: ["Information Technology"],
-  };
+describe("checkUniverse", () => {
+  const ITFence = { sectors: ["Information Technology"] };
 
-  it("passes a ticker whose Finnhub value is 'Technology' against an IT fence", () => {
-    const res = checkUniverse(
-      { ticker: "MSFT", sector: "Technology" },
-      ITFence,
-    );
+  it("passes a stock whose saved sector is in the fence", () => {
+    const res = checkUniverse({ ticker: "NVDA", sector: sectorOf("45301020") }, ITFence);
     expect(res.inUniverse).toBe(true);
     expect(res.matched.sector).toBe("Information Technology");
   });
 
-  it("passes a ticker whose Finnhub value is 'Semiconductors' against an IT fence", () => {
-    const res = checkUniverse(
-      { ticker: "NVDA", sector: "Semiconductors" },
-      ITFence,
-    );
+  it("puts CSCO in Information Technology, where Finnhub's word had it in Communication Services", () => {
+    const res = checkUniverse({ ticker: "CSCO", sector: sectorOf("45201020") }, ITFence);
     expect(res.inUniverse).toBe(true);
-    expect(res.matched.sector).toBe("Information Technology");
   });
 
-  it("passes a ticker whose Finnhub value is 'Software' against an IT fence", () => {
-    const res = checkUniverse(
-      { ticker: "CRM", sector: "Software" },
-      ITFence,
-    );
-    expect(res.inUniverse).toBe(true);
-    expect(res.matched.sector).toBe("Information Technology");
-  });
-
-  it("fails a ticker whose Finnhub value is in a different sector", () => {
-    const res = checkUniverse(
-      { ticker: "XOM", sector: "Oil & Gas" },
-      ITFence,
-    );
+  it("fails a stock whose saved sector is outside the fence", () => {
+    const res = checkUniverse({ ticker: "XOM", sector: sectorOf("10102010") }, ITFence);
     expect(res.inUniverse).toBe(false);
-    expect(res.failedReasons[0]).toMatch(/Oil & Gas/);
+    expect(res.failedReasons[0]).toMatch(/Energy/);
+  });
+
+  it("is inconclusive for a stock not yet classified", () => {
+    const res = checkUniverse({ ticker: "NEWCO", sector: null }, ITFence);
+    expect(res.inUniverse).toBe(true);
+    expect(res.matched.sector).toBeUndefined();
+  });
+
+  it("reads a legacy fence value through the sector aliases", () => {
+    const res = checkUniverse({ ticker: "MSFT", sector: sectorOf("45103020") }, { sectors: ["TECHNOLOGY"] });
+    expect(res.inUniverse).toBe(true);
   });
 
   it("bypasses the fence for a held position", () => {
-    // Fence is strictly Health Care; ticker is a semiconductor — would
-    // normally fail. But the analyst is holding it, so it's in-scope.
     const res = checkUniverse(
-      { ticker: "NVDA", sector: "Semiconductors" },
-      {
-        sectors: ["Health Care"],
-        positionTickers: ["NVDA"],
-      },
+      { ticker: "NVDA", sector: sectorOf("45301020") },
+      { sectors: ["Health Care"], positionTickers: ["NVDA"] },
     );
     expect(res.inUniverse).toBe(true);
     expect(res.matched.bypass).toBe("position");
   });
 
-  it("bypasses the fence for a watchlisted ticker", () => {
+  it("bypasses the fence for a watched stock", () => {
     const res = checkUniverse(
-      { ticker: "TSLA", sector: "Automobiles" },
-      {
-        sectors: ["Information Technology"],
-        watchlistTickers: ["TSLA"],
-      },
+      { ticker: "TSLA", sector: sectorOf("25102010") },
+      { sectors: ["Information Technology"], watchlistTickers: ["TSLA"] },
     );
     expect(res.inUniverse).toBe(true);
     expect(res.matched.bypass).toBe("watchlist");
   });
 
-  it("still hard-rejects an excluded ticker even if held", () => {
-    // Exclusion wins over the position bypass — the user explicitly blocked
-    // this ticker, so surface the block instead of letting holdings slip.
+  it("still hard-rejects an excluded stock even if held", () => {
     const res = checkUniverse(
-      { ticker: "NVDA", sector: "Semiconductors" },
-      {
-        sectors: ["Information Technology"],
-        positionTickers: ["NVDA"],
-        exclusionList: ["NVDA"],
-      },
+      { ticker: "NVDA", sector: sectorOf("45301020") },
+      { sectors: ["Information Technology"], positionTickers: ["NVDA"], exclusionList: ["NVDA"] },
     );
     expect(res.inUniverse).toBe(false);
     expect(res.excluded).toBe(true);
   });
 
-  it("falls back to loose compare when neither side is canonical", () => {
-    // Pre-migration fence still carrying legacy "TECHNOLOGY" value should
-    // continue to match a Finnhub "Technology" via the raw loose-norm path.
-    const res = checkUniverse(
-      { ticker: "MSFT", sector: "Technology" },
-      { sectors: ["TECHNOLOGY"] },
-    );
-    expect(res.inUniverse).toBe(true);
-  });
-
   it("honors the 'no filter' semantics on empty dimensions", () => {
-    // No fence at all = everything in-scope.
-    const res = checkUniverse(
-      { ticker: "AAPL", sector: "Technology" },
-      {},
-    );
-    expect(res.inUniverse).toBe(true);
+    expect(checkUniverse({ ticker: "AAPL", sector: sectorOf("45202030") }, {}).inUniverse).toBe(true);
   });
 });

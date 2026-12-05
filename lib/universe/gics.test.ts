@@ -1,0 +1,61 @@
+import {
+  GICS_SECTOR_NODES,
+  GICS_GROUP_NODES,
+  GICS_INDUSTRY_NODES,
+  GICS_SUB_INDUSTRY_NODES,
+  GICS_SUB_INDUSTRY_CODES,
+  GICS_SECTORS,
+  GICS_INDUSTRIES_BY_SECTOR,
+  gicsPlace,
+  isGicsSubIndustry,
+} from "./gics";
+
+describe("the GICS table", () => {
+  it("has the 2023 counts: 11 sectors, 25 groups, 74 industries, 163 sub-industries", () => {
+    expect(GICS_SECTOR_NODES).toHaveLength(11);
+    expect(GICS_GROUP_NODES).toHaveLength(25);
+    expect(GICS_INDUSTRY_NODES).toHaveLength(74);
+    expect(GICS_SUB_INDUSTRY_NODES).toHaveLength(163);
+    expect(GICS_SUB_INDUSTRY_CODES).toHaveLength(163);
+    expect(GICS_SECTORS).toHaveLength(11);
+  });
+
+  it("every code has its parent at each level", () => {
+    const codes = new Set([...GICS_SECTOR_NODES, ...GICS_GROUP_NODES, ...GICS_INDUSTRY_NODES].map((n) => n.code));
+    for (const n of GICS_GROUP_NODES) expect(codes.has(n.code.slice(0, 2))).toBe(true);
+    for (const n of GICS_INDUSTRY_NODES) expect(codes.has(n.code.slice(0, 4))).toBe(true);
+    for (const n of GICS_SUB_INDUSTRY_NODES) expect(codes.has(n.code.slice(0, 6))).toBe(true);
+  });
+
+  it("every sector has its Select Sector SPDR", () => {
+    for (const s of GICS_SECTOR_NODES) expect(s.fund).toMatch(/^XL[A-Z]{1,2}$/);
+  });
+
+  it("reads all four levels from MU's code", () => {
+    const p = gicsPlace("45301020")!;
+    expect(p.sector.name).toBe("Information Technology");
+    expect(p.industryGroup.name).toBe("Semiconductors & Semiconductor Equipment");
+    expect(p.industry.name).toBe("Semiconductors & Semiconductor Equipment");
+    expect(p.industry.fund).toBe("SMH");
+    expect(p.subIndustry.name).toBe("Semiconductors");
+  });
+
+  it("has the 2023 revision's names (V and MA in Financials, no Internet & Direct Marketing Retail)", () => {
+    expect(gicsPlace("40201060")!.subIndustry.name).toBe("Transaction & Payment Processing Services");
+    expect(gicsPlace("40201060")!.sector.name).toBe("Financials");
+    expect(GICS_INDUSTRY_NODES.map((n) => n.name)).not.toContain("Internet & Direct Marketing Retail");
+    expect(GICS_INDUSTRY_NODES.map((n) => n.name)).toContain("Broadline Retail");
+  });
+
+  it("refuses a code that isn't a sub-industry", () => {
+    expect(gicsPlace(null)).toBeNull();
+    expect(gicsPlace("453010")).toBeNull();
+    expect(gicsPlace("99999999")).toBeNull();
+    expect(isGicsSubIndustry("45103010")).toBe(true);
+  });
+
+  it("groups the 74 industries under their sectors", () => {
+    expect(Object.values(GICS_INDUSTRIES_BY_SECTOR).flat()).toHaveLength(74);
+    expect(GICS_INDUSTRIES_BY_SECTOR["Information Technology"]).toContain("Software");
+  });
+});

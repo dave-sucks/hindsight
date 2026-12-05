@@ -9,16 +9,12 @@
  *   - watchlist + open positions bypass the fence — enforced in-code here,
  *     not just at the prompt layer
  *
- * Session A follow-up: values arriving from Finnhub's `finnhubIndustry` field
- * are a mix of sectors, industries, and aliases. checkUniverse runs them
- * through `normalizeTickerSector` so a fence of `["Information Technology"]`
- * matches tickers whose ticker-side field is `"Technology"`, `"Software"`,
- * `"Semiconductors"`, etc.
+ * The ticker's sector is its saved GICS sector (`StockInfo.gicsSubIndustry`,
+ * read through `gicsPlace`), never the vendor's word. A stock not yet
+ * classified has no sector, and the sector check is inconclusive for it.
  */
 
-import {
-  normalizeTickerSector,
-} from "@/lib/universe/canonical";
+import { normalizeSector } from "@/lib/universe/canonical";
 
 export interface UniverseFence {
   sectors?: string[];
@@ -39,6 +35,7 @@ export interface UniverseFence {
 
 export interface TickerFacts {
   ticker: string;
+  /** The saved GICS sector name, or null when the stock isn't classified yet. */
   sector?: string | null;
   marketCap?: number | null; // dollars
 }
@@ -57,18 +54,6 @@ export interface UniverseCheck {
     /** When the ticker bypassed the fence due to being held or watchlisted. */
     bypass?: "position" | "watchlist";
   };
-}
-
-/** Normalize a tag for loose matching: lowercase, strip non-alphanumeric. */
-function norm(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-/** Case-insensitive normalized contains check for a value in an array. */
-function includesNorm(haystack: string[], needle: string): boolean {
-  const n = norm(needle);
-  if (!n) return false;
-  return haystack.some((h) => norm(h) === n);
 }
 
 /**
@@ -130,36 +115,18 @@ export function checkUniverse(facts: TickerFacts, fence: UniverseFence): Univers
     };
   }
 
-  // 3. Sectors (AND dimension)
-  // The ticker-side `sector` field usually comes from Finnhub's
-  // `finnhubIndustry`, which is a grab bag of sector names ("Technology"),
-  // industry names ("Semiconductors"), and aliases ("Tech", "Biotech"). We
-  // run it through normalizeTickerSector first so an "Information Technology"
-  // fence matches either a reported sector of "Technology" OR a reported
-  // industry like "Semiconductors" / "Software" whose parent sector is IT.
+  // 3. Sectors (AND dimension): the saved GICS sector against the fence.
   if (fence.sectors?.length) {
-    const normalizedFactsSector = normalizeTickerSector(facts.sector);
-    const canonicalFence = fence.sectors
-      .map((s) => normalizeTickerSector(s))
-      .filter((s): s is NonNullable<typeof s> => s != null);
-
-    if (
-      normalizedFactsSector &&
-      canonicalFence.includes(normalizedFactsSector)
-    ) {
-      matched.sector = normalizedFactsSector;
-    } else if (facts.sector && includesNorm(fence.sectors, facts.sector)) {
-      // Fallback: raw loose-norm compare. Catches pre-Session-A analyst
-      // configs still carrying legacy values + any Finnhub string outside
-      // the alias table that happens to match the fence verbatim.
+    const fence11 = fence.sectors.map((s) => normalizeSector(s) ?? s);
+    if (facts.sector && fence11.includes(facts.sector)) {
       matched.sector = facts.sector;
     } else if (facts.sector) {
       failedReasons.push(`sector ${facts.sector} not in [${fence.sectors.join(", ")}]`);
     }
-    // If facts.sector is null, don't fail — data missing, treat as inconclusive.
+    // No saved sector: not classified yet, so the check is inconclusive.
   }
 
-  // 3. Market cap (AND dimension — value must fall inside [min, max])
+  // 4. Market cap (AND dimension — value must fall inside [min, max])
   if (fence.marketCapMin != null || fence.marketCapMax != null) {
     const cap = facts.marketCap;
     if (cap != null) {

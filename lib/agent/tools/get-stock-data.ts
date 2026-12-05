@@ -24,6 +24,7 @@ import { latestReport } from "@/lib/market-data/earnings-calendar";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { checkUniverse } from "@/lib/agent/universe";
+import { getStockGics } from "@/lib/universe/stock-gics";
 import { trailingPe } from "@/lib/agent/thesis-research/valuation";
 import type { UniverseCheck } from "@/lib/agent/universe";
 import {
@@ -323,16 +324,14 @@ export const getStockData = defineTool({
       ctx.marketCapMax != null;
 
     if (hasFence) {
-      // Finnhub labels the field `finnhubIndustry` but populates it with a
-      // mix of sectors ("Technology"), industries ("Semiconductors"), and
-      // shorthand ("Tech", "Biotech"). checkUniverse normalizes through the
-      // canonical alias table + industry→parent-sector lookup so an IT fence
-      // matches any of those. Held + watchlisted tickers bypass the fence
-      // in code — never flagged "outside universe".
+      // The stock's saved GICS sector (expert review 1.14-2); none until
+      // it is classified. Held and watched stocks bypass the fence in code.
+      const saved = (await getStockGics([ticker]).catch(() => new Map()))
+        .get(ticker.toUpperCase());
       universeCheck = checkUniverse(
         {
           ticker,
-          sector: companyData?.sector ?? null,
+          sector: saved?.place.sector.name ?? null,
           marketCap: companyData?.marketCap ?? null,
         },
         {
