@@ -42,7 +42,7 @@ A stock answers to three layers of triggers, and the closest one wins:
 
 **The account's own triggers, on the market.** Three triggers belong to the account and to no stock: "Run the Portfolio Manager if the S&P is down 2% on the day", the same for up 2%, and "if the S&P closes back over its 20-day average for the first time after closing 8% or more under its high" (its turn up, read on the close), set in their own section in Settings → Triggers: each one's percent, and on or off. No stock inherits them. When one fires, the [Portfolio Manager](../agents/portfolio-manager.md) runs once for the account. Each fires like every trigger: when it becomes true, and not again until a close finds it false.
 
-An inherited rule is never copied onto the thesis, so changing an analyst's style changes every holding at once. Every edit, from any layer, is one line in the stock's Activity.
+An inherited rule is never copied onto the thesis, so changing an analyst's style changes every holding at once. Every edit, from any layer, is one line in the stock's Activity. On the stock's Triggers, an inherited rule has a dashed border, and each row ("Review if", "Sell if") shows every one of the stock's own triggers, then the first two it inherits, then a dashed "+9 more" that opens the rest.
 
 **Stop when buying.** Like a broker's stop on buy: with "Automatically set Stop Limits when Buying a Stock" on, a new holding's sale floor is set to Auto-sell, so a fired stop's sale card comes straight to you.
 
@@ -192,7 +192,7 @@ Stored on `Account.marketTriggers`, a column no stock's ladder reads, and checke
 `autoStopOps` and `loadAutoStop` in `lib/trading/auto-stop.ts`, applied by `armHeldLadderOnFill` after the trade's own levels: the sale floor `DO_IT`, added or raised to the line as the owner's, or a closer floor kept where it is. An approval prices it off the live price then (`approveProposal`, `lib/proposals/execute.ts`); the fill moves it to the line under the price paid (`autoStopFillOps`, applied by `moveStopWhenBuyingToFill` in `lib/inngest/functions/reconcile-orders.ts`). The line sizes nothing (g-sizing-ways). `Account.autoStopOnBuy` / `autoStopPct` (default off, 8%); `AgentConfig` holds the same two, null meaning the account's. Saved by `saveAutoStop` in `lib/actions/auto-stop.actions.ts` (0.5–99%). The widest stop is `stopCapProblem` in `lib/agent/triggers/stop-cap.ts`, measured from the buy, run by `applyTriggerOps` on an agent's add or changed stop on a holding (`loadStopCap` reads what we paid and the analyst's percent); a stop at or above the one it replaces passes (`raisesStop`, `ops.ts`), the owner's own stops pass, and a fill's own levels (SYSTEM) are what the buy approved. A new analyst's 8% is `NEW_ANALYST_DEFAULTS` (`lib/analyst-settings.ts`).
 
 #### The card
-The card's line is `TriggerPill.tsx`, its words `firesAgainWords` in `condition/describe.ts`.
+The card's line is `TriggerPill.tsx`, its words `firesAgainWords` in `condition/describe.ts`. A row's cut is `rowShown` and `INHERITED_SHOWN` in `components/agent/sheets/ThesisTriggersSection.tsx`.
 
 #### Reference
 `docs/TRIGGERS.md` · `docs/plans/TRIGGER_MODEL.md` · `docs/plans/TRIGGER_TYPES.md`
