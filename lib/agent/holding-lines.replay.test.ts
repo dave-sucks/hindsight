@@ -67,7 +67,7 @@ describe("what it is told", () => {
   const md = readFileSync(join(__dirname, "engine/agents/holding-refresh.md"), "utf8");
 
   it("a holding is judged by how a playbook manages a trade, and one with no playbook gets one", () => {
-    expect(md).toContain("passes what a buy needs: a stock that is down fails every buy's checklist");
+    expect(md).toContain("passes what a buy needs: a stock that is down fails every buy's checklist,");
     expect(md).toContain("Judge each of your playbooks by how it manages a trade: its rules and its lines for a stock we hold.");
     expect(md).toContain("A stock we hold with no playbook has no plan for the trade: name one in setup_id, and its lines for a holding go on.");
     // NVDA asked for a sale and filed none: a broken case still names the plan that manages the trade until the sale.

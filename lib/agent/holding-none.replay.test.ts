@@ -4,12 +4,19 @@
  * Trend Template … none of my playbooks fits a holding in this condition"). A held stock's playbook is the plan for the
  * trade we are in: the refresh now reads the trade (who bought it, when, on which playbook, every move since), and its
  * instructions say a weak chart is what the sell lines are for.
+ *
+ * Third pass (after #1274 went live): the 10:35 PM refreshes still filed MU and NVDA under none, judging each playbook
+ * by today's chart ("BASE_BREAKOUT and MA_PULLBACK both require a rising 200-day and a passing Trend Template") and
+ * keeping their last opinion's call. The trade they read said MU was "bought at $689.05" (its average: 11 shares at
+ * $911.42 on Oct 15, 20 more at $566.75 on Nov 25) and NVDA's playbook at the buy "not recorded", with nothing of why
+ * either was bought. The trade now gives each fill and the buy's own reason (NVDA's: "the post-earnings drift setup"),
+ * and the instructions say the playbook is decided afresh from how the trade was bought, the last call one opinion.
  */
 import { prismaDouble, thesisRow, type Row } from "@/lib/replay";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { BUNDLES } from "@/lib/agent/context/bundles";
-import { playbookAtTheBuy, theTradeText } from "@/lib/agent/context/the-trade";
+import { openingWords, playbookAtTheBuy, theTradeText } from "@/lib/agent/context/the-trade";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,30 +24,64 @@ const ACCOUNT = "34f5c589-e216-4afe-9ee8-613c13f300e7";
 const TECH = "tech_leaders";
 const MOVED = new Date("2026-12-04T02:57:30Z"); // Dec 3, 9:57 PM ET (the database keeps UTC)
 
+// The opening Orders' reasons, as the buys wrote them (production, read Dec 4).
+const MU_REASON =
+  "Buying Micron at $906 — 11 shares, ~$9,970. Sitting on the September swing low ($902.60) with RSI at 36, 28% off the $1,255 high, P/E 12.4x on a business that just printed $133B revenue (+256% YoY) and guided higher.";
+const NVDA_REASON =
+  "I’m buying $NVDA here because the entry level has been reclaimed and the post-earnings drift setup still looks intact, with no fresh headline breaking the guide-reset story. The stock is at $217.59, just above the entry.";
+
 describe("the trade we're in, as the three refreshes would have read it", () => {
-  it("MU: bought by Secular Compounder on the compounder playbook, moved to Tech Leaders, which set it to none", () => {
+  it("MU: bought by Secular Compounder on the compounder playbook, added to, moved to Tech Leaders, which set it to none", () => {
     const text = theTradeText({
-      ticker: "MU", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.051129, shares: 12, analyst: "Tech Leaders", setupId: "NONE",
+      ticker: "MU", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.051129, shares: 31, analyst: "Tech Leaders", setupId: "NONE",
+      fills: [
+        { at: new Date("2026-10-15T15:06:54Z"), price: 911.415, shares: 11, add: false },
+        { at: new Date("2026-11-25T17:15:30Z"), price: 566.751, shares: 20, add: true },
+      ],
+      buyReason: MU_REASON,
       changes: [{ at: MOVED, setupId: { from: "COMPOUNDER_ACCUMULATION", to: "NONE" }, analyst: { from: "Secular Compounder", to: "Tech Leaders" } }],
     });
     expect(text).toBe(
       [
         "## The trade we're in",
-        "Bought Oct 15, 2026 at $689.05 by Secular Compounder, on Compounder accumulation; 12 shares now.",
+        "Bought Oct 15, 2026 at $911.42, 11 shares, by Secular Compounder, on Compounder accumulation.",
+        'Its reason at the buy: "Buying Micron at $906 — 11 shares, ~$9,970. Sitting on the September swing low ($902.60) with RSI at 36, 28% off the $1,255 high, P/E 12.4x on a business that just printed $133B revenue (+256% YoY) and guided higher."',
+        "Added Nov 25, 2026 at $566.75, 20 shares.",
         "Moved from Secular Compounder to Tech Leaders on Dec 3, 2026, on the owner's approval.",
+        "31 shares now, at an average $689.05.",
         "Its playbook now: none.",
       ].join("\n"),
     );
   });
 
-  it("NVDA: bought by the PEAD Specialist before playbooks were recorded, moved to Tech Leaders", () => {
+  it("NVDA: bought by the PEAD Specialist before playbooks were recorded; its reason says what kind of buy it was", () => {
     const text = theTradeText({
-      ticker: "NVDA", openedAt: new Date("2026-08-31T13:53:39Z"), avgCost: 218.2259, shares: 14, analyst: "Tech Leaders", setupId: "NONE",
+      ticker: "NVDA", openedAt: new Date("2026-08-31T13:53:39Z"), avgCost: 218.2259, shares: 33, analyst: "Tech Leaders", setupId: "NONE",
+      fills: [{ at: new Date("2026-08-31T13:53:39Z"), price: 218.2259, shares: 33, add: false }],
+      buyReason: NVDA_REASON,
       changes: [{ at: MOVED, analyst: { from: "PEAD Specialist", to: "Tech Leaders" } }],
     });
-    // Nothing recorded its playbook at the buy: said so, never guessed from today's.
-    expect(text).toContain("Bought Aug 31, 2026 at $218.23 by PEAD Specialist, its playbook at the buy not recorded; 14 shares now.");
+    // Nothing recorded its playbook at the buy: said so, never guessed from today's. The buy's own words say what it was.
+    expect(text).toContain("Bought Aug 31, 2026 at $218.23, 33 shares, by PEAD Specialist, its playbook at the buy not recorded.");
+    expect(text).toContain("the post-earnings drift setup still looks intact");
     expect(text).toContain("Moved from PEAD Specialist to Tech Leaders on Dec 3, 2026");
+    expect(text).toContain("33 shares now, at an average $218.23.");
+  });
+
+  it("without fills or a reason recorded, the average stands in for the buy's price and no reason line is written", () => {
+    const text = theTradeText({ ticker: "X", openedAt: new Date("2026-08-31T13:53:39Z"), avgCost: 10, shares: 5, analyst: "A", setupId: null, changes: [] });
+    expect(text).toContain("Bought Aug 31, 2026 at $10.00 by A, its playbook at the buy not recorded.");
+    expect(text).not.toContain("Its reason at the buy");
+  });
+
+  it("the buy's reason: its opening sentences to about 300 characters, never cut mid-sentence unless one sentence runs over", () => {
+    expect(openingWords(MU_REASON)).toBe(MU_REASON);
+    expect(openingWords(NVDA_REASON)).toBe(
+      "I’m buying $NVDA here because the entry level has been reclaimed and the post-earnings drift setup still looks intact, with no fresh headline breaking the guide-reset story.",
+    );
+    expect(openingWords("A".repeat(400))!.length).toBe(300);
+    expect(openingWords("  ")).toBeNull();
+    expect(openingWords(null)).toBeNull();
   });
 
   it("the playbook at the buy: the Order's first, then the switch around the buy; with neither, not recorded", () => {
@@ -58,7 +99,9 @@ describe("read from the database for a run", () => {
     const db = prismaDouble({
       position: [{ id: "pos_mu", analystId: TECH, accountId: ACCOUNT, environment: "LIVE", symbol: "MU", status: "OPEN", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.05, quantity: 12 }],
       order: [
-        { id: "ord_open", positionId: "pos_mu", intent: "OPEN", side: "BUY", createdAt: new Date("2026-10-15T14:59:59Z"), expectation: null },
+        { id: "ord_open", positionId: "pos_mu", intent: "OPEN", side: "BUY", createdAt: new Date("2026-10-15T14:59:59Z"), expectation: null, rationale: MU_REASON, filledPrice: 911.415, filledQty: 11, filledAt: new Date("2026-10-15T15:06:54Z") },
+        { id: "ord_add", positionId: "pos_mu", intent: "ADD", side: "BUY", createdAt: new Date("2026-11-25T17:15:21Z"), expectation: null, rationale: "Adding half.", filledPrice: 566.751, filledQty: 20, filledAt: new Date("2026-11-25T17:15:30Z") },
+        { id: "ord_sell", positionId: "pos_mu", intent: "CLOSE", side: "SELL", status: "EXPIRED", createdAt: new Date("2026-10-29T18:35:35Z"), rationale: "Selling." },
         // A move made through the app, approved Dec 5: the card is the record (lib/proposals/move.ts).
         { id: "ord_move", positionId: "pos_mu", intent: "MOVE", side: "MOVE", status: "APPROVED", updatedAt: new Date("2026-12-05T16:00:00Z"), move: { toAnalystId: "secular", toAnalyst: "Secular Compounder", fromAnalyst: "Tech Leaders", setupId: null } },
         { id: "ord_move_no", positionId: "pos_mu", intent: "MOVE", side: "MOVE", status: "REJECTED", updatedAt: new Date("2026-12-05T15:00:00Z"), move: { toAnalystId: "pead", toAnalyst: "PEAD Specialist", fromAnalyst: "Tech Leaders", setupId: null } },
@@ -77,7 +120,11 @@ describe("read from the database for a run", () => {
       text = await theTrade.thesis!({ subject: { kind: "thesis", userId: "u", accountId: ACCOUNT, environment: "LIVE", analystId: TECH, ticker: "MU", thesisId: "th_mu" }, now: new Date("2026-12-05T02:26:00Z") });
     });
     jest.dontMock("@/lib/prisma");
-    expect(text).toContain("by Secular Compounder, on Compounder accumulation");
+    expect(text).toContain("Bought Oct 15, 2026 at $911.42, 11 shares, by Secular Compounder, on Compounder accumulation.");
+    expect(text).toContain('Its reason at the buy: "Buying Micron at $906');
+    expect(text).toContain("Added Nov 25, 2026 at $566.75, 20 shares.");
+    expect(text).not.toContain("Selling.");
+    expect(text).not.toContain("Adding half.");
     expect(text).toContain("Moved from Secular Compounder to Tech Leaders on Dec 3, 2026");
     // The app's own move is read from its approved order; a rejected card is no move.
     expect(text).toContain("Moved from Tech Leaders to Secular Compounder on Dec 5, 2026, on the owner's approval.");
@@ -97,6 +144,12 @@ describe("who reads it, and what they are told", () => {
     expect(md).toContain("Which playbook manages this trade?");
     expect(md).toContain("Never pick it the way a watch's is picked");
     expect(md).toContain("that is what the playbook's sell lines are for");
+    // Third pass: decided afresh from how the trade was bought; the last call is one opinion.
+    expect(md).toContain("Decide it afresh on every refresh");
+    expect(md).toContain("what the stock's row or your last opinion says about its playbook is one more opinion, not a fact");
+    expect(md).toContain("Start from how the trade was bought: the playbook it was bought on, and the buy's own reason");
+    expect(md).toContain("name the one of yours that manages the same kind of buy");
+    expect(md).toContain("a stock that is down fails every buy's checklist, and a playbook's description says what its buy looks for");
     expect(md).toContain("When none of your playbooks can manage the trade, that is not a filing.");
     expect(md).not.toContain("or NONE when none of yours does");
     // Review of #1259: the owner's move stands; a broken case is said in the note, and the plan stays.
