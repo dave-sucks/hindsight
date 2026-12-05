@@ -149,7 +149,12 @@ export async function loadHeatmap(args: { accountId: string; userId: string; env
   const [index, positions, watches, board, account] = await Promise.all([
     loadSp500Weights(),
     prisma.position.findMany({ where: { accountId: args.accountId, environment: args.environment, status: "OPEN" }, select: { symbol: true, quantity: true, avgCost: true } }),
-    prisma.thesis.findMany({ where: { accountId: args.accountId, status: "WATCHING" }, select: { ticker: true }, distinct: ["ticker"] }),
+    // The watches of this environment's analysts only, as the snapshot reads its holdings: a paper analyst's watch isn't the live book's.
+    prisma.thesis.findMany({
+      where: { status: "WATCHING", researchRun: { agentConfig: { accountId: args.accountId, tradingEnvironment: args.environment } } },
+      select: { ticker: true },
+      distinct: ["ticker"],
+    }),
     loadFundsBoard(now).catch(() => null),
     creds ? getAccount(creds).catch(() => null) : Promise.resolve(null),
   ]);

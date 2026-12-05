@@ -81,3 +81,29 @@ describe("groupByPlace", () => {
     expect(groupByPlace([{ ticker: "A", name: "A", size: 0, dp: 1, ours: null, gics: undefined }])).toEqual([]);
   });
 });
+
+describe("loadHeatmap", () => {
+  it("reads only the watches of this environment's analysts: the live map never outlines a paper analyst's watch", async () => {
+    const findWatches = jest.fn(async () => [{ ticker: "xom" }]);
+    jest.resetModules();
+    jest.doMock("@/lib/prisma", () => ({
+      prisma: {
+        position: { findMany: jest.fn(async () => []) },
+        thesis: { findMany: findWatches },
+        stockInfo: { findMany: jest.fn(async () => []) },
+      },
+    }));
+    jest.doMock("@/lib/universe/spdr-holdings", () => ({ loadSp500Weights: jest.fn(async () => [{ ticker: "XOM", name: "EXXON", weight: 1 }]) }));
+    jest.doMock("@/lib/universe/stock-gics", () => ({ getStockGics: jest.fn(async () => new Map()) }));
+    jest.doMock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn(async () => ({ XOM: { quote: { c: 100, t: 1, dp: 1 } } })) }));
+    jest.doMock("@/lib/market-data/funds-board", () => ({ loadFundsBoard: jest.fn(async () => null) }));
+    jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn(async () => null) }));
+    jest.doMock("@/lib/alpaca", () => ({ getAccount: jest.fn() }));
+    const { loadHeatmap: load } = await import("./heatmap");
+    const map = await load({ accountId: "acct", userId: "u", environment: "LIVE" });
+    expect(findWatches).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: "WATCHING", researchRun: { agentConfig: { accountId: "acct", tradingEnvironment: "LIVE" } } } }),
+    );
+    expect(map.index![0].industries[0].stocks[0]).toMatchObject({ ticker: "XOM", ours: "watched" });
+  });
+});
