@@ -76,7 +76,7 @@ export const TRIGGER_TYPE_DOCS: readonly TriggerTypeDoc[] = [
     type: "filing",
     blurb: "What the company tells the SEC, and what its insiders buy.",
     checked:
-      "Read live from SEC EDGAR, once per pass for every stock with a filing trigger, looking back four days. Each filing fires once; filings cluster, so there's no rest period. Insider buying counts open-market purchases from Form 4s, refreshed every morning.",
+      "Read live from SEC EDGAR, once per pass for every stock with a filing trigger, looking back four days. Each filing fires once; filings cluster, so there's no rest period. Insider buying counts the buyers of open-market purchases from Form 4s, refreshed every morning: each person or fund once, however many filings it makes (a fund filing as three entities, or two owners reporting one joint purchase, is one buyer).",
     examples: [
       { action: "REVIEW", when: { watch: "filing", variable: "tier:MATERIAL" }, why: "Anything material: a deal, a departure, a guidance change." },
       { action: "REVIEW", when: { watch: "filing", variable: "tier:RED" }, why: "A red flag: a restatement, an auditor change, a going-concern note." },

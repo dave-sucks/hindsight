@@ -15,6 +15,9 @@
  */
 
 import { loadCompanyList, loadRecentFilings, secUserAgent } from "@/lib/market-data/sec-filings";
+import { form4Owners, form4XmlUrl } from "@/lib/market-data/form4";
+
+export { form4XmlUrl };
 
 const SEC_USER_AGENT = secUserAgent();
 
@@ -34,31 +37,16 @@ interface Form4Summary {
 }
 
 /**
- * The raw Form 4 XML. The submissions index names each filing's primary
- * document under the folder SEC renders it from (`xslF345X06/…xml`); the
- * filing's own XML is the same name at the accession's root. The old route,
- * `{accession}-index.json`, answers with an HTML page now, so every filing
- * read as empty and the tool reported no transactions at all (93 of 96
- * Writer requests, Nov 17 to Dec 1).
- */
-export function form4XmlUrl(cik: string, accession: string, primaryDocument: string): string {
-  const doc = primaryDocument.split("/").pop() ?? primaryDocument;
-  return `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${accession.replace(/-/g, "")}/${doc}`;
-}
-
-/**
  * The open-market purchases (code P) and sales (code S) in one Form 4.
  * Every other code is left out: an award or grant (A), an option exercise
  * (M), a conversion (C), shares withheld for tax (F) and a gift (G) are not
  * an insider buying or selling with their own money. Pure.
  */
 export function form4Transactions(xml: string): Form4Summary[] {
-  const nameMatch = xml.match(/<rptOwnerName>([^<]+)<\/rptOwnerName>/);
-  const insider = nameMatch?.[1]?.trim() ?? "Unknown insider";
-  const titleMatch = xml.match(/<officerTitle>([^<]+)<\/officerTitle>/);
-  let role = titleMatch?.[1]?.trim() ?? "Insider";
-  if (/<isDirector>(1|true)<\/isDirector>/.test(xml) && !titleMatch) role = "Director";
-  if (/<isTenPercentOwner>(1|true)<\/isTenPercentOwner>/.test(xml) && !titleMatch) role = "10% Owner";
+  // The first reporting owner names the filing; its role is the Form 4's own words (lib/market-data/form4.ts).
+  const first = form4Owners(xml)[0];
+  const insider = first?.name ?? "Unknown insider";
+  const role = first?.role ?? "Insider";
 
   const txns: Form4Summary[] = [];
   for (const block of xml.match(/<nonDerivativeTransaction>[\s\S]*?<\/nonDerivativeTransaction>/g) ?? []) {

@@ -71,5 +71,5 @@ export const insiders: MeasureDef = {
   actions: ["REVIEW"],
   fresh: () => ({ watch: "insiders" }),
   fits: (c) => c.value != null,
-  shape: "Insider buying takes a number: how many insiders.",
+  shape: "Insider buying takes a number: how many insiders, each person or fund once however many filings it makes.",
 };
