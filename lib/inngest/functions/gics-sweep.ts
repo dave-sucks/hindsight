@@ -5,6 +5,10 @@
  * backfill (lib/universe/backfill-gics.ts), saved as the agent's; the
  * owner's are never touched, and a stock already classified is left to the
  * research agent's save. Expert review 1.14-8.
+ *
+ * gics-classify-one: the same pick for one stock the moment the app first
+ * saves its company name (`getStockInfo`), so a new stock is almost never
+ * empty.
  */
 import { inngest } from "@/lib/inngest/client";
 import { gatherTickers, gatherHints, pickAll, writePicks } from "@/lib/universe/backfill-gics";
@@ -33,5 +37,27 @@ export const gicsSweep = inngest.createFunction(
     }
     logger.info(`[gics-sweep] ${tickers.length} still empty, ${written} classified`);
     return { empty: tickers.length, written };
+  },
+);
+
+export const gicsClassifyOne = inngest.createFunction(
+  {
+    id: "gics-classify-one",
+    name: "GICS: classify a stock the app sees for the first time",
+    retries: 1,
+    concurrency: { limit: 2 },
+    idempotency: "event.data.ticker",
+  },
+  { event: "app/stock.classify" },
+  async ({ event, step, logger }) => {
+    const T = String(event.data?.ticker ?? "").toUpperCase();
+    if (!T) return { written: 0 };
+    return step.run("classify", async () => {
+      const g = await gatherTickers({ sp500: false, only: [T], emptyOnly: true });
+      if (g.tickers.length === 0) return { written: 0 };
+      const rows = await pickAll(await gatherHints(g), { secondModel: null });
+      for (const r of rows.filter((x) => x.flags.length)) logger.info(`[gics-classify-one] ${r.ticker} ${r.code ?? "-"}: ${r.flags.join("; ")}`);
+      return writePicks(rows.filter((r) => r.code));
+    });
   },
 );
