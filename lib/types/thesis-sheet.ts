@@ -122,6 +122,8 @@ export interface ThesisPendingProposal {
   firedLine?: FiredLine | null;
   /** The order it sends: "Limit $236.40, Day" (lib/trading/order-terms.ts). */
   orderWords?: string | null;
+  /** The last close against its line, its limit and a buy's floor (lib/proposals/card-close.ts, expert review 1.13-4). */
+  closeAgainst?: string | null;
   /** The analyst's newest review since it was proposed (`cardReview`, lib/proposals/card-review.ts): the card shows its note in place of the reason. */
   update?: ProposalUpdate | null;
   /** A move to another analyst (intent MOVE): where it goes. Null or absent on a trade. */

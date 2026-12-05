@@ -62,7 +62,7 @@ import { EXECUTING_LABEL, EXECUTING_TOOLTIP, getTradeStatusDisplay } from "@/lib
 import { formatCurrency } from "@/lib/format";
 import { TRADE_DOT, TRADE_FADED, tradeSentence } from "@/lib/trade-tag";
 import type { ThesisPendingProposal, ThesisStatePosition } from "@/lib/types/thesis-sheet";
-import { waitsUntilWords } from "@/lib/proposals/card-life";
+import { daysLeftWords } from "@/lib/proposals/card-life";
 import { firedLineText } from "@/lib/agent/triggers/distance";
 
 export type TradeSummaryPnl = {
@@ -275,9 +275,11 @@ function ProposalStamp({ pp }: { pp: ThesisPendingProposal }) {
   const u = pp.update;
   // A trigger's card keeps the line it fired on; every card says how long it waits for you (expert review 1.13-2).
   const line = pp.firedLine ? `Its line: ${firedLineText(pp.firedLine)}` : null;
-  const waits = pp.expiresAt ? waitsUntilWords(new Date(pp.expiresAt)) : null;
+  // How many trading days it has left, and the last close against its line, limit and floor (expert review 1.13-4).
+  const waits = pp.expiresAt ? `Waits for you: ${daysLeftWords(new Date(), new Date(pp.expiresAt))}` : null;
   const sends = pp.orderWords ? `Its order: ${pp.orderWords}` : null;
-  if (!u && !line && !waits && !sends) return proposed;
+  const close = pp.closeAgainst ?? null;
+  if (!u && !line && !waits && !sends && !close) return proposed;
   const from = pp.proposedPrice;
   const move = u && u.price != null && from ? u.price - from : null;
   return (
@@ -299,6 +301,7 @@ function ProposalStamp({ pp }: { pp: ThesisPendingProposal }) {
           {u ? <p>{updatedLine(u.at, u.price)}</p> : null}
           {line ? <p className="tabular-nums">{line}</p> : null}
           {sends ? <p className="tabular-nums">{sends}</p> : null}
+          {close ? <p className="tabular-nums">{close}</p> : null}
           {waits ? <p className="tabular-nums">{waits}</p> : null}
         </div>
       </TooltipContent>

@@ -45,6 +45,8 @@ import type { FireStreakUpdate } from "@/lib/agent/fire-streak";
 import type { FloorStructure } from "@/lib/agent/floor-risk";
 import type { NeedsActionInput } from "@/lib/agent/needs-action";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
+import { termsOf, termsWords } from "@/lib/trading/order-terms";
 
 export interface WorkContext {
   userId?: string;
@@ -78,8 +80,16 @@ export interface PendingProposal {
   rationale: string | null;
   /** The live price when it was proposed; null before 2026-11-14. */
   proposedPrice: number | null;
-  /** The triggers whose fire made it: it stays while one of them holds. Empty when nothing fired. */
+  /** The triggers whose fire made it. Empty when nothing fired. */
   triggerIds: string[];
+  /** The line it fired on, priced at the fire (lib/proposals/staged.ts); null when no trigger made it. */
+  firedLine?: FiredLine | null;
+  /** Its order's limit, on a limit or stop limit (lib/trading/order-terms.ts). */
+  limitPrice?: number | null;
+  /** Its order: "Limit $227.17, Day". */
+  orderWords?: string | null;
+  /** A buy's floor, the "Sell if below" it was proposed with. */
+  floor?: number | null;
   /** A move's card: the analyst it goes to (lib/proposals/move.ts); absent on a trade. */
   moveTo?: string | null;
 }
@@ -290,14 +300,16 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
-        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, rationale: true, proposedPrice: true, triggerIds: true, move: true },
+        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, rationale: true, proposedPrice: true, triggerIds: true, move: true, firedLine: true, orderType: true, limitPrice: true, stopPrice: true, timeInForce: true, floor: true },
       });
       for (const o of awaiting) {
         if (!o.thesisId) continue;
         const p: PendingProposal = {
           id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null,
           rationale: o.rationale?.trim() || null, proposedPrice: o.proposedPrice ?? null, triggerIds: o.triggerIds ?? [],
-          ...(o.intent === "MOVE" ? { moveTo: moveOf(o.move)?.toAnalyst ?? null } : {}),
+          ...(o.intent === "MOVE"
+            ? { moveTo: moveOf(o.move)?.toAnalyst ?? null }
+            : { firedLine: asFiredLine(o.firedLine), limitPrice: termsOf(o).limitPrice, orderWords: termsWords(termsOf(o)), floor: o.intent === "OPEN" ? (o.floor ?? null) : null }),
         };
         load.proposals.set(o.thesisId, [...(load.proposals.get(o.thesisId) ?? []), p]);
       }

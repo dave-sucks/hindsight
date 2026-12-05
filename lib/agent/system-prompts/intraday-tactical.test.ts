@@ -249,7 +249,7 @@ describe("a trigger fire's request — the stock's row, and of the account only 
     expect(prompt).not.toContain("### Portfolio digest");
     // The rule on weighing the Market and portfolio context is a house rule again, given to every agent (2026-11-18).
     expect(prompt).toContain("Where it and a stock's own row differ, the row is right");
-    expect(prompt).toContain('"proposal_waiting": "sell 5 sh, placed Oct 6 14:25 ET; waits for the owner until Oct 7 14:25 ET"');
+    expect(prompt).toContain('"proposal_waiting": "sell 5 sh, placed Oct 6 14:25 ET; waits for the owner: its time is up, until Wed, Oct 7, 2:25 PM ET"');
   });
 
   it("prints the market numbers once, before the stock's row, and none of the snapshot or the digests", () => {

@@ -43,3 +43,28 @@ export function waitsUntilWords(endsAt: Date): string {
   const when = endsAt.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return `Waits for you until ${when} ET`;
 }
+
+/**
+ * The trading days a card has left, counting today while its session is still open and the day it ends:
+ * made Thursday with 3, on Friday morning it has 3 (Fri, Mon, Tue); after Tuesday's bell, 0.
+ */
+export function tradingDaysLeft(now: Date, endsAt: Date): number {
+  if (endsAt.getTime() <= now.getTime()) return 0;
+  const last = etDay(endsAt);
+  let day = new Date(`${etDay(now)}T17:00:00Z`);
+  let left = 0;
+  for (let i = 0; i < 800; i++) {
+    const ymd = etDay(day);
+    if (isTradingDay(day) && sessionCloseAt(ymd).getTime() > now.getTime()) left++;
+    if (ymd === last) break;
+    day = new Date(day.getTime() + DAY);
+  }
+  return left;
+}
+
+/** "2 trading days left, until Tue, Dec 8, 4:00 PM ET": how long a waiting card has, as the row and the card say it. */
+export function daysLeftWords(now: Date, endsAt: Date): string {
+  const n = tradingDaysLeft(now, endsAt);
+  const when = endsAt.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `${n === 0 ? "its time is up" : `${n} trading day${n === 1 ? "" : "s"} left`}, until ${when} ET`;
+}

@@ -53,6 +53,8 @@ import { writeupComing } from "@/lib/proposals/auto-writeup";
 import { cardReview } from "@/lib/proposals/card-review";
 import { writtenUpPrice } from "@/lib/thesis/written-up";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
+import { closeAgainstWords } from "@/lib/proposals/card-close";
+import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 
 /** The stock's playbook as the Thesis tab shows it: its name without the bracketed aliases, and its one sentence. */
 function playbookOf(setupId: string | null): { name: string; line: string | null } | null {
@@ -271,6 +273,7 @@ export async function GET(
             limitPrice: true,
             stopPrice: true,
             timeInForce: true,
+            floor: true,
             move: true,
           },
         },
@@ -306,6 +309,19 @@ export async function GET(
       const picked = pickProposalOrder(pos.orders ?? []);
       const writing = picked ? await writeupComing(picked.order.id) : false;
       const review = picked && !picked.executing ? await cardReview(picked.order, thesis.id) : null;
+      // The last close against the card's line, its limit and a buy's floor, the words the stock's row gives its analyst (expert review 1.13-4).
+      const snap = picked && !picked.executing && picked.order.intent !== "MOVE"
+        ? (await loadIndicatorSnapshots([thesis.ticker]).catch(() => new Map())).get(thesis.ticker)
+        : undefined;
+      const closeAgainst = picked && snap
+        ? closeAgainstWords({
+            close: snap.closes.length ? snap.closes[snap.closes.length - 1] : null,
+            asOf: snap.asOf,
+            line: asFiredLine(picked.order.firedLine),
+            limit: termsOf(picked.order).limitPrice,
+            floor: picked.order.intent === "OPEN" ? picked.order.floor : null,
+          })
+        : null;
       const cost = Number(pos.avgCost) * Number(pos.quantity);
       position = {
         id: pos.id,
@@ -339,6 +355,7 @@ export async function GET(
               proposedPrice: review ? review.proposedPrice : (picked.order.proposedPrice ?? null),
               firedLine: asFiredLine(picked.order.firedLine),
               orderWords: termsWords(termsOf(picked.order)),
+              closeAgainst,
               update: review?.update ?? null,
               move: moveTo(picked.order.move),
             }

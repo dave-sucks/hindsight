@@ -145,6 +145,8 @@ export function liveRsi(snap: IndicatorSnapshot, price: number, period: number):
 export interface ChartFacts {
   /** The last completed session the numbers cover (YYYY-MM-DD). */
   asOf: string;
+  /** That session's close: what a waiting card is set against (lib/proposals/card-close.ts). */
+  lastClose: number | null;
   sma20: number | null;
   sma50: number | null;
   sma200: number | null;
@@ -172,6 +174,7 @@ export function chartFacts(snap: IndicatorSnapshot, price: number | null): Chart
   const priced = price != null && price > 0;
   return {
     asOf: snap.asOf,
+    lastClose: snap.closes.length ? round(snap.closes[snap.closes.length - 1], 2) : null,
     sma20: round(snap.sma[20], 2),
     sma50: round(snap.sma[50], 2),
     sma200: round(snap.sma[200], 2),

@@ -431,7 +431,10 @@ waits `Account.cardWaitDays` trading days (default 3) to that day's bell
 answer, its analyst's take-back, or its time (`proposal-expiry`, which emails
 the owner). It carries the triggers it answers (`Order.triggerIds`) and the
 line it fired on (`Order.firedLine`, priced at the fire by `firedLineOf`,
-`lib/agent/triggers/distance.ts`). The 16:20 ET close pass withdraws nothing:
+`lib/agent/triggers/distance.ts`). While it waits, the stock's row and the card
+say its trading days left and the last close against that line, its limit and
+a buy's floor (`closeAgainstWords`, `lib/proposals/card-close.ts`, read when
+shown, never stored). The 16:20 ET close pass withdraws nothing:
 a trigger turning false, or coming off the stock, leaves its card waiting. A
 re-fire while a card waits starts a run, and the card of the same kind stays
 (`lib/proposals/one-card.ts`). A buy or an add a fire leads to, Auto or an
