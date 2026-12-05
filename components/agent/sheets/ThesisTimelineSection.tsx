@@ -24,7 +24,7 @@
 
 import { SectionLabel } from "@/components/domain/section-label";
 import { READING_TEXT } from "@/components/domain/reading-text";
-import { TRADE_DOT, TRADE_FADED, TRADE_SHIMMER, toneOf } from "@/lib/trade-tag";
+import { TRADE_DOT, TRADE_FADED, TRADE_SHIMMER, toneOf, withOutcome } from "@/lib/trade-tag";
 import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Ban, ChevronsUpDown, Plus, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
@@ -292,13 +292,13 @@ export function RecentActivity({ items, triggers, onViewAll }: { items: Timeline
   const { rows, spans, labels } = useMemo(() => {
     const built = assembleRows(items, "all", open, null, triggers);
     // This cut hides a proposal's Expired / Declined / Approved step (no paragraph), so its Proposed
-    // row's sentence says how it ended ("Buy 27 shares, $2,470.63 cost — withdrawn"). The Overview's
+    // row's sentence says how it ended first ("Withdrawn — Buy 27 shares, $2,470.63 cost"). The Overview's
     // words only: the Activity tab shows the step itself, and the agents' read is untouched.
     const byId = new Map(items.map((u) => [u.id, u]));
     const rows = built.rows.map((r) => {
       const u = byId.get(r.key);
       const word = u ? proposalOutcomeWord(u) : null;
-      return word && r.title.secondary ? { ...r, title: { ...r.title, secondary: `${r.title.secondary} — ${word}` } } : r;
+      return word && r.title.secondary ? { ...r, title: { ...r.title, secondary: withOutcome(r.title.secondary, word) } } : r;
     });
     return { ...built, rows };
   }, [items, open, triggers]);

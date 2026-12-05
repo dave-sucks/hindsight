@@ -12,13 +12,16 @@
  *   approved, at the       Order · Buy       yellow, still               Buy 162 shares, $6,969.24 cost
  *   broker, not filled
  *   filled                 Trade · Buy       solid                       Bought 162 shares, $6,969.24 cost
- *   never traded           Proposal · Buy    light gray, the whole line  Buy 162 shares, $6,969.24 cost — expired
+ *   never traded           Proposal · Buy    light gray, the whole line  Expired — Buy 162 shares, $6,969.24 cost
  *   (declined, expired,                      faded
  *   withdrawn, cancelled,
  *   blocked)
  *
  * The color says where it stands and nothing else: not the side, not the
- * result. Nothing says "waiting for you": the breathing yellow does.
+ * result. Nothing says "waiting for you": the breathing yellow does. How
+ * one ended leads its sentence, one word ("Withdrawn", "Declined"), so a
+ * long line can't hide it; why it was withdrawn is not in it (the owner,
+ * 2026-12-04).
  *
  * A move to another analyst (g-who-moves) is not a trade, but it is a
  * proposal you answer: "Proposal · Move", "Move to Tech Leaders".
@@ -118,25 +121,34 @@ export interface TradeSentenceFacts extends TradeTag {
   price: number | null;
   /** A move's analyst. */
   moveTo?: string | null;
-  /** How a line that did not trade ended, after a dash: "expired", "withdrawn, closed back above $148 at $150.57". */
+  /** How it ended, one word ("expired", "withdrawn", "approved" on a move): it leads the sentence. */
   outcome?: string | null;
 }
 
 /**
  * The trade in one sentence, the same on every surface: "Buy 162 shares,
  * $6,969.24 cost", "Sell 33 shares for $4,580.73", "Bought 35 shares,
- * $3,714.55 cost", "Buy 27 shares, $2,470.63 cost — withdrawn", "Move to
+ * $3,714.55 cost", "Withdrawn — Buy 27 shares, $2,470.63 cost", "Move to
  * Tech Leaders". A trade that happened is in the past tense; anything else
- * says the trade.
+ * says the trade; how it ended leads (`withOutcome`).
  */
 export function tradeSentence(t: TradeSentenceFacts): string {
-  const end = t.outcome ? ` — ${t.outcome}` : "";
-  if (t.action === "MOVE") return `Move to ${t.moveTo?.trim() || "another analyst"}${end}`;
+  return withOutcome(tradeWords(t), t.outcome);
+}
+
+function tradeWords(t: TradeSentenceFacts): string {
+  if (t.action === "MOVE") return `Move to ${t.moveTo?.trim() || "another analyst"}`;
   const verb = kindOf(t) === "Trade" ? DONE_WORD[t.action] : TRADE_ACTION_WORD[t.action];
-  if (t.quantity == null) return `${verb}${end}`;
+  if (t.quantity == null) return verb;
   const dollars = t.price != null ? t.quantity * t.price : null;
   const money = dollars == null ? "" : BUYING.has(t.action) ? `, ${formatCurrency(dollars)} cost` : ` for ${formatCurrency(dollars)}`;
-  return `${verb} ${shares(t.quantity)}${money}${end}`;
+  return `${verb} ${shares(t.quantity)}${money}`;
+}
+
+/** How it ended, in front: "Withdrawn — Buy 27 shares, $2,470.63 cost". No outcome, the sentence alone. */
+export function withOutcome(sentence: string, outcome?: string | null): string {
+  const word = outcome?.trim();
+  return word ? `${word.charAt(0).toUpperCase()}${word.slice(1)} — ${sentence}` : sentence;
 }
 
 /** The action an order is, by its intent and its position's direction; an old order with no intent, by its side. */

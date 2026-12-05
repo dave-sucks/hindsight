@@ -24,7 +24,7 @@ describe("a holding is its fills", () => {
   it("a buy that never filled holds nothing: it says how it ended, with no days held", () => {
     const html = text({ position: { ...DOCU, traded: false, ended: "withdrawn" }, pnl: null, pendingProposal: null, direction: "LONG" });
     expect(html).toContain("Proposal · Buy");
-    expect(html).toContain("Buy 27 shares, $2,470.63 cost — withdrawn");
+    expect(html).toContain("Withdrawn — Buy 27 shares, $2,470.63 cost");
     expect(html).not.toContain("Holding");
     expect(html).not.toContain("Held 0 days");
   });
