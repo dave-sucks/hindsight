@@ -1,5 +1,5 @@
 /**
- * /market — earnings, filings, movers and signals, as four tabs.
+ * /market — earnings, filings, movers, the heatmap and signals, as tabs.
  *
  * Replaces four separate routes (/earnings, /movers, /intelligence, and the
  * filings toggle inside the calendar). Everything here is live from the

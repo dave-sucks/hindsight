@@ -5,6 +5,9 @@
  * free. Read by the GICS backfill as a check on its picks and as the list of
  * names the heatmap needs (expert review 1.14-8, 1.14-11). Not a price:
  * the daily file changes only when the index does.
+ *
+ * SPY's own file gives each name's weight in the S&P 500 (its float-adjusted
+ * market value over the index's): the size of its box on the heatmap.
  */
 import { unzipSync, strFromU8 } from "fflate";
 import { GICS_SECTOR_NODES, type GicsSector } from "@/lib/universe/gics";
@@ -85,4 +88,52 @@ export async function loadSpdrHoldings(): Promise<{ holdings: SpdrHolding[]; fai
     }
   }
   return { holdings, failed };
+}
+
+export interface IndexWeight {
+  ticker: string;
+  name: string;
+  /** Its share of the S&P 500, in percent: its float-adjusted market value over the index's. */
+  weight: number;
+}
+
+/** SPY's holdings rows → each stock's weight. Cash and futures lines dropped. */
+export function parseIndexWeights(rows: string[][]): IndexWeight[] {
+  const header = rows.findIndex((r) => r.some((c) => /^ticker$/i.test(c)));
+  if (header < 0) return [];
+  const col = (re: RegExp) => rows[header].findIndex((c) => re.test(c));
+  const tCol = col(/^ticker$/i);
+  const nCol = col(/^name$/i);
+  const wCol = col(/^weight$/i);
+  if (wCol < 0) return [];
+  const out: IndexWeight[] = [];
+  for (const r of rows.slice(header + 1)) {
+    const ticker = (r[tCol] ?? "").trim().toUpperCase();
+    const weight = Number(r[wCol]);
+    if (!/^[A-Z]{1,5}([.-][A-Z])?$/.test(ticker) || !(weight > 0)) continue;
+    out.push({ ticker: ticker.replace("-", "."), name: (r[nCol] ?? ticker).trim(), weight });
+  }
+  return out;
+}
+
+/**
+ * The S&P 500's names and weights, from SPY's daily file; null when it can't
+ * be read. Kept for six hours: the file changes once a day, and it is not a
+ * price (the day's move comes from the live quote).
+ */
+export async function loadSp500Weights(): Promise<IndexWeight[] | null> {
+  try {
+    const res = await fetch(holdingsUrl("SPY"), {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(20_000),
+      next: { revalidate: 6 * 3600 },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const got = parseIndexWeights(readXlsxRows(new Uint8Array(await res.arrayBuffer())));
+    if (got.length === 0) throw new Error("no holdings rows");
+    return got;
+  } catch (err) {
+    console.warn(`[spdr-holdings] SPY: ${err instanceof Error ? err.message : err}`);
+    return null;
+  }
 }

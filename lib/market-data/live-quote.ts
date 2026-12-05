@@ -138,7 +138,18 @@ async function fromFinnhub(symbol: string, caller: QuoteCaller, why: string): Pr
  */
 export async function getLiveQuotes(
   symbols: string[],
-  opts: { caller: QuoteCaller; creds?: AlpacaCredentials; now?: Date },
+  opts: {
+    caller: QuoteCaller;
+    creds?: AlpacaCredentials;
+    now?: Date;
+    /**
+     * Ask Finnhub for what Alpaca left unpriced (the default). False for a
+     * screen of hundreds of symbols (the heatmap): Finnhub's one call a
+     * symbol would spend the minute the rest of the app shares, so a symbol
+     * Alpaca can't price is left unpriced and says so.
+     */
+    fallback?: boolean;
+  },
 ): Promise<Record<string, LiveQuoteResult>> {
   const now = opts.now ?? new Date();
   const wanted = Array.from(new Set(symbols.map((s) => s.toUpperCase())));
@@ -158,6 +169,10 @@ export async function getLiveQuotes(
   }
 
   const missing = wanted.filter((s) => !out[s]);
+  if (opts.fallback === false) {
+    for (const symbol of missing) out[symbol] = { quote: null, error: alpacaSaid ?? `Alpaca has no price for ${symbol}` };
+    return out;
+  }
   await Promise.all(
     missing.map(async (symbol) => {
       out[symbol] = await fromFinnhub(symbol, opts.caller, alpacaSaid ?? `Alpaca has no price for ${symbol}`);
