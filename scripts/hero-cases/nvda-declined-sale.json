@@ -57,8 +57,8 @@
     "POSITION"
    ],
    "minConfidence": 60,
-   "tradeSize": 14000,
-   "maxPositionTotal": 28000,
+   "tradeSize": 7226,
+   "maxPositionTotal": 14451,
    "maxOpenPositions": 6,
    "setupIds": [
     "PEAD",
@@ -361,12 +361,12 @@
    "cooldownDays": 0
   },
   "position": {
-   "quantity": 33,
+   "quantity": 17,
    "avgCost": 218.2259,
    "daysHeld": 16,
    "peakPrice": 234.18
   },
-  "context": "WHAT'S BEEN SAID ON $NVDA\nLast look: trigger run, 09-15 10:05 — \"Validated the fired trailing-stop exit on $NVDA: live price is $212.84, which is below the authoritative 8% give-back line at $215.45 from the system-tracked peak of $234.18, so I proposed closing the position on price…\"\nSince then, not yet answered:\n  The principal, 09-15 15:23: Declined the sale (33 shares) at $212.84, now $212.21 (−0.3%): does not want to sell at a loss; asked for the triggers to be adjusted instead.\nFull history: get_theses(tickers: [\"NVDA\"], include_history: true)",
+  "context": "WHAT'S BEEN SAID ON $NVDA\nLast look: trigger run, 09-15 10:05 — \"Validated the fired trailing-stop exit on $NVDA: live price is $212.84, which is below the authoritative 8% give-back line at $215.45 from the system-tracked peak of $234.18, so I proposed closing the position on price…\"\nSince then, not yet answered:\n  The principal, 09-15 15:23: Declined the sale (17 shares) at $212.84, now $212.21 (−0.3%): does not want to sell at a loss; asked for the triggers to be adjusted instead.\nFull history: get_theses(tickers: [\"NVDA\"], include_history: true)",
   "fired": {
    "price": 212.21,
    "coFired": []
@@ -389,8 +389,8 @@
    "HPE",
    "CRWD"
   ],
-  "tradeSize": 14000,
-  "maxPositionTotal": 28000,
+  "tradeSize": 7226,
+  "maxPositionTotal": 14451,
   "maxOpenPositions": 6,
   "minConfidence": 60
  },
@@ -437,9 +437,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $NVDA's snapshot",
-       "summary": "[Our history with $NVDA] WE HOLD IT NOW: 33 sh @ $218.23 since 2026-08-31. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-04-12 @ $186.26, sold 2026-04-24 @ $186.26 (held 12d) → +$0 (0%), exit RECONCILE_MANUAL. LAST THESIS (cmtg9nbdy000204jpc6cwawgg): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"NVDA drifts to the analyst consensus median of $322 within 60 days post-print as the Q4 FY2026 $65B revenue guide-raise and FY2028 70%-growth commitment mechanically force 21+ sell-side firms to revise models upward, pulling institutional price targets and fund flows toward the stock.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"NVDA\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Momentum Breakout 2026-06-04 −$193 (-5%); EV Catalyst Event Trader 2026-04-30 −$88 (-4.4%); Secular Compounder 2026-04-24 +$0 (0%); Momentum Breakout 2026-04-24 +$818 (+11.9%); Catalyst Event PM 2026-04-24 +$17 (+0.9%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. ⚠ Live price for $NVDA is not current: $212.21 printed Tue, 09/15, 4:00 PM ET (18 hours ago). Treat it, and every distance measured from it, as unconfirmed.. NVDA — NVIDIA Corp. $212.21 (+0.59%). Semiconductors · $5.1T · P/E 42.6 · 94% Buy. BASING, RSI 45.1. 3 news.",
+       "summary": "[Our history with $NVDA] WE HOLD IT NOW: 17 sh @ $218.23 since 2026-08-31. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-04-12 @ $186.26, sold 2026-04-24 @ $186.26 (held 12d) → +$0 (0%), exit RECONCILE_MANUAL. LAST THESIS (cmtg9nbdy000204jpc6cwawgg): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"NVDA drifts to the analyst consensus median of $322 within 60 days post-print as the Q4 FY2026 $65B revenue guide-raise and FY2028 70%-growth commitment mechanically force 21+ sell-side firms to revise models upward, pulling institutional price targets and fund flows toward the stock.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"NVDA\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Momentum Breakout 2026-06-04 −$193 (-5%); EV Catalyst Event Trader 2026-04-30 −$88 (-4.4%); Secular Compounder 2026-04-24 +$0 (0%); Momentum Breakout 2026-04-24 +$818 (+11.9%); Catalyst Event PM 2026-04-24 +$17 (+0.9%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. ⚠ Live price for $NVDA is not current: $212.21 printed Tue, 09/15, 4:00 PM ET (18 hours ago). Treat it, and every distance measured from it, as unconfirmed.. NVDA — NVIDIA Corp. $212.21 (+0.59%). Semiconductors · $5.1T · P/E 42.6 · 94% Buy. BASING, RSI 45.1. 3 news.",
        "data": {
-        "priorCoverage": "WE HOLD IT NOW: 33 sh @ $218.23 since 2026-08-31. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-04-12 @ $186.26, sold 2026-04-24 @ $186.26 (held 12d) → +$0 (0%), exit RECONCILE_MANUAL. LAST THESIS (cmtg9nbdy000204jpc6cwawgg): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"NVDA drifts to the analyst consensus median of $322 within 60 days post-print as the Q4 FY2026 $65B revenue guide-raise and FY2028 70%-growth commitment mechanically force 21+ sell-side firms to revise models upward, pulling institutional price targets and fund flows toward the stock.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"NVDA\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Momentum Breakout 2026-06-04 −$193 (-5%); EV Catalyst Event Trader 2026-04-30 −$88 (-4.4%); Secular Compounder 2026-04-24 +$0 (0%); Momentum Breakout 2026-04-24 +$818 (+11.9%); Catalyst Event PM 2026-04-24 +$17 (+0.9%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HOLD IT NOW: 17 sh @ $218.23 since 2026-08-31. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-04-12 @ $186.26, sold 2026-04-24 @ $186.26 (held 12d) → +$0 (0%), exit RECONCILE_MANUAL. LAST THESIS (cmtg9nbdy000204jpc6cwawgg): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"NVDA drifts to the analyst consensus median of $322 within 60 days post-print as the Q4 FY2026 $65B revenue guide-raise and FY2028 70%-growth commitment mechanically force 21+ sell-side firms to revise models upward, pulling institutional price targets and fund flows toward the stock.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"NVDA\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Momentum Breakout 2026-06-04 −$193 (-5%); EV Catalyst Event Trader 2026-04-30 −$88 (-4.4%); Secular Compounder 2026-04-24 +$0 (0%); Momentum Breakout 2026-04-24 +$818 (+11.9%); Catalyst Event PM 2026-04-24 +$17 (+0.9%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "priceWarning": "Live price for $NVDA is not current: $212.21 printed Tue, 09/15, 4:00 PM ET (18 hours ago). Treat it, and every distance measured from it, as unconfirmed.",
         "quote": {
          "price": 212.21,
@@ -678,5 +678,6 @@
  "scoreOn": {
   "ticker": "NVDA"
  },
- "maxTurns": 3
+ "maxTurns": 3,
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }

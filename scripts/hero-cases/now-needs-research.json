@@ -65,7 +65,7 @@
     "EARNINGS_BEAT"
    ],
    "minConfidence": 70,
-   "tradeSize": 10000,
+   "tradeSize": 4500,
    "maxOpenPositions": 8,
    "watchlist": [
     "CRWD",
@@ -195,22 +195,22 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 70,
-    "tradeSize": 10000,
+    "tradeSize": 4500,
     "maxOpenPositions": 8,
     "pendingApprovalCount": 1
    },
    "portfolio": {
-    "cash": 3388.84,
-    "buyingPower": 325653.55,
-    "portfolioValue": 116304.22,
+    "cash": 1524.9,
+    "buyingPower": 146536.23,
+    "portfolioValue": 52334.09,
     "positions": [
      {
       "symbol": "V",
       "direction": "LONG",
-      "quantity": 27,
+      "quantity": 12,
       "avgCost": 369.2526,
       "currentPrice": 370.695,
-      "unrealizedPnl": 38.94,
+      "unrealizedPnl": 17.52,
       "unrealizedPnlPct": 0.39,
       "targetPrice": 434,
       "stopLoss": 344,
@@ -222,10 +222,10 @@
      {
       "symbol": "CEG",
       "direction": "LONG",
-      "quantity": 39,
+      "quantity": 18,
       "avgCost": 276.898461538462,
       "currentPrice": 302.86,
-      "unrealizedPnl": 1012.5,
+      "unrealizedPnl": 455.6,
       "unrealizedPnlPct": 9.38,
       "targetPrice": 360,
       "stopLoss": 248,
@@ -237,10 +237,10 @@
      {
       "symbol": "WST",
       "direction": "LONG",
-      "quantity": 20,
+      "quantity": 9,
       "avgCost": 355.28,
       "currentPrice": 370.57,
-      "unrealizedPnl": 305.8,
+      "unrealizedPnl": 137.6,
       "unrealizedPnlPct": 4.3,
       "targetPrice": 425,
       "stopLoss": 330,
@@ -252,10 +252,10 @@
      {
       "symbol": "ASML",
       "direction": "LONG",
-      "quantity": 5,
+      "quantity": 2,
       "avgCost": 1716.09,
       "currentPrice": 1851.67,
-      "unrealizedPnl": 677.9,
+      "unrealizedPnl": 305.04,
       "unrealizedPnlPct": 7.9,
       "targetPrice": 2800,
       "stopLoss": 1835,
@@ -267,10 +267,10 @@
      {
       "symbol": "GEV",
       "direction": "LONG",
-      "quantity": 9,
+      "quantity": 4,
       "avgCost": 984.585,
       "currentPrice": 1040.02,
-      "unrealizedPnl": 498.91,
+      "unrealizedPnl": 224.5,
       "unrealizedPnlPct": 5.63,
       "targetPrice": 1300,
       "stopLoss": 868,
@@ -282,10 +282,10 @@
      {
       "symbol": "PLTR",
       "direction": "LONG",
-      "quantity": 38,
+      "quantity": 17,
       "avgCost": 192.0105,
       "currentPrice": 192.345,
-      "unrealizedPnl": 12.71,
+      "unrealizedPnl": 5.72,
       "unrealizedPnlPct": 0.17,
       "targetPrice": 249.26,
       "stopLoss": 164.55,
@@ -297,10 +297,10 @@
      {
       "symbol": "AAPL",
       "direction": "LONG",
-      "quantity": 29,
+      "quantity": 13,
       "avgCost": 333.565,
       "currentPrice": 332.72,
-      "unrealizedPnl": -24.5,
+      "unrealizedPnl": -11.02,
       "unrealizedPnlPct": -0.25,
       "targetPrice": 383,
       "stopLoss": 309,
@@ -311,9 +311,9 @@
      }
     ],
     "exposure": {
-     "long": 64808.23,
+     "long": 29162.14,
      "short": 0,
-     "net": 64808.23,
+     "net": 29162.14,
      "utilizationPct": 55.72
     }
    },
@@ -1641,7 +1641,7 @@
     }
    ],
    "latestDigest": {
-    "narrative": "The portfolio closed today with a gain of $1,520.77, marking a 1.34% increase on the day and bringing the total deposit-adjusted P&L to $6,614.52, or +6.12%. This performance comes without any realized gains today, indicating that the increase was purely on paper. The book's equity stands at $114,614.52, with $111,225.68 deployed across 12 slots, leaving $3,388.84 in idle cash and a significant buying power of $320,754.74. With 12 out of 19 slots filled, the portfolio is not fully deployed, suggesting room for further investment.\n\nToday was quiet on the trading front, with no daily, tactical, or discovery runs executed. This marks the third consecutive day without a new entry, suggesting a potential cooling in cadence. However, there are three pending proposals, indicating possible future activity.\n\nThe held positions showed mixed results. [MU](thesis:cmrp6chyu000h04l5roqq5ha1) continues to be a standout performer, up 18.79% since entry and 1.2% today. [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) also performed well, gaining 10.07% since entry. On the downside, CEG and PLTR are lagging, down 2.94% and 1.41%, respectively. [V](thesis:cmum3c2la000704l2nq4rgf8k) remains almost flat, down a mere 0.05% since entry.\n\nIn terms of passes, [SMCI](thesis:cmukmxu7z000204ju0wf8i7hg), passed 7 days ago, is currently priced at $43.32, suggesting a DODGED pass as it has not moved significantly since the decision. [PTCT](thesis:cmugfvwlv000n04jtshpg37py) and [NUVB](thesis:cmugfvt6r000j04jt0rduekdv), both passed 10 days ago, have not shown any regrettable movements, aligning with their initial pass verdicts.\n\nLooking ahead, the portfolio has room to grow with seven slots still available and idle cash ready for deployment. However, the absence of new entries in the past three days could indicate a need to reassess the current strategy or market conditions to ensure the portfolio remains dynamic and responsive.",
+    "narrative": "The portfolio closed today with a gain of $684.31, marking a 1.34% increase on the day and bringing the total deposit-adjusted P&L to $2,976.37, or +6.12%. This performance comes without any realized gains today, indicating that the increase was purely on paper. The book's equity stands at $51,573.76, with $50,048.87 deployed across 12 slots, leaving $1,524.90 in idle cash and a significant buying power of $144,331.88. With 12 out of 19 slots filled, the portfolio is not fully deployed, suggesting room for further investment.\n\nToday was quiet on the trading front, with no daily, tactical, or discovery runs executed. This marks the third consecutive day without a new entry, suggesting a potential cooling in cadence. However, there are three pending proposals, indicating possible future activity.\n\nThe held positions showed mixed results. [MU](thesis:cmrp6chyu000h04l5roqq5ha1) continues to be a standout performer, up 18.79% since entry and 1.2% today. [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) also performed well, gaining 10.07% since entry. On the downside, CEG and PLTR are lagging, down 2.94% and 1.41%, respectively. [V](thesis:cmum3c2la000704l2nq4rgf8k) remains almost flat, down a mere 0.05% since entry.\n\nIn terms of passes, [SMCI](thesis:cmukmxu7z000204ju0wf8i7hg), passed 7 days ago, is currently priced at $43.32, suggesting a DODGED pass as it has not moved significantly since the decision. [PTCT](thesis:cmugfvwlv000n04jtshpg37py) and [NUVB](thesis:cmugfvt6r000j04jt0rduekdv), both passed 10 days ago, have not shown any regrettable movements, aligning with their initial pass verdicts.\n\nLooking ahead, the portfolio has room to grow with seven slots still available and idle cash ready for deployment. However, the absence of new entries in the past three days could indicate a need to reassess the current strategy or market conditions to ensure the portfolio remains dynamic and responsive.",
     "date": "2026-10-05T00:00:00.000Z"
    },
    "earnings": {
@@ -1705,8 +1705,8 @@
    "GD",
    "MSFT"
   ],
-  "tradeSize": 10000,
-  "maxPositionTotal": 20000,
+  "tradeSize": 4500,
+  "maxPositionTotal": 9000,
   "maxOpenPositions": 8,
   "minConfidence": 70
  },
@@ -1760,18 +1760,18 @@
        "ok": true,
        "ui": "tool-ui",
        "progressLabel": "Checking live portfolio P&L and exit levels",
-       "summary": "Portfolio: 6 open positions | 46% deployed | $328621 buying power | Open risk now: 8.4% of equity (cap 6%) \u2014 OVER the cap; largest: IOT $1,626, ASML $1,346, NVDA $1,150. Regime RISK_ON: SPY $769.64, above its 50-day ($763.70), above its 200-day ($720.47) \u2014 full size. 91% of the book is above its 50-day.",
+       "summary": "Portfolio: 6 open positions | 46% deployed | $147872 buying power | Open risk now: 8.4% of equity (cap 6%) \u2014 OVER the cap; largest: IOT $732, ASML $606, NVDA $517. Regime RISK_ON: SPY $769.64, above its 50-day ($763.70), above its 200-day ($720.47) \u2014 full size. 91% of the book is above its 50-day.",
        "data": {
         "positions": [
          {
           "positionId": "cmsrk43d7000604jxyc6s7u4r",
           "symbol": "CEG",
           "direction": "LONG",
-          "qty": 39,
-          "initialQty": 30,
+          "qty": 18,
+          "initialQty": 13,
           "avgCost": 276.898461538462,
           "currentPrice": 257.77,
-          "unrealizedPnl": -746.0100000000193,
+          "unrealizedPnl": -335.69,
           "unrealizedPnlPct": -6.91,
           "daysHeld": 52,
           "targetPrice": 360,
@@ -1793,11 +1793,11 @@
           "positionId": "cmt1h3x8p001604jlbxnkzwpb",
           "symbol": "WST",
           "direction": "LONG",
-          "qty": 20,
-          "initialQty": 20,
+          "qty": 9,
+          "initialQty": 9,
           "avgCost": 355.28,
           "currentPrice": 364.98,
-          "unrealizedPnl": 194.0000000000009,
+          "unrealizedPnl": 87.3,
           "unrealizedPnlPct": 2.73,
           "daysHeld": 45,
           "targetPrice": 425,
@@ -1819,11 +1819,11 @@
           "positionId": "cmtn0hpa6000304juujs868k7",
           "symbol": "ASML",
           "direction": "LONG",
-          "qty": 5,
-          "initialQty": 5,
+          "qty": 2,
+          "initialQty": 2,
           "avgCost": 1716.09,
           "currentPrice": 1849.12,
-          "unrealizedPnl": 665.1499999999999,
+          "unrealizedPnl": 299.3,
           "unrealizedPnlPct": 7.75,
           "daysHeld": 30,
           "targetPrice": 2800,
@@ -1845,11 +1845,11 @@
           "positionId": "cmupqqaxh000c04l7veionptx",
           "symbol": "GEV",
           "direction": "LONG",
-          "qty": 9,
-          "initialQty": 9,
+          "qty": 4,
+          "initialQty": 4,
           "avgCost": 984.585,
           "currentPrice": 989.09,
-          "unrealizedPnl": 40.54499999999996,
+          "unrealizedPnl": 18.24,
           "unrealizedPnlPct": 0.46,
           "daysHeld": 3,
           "targetPrice": 1300,
@@ -1871,11 +1871,11 @@
           "positionId": "cmur09ux8000004kwtc96y54i",
           "symbol": "PLTR",
           "direction": "LONG",
-          "qty": 38,
-          "initialQty": 38,
+          "qty": 17,
+          "initialQty": 17,
           "avgCost": 192.0105,
           "currentPrice": 189.2674,
-          "unrealizedPnl": -104.23779999999994,
+          "unrealizedPnl": -46.9,
           "unrealizedPnlPct": -1.43,
           "daysHeld": 2,
           "targetPrice": 249.26,
@@ -1897,11 +1897,11 @@
           "positionId": "cmur1j0qr000804lezxpxmyvf",
           "symbol": "AAPL",
           "direction": "LONG",
-          "qty": 29,
-          "initialQty": 29,
+          "qty": 13,
+          "initialQty": 13,
           "avgCost": 333.565,
           "currentPrice": 332.9,
-          "unrealizedPnl": -19.285000000000593,
+          "unrealizedPnl": -8.68,
           "unrealizedPnlPct": -0.2,
           "daysHeld": 2,
           "targetPrice": 383,
@@ -1921,9 +1921,9 @@
          }
         ],
         "capitalSummary": {
-         "totalEquity": 113067.17,
-         "buyingPower": 328621.2,
-         "deployedCapital": 52316.13900000002,
+         "totalEquity": 50877.49,
+         "buyingPower": 147871.6,
+         "deployedCapital": 23541,
          "deployedPct": 46,
          "openPositionCount": 6,
          "maxPositions": 8,
@@ -1936,7 +1936,7 @@
          "GEV LONG 9sh @ $984.59 | now $989.09 (+0.46%) | 3d held | -0.38% from peak",
          "PLTR LONG 38sh @ $192.01 | now $189.27 (-1.43%) | 2d held | -2.29% from peak",
          "AAPL LONG 29sh @ $333.56 | now $332.90 (-0.2%) | 2d held | -0.28% from peak",
-         "Open risk now: 8.4% of equity (cap 6%) \u2014 OVER the cap; largest: IOT $1,626, ASML $1,346, NVDA $1,150.",
+         "Open risk now: 8.4% of equity (cap 6%) \u2014 OVER the cap; largest: IOT $732, ASML $606, NVDA $517.",
          "Regime RISK_ON: SPY $769.64, above its 50-day ($763.70), above its 200-day ($720.47) \u2014 full size. 91% of the book is above its 50-day."
         ],
         "tickers": [
@@ -1974,7 +1974,7 @@
         "book": {
          "openRiskPct": 8.4,
          "lines": [
-          "Open risk now: 8.4% of equity (cap 6%) \u2014 OVER the cap; largest: IOT $1,626, ASML $1,346, NVDA $1,150.",
+          "Open risk now: 8.4% of equity (cap 6%) \u2014 OVER the cap; largest: IOT $732, ASML $606, NVDA $517.",
           "Regime RISK_ON: SPY $769.64, above its 50-day ($763.70), above its 200-day ($720.47) \u2014 full size. 91% of the book is above its 50-day."
          ]
         }
@@ -3582,7 +3582,7 @@
           ]
          },
          {
-          "context": "WHAT'S BEEN SAID ON $ISRG\nLast look: morning run, 09-30 08:05 \u2014 \"I proposed the ISRG re-entry after confirming the breakout above $406 remains valid with price still above the old pivot and no fresh company-specific contradiction to the da Vinci 5 thesis.\"\nSince then, not yet answered:\n  The principal, 09-30 09:37: Declined the buy (16 shares) at $412.18, now $390.60 (\u22125.2%): \"Declined: the breakout the buy rested on no longer held; the stock was back at the pivot, in a downtrend and under its 200-day. (The owner's words, paraphrased.)\"\nFull history: get_theses(tickers: [\"ISRG\"], include_history: true)",
+          "context": "WHAT'S BEEN SAID ON $ISRG\nLast look: morning run, 09-30 08:05 \u2014 \"I proposed the ISRG re-entry after confirming the breakout above $406 remains valid with price still above the old pivot and no fresh company-specific contradiction to the da Vinci 5 thesis.\"\nSince then, not yet answered:\n  The principal, 09-30 09:37: Declined the buy (7 shares) at $412.18, now $390.60 (\u22125.2%): \"Declined: the breakout the buy rested on no longer held; the stock was back at the pivot, in a downtrend and under its 200-day. (The owner's words, paraphrased.)\"\nFull history: get_theses(tickers: [\"ISRG\"], include_history: true)",
           "id": "cmsplh2ow000m04l74ho8iti0",
           "ticker": "ISRG",
           "direction": "LONG",
@@ -3854,7 +3854,7 @@
                "intent": "OPEN",
                "status": "REJECTED",
                "orderId": "cmuo25emp002f04l7qol1y91d",
-               "quantity": 16,
+               "quantity": 7,
                "rejectedAt": "2026-09-30T13:37:34.048Z",
                "rejectedBy": "owner",
                "userMessage": "Declined: the breakout the buy rested on no longer held; the stock was back at the pivot, in a downtrend and under its 200-day. (The owner's words, paraphrased.)"
@@ -3900,7 +3900,7 @@
                "intent": "OPEN",
                "status": "EXPIRED",
                "orderId": "cmulozed2000304le78sillhw",
-               "quantity": 16,
+               "quantity": 7,
                "expiredAt": "2026-09-29T20:31:01.253Z"
               },
               "from": {
@@ -4723,7 +4723,7 @@
             "fieldChanges": {},
             "priceAtTime": 256.945,
             "positionAtTime": {
-             "qty": 39,
+             "qty": 18,
              "avgCost": 276.898461538462,
              "unrealizedPnL": null
             },
@@ -4742,7 +4742,7 @@
             "fieldChanges": {},
             "priceAtTime": 256.32,
             "positionAtTime": {
-             "qty": 39,
+             "qty": 18,
              "avgCost": 276.898461538462,
              "unrealizedPnL": null
             },
@@ -4761,7 +4761,7 @@
             "fieldChanges": {},
             "priceAtTime": 258.92,
             "positionAtTime": {
-             "qty": 39,
+             "qty": 18,
              "avgCost": 276.898461538462,
              "unrealizedPnL": null
             },
@@ -4799,7 +4799,7 @@
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 39,
+             "qty": 18,
              "avgCost": 276.898461538462,
              "unrealizedPnL": null
             },
@@ -4818,7 +4818,7 @@
             "fieldChanges": {},
             "priceAtTime": 254.1,
             "positionAtTime": {
-             "qty": 39,
+             "qty": 18,
              "avgCost": 276.898461538462,
              "unrealizedPnL": null
             },
@@ -4907,7 +4907,7 @@
           "unapprovedExitCount": 1,
           "heldThroughFloor": null,
           "position": {
-           "quantity": 51,
+           "quantity": 23,
            "avgCost": 282.006094117647,
            "openedAt": "2026-08-13T14:26:27.706Z",
            "peakPrice": 308.075
@@ -5801,7 +5801,7 @@
                "intent": "CLOSE",
                "status": "APPROVED",
                "orderId": "cmur09szy000b04l87v8v7dfy",
-               "quantity": 88,
+               "quantity": 40,
                "approvedAt": "2026-10-02T13:40:31.619Z",
                "approvedBy": "owner",
                "alpacaOrderId": "4f44e895-0c58-4f89-9171-d3d3a9f34ab5"
@@ -5809,13 +5809,13 @@
               "from": {
                "status": "AWAITING_APPROVAL",
                "orderId": "cmur09szy000b04l87v8v7dfy",
-               "quantity": 88
+               "quantity": 40
               }
              }
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 88,
+             "qty": 40,
              "avgCost": 103.663,
              "unrealizedPnL": null
             },
@@ -5843,7 +5843,7 @@
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 88,
+             "qty": 40,
              "avgCost": 103.663,
              "unrealizedPnL": null
             },
@@ -5867,7 +5867,7 @@
             },
             "priceAtTime": 95.36,
             "positionAtTime": {
-             "qty": 88,
+             "qty": 40,
              "avgCost": 103.663,
              "unrealizedPnL": null
             },
@@ -6989,7 +6989,7 @@
           ]
          },
          {
-          "context": "WHAT'S BEEN SAID ON $GEV\nLast look: trigger run, 10-01 12:20 \u2014 \"The $973 ENTER trigger validated and I proposed the buy. Live quote is $976.12, still above both the fired price ($976.00) and the planned entry level, so the signal did not immediately fail.\"\nSince then, not yet answered:\n  The principal, 10-01 12:59: Approved the buy, cut from 10 to 9 shares at $976.12, now $989.09 (+1.3%)\nFull history: get_theses(tickers: [\"GEV\"], include_history: true)",
+          "context": "WHAT'S BEEN SAID ON $GEV\nLast look: trigger run, 10-01 12:20 \u2014 \"The $973 ENTER trigger validated and I proposed the buy. Live quote is $976.12, still above both the fired price ($976.00) and the planned entry level, so the signal did not immediately fail.\"\nSince then, not yet answered:\n  The principal, 10-01 12:59: Approved the buy, cut from 4 to 4 shares at $976.12, now $989.09 (+1.3%)\nFull history: get_theses(tickers: [\"GEV\"], include_history: true)",
           "id": "cmqb2nt4b001r04k0ahd3crrx",
           "ticker": "GEV",
           "direction": "LONG",
@@ -7192,8 +7192,8 @@
             "thesisId": "cmqb2nt4b001r04k0ahd3crrx",
             "timestamp": "2026-10-01T16:59:57.597Z",
             "type": "PROPOSAL_APPROVED",
-            "summary": "Approved OPEN on GEV (edited 10\u21929 sh) \u2014 submitted to Alpaca (idem=00b91fd1)",
-            "rationale": "User approved the OPEN proposal, resizing 10\u21929 shares. Alpaca order id 34433a61-ef3c-47d9-99c5-48ff64f9ae58.",
+            "summary": "Approved OPEN on GEV (edited 4\u21924 sh) \u2014 submitted to Alpaca (idem=00b91fd1)",
+            "rationale": "User approved the OPEN proposal, resizing 4\u21924 shares. Alpaca order id 34433a61-ef3c-47d9-99c5-48ff64f9ae58.",
             "fieldChanges": {
              "proposal": {
               "to": {
@@ -7201,22 +7201,22 @@
                "intent": "OPEN",
                "status": "APPROVED",
                "orderId": "cmupqqazf000d04l7msni91pl",
-               "quantity": 9,
+               "quantity": 4,
                "approvedAt": "2026-10-01T16:59:56.441Z",
                "approvedBy": "owner",
                "alpacaOrderId": "34433a61-ef3c-47d9-99c5-48ff64f9ae58",
-               "proposedQuantity": 10
+               "proposedQuantity": 4
               },
               "from": {
                "status": "AWAITING_APPROVAL",
                "orderId": "cmupqqazf000d04l7msni91pl",
-               "quantity": 10
+               "quantity": 4
               }
              }
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 9,
+             "qty": 4,
              "avgCost": 976.115,
              "unrealizedPnL": null
             },
@@ -7355,7 +7355,7 @@
           "unapprovedExitCount": 0,
           "heldThroughFloor": null,
           "position": {
-           "quantity": 9,
+           "quantity": 4,
            "avgCost": 984.585,
            "openedAt": "2026-10-01T16:59:56.441Z",
            "peakPrice": 1050.33
@@ -9634,9 +9634,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $CEG's snapshot",
-       "summary": "[Our history with $CEG] WE HOLD IT NOW: 39 sh @ $276.90 since 2026-08-13. LAST THESIS (cmqb2ku1a000q04l6jtquuqr6): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"CEG compounds to $360+ over 24 months as the 1,121 MW AI nuclear PPA begins revenue in June 2027, the Crane Clean Energy Center restarts, and $8.4B of 2026\u201327 FCF funds buybacks and dividend growth \u2014 repricing the stock from a utility multiple to a contracted infrastructure multiple.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"CEG\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. CEG \u2014 Constellation Energy Corp. $257.49 (-0.55%). Utilities \u00b7 $91.2B \u00b7 P/E 39.3 \u00b7 82% Buy. DOWNTREND, RSI 42.1. 3 news.",
+       "summary": "[Our history with $CEG] WE HOLD IT NOW: 18 sh @ $276.90 since 2026-08-13. LAST THESIS (cmqb2ku1a000q04l6jtquuqr6): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"CEG compounds to $360+ over 24 months as the 1,121 MW AI nuclear PPA begins revenue in June 2027, the Crane Clean Energy Center restarts, and $8.4B of 2026\u201327 FCF funds buybacks and dividend growth \u2014 repricing the stock from a utility multiple to a contracted infrastructure multiple.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"CEG\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. CEG \u2014 Constellation Energy Corp. $257.49 (-0.55%). Utilities \u00b7 $91.2B \u00b7 P/E 39.3 \u00b7 82% Buy. DOWNTREND, RSI 42.1. 3 news.",
        "data": {
-        "priorCoverage": "WE HOLD IT NOW: 39 sh @ $276.90 since 2026-08-13. LAST THESIS (cmqb2ku1a000q04l6jtquuqr6): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"CEG compounds to $360+ over 24 months as the 1,121 MW AI nuclear PPA begins revenue in June 2027, the Crane Clean Energy Center restarts, and $8.4B of 2026\u201327 FCF funds buybacks and dividend growth \u2014 repricing the stock from a utility multiple to a contracted infrastructure multiple.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"CEG\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HOLD IT NOW: 18 sh @ $276.90 since 2026-08-13. LAST THESIS (cmqb2ku1a000q04l6jtquuqr6): HOLDING LONG, conviction HIGH, researched 2026-09-09. What we believed: \"CEG compounds to $360+ over 24 months as the 1,121 MW AI nuclear PPA begins revenue in June 2027, the Crane Clean Energy Center restarts, and $8.4B of 2026\u201327 FCF funds buybacks and dividend growth \u2014 repricing the stock from a utility multiple to a contracted infrastructure multiple.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"CEG\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "quote": {
          "price": 257.49,
          "change": -1.43,
@@ -10871,5 +10871,6 @@
     }
    ]
   }
- ]
+ ],
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }

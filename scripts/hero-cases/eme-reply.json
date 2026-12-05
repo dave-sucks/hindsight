@@ -112,14 +112,14 @@
    "watchlist": [],
    "exclusionList": [],
    "minConfidence": 70,
-   "tradeSize": 10000,
+   "tradeSize": 3877,
    "maxOpenPositions": 8
   }
  },
  "toolCtx": {
   "analystId": "cmmqxola3000004lbj7c11bfn",
-  "tradeSize": 10000,
-  "maxPositionTotal": 20000,
+  "tradeSize": 3877,
+  "maxPositionTotal": 7753,
   "maxOpenPositions": 8,
   "minConfidence": 70
  },
@@ -1243,5 +1243,6 @@
   "notes": [
    "Back-filled 2026-10-08 (step 8): position, proposals, price, chart, inheritedTriggers and situations on every recorded get_theses full row, as of each row's resolved.resolvedAt; today's inherited rules against today's stored triggers; the chart absent where no snapshot existed by then. context and principalDirective are as recorded."
   ]
- }
+ },
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }
