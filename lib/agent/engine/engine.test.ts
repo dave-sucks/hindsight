@@ -26,7 +26,7 @@ import { fundsBoardText } from "@/lib/market-data/funds-board";
 import { STANDIN_FUNDS_BOARD, STANDIN_PLACES } from "@/lib/market-data/__fixtures__/funds-board-standin";
 import { withReview110Manager } from "./__fixtures__/review-1-10-text";
 import { withGroupStrength } from "./__fixtures__/group-strength-text";
-import { withSectorNames } from "./__fixtures__/review-1-14-text";
+import { withSectorNames, withReview114Manager } from "./__fixtures__/review-1-14-text";
 import { withWhoMovesManager } from "./__fixtures__/who-moves-text";
 import { withReview57Manager } from "./__fixtures__/review-5-7-text";
 import { withApprovalSwitchManager } from "./__fixtures__/approval-switch-text";
@@ -165,7 +165,7 @@ describe("the Portfolio Manager", () => {
     // Expert review 0.2: the watches that lead a turn up are read next (./__fixtures__/review-0-2-text.ts); 0.4: no clearing the book on a flush (./__fixtures__/review-0-4-text.ts).
     // Expert review 1.10-3: how invested it would be, and the gap (./__fixtures__/review-1-10-text.ts).
     // Expert review 5.7: its whole job section (./__fixtures__/review-5-7-text.ts).
-    expect(built.instructions).toBe(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`)))))))));
+    expect(built.instructions).toBe(withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))))));
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));
