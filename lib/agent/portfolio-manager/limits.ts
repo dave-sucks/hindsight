@@ -6,13 +6,10 @@
  *   - get_theses: any holding, and WATCHES_A_RUN watched stocks a run.
  *   - NEW_STOCKS_A_RUN stocks nobody covers sent to research a run (each is
  *     a Writer run).
- *   - Its trades always wait for the owner (`isManagerRun` at each trade
- *     tool's approval check), whatever the account's switches say: change
- *     5.7-10, the owner's call, decides whether that stays.
  *
  * Its trades have no count of their own: the owner's settings (each
  * analyst's trade size, most in one stock, stocks held at once), the cash
- * and the owner's approval are its limits, as for every agent (5.7-9). It
+ * and the owner's approval switch are its limits, as for every agent (5.7-9). It
  * may write a note on any stock (5.7-6).
  */
 import { z } from "zod";

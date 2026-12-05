@@ -45,7 +45,7 @@ Eastern time, on trading days unless it says otherwise.
 - **9:30 AM – 4:00 PM (1 PM on half days):** The trigger check, every five minutes. Each check first brings every holding's high since the buy up to date for the trails. No order waits at the broker, so a floor broken overnight is acted on at the first check after the open. A buy or an add waits for a price from the last 15 minutes; a sale or a review doesn't.
 - **4:00 AM – 8:00 PM:** Orders are matched to the broker's fills every five minutes, and every thirty minutes a sweep lapses a proposal staged before Dec 1, 2026 with a 24-hour deadline (none has one since: a proposal waits for you or its analyst, and one a trigger made comes down at the 4:20 PM pass on a close back past its line, or once its trigger is off the stock).
 - **10:00 AM:** Morning runs, on each analyst's run days, on live prices half an hour after the open.
-- **10:30 AM, Tue and Thu:** The [Portfolio Manager](agents/portfolio-manager.md): reads the whole account in a line a stock, ranks the trades waiting for you, and may propose trades, each waiting for you.
+- **10:30 AM, Tue and Thu:** The [Portfolio Manager](agents/portfolio-manager.md): reads the whole account in a line a stock, ranks the trades waiting for you, and may propose trades, each through your approval switch.
 - **11:00 AM:** The morning digest: what the runs did, in one email.
 - **4:20 PM:** The close pass: triggers that read "only on the close", checked once on the day's closing price.
 - **5:00 PM:** End-of-day snapshots of every position, and the post-trade review of any position closed that day that hasn't had one.
