@@ -369,13 +369,16 @@ export async function applyTriggerReplace(
  * applyTriggerPutBack — the owner's trigger, put back under his name at its own price: its words become the
  * trigger in words ("Sell if below $710. You set this.") and it is his again (source PRINCIPAL), with its id and
  * fire history kept. For a trigger an agent took over before an agent could only raise his stop (MU, Dec 4: a
- * refresh reworded his $710). `line` is the Activity line, said in full.
+ * refresh reworded his $710). `line` is the Activity line, said in full. `words`, when given, are the trigger's words
+ * instead: a stop an agent had raised from his number keeps the raise said as the agent's ("Sell if below $172.23.
+ * You set this. An agent raised it from $170.", `raisedNote`), the words an agent's raise writes today.
  */
 export async function applyTriggerPutBack(
   thesisId: string,
   triggerId: string,
   ctx: ThesisEditContext,
   line: string,
+  words?: string,
 ): Promise<TriggerAddResult> {
   const outcome = await runPrincipalOp(
     thesisId,
@@ -383,7 +386,7 @@ export async function applyTriggerPutBack(
     (thesis) => {
       const target = thesis.triggers.find((t) => t.id === triggerId);
       if (!target) throw new ThesisEditError("NOT_FOUND", `Trigger ${triggerId} is not on this thesis.`);
-      return { op: "edit", id: triggerId, rationale: addedTriggerRationale(target.action, target.predicate) };
+      return { op: "edit", id: triggerId, rationale: words?.trim() || addedTriggerRationale(target.action, target.predicate) };
     },
     () => ({ summary: line }),
   );
