@@ -527,6 +527,28 @@ export function gicsPlace(code: string | null | undefined): GicsPlace | null {
   };
 }
 
+/** The fund a stock is measured against, and the group of companies it tracks. */
+export interface GicsFund {
+  fund: string;
+  /** The level's name: "Semiconductors & Semiconductor Equipment", "Regional Banks", "Health Care". */
+  name: string;
+}
+
+/**
+ * A stock's own group's fund (expert review 1.14-9): the closest level that
+ * has one, from the sub-industry up (KRE for a regional bank, SMH for a chip
+ * maker, IYT for a railroad), and the sector's SPDR where no finer fund
+ * tracks it. The one place a stock's fund is chosen.
+ */
+export function gicsFundFor(code: string | null | undefined): GicsFund | null {
+  const place = gicsPlace(code);
+  if (!place) return null;
+  for (const n of [place.subIndustry, place.industry, place.industryGroup, place.sector]) {
+    if (n.fund) return { fund: n.fund, name: n.name };
+  }
+  return null;
+}
+
 /** The 74 industry names, in code order. */
 export const GICS_INDUSTRIES: readonly string[] = GICS_INDUSTRY_NODES.map((n) => n.name);
 

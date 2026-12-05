@@ -16,7 +16,6 @@ import { finnhub } from "@/lib/agent/research-helpers";
 import { getDailyBars, getTodaySessionBars } from "@/lib/alpaca";
 import {
   computePriceStructure,
-  sectorEtfFor,
   type PriceStructure,
 } from "@/lib/market-data/price-structure";
 import { getBenchmarkBars, CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
@@ -24,7 +23,8 @@ import { latestReport } from "@/lib/market-data/earnings-calendar";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { checkUniverse } from "@/lib/agent/universe";
-import { getStockGics } from "@/lib/universe/stock-gics";
+import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
+import { gicsFundFor } from "@/lib/universe/gics";
 import { trailingPe } from "@/lib/agent/thesis-research/valuation";
 import type { UniverseCheck } from "@/lib/agent/universe";
 import {
@@ -132,6 +132,10 @@ export const getStockData = defineTool({
       ]);
 
     const quote = quoteResult.quote;
+    // The stock's saved GICS place, read once for the fund and the universe check.
+    let gicsRead: Promise<StockGics | undefined> | null = null;
+    const savedGics = () =>
+      (gicsRead ??= getStockGics([ticker]).then((m) => m.get(ticker.toUpperCase())).catch(() => undefined));
     const profile = profileResult.data as Record<string, unknown> | null;
     const reported = Array.isArray(earningsResult.data) ? (earningsResult.data as Array<{ actual?: unknown; period?: unknown }>) : [];
     const recommendations = recsResult.data;
@@ -176,7 +180,9 @@ export const getStockData = defineTool({
       | null = null;
     let lastBar: { price: number; date: string } | null = null;
     if (doTechnicals) {
-      const sectorEtf = sectorEtfFor((profile?.finnhubIndustry as string | undefined) ?? null);
+      // The stock's own group's fund, from its saved GICS place (expert review 1.14-9); none until it is classified.
+      const fund = gicsFundFor((await savedGics())?.place.subIndustry.code);
+      const sectorEtf = fund?.fund ?? null;
       const [own, spy, sector, report] = await Promise.all([
         getDailyBars(ticker, CHART_SESSIONS, ctx.alpacaCreds).catch((err) => {
           console.warn(`[tool] get_stock_data: bars failed for ${ticker}:`, err instanceof Error ? err.message : err);
@@ -195,6 +201,7 @@ export const getStockData = defineTool({
             spyBars: spy,
             sectorBars: sector,
             sectorEtf,
+            sectorFundName: fund?.name ?? null,
             report: report ? { date: report.reportDate, hour: report.hour } : null,
           })
         : null;
@@ -326,8 +333,7 @@ export const getStockData = defineTool({
     if (hasFence) {
       // The stock's saved GICS sector (expert review 1.14-2); none until
       // it is classified. Held and watched stocks bypass the fence in code.
-      const saved = (await getStockGics([ticker]).catch(() => new Map()))
-        .get(ticker.toUpperCase());
+      const saved = await savedGics();
       universeCheck = checkUniverse(
         {
           ticker,

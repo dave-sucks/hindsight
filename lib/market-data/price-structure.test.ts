@@ -14,7 +14,6 @@ import {
   recentGaps,
   relativeReturns,
   rsi,
-  sectorEtfFor,
   sma,
   trendTemplate,
   trendVerdict,
@@ -378,27 +377,6 @@ describe("computePriceStructure", () => {
     expect(ps.sma.d200).toBeNull();
     expect(ps.trendTemplate).toBeNull();
     expect(ps.verdict).not.toBeNull();
-  });
-});
-
-describe("sectorEtfFor", () => {
-  it.each([
-    ["Semiconductors", "SMH"],
-    ["Biotechnology", "XBI"],
-    ["Pharmaceuticals", "XLV"],
-    ["Technology", "XLK"],
-    ["Banking", "XLF"],
-    ["Media", "XLC"],
-    ["Aerospace & Defense", "XLI"],
-    ["Retail", "XLY"],
-    ["Utilities", "XLU"],
-  ])("%s → %s", (industry, etf) => {
-    expect(sectorEtfFor(industry)).toBe(etf);
-  });
-
-  it("unknown or empty → null, never a guess", () => {
-    expect(sectorEtfFor("N/A")).toBeNull();
-    expect(sectorEtfFor(null)).toBeNull();
   });
 });
 
