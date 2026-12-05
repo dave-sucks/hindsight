@@ -32,6 +32,13 @@
  *     (the ratchet, DAV-185), and on a watch only tighten a Stop watching
  *     line, while the owner's "Agents can only tighten a stop or a Stop
  *     watching line" is on (`agentsOnlyRaiseStops`) — the principal is exempt;
+ *   - a trigger the owner set is his, the same for every trigger he set: an
+ *     agent may only tighten his stop on a stock we hold (move its price, while
+ *     his "Agents can only tighten a stop" is on), and the stop stays his, its
+ *     note in his words with the number moved and the agent's raise said after
+ *     them; any other change (its words, its mode, a replace, a removal, an
+ *     add that lands on it) is refused with "say it in your note", unless the
+ *     agent acts on his word in his chat;
  *   - an agent's stop on a stock we own sits inside the analyst's widest
  *     stop, measured from the buy; a raise always passes (./stop-cap);
  *   - after all ops the list is checked once (`checkLadder`): ordering
@@ -259,6 +266,21 @@ function freshFire(t: Trigger): Trigger {
   return rest;
 }
 
+const RAISED = / An agent raised it from (\$[\d,]+(?:\.\d+)?)(?:: [\s\S]*)?$/;
+
+/**
+ * The note on the owner's stop after an agent tightens it: his words with the number moved, then the raise as the
+ * agent's, from his own number ("Sell if below $720. You set this. An agent raised it from $710: under the Dec 4 low.").
+ * A later raise keeps his number and says the newest reason.
+ */
+export function raisedNote(his: string, from: number, to: number, reason: string | undefined, plain: string): string {
+  const was = his.match(RAISED);
+  const words = his.replace(RAISED, "");
+  const moved = moveNumberInText(words, "level", from, to) ?? plain;
+  const why = reason?.trim().replace(/\s+/g, " ");
+  return `${moved} An agent raised it from ${was?.[1] ?? money(from)}${why ? `: ${why}` : "."}`;
+}
+
 export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   const { direction, status, actor, inherited = [], currentPrice, mintId } = input;
   // Only the mode an op sets is held to the owner's rule: an agent may move the level of an owner's Auto trigger.
@@ -335,6 +357,25 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     return stopCapProblem(t, input.stopCap, { owner: actor === "PRINCIPAL", price: currentPrice });
   };
 
+  /** The owner's stop: a sale at a price on a stock we hold, the kind an agent may tighten. */
+  const isHisStop = (t: Trigger): boolean => held && t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR";
+
+  /**
+   * A trigger the owner set is his setting, the same for every agent and every trigger he set: an agent may only
+   * tighten his stop on a stock we hold, while his "Agents can only tighten a stop" is on (the owner's Dec 4 call,
+   * #1219), and the stop stays his. Every other change is his to make, unless the agent acts on his word in his chat.
+   * MU, Dec 4: a refresh reworded the owner's "Sell if below $710" and the trigger became the agent's (source AGENT).
+   */
+  const ownersReason = (t: Trigger): string | null => {
+    if (actor !== "AGENT" || input.ownersWord || t.source !== "PRINCIPAL") return null;
+    const said = `"${describeTrigger(t)}" is a trigger the owner set`;
+    const note = "If you think it should change, say so in your note on the stock, with what you'd change it to and why; the owner decides.";
+    if (!isHisStop(t)) return `${said}: only the owner changes or removes it. ${note}`;
+    if (input.agentsOnlyRaiseStops === false) return `${said}, and his "Agents can only tighten a stop" is off: only the owner moves it. ${note}`;
+    const way = direction === "SHORT" ? "lower" : "higher";
+    return `${said}: an agent may only tighten it, by moving its price ${way} with your reason, and it stays his. Its words, its mode, replacing it or removing it are the owner's. ${note}`;
+  };
+
   const commit = (next: Trigger[], result: TriggerOpResult) => {
     stored = next;
     const t = result.op === "remove" ? undefined : next.find((x) => x.id === result.id);
@@ -370,7 +411,6 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const { slotForText } = meta;
     const target = stored.find((t) => t.id === op.id);
     if (!target) return refuse("edit", op.id, `Edit trigger ${op.id}`, notStored(op.id));
-
     // A two-condition trigger's number lives on one of its conditions.
     const tw = shapeOf(target.predicate);
     if (!tw) return refuse("edit", op.id, `Edit trigger ${op.id}`, "This trigger's condition was removed; delete it and add a new one.");
@@ -389,6 +429,24 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
 
     const moves = !!(wanted && current && wanted.value !== current.value);
     const swaps = op.predicate !== undefined;
+    // The owner's stop, tightened by an agent and nothing else changed: his still (ownersReason says the rest).
+    const close = op.close ?? meta.close;
+    const hisRaise =
+      actor === "AGENT" &&
+      !input.ownersWord &&
+      target.source === "PRINCIPAL" &&
+      isHisStop(target) &&
+      input.agentsOnlyRaiseStops !== false &&
+      !group &&
+      !swaps &&
+      moves &&
+      (direction === "SHORT" ? wanted!.value < current!.value : wanted!.value > current!.value) &&
+      (op.action === undefined || op.action === target.action) &&
+      (op.fireMode === undefined || op.fireMode === fireModeOf(target)) &&
+      op.trimPct === undefined &&
+      (close === undefined || close === waitsForClose(tw));
+    const owners = hisRaise ? null : ownersReason(target);
+    if (owners) return refuse("edit", op.id, `Edit ${nameOf(target, direction)}`, owners, moves ? { to: wanted!.value } : {});
     if (swaps && (op.value !== undefined || op.part != null)) {
       return refuse("edit", op.id, `Edit ${name}`, "Send the number inside the new condition, not beside it.");
     }
@@ -448,8 +506,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       predicate = group ? { ...group, conditions: group.conditions.map((c, i) => (i === part ? next : c)) } : next;
     }
     // ...unless the caller says when it fires: the edit's own `close`, or
-    // the fill level's basis. It applies to a typed price, an average or a % move only.
-    const close = op.close ?? meta.close;
+    // the fill level's basis (`close`, above). It applies to a typed price, an average or a % move only.
     // The close setting goes where the save takes it: a typed price, an average or a % move (the measure's own rule).
     const closeFits = (c: Condition) => settingDefs(c).some((d) => d.key === "close") && measureOf(c).fits({ ...c, settings: { ...c.settings, close: true } });
     const closeNotApplied = close !== undefined && (isGroup(predicate) || !closeFits(predicate as Condition));
@@ -474,6 +531,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       // A buy fill re-reads a template level for a stock we now own.
       rationale = rationaleFor(slot, level.value, direction, held, level.above);
     }
+    if (hisRaise) rationale = raisedNote(target.rationale, current!.value, wanted!.value, op.rationale, addedTriggerRationale(action, predicate));
     const edited: Trigger = {
       ...target,
       predicate,
@@ -481,7 +539,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       rationale,
       ...(fireMode !== undefined ? { fireMode } : {}),
       ...(op.trimPct !== undefined ? { trimPct: op.trimPct } : {}),
-      source: stamp(target),
+      source: hisRaise ? "PRINCIPAL" : stamp(target),
     };
     // A changed condition or action is a new trigger to fire: it fires when it is true.
     const changed = !samePredicate(target.predicate, predicate) || action !== target.action;
@@ -533,6 +591,8 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const target = stored.find((t) => t.id === id);
     if (!target) return refuse("remove", id, `Remove trigger ${id}`, notStored(id));
     const text = `Removed: ${describeTrigger(target)}`;
+    const owners = ownersReason(target);
+    if (owners) return refuse("remove", id, text, owners);
     const next = stored.filter((t) => t.id !== id);
     const blocked = ratchetReason(next);
     if (blocked) return refuse("remove", id, text, blocked);
@@ -590,6 +650,8 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
   const doReplace = (id: string, trigger: Trigger) => {
     const target = stored.find((t) => t.id === id);
     if (!target) return refuse("edit", id, `Change trigger ${id}`, notStored(id));
+    const owners = ownersReason(target);
+    if (owners) return refuse("edit", id, `Change: ${describeTrigger(target)}`, owners);
     const sameSlot = triggerSlot(target) === triggerSlot(trigger);
     const clash = sameSlot ? undefined : stored.find((s) => s.id !== id && triggerSlot(s) === triggerSlot(trigger));
     const text = `Changed: ${describeTrigger(target)} → ${describeTrigger(trigger)}`;

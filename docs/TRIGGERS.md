@@ -599,6 +599,15 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   the principal is exempt. After the owner says No to a stop's sale, the stop
   stays as it is and fires again like any trigger (the owner, Dec 4; the
   1.11-7 exception that let an agent move it under today's price is gone).
+- A trigger the owner set (`source: "PRINCIPAL"`, "set by you") is his, the
+  same for every trigger he set (`ownersReason`, ops.ts, Dec 5): an agent may
+  only tighten his stop on a held stock, by moving its price, while
+  `agentsOnlyRaiseStops` is on, and the stop stays his (`hisRaise`: source kept,
+  its note his words with the number moved, then "An agent raised it from $X:
+  why", `raisedNote`). Any other op on it (its words, its mode, a replace, a
+  removal, an add or a level that lands on it lower) is refused with "say it in
+  your note". The chat acting on his word (`ownersWord`) is exempt. MU, Dec 4:
+  a refresh reworded his $710 and stamped it the agent's.
 - On a held long, a stop an agent adds or moves ("Sell if below $X", or a
   sale on the move down from our buy) sits no more than its analyst's widest
   stop (the stop-when-buying %, the owner's setting) under what we paid,

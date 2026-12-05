@@ -282,7 +282,7 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
       if ("missing" in priced) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, `Not written: ${missingKeys(priced.missing, at)}. Write the trigger yourself with a price from the chart, or leave it.`); continue; }
       // A playbook trigger never replaces one the principal wrote (it would land in the same slot as an edit of theirs).
       const his = p.owners?.length ? collision(p.owners, { ...priced.trigger, id: "" } as Trigger, p.direction ?? null) : undefined;
-      if (his) { refuse(`Added: ${ref} · ${sentenceOf({ ...priced.trigger, id: "" } as Trigger)}`, `The principal wrote ${sentenceOf(his)} on $${ticker}, and ${ref} would replace it: theirs stays. To change theirs, edit it by id with your reason.`); continue; }
+      if (his) { refuse(`Added: ${ref} · ${sentenceOf({ ...priced.trigger, id: "" } as Trigger)}`, `The owner wrote ${sentenceOf(his)} on $${ticker}, and ${ref} would replace it: theirs stays. A trigger the owner set is theirs: you may only tighten their stop, by its id with your reason; say any other change in your note.`); continue; }
       out.push({ ...priced.trigger, ...(a.rationale?.trim() ? { rationale: a.rationale.trim() } : {}) });
       continue;
     }
@@ -304,7 +304,8 @@ export const editTriggers = defineTool({
   description:
     "Adds, edits or removes a stock's triggers, one at a time by id; each edit comes back in `trigger_ops`, accepted or refused with the reason, and a refused one leaves the rest in place. " +
     "The reply ends with the stock's price and each of its triggers' distance from it, says which are already true, and says when a watched stock has no buy left or a held stock has no working floor. " +
-    "Lowering or removing a floor on a stock we hold follows the owner's setting \"Agents can only tighten a stop or a Stop watching line\": with it on, the edit is refused. If you think a floor is wrong then, keep it and give the price you'd suggest in your note.",
+    "Lowering or removing a floor on a stock we hold follows the owner's setting \"Agents can only tighten a stop or a Stop watching line\": with it on, the edit is refused. If you think a floor is wrong then, keep it and give the price you'd suggest in your note. " +
+    "A trigger the owner set is theirs: you may only tighten their stop, while that setting is on, and it stays theirs; any other change to it is refused, so say it in your note.",
   schema,
   // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run, the chat
   // and After the buy, which files the holding under the playbook its buy was; the Writer names it in its save, and a trigger run asks the Writer (dispatch_thesis_research).
