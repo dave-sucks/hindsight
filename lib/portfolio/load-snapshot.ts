@@ -159,6 +159,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
         conviction: heldThesis.get(t)?.conviction ?? null,
         outlook: heldThesis.get(t)?.outlook ?? null,
         gics: gics.get(t)?.place.subIndustry.code ?? null,
+        beta: charts.get(t)?.beta ?? null,
       };
     }),
     trades: fills

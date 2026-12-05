@@ -40,6 +40,8 @@ export interface SnapshotHolding {
   outlook?: string | null;
   /** The stock's saved GICS sub-industry code (expert review 1.14-4); null until it is classified. */
   gics?: string | null;
+  /** How much it moves for each 1% the S&P moves, from its last 90 sessions (the 06:30 chart snapshot's, expert review 1.14-5); left off when not loaded. */
+  beta?: number | null;
 }
 
 export interface SnapshotTrade {
@@ -289,6 +291,24 @@ export function firstSentence(text: string | null | undefined): string | null {
 export const portfolioPieceText = (s: PortfolioSnapshot | null): string => `### Portfolio snapshot\n${s ? snapshotText(s) : "The portfolio snapshot couldn't be read for this request."}`;
 
 /**
+ * How hard the account swings with the market (expert review 1.14-5): each
+ * holding's beta against the S&P from its last 90 sessions, weighed by its
+ * value, over the account (cash moves nothing) and over the stocks alone.
+ * Null with no holdings, or none with a beta; a holding without one is named.
+ */
+export function betaLine(s: Pick<PortfolioSnapshot, "holdings" | "value">): string | null {
+  const known = s.holdings.filter((h) => h.beta != null);
+  if (!known.length || !(s.value > 0)) return null;
+  const weighed = known.reduce((a, h) => a + h.value * h.beta!, 0);
+  const gross = known.reduce((a, h) => a + Math.abs(h.value), 0);
+  const missing = s.holdings.filter((h) => h.beta == null).map((h) => h.ticker);
+  return (
+    `The account moves about ${(weighed / s.value).toFixed(1)}% for each 1% the S&P moves (the stocks alone ${(weighed / gross).toFixed(1)}%), from each holding's last 90 trading days.` +
+    (missing.length ? ` Left out, with too little history: ${missing.join(", ")}.` : "")
+  );
+}
+
+/**
  * The holdings by GICS sector, each sector's industries under its total with
  * their stocks, largest first (expert review 1.14-4): how much of the account
  * is in each kind of company. A stock not classified yet is listed apart.
@@ -335,6 +355,8 @@ export function snapshotText(s: PortfolioSnapshot): string {
   out.push("");
   out.push(s.holdings.length ? `Holdings (${s.holdings.length}), largest first:` : "Holdings: none.");
   for (const h of s.holdings) out.push(holdingLine(h, dayName));
+  const beta = betaLine(s);
+  if (beta) out.push(beta);
   const industries = industryLines(s);
   if (industries.length) out.push("", ...industries);
   out.push("");
