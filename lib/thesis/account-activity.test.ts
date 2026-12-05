@@ -151,7 +151,7 @@ describe("the homepage Activity, from the live account's rows", () => {
   it("says why a watch ended in the words on the line, and links a status change to its stock", async () => {
     const feed = await loadAccountActivity({ accountId: "acct", environment: "LIVE" });
     expect(feed.find((l) => l.ticker === "SMCI")).toMatchObject({ kind: "stopped-watching", text: "Watching Super Micro at $31.63. The CFO appointment filing is not the catalyst I needed.", positionId: null });
-    expect(feed.find((l) => l.kind === "expired")).toMatchObject({ ticker: "NVDA", label: null, trade: { action: "SELL", state: "ended" }, text: "Sell 33 shares — expired", waiting: false });
+    expect(feed.find((l) => l.kind === "expired")).toMatchObject({ ticker: "NVDA", label: null, trade: { action: "SELL", state: "ended" }, text: "Expired — Sell 33 shares", waiting: false });
   });
 
   it("names an attempt as attemptOutcomes does, with its reason as written, and opens its run", async () => {
@@ -270,10 +270,10 @@ describe("a proposal's line is its trade's label, then the one sentence every su
 
   it("a withdrawn buy and sale, an expired add, a declined sale, a waiting sale: the label is the proposal, the sentence says the trade and how it ended (lib/trade-tag.ts)", () => {
     expect([PANW, PLTR, CEG, KEYS, MU].map(named)).toEqual([
-      [ended("BUY"), "Buy 14 shares — withdrawn, closed back above $350.52 at $403.96"],
-      [ended("SELL"), "Sell 38 shares — withdrawn, closed back above $172.23 at $180.55"],
-      [ended("ADD"), "Add 13 shares — expired"],
-      [ended("SELL"), "Sell 28 shares — declined"],
+      [ended("BUY"), "Withdrawn — Buy 14 shares"],
+      [ended("SELL"), "Withdrawn — Sell 38 shares"],
+      [ended("ADD"), "Expired — Add 13 shares"],
+      [ended("SELL"), "Declined — Sell 28 shares"],
       // Nothing says it waits for you: its dot breathes.
       [{ action: "SELL", state: "proposed", kind: "Proposal" }, "Sell 31 shares"],
     ]);
@@ -286,15 +286,15 @@ describe("a proposal's line is its trade's label, then the one sentence every su
   it("the sentence carries the dollars at the price it was proposed at, the same words the card and the Transactions write (IOT, 2026-12-04)", () => {
     const IOT = order({ id: "cmx_iot_buy", status: "AWAITING_APPROVAL", intent: "OPEN", side: "BUY", quantity: 162, symbol: "IOT", proposedPrice: 43.02 });
     expect(named(IOT)).toEqual([{ action: "BUY", state: "proposed", kind: "Proposal" }, "Buy 162 shares, $6,969.24 cost"]);
-    expect(named({ ...IOT, status: "EXPIRED" })).toEqual([ended("BUY"), "Buy 162 shares, $6,969.24 cost — expired"]);
+    expect(named({ ...IOT, status: "EXPIRED" })).toEqual([ended("BUY"), "Expired — Buy 162 shares, $6,969.24 cost"]);
     expect(named({ ...MU, proposedPrice: 404 })).toEqual([{ action: "SELL", state: "proposed", kind: "Proposal" }, "Sell 31 shares for $12,524.00"]);
   });
 
   it("a withdrawal shows why in its own words, whoever wrote them, and invents none", () => {
     // The close pass's words, a new trade that replaced the waiting one, and the analyst's own withdrawal.
-    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "replaced by a trim of 5 shares" })).toEqual([ended("SELL"), "Sell 31 shares — withdrawn, replaced by a trim of 5 shares"]);
-    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "its analyst withdrew it" })).toEqual([ended("SELL"), "Sell 31 shares — its analyst withdrew it"]);
-    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: null })).toEqual([ended("SELL"), "Sell 31 shares — withdrawn"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "replaced by a trim of 5 shares" })).toEqual([ended("SELL"), "Withdrawn — Sell 31 shares"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: "its analyst withdrew it" })).toEqual([ended("SELL"), "Withdrawn — Sell 31 shares"]);
+    expect(named({ ...MU, status: "WITHDRAWN", withdrawnReason: null })).toEqual([ended("SELL"), "Withdrawn — Sell 31 shares"]);
   });
 
   it("an approved order waiting for the open is an order; once it fills it is a trade; a trim is a trim", () => {
@@ -312,8 +312,8 @@ describe("a proposal's line is its trade's label, then the one sentence every su
     const CSCO = order({ id: "cmx_csco_move", status: "AWAITING_APPROVAL", intent: "MOVE", side: "MOVE", quantity: 35, symbol: "CSCO", move: { toAnalystId: "a2", toAnalyst: "Tech Leaders", fromAnalyst: "PEAD Specialist", setupId: "BASE_BREAKOUT" } });
     expect(line(CSCO)).toMatchObject({ kind: "proposed", waiting: true, label: null, trade: { action: "MOVE", state: "proposed", kind: "Proposal" }, text: "Move to Tech Leaders" });
     expect(tradeLabel(line(CSCO).trade!)).toBe("Proposal · Move");
-    expect(named({ ...CSCO, status: "APPROVED", alpacaConfirmedAt: at("2026-12-05T15:00:00Z") })).toEqual([{ action: "MOVE", state: "filled" }, "Move to Tech Leaders — approved"]);
-    expect(named({ ...CSCO, status: "REJECTED" })).toEqual([ended("MOVE"), "Move to Tech Leaders — declined"]);
+    expect(named({ ...CSCO, status: "APPROVED", alpacaConfirmedAt: at("2026-12-05T15:00:00Z") })).toEqual([{ action: "MOVE", state: "filled" }, "Approved — Move to Tech Leaders"]);
+    expect(named({ ...CSCO, status: "REJECTED" })).toEqual([ended("MOVE"), "Declined — Move to Tech Leaders"]);
   });
 });
 

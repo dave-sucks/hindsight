@@ -244,7 +244,7 @@ describe("a trigger's proposal the close pass took down (lib/proposals/trigger-p
     const [withdrawn, proposed] = activityFeed({ updates: [], orders: [card] });
     expect([withdrawn.type, withdrawn.summary, withdrawn.timestamp, withdrawn.rationale]).toEqual(["PROPOSAL_WITHDRAWN", "Withdrawn: closed back above $196 at $196.75", at("2026-10-23T20:20:05Z"), null]);
     expect(proposed.type).toBe("PROPOSAL_PROPOSED");
-    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "Proposal:", secondary: "Sell 38 shares — withdrawn, closed back above $196 at $196.75", trade: { action: "SELL", state: "ended" } });
+    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "Proposal:", secondary: "Withdrawn — Sell 38 shares", trade: { action: "SELL", state: "ended" } });
     // A withdrawal carries no words, so the agent's list leaves it out; the withdrawn card is off the row's `proposal_waiting`.
     expect(activityRead({ ticker: "PLTR", feed: [withdrawn, proposed] })).toBeNull();
   });
@@ -262,7 +262,7 @@ describe("a card its analyst withdrew: the review that took it down is the Withd
     const [withdrawn, proposed] = feed;
     expect(withdrawn).toMatchObject({ timestamp: why.timestamp, rationale: why.rationale, runId: "run-why", verdict: "STRONGER", priceAtTime: 171.4, noteId: "note-why" });
     expect(proposed).toMatchObject({ rationale: opening.rationale, runId: "run-open", noteId: "note-open" });
-    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "Proposal:", secondary: "Sell 33 shares for $5,656.20 — its analyst withdrew it", trade: { action: "SELL", state: "ended" } });
+    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "Proposal:", secondary: "Withdrawn — Sell 33 shares for $5,656.20", trade: { action: "SELL", state: "ended" } });
     expect(toRow({ kind: "event", row: withdrawn as unknown as TimelineUpdate }).moved?.split(" · ")[0]).toBe("Thesis stronger");
   });
 

@@ -99,18 +99,18 @@ describe("titleSegments — a trade is its kind, then its sentence", () => {
           fieldChanges: proposalFc("CLOSE", 75),
         }),
       ),
-    ).toEqual({ primary: "Proposal:", secondary: "Sell 75 shares — declined", trade: { action: "SELL", state: "ended" } });
+    ).toEqual({ primary: "Proposal:", secondary: "Declined — Sell 75 shares", trade: { action: "SELL", state: "ended" } });
     expect(
       titleSegments(
         row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("OPEN", 74) }),
       ),
-    ).toEqual({ primary: "Proposal:", secondary: "Buy 74 shares — expired", trade: { action: "BUY", state: "ended" } });
+    ).toEqual({ primary: "Proposal:", secondary: "Expired — Buy 74 shares", trade: { action: "BUY", state: "ended" } });
     expect(
       titleSegments(row({ type: "PROPOSAL_EXPIRED", fieldChanges: proposalFc("ADD", 13) })).trade,
     ).toEqual({ action: "ADD", state: "ended" });
     expect(
       titleSegments(row({ type: "PROPOSAL_WITHDRAWN", summary: "Withdrawn", fieldChanges: proposalFc("PARTIAL_CLOSE", 9) })),
-    ).toEqual({ primary: "Proposal:", secondary: "Trim 9 shares — withdrawn", trade: { action: "TRIM", state: "ended" } });
+    ).toEqual({ primary: "Proposal:", secondary: "Withdrawn — Trim 9 shares", trade: { action: "TRIM", state: "ended" } });
     // Approved and sent, waiting for the open: an order, not a trade yet.
     expect(
       titleSegments(

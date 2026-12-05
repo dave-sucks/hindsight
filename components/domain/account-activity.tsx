@@ -161,8 +161,9 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
         <span className={cn('min-w-0 text-xs text-muted-foreground tabular-nums truncate', faded && TRADE_FADED)}>
           {item.text}
         </span>
+        {/* The gain at the row's own text size: a fact on the line, not a headline. */}
         <span className="justify-self-end">
-          {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="sm" />}
+          {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" />}
         </span>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="start" className="w-72">

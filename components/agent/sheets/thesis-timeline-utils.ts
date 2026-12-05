@@ -138,8 +138,8 @@ export interface TitleSegments {
   secondary: string | null;
   /**
    * A trade's line (lib/trade-tag.ts): where it stands. `primary` is its
-   * label's first word ("Proposal:"), `secondary` its sentence ("Buy 162
-   * shares, $6,969.24 cost — expired"); the homepage draws the tag as its
+   * label's first word ("Proposal:"), `secondary` its sentence ("Expired —
+   * Buy 162 shares, $6,969.24 cost"); the homepage draws the tag as its
    * badge beside the sentence.
    */
   trade?: TradeTag | null;
@@ -345,12 +345,6 @@ function orderPrices(u: TimelineUpdate): { proposed: number | null; filled: numb
   return { proposed: num(to?.proposedPrice), filled: num(to?.filledPrice) };
 }
 
-/** How a withdrawn proposal came down: "withdrawn, closed back above $236 at $238.10"; a reason that already says it was withdrawn stands alone. */
-function withdrawnWords(u: TimelineUpdate): string {
-  const why = (u.summary ?? "").replace(/^Withdrawn:?\s*/, "");
-  return !why ? "withdrawn" : /withdr/i.test(why) ? why : `withdrawn, ${why}`;
-}
-
 /**
  * A trade's line, as every surface writes it (lib/trade-tag.ts): where it
  * stands (its tag) and its sentence. A proposal's own line stays the
@@ -388,7 +382,7 @@ export function tradeLine(u: TimelineUpdate): { tag: TradeTag; sentence: string 
     case "expired":
       return line({ action, state: "ended" }, "expired");
     case "withdrawn":
-      return line({ action, state: "ended" }, withdrawnWords(u));
+      return line({ action, state: "ended" }, "withdrawn");
     default:
       return null;
   }

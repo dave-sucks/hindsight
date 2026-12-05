@@ -78,7 +78,7 @@ describe("a Transactions row is its order: its label, where it stands, and how i
   it("a declined buy is an ended proposal at the price it was proposed at, never bought (CRWD, 2026-12-04)", () => {
     const [row] = fillFacts([position({ status: "CANCELLED", orders: [order({ status: "REJECTED" })] })]);
     expect(row).toMatchObject({ status: "REJECTED", price: 265.7, quantity: 16 });
-    expect([fillTag(row), tradeLabel(fillTag(row)), fillNote(row), fillSentence(row)]).toEqual([{ action: "BUY", state: "ended" }, "Proposal · Buy", "declined", "Buy 16 shares, $4,251.20 cost — declined"]);
+    expect([fillTag(row), tradeLabel(fillTag(row)), fillNote(row), fillSentence(row)]).toEqual([{ action: "BUY", state: "ended" }, "Proposal · Buy", "declined", "Declined — Buy 16 shares, $4,251.20 cost"]);
   });
 
   it("a waiting buy is a proposal, its price in the sentence, and nothing says it waits (the dot does); an approved one is an order", () => {
