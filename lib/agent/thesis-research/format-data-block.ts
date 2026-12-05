@@ -13,13 +13,16 @@
 import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/market-data/price-structure";
 import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus";
 import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
+import type { StockGics } from "@/lib/universe/stock-gics";
 
 interface StockDataInput {
   ticker: string;
   companyName?: string | null;
   exchange?: string | null;
-  sector?: string | null;
-  industry?: string | null;
+  /** The saved GICS place and who set it; null when the stock isn't classified yet. */
+  gics?: StockGics | null;
+  /** Other vendors' words for the company, to pick or check the classification by. */
+  classificationHints?: { finnhub: string | null; sic: string | null } | null;
   description?: string | null;
   quote?: {
     current: number | null;
@@ -383,11 +386,27 @@ function buildCompany(s: StockDataInput): string {
   const lines: string[] = [];
   const id: string[] = [];
   if (s.exchange) id.push(s.exchange);
-  if (s.sector) id.push(`Sector: ${s.sector}`);
-  if (s.industry) id.push(`Industry: ${s.industry}`);
   if (id.length) lines.push(id.join(" · "));
+  lines.push(classificationLine(s));
   if (s.description) lines.push(s.description.slice(0, 600));
   return lines.length > 0 ? lines.join("\n") : "(no company description available)";
+}
+
+/**
+ * Where the company sits in GICS, as saved, and who set it; or "not set yet".
+ * Other vendors' words follow as hints, except on the owner's pick.
+ */
+export function classificationLine(s: Pick<StockDataInput, "gics" | "classificationHints">): string {
+  const g = s.gics;
+  const saved = g
+    ? `GICS sub-industry: ${g.place.subIndustry.name} (${g.place.sector.name} › ${g.place.industry.name}), set by ${g.setBy === "OWNER" ? "the owner" : "the research agent"}.`
+    : "GICS sub-industry: not set yet.";
+  if (g?.setBy === "OWNER") return saved;
+  const hints = [
+    s.classificationHints?.finnhub ? `Finnhub calls it "${s.classificationHints.finnhub}"` : null,
+    s.classificationHints?.sic ? `the SEC's industry code is ${s.classificationHints.sic}` : null,
+  ].filter(Boolean);
+  return hints.length ? `${saved} Other lists: ${hints.join("; ")}.` : saved;
 }
 
 function buildFinancials(f: FinancialsInput | null): string {

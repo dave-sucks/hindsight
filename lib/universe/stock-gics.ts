@@ -57,3 +57,24 @@ export async function setOwnerGics(ticker: string, code: string): Promise<StockG
   });
   return { place, setBy: "OWNER" };
 }
+
+/**
+ * The research agent's pick from its save (expert review 1.14-8): saved
+ * when it differs from the one on the stock, never over the owner's.
+ * Returns the names before and after when it changed anything.
+ */
+export async function saveAgentGics(ticker: string, code: string | null): Promise<{ from: string | null; to: string } | null> {
+  const place = gicsPlace(code);
+  if (!place) return null;
+  const T = ticker.toUpperCase();
+  const row = await prisma.stockInfo.findUnique({ where: { ticker: T }, select: { gicsSubIndustry: true, gicsSetBy: true } });
+  if (row?.gicsSetBy === "OWNER" || row?.gicsSubIndustry === code) return null;
+  const { getStockInfo } = await import("@/lib/actions/stock-info");
+  const identity = row ? null : await getStockInfo(T);
+  await prisma.stockInfo.upsert({
+    where: { ticker: T },
+    update: { gicsSubIndustry: code, gicsSetBy: "AGENT" },
+    create: { ticker: T, companyName: identity?.companyName ?? T, exchange: identity?.exchange ?? null, gicsSubIndustry: code, gicsSetBy: "AGENT" },
+  });
+  return { from: gicsPlace(row?.gicsSubIndustry)?.subIndustry.name ?? null, to: place.subIndustry.name };
+}

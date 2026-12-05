@@ -156,3 +156,16 @@ describe("the Holding refresh's save may name a playbook", () => {
     expect(heldDecisionSchema.parse({ ...validLong, setup_id: "NONE" }).setup_id).toBe("NONE");
   });
 });
+
+describe("sub_industry: the owner's pick is kept (expert review 1.14-3)", () => {
+  const base = { direction: "PASS" as const, rationale: "No playbook fits at this price; nothing to buy here today." };
+  it("refuses a different pick on a stock the owner classified, with theirs", () => {
+    const v = validateThesisDecision({ ...base, sub_industry: "Application Software" }, { mode: "refresh", ownerSubIndustry: "Systems Software" });
+    expect(v.ok).toBe(false);
+    expect(v.errors[0]).toMatch(/send "Systems Software"/);
+  });
+  it("accepts the owner's pick sent back, and a save that leaves it out", () => {
+    expect(validateThesisDecision({ ...base, sub_industry: "Systems Software" }, { mode: "refresh", ownerSubIndustry: "Systems Software" }).ok).toBe(true);
+    expect(validateThesisDecision(base, { mode: "refresh", ownerSubIndustry: "Systems Software" }).ok).toBe(true);
+  });
+});

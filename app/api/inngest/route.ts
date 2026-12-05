@@ -34,6 +34,8 @@ import { marketReviewer } from "@/lib/inngest/functions/market-reviewer";
 import { agentScheduler } from "@/lib/inngest/functions/agent-scheduler";
 // The approval email; an Auto trade's waits for the analyst's write-up.
 import { proposalPendingEmail } from "@/lib/inngest/functions/proposal-pending-email";
+// Quarterly: classify in GICS every stock still empty (expert review 1.14-8).
+import { gicsSweep } from "@/lib/inngest/functions/gics-sweep";
 
 // Vercel function timeout for ALL Inngest functions served from this route.
 // Set to the Vercel Pro plan's 800s ceiling because the heaviest paths
@@ -78,6 +80,7 @@ export const { GET, POST, PUT } = serve({
     // averages, highs, volume average, closes, RS vs SPY, gaps) for every
     // ticker on the book, into TickerIndicators (DAV-247).
     indicatorSnapshot,
+    gicsSweep,
     // The V3 Intelligence jobs (market sweep, portfolio monitor, domain
     // monitor, signal router) and their cleanup + backfill were deleted
     // 2026-09-15. The Signal / Monitor / route tables are kept as history.

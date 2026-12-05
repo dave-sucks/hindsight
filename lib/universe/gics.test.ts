@@ -59,3 +59,12 @@ describe("the GICS table", () => {
     expect(GICS_INDUSTRIES_BY_SECTOR["Information Technology"]).toContain("Software");
   });
 });
+
+describe("sub-industry names", () => {
+  it("are unique, so an agent can pick one by name", () => {
+    const { GICS_SUB_INDUSTRY_NAMES, gicsCodeOfName } = jest.requireActual("./gics") as typeof import("./gics");
+    expect(new Set(GICS_SUB_INDUSTRY_NAMES).size).toBe(163);
+    expect(gicsCodeOfName("Semiconductors")).toBe("45301020");
+    expect(gicsCodeOfName("Chips")).toBeNull();
+  });
+});

@@ -15,6 +15,7 @@
  */
 import { z } from "zod";
 import { NO_SETUP_FITS, SETUP_IDS } from "@/lib/agent/knowledge/setups";
+import { GICS_SUB_INDUSTRY_NAMES } from "@/lib/universe/gics";
 
 const citation = z
   .object({
@@ -86,6 +87,12 @@ export function thesisFields() {
       .describe(
         "What the company sells, to whom, and how it makes money, in three or four plain sentences: the revenue mix and the deal or change that last reshaped the business, with its date. " +
           "Send the stored text again unless the business has changed.",
+      ),
+    sub_industry: z
+      .enum(GICS_SUB_INDUSTRY_NAMES)
+      .describe(
+        "The company's GICS sub-industry, the S&P and MSCI list: by its main business today, as its index listing has it. Send it on every save, a pass included. " +
+          "The research's classification line shows the one saved and who set it: send it again unless it is wrong. One the owner set is theirs: send it as it is.",
       ),
     bet: z
       .string()

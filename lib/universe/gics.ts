@@ -534,3 +534,12 @@ export const GICS_INDUSTRIES: readonly string[] = GICS_INDUSTRY_NODES.map((n) =>
 export const GICS_INDUSTRIES_BY_SECTOR: Record<GicsSector, readonly string[]> = Object.fromEntries(
   GICS_SECTOR_NODES.map((s) => [s.name, GICS_INDUSTRY_NODES.filter((i) => i.code.startsWith(s.code)).map((i) => i.name)]),
 ) as unknown as Record<GicsSector, readonly string[]>;
+
+/** The 163 sub-industry names (each is unique), for a closed list an agent picks from by name. */
+export const GICS_SUB_INDUSTRY_NAMES = GICS_SUB_INDUSTRY_NODES.map((n) => n.name) as [string, ...string[]];
+
+/** The code of a sub-industry by its name; null for a name not on the list. */
+export function gicsCodeOfName(name: string | null | undefined): GicsSubIndustryCode | null {
+  const n = GICS_SUB_INDUSTRY_NODES.find((s) => s.name === name);
+  return n ? (n.code as GicsSubIndustryCode) : null;
+}
