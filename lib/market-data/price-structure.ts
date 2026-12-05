@@ -195,8 +195,8 @@ export interface PriceStructure {
   reportDay?: ReportDay | null;
   relativeStrength: {
     vsSpy: RelativeReturns | null;
-    /** The stock against its sector fund, and the fund's own 3 months against SPY: how strong the stock's group is (expert review gap g-group-strength). */
-    vsSector: (RelativeReturns & { etf: string; etfVsSpy3M?: number | null }) | null;
+    /** The stock against its own group's fund (its industry's, else its sector's), and the fund's own 3 months against SPY: how strong the stock's group is (expert review gap g-group-strength, 1.14-9). */
+    vsSector: (RelativeReturns & { etf: string; of?: string | null; etfVsSpy3M?: number | null }) | null;
   };
   trendTemplate: TrendTemplate | null;
   verdict: TrendVerdict | null;
@@ -580,8 +580,10 @@ export interface PriceStructureInput {
   /** Live price; defaults to the last close. */
   price?: number | null;
   spyBars?: DailyBar[];
+  /** The stock's own group's fund and the group's name (`gicsFundFor`, lib/universe/gics.ts), and the fund's bars. */
   sectorBars?: DailyBar[];
   sectorEtf?: string | null;
+  sectorFundName?: string | null;
   /** The stock's last report (the calendar's date and hour), for its report day; omitted, the chart has none. */
   report?: { date: string; hour?: string | null } | null;
 }
@@ -666,7 +668,7 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
       vsSpy,
       vsSector:
         vsSectorRaw && input.sectorEtf
-          ? { etf: input.sectorEtf, ...vsSectorRaw, etfVsSpy3M: input.sectorBars && input.spyBars ? (relativeReturns(input.sectorBars, input.spyBars)?.m3 ?? null) : null }
+          ? { etf: input.sectorEtf, of: input.sectorFundName ?? null, ...vsSectorRaw, etfVsSpy3M: input.sectorBars && input.spyBars ? (relativeReturns(input.sectorBars, input.spyBars)?.m3 ?? null) : null }
           : null,
     },
     trendTemplate: tt,
@@ -674,33 +676,3 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
   };
 }
 
-// ── Sector benchmark ──────────────────────────────────────────────────────
-
-/**
- * Finnhub's `finnhubIndustry` → the ETF a stock's relative strength is
- * measured against. Semis and biotech get their own ETFs (SMH, XBI) because
- * the SPDR sector fund is dominated by a few mega-caps that aren't the
- * stock's real peers. Unknown labels return null — no sector line, never a
- * guess.
- */
-const SECTOR_ETF_RULES: [RegExp, string][] = [
-  [/semiconductor/i, "SMH"],
-  [/biotech|life sciences/i, "XBI"],
-  [/pharma|health|medical/i, "XLV"],
-  [/bank|financial|insurance|capital markets/i, "XLF"],
-  [/software|technology|tech|electronic|communications equipment|it services/i, "XLK"],
-  [/media|telecom|communication|entertainment|interactive/i, "XLC"],
-  [/oil|gas|energy/i, "XLE"],
-  [/utilit/i, "XLU"],
-  [/real estate|reit/i, "XLRE"],
-  [/chemical|metal|mining|material|packaging|paper|forest/i, "XLB"],
-  [/aerospace|defense|machinery|industrial|airline|transport|logistic|road|rail|marine|construction|building|electrical|commercial services|professional services|trading companies/i, "XLI"],
-  [/food|beverage|tobacco|household|personal products|consumer staples/i, "XLP"],
-  [/retail|auto|hotel|restaurant|leisure|textile|apparel|luxury|consumer|distributor|diversified consumer/i, "XLY"],
-];
-
-export function sectorEtfFor(industry: string | null | undefined): string | null {
-  if (!industry) return null;
-  for (const [re, etf] of SECTOR_ETF_RULES) if (re.test(industry)) return etf;
-  return null;
-}

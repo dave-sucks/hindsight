@@ -1,5 +1,6 @@
 import {
   GICS_SECTOR_NODES,
+  gicsFundFor,
   GICS_GROUP_NODES,
   GICS_INDUSTRY_NODES,
   GICS_SUB_INDUSTRY_NODES,
@@ -66,5 +67,31 @@ describe("sub-industry names", () => {
     expect(new Set(GICS_SUB_INDUSTRY_NAMES).size).toBe(163);
     expect(gicsCodeOfName("Semiconductors")).toBe("45301020");
     expect(gicsCodeOfName("Chips")).toBeNull();
+  });
+});
+
+describe("gicsFundFor: a stock's own group's fund (expert review 1.14-9)", () => {
+  it.each([
+    ["45301020", "SMH"], // Semiconductors (MU, NVDA)
+    ["45103020", "IGV"], // Systems Software (MSFT)
+    ["45103010", "IGV"], // Application Software (PLTR)
+    ["35101020", "IHI"], // Health Care Supplies (WST), not the small biotechs
+    ["35201010", "XBI"], // Biotechnology
+    ["40101015", "KRE"], // Regional Banks: the sub-industry's own fund
+    ["40101010", "KBE"], // Diversified Banks: the industry's
+    ["20304010", "IYT"], // Rail Transportation: the industry group's
+    ["55101010", "XLU"], // Electric Utilities: no finer fund, the sector's SPDR
+    ["45201020", "XLK"], // Communications Equipment (CSCO)
+  ])("%s → %s", (code, fund) => {
+    expect(gicsFundFor(code)?.fund).toBe(fund);
+  });
+
+  it("names the group the fund tracks", () => {
+    expect(gicsFundFor("45301020")).toEqual({ fund: "SMH", name: "Semiconductors & Semiconductor Equipment" });
+  });
+
+  it("a stock not classified has none, never a guess", () => {
+    expect(gicsFundFor(null)).toBeNull();
+    expect(gicsFundFor("Technology")).toBeNull();
   });
 });
