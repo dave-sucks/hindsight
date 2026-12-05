@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TRADE_DOT } from "@/lib/trade-tag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StockLogo } from "@/components/StockLogo";
@@ -65,12 +66,13 @@ const FLAT_BAND_PCT = 0.5;
 // Colour + hover line, from the same display map and wording TradeRow uses,
 // so a name reads identically here and in the Pinned / Pending rails.
 function statusDot(row: CoverageRow): { className: string; label: string } {
-  // A pending action outranks the row's own state — amber is the app-wide
-  // "waiting on you" colour, and it's what makes proposals skimmable here.
+  // A pending action outranks the row's own state: the trade's own dot
+  // (lib/trade-tag.ts), yellow and breathing while it waits for you, yellow
+  // and still once it is at the broker. It's what makes proposals skimmable here.
   const pp = row.pendingProposal;
   if (pp) {
     return {
-      className: getTradeStatusDisplay("PENDING").dotClass,
+      className: pp.executing ? TRADE_DOT.working : TRADE_DOT.open,
       label: proposalTooltip(pp.intent, pp.executing, pp.proposedAt ? proposedLine(pp.proposedAt, pp.proposedPrice) : null),
     };
   }

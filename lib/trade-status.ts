@@ -181,7 +181,8 @@ export function getTradeStatusDisplay(
 export const TRADE_STATUS_DISPLAY: Record<TradeStatus, TradeStatusDisplay> = {
   PENDING: {
     label: "Pending",
-    dotClass: "bg-amber-500 animate-pulse",
+    // An order at the broker, not filled: the trade's own dot (lib/trade-tag.ts), yellow and still. Only a proposal waiting for you breathes.
+    dotClass: "bg-amber-500",
     timeLabel: (c) => `Ordered ${fmt(c.placedAt)}`,
   },
   OPEN: {

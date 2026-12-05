@@ -41,13 +41,15 @@ export interface AccountActivityLine {
   gain: { dollar: number; pct: number } | null;
   /** A proposal still waiting for you. */
   waiting: boolean;
-  /** The trade the line belongs to; the row opens it. */
+  /** The trade the line belongs to. */
   positionId: string | null;
+  /** The stock's thesis: the row opens its sheet. */
+  thesisId: string | null;
   /** The run an attempt was made in; the row opens it. */
   runId: string | null;
   /** An attempt or an old proposal names itself: "Held, not sold", "Trade withdrawn". */
   label: string | null;
-  /** A trade's badge: its action, and where it stands (lib/trade-tag.ts); null on any other line. */
+  /** A trade's badge: its label and where it stands (lib/trade-tag.ts); null on any other line. `text` is then its sentence. */
   trade: TradeTag | null;
 }
 
@@ -86,10 +88,10 @@ const PROPOSAL_KINDS: ReadonlySet<AccountActivityKind> = new Set(["proposed", "a
 const ATTEMPT: Record<AttemptLine["kind"], AccountActivityKind> = { PASSED: "held", BLOCKED: "blocked", FAILED: "failed" };
 
 /** An attempt as the homepage shows it: its own label, and its reason (the analyst's note, the refusal, or the failure) as written. */
-export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"] }): AccountActivityLine {
-  // A blocked or failed trade draws its trade's badge, red; a pass is the analyst's choice, not a trade, and keeps its label.
+export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"]; thesisId?: string | null }): AccountActivityLine {
+  // A blocked or failed trade draws its trade's badge, faded: it never traded. A pass is the analyst's choice, not a trade, and keeps its label.
   const trade: TradeTag | null = a.kind !== "PASSED" && a.action ? { action: a.action, state: "blocked" } : null;
-  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, runId: a.runId, label: trade ? null : a.label, trade };
+  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, thesisId: a.thesisId ?? null, runId: a.runId, label: trade ? null : a.label, trade };
 }
 
 const STEP: Record<string, AccountActivityKind> = {
@@ -151,7 +153,7 @@ export function saleGain(item: Pick<FeedItem, "priceAtTime" | "positionAtTime" |
 }
 
 /** One line of a stock's Activity as the homepage shows it, or null when the filter leaves it out. */
-export function accountActivityLine(item: FeedItem, ticker: string): AccountActivityLine | null {
+export function accountActivityLine(item: FeedItem, ticker: string, thesisId: string | null = null): AccountActivityLine | null {
   const kind = accountActivityKind(item);
   if (!kind) return null;
   const fc = (item.fieldChanges ?? {}) as Fields;
@@ -162,8 +164,8 @@ export function accountActivityLine(item: FeedItem, ticker: string): AccountActi
   const trade = item.type.startsWith("PROPOSAL_") || item.type === "ORDER_FILLED";
   const proposal = PROPOSAL_KINDS.has(kind);
   const waiting = kind === "proposed" && fc.proposal?.to?.status === "AWAITING_APPROVAL";
-  // A trade's line: its badge, then the shares, the price, and how it ended (titleSegments); a waiting one says so.
-  const tradeText = t.trade ? [t.secondary, waiting ? "waiting for you" : null].filter(Boolean).join(" · ") : null;
+  // A trade's line: its badge, then its sentence, the one every surface writes (titleSegments, lib/trade-tag.ts).
+  const tradeText = t.trade ? t.secondary : null;
   return {
     id: item.id,
     kind,
@@ -174,6 +176,7 @@ export function accountActivityLine(item: FeedItem, ticker: string): AccountActi
     gain: kind === "sold" || kind === "trimmed" ? saleGain(item) : null,
     waiting,
     positionId: trade ? item.tradeId : null,
+    thesisId,
     runId: null,
     label: proposal && !t.trade ? t.primary : null,
     trade: t.trade ?? null,

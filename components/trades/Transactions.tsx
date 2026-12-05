@@ -20,12 +20,13 @@ import { periodLabel } from "@/components/agent/sheets/thesis-timeline-utils";
 import { formatCurrency } from "@/lib/format";
 import { fmtQty } from "@/lib/trade-statement";
 import { TradeBadge } from "@/components/domain/trade-badge";
+import { TRADE_FADED, toneOf } from "@/lib/trade-tag";
 import { fillNote, fillSummary, fillTag, type FillFacts } from "@/lib/stocks/stock-history";
 
 // Fixed-width cells so the columns line up row to row; the price and the amount
 // step out at narrow widths (the card's own width, not the window's).
 const ROW =
-  "flex w-full items-center gap-3 rounded-lg bg-muted/40 px-3 py-2 text-left text-sm tabular-nums whitespace-nowrap transition-colors hover:bg-muted/70";
+  "flex w-full items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-left text-sm tabular-nums whitespace-nowrap transition-colors hover:bg-muted/70";
 
 /** One of the two tiles over the list: the small line, then the count at the left and the gain at the right, at the body size, on the rows' surface. Dimmed when there is nothing to say. */
 function SummaryTile({ label, left, right, empty }: { label: string; left: string; right: ReactNode; empty: boolean }) {
@@ -118,16 +119,16 @@ export function Transactions({
             <p className="px-1 text-xs font-medium text-muted-foreground/60">{group.label}</p>
             {group.fills.map((f) => {
               const tag = fillTag(f);
-              const ended = tag.state === "ended";
-              // An order that never traded has no dollars; its price is the one it was proposed at.
-              const amount = f.price != null && !ended ? f.price * f.quantity : null;
+              // The row is the order's sentence in columns (lib/trade-tag.ts): the label, the shares, the price, the dollars, and how it ended; one that never traded is faded, all of it.
+              const ended = toneOf(tag) === "ended";
+              const amount = f.price != null ? f.price * f.quantity : null;
               const note = fillNote(f);
               return (
-                <button key={f.id} type="button" className={ROW} onClick={() => setOpenId(f.id)}>
-                  <span className="w-24 shrink-0">
+                <button key={f.id} type="button" className={cn(ROW, ended && TRADE_FADED)} onClick={() => setOpenId(f.id)}>
+                  <span className="w-28 shrink-0">
                     <TradeBadge tag={tag} />
                   </span>
-                  <span className={cn("w-20 shrink-0", ended ? "text-muted-foreground" : "text-foreground")}>{fmtQty(f.quantity)} {f.quantity === 1 ? "share" : "shares"}</span>
+                  <span className="w-20 shrink-0 text-foreground">{fmtQty(f.quantity)} {f.quantity === 1 ? "share" : "shares"}</span>
                   <span className="hidden w-24 shrink-0 text-muted-foreground @sm:inline">{f.price != null ? `@ ${formatCurrency(f.price)}` : ""}</span>
                   <span className="hidden w-24 shrink-0 text-foreground @md:inline">{amount != null ? formatCurrency(amount) : ""}</span>
                   <span className="ml-auto shrink-0">

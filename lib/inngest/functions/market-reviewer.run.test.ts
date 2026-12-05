@@ -328,11 +328,12 @@ describe("the 7:30 Market Reviewer", () => {
     // The Activity tab's loader, titled by the tab's own grammar: newest first, the paragraph the model's text, the price MU's when written.
     const feed = await loadActivityFeed({ id: "t_mu", ticker: "MU", createdAt: new Date("2026-10-01T00:00:00Z"), closedAt: null, invalidatedAt: null, analystId: "analyst_1" }, 40);
     const lines = feed.filter((i) => i.type === "SHARED_NOTE");
-    // The Market Reviewer's note is the news, with its effect said on the thesis (a neutral note leaves it unchanged).
+    // The Market Reviewer's note is the news, with its effect said on the thesis on the line under the title (a neutral note leaves it unchanged).
     expect(lines.map((i) => [titleSegments(serializeFeedItem(i) as unknown as TimelineUpdate), i.rationale, i.priceAtTime])).toEqual([
-      [expect.objectContaining({ primary: "News", secondary: "· Thesis unchanged" }), NOTES[1].text, 650],
-      [expect.objectContaining({ primary: "News", secondary: "· Thesis weaker" }), NOTES[0].text, 650],
+      [expect.objectContaining({ primary: "News", secondary: null }), NOTES[1].text, 650],
+      [expect.objectContaining({ primary: "News", secondary: null }), NOTES[0].text, 650],
     ]);
+    expect(lines.map((i) => toRow({ kind: "event", row: serializeFeedItem(i) as unknown as TimelineUpdate }).moved)).toEqual(["Thesis unchanged", "Thesis weaker"]);
     // On ASML's Activity the same note carries ASML's price.
     const asml = await loadActivityFeed({ id: "t_asml", ticker: "ASML", createdAt: new Date("2026-10-01T00:00:00Z"), closedAt: null, invalidatedAt: null, analystId: "analyst_1" }, 40);
     expect(asml.filter((i) => i.type === "SHARED_NOTE").map((i) => i.priceAtTime)).toEqual([1000]);

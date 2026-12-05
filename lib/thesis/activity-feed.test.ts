@@ -203,14 +203,18 @@ describe("a review's verdict and the line it answers: one title on the page, the
     );
   });
 
-  it("the page's title says the same in words people read: Reviewed · Sell if down 6% from the high since we bought · Thesis weaker", () => {
+  it("the page says the same in words people read: Reviewed · Sell if down 6% from the high since we bought, and Thesis weaker under it", () => {
     const item = verdictFeed.find((i) => i.id === "cmvtljbyt000u07jtwe1op938")!;
     const row = serializeFeedItem(item) as unknown as TimelineUpdate;
     expect(isLook(row)).toBe(true);
-    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "· Sell if down 6% from the high since we bought · Thesis weaker" });
-    expect(reviewTitle(row)).toEqual({ primary: "Reviewed", secondary: "· Thesis weaker" });
-    // A proposal that carries the look keeps its own title (its badge), with the verdict after its shares.
-    expect(titleSegments({ ...row, type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { from: null, to: { intent: "CLOSE", quantity: 9 } } } })).toEqual({ primary: "", secondary: "9 shares · Thesis weaker", trade: { action: "SELL", state: "proposed" } });
+    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "· Sell if down 6% from the high since we bought" });
+    expect(reviewTitle(row)).toEqual({ primary: "Reviewed", secondary: null });
+    // The verdict is the first thing on the line under the title, a look's or a proposal's alike.
+    expect(toRow({ kind: "event", row }).moved?.split(" · ")[0]).toBe("Thesis weaker");
+    const proposal = { ...row, type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { from: null, to: { intent: "CLOSE", quantity: 9, status: "AWAITING_APPROVAL" } } } };
+    expect(titleSegments(proposal)).toMatchObject({ primary: "Proposal:", trade: { action: "SELL", state: "proposed" } });
+    expect(titleSegments(proposal).secondary).toMatch(/^Sell 9 shares/);
+    expect(toRow({ kind: "event", row: proposal }).moved?.split(" · ")[0]).toBe("Thesis weaker");
   });
 
   it("a note stamped with the proposal it wrote up gives the Proposed step its verdict", () => {
@@ -240,7 +244,7 @@ describe("a trigger's proposal the close pass took down (lib/proposals/trigger-p
     const [withdrawn, proposed] = activityFeed({ updates: [], orders: [card] });
     expect([withdrawn.type, withdrawn.summary, withdrawn.timestamp, withdrawn.rationale]).toEqual(["PROPOSAL_WITHDRAWN", "Withdrawn: closed back above $196 at $196.75", at("2026-10-23T20:20:05Z"), null]);
     expect(proposed.type).toBe("PROPOSAL_PROPOSED");
-    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "", secondary: "38 shares — withdrawn, closed back above $196 at $196.75", trade: { action: "SELL", state: "ended" } });
+    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "Proposal:", secondary: "Sell 38 shares — withdrawn, closed back above $196 at $196.75", trade: { action: "SELL", state: "ended" } });
     // A withdrawal carries no words, so the agent's list leaves it out; the withdrawn card is off the row's `proposal_waiting`.
     expect(activityRead({ ticker: "PLTR", feed: [withdrawn, proposed] })).toBeNull();
   });
@@ -258,7 +262,8 @@ describe("a card its analyst withdrew: the review that took it down is the Withd
     const [withdrawn, proposed] = feed;
     expect(withdrawn).toMatchObject({ timestamp: why.timestamp, rationale: why.rationale, runId: "run-why", verdict: "STRONGER", priceAtTime: 171.4, noteId: "note-why" });
     expect(proposed).toMatchObject({ rationale: opening.rationale, runId: "run-open", noteId: "note-open" });
-    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "", secondary: "33 shares — its analyst withdrew it · Thesis stronger", trade: { action: "SELL", state: "ended" } });
+    expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "Proposal:", secondary: "Sell 33 shares for $5,656.20 — its analyst withdrew it", trade: { action: "SELL", state: "ended" } });
+    expect(toRow({ kind: "event", row: withdrawn as unknown as TimelineUpdate }).moved?.split(" · ")[0]).toBe("Thesis stronger");
   });
 
   it("the agent's read is the same before and after the stamp: the same review, time, price and id", () => {
@@ -315,10 +320,10 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
   it("reads as the owner's design: the title, then what moved", () => {
     const rows = screen.map((i) => serializeFeedItem(i) as unknown as TimelineUpdate);
     const [proposal, look] = rows.map((u) => toRow({ kind: "event", row: u }));
-    expect(proposal.title).toEqual({ primary: "", secondary: "14 shares · Thesis stronger", trade: { action: "BUY", state: "proposed", waiting: true } });
-    expect(proposal.moved).toBe("Outlook now Bullish · Opinion updated");
-    expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close · Thesis stronger" });
-    expect(look.moved).toBe("Opinion updated · 4 triggers changed");
+    expect(proposal.title).toEqual({ primary: "Proposal:", secondary: "Buy 14 shares", trade: { action: "BUY", state: "proposed", kind: "Proposal" } });
+    expect(proposal.moved).toBe("Thesis stronger · Outlook now Bullish · Opinion updated");
+    expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close" });
+    expect(look.moved).toBe("Thesis stronger · Opinion updated · 4 triggers changed");
     expect(look.chips).toHaveLength(4);
     // Opened, the proposal says what fired it, with the check's figures.
     expect(proposal.fired).toEqual(["20-day high $480.10; price $482.00"]);
