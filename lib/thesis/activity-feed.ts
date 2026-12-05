@@ -123,7 +123,8 @@ export function proposalSteps(o: ProposalOrder): FeedItem[] {
     fieldChanges: {
       proposal: {
         from: { orderId: o.id, status: "AWAITING_APPROVAL" },
-        to: { orderId: o.id, status: o.status, intent, side: o.side, quantity, userMessage: o.rejectionMessage },
+        // A move names where it goes, for the screen's title ("Move · to Tech Leaders"); a trade carries none.
+        to: { orderId: o.id, status: o.status, intent, side: o.side, quantity, userMessage: o.rejectionMessage, ...(move ? { move: { toAnalyst: move.toAnalyst, fromAnalyst: move.fromAnalyst } } : {}) },
       },
     },
     priceAtTime: null,

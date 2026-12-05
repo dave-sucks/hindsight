@@ -334,7 +334,41 @@ export function titleSegments(u: TimelineUpdate): TitleSegments {
  * then the shares, the price, and how a trade that did not fill ended. Null
  * for an old row whose order names no trade, which keeps its words (TITLES).
  */
+/** Where a move goes, by name, from its line (lib/thesis/activity-feed.ts); null on a trade or an older line. */
+function moveTarget(u: TimelineUpdate): string | null {
+  const to = (u.fieldChanges as { proposal?: { to?: { move?: { toAnalyst?: unknown } } } } | null)?.proposal?.to?.move?.toAnalyst;
+  return typeof to === "string" && to.trim() ? to.trim() : null;
+}
+
+/** A move's title: its badge, "Move", then where it goes and how it ended ("to Tech Leaders · waiting for you" is the home page's). */
+function moveTitle(u: TimelineUpdate, kind: EventKind): TitleSegments | null {
+  const target = moveTarget(u);
+  const where = target ? `to ${target}` : null;
+  const line = (state: TradeTag["state"], secondary: string | null, waiting?: boolean): TitleSegments => ({
+    primary: "",
+    secondary,
+    trade: { action: "MOVE", state, ...(waiting ? { waiting } : {}) },
+  });
+  switch (kind) {
+    case "proposed":
+      return line("proposed", where, isAwaiting(u));
+    case "approved":
+      return line("filled", dashed(where, "moved"));
+    case "declined":
+      return line("ended", dashed(where, "declined"));
+    case "expired":
+      return line("ended", dashed(where, "expired, no decision"));
+    case "withdrawn": {
+      const why = (u.summary ?? "").replace(/^Withdrawn:?\s*/, "");
+      return line("ended", dashed(where, why ? `withdrawn, ${why}` : "withdrawn"));
+    }
+    default:
+      return null;
+  }
+}
+
 function tradeTitle(u: TimelineUpdate, kind: EventKind): TitleSegments | null {
+  if (intentOf(u) === "MOVE") return moveTitle(u, kind);
   const action = tradeActionOf(intentOf(u), proposalMeta(u).side);
   if (!action) return null;
   const status = proposalStatus(u);

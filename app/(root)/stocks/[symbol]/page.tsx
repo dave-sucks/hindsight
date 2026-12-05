@@ -169,8 +169,12 @@ export default async function StockDetailPage({ params }: Props) {
     })),
   );
 
+  // Shares exist only from fills: a buy withdrawn, declined or expired never held any, and one
+  // approved but not filled holds none yet (DOCU, 2026-12-04: a withdrawn buy read as a holding).
+  const filled = (p: (typeof positions)[number]) => p.orders.some((o) => o.status === "FILLED");
+  const traded = positions.filter((p) => p.status !== "CANCELLED");
   // The open position, for the chart's entry line.
-  const open = positions.find((p) => p.status === "OPEN") ?? null;
+  const open = positions.find((p) => p.status === "OPEN" && filled(p)) ?? null;
 
   // The live thesis, else the newest as history (thesisToShow). A stock never
   // researched shows the company, the street and Hindsight's history.
@@ -211,13 +215,14 @@ export default async function StockDetailPage({ params }: Props) {
   // record.
   const sidebar = (
     <>
-      {positions.length > 0 ? (
+      {traded.length > 0 ? (
         <PositionCard
           price={price}
-          trades={positions.map((p) => ({
+          trades={traded.map((p) => ({
             id: p.id,
             direction: p.direction,
-            status: p.status,
+            // An approved buy that has not filled holds nothing yet: it reads as pending, never "Holding".
+            status: p.status === "OPEN" && !filled(p) ? "PENDING" : p.status,
             outcome: p.outcome,
             avgCost: Number(p.avgCost),
             closePrice: p.closePrice != null ? Number(p.closePrice) : null,

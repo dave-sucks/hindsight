@@ -387,6 +387,7 @@ export default function TradesPage({
                                 value: trade.entryPrice * trade.pendingProposal.quantity,
                                 intent: trade.pendingProposal.intent,
                                 executing,
+                                moveTo: trade.pendingProposal.moveTo,
                               })
                             : sharesLine({ shares, value: trade.entryPrice * shares })}
                         </p>

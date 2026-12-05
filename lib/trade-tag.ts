@@ -1,21 +1,21 @@
 /**
  * A trade as every list names it (the owner, 2026-12-04): always its action,
- * and where it stands as the badge's look, never as other words in the
- * badge. One place, so the Transactions tab, the home and Runs Activity and a
- * stock's Activity tab name a trade alike; `TradeBadge`
- * (components/domain/trade-badge.tsx) draws it.
+ * in one plain pill, and where it stands as the pill's dot and the words
+ * after it, never as other words in the pill. One place, so the Transactions
+ * tab, the home and Runs Activity and a stock's Activity tab name a trade
+ * alike; `TradeBadge` (components/domain/trade-badge.tsx) draws it.
  *
- *   proposed  a proposal: dashed, amber while it waits for you, gray once answered
- *   placed    approved and sent, not filled yet: solid, amber
- *   filled    it traded: solid, green for a buy or an add, gray for a trim or a sale
- *   ended     declined, expired, withdrawn or cancelled, so it never traded: dashed, faint
- *   blocked   a rule refused it, or its run failed: dashed, red
+ *   proposed  a proposal: an amber dot while it waits for you, gray once answered
+ *   placed    approved and sent, not filled yet: an amber dot (it waits to fill)
+ *   filled    it traded: a green dot on a buy or an add, gray on a trim or a sale
+ *   ended     declined, expired, withdrawn or cancelled, so it never traded: gray
+ *   blocked   a rule refused it, or its run failed: a red dot
  *
- * The border says whether an order went to the broker (solid) or not
- * (dashed); the dot says whether it still waits (amber).
+ * A move to another analyst (g-who-moves) is not a trade, but it is a
+ * proposal you answer, so it is named the same way: "Move".
  */
 
-export type TradeAction = "BUY" | "ADD" | "TRIM" | "SELL" | "SHORT" | "COVER";
+export type TradeAction = "BUY" | "ADD" | "TRIM" | "SELL" | "SHORT" | "COVER" | "MOVE";
 export type TradeState = "proposed" | "placed" | "filled" | "ended" | "blocked";
 
 export interface TradeTag {
@@ -32,6 +32,7 @@ export const TRADE_ACTION_WORD: Record<TradeAction, string> = {
   SELL: "Sell",
   SHORT: "Short",
   COVER: "Cover",
+  MOVE: "Move",
 };
 
 /** The action an order is, by its intent and its position's direction; an old order with no intent, by its side. */
@@ -46,6 +47,8 @@ export function tradeActionOf(intent: unknown, side: unknown, direction?: string
       return "TRIM";
     case "CLOSE":
       return short ? "COVER" : "SELL";
+    case "MOVE":
+      return "MOVE";
   }
   const s = String(side ?? "").toUpperCase();
   if (s === "BUY") return short ? "COVER" : "BUY";
@@ -53,11 +56,11 @@ export function tradeActionOf(intent: unknown, side: unknown, direction?: string
   return null;
 }
 
-/** Where an order stands, by its status: anything not waiting, sent or filled has ended. */
+/** Where an order stands, by its status: anything not waiting, sent or done has ended (an approved move is done: APPROVED). */
 export function tradeStateOf(status: unknown): TradeState {
   if (status === "AWAITING_APPROVAL") return "proposed";
   if (status === "PENDING") return "placed";
-  if (status === "FILLED") return "filled";
+  if (status === "FILLED" || status === "APPROVED") return "filled";
   return "ended";
 }
 

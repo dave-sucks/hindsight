@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { moveOf } from "@/lib/proposals/move-card";
 import { thesisForTradeRow } from "@/lib/thesis/row-thesis";
 import { watchAnchorPrice } from "@/lib/thesis/watch-anchor";
 import { createClient } from "@/lib/supabase/server";
@@ -91,6 +92,8 @@ export interface CoveragePendingProposal {
    * and drops the Review control — there's nothing left to decide.
    */
   executing?: boolean;
+  /** A move's analyst (intent MOVE): the row reads "Move to Tech Leaders", not shares. */
+  moveTo?: string | null;
 }
 
 export interface CoverageData {
@@ -163,7 +166,7 @@ export async function getCoverageData(
           where: { status: { in: ["AWAITING_APPROVAL", "PENDING"] } },
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { id: true, status: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true },
+          select: { id: true, status: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, move: true },
         },
         // The thesis this position was bought on. Fallback for when the
         // by-ticker lookup below finds none in this environment — a LIVE
@@ -411,6 +414,7 @@ export async function getCoverageData(
             proposedAt: p.orders[0].createdAt.toISOString(),
             proposedPrice: p.orders[0].proposedPrice ?? null,
             executing: p.orders[0].status === "PENDING",
+            moveTo: moveOf(p.orders[0].move)?.toAnalyst ?? null,
           }
         : null,
     };

@@ -95,6 +95,9 @@ describe("a Transactions row is its order: the action, where it stands, and what
     expect(tradeActionOf("CLOSE", "SELL")).toBe("SELL");
     expect(tradeActionOf("CLOSE", "BUY", "SHORT")).toBe("COVER");
     expect(tradeActionOf(null, "SELL")).toBe("SELL");
+    // A move to another analyst is named the same way, though it trades nothing; an approved one is done.
+    expect(tradeActionOf("MOVE", "MOVE")).toBe("MOVE");
+    expect(tradeStateOf("APPROVED")).toBe("filled");
   });
 
   it("anything not waiting, sent or filled has ended", () => {

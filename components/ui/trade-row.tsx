@@ -21,6 +21,7 @@ import {
   getTradeStatusDisplay,
   shortAlpacaId,
   proposalTooltip,
+  moveLine,
   EXECUTING_LABEL,
 } from "@/lib/trade-status";
 import type { TradeStatus } from "@/lib/mock-data/trades";
@@ -286,6 +287,8 @@ interface TradeRowProps {
     /** ISO — when it was proposed, and the price then (null before 2026-11-14): the row's third line. */
     proposedAt?: string;
     proposedPrice?: number | null;
+    /** A move's analyst (intent MOVE): the row reads "Move to Tech Leaders", not shares. */
+    moveTo?: string | null;
     /**
      * Approved, sent to Alpaca, not filled yet. The row stays exactly where it
      * was and reads a shimmering "Executing" in the verb's place, so approving
@@ -456,11 +459,16 @@ export function TradeRow({
         </Tooltip>
       }
       secondary={
-        <>
-          {formatCurrency(totalWorth)} — {displayShares}
-          {isPartial && <> of {shares}</>} share{displayShares !== 1 ? "s" : ""}
-          {dateStr && <> · {dateStr}</>}
-        </>
+        isAwaitingApproval && pendingProposal.intent === "MOVE" ? (
+          // A move trades no shares: "Move CSCO" over where it goes.
+          <>{moveLine(pendingProposal.moveTo).replace(/^Move /, "")}</>
+        ) : (
+          <>
+            {formatCurrency(totalWorth)} — {displayShares}
+            {isPartial && <> of {shares}</>} share{displayShares !== 1 ? "s" : ""}
+            {dateStr && <> · {dateStr}</>}
+          </>
+        )
       }
       trailingBottom={
         isStalePrice ? (

@@ -76,6 +76,10 @@ export interface ThesisStatePosition {
   openedAt: string;
   daysHeld: number;
   closed?: boolean;
+  /** False when no share of it ever filled: a buy waiting, declined, expired or withdrawn holds nothing. Absent means it did. */
+  traded?: boolean;
+  /** How a buy that never filled ended ("withdrawn", "declined", "expired", "cancelled"). */
+  ended?: string | null;
   closedAt?: string | null;
   closePrice?: number | null;
   realizedPnl?: number | null;
@@ -115,6 +119,8 @@ export interface ThesisPendingProposal {
   proposedPrice?: number | null;
   /** The analyst's newest review since it was proposed (`cardReview`, lib/proposals/card-review.ts): the card shows its note in place of the reason. */
   update?: ProposalUpdate | null;
+  /** A move to another analyst (intent MOVE): where it goes. Null or absent on a trade. */
+  move?: { toAnalyst: string; fromAnalyst: string | null } | null;
 }
 
 /** A review of a waiting proposal's stock: when, at what price, and its note. */

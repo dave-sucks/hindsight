@@ -2,6 +2,7 @@
 
 import { loadHoldingFloors } from "@/lib/trading/holding-floor";
 import { prisma } from "@/lib/prisma";
+import { moveOf } from "@/lib/proposals/move-card";
 import { loadAccountActivity } from "@/lib/thesis/account-activity.server";
 import type { AccountActivityLine } from "@/lib/thesis/account-activity";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
@@ -407,8 +408,9 @@ export async function getDashboardData(
         // below. The take is generous because a position can have multiple
         // historical orders (open + closes + adds); we just need to find
         // the latest fill state and any pending proposal.
+        // A move to another analyst (side MOVE) is a proposal too: the Proposals list shows it.
         orders: {
-          where: { side: { in: ["BUY", "SELL"] } },
+          where: { side: { in: ["BUY", "SELL", "MOVE"] } },
           orderBy: { createdAt: "desc" },
           take: 5,
           select: {
@@ -424,6 +426,7 @@ export async function getDashboardData(
             expiresAt: true,
             proposedPrice: true,
             floor: true,
+            move: true,
           },
         },
         decisions: {
@@ -711,7 +714,8 @@ export async function getDashboardData(
     // The order this row describes: an unapproved proposal, or (once approved)
     // the same order sitting at Alpaca waiting to fill.
     const rowOrder = pickProposalOrder(orders);
-    const fillOrder = orders.find((o) => o.status !== "AWAITING_APPROVAL");
+    // A move trades nothing, so it is never the order a row's fill state describes.
+    const fillOrder = orders.find((o) => o.status !== "AWAITING_APPROVAL" && o.side !== "MOVE");
 
     // Derive the display status from Position.status + latest Order.status.
     // Position stays OPEN until its BUY actually fills; the PENDING/REJECTED
@@ -748,6 +752,7 @@ export async function getDashboardData(
           proposedAt: rowOrder.order.createdAt.toISOString(),
           proposedPrice: rowOrder.order.proposedPrice ?? null,
           executing: rowOrder.executing,
+          moveTo: moveOf(rowOrder.order.move)?.toAnalyst ?? null,
         }
       : undefined;
 

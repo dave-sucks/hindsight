@@ -62,4 +62,9 @@ describe("sharesLine", () => {
   it("keeps the singular share", () => {
     expect(sharesLine({ shares: 1, value: null, intent: "OPEN" })).toBe("Buy 1 share");
   });
+
+  it("names a move by where it goes: it trades no shares (CSCO, 2026-12-04: 'Move 35 shares · $3,797.15')", () => {
+    expect(sharesLine({ shares: 35, value: 3797.15, intent: "MOVE", moveTo: "Tech Leaders" })).toBe("Move to Tech Leaders");
+    expect(sharesLine({ shares: 35, value: 3797.15, intent: "MOVE", moveTo: null })).toBe("Move to another analyst");
+  });
 });

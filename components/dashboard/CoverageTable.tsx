@@ -146,6 +146,7 @@ function NameCell({ row }: { row: CoverageRow }) {
       value: row.anchorPrice != null && row.tradeState != null ? row.anchorPrice * pp.quantity : null,
       intent: pp.intent,
       executing: pp.executing,
+      moveTo: pp.moveTo,
     });
   } else if (row.tradeState != null && row.shares != null && row.costBasis != null) {
     subhead = sharesLine({ shares: row.shares, value: row.costBasis });

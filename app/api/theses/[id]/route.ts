@@ -32,10 +32,18 @@ import {
 import { priceLines } from "@/lib/agent/triggers/price-levels";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { pickProposalOrder } from "@/lib/trade-status";
+import { endedWord } from "@/lib/trade-tag";
+import { moveOf } from "@/lib/proposals/move-card";
 import type { ThesisPendingProposal } from "@/lib/types/thesis-sheet";
 import { foldLooks, notedItems, serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { fillFacts } from "@/lib/stocks/stock-history";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
+
+/** Where a waiting move goes, for the card ("Move to Tech Leaders"); null on a trade. */
+function moveTo(raw: unknown): ThesisPendingProposal["move"] {
+  const m = moveOf(raw);
+  return m ? { toAnalyst: m.toAnalyst, fromAnalyst: m.fromAnalyst } : null;
+}
 
 /** How far back the sheet reads the feed: enough lines to find the newest 5 with a paragraph. */
 const FEED_WINDOW = 60;
@@ -150,6 +158,10 @@ export async function GET(
     openedAt: string;
     daysHeld: number;
     closed: boolean;
+    /** False when no share of it ever filled: a buy waiting, declined, expired or withdrawn is never a holding. */
+    traded: boolean;
+    /** How a buy that never filled ended ("withdrawn", "declined", "expired", "cancelled"); null on any other. */
+    ended: string | null;
     closedAt: string | null;
     closePrice: number | null;
     realizedPnl: number | null;
@@ -252,8 +264,11 @@ export async function GET(
             rationale: true,
             createdAt: true,
             proposedPrice: true,
+            move: true,
           },
         },
+        // A position holds shares only from its fills (DOCU, 2026-12-04: a withdrawn buy read as "Holding 27 shares").
+        _count: { select: { orders: { where: { status: "FILLED" } } } },
     } satisfies Prisma.PositionSelect;
     const wheres: Prisma.PositionWhereInput[] = pinnedPositionId
       ? [{ id: pinnedPositionId, accountId, symbol: thesis.ticker }]
@@ -268,6 +283,11 @@ export async function GET(
     }
     if (pos) {
       const closed = pos.status === "CLOSED";
+      const traded = pos._count.orders > 0;
+      // A buy that never filled and waits on nothing: how its order ended, from the order itself.
+      const opening = !traded && !(pos.orders ?? []).length
+        ? await prisma.order.findFirst({ where: { positionId: pos.id, intent: "OPEN" }, orderBy: { createdAt: "desc" }, select: { status: true } })
+        : null;
       // To the sale once closed, to today while held.
       const daysHeld = Math.max(
         0,
@@ -288,6 +308,8 @@ export async function GET(
         openedAt: pos.openedAt.toISOString(),
         daysHeld,
         closed,
+        traded,
+        ended: opening ? (endedWord(opening.status) ?? null) : null,
         closedAt: pos.closedAt?.toISOString() ?? null,
         closePrice: pos.closePrice != null ? Number(pos.closePrice) : null,
         realizedPnl: pos.realizedPnl != null ? Number(pos.realizedPnl) : null,
@@ -309,6 +331,7 @@ export async function GET(
               proposedAt: picked.order.createdAt.toISOString(),
               proposedPrice: review ? review.proposedPrice : (picked.order.proposedPrice ?? null),
               update: review?.update ?? null,
+              move: moveTo(picked.order.move),
             }
           : null,
       };
