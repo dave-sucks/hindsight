@@ -55,6 +55,8 @@ export const sameName = (a: string, b: string) => a.replace(/[^a-z0-9]/gi, "").t
 
 /** The most filings read for one stock's roles: a cluster is a handful. */
 const MAX_FILINGS = 20;
+/** The most filings read from EDGAR at once (SEC's limit is 10 requests a second per client). */
+export const MAX_IN_FLIGHT = 5;
 
 /**
  * The reporting owners of each named filing (by accession number), read from
@@ -74,19 +76,20 @@ export async function loadForm4Owners(ticker: string, accessions: string[]): Pro
       if (a && doc) docs.set(a, doc);
     });
     const out = new Map<string, Form4Owner[]>();
-    await Promise.all(
-      wanted.map(async (acc) => {
-        const doc = docs.get(acc);
-        if (!doc) return;
-        const res = await fetch(form4XmlUrl(cik, acc, doc), {
+    const queue = wanted.filter((acc) => docs.has(acc));
+    // A few at a time: SEC blocks a client for about 10 minutes above 10 requests a second, and the filing triggers share that access.
+    const worker = async () => {
+      for (let acc = queue.shift(); acc != null; acc = queue.shift()) {
+        const res = await fetch(form4XmlUrl(cik, acc, docs.get(acc)!), {
           headers: { "User-Agent": secUserAgent(), Accept: "application/xml" },
           signal: AbortSignal.timeout(8_000),
         }).catch(() => null);
         const xml = res?.ok ? await res.text().catch(() => "") : "";
         const owners = xml.includes("<ownershipDocument") ? form4Owners(xml) : [];
         if (owners.length) out.set(acc, owners);
-      }),
-    );
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(MAX_IN_FLIGHT, queue.length) }, worker));
     return out;
   } catch {
     return null;
