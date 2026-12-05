@@ -208,7 +208,7 @@ Before a report, and in the days after the first session that traded it. Read fr
 
 ## Filing
 
-What the company tells the SEC, and what its insiders buy. Read live from SEC EDGAR, once per pass for every stock with a filing trigger, looking back four days. Each filing fires once; filings cluster, so there's no rest period. Insider buying counts open-market purchases from Form 4s, refreshed every morning.
+What the company tells the SEC, and what its insiders buy. Read live from SEC EDGAR, once per pass for every stock with a filing trigger, looking back four days. Each filing fires once; filings cluster, so there's no rest period. Insider buying counts the buyers of open-market purchases from Form 4s, refreshed every morning: each person or fund once, however many filings it makes (a fund filing as three entities, or two owners reporting one joint purchase, is one buyer).
 
 ### SEC filing
 
