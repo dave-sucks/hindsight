@@ -15,6 +15,7 @@ import AlpacaAPI from "@alpacahq/alpaca-trade-api";
 import type { FundingEvent } from "@/lib/portfolio/contributions";
 import type { DailyBar } from "@/lib/market-data/price-structure";
 import { noteAllowance, withAllowance, type QuoteCaller } from "@/lib/market-data/quote-budget";
+import { alpacaTerms, MARKET_DAY, type OrderTerms } from "@/lib/trading/order-terms";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -94,6 +95,8 @@ export interface OrderParams {
    * fine), persist on `Order.idempotencyKey`, then pass it here.
    */
   clientOrderId?: string;
+  /** Its type, price and time in force (lib/trading/order-terms.ts); left out, a market order for the day. */
+  terms?: OrderTerms;
 }
 
 // ─── Client factory ──────────────────────────────────────────────────────────
@@ -183,6 +186,7 @@ export async function getAccount(creds?: AlpacaCredentials): Promise<AlpacaAccou
 
 // ─── Orders ───────────────────────────────────────────────────────────────────
 
+/** Sends an order on its terms: a market order for the day unless `params.terms` names others (expert review 1.13-5). */
 export async function placeMarketOrder(
   params: OrderParams,
   creds: MaybeKeys,
@@ -191,8 +195,7 @@ export async function placeMarketOrder(
   const order: Record<string, unknown> = {
     symbol: params.symbol,
     side: params.side,
-    type: "market",
-    time_in_force: "day",
+    ...alpacaTerms(params.terms ?? MARKET_DAY),
   };
 
   if (params.notional !== undefined) {
@@ -278,8 +281,7 @@ export async function closePosition(symbol: string, creds: MaybeKeys, book: Book
 }
 
 /**
- * Partially close a position by submitting a market sell/buy for a specific qty.
- * Alpaca paper trading supports this via a market order for the subset quantity.
+ * Sell (or buy back) part of a position: an order for that many shares, at the market for the day unless `terms` names others.
  */
 export async function closePositionPartial(
   symbol: string,
@@ -288,13 +290,13 @@ export async function closePositionPartial(
   creds: MaybeKeys,
   book: Book,
   clientOrderId?: string,
+  terms?: OrderTerms,
 ): Promise<AlpacaOrder> {
   const order: Record<string, unknown> = {
     symbol,
     qty: qty.toString(),
     side,
-    type: "market",
-    time_in_force: "day",
+    ...alpacaTerms(terms ?? MARKET_DAY),
   };
   if (clientOrderId) order.client_order_id = clientOrderId;
   return (await getClient(orderKeys(creds, book)).createOrder(

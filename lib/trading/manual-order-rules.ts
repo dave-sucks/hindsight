@@ -9,6 +9,8 @@
  * what's missing); one given sits below / above the price, as a sell trigger.
  */
 
+import type { OrderTerms } from "@/lib/trading/order-terms";
+
 /** What a buy on this lane does. */
 export type BuyLane =
   | { kind: "ADD"; maxShares: number; cap: number }
@@ -40,6 +42,8 @@ export interface ManualOrderInput {
   reviewedPrice: number;
   /** A new holding only. */
   stopLoss?: number | null;
+  /** The ticket's order: its type, price and time in force (lib/trading/order-terms.ts). Left out, at the market for the day. */
+  terms?: OrderTerms;
 }
 
 export type ManualOrderPlan =

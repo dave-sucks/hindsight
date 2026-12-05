@@ -31,8 +31,10 @@ import {
   placeMarketOrder,
   closePositionPartial,
   getLatestPrice,
+  getOrder,
   type AlpacaCredentials,
 } from "@/lib/alpaca";
+import { cleanTerms, orderTermsProblem, termsColumns, termsOf, type OrderTerms } from "@/lib/trading/order-terms";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
@@ -74,6 +76,8 @@ export interface ProposalRejectionResult {
 export interface ProposalApprovalEdits {
   quantity?: number;
   stopLoss?: number;
+  /** The ticket's order: its type, limit or stop price and time in force (expert review 1.13-5). Left out, the card's own. */
+  terms?: OrderTerms;
 }
 
 export class ProposalExecutionError extends Error {
@@ -90,6 +94,8 @@ export class ProposalExecutionError extends Error {
     | "POSITION_CLOSED"
     | "WRONG_BOOK"
     | "NOT_ENOUGH_CASH"
+    // The ticket names an order the broker can't take (lib/trading/order-terms.ts).
+    | "BAD_TERMS"
     // A move (lib/proposals/move.ts): the analyst already holds the stock, or research on it is under way.
     | "ALREADY_HELD"
     | "RESEARCH_RUNNING";
@@ -100,6 +106,23 @@ export class ProposalExecutionError extends Error {
     this.code = code;
     this.retryable = retryable;
   }
+}
+
+/**
+ * The price an order filled at, if it fills in the next few seconds (a market order nearly always does; a limit
+ * may not). Null when it hasn't, or can't be read: reconcile-orders applies a later fill.
+ */
+async function fillSoon(alpacaOrderId: string, creds: AlpacaCredentials | undefined): Promise<number | null> {
+  for (let i = 0; i < 3; i++) {
+    const o = await Promise.resolve()
+      .then(() => getOrder(alpacaOrderId, creds))
+      .catch(() => null);
+    // Unreadable, or done without a fill: the reconcile job has it from here.
+    if (!o || ["canceled", "cancelled", "expired", "rejected"].includes(o.status)) return null;
+    if (o.status === "filled" && o.filled_avg_price) return parseFloat(o.filled_avg_price);
+    if (i < 2) await new Promise((r) => setTimeout(r, 1_000));
+  }
+  return null;
 }
 
 function classifyAlpacaError(err: unknown): "rejected" | "uncertain" {
@@ -187,6 +210,8 @@ export async function approveProposal(
       ? edits.stopLoss
       : order.floor;
   const qtyEdited = effectiveQty !== order.quantity;
+  // The order sent: the ticket's terms if you changed them, else the card's fill-in (expert review 1.13-5).
+  const terms = edits?.terms ? cleanTerms(edits.terms) : termsOf(order);
 
   const positionEnvironment = order.position.environment as "PAPER" | "LIVE";
   // A new buy lands in its analyst's own book: one proposed before a promote or demote is not sent in the old one (2026-11-19).
@@ -344,11 +369,14 @@ export async function approveProposal(
         };
       }
     }
+    const badTerms = orderTermsProblem(terms, { quantity: submitQty });
+    if (badTerms) throw new ProposalExecutionError("BAD_TERMS", badTerms);
     const flipped = await tx.order.updateMany({
       where: { id: orderId, status: "AWAITING_APPROVAL" },
       data: {
         status: "PENDING",
         alpacaSubmittedAt: promotedAt,
+        ...termsColumns(terms),
         ...(submitQty !== order.quantity ? { quantity: submitQty } : {}),
       },
     });
@@ -409,16 +437,18 @@ export async function approveProposal(
         creds,
         positionEnvironment,
         order.idempotencyKey,
+        terms,
       );
       alpacaOrderId = ap.id;
     } else {
-      // OPEN / ADD / CLOSE all submit a market order with the (possibly edited) qty.
+      // OPEN / ADD / CLOSE all submit the (possibly edited) qty on the ticket's terms.
       const ap = await placeMarketOrder(
         {
           symbol: order.symbol,
           qty: submitQty,
           side,
           clientOrderId: order.idempotencyKey,
+          terms,
         },
         creds,
         positionEnvironment,
@@ -478,19 +508,19 @@ export async function approveProposal(
     );
   }
 
-  // 3.5. Flip the thesis lifecycle right here at approve-time so the agent's
-  //      next run sees a consistent view. The non-proposal path (inline
-  //      place_trade / closeOpenPosition) does this AFTER the Alpaca submit
-  //      succeeds — we mirror that timing exactly. ADD and PARTIAL_CLOSE
-  //      don't change thesis status. See lib/proposals/thesis-flips.ts.
-  if (intent === "OPEN") {
+  // 3.5. Flip the thesis at the fill, never at the broker's acceptance (expert review 1.13-5): a limit or a
+  //      Good till cancelled order may work for hours or days, and one that never fills must leave the stock
+  //      as it was. A fill seen in the next few seconds flips it here; a later one is reconcile-orders'
+  //      (moveStockOntoHolding, moveStockOffHolding). ADD and PARTIAL_CLOSE don't change thesis status.
+  //      See lib/proposals/thesis-flips.ts.
+  const fill = intent === "OPEN" || intent === "CLOSE" ? await fillSoon(alpacaOrderId, creds) : null;
+  if (intent === "OPEN" && fill != null) {
     await promoteThesisOnApproval({
       analystId: order.position.analystId,
       ticker: order.position.symbol,
       positionId: order.position.id,
-      // The price now, not the proposal's (it may be a day old); the fill
-      // corrects it, and the stop-when-buying floor, in reconcile-orders.
-      entryPrice: livePrice ?? order.position.avgCost,
+      // The price it filled at.
+      entryPrice: fill,
       // A buy placed by hand may name no floor: the thesis keeps its own.
       // Never the entry, which would arm a sale at the buy price.
       stopLoss: effectiveStop ?? null,
@@ -499,7 +529,7 @@ export async function approveProposal(
       stopIsOwners: via?.tradeTicket === true || effectiveStop !== order.floor,
       stopReason: order.floorReason,
     });
-  } else if (intent === "CLOSE") {
+  } else if (intent === "CLOSE" && fill != null) {
     await closeThesisOnApproval({
       analystId: order.position.analystId,
       ticker: order.position.symbol,

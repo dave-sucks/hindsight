@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { CARD_WAIT_DAYS_DEFAULT, cardWaitDaysProblem } from "@/lib/proposals/card-life";
+import { BUY_CHASE_PCT_DEFAULT, buyChasePctProblem } from "@/lib/trading/order-terms";
 
 export interface AccountApprovalSettings {
   requireApprovalBuysLive: boolean;
@@ -129,22 +130,24 @@ export async function setAccountApprovalToggle(input: {
 
 // ── How a trade card waits (expert review 1.13) ─────────────────────────────
 
-/** The owner's numbers for a trade card: how many trading days it waits for him. */
+/** The owner's numbers for a trade card: how many trading days it waits for him, and the most a buy may pay over its trigger price (%). */
 export interface TradeCardSettings {
   cardWaitDays: number;
+  buyChasePct: number;
 }
 
 export type TradeCardField = keyof TradeCardSettings;
 
-const CARD_SELECT = { cardWaitDays: true } as const;
+const CARD_SELECT = { cardWaitDays: true, buyChasePct: true } as const;
 
 /** Why a value can't be saved, by field; null when it can. */
 const CARD_PROBLEM: Record<TradeCardField, (v: unknown) => string | null> = {
   cardWaitDays: cardWaitDaysProblem,
+  buyChasePct: buyChasePctProblem,
 };
 
 export async function getTradeCardSettings(): Promise<TradeCardSettings> {
-  const fallback: TradeCardSettings = { cardWaitDays: CARD_WAIT_DAYS_DEFAULT };
+  const fallback: TradeCardSettings = { cardWaitDays: CARD_WAIT_DAYS_DEFAULT, buyChasePct: BUY_CHASE_PCT_DEFAULT };
   const supabase = await createClient();
   const {
     data: { user },

@@ -8,10 +8,13 @@
  * trade page, and the agent chat's proposal rows. The homepage holdings table
  * and the /trades table have none: their rows open a page that does.
  *
- * Accept always opens the order first (the owner, 2026-11-30): its shares
- * and, on a buy, its "Sell if below", read fresh from the proposal, which you
- * may change. Its Accept sends the order with only what you changed, so an
- * order accepted as it came is the plain approve. Reject opens a dialog so the
+ * Accept always opens the order first (the owner, 2026-11-30): the app's one
+ * order ticket (expert review 1.13-5), filled in from the proposal and read
+ * fresh: its shares, its type, limit or stop price and time in force
+ * (components/trade/OrderTermsFields.tsx) and, on a buy, its "Sell if below".
+ * Every part of the order is yours to change; a buy's shares and floor, and
+ * any trade's terms. Its Accept sends the order with only what you changed, so
+ * an order accepted as it came is the plain approve. Reject opens a dialog so the
  * principal can (optionally) type a reason the agent will read on its next
  * run. Both hit the existing routes:
  *   POST /api/proposals/[orderId]/approve  body: { quantity?, stopLoss? }
@@ -48,6 +51,8 @@ import {
 import { EXECUTING_LABEL, EXECUTING_TOOLTIP } from "@/lib/trade-status";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { OrderTermsFields, draftOf, termsFromDraft, type TermsDraft } from "@/components/trade/OrderTermsFields";
+import { MARKET_DAY, orderTermsProblem, termsWords, type OrderTerms } from "@/lib/trading/order-terms";
 
 export interface ProposalActionsProps {
   orderId: string;
@@ -85,7 +90,7 @@ const EXPIRED_TOAST =
   "This proposal expired before a decision landed. The analyst reads the expiry and can re-propose.";
 
 /** The order as the proposal holds it, read when Accept opens. */
-export type ProposedOrder = { intent: string; side: string; symbol: string; quantity: number | null; stopLoss: number | null; moveTo?: string | null };
+export type ProposedOrder = { intent: string; side: string; symbol: string; quantity: number | null; stopLoss: number | null; moveTo?: string | null; terms?: OrderTerms };
 
 /** A buy or an add takes your size; a sale or a trim goes as proposed. */
 const sharesEditable = (intent: string) => intent === "OPEN" || intent === "ADD";
@@ -95,8 +100,9 @@ const sharesEditable = (intent: string) => intent === "OPEN" || intent === "ADD"
  * empty body, the plain approve, so nothing reads it as your edit (a size you
  * changed, or a sell price that becomes yours).
  */
-export function acceptBody(order: ProposedOrder, shares: string, stop: string): { quantity?: number; stopLoss?: number } {
-  const body: { quantity?: number; stopLoss?: number } = {};
+export function acceptBody(order: ProposedOrder, shares: string, stop: string, terms?: OrderTerms): { quantity?: number; stopLoss?: number; terms?: OrderTerms } {
+  const body: { quantity?: number; stopLoss?: number; terms?: OrderTerms } = {};
+  if (terms && JSON.stringify(terms) !== JSON.stringify(order.terms ?? MARKET_DAY)) body.terms = terms;
   const q = Number(shares);
   if (sharesEditable(order.intent) && Number.isFinite(q) && q > 0 && q !== order.quantity) body.quantity = q;
   const s = Number(stop);
@@ -136,6 +142,7 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
   const [order, setOrder] = useState<ProposedOrder | null>(null);
   const [editShares, setEditShares] = useState("");
   const [editStop, setEditStop] = useState("");
+  const [editTerms, setEditTerms] = useState<TermsDraft>(draftOf(MARKET_DAY));
   const [acceptError, setAcceptError] = useState<string | null>(null);
 
   // One read of the proposal context, shared by Accept (reads the order) and
@@ -149,6 +156,7 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
     thesisId?: string | null;
     thesisDirection?: string | null;
     move?: { toAnalyst?: string } | null;
+    terms?: OrderTerms;
   }> {
     const res = await fetch(`/api/proposals/${orderId}`);
     if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
@@ -169,9 +177,11 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
         quantity: ctx.quantity ?? null,
         stopLoss: ctx.stopLoss ?? null,
         moveTo: ctx.move?.toAnalyst ?? null,
+        terms: ctx.terms ?? MARKET_DAY,
       });
       setEditShares(ctx.quantity != null ? String(ctx.quantity) : "");
       setEditStop(ctx.stopLoss != null ? String(ctx.stopLoss) : "");
+      setEditTerms(draftOf(ctx.terms ?? MARKET_DAY));
     } catch (err) {
       setAcceptError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -181,9 +191,17 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
 
   async function submitAccept() {
     if (!order) return;
+    const isTrade = order.intent !== "MOVE";
+    const terms = isTrade ? termsFromDraft(editTerms) : undefined;
+    const shares = sharesEditable(order.intent) ? Number(editShares) : order.quantity;
+    const bad = terms ? orderTermsProblem(terms, { quantity: Number.isFinite(shares) ? shares : null }) : null;
+    if (bad) {
+      setAcceptError(bad);
+      return;
+    }
     setPending("approve");
     setAcceptError(null);
-    const body = acceptBody(order, editShares, editStop);
+    const body = acceptBody(order, editShares, editStop, terms);
     try {
       const res = await fetch(`/api/proposals/${orderId}/approve`, {
         method: "POST",
@@ -439,8 +457,8 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
                   {order.intent === "MOVE"
                     ? `Move ${order.symbol} to ${order.moveTo ?? "the other analyst"}: its rules and sizing apply from now on. The stock's triggers stay as they are, the floor included, and its research agent files it under one of its playbooks. Nothing is bought or sold.`
                     : sharesEditable(order.intent)
-                    ? `Change the shares${order.intent === "OPEN" ? " or the sell price" : ""} if you want. The analyst sees what you changed.`
-                    : `${order.side === "BUY" ? "Buy back" : "Sell"} ${order.quantity} share${order.quantity === 1 ? "" : "s"} of ${order.symbol} at the market.`}
+                    ? `It goes as ${termsWords(order.terms ?? MARKET_DAY)}. Change any of it if you want; the analyst sees what you changed.`
+                    : `${order.side === "BUY" ? "Buy back" : "Sell"} ${order.quantity} share${order.quantity === 1 ? "" : "s"} of ${order.symbol}, ${termsWords(order.terms ?? MARKET_DAY)}. Change the order if you want.`}
                 </DialogDescription>
               ) : null}
             </DialogHeader>
@@ -450,8 +468,9 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
                 <Loader2 className="size-4 animate-spin" />
                 Loading proposal…
               </div>
-            ) : order && sharesEditable(order.intent) ? (
+            ) : order && order.intent !== "MOVE" ? (
               <div className="grid gap-4">
+                {sharesEditable(order.intent) ? (
                 <div className="grid gap-1.5">
                   <Label htmlFor="proposal-edit-shares">Shares</Label>
                   <Input
@@ -464,6 +483,8 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
                     autoFocus
                   />
                 </div>
+                ) : null}
+                <OrderTermsFields id="proposal-terms" draft={editTerms} onChange={setEditTerms} disabled={pending === "approve"} />
                 {order.intent === "OPEN" ? (
                   <div className="grid gap-1.5">
                     <Label htmlFor="proposal-edit-stop">Sell if below</Label>

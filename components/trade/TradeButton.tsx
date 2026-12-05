@@ -5,8 +5,10 @@
  *
  * Sits in the icon strip beside the pin on the thesis sheet, the trade page
  * and the stock page. One click opens a dialog with two steps, the way a
- * broker does it: the order (Buy or Sell, the analyst, shares, and for a new
- * holding its sell price), then a review that says in one sentence what
+ * broker does it: the order (Buy or Sell, the analyst, shares, its type,
+ * limit or stop price and time in force, the same fields a card's Accept
+ * shows (components/trade/OrderTermsFields.tsx), and for a new holding its
+ * sell price), then a review that says in one sentence what
  * will be sent, to which account, at about what cost. Nothing is sent until
  * "Place order" on the review. Any analyst can buy any stock: one that isn't
  * on its watchlist goes on it, and one with no research gets the writer.
@@ -47,6 +49,8 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { planManualOrder, type TradeLane } from "@/lib/trading/manual-order-rules";
 import type { ManualOrderResult, TradeTicket } from "@/lib/trading/manual-order";
+import { OrderTermsFields, draftOf, termsFromDraft, type TermsDraft } from "@/components/trade/OrderTermsFields";
+import { MARKET_DAY, orderTermsProblem, termsWords } from "@/lib/trading/order-terms";
 
 type Side = "BUY" | "SELL";
 type Step = "form" | "review";
@@ -89,6 +93,8 @@ export function TradeButton({
   // Quantity in shares (#) or in dollars ($), turned into whole shares at the price.
   const [qtyMode, setQtyMode] = useState<"shares" | "dollars">("shares");
   const [stop, setStop] = useState("");
+  // The order's terms: your own trade starts at the market for the day, and every field is yours.
+  const [termsDraft, setTermsDraft] = useState<TermsDraft>(draftOf(MARKET_DAY));
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   // The sell price sits behind "Sell price", closed until asked for. An upside line is a trigger on the stock's Triggers tab (expert review 2.4).
@@ -135,6 +141,7 @@ export function TradeButton({
     setQtyMode("shares");
     // A stock we don't hold has no sale to start from: the ticket's sell price starts empty.
     setStop("");
+    setTermsDraft(draftOf(MARKET_DAY));
     setSendError(null);
     setLevelsOpen(false);
     setStep("form");
@@ -187,7 +194,9 @@ export function TradeButton({
   /** The shares the receipt prices: the planned order, else what's typed so far. */
   const counted = qty > 0 && Number.isFinite(qty) ? qty : null;
 
-  const planned = plan?.ok ? plan : null;
+  const terms = termsFromDraft(termsDraft);
+  const termsProblem = orderTermsProblem(terms, { quantity: plan?.ok ? plan.shares : null });
+  const planned = plan?.ok && !termsProblem ? plan : null;
 
   const isLive = ticket?.environment === "LIVE";
   const sellsAll = planned?.intent === "CLOSE";
@@ -247,6 +256,7 @@ export function TradeButton({
           ...(isOpenBuy
             ? { stopLoss: stop.trim() ? Number(stop) : null }
             : {}),
+          terms,
         }),
       });
       const result = (await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }))) as ManualOrderResult;
@@ -259,7 +269,7 @@ export function TradeButton({
       if (result.unconfirmed) {
         toast.warning(`${done}, but Alpaca hasn't confirmed it yet — it'll show up within about 5 minutes.${research}`);
       } else {
-        toast.success(`${done}.${ticket.marketOpen ? "" : " It fills when the market opens."}${research}`);
+        toast.success(`${done}.${terms.type === "MARKET" ? (ticket.marketOpen ? "" : " It fills when the market opens.") : " It works until it fills, or until you cancel it or its time runs out."}${research}`);
       }
       setOpen(false);
       router.refresh();
@@ -414,6 +424,9 @@ export function TradeButton({
                             <span>{formatCurrency(held.avgCost)}</span>
                           </p>
                         ) : null}
+                        <div className="py-2">
+                          <OrderTermsFields id="trade-terms" draft={termsDraft} onChange={setTermsDraft} disabled={sending} />
+                        </div>
                         {isOpenBuy ? (
                           <Collapsible open={levelsOpen} onOpenChange={setLevelsOpen}>
                             <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 py-2 text-left text-sm font-light outline-none focus-visible:underline">
@@ -455,7 +468,9 @@ export function TradeButton({
 
                   {plan && !plan.ok ? (
                     <p className="text-xs text-destructive">{plan.error}</p>
-                  ) : !ticket.marketOpen ? (
+                  ) : plan && termsProblem ? (
+                    <p className="text-xs text-destructive">{termsProblem}</p>
+                  ) : !ticket.marketOpen && terms.type === "MARKET" ? (
                     <p className="text-xs text-muted-foreground">Market closed: fills at the next open.</p>
                   ) : null}
                 </>
@@ -473,7 +488,7 @@ export function TradeButton({
                     {ticket.cash != null ? formatCurrency(ticket.cash) : "—"}
                   </span>
                 </InfoRow>
-                <InfoRow label="Order type" border={false} valueClassName="font-normal" value="Market" />
+                <InfoRow label="Order" border={false} valueClassName="font-normal" value={termsWords(terms)} />
                 <InfoRow
                   label="Quantity"
                   mono
@@ -491,7 +506,9 @@ export function TradeButton({
                 <p className="text-xs text-destructive">{sendError}</p>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  A market order: fills at the {ticket.marketOpen ? "next available price" : "next open"}.
+                  {terms.type === "MARKET"
+                    ? `A market order: fills at the ${ticket.marketOpen ? "next available price" : "next open"}.`
+                    : `It works until it fills${terms.timeInForce === "DAY" ? " or the day ends" : ""}, and you can cancel it until then. A buy's floor goes on when it fills.`}
                 </p>
               )}
             </div>

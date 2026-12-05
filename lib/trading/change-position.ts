@@ -40,6 +40,8 @@ import {
 import { lockPositionSales } from "@/lib/proposals/position-lock";
 import { alreadyWaits, makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { answeredLine, answers, staged as stagedSale } from "@/lib/proposals/staged";
+import { termsColumns } from "@/lib/trading/order-terms";
+import { fillInFor } from "@/lib/trading/fill-in";
 import { CARD_WAIT_DAYS_DEFAULT } from "@/lib/proposals/card-life";
 import { DEFAULT_TRIM_PCT } from "@/lib/agent/triggers/fire-mode";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
@@ -664,6 +666,14 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const addBetLine = accountRisk?.open ? betLine(accountRisk.open, triggerRow?.bet, ticker, { equity: accountRisk.equity, tradeNotional: approxQty * sizingPrice, trade: "add" }) : null;
         const addSizing = [addSizingLine, wholeLine, ...(addBetLine ? [addBetLine] : [])];
 
+        // The add's terms, the owner's fill-in (expert review 1.13-5): a Day limit at the price it fired at, or
+        // the live price, plus his chase. Sent as is, or kept on the card.
+        const terms = await fillInFor(ctx.accountId, {
+          side: addSide.toUpperCase(),
+          intent: "ADD",
+          price: answeredLine(ctx.firedTrigger, ticker, "BUY")?.price ?? addPrice ?? sizingPrice,
+        });
+
         // 1. DB tx — create PENDING order, do not mutate Position yet.
         const order = await prisma.order.create({
           data: {
@@ -672,7 +682,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             environment: position.environment,
             symbol: ticker,
             side: addSide.toUpperCase(),
-            orderType: "MARKET",
+            ...termsColumns(terms),
             quantity: approxQty,
             status: "PENDING",
             alpacaOrderId: null,
@@ -752,6 +762,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             side: addSide,
             notional,
             clientOrderId: idempotencyKey,
+            terms,
           }, creds, position.environment as "PAPER" | "LIVE");
           alpacaOrderId = addOrder.id;
           await prisma.order.update({

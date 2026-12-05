@@ -10,6 +10,7 @@ import { getAccountId } from "@/lib/auth/account";
 import { getLatestPricesWithMeta } from "@/lib/alpaca";
 import { getStockCandles } from "@/lib/actions/finnhub.actions";
 import { NO_MOVES, todayEt, windowMoves, type WindowMoves } from "@/lib/portfolio/window-moves";
+import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import {
   resolveAlpacaCredentials,
   type AlpacaEnvironment,
@@ -89,6 +90,8 @@ export interface CoveragePendingProposal {
   proposedPrice?: number | null;
   /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
   firedLine?: FiredLine | null;
+  /** The order it sends: "Limit $236.40, Day". */
+  orderWords?: string | null;
   /**
    * Approved and sent to Alpaca, waiting on the fill (Order.status PENDING).
    * The row keeps the proposal subhead but reads "Executing: Sell 20 shares"
@@ -169,7 +172,7 @@ export async function getCoverageData(
           where: { status: { in: ["AWAITING_APPROVAL", "PENDING"] } },
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { id: true, status: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, firedLine: true, move: true },
+          select: { id: true, status: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, orderType: true, limitPrice: true, stopPrice: true, timeInForce: true, firedLine: true, move: true },
         },
         // The thesis this position was bought on. Fallback for when the
         // by-ticker lookup below finds none in this environment — a LIVE
@@ -229,7 +232,7 @@ export async function getCoverageData(
           where: { status: "AWAITING_APPROVAL" },
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { id: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, firedLine: true },
+          select: { id: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, orderType: true, limitPrice: true, stopPrice: true, timeInForce: true, firedLine: true },
         },
       },
     }).catch(() => [] as never[]),
@@ -252,6 +255,7 @@ export async function getCoverageData(
       proposedAt: o.createdAt.toISOString(),
       proposedPrice: o.proposedPrice ?? null,
       firedLine: asFiredLine(o.firedLine),
+      orderWords: termsWords(termsOf(o)),
     });
   }
 
@@ -418,6 +422,7 @@ export async function getCoverageData(
             proposedAt: p.orders[0].createdAt.toISOString(),
             proposedPrice: p.orders[0].proposedPrice ?? null,
             firedLine: asFiredLine(p.orders[0].firedLine),
+            orderWords: termsWords(termsOf(p.orders[0])),
             executing: p.orders[0].status === "PENDING",
             moveTo: moveOf(p.orders[0].move)?.toAnalyst ?? null,
           }

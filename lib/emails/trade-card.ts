@@ -138,6 +138,8 @@ export interface TradeCardData {
 
   /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
   firedLine?: FiredLine | null;
+  /** The order it sends: "Limit $236.40, Day". */
+  orderWords?: string | null;
 
   /** Destination of the Open button. Required. */
   hindsightUrl: string;
@@ -289,6 +291,7 @@ export function renderTradeCard(d: TradeCardData): string {
   if (isProposal && d.firedLine) {
     rows.push({ label: "Its line", value: escapeHtml(firedLineText(d.firedLine)) });
   }
+  if (isProposal && d.orderWords) rows.push({ label: "Its order", value: escapeHtml(d.orderWords) });
   rows.push({
     label: `${estPrefix}Market value`,
     value: fmtMoney(d.marketValue),

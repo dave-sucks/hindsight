@@ -408,7 +408,7 @@ export async function placeManualOrder(opts: {
 
   // ── Send it: the approval path every proposal takes ────────────────────────
   try {
-    const result = await approveProposal(orderId, opts.userId, undefined, { tradeTicket: true });
+    const result = await approveProposal(orderId, opts.userId, opts.order.terms ? { terms: opts.order.terms } : undefined, { tradeTicket: true });
     return {
       ok: true,
       intent: plan.intent,

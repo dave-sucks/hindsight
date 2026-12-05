@@ -60,6 +60,8 @@ async function approve(opts: { edits?: { stopLoss: number }; status?: "WATCHING"
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => ({ keyId: "PKTEST", secretKey: "s", baseUrl: "https://api.alpaca.markets" }) }));
       jest.doMock("@/lib/alpaca", () => ({
         placeMarketOrder: async () => ({ id: "alpaca_order_1", status: "accepted" }),
+        // A market order fills at once: the approval sees the fill, and the stock moves onto Holding then (expert review 1.13-5).
+        getOrder: async () => ({ id: "alpaca_order_1", status: "filled", filled_avg_price: String(fx.proposal.avgCost), filled_qty: "10" }),
         closePositionPartial: async () => null,
         getLatestPrice: async () => fx.proposal.avgCost,
         // The account's cash: Use margin is off, so the approval checks the buy against it (lib/trading/margin.ts).

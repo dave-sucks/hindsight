@@ -23,6 +23,7 @@ import type { MockTrade, TradeStatus } from "@/lib/mock-data/trades";
 import { pickProposalOrder } from "@/lib/trade-status";
 import { etTradingDayDate } from "@/lib/market-hours";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
+import { termsOf, termsWords } from "@/lib/trading/order-terms";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -427,6 +428,10 @@ export async function getDashboardData(
             expiresAt: true,
             proposedPrice: true,
             firedLine: true,
+            orderType: true,
+            limitPrice: true,
+            stopPrice: true,
+            timeInForce: true,
             floor: true,
             move: true,
           },
@@ -754,6 +759,7 @@ export async function getDashboardData(
           proposedAt: rowOrder.order.createdAt.toISOString(),
           proposedPrice: rowOrder.order.proposedPrice ?? null,
           firedLine: asFiredLine(rowOrder.order.firedLine),
+          orderWords: termsWords(termsOf(rowOrder.order)),
           executing: rowOrder.executing,
           moveTo: moveOf(rowOrder.order.move)?.toAnalyst ?? null,
         }
