@@ -99,6 +99,11 @@ model Account {
   // this many trading days after the day it was made, unless the owner answers
   // or its analyst takes it back first (lib/proposals/card-life.ts).
   cardWaitDays Int @default(3)
+  // The most a buy or an add may pay over the price its trigger fired at (or,
+  // made by no trigger, the price code read when it was proposed), in %
+  // (expert review 1.13-5): every agent and Auto buy goes as a Day limit at
+  // that price plus this. The owner may change the order on its ticket.
+  buyChasePct  Float @default(3)
 
   // ── The playbook's numbers, as settings (DAV-273) ─────────────────────
   // Per-setup overrides of the setup catalog's numbers (lib/agent/knowledge/
@@ -1001,7 +1006,15 @@ model Order {
   environment       String         @default("PAPER") // "PAPER" | "LIVE"
   symbol            String
   side              String // "BUY" | "SELL"
-  orderType         String         @default("MARKET") // "MARKET" | "LIMIT" | "STOP"
+  // The order's terms (expert review 1.13-5): what the broker is sent.
+  // "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT"; limitPrice on a limit or stop
+  // limit, stopPrice on a stop or stop limit; timeInForce "DAY" | "GTC". A
+  // card's are its fill-ins (lib/trading/order-terms.ts), which the owner may
+  // change on the ticket before he sends it.
+  orderType         String         @default("MARKET")
+  limitPrice        Float?
+  stopPrice         Float?
+  timeInForce       String         @default("DAY")
   quantity          Float
   // Order status
   status            String // "AWAITING_APPROVAL" | "PENDING" | "FILLED" | "CANCELLED" | "REJECTED" | "EXPIRED" | "WITHDRAWN"

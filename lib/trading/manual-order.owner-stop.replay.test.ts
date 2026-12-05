@@ -54,6 +54,8 @@ async function desk(use: (m: typeof import("@/lib/trading/manual-order")) => Pro
         }),
         getAccount: async () => ({ cash: "60000", equity: "113000", buying_power: "120000" }),
         placeMarketOrder: async () => ({ id: "alpaca_order_1", status: "accepted" }),
+        // A market order fills at once: the approval sees the fill, and the stock moves onto Holding then (expert review 1.13-5).
+        getOrder: async () => ({ id: "alpaca_order_1", status: "filled", filled_avg_price: String(PRICE), filled_qty: "10" }),
         closePositionPartial: async () => null,
         getLatestPrice: async () => PRICE,
       }));

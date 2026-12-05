@@ -120,6 +120,8 @@ export interface ThesisPendingProposal {
   proposedPrice?: number | null;
   /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
   firedLine?: FiredLine | null;
+  /** The order it sends: "Limit $236.40, Day" (lib/trading/order-terms.ts). */
+  orderWords?: string | null;
   /** The analyst's newest review since it was proposed (`cardReview`, lib/proposals/card-review.ts): the card shows its note in place of the reason. */
   update?: ProposalUpdate | null;
   /** A move to another analyst (intent MOVE): where it goes. Null or absent on a trade. */

@@ -300,7 +300,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     approval: true,
     summary: "Proposes a buy on a stock with a thesis, sized by risk: the dollars at risk over the distance to the floor, scaled by conviction.",
     resources: [
-      { source: "alpaca", title: "Submit order", description: "A market order, sent once you approve.", endpoint: "placeMarketOrder({ symbol, qty, side })", example: "BUY 74 shares NVDA @ $134.23" },
+      { source: "alpaca", title: "Submit order", description: "The order on its ticket's terms: a buy a Day limit at the price it fired at plus your chase, a sale at the market; sent once you approve.", endpoint: "placeMarketOrder({ symbol, qty, side })", example: "BUY 74 shares NVDA @ $134.23" },
       { source: "hindsight", title: "Record position", description: "Saves the position and moves the thesis from Watching to Holding.", endpoint: "prisma.position.create()" },
     ],
   },

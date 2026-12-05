@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import { getTradeTicket, placeManualOrder } from "@/lib/trading/manual-order";
+import { parseTerms } from "@/lib/trading/order-terms";
 
 async function caller() {
   const supabase = await createClient();
@@ -81,6 +82,7 @@ export async function POST(req: Request) {
       shares,
       reviewedPrice,
       stopLoss: num(body.stopLoss),
+      terms: parseTerms(body.terms) ?? undefined,
     },
   }).catch((err: unknown) => ({
     ok: false as const,

@@ -14,6 +14,8 @@ import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
 import { writeupComing } from "@/lib/proposals/auto-writeup";
+import { termsOf } from "@/lib/trading/order-terms";
+import { asFiredLine } from "@/lib/proposals/staged";
 
 export async function GET(
   _req: Request,
@@ -42,6 +44,12 @@ export async function GET(
       rationale: true,
       move: true,
       floor: true,
+      orderType: true,
+      limitPrice: true,
+      stopPrice: true,
+      timeInForce: true,
+      firedLine: true,
+      proposedPrice: true,
       position: {
         select: {
           accountId: true,
@@ -97,6 +105,10 @@ export async function GET(
     direction: order.position.direction,
     stopLoss: floor,
     estimatedPrice: order.position.avgCost,
+    // The ticket: the order as the card holds it, and the price it started from (expert review 1.13-5).
+    terms: termsOf(order),
+    firedPrice: asFiredLine(order.firedLine)?.price ?? null,
+    proposedPrice: order.proposedPrice,
     // For the reject dialog's inline trigger editor.
     thesisId: thesis?.id ?? null,
     thesisDirection: thesis?.direction ?? order.position.direction ?? null,

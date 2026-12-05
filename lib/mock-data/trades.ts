@@ -65,6 +65,7 @@ export interface MockTrade {
     proposedPrice?: number | null;
     /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
     firedLine?: import("@/lib/proposals/staged").FiredLine | null;
+    orderWords?: string | null;
     /** A move's analyst (intent MOVE): the row reads "Move to Tech Leaders", not shares. */
     moveTo?: string | null;
     /**

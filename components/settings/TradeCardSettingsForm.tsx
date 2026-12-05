@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * How a trade card waits for you (expert review 1.13): your numbers for every
- * card, a buy, add, trim or sale, whoever made it. One row each, its name and
+ * How a trade card waits for you and how its buy is priced (expert review 1.13):
+ * your numbers for every card, a buy, add, trim or sale, whoever made it. One row each, its name and
  * what it does on the left, the number on the right. OWNER-only.
  */
 
@@ -20,6 +20,14 @@ const ROWS: Array<{ field: TradeCardField; label: string; description: string; u
       "A card waits until the close of this many trading days after the day it was made, unless you answer it or its analyst takes it back first. When it runs out unanswered, nothing is traded and you get an email. Its trigger turning false doesn't end it. This is how long you have to answer, not how long an approved order works.",
     unit: "days",
     saved: (v) => `Trade cards now wait ${v} trading day${v === 1 ? "" : "s"}`,
+  },
+  {
+    field: "buyChasePct",
+    label: "Most a buy may pay over its trigger price (%)",
+    description:
+      "Every buy or add an analyst or an Auto trigger makes goes as a limit order for the day at the price it fired at plus this much (or, with no trigger, the price when it was proposed). If the stock runs past it, the order doesn't fill and nothing is bought. You can change any order on its ticket before you send it.",
+    unit: "%",
+    saved: (v) => `A buy now pays at most ${v}% over its trigger price`,
   },
 ];
 
@@ -53,7 +61,7 @@ export function TradeCardSettingsForm({ initial, canEdit }: { initial: TradeCard
             <InputGroup>
               <InputGroupInput
                 type="text"
-                inputMode="numeric"
+                inputMode="decimal"
                 size={3}
                 value={text[row.field]}
                 aria-label={row.label}

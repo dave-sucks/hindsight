@@ -52,6 +52,7 @@ import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
 import { writeupComing } from "@/lib/proposals/auto-writeup";
 import { cardReview } from "@/lib/proposals/card-review";
 import { writtenUpPrice } from "@/lib/thesis/written-up";
+import { termsOf, termsWords } from "@/lib/trading/order-terms";
 
 /** The stock's playbook as the Thesis tab shows it: its name without the bracketed aliases, and its one sentence. */
 function playbookOf(setupId: string | null): { name: string; line: string | null } | null {
@@ -266,6 +267,10 @@ export async function GET(
             createdAt: true,
             proposedPrice: true,
             firedLine: true,
+            orderType: true,
+            limitPrice: true,
+            stopPrice: true,
+            timeInForce: true,
             move: true,
           },
         },
@@ -333,6 +338,7 @@ export async function GET(
               proposedAt: picked.order.createdAt.toISOString(),
               proposedPrice: review ? review.proposedPrice : (picked.order.proposedPrice ?? null),
               firedLine: asFiredLine(picked.order.firedLine),
+              orderWords: termsWords(termsOf(picked.order)),
               update: review?.update ?? null,
               move: moveTo(picked.order.move),
             }

@@ -434,7 +434,11 @@ line it fired on (`Order.firedLine`, priced at the fire by `firedLineOf`,
 `lib/agent/triggers/distance.ts`). The 16:20 ET close pass withdraws nothing:
 a trigger turning false, or coming off the stock, leaves its card waiting. A
 re-fire while a card waits starts a run, and the card of the same kind stays
-(`lib/proposals/one-card.ts`).
+(`lib/proposals/one-card.ts`). A buy or an add a fire leads to, Auto or an
+agent's, is priced from the fire: a Day limit at the fired price plus the
+owner's `Account.buyChasePct` (3% by default; `fillInFor`,
+`lib/trading/order-terms.ts`), sent as is or kept on the card for the owner's
+ticket.
 
 **Reviews wait for the morning by default:** a `REVIEW` fire means
 "re-evaluate," not "act now" — it converts to a trade rarely, so unset it is

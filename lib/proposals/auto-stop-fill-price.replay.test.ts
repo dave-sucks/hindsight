@@ -1,8 +1,9 @@
 /**
- * Stop when buying prices its floor off the price when the buy is approved,
- * then off the price paid once the fill lands, never off the proposal's price,
- * which can be a day old. Through the approval (approveProposal) and the fill
- * job (reconcile-orders).
+ * Stop when buying prices its floor off the price paid, at the fill, never off
+ * the proposal's price, which can be a day old, nor the price at the approval:
+ * the stock moves onto Holding at the fill (expert review 1.13-5), so an order
+ * that works unfilled arms nothing. Through the approval (approveProposal) and
+ * the fill job (reconcile-orders).
  *
  * IOT (PEAD Specialist), order cmv9m90hs000b06l3xlg7n6ov, 2026-10-15:
  * proposed at $42.21; approved 11:16:03 ET, when the last trade was $42.755;
@@ -53,7 +54,7 @@ async function buy(opts: { at?: number; setting?: { on: boolean; pct: number }; 
     order: [{ id: "cmv9m90hs000b06l3xlg7n6ov", positionId: position.id, userId: REPLAY_USER_ID, environment: "LIVE", symbol: "IOT", side: "BUY", orderType: "MARKET", quantity: 300, status: "AWAITING_APPROVAL", intent: "OPEN", floor: opts.stop ?? 39.8, idempotencyKey: "idem-IOT-1015", expiresAt: new Date(Date.now() + 3_600_000), position }],
   });
   await approveProposal("cmv9m90hs000b06l3xlg7n6ov", REPLAY_USER_ID);
-  const approved = floors();
+  const approved = { floors: floors(), status: thesis().status };
   const order = (db.store.order as Array<Record<string, unknown>>)[0];
   await reconcile.applyFillByIntent(order as never, PAID, 300, new Date("2026-10-15T15:16:03Z"));
   return approved;
@@ -65,26 +66,24 @@ const floors = () => (thesis().triggers as Trigger[]).filter((t) => t.action ===
 const fillLine = () => (db.store.thesisUpdate as Array<{ summary: string; rationale: string; fieldChanges: { triggerOps?: { to: Array<{ text: string }> } } }>).find((u) => u.summary.startsWith("IOT stop when buying moved under what was paid"));
 
 describe("IOT 2026-10-15, stop when buying on at 6%", () => {
-  it("the approval prices the floor off $42.755, the price then, not the proposal's $42.21; the fill moves it to 6% under the $42.695 paid", async () => {
+  it("the approval arms nothing while the order works; the fill puts the floor 6% under the $42.695 paid, not the proposal's $42.21 or the $42.755 at the approval", async () => {
     const approved = await buy();
-    // The proposal's price would have put it at $39.68.
-    expect(approved).toEqual([{ value: 40.19, fireMode: "DO_IT", source: "PRINCIPAL" }]);
+    expect(approved).toEqual({ floors: [], status: "WATCHING" });
+    // The proposal's price would have put it at $39.68, the approval's at $40.19.
     expect(floors()).toEqual([{ value: 40.13, fireMode: "DO_IT", source: "PRINCIPAL" }]);
     expect(thesis()).toMatchObject({ status: "HOLDING" });
     expect(triggerSentences(thesis())).toContain("Sell if below $40.13");
     expect(position()).toMatchObject({ avgCost: PAID });
     // The floor is the trigger; the position keeps no copy (g-floor-copy).
     expect(position()).not.toHaveProperty("stopLoss");
-    expect(fillLine()?.fieldChanges.triggerOps?.to.map((o) => o.text)).toEqual(["Changed: Sell if below $40.19 → Sell if below $40.13"]);
-    // The change is the line; no paragraph is written for it.
-    expect(fillLine()?.rationale ?? null).toBeNull();
+    // Priced once, at the fill: nothing to move afterwards.
+    expect(fillLine()).toBeUndefined();
   });
 
-  it("made up, to show the gap: approved after it fell to $38 with a $35 ticket stop, the floor is $35.72 under the price then, not $39.68 above it", async () => {
+  it("made up, to show the gap: approved after it fell to $38 with a $35 ticket stop, the floor is 6% under what was paid, not under the price at the approval", async () => {
     // The ticket's stop is under the line, so the line is the floor (a closer ticket stop stays where it is, expert review 1.12-1).
     const approved = await buy({ at: 38, stop: 35 });
-    expect(approved).toEqual([{ value: 35.72, fireMode: "DO_IT", source: "PRINCIPAL" }]);
-    // Filled at $42.695 in this replay, so the fill puts it 6% under that.
+    expect(approved).toEqual({ floors: [], status: "WATCHING" });
     expect(floors()).toEqual([{ value: 40.13, fireMode: "DO_IT", source: "PRINCIPAL" }]);
   });
 

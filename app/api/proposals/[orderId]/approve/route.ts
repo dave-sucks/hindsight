@@ -18,6 +18,7 @@ import {
   ProposalExecutionError,
   type ProposalApprovalEdits,
 } from "@/lib/proposals/execute";
+import { parseTerms } from "@/lib/trading/order-terms";
 
 export async function POST(
   req: Request,
@@ -25,7 +26,7 @@ export async function POST(
 ) {
   const { orderId } = await params;
 
-  // Optional "Edit & Approve" body — { quantity?, stopLoss? }.
+  // Optional ticket body: { quantity?, stopLoss?, terms? } (the order's type, price and time in force).
   // Absent / non-JSON body = plain approve at the proposed values.
   let edits: ProposalApprovalEdits | undefined;
   try {
@@ -39,6 +40,8 @@ export async function POST(
       const e: ProposalApprovalEdits = {};
       if (num(body.quantity) !== undefined) e.quantity = body.quantity as number;
       if (num(body.stopLoss) !== undefined) e.stopLoss = body.stopLoss as number;
+      const terms = parseTerms(body.terms);
+      if (terms) e.terms = terms;
       if (Object.keys(e).length > 0) edits = e;
     }
   } catch {
@@ -86,6 +89,7 @@ export async function POST(
         err.code === "NOT_ENOUGH_CASH" ? 409 :
         err.code === "ALREADY_HELD" ? 409 :
         err.code === "RESEARCH_RUNNING" ? 409 :
+        err.code === "BAD_TERMS" ? 422 :
         err.code === "EXPIRED" ? 410 :
         err.code === "ALPACA_REJECTED" ? 422 :
         // 202 Accepted — submit was uncertain; reconcile will resolve.

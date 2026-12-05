@@ -26,6 +26,7 @@ import {
   tradesIndexUrl,
 } from "./trade-card";
 import { moveOf, moveWords } from "@/lib/proposals/move-card";
+import { termsOf, termsWords } from "@/lib/trading/order-terms";
 
 export interface ProposalPendingData {
   analystName: string;
@@ -53,6 +54,8 @@ export interface ProposalPendingData {
   expiresAt: Date | null;
   /** A trigger's card: the line it fired on, priced then. */
   firedLine?: FiredLine | null;
+  /** The order it sends: "Limit $236.40, Day". */
+  orderWords?: string | null;
   rationale: string | null;
   environment: "PAPER" | "LIVE";
   /** Position id — drives the CTA deep link. */
@@ -103,6 +106,7 @@ export function proposalPendingHtml(d: ProposalPendingData): string {
     reasoning: d.rationale,
     expiresAt: d.expiresAt,
     firedLine: d.firedLine ?? null,
+    orderWords: d.orderWords ?? null,
     hindsightUrl: d.positionId ? tradeDetailUrl(d.positionId) : tradesIndexUrl(),
   });
 }
@@ -225,6 +229,7 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
       openedAt: order.position.openedAt ?? null,
       expiresAt: order.expiresAt,
       firedLine: asFiredLine(order.firedLine),
+      orderWords: termsWords(termsOf(order)),
       rationale: order.rationale,
       environment,
       positionId: order.position.id,

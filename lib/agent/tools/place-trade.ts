@@ -26,10 +26,12 @@ import { isExcluded } from "@/lib/agent/universe";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
 import { tradeOpenedHtml } from "@/lib/emails/trade-opened";
+import { fillInFor } from "@/lib/trading/fill-in";
 import {
   maybeAwaitApproval,
   awaitingApprovalEnvelope,
 } from "@/lib/proposals/maybe-await-approval";
+import { termsColumns, termsWords } from "@/lib/trading/order-terms";
 import { answeredLine, answers } from "@/lib/proposals/staged";
 import { isInsideMorningBatch } from "@/lib/email-suppression";
 import { armHeldLadderOnFill } from "@/lib/proposals/thesis-flips";
@@ -628,6 +630,13 @@ export const placeTrade = defineTool({
       // 2. DB tx: create the row of record. avgCost starts at the entry guess
       // and is corrected to the real fill price in step 4.
       const positionEnvironment = ctx.runEnvironment ?? "PAPER";
+      // The order's terms, the owner's fill-in (expert review 1.13-5): a buy is a Day limit at the price it fired at,
+      // or the live price read above, plus his chase; a short goes at the market. Sent as is, or kept on the card.
+      const terms = await fillInFor(ctx.accountId, {
+        side: direction === "LONG" ? "BUY" : "SELL",
+        intent: "OPEN",
+        price: answeredLine(ctx.firedTrigger, ticker, "BUY")?.price ?? args.entry_price,
+      });
 
       const { position, order } = await prisma.$transaction(async (tx: TransactionClient) => {
         const pos = await tx.position.create({
@@ -661,7 +670,7 @@ export const placeTrade = defineTool({
             environment: positionEnvironment,
             symbol: ticker,
             side: direction === "LONG" ? "BUY" : "SELL",
-            orderType: "MARKET",
+            ...termsColumns(terms),
             quantity: finalShares,
             status: "PENDING",
             alpacaOrderId: null,
@@ -797,6 +806,7 @@ export const placeTrade = defineTool({
           ...(resolvedNotional != null ? { notional: resolvedNotional } : { qty: resolvedShares }),
           side: direction === "LONG" ? "buy" : "sell",
           clientOrderId: idempotencyKey,
+          terms,
         }, ctx.alpacaCreds, positionEnvironment);
         alpacaOrderId = alpacaOrder.id;
         await prisma.order.update({
@@ -1004,8 +1014,10 @@ export const placeTrade = defineTool({
       // review clocks — no ENTER, because you can't enter what
       // you already hold.
       // ONE implementation, shared with the approval path
-      // (promoteThesisOnApproval). Fail-soft inside.
-      await armHeldLadderOnFill({
+      // (promoteThesisOnApproval). Fail-soft inside. Only at the fill (expert review 1.13-5): a limit that
+      // works on is no holding yet, and reconcile-orders moves the stock onto Holding when it fills
+      // (moveStockOntoHolding); one that never fills leaves the watch as it was.
+      if (didFill) await armHeldLadderOnFill({
         analystId,
         ticker,
         fillPrice,
@@ -1107,7 +1119,7 @@ export const placeTrade = defineTool({
 
       const message = didFill
         ? `${direction} ${finalShares} shares of ${ticker} filled at $${fillPrice.toFixed(2)}`
-        : `${direction} ${finalShares} shares of ${ticker} submitted to Alpaca — awaiting fill (current price $${fillPrice.toFixed(2)})`;
+        : `${direction} ${finalShares} shares of ${ticker} sent (${termsWords(terms)}) and not filled yet (current price $${fillPrice.toFixed(2)}). It stays on Watching until it fills; the floor goes on at the fill. An order for the day that hasn't filled by the close is cancelled and nothing is bought.`;
 
       const tickerTag = direction === "LONG" ? "Long" : "Short";
       const tickerSummary = didFill
