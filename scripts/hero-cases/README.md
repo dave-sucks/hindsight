@@ -43,6 +43,27 @@ has to be put back). What the model reads in its first message comes from
 the run's own day (below). The principal's own words never go into a case file:
 the repo is public, so paraphrase them.
 
+### Account figures
+
+A case cut from a run carries the account as the run saw it, and the repo is
+public. So the cutter writes any case not named `local-*` with made-up
+account figures (`caseToWrite`, `lib/agent/yardstick/made-up-account.ts`).
+Every share count and every account dollar figure (cash, equity, buying
+power, deposits, P&L, the dollars at risk, the trade size) is scaled by one
+factor between 0.3 and 0.7. The factor is picked when the case is written
+and kept nowhere. What a grade reads stays: which stocks are held, each
+one's share of the account, how much is cash, and every price, percent and
+trigger level. A company's own numbers (its billions, an insider's shares)
+stay as they were. A decline's own words are left out unless the line
+already paraphrases them. The case gets `"accountFigures"` (the mark), and
+`made-up-account.test.ts` fails on a committed case that has neither the
+mark nor nothing to make up.
+
+So an `expect` that names an account figure names the made-up one (in
+`docu-chat`, the dollars at risk). A `local-*` case keeps the live account
+and is never committed (`.git/info/exclude`). `--sent-facts` skips a marked
+case: cut it again from its run instead.
+
 `expect` names the decision the right answer makes:
 
 - `call`: at least one of these calls is made (any one of the list);

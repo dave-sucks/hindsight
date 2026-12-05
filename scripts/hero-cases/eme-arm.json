@@ -112,14 +112,14 @@
    "watchlist": [],
    "exclusionList": [],
    "minConfidence": 70,
-   "tradeSize": 10000,
+   "tradeSize": 3419,
    "maxOpenPositions": 8
   }
  },
  "toolCtx": {
   "analystId": "cmmqxola3000004lbj7c11bfn",
-  "tradeSize": 10000,
-  "maxPositionTotal": 20000,
+  "tradeSize": 3419,
+  "maxPositionTotal": 6839,
   "maxOpenPositions": 8,
   "minConfidence": 70
  },
@@ -829,9 +829,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $EME's snapshot",
-       "summary": "[Our history with $EME] WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-08-13 @ $832.84, sold 2026-08-28 @ $759.72 (held 15d) → −$731 (-8.8%), exit STOP. LAST THESIS (cmsplgnxd000c04l7jkp3kr8o): WATCHING LONG, conviction MEDIUM, researched 2026-09-25. What we believed: \"EME compounds to $1,100+ within 24 months as a $20B+ revenue run-rate, record RPO backlog (~$20B+), and 9.5–10%+ operating margins generate sustained EPS growth of 15%+, while the stock's 50–70% valuation discount to peer FIX/PWR compresses as the chart repairs.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"EME\"], status: [\"WATCHING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. EME — EMCOR Group Inc. $762.03 (-0.46%). Construction · $33.6B · P/E 26.3 · 73% Buy. BROKEN, RSI 50.6. 3 news.",
+       "summary": "[Our history with $EME] WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-08-13 @ $832.84, sold 2026-08-28 @ $759.72 (held 15d) → −$250 (-8.8%), exit STOP. LAST THESIS (cmsplgnxd000c04l7jkp3kr8o): WATCHING LONG, conviction MEDIUM, researched 2026-09-25. What we believed: \"EME compounds to $1,100+ within 24 months as a $20B+ revenue run-rate, record RPO backlog (~$20B+), and 9.5–10%+ operating margins generate sustained EPS growth of 15%+, while the stock's 50–70% valuation discount to peer FIX/PWR compresses as the chart repairs.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"EME\"], status: [\"WATCHING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. EME — EMCOR Group Inc. $762.03 (-0.46%). Construction · $33.6B · P/E 26.3 · 73% Buy. BROKEN, RSI 50.6. 3 news.",
        "data": {
-        "priorCoverage": "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-08-13 @ $832.84, sold 2026-08-28 @ $759.72 (held 15d) → −$731 (-8.8%), exit STOP. LAST THESIS (cmsplgnxd000c04l7jkp3kr8o): WATCHING LONG, conviction MEDIUM, researched 2026-09-25. What we believed: \"EME compounds to $1,100+ within 24 months as a $20B+ revenue run-rate, record RPO backlog (~$20B+), and 9.5–10%+ operating margins generate sustained EPS growth of 15%+, while the stock's 50–70% valuation discount to peer FIX/PWR compresses as the chart repairs.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"EME\"], status: [\"WATCHING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-08-13 @ $832.84, sold 2026-08-28 @ $759.72 (held 15d) → −$250 (-8.8%), exit STOP. LAST THESIS (cmsplgnxd000c04l7jkp3kr8o): WATCHING LONG, conviction MEDIUM, researched 2026-09-25. What we believed: \"EME compounds to $1,100+ within 24 months as a $20B+ revenue run-rate, record RPO backlog (~$20B+), and 9.5–10%+ operating margins generate sustained EPS growth of 15%+, while the stock's 50–70% valuation discount to peer FIX/PWR compresses as the chart repairs.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"EME\"], status: [\"WATCHING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "quote": {
          "price": 762.03,
          "change": -3.49,
@@ -1095,5 +1095,6 @@
   "notes": [
    "Back-filled 2026-10-08 (step 8): position, proposals, price, chart, inheritedTriggers and situations on every recorded get_theses full row, as of each row's resolved.resolvedAt; today's inherited rules against today's stored triggers; the chart absent where no snapshot existed by then. context and principalDirective are as recorded."
   ]
- }
+ },
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }

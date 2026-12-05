@@ -13,8 +13,8 @@
     "POSITION"
    ],
    "minConfidence": 60,
-   "tradeSize": 14000,
-   "maxPositionTotal": 28000,
+   "tradeSize": 7811,
+   "maxPositionTotal": 15623,
    "maxOpenPositions": 6,
    "setupIds": [
     "PEAD",
@@ -119,8 +119,8 @@
  },
  "toolCtx": {
   "analystId": "cmnhxpjio000004jvox6kl6c7",
-  "tradeSize": 14000,
-  "maxPositionTotal": 28000,
+  "tradeSize": 7811,
+  "maxPositionTotal": 15623,
   "maxOpenPositions": 6,
   "minConfidence": 60
  },
@@ -406,5 +406,6 @@
     }
    }
   ]
- }
+ },
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }

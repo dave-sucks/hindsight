@@ -32,6 +32,11 @@
  *
  * A Portfolio Manager or Market Reviewer run (give `-` for the ticker) is
  * cut at its start: the case is its whole run (accountRun, below).
+ *
+ * The repo is public: a case not named local-* is written with made-up
+ * account figures and none of the owner's own words (caseToWrite,
+ * lib/agent/yardstick/made-up-account.ts). Name a case local-* to keep the
+ * account as it was; it is never committed.
  */
 import { readFileSync, writeFileSync } from "fs";
 import { prisma } from "@/lib/prisma";
@@ -46,6 +51,7 @@ import { loadExistingThesis, loadWriterAnalyst } from "@/lib/agent/run-thesis-wr
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { factsSentFirst, REQUEST_ROLE, type RequestRecord } from "@/lib/agent/run-requests";
 import type { DayFacts } from "@/lib/agent/yardstick/day-facts";
+import { caseToWrite } from "@/lib/agent/yardstick/made-up-account";
 import { bookTickers, inTodaysNames, snapshotOf, weekAsOf, type AccountAgent, type Holding, type Waiting } from "@/lib/agent/yardstick/account-cases";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
@@ -88,14 +94,16 @@ async function sentFactsOf(runId: string): Promise<DayFacts | null> {
 async function addSentFacts(names: string[]) {
   for (const name of names) {
     const file = `scripts/hero-cases/${name}.json`;
-    const c = JSON.parse(readFileSync(file, "utf8")) as { mode: string; source?: { runId?: string }; sentFacts?: DayFacts };
+    const c = JSON.parse(readFileSync(file, "utf8")) as { mode: string; source?: { runId?: string }; sentFacts?: DayFacts; accountFigures?: string };
     if (c.mode !== "tactical" && c.mode !== "research-run") { console.log(`${name}: a ${c.mode} case; only trigger and morning cases read the day's facts`); continue; }
+    // Its figures were made up by a factor kept nowhere: the day's facts would be made up by another, and the case would disagree with itself.
+    if (c.accountFigures) { console.log(`${name}: its account figures are made up; cut it again from its run instead`); continue; }
     if (!c.source?.runId) { console.log(`${name}: no source.runId`); continue; }
     const facts = await sentFactsOf(c.source.runId);
     if (!facts) { console.log(`${name}: its run kept no named parts; its facts stay as it was cut`); continue; }
     // Kept just before `source`, as a cut writes it.
     const out = Object.fromEntries(Object.entries(c).filter(([k]) => k !== "sentFacts").flatMap(([k, v]) => (k === "source" ? [["sentFacts", facts], [k, v]] : [[k, v]])));
-    writeFileSync(file, caseJson(out));
+    writeFileSync(file, caseJson(caseToWrite(name, out)));
     console.log(`${name}: ${Object.keys(facts).join(", ")}`);
   }
 }
@@ -202,7 +210,7 @@ async function main() {
     mode, runMode, promptArgs, toolCtx, messages: kept,
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, caseJson(out));
+  writeFileSync(file, caseJson(caseToWrite(name, out)));
   console.log(`${file}: ${kept.length} messages kept of ${messages.length}, ${JSON.stringify(kept).length.toLocaleString("en-US")} characters`);
   console.log(`the run then did: ${decided.join(" | ")}`);
   for (const n of notes) console.log(`note: ${n}`);
@@ -248,7 +256,7 @@ async function writerRun(runId: string, run: { startedAt: Date; parameters: unkn
     messages: [{ role: "user", content: text }],
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, caseJson(out));
+  writeFileSync(file, caseJson(caseToWrite(name, out)));
   console.log(`${file}: the run's first message, ${text.length.toLocaleString("en-US")} characters`);
 }
 
@@ -338,7 +346,7 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
     ...(dayReads ? { dayReads: { get_theses: dayReads } } : {}),
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, caseJson(out));
+  writeFileSync(file, caseJson(caseToWrite(name, out)));
   console.log(`${file}: ${record.name}, ${day}; the day's facts ${Object.keys(sentFacts).join(", ")}; written at the cut ${Object.keys(cutFacts).join(", ") || "none"}`);
   console.log(`the run then did: ${did.join(" | ") || "(no calls)"}`);
   for (const n of notes) console.log(`note: ${n}`);
@@ -427,7 +435,7 @@ function unscopedChat(runId: string, run: { startedAt: Date; environment: string
     }),
   };
   const file = `scripts/hero-cases/${name}.json`;
-  writeFileSync(file, caseJson(out));
+  writeFileSync(file, caseJson(caseToWrite(name, out)));
   console.log(`${file}: ${cut} messages kept of ${messages.length}; the chat then did: ${answered.join(" | ")}`);
   console.log("note: the owner's words are copied as they are — paraphrase them before the file is committed.");
 }

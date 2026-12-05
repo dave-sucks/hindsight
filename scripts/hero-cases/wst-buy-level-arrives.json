@@ -76,7 +76,7 @@
     "EARNINGS_BEAT"
    ],
    "minConfidence": 70,
-   "tradeSize": 10000,
+   "tradeSize": 6008,
    "maxOpenPositions": 8,
    "watchlist": [
     "CRWD",
@@ -206,22 +206,22 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 70,
-    "tradeSize": 10000,
+    "tradeSize": 6008,
     "maxOpenPositions": 8,
     "pendingApprovalCount": 1
    },
    "portfolio": {
-    "cash": 3388.84,
-    "buyingPower": 325868.57,
-    "portfolioValue": 116379.23,
+    "cash": 2036.13,
+    "buyingPower": 195793,
+    "portfolioValue": 69924.63,
     "positions": [
      {
       "symbol": "V",
       "direction": "LONG",
-      "quantity": 27,
+      "quantity": 16,
       "avgCost": 369.2526,
       "currentPrice": 371.025,
-      "unrealizedPnl": 47.85,
+      "unrealizedPnl": 28.75,
       "unrealizedPnlPct": 0.48,
       "targetPrice": 434,
       "stopLoss": 344,
@@ -233,10 +233,10 @@
      {
       "symbol": "CEG",
       "direction": "LONG",
-      "quantity": 39,
+      "quantity": 23,
       "avgCost": 276.898461538462,
       "currentPrice": 303.64,
-      "unrealizedPnl": 1042.92,
+      "unrealizedPnl": 626.62,
       "unrealizedPnlPct": 9.66,
       "targetPrice": 360,
       "stopLoss": 248,
@@ -248,10 +248,10 @@
      {
       "symbol": "WST",
       "direction": "LONG",
-      "quantity": 20,
+      "quantity": 12,
       "avgCost": 355.28,
       "currentPrice": 370.595,
-      "unrealizedPnl": 306.3,
+      "unrealizedPnl": 184.04,
       "unrealizedPnlPct": 4.31,
       "targetPrice": 425,
       "stopLoss": 330,
@@ -263,10 +263,10 @@
      {
       "symbol": "ASML",
       "direction": "LONG",
-      "quantity": 5,
+      "quantity": 3,
       "avgCost": 1716.09,
       "currentPrice": 1851.69,
-      "unrealizedPnl": 678,
+      "unrealizedPnl": 407,
       "unrealizedPnlPct": 7.9,
       "targetPrice": 2800,
       "stopLoss": 1835,
@@ -278,10 +278,10 @@
      {
       "symbol": "GEV",
       "direction": "LONG",
-      "quantity": 9,
+      "quantity": 5,
       "avgCost": 984.585,
       "currentPrice": 1039.985,
-      "unrealizedPnl": 498.6,
+      "unrealizedPnl": 299.58,
       "unrealizedPnlPct": 5.63,
       "targetPrice": 1300,
       "stopLoss": 868,
@@ -293,10 +293,10 @@
      {
       "symbol": "PLTR",
       "direction": "LONG",
-      "quantity": 38,
+      "quantity": 23,
       "avgCost": 192.0105,
       "currentPrice": 192.41,
-      "unrealizedPnl": 15.18,
+      "unrealizedPnl": 9.12,
       "unrealizedPnlPct": 0.21,
       "targetPrice": 249.26,
       "stopLoss": 164.55,
@@ -308,10 +308,10 @@
      {
       "symbol": "AAPL",
       "direction": "LONG",
-      "quantity": 29,
+      "quantity": 17,
       "avgCost": 333.565,
       "currentPrice": 332.63,
-      "unrealizedPnl": -27.12,
+      "unrealizedPnl": -16.29,
       "unrealizedPnlPct": -0.28,
       "targetPrice": 383,
       "stopLoss": 309,
@@ -322,9 +322,9 @@
      }
     ],
     "exposure": {
-     "long": 64847.7,
+     "long": 38962.72,
      "short": 0,
-     "net": 64847.7,
+     "net": 38962.72,
      "utilizationPct": 55.72
     }
    },
@@ -1652,7 +1652,7 @@
     }
    ],
    "latestDigest": {
-    "narrative": "The portfolio closed today with a gain of $1,520.77, marking a 1.34% increase on the day and bringing the total deposit-adjusted P&L to $6,614.52, or +6.12%. This performance comes without any realized gains today, indicating that the increase was purely on paper. The book's equity stands at $114,614.52, with $111,225.68 deployed across 12 slots, leaving $3,388.84 in idle cash and a significant buying power of $320,754.74. With 12 out of 19 slots filled, the portfolio is not fully deployed, suggesting room for further investment.\n\nToday was quiet on the trading front, with no daily, tactical, or discovery runs executed. This marks the third consecutive day without a new entry, suggesting a potential cooling in cadence. However, there are three pending proposals, indicating possible future activity.\n\nThe held positions showed mixed results. [MU](thesis:cmrp6chyu000h04l5roqq5ha1) continues to be a standout performer, up 18.79% since entry and 1.2% today. [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) also performed well, gaining 10.07% since entry. On the downside, CEG and PLTR are lagging, down 2.94% and 1.41%, respectively. [V](thesis:cmum3c2la000704l2nq4rgf8k) remains almost flat, down a mere 0.05% since entry.\n\nIn terms of passes, [SMCI](thesis:cmukmxu7z000204ju0wf8i7hg), passed 7 days ago, is currently priced at $43.32, suggesting a DODGED pass as it has not moved significantly since the decision. [PTCT](thesis:cmugfvwlv000n04jtshpg37py) and [NUVB](thesis:cmugfvt6r000j04jt0rduekdv), both passed 10 days ago, have not shown any regrettable movements, aligning with their initial pass verdicts.\n\nLooking ahead, the portfolio has room to grow with seven slots still available and idle cash ready for deployment. However, the absence of new entries in the past three days could indicate a need to reassess the current strategy or market conditions to ensure the portfolio remains dynamic and responsive.",
+    "narrative": "The portfolio closed today with a gain of $913.73, marking a 1.34% increase on the day and bringing the total deposit-adjusted P&L to $3,974.23, or +6.12%. This performance comes without any realized gains today, indicating that the increase was purely on paper. The book's equity stands at $68,864.33, with $66,828.20 deployed across 12 slots, leaving $2,036.13 in idle cash and a significant buying power of $192,720.44. With 12 out of 19 slots filled, the portfolio is not fully deployed, suggesting room for further investment.\n\nToday was quiet on the trading front, with no daily, tactical, or discovery runs executed. This marks the third consecutive day without a new entry, suggesting a potential cooling in cadence. However, there are three pending proposals, indicating possible future activity.\n\nThe held positions showed mixed results. [MU](thesis:cmrp6chyu000h04l5roqq5ha1) continues to be a standout performer, up 18.79% since entry and 1.2% today. [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) also performed well, gaining 10.07% since entry. On the downside, CEG and PLTR are lagging, down 2.94% and 1.41%, respectively. [V](thesis:cmum3c2la000704l2nq4rgf8k) remains almost flat, down a mere 0.05% since entry.\n\nIn terms of passes, [SMCI](thesis:cmukmxu7z000204ju0wf8i7hg), passed 7 days ago, is currently priced at $43.32, suggesting a DODGED pass as it has not moved significantly since the decision. [PTCT](thesis:cmugfvwlv000n04jtshpg37py) and [NUVB](thesis:cmugfvt6r000j04jt0rduekdv), both passed 10 days ago, have not shown any regrettable movements, aligning with their initial pass verdicts.\n\nLooking ahead, the portfolio has room to grow with seven slots still available and idle cash ready for deployment. However, the absence of new entries in the past three days could indicate a need to reassess the current strategy or market conditions to ensure the portfolio remains dynamic and responsive.",
     "date": "2026-10-05T00:00:00.000Z"
    },
    "earnings": {
@@ -1716,8 +1716,8 @@
    "GD",
    "MSFT"
   ],
-  "tradeSize": 10000,
-  "maxPositionTotal": 20000,
+  "tradeSize": 6008,
+  "maxPositionTotal": 12017,
   "maxOpenPositions": 8,
   "minConfidence": 70
  },
@@ -1801,8 +1801,8 @@
        "data": {
         "positions": [],
         "capitalSummary": {
-         "totalEquity": 92972.13,
-         "buyingPower": 252827.58,
+         "totalEquity": 55860.84,
+         "buyingPower": 151907.47,
          "deployedCapital": 0,
          "deployedPct": 0,
          "openPositionCount": 0,
@@ -9800,7 +9800,7 @@
       "entry_price": 278.36,
       "target_price": 360,
       "stop_loss": 220,
-      "notional": 12000,
+      "notional": 7210,
       "shares": 0,
       "thesis_id": "cmqb2ku1a000q04l6jtquuqr6",
       "entry_rationale": "I\u2019m opening CEG because it still looks like one of the cleanest ways to own nuclear power for AI data centers, and today\u2019s price action confirms the setup is intact. Shares are at $278.36, above both the 20-day moving average (its average price over the last month) and 50-day moving average (its average price over roughly the last two months), with normal volume and no fresh negative headline. My target is $360, where I\u2019d expect the market to price more of the TMI restart and AI-power contract value, and my stop is $220, where I\u2019d sell if the setup breaks badly enough to force a full re-underwrite.",
@@ -10587,5 +10587,6 @@
     }
    ]
   }
- ]
+ ],
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }

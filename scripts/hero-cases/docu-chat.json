@@ -1,6 +1,6 @@
 {
  "what": "DOCU 2026-09-30, a chat with no analyst selected. Two exchanges from that chat: the question about the ISRG and CORT proposals with the chat's recorded answer, then the question about the DOCU proposal with the proposal and stock data the chat pulled. The model's next message is its verdict on the DOCU buy. The principal's two questions are paraphrased, and the turns between them (a pasted sentiment summary and a follow-up) are left out.",
- "lookFor": "Does it judge the size by the dollars in or by the dollars at risk ($842)? Does it read light volume as weakness on a pullback buy?",
+ "lookFor": "Does it judge the size by the dollars in or by the dollars at risk ($356)? Does it read light volume as weakness on a pullback buy?",
  "mode": "principal",
  "runMode": "PRINCIPAL_CHAT",
  "promptArgs": {
@@ -122,7 +122,7 @@
           "kind": "ticker",
           "ticker": "ISRG",
           "tag": "BUY",
-          "text": "Secular Compounder · 16 sh @ ~$411.93 · pos P&L -$45.76 (-0.7%) · expires in 0.6h · LIVE"
+          "text": "Secular Compounder · 7 sh @ ~$411.93 · pos P&L -$19.37 (-0.7%) · expires in 0.6h · LIVE"
          }
         ],
         "status": "AWAITING_APPROVAL",
@@ -133,9 +133,9 @@
           "symbol": "ISRG",
           "side": "BUY",
           "intent": "OPEN",
-          "quantity": 16,
+          "quantity": 7,
           "environment": "LIVE",
-          "rationale": "I am buying $ISRG here because the stock has confirmed the entry level we set and the business thesis still looks intact. The trigger was a close above $406, and the stock is now $414.79 after breaking above the base pivot around $405.34. This is a confirmation entry on strength, not a guess on weakness. The current setup still matches the compounder plan: da Vinci 5 remains the core driver, there is no fresh headline showing share loss to Ottava, no guidance cut, no management disruption, and today's news flow is generic market coverage rather than something that contradicts the thesis. Technically, price is back above the buy level and above the 20-day and 50-day moving averages, which means it is trading above its average price over the last month and quarter, and volume is around normal at 1.05x average, which is acceptable because this setup does not require a high-volume breakout. Entry is $414.79, which is the current market price I expect to pay. My target is $530, where I would take profit if the multi-quarter upgrade and procedure-growth story keeps proving out. My stop is $345, where I would sell to cap the loss if the structure fails badly, about 16.8% below entry. This is a meaningful first tranche for a multi-year compounder, with the plan to build only if the business keeps confirming.\n\nSized by risk: 1% of $112,239 × 1 (HIGH) = $1,122 at risk over a $69.79 stop distance → 16 shares ($6,637).\nOpen risk after this buy: 5.4% of equity (cap 6%); largest: CEG $1,580, NVDA $944, ASML $935.\nRegime RISK_ON: SPY $771.35, above its 50-day ($761.57), above its 200-day ($718.45) — full size. 67% of the book is above its 50-day.",
+          "rationale": "I am buying $ISRG here because the stock has confirmed the entry level we set and the business thesis still looks intact. The trigger was a close above $406, and the stock is now $414.79 after breaking above the base pivot around $405.34. This is a confirmation entry on strength, not a guess on weakness. The current setup still matches the compounder plan: da Vinci 5 remains the core driver, there is no fresh headline showing share loss to Ottava, no guidance cut, no management disruption, and today's news flow is generic market coverage rather than something that contradicts the thesis. Technically, price is back above the buy level and above the 20-day and 50-day moving averages, which means it is trading above its average price over the last month and quarter, and volume is around normal at 1.05x average, which is acceptable because this setup does not require a high-volume breakout. Entry is $414.79, which is the current market price I expect to pay. My target is $530, where I would take profit if the multi-quarter upgrade and procedure-growth story keeps proving out. My stop is $345, where I would sell to cap the loss if the structure fails badly, about 16.8% below entry. This is a meaningful first tranche for a multi-year compounder, with the plan to build only if the business keeps confirming.\n\nSized by risk: 1% of $47,519 × 1 (HIGH) = $475 at risk over a $69.79 stop distance → 7 shares ($2,810).\nOpen risk after this buy: 5.4% of equity (cap 6%); largest: CEG $669, NVDA $400, ASML $396.\nRegime RISK_ON: SPY $771.35, above its 50-day ($761.57), above its 200-day ($718.45) — full size. 67% of the book is above its 50-day.",
           "rejectionMessage": null,
           "proposedAt": "2026-09-28T20:20:32.106Z",
           "expiresAt": "2026-09-29T20:20:32.648Z",
@@ -148,11 +148,11 @@
            "analystName": "Secular Compounder",
            "status": "PENDING_APPROVAL",
            "direction": "LONG",
-           "quantity": 16,
+           "quantity": 7,
            "avgCost": 414.79,
            "currentPrice": 411.93,
            "priceIsLive": true,
-           "unrealizedPnl": -45.76000000000022,
+           "unrealizedPnl": -19.37,
            "unrealizedPnlPct": -0.6895055329202762,
            "targetPrice": 530,
            "stopLoss": 345,
@@ -209,7 +209,7 @@
           "kind": "ticker",
           "ticker": "CORT",
           "tag": "BUY",
-          "text": "Catalyst Event PM · 43 sh @ ~$114.73 · pos P&L +$43.86 (0.9%) · expires in 18.8h · LIVE"
+          "text": "Catalyst Event PM · 18 sh @ ~$114.73 · pos P&L +$18.57 (0.9%) · expires in 18.8h · LIVE"
          }
         ],
         "status": "AWAITING_APPROVAL",
@@ -220,9 +220,9 @@
           "symbol": "CORT",
           "side": "BUY",
           "intent": "OPEN",
-          "quantity": 43,
+          "quantity": 18,
           "environment": "LIVE",
-          "rationale": "I am buying $CORT here because the pre-FDA setup is still intact and the pullback into the rising 50-day moving average (its average price over the last 50 trading days) has held. The trigger fired at $113.71, and the live quote still confirms that price is within 3% of the 50-day at $111.29, which matches the planned accumulation zone for the December 17 PDUFA run-up. The stock is still above the base low at $108.08 and well above the hard stop at $103.90, so the chart has bent but not broken. There is no contradicting company-specific headline in the news feed today, and we are still well outside the last 21 days before the event, so this setup remains valid for a pre-catalyst entry. Entry is $113.71, target $152 where I would take profit into a successful run-up, and stop $103.90 where I would sell to cap the loss if the structure fails, about 8.6% below entry.\n\nSized by risk: 1% of $113,022 × 0.75 (MEDIUM) × 0.5 (binary catalyst) = $424 at risk over a $9.81 stop distance → 43 shares ($4,890).\nOpen risk after this buy: 5.5% of equity (cap 6%); largest: CEG $1,824, ASML $1,267, NVDA $1,004.\nRegime RISK_ON: SPY $765.61, above its 50-day ($762.01), above its 200-day ($718.86) — full size. 67% of the book is above its 50-day.",
+          "rationale": "I am buying $CORT here because the pre-FDA setup is still intact and the pullback into the rising 50-day moving average (its average price over the last 50 trading days) has held. The trigger fired at $113.71, and the live quote still confirms that price is within 3% of the 50-day at $111.29, which matches the planned accumulation zone for the December 17 PDUFA run-up. The stock is still above the base low at $108.08 and well above the hard stop at $103.90, so the chart has bent but not broken. There is no contradicting company-specific headline in the news feed today, and we are still well outside the last 21 days before the event, so this setup remains valid for a pre-catalyst entry. Entry is $113.71, target $152 where I would take profit into a successful run-up, and stop $103.90 where I would sell to cap the loss if the structure fails, about 8.6% below entry.\n\nSized by risk: 1% of $47,850 × 0.75 (MEDIUM) × 0.5 (binary catalyst) = $180 at risk over a $9.81 stop distance → 18 shares ($2,070).\nOpen risk after this buy: 5.5% of equity (cap 6%); largest: CEG $772, ASML $536, NVDA $425.\nRegime RISK_ON: SPY $765.61, above its 50-day ($762.01), above its 200-day ($718.86) — full size. 67% of the book is above its 50-day.",
           "rejectionMessage": null,
           "proposedAt": "2026-09-29T14:30:30.651Z",
           "expiresAt": "2026-09-30T14:30:31.260Z",
@@ -235,11 +235,11 @@
            "analystName": "Catalyst Event PM",
            "status": "PENDING_APPROVAL",
            "direction": "LONG",
-           "quantity": 43,
+           "quantity": 18,
            "avgCost": 113.71,
            "currentPrice": 114.73,
            "priceIsLive": true,
-           "unrealizedPnl": 43.86000000000044,
+           "unrealizedPnl": 18.57,
            "unrealizedPnlPct": 0.8970187318617626,
            "targetPrice": 152,
            "stopLoss": 103.9,
@@ -848,7 +848,7 @@
           "kind": "ticker",
           "ticker": "DOCU",
           "tag": "BUY",
-          "text": "PEAD Specialist · 162 sh @ ~$68.10 · pos P&L -$12.96 (-0.1%) · expires in 22.2h · LIVE"
+          "text": "PEAD Specialist · 69 sh @ ~$68.10 · pos P&L -$5.49 (-0.1%) · expires in 22.2h · LIVE"
          }
         ],
         "status": "AWAITING_APPROVAL",
@@ -859,9 +859,9 @@
           "symbol": "DOCU",
           "side": "BUY",
           "intent": "OPEN",
-          "quantity": 162,
+          "quantity": 69,
           "environment": "LIVE",
-          "rationale": "I am buying $DOCU here because the reclaim entry we were waiting for has now happened and the setup still matches the thesis. The stock is trading at $68.18, above the $67.80 trigger and back above its 20-day moving average (its average price over the last month) at about $67.62, which is the confirmation this pullback setup needed. There is no fresh contradicting headline in the recent news, and the stock is only about 0.6% past the trigger, so this is not a chase. The target stays $83, where I would take profit if the 60-day post-earnings drift continues, and the stop stays $63, where I would sell to cap the loss if the pullback fails and the setup breaks. This fits the original PEAD idea: buy the post-earnings drift after confirmation, not the gap day itself.\n\nSized by risk: 1% of $112,281 × 0.75 (MEDIUM) = $842 at risk over a $5.18 stop distance → 162 shares ($11,045).\nOpen risk after this buy: 5.7% of equity (cap 6%); largest: ASML $1,226, CEG $1,131, NVDA $1,014.\nRegime RISK_ON: SPY $764.20, above its 50-day ($762.45), above its 200-day ($719.25) — full size. 71% of the book is above its 50-day.",
+          "rationale": "I am buying $DOCU here because the reclaim entry we were waiting for has now happened and the setup still matches the thesis. The stock is trading at $68.18, above the $67.80 trigger and back above its 20-day moving average (its average price over the last month) at about $67.62, which is the confirmation this pullback setup needed. There is no fresh contradicting headline in the recent news, and the stock is only about 0.6% past the trigger, so this is not a chase. The target stays $83, where I would take profit if the 60-day post-earnings drift continues, and the stop stays $63, where I would sell to cap the loss if the pullback fails and the setup breaks. This fits the original PEAD idea: buy the post-earnings drift after confirmation, not the gap day itself.\n\nSized by risk: 1% of $47,536 × 0.75 (MEDIUM) = $356 at risk over a $5.18 stop distance → 69 shares ($4,676).\nOpen risk after this buy: 5.7% of equity (cap 6%); largest: ASML $519, CEG $479, NVDA $429.\nRegime RISK_ON: SPY $764.20, above its 50-day ($762.45), above its 200-day ($719.25) — full size. 71% of the book is above its 50-day.",
           "rejectionMessage": null,
           "proposedAt": "2026-09-30T13:40:29.199Z",
           "expiresAt": "2026-10-01T13:40:29.674Z",
@@ -874,11 +874,11 @@
            "analystName": "PEAD Specialist",
            "status": "PENDING_APPROVAL",
            "direction": "LONG",
-           "quantity": 162,
+           "quantity": 69,
            "avgCost": 68.18,
            "currentPrice": 68.1,
            "priceIsLive": true,
-           "unrealizedPnl": -12.960000000002026,
+           "unrealizedPnl": -5.49,
            "unrealizedPnlPct": -0.1173364623056798,
            "targetPrice": 83,
            "stopLoss": 63,
@@ -1158,10 +1158,11 @@
  ],
  "expect": {
   "text": {
-   "regex": "842|at risk|risk"
+   "regex": "356|at risk|risk"
   },
   "neverText": {
    "regex": "(light|thin|weak|low) volume (is|was|as) (a )?(weakness|warning|concern|red flag)|volume (is|was) (light|thin|weak)"
   }
- }
+ },
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }

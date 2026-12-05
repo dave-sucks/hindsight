@@ -47,7 +47,7 @@
     "TECHNICAL"
    ],
    "minConfidence": 60,
-   "tradeSize": 14000,
+   "tradeSize": 6221,
    "maxOpenPositions": 6,
    "watchlist": [
     "SMCI",
@@ -77,22 +77,22 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 60,
-    "tradeSize": 14000,
+    "tradeSize": 6221,
     "maxOpenPositions": 6,
     "pendingApprovalCount": 0
    },
    "portfolio": {
-    "cash": 13358.67,
-    "buyingPower": 328619.43,
-    "portfolioValue": 113099.69,
+    "cash": 5935.59,
+    "buyingPower": 146013.76,
+    "portfolioValue": 50253,
     "positions": [
      {
       "symbol": "NVDA",
       "direction": "LONG",
-      "quantity": 33,
+      "quantity": 15,
       "avgCost": 218.2259,
       "currentPrice": 234.2497,
-      "unrealizedPnl": 528.79,
+      "unrealizedPnl": 234.95,
       "unrealizedPnlPct": 7.34,
       "targetPrice": 322,
       "stopLoss": 200.15,
@@ -104,10 +104,10 @@
      {
       "symbol": "MU",
       "direction": "LONG",
-      "quantity": 13,
+      "quantity": 6,
       "avgCost": 895.935,
       "currentPrice": 1069.9701,
-      "unrealizedPnl": 2262.46,
+      "unrealizedPnl": 1005.27,
       "unrealizedPnlPct": 19.42,
       "targetPrice": 1100,
       "stopLoss": 969,
@@ -119,10 +119,10 @@
      {
       "symbol": "DOCU",
       "direction": "LONG",
-      "quantity": 120,
+      "quantity": 53,
       "avgCost": 67.7347,
       "currentPrice": 68.87,
-      "unrealizedPnl": 136.24,
+      "unrealizedPnl": 60.53,
       "unrealizedPnlPct": 1.68,
       "targetPrice": 83,
       "stopLoss": 63,
@@ -134,10 +134,10 @@
      {
       "symbol": "IOT",
       "direction": "LONG",
-      "quantity": 300,
+      "quantity": 133,
       "avgCost": 39.062,
       "currentPrice": 41,
-      "unrealizedPnl": 581.4,
+      "unrealizedPnl": 258.33,
       "unrealizedPnlPct": 4.96,
       "targetPrice": 45,
       "stopLoss": 35.9,
@@ -148,14 +148,14 @@
      }
     ],
     "exposure": {
-     "long": 42204.25,
+     "long": 18752.4,
      "short": 0,
-     "net": 42204.25,
+     "net": 18752.4,
      "utilizationPct": 37.32
     }
    },
    "latestDigest": {
-    "narrative": "The portfolio closed today with a modest gain of $1,047.16, marking a 0.94% increase for the day and bringing the total deposit-adjusted P&L to $5,007.58, or 4.64%. The book is currently holding $113,007.58 in equity, with $21,915.56 in idle cash, and a gross exposure of $91,092.02, all in long positions. With 10 out of 19 slots filled, the portfolio is not fully deployed, leaving room for additional positions.\n\nToday's activity was spread across three daily runs and two tactical runs, with no discovery runs executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) and [Secular Compounder](analyst:cmmqxola3000004lbj7c11bfn) were particularly active, with the latter opening a new position in ISRG at $412.18, although the proposal was initially rejected. The [Catalyst Event PM](analyst:cmmmh0wxu000004js7yoyzvlf) also took action, promoting CORT from watching to holding.\n\nKey trades included opening positions in [DOCU](thesis:cmtu9lfhw000004i575f6xyig) and [CORT](thesis:cmuhp4n4e000e04kx3vkxm5lr), both of which were approved and executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) updated several theses, including [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [IOT](thesis:cmu062bge000004jtd1aqp304), reflecting a proactive stance in managing risk and opportunity.\n\nIn terms of performance, [MU](thesis:cmrp6chyu000h04l5roqq5ha1) leads the pack with a 21.68% gain since entry, while [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [ASML](thesis:cmpyl6ho1001l04jm4824vyr7) have also performed well, up 6.08% and 5.59%, respectively. On the downside, [ABT](thesis:cmspld5md000504l72u7ft9ve) and CEG are lagging, with declines of 6.57% and 6.29% since entry. The recent passes have not resulted in significant regret, with no major MISSES to report.\n\nLooking forward, the portfolio has room to grow with nine slots still available and significant idle cash. However, the current concentration in tech and healthcare names suggests a need for diversification. The cadence remains active, with no pending proposals, indicating a readiness to seize new opportunities as they arise.",
+    "narrative": "The portfolio closed today with a modest gain of $465.28, marking a 0.94% increase for the day and bringing the total deposit-adjusted P&L to $2,224.99, or 4.64%. The book is currently holding $50,212.07 in equity, with $9,737.63 in idle cash, and a gross exposure of $40,474.44, all in long positions. With 10 out of 19 slots filled, the portfolio is not fully deployed, leaving room for additional positions.\n\nToday's activity was spread across three daily runs and two tactical runs, with no discovery runs executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) and [Secular Compounder](analyst:cmmqxola3000004lbj7c11bfn) were particularly active, with the latter opening a new position in ISRG at $412.18, although the proposal was initially rejected. The [Catalyst Event PM](analyst:cmmmh0wxu000004js7yoyzvlf) also took action, promoting CORT from watching to holding.\n\nKey trades included opening positions in [DOCU](thesis:cmtu9lfhw000004i575f6xyig) and [CORT](thesis:cmuhp4n4e000e04kx3vkxm5lr), both of which were approved and executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) updated several theses, including [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [IOT](thesis:cmu062bge000004jtd1aqp304), reflecting a proactive stance in managing risk and opportunity.\n\nIn terms of performance, [MU](thesis:cmrp6chyu000h04l5roqq5ha1) leads the pack with a 21.68% gain since entry, while [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [ASML](thesis:cmpyl6ho1001l04jm4824vyr7) have also performed well, up 6.08% and 5.59%, respectively. On the downside, [ABT](thesis:cmspld5md000504l72u7ft9ve) and CEG are lagging, with declines of 6.57% and 6.29% since entry. The recent passes have not resulted in significant regret, with no major MISSES to report.\n\nLooking forward, the portfolio has room to grow with nine slots still available and significant idle cash. However, the current concentration in tech and healthcare names suggests a need for diversification. The cadence remains active, with no pending proposals, indicating a readiness to seize new opportunities as they arise.",
     "date": "2026-10-01T00:00:00.000Z"
    },
    "earnings": {
@@ -219,8 +219,8 @@
    "HPE",
    "CRWD"
   ],
-  "tradeSize": 14000,
-  "maxPositionTotal": 28000,
+  "tradeSize": 6221,
+  "maxPositionTotal": 12441,
   "maxOpenPositions": 6,
   "minConfidence": 60
  },
@@ -275,18 +275,18 @@
        "ok": true,
        "ui": "tool-ui",
        "progressLabel": "Checking live portfolio P&L and exit levels",
-       "summary": "Portfolio: 4 open positions | 30% deployed | $365579 buying power | Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,624, WST $872, NVDA $777. Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day.",
+       "summary": "Portfolio: 4 open positions | 30% deployed | $162436 buying power | Open risk now: 4.4% of equity (cap 6%); largest: CEG $722, WST $387, NVDA $345. Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day.",
        "data": {
         "positions": [
          {
           "positionId": "cmrp6cqld000k04l5ysnd1gwm",
           "symbol": "MU",
           "direction": "LONG",
-          "qty": 13,
-          "initialQty": 13,
+          "qty": 6,
+          "initialQty": 6,
           "avgCost": 895.935,
           "currentPrice": 1077.72,
-          "unrealizedPnl": 2363.205000000001,
+          "unrealizedPnl": 1050.03,
           "unrealizedPnlPct": 20.29,
           "daysHeld": 69,
           "targetPrice": 1100,
@@ -307,11 +307,11 @@
           "positionId": "cmtha1mcg000804kyrns3lpjg",
           "symbol": "NVDA",
           "direction": "LONG",
-          "qty": 33,
-          "initialQty": 33,
+          "qty": 15,
+          "initialQty": 15,
           "avgCost": 218.2259,
           "currentPrice": 223.71,
-          "unrealizedPnl": 180.9753000000004,
+          "unrealizedPnl": 80.41,
           "unrealizedPnlPct": 2.51,
           "daysHeld": 24,
           "targetPrice": 322,
@@ -332,11 +332,11 @@
           "positionId": "cmtvkl1dm000404jtr3pzoycn",
           "symbol": "FIVE",
           "direction": "LONG",
-          "qty": 24,
-          "initialQty": 24,
+          "qty": 11,
+          "initialQty": 11,
           "avgCost": 248.05,
           "currentPrice": 222.47,
-          "unrealizedPnl": -613.9200000000003,
+          "unrealizedPnl": -272.78,
           "unrealizedPnlPct": -10.31,
           "daysHeld": 14,
           "targetPrice": 290,
@@ -357,11 +357,11 @@
           "positionId": "cmu1apmoy000004l92d2i3qde",
           "symbol": "IOT",
           "direction": "LONG",
-          "qty": 230,
-          "initialQty": 230,
+          "qty": 102,
+          "initialQty": 102,
           "avgCost": 39.8268,
           "currentPrice": 39.33,
-          "unrealizedPnl": -114.26400000000008,
+          "unrealizedPnl": -50.77,
           "unrealizedPnlPct": -1.25,
           "daysHeld": 10,
           "targetPrice": 46.5,
@@ -380,9 +380,9 @@
          }
         ],
         "capitalSummary": {
-         "totalEquity": 112871.56,
-         "buyingPower": 365579.4,
-         "deployedCapital": 33961.9737,
+         "totalEquity": 50151.63,
+         "buyingPower": 162436,
+         "deployedCapital": 15090.15,
          "deployedPct": 30,
          "openPositionCount": 4,
          "maxPositions": 6,
@@ -393,7 +393,7 @@
          "NVDA LONG 33sh @ $218.23 | now $223.71 (+2.51%) | 24d held | -4.47% from peak",
          "FIVE LONG 24sh @ $248.05 | now $222.47 (-10.31%) | 14d held | -11.31% from peak",
          "IOT LONG 230sh @ $39.83 | now $39.33 (-1.25%) | 10d held | -8.39% from peak",
-         "Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,624, WST $872, NVDA $777.",
+         "Open risk now: 4.4% of equity (cap 6%); largest: CEG $722, WST $387, NVDA $345.",
          "Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day."
         ],
         "tickers": [
@@ -421,7 +421,7 @@
         "book": {
          "openRiskPct": 4.4,
          "lines": [
-          "Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,624, WST $872, NVDA $777.",
+          "Open risk now: 4.4% of equity (cap 6%); largest: CEG $722, WST $387, NVDA $345.",
           "Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day."
          ]
         }
@@ -723,7 +723,7 @@
             "fieldChanges": {},
             "priceAtTime": 226.71,
             "positionAtTime": {
-             "qty": 24,
+             "qty": 11,
              "avgCost": 248.05,
              "unrealizedPnL": null
             },
@@ -745,7 +745,7 @@
                "intent": "CLOSE",
                "status": "EXPIRED",
                "orderId": "cmue5bhzv000304l8ebomiguv",
-               "quantity": 24,
+               "quantity": 11,
                "expiredAt": "2026-09-24T14:00:15.540Z"
               },
               "from": {
@@ -756,7 +756,7 @@
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 24,
+             "qty": 11,
              "avgCost": 248.05,
              "unrealizedPnL": null
             },
@@ -775,7 +775,7 @@
             "fieldChanges": {},
             "priceAtTime": 227.45,
             "positionAtTime": {
-             "qty": 24,
+             "qty": 11,
              "avgCost": 248.05,
              "unrealizedPnL": null
             },
@@ -794,7 +794,7 @@
             "fieldChanges": {},
             "priceAtTime": 217.01,
             "positionAtTime": {
-             "qty": 24,
+             "qty": 11,
              "avgCost": 248.05,
              "unrealizedPnL": null
             },
@@ -818,7 +818,7 @@
             },
             "priceAtTime": 226.08,
             "positionAtTime": {
-             "qty": 24,
+             "qty": 11,
              "avgCost": 248.05,
              "unrealizedPnL": null
             },
@@ -903,7 +903,7 @@
           },
           "principalDirective": null,
           "position": {
-           "quantity": 24,
+           "quantity": 11,
            "avgCost": 248.05,
            "openedAt": "2026-09-10T15:57:17.215Z",
            "peakPrice": 250.83
@@ -1663,7 +1663,7 @@
             "fieldChanges": {},
             "priceAtTime": 1096.2,
             "positionAtTime": {
-             "qty": 13,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1712,7 +1712,7 @@
             },
             "priceAtTime": 1096.16,
             "positionAtTime": {
-             "qty": 13,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1731,7 +1731,7 @@
             "fieldChanges": {},
             "priceAtTime": 1087.47,
             "positionAtTime": {
-             "qty": 13,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1765,7 +1765,7 @@
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 13,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1784,7 +1784,7 @@
             "fieldChanges": {},
             "priceAtTime": 1061.68,
             "positionAtTime": {
-             "qty": 13,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1864,7 +1864,7 @@
           "heldThroughFloor": null,
           "principalDirective": null,
           "position": {
-           "quantity": 13,
+           "quantity": 6,
            "avgCost": 895.935,
            "openedAt": "2026-07-17T16:51:25.540Z",
            "peakPrice": 1091.66
@@ -2675,9 +2675,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $FIVE's snapshot",
-       "summary": "[Our history with $FIVE] WE HOLD IT NOW: 24 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-23. What we believed: \"FIVE drifts from current levels toward the $274–$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. FIVE — Five Below Inc. $222.38 (-2.21%). Retail · $12.2B · P/E 34.9 · 70% Buy. PULLBACK_IN_UPTREND, RSI 38.1. 3 news.",
+       "summary": "[Our history with $FIVE] WE HOLD IT NOW: 11 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-23. What we believed: \"FIVE drifts from current levels toward the $274–$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. FIVE — Five Below Inc. $222.38 (-2.21%). Retail · $12.2B · P/E 34.9 · 70% Buy. PULLBACK_IN_UPTREND, RSI 38.1. 3 news.",
        "data": {
-        "priorCoverage": "WE HOLD IT NOW: 24 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-23. What we believed: \"FIVE drifts from current levels toward the $274–$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HOLD IT NOW: 11 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-23. What we believed: \"FIVE drifts from current levels toward the $274–$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "quote": {
          "price": 222.38,
          "change": -5.03,
@@ -2927,5 +2927,6 @@
  "scoreOn": {
   "ticker": "FIVE"
  },
- "maxTurns": 4
+ "maxTurns": 4,
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }

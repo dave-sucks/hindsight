@@ -43,8 +43,8 @@
    "holdDurations": [
     "POSITION"
    ],
-   "tradeSize": 10000,
-   "maxPositionTotal": 25000,
+   "tradeSize": 6114,
+   "maxPositionTotal": 15285,
    "maxOpenPositions": 10,
    "setupIds": [
     "COMPOUNDER_ACCUMULATION",
@@ -433,8 +433,8 @@
    "VRT",
    "GD"
   ],
-  "tradeSize": 10000,
-  "maxPositionTotal": 25000,
+  "tradeSize": 6114,
+  "maxPositionTotal": 15285,
   "maxOpenPositions": 10,
   "minConfidence": 70
  },
@@ -971,5 +971,6 @@
     }
    ]
   }
- ]
+ ],
+ "accountFigures": "made up: every share count and account dollar figure scaled by one factor, not kept (lib/agent/yardstick/made-up-account.ts)"
 }
