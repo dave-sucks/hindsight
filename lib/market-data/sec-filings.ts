@@ -132,6 +132,17 @@ export async function loadRecentFilings(cik: string): Promise<RecentFilings> {
   return recent;
 }
 
+/** A company's SEC industry code (SIC) and its words, from its EDGAR submissions; null when EDGAR has none. */
+export async function loadCompanySic(cik: string): Promise<{ sic: string; description: string } | null> {
+  const res = await fetch(`https://data.sec.gov/submissions/CIK${cik}.json`, {
+    headers: { "User-Agent": secUserAgent(), Accept: "application/json" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`SEC submissions returned ${res.status}`);
+  const body = (await res.json()) as { sic?: string; sicDescription?: string };
+  return body.sic ? { sic: body.sic, description: body.sicDescription ?? "" } : null;
+}
+
 /** Test seam — drop the in-memory company list. */
 export function __resetCikCache(): void {
   listCache = null;
