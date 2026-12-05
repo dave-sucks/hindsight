@@ -326,7 +326,7 @@ describe("AAPL 2026-11-13, fixed forward", () => {
     expect(triggerFor(`Trim 33% if above $${TRIM}`)).toBeUndefined();
     const ops = (r.result.data?.trigger_ops ?? []) as Array<{ ok: boolean; text: string; reason?: string }>;
     const trimRef = playbookRefs(PLAYBOOK_TEMPLATES.BASE_BREAKOUT).find((x) => x.template.action === "TRIM")!.ref;
-    expect(ops.find((o) => !o.ok && o.text.includes(`Trim 33% if above $${TRIM}`))?.reason).toBe(`The principal wrote Trim 25% if above $400 on $AAPL, and ${trimRef} would replace it: theirs stays. To change theirs, edit it by id with your reason.`);
+    expect(ops.find((o) => !o.ok && o.text.includes(`Trim 33% if above $${TRIM}`))?.reason).toBe(`The owner wrote Trim 25% if above $400 on $AAPL, and ${trimRef} would replace it: theirs stays. A trigger the owner set is theirs: you may only tighten their stop, by its id with your reason; say any other change in your note.`);
   });
 
   it("after an add, the Trim's reference re-prices the playbook's Trim already on the stock, from the chart's new pivot: the same trigger, a new number", async () => {

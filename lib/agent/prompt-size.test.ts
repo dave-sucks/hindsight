@@ -240,7 +240,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: −255, expert review 5.3-5: complete_run is deleted (its check is the runner's).
   // 2026-12-05: −2,671, expert review 5.3-9: get_theses and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does. get_portfolio_context and get_market_context leave the morning run (5.3-6).
   // 2026-12-05: +179, expert review 5.3-8: get_theses reads an Activity line whole by its id (note_ids).
-  "research-run": 32_412,
+  // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
+  "research-run": 32_586,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -288,7 +289,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
   // 2026-12-05: −1,631, expert review 5.3-9: get_theses and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does.
   // 2026-12-05: +179, expert review 5.3-8: get_theses reads an Activity line whole by its id (note_ids).
-  tactical: 31_715,
+  // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
+  tactical: 31_889,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -348,7 +350,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
   // 2026-12-05: −1,631, expert review 5.3-9: get_theses and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does.
   // 2026-12-05: +179, expert review 5.3-8: get_theses reads an Activity line whole by its id (note_ids).
-  principal: 47_936,
+  // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
+  principal: 48_110,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

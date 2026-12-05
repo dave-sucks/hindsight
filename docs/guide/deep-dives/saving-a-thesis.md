@@ -21,7 +21,7 @@ A save with nothing left to change still counts as a review: it writes one "revi
 
 ## Your edit wins
 
-If you set a field or a trigger by hand after a run started, the run can't change it. The field comes back refused: "You set this by hand at 9:41 ET; not changed." Your chat is exempt, because it is you.
+If you set a field by hand after a run started, the run can't change it. The field comes back refused: "You set this by hand at 9:41 ET; not changed." A trigger you set is yours whenever you set it: an agent may only tighten your stop, and it stays yours; anything else comes back refused with "say it in your note" ([triggers](../concepts/triggers.md)). Your chat is exempt, because it is you.
 
 ## Each agent gets its own tools
 

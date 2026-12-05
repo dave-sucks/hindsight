@@ -87,10 +87,10 @@ describe("the principal's hand edit wins", () => {
     expect(triggerSentences(r.db.store.thesis[0])).toContain("Review if above $2600");
   });
 
-  it("a hand edit made before the run began is not protected", async () => {
+  it("a hand edit made before the run began is the owner's too: the trigger he set is his, whenever he set it", async () => {
     const r = await replay({ edit_triggers: [{ id: TGT, value: 2400, rationale: "Back to the prior high at $2400." }] }, { editedAt: minutesAgo(45) });
-    expect(refusedOf(r)).toEqual([]);
-    expect(triggerSentences(r.db.store.thesis[0])).toContain("Review if above $2400");
+    expect(opsOf(r)).toEqual([expect.objectContaining({ op: "edit", id: TGT, ok: false, reason: expect.stringContaining("is a trigger the owner set: only the owner changes or removes it.") })]);
+    expect(triggerSentences(r.db.store.thesis[0])).toContain("Review if above $2600");
   });
 
   it("the chat is the principal's own door and is not checked", async () => {

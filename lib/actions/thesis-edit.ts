@@ -365,6 +365,32 @@ export async function applyTriggerReplace(
   return { ok: true, thesisId: outcome.thesis.id, trigger, floorMovedTo: outcome.floorMovedTo };
 }
 
+/**
+ * applyTriggerPutBack — the owner's trigger, put back under his name at its own price: its words become the
+ * trigger in words ("Sell if below $710. You set this.") and it is his again (source PRINCIPAL), with its id and
+ * fire history kept. For a trigger an agent took over before an agent could only raise his stop (MU, Dec 4: a
+ * refresh reworded his $710). `line` is the Activity line, said in full.
+ */
+export async function applyTriggerPutBack(
+  thesisId: string,
+  triggerId: string,
+  ctx: ThesisEditContext,
+  line: string,
+): Promise<TriggerAddResult> {
+  const outcome = await runPrincipalOp(
+    thesisId,
+    ctx,
+    (thesis) => {
+      const target = thesis.triggers.find((t) => t.id === triggerId);
+      if (!target) throw new ThesisEditError("NOT_FOUND", `Trigger ${triggerId} is not on this thesis.`);
+      return { op: "edit", id: triggerId, rationale: addedTriggerRationale(target.action, target.predicate) };
+    },
+    () => ({ summary: line }),
+  );
+  const trigger = outcome.triggers.find((t) => t.id === outcome.id)!;
+  return { ok: true, thesisId: outcome.thesis.id, trigger };
+}
+
 export interface TriggerDeleteResult {
   ok: true;
   thesisId: string;
