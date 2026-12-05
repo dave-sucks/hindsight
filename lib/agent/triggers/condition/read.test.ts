@@ -180,3 +180,27 @@ describe("an average's direction", () => {
     expect(SHAPE_CHECKER.holds({ watch: "trend", is: "above", variable: "sma200" }, at("FALLING"))).toBe(true);
   });
 });
+
+describe("a higher low (expert review 1.15, g-group-turn-measure)", () => {
+  // MU-shaped: a 60-day low of $548 (Nov 20), a higher low 5% above it.
+  const at = (price: number, flush: IndicatorSnapshot["flush"]): EvaluationContext => {
+    const ctx = live(price);
+    return { ...ctx, indicators: { ...ctx.indicators!, flush } };
+  };
+  const flush = { low: { price: 548, date: "2026-11-20" }, higherLow: { price: 575.4, date: "2026-12-01" } };
+  it.each([
+    [3, 720, true],
+    [4.9, 720, true],
+    [5.1, 720, false],
+  ])("a higher low %s%% or more above the 60-day low at $%s reads %s", (pct, price, holds) => {
+    expect(SHAPE_CHECKER.holds({ watch: "higher_low", value: pct }, at(price, flush))).toBe(holds);
+  });
+  it("is gone the moment the price trades under the higher low", () => {
+    expect(SHAPE_CHECKER.holds({ watch: "higher_low", value: 3 }, at(575.39, flush))).toBe(false);
+    expect(SHAPE_CHECKER.holds({ watch: "higher_low", value: 3 }, at(575.4, flush))).toBe(true);
+  });
+  it("reads false with no higher low, or on a snapshot written before it was kept", () => {
+    expect(SHAPE_CHECKER.holds({ watch: "higher_low", value: 0 }, at(720, { ...flush, higherLow: null }))).toBe(false);
+    expect(SHAPE_CHECKER.holds({ watch: "higher_low", value: 0 }, at(720, undefined))).toBe(false);
+  });
+});

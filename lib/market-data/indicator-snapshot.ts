@@ -18,6 +18,7 @@ import {
   rsi,
   sma,
   type DailyBar,
+  type Flush,
   type PriceStructure,
   type Slope,
 } from "@/lib/market-data/price-structure";
@@ -68,6 +69,12 @@ export interface IndicatorSnapshot {
   gaps: SnapshotGap[];
   atr14: number | null;
   /**
+   * The flush low of the last 60 sessions and the higher low after it, as price-structure
+   * reads them (`flushAndHigherLow`). Absent on snapshots written before it: a higher-low
+   * trigger then reads false.
+   */
+  flush?: Flush | null;
+  /**
    * Open-market insider purchases in the last INSIDER_LOOKBACK_DAYS (DAV-252).
    * Absent on snapshots written before it, or when the vendor didn't answer —
    * insider-buying then reads false.
@@ -113,6 +120,7 @@ export function toIndicatorSnapshot(structure: PriceStructure, bars: DailyBar[])
         high: g.high,
       })),
     atr14: structure.atr14?.dollars ?? null,
+    flush: structure.flush ?? null,
   };
 }
 

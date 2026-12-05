@@ -276,6 +276,8 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
     "{reportDayMid}": c?.reportDay?.mid,
     "{reportDayLow}": c?.reportDay?.low,
     "{swingLow}": c?.swings.lastLow?.price,
+    "{flushLow}": c?.flush?.low.price,
+    "{higherLow}": c?.flush?.higherLow?.price,
     "{high20}": c?.range.high20,
     "{baseLow}": c?.base?.low,
     "{priorHigh}": above,
@@ -300,6 +302,7 @@ export function noNumberWhy(name: Placeholder, at: FillPrices): string {
   if (name.startsWith("{gapDay")) return "the chart has no gap up of 3% or more in the last 10 sessions";
   if (name.startsWith("{reportDay")) return "the chart has no report day in the last 10 sessions: no report, its session hasn't closed yet, or the calendar couldn't be read";
   if (name === "{swingLow}") return "the chart has no confirmed swing low";
+  if (name === "{higherLow}") return "the chart has no higher low since its 60-day low: no swing low has formed above it, or the price has gone under the last one";
   if (name === "{priorHigh}" || name === "{priorHighOrTwiceRisk}") return "the chart has no swing high above our buy";
   if (name === "{sellPrice}") return "the stock has no sell price";
   return "the chart has no number for it today";

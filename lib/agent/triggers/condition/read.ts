@@ -163,6 +163,18 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     },
   },
 
+  higher_low: {
+    // The morning chart's higher low, as far above its 60-day low as asked; gone the moment the price trades under it.
+    holds: (c, ctx) => {
+      const f = ctx.indicators?.flush;
+      const hl = f?.higherLow;
+      const price = ctx.latestQuote?.price;
+      if (!f || !hl || c.value == null || f.low.price <= 0) return false;
+      if (price != null && price < hl.price) return false;
+      return ((hl.price - f.low.price) / f.low.price) * 100 >= c.value;
+    },
+  },
+
   report: {
     holds: (c, ctx) => {
       if (c.value == null) return false;

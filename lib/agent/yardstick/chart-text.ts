@@ -15,6 +15,8 @@ export function chartFromText(text: string): PriceStructure | null {
   if (!range) return null;
   const high = text.match(/last swing high \$([\d,.]+) \(([\d-]+)\)/);
   const low = text.match(/last swing low \$([\d,.]+) \(([\d-]+)\)/);
+  const flushLow = text.match(/(\d+)-day low \$([\d,.]+) \(([\d-]+)\)/);
+  const higherLow = text.match(/higher low since \$([\d,.]+) \(([\d-]+),/);
   const base = text.match(/Base — (\d+) sessions, ([\d-]+) to ([\d-]+): pivot \$([\d,.]+), low \$([\d,.]+)/);
   const gapsLine = text.match(/Gaps \(last 10 sessions, 3%\+\) — ([^\n]*)/)?.[1] ?? "";
   const gaps = [...gapsLine.matchAll(/([\d-]+) (UP|DOWN) ([+-]?[\d.]+)%(?: on ([\d.]+)× volume)?: gap-day low \$([\d,.]+) · mid \$([\d,.]+) · high \$([\d,.]+)/g)].map((g) => ({
@@ -35,6 +37,7 @@ export function chartFromText(text: string): PriceStructure | null {
     price: price ? $(price[1]) : null,
     range: { low20: $(range[1]), high20: $(range[2]), low52w: $(range[3]), high52w: $(range[4]) },
     swings: { lastHigh: high ? { price: $(high[1]), date: high[2] } : null, lastLow: low ? { price: $(low[1]), date: low[2] } : null },
+    flush: flushLow ? { low: { price: $(flushLow[2]), date: flushLow[3] }, higherLow: higherLow ? { price: $(higherLow[1]), date: higherLow[2] } : null } : null,
     base: base ? { lengthBars: Number(base[1]), startDate: base[2], endDate: base[3], pivot: $(base[4]), low: $(base[5]) } : null,
     gaps,
     sma: { d20: sma(20), d50: sma(50), d150: sma(150), d200: sma(200) },

@@ -87,6 +87,14 @@ const FACTS: Partial<Record<Watch, Facts>> = {
     const avg = snap.sma[period];
     return slope == null || avg == null ? null : `${period}-day ${$(avg)}, ${slope.toLowerCase()} over the last ${SLOPE_LOOKBACK} sessions`;
   },
+  higher_low: (_c, snap, px) => {
+    const f = snap.flush;
+    if (!f) return null;
+    const low = `60-day low ${$(f.low.price)} (${f.low.date})`;
+    if (!f.higherLow) return `${low}; no higher low since`;
+    const above = ((f.higherLow.price - f.low.price) / f.low.price) * 100;
+    return `${low}; higher low ${$(f.higherLow.price)} (${f.higherLow.date}), ${above.toFixed(1)}% above it${px != null ? `; price ${$(px)}` : ""}`;
+  },
   // Names the buyers (DAV-252).
   insiders: (c, snap, _px, today) =>
     snap.insiderBuys && today?.now ? describeCluster(insiderCluster(snap.insiderBuys, num(c.settings?.days) ?? 30, today.now)) : null,

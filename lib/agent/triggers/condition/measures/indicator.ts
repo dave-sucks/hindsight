@@ -1,7 +1,7 @@
-/** Indicator: volume, strength vs. the S&P, a gap up, an average's direction. docs/plans/TRIGGER_TYPES.md §3.3. */
+/** Indicator: volume, strength vs. the S&P, a gap up, an average's direction, a higher low. docs/plans/TRIGGER_TYPES.md §3.3. */
 
 
-import { FLAT_SLOPE_PCT, SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
+import { FLAT_SLOPE_PCT, FLUSH_LOOKBACK, SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
 import type { MeasureDef } from "../measure";
 import type { Condition } from "../types";
 import { PRICE_VARIABLES } from "../variables";
@@ -97,4 +97,24 @@ export const trend: MeasureDef = {
   fresh: () => ({ watch: "trend", is: "above", variable: "sma50" }),
   fits: (c) => (c.is === "above" || c.is === "below") && (TREND_AVERAGES as readonly string[]).includes(c.variable ?? ""),
   shape: "An average's direction is rising (above) or falling (below), of the 50-day or the 200-day average.",
+};
+
+export const higherLow: MeasureDef = {
+  id: "higher_low",
+  reads: ["snapshot"],
+  type: "indicator",
+  label: "Higher low",
+  // "holding a higher low 3% or more above the 60-day low"
+  word: "Holding a higher low",
+  value: {
+    suffix: `% or more above the ${FLUSH_LOOKBACK}-day low`,
+    placeholder: "3",
+    range: { what: "A higher low", unit: "%", min: 0, max: 50 },
+  },
+  // The selling is done, or it isn't: a buy, an add or a look waits on it; nothing sells on it.
+  actions: ["ENTER", "ADD", "REVIEW"],
+  rises: () => true,
+  fresh: () => ({ watch: "higher_low", value: 3 }),
+  fits: (c) => c.value != null,
+  shape: `A higher low takes a number: how far, in %, the newest swing low since the ${FLUSH_LOOKBACK}-day low sits above that low.`,
 };

@@ -50,6 +50,18 @@ export interface SwingPoint {
   date: string;
 }
 
+/**
+ * The flush low: the lowest low of the last FLUSH_LOOKBACK sessions. The higher low: the
+ * newest confirmed swing low after it (SWING_LOOKAROUND sessions each side) that no low
+ * since has gone under. A dip that stops above the flush is how a stock shows the sellers
+ * are running out (Minervini's higher low, O'Neil's undercut-and-rally read the other way).
+ * A low under the flush makes it the new flush, and the higher low is gone until another forms.
+ */
+export interface Flush {
+  low: SwingPoint;
+  higherLow: SwingPoint | null;
+}
+
 export interface Base {
   /** The base's high — the pivot a breakout clears. */
   pivot: number;
@@ -154,6 +166,11 @@ export interface PriceStructure {
     pctAbove52wLow: number;
   };
   swings: { lastHigh: SwingPoint | null; lastLow: SwingPoint | null };
+  /**
+   * The flush low and the higher low after it (expert review 1.15, g-group-turn-measure): how a
+   * corrected stock shows the selling is done. Absent on a chart built before it was kept.
+   */
+  flush?: Flush | null;
   base: Base | null;
   volume: {
     /** Last session's volume ÷ the 20 before it. */
@@ -185,6 +202,8 @@ export const SLOPE_LOOKBACK = 20;
 export const FLAT_SLOPE_PCT = 0.5;
 /** A swing high/low needs this many bars on EACH side that don't exceed it. */
 export const SWING_LOOKAROUND = 5;
+/** The flush low is the lowest low of this many sessions (about three months). */
+export const FLUSH_LOOKBACK = 60;
 /** A base is a consolidation whose high-to-low range is at most this... */
 export const BASE_MAX_DEPTH_PCT = 15;
 /** ...held for at least this many sessions. */
@@ -301,6 +320,33 @@ export function lastSwings(
     if (isLow) lastLow = { price: bars[i].low, date: bars[i].date };
   }
   return { lastHigh, lastLow };
+}
+
+/**
+ * The flush low of the last `lookback` sessions and the higher low after it (`Flush`).
+ * On a tie the newer low is the flush: a second touch of the same low is a double bottom,
+ * not a higher low. Null with no bars.
+ */
+export function flushAndHigherLow(bars: DailyBar[], lookback = FLUSH_LOOKBACK, k = SWING_LOOKAROUND): Flush | null {
+  if (!bars.length) return null;
+  const start = Math.max(0, bars.length - lookback);
+  let f = start;
+  for (let i = start; i < bars.length; i++) if (bars[i].low <= bars[f].low) f = i;
+  // Walking back from the newest bar that can be confirmed, the lowest low seen after each candidate.
+  let lowAfter = Infinity;
+  for (let j = bars.length - 1; j > bars.length - 1 - k && j > f; j--) lowAfter = Math.min(lowAfter, bars[j].low);
+  let higherLow: SwingPoint | null = null;
+  for (let i = bars.length - 1 - k; i > f + k; i--) {
+    const low = bars[i].low;
+    let swing = lowAfter >= low;
+    for (let j = i - k; j < i && swing; j++) if (bars[j].low <= low) swing = false;
+    if (swing) {
+      higherLow = { price: low, date: bars[i].date };
+      break;
+    }
+    lowAfter = Math.min(lowAfter, low);
+  }
+  return { low: { price: bars[f].low, date: bars[f].date }, higherLow };
 }
 
 /**
@@ -596,6 +642,7 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
       pctAbove52wLow: round1(pctChange(low52w, price)),
     },
     swings: lastSwings(bars),
+    flush: flushAndHigherLow(bars),
     base,
     volume: {
       lastVsAvg20: avg20Prior && avg20Prior > 0 ? round2(lastVol / avg20Prior) : null,

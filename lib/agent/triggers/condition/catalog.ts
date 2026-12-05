@@ -12,7 +12,7 @@
  */
 
 import type { MeasureDef } from "./measure";
-import { gap, strength, trend, volume } from "./measures/indicator";
+import { gap, higherLow, strength, trend, volume } from "./measures/indicator";
 import { report } from "./measures/earnings";
 import { filing, insiders } from "./measures/filing";
 import { market, marketTurn } from "./measures/market";
@@ -31,6 +31,7 @@ export const MEASURES: Readonly<Record<Watch, MeasureDef>> = {
   strength,
   gap,
   trend,
+  higher_low: higherLow,
   report,
   filing,
   insiders,
