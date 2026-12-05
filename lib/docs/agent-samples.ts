@@ -94,7 +94,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystsText(["Case Analyst: Positions: 2 of 4 — 2 free. Trade size $5,000; most in one stock $10,000."]),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),
           the_book: STOCKS,
-          manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet.",
+          manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
         },
       }),
     }),

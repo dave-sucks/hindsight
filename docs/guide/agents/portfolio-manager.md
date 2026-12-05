@@ -57,7 +57,7 @@ For each stock it weighs: would we buy it today, at today's price, knowing what 
 
 It acts on the money: a buy, a sale, a trim or an add on any stock in the book, as many as the account needs (each analyst's trade size, its most in one stock, its stocks held at once, the cash and your approval are its limits, as for every agent). The case, the buy line and the triggers are the analyst's: it changes them only by sending the stock to research. Each trade needs one of four reasons, and its note names which:
 
-1. **The bet is too big** for how sure we are: one stock, or several that rise and fall together. A trim.
+1. **Too big for how sure we are:** one stock, or several that rise and fall together. A trim.
 2. **We wouldn't buy it today**, and it can say what changed in the business or the case. A sale. A lower price alone is never the reason.
 3. **Something else is a better use of the money.** A buy, or a sale and a buy.
 4. **News or a move today changes the case.**
@@ -92,7 +92,7 @@ The rest of its rules above are instructions in its job text.
 
 ## Its write-up
 
-Its last reply, kept on the run, under these headings: the queue (every trade waiting for you, in the order it would approve them, each approve or not with a clause of why), where the money is, the stocks acting best (each leader we watch and why we don't own it; then the holdings acting worst, and what holds each one), the ranking, what it did, open questions for its next run, and what the account needs (the industries leading where we have nobody, the stock it would start each with, and what there is too much of).
+Its last reply, kept on the run, under these headings: the queue (every trade waiting for you, in the order it would approve them, each approve or not with a clause of why), where the money is (the industries and sectors the money is in and their shares, from the snapshot; which stocks in different industries it thinks will move together, and why, in its own words; how much of the account it would have in stocks, and the most it would keep in one industry: expert review 1.14-6), the stocks acting best (each leader we watch and why we don't own it; then the holdings acting worst, and what holds each one), the ranking, what it did, open questions for its next run, and what the account needs (the industries leading where we have nobody, the stock it would start each with, and what there is too much of).
 
 <details>
 <summary>Technical details</summary>
