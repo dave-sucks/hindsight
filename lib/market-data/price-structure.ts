@@ -17,6 +17,7 @@
  * the market is open and passes the live quote as `price`, so levels come
  * from finished days and distances are measured from the tape.
  */
+import { detectContraction, detectCup, type DeepBase } from "./deep-bases";
 
 export interface DailyBar {
   /** YYYY-MM-DD, the session date. */
@@ -172,6 +173,13 @@ export interface PriceStructure {
    */
   flush?: Flush | null;
   base: Base | null;
+  /**
+   * The deeper bases the flat Base line can't see (gap g-chart-bases, lib/market-data/deep-bases.ts):
+   * a cup with handle and a contraction, each with its pivot (the buy line) and its low (the floor).
+   * No playbook reads them yet. Absent on a chart built before they were kept.
+   */
+  cup?: DeepBase | null;
+  contraction?: DeepBase | null;
   volume: {
     /** Last session's volume ÷ the 20 before it. */
     lastVsAvg20: number | null;
@@ -644,6 +652,8 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
     swings: lastSwings(bars),
     flush: flushAndHigherLow(bars),
     base,
+    cup: detectCup(bars, price),
+    contraction: detectContraction(bars, price),
     volume: {
       lastVsAvg20: avg20Prior && avg20Prior > 0 ? round2(lastVol / avg20Prior) : null,
       avg20: avg20Prior != null ? Math.round(avg20Prior) : null,
