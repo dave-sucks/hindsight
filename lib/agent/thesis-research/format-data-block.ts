@@ -10,7 +10,7 @@
  * thesis-writer pipeline (run-thesis-writer.ts Phase P).
  */
 
-import type { PriceStructure, ReportDay } from "@/lib/market-data/price-structure";
+import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/market-data/price-structure";
 import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus";
 import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
 
@@ -320,6 +320,10 @@ function buildPriceStructure(s: StockDataInput): string {
   const sw: string[] = [];
   if (t.swings.lastHigh) sw.push(`last swing high ${$(t.swings.lastHigh.price)} (${t.swings.lastHigh.date})`);
   if (t.swings.lastLow) sw.push(`last swing low ${$(t.swings.lastLow.price)} (${t.swings.lastLow.date})`);
+  if (t.flush) {
+    sw.push(`${FLUSH_LOOKBACK}-day low ${$(t.flush.low.price)} (${t.flush.low.date})`);
+    sw.push(t.flush.higherLow ? `higher low since ${$(t.flush.higherLow.price)} (${t.flush.higherLow.date}, ${(((t.flush.higherLow.price - t.flush.low.price) / t.flush.low.price) * 100).toFixed(1)}% above it)` : "no higher low since");
+  }
   lines.push(`Swings — ${sw.length ? sw.join(" · ") : "none confirmed in the window"}`);
 
   if (t.base) {

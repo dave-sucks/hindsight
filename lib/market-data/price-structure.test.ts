@@ -9,6 +9,7 @@ import {
   atr,
   computePriceStructure,
   detectBase,
+  flushAndHigherLow,
   lastSwings,
   recentGaps,
   relativeReturns,
@@ -80,6 +81,53 @@ describe("swings", () => {
     closes[57] = 80;
     const { lastLow } = lastSwings(barsFrom(closes));
     expect(lastLow?.date).not.toBe(dateAt(57));
+  });
+});
+
+describe("the flush low and the higher low (expert review 1.15)", () => {
+  // Falls 120 → 80 over 20 bars (the flush at bar 29), rallies to 100, dips to 90 at bar 40, rallies again.
+  const path = (dip: number, after: number[] = []) => {
+    const c = [...line(10, 120, 0), ...line(20, 118, -2)];
+    for (let i = 0; i < 10; i++) c.push(82 + i * 2);
+    c.push(dip);
+    for (let i = 0; i < 10; i++) c.push(dip + 2 + i * 2);
+    return barsFrom([...c, ...after]);
+  };
+
+  it("the flush is the lowest low of the last 60 sessions; the higher low is the dip after it that held", () => {
+    const f = flushAndHigherLow(path(90))!;
+    expect(f.low).toEqual({ price: 80 * 0.99, date: dateAt(29) });
+    expect(f.higherLow).toEqual({ price: 90 * 0.99, date: dateAt(40) });
+  });
+
+  it("no higher low until 5 sessions have held above the dip", () => {
+    const bars = path(90).slice(0, 44);
+    expect(flushAndHigherLow(bars)!.higherLow).toBeNull();
+    expect(flushAndHigherLow(path(90).slice(0, 46))!.higherLow?.date).toBe(dateAt(40));
+  });
+
+  it("a dip under the higher low takes it away, though the flush holds", () => {
+    // After the run to 110, a fall to 85: above the flush, under the 90 dip, too new to be a swing.
+    const bars = path(90, [100, 92, 85, 86, 88]);
+    const f = flushAndHigherLow(bars)!;
+    expect(f.low.date).toBe(dateAt(29));
+    expect(f.higherLow).toBeNull();
+  });
+
+  it("a new low under the flush is the new flush, and the higher low is gone", () => {
+    const f = flushAndHigherLow(path(90, [100, 90, 79, 79.5, 80, 81, 82]))!;
+    expect(f.low.price).toBeCloseTo(79 * 0.99, 5);
+    expect(f.higherLow).toBeNull();
+  });
+
+  it("a straight rise has its flush at the start of the window and no higher low", () => {
+    const f = flushAndHigherLow(barsFrom(line(100, 50, 1)))!;
+    expect(f.low.date).toBe(dateAt(40));
+    expect(f.higherLow).toBeNull();
+  });
+
+  it("the chart carries it", () => {
+    expect(computePriceStructure({ bars: path(90) })!.flush?.higherLow?.price).toBeCloseTo(90 * 0.99, 5);
   });
 });
 

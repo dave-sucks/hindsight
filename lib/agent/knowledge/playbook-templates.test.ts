@@ -160,6 +160,7 @@ describe("the triggers that come with the buy, priced from the chart and the buy
   const FULL: PriceStructure = {
     price: 100, base: { pivot: 105, low: 90 }, range: { high20: 106, low20: 92, high52w: 120, low52w: 70 },
     swings: { lastHigh: { price: 112, date: "2026-11-01" }, lastLow: { price: 93, date: "2026-11-06" } },
+    flush: { low: { price: 88, date: "2026-10-20" }, higherLow: { price: 93, date: "2026-11-06" } },
     gaps: [{ date: "2026-11-03", direction: "UP", pct: 6, volumeRatio: 2, low: 95, mid: 97, high: 99 }],
     reportDay: { reportDate: "2026-11-02", hour: "amc", date: "2026-11-03", pct: 7, openPct: 6, spyPct: -1, volumeRatio: 2.4, low: 95, mid: 97, high: 99, sessionsAgo: 2 },
   } as unknown as PriceStructure;
