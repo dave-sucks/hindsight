@@ -4,5 +4,6 @@ CREATE TYPE "GicsSetBy" AS ENUM ('AGENT', 'OWNER');
 ALTER TABLE "StockInfo" ADD COLUMN "gicsSubIndustry" TEXT;
 ALTER TABLE "StockInfo" ADD COLUMN "gicsSetBy" "GicsSetBy";
 
--- Empty on every thesis and written by nothing.
-ALTER TABLE "Thesis" DROP COLUMN "sector";
+-- Thesis.sector (empty on every thesis, written by nothing) left
+-- schema.prisma here; its column is dropped once this is live, in the last
+-- PR of the review (the #1255/#1256 way), so no running build selects it.
