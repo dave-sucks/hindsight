@@ -63,8 +63,15 @@ function report(rows: PickRow[]): string {
   let lastSector = "";
   let lastIndustry = "";
   for (const r of picked) {
-    if (r.sector !== lastSector) lines.push(``, `### ${r.sector}`), (lastSector = r.sector!), (lastIndustry = "");
-    if (r.industry !== lastIndustry) lines.push(``, `**${r.industry}**`, ``), (lastIndustry = r.industry!);
+    if (r.sector !== lastSector) {
+      lines.push(``, `### ${r.sector}`);
+      lastSector = r.sector!;
+      lastIndustry = "";
+    }
+    if (r.industry !== lastIndustry) {
+      lines.push(``, `**${r.industry}**`, ``);
+      lastIndustry = r.industry!;
+    }
     lines.push(`- ${r.ticker} (${cell(r.companyName)}): ${r.subIndustry}${r.sources.includes("S&P 500") && r.sources.length === 1 ? "" : ` [${r.sources.filter((s) => s !== "stock record").join(", ")}]`}`);
   }
   return lines.join("\n") + "\n";
