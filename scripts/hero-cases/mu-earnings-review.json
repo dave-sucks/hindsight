@@ -66,7 +66,7 @@
     "TECHNICAL"
    ],
    "minConfidence": 60,
-   "tradeSize": 5662,
+   "tradeSize": 6531,
    "maxOpenPositions": 6,
    "watchlist": [
     "SMCI",
@@ -96,22 +96,22 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 60,
-    "tradeSize": 5662,
+    "tradeSize": 6531,
     "maxOpenPositions": 6,
     "pendingApprovalCount": 0
    },
    "portfolio": {
-    "cash": 5402.46,
-    "buyingPower": 132895.6,
-    "portfolioValue": 45738.13,
+    "cash": 6231.74,
+    "buyingPower": 153295.34,
+    "portfolioValue": 52759.02,
     "positions": [
      {
       "symbol": "NVDA",
       "direction": "LONG",
-      "quantity": 13,
+      "quantity": 15,
       "avgCost": 218.2259,
       "currentPrice": 234.23,
-      "unrealizedPnl": 213.59,
+      "unrealizedPnl": 246.37,
       "unrealizedPnlPct": 7.33,
       "targetPrice": 322,
       "stopLoss": 200.15,
@@ -123,10 +123,10 @@
      {
       "symbol": "MU",
       "direction": "LONG",
-      "quantity": 5,
+      "quantity": 6,
       "avgCost": 895.935,
       "currentPrice": 1069.8,
-      "unrealizedPnl": 914.08,
+      "unrealizedPnl": 1054.39,
       "unrealizedPnlPct": 19.41,
       "targetPrice": 1100,
       "stopLoss": 969,
@@ -138,10 +138,10 @@
      {
       "symbol": "DOCU",
       "direction": "LONG",
-      "quantity": 49,
+      "quantity": 56,
       "avgCost": 67.7347,
       "currentPrice": 68.87,
-      "unrealizedPnl": 55.1,
+      "unrealizedPnl": 63.56,
       "unrealizedPnlPct": 1.68,
       "targetPrice": 83,
       "stopLoss": 63,
@@ -153,10 +153,10 @@
      {
       "symbol": "IOT",
       "direction": "LONG",
-      "quantity": 121,
+      "quantity": 140,
       "avgCost": 39.062,
       "currentPrice": 41,
-      "unrealizedPnl": 235.13,
+      "unrealizedPnl": 271.22,
       "unrealizedPnlPct": 4.96,
       "targetPrice": 45,
       "stopLoss": 35.9,
@@ -167,14 +167,14 @@
      }
     ],
     "exposure": {
-     "long": 17066.9,
+     "long": 19686.71,
      "short": 0,
-     "net": 17066.9,
+     "net": 19686.71,
      "utilizationPct": 37.31
     }
    },
    "latestDigest": {
-    "narrative": "The portfolio closed today with a modest gain of $423.49, marking a 0.94% increase for the day and bringing the total deposit-adjusted P&L to $2,025.14, or 4.64%. The book is currently holding $45,702.03 in equity, with $8,863.00 in idle cash, and a gross exposure of $36,839.04, all in long positions. With 10 out of 19 slots filled, the portfolio is not fully deployed, leaving room for additional positions.\n\nToday's activity was spread across three daily runs and two tactical runs, with no discovery runs executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) and [Secular Compounder](analyst:cmmqxola3000004lbj7c11bfn) were particularly active, with the latter opening a new position in ISRG at $412.18, although the proposal was initially rejected. The [Catalyst Event PM](analyst:cmmmh0wxu000004js7yoyzvlf) also took action, promoting CORT from watching to holding.\n\nKey trades included opening positions in [DOCU](thesis:cmtu9lfhw000004i575f6xyig) and [CORT](thesis:cmuhp4n4e000e04kx3vkxm5lr), both of which were approved and executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) updated several theses, including [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [IOT](thesis:cmu062bge000004jtd1aqp304), reflecting a proactive stance in managing risk and opportunity.\n\nIn terms of performance, [MU](thesis:cmrp6chyu000h04l5roqq5ha1) leads the pack with a 21.68% gain since entry, while [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [ASML](thesis:cmpyl6ho1001l04jm4824vyr7) have also performed well, up 6.08% and 5.59%, respectively. On the downside, [ABT](thesis:cmspld5md000504l72u7ft9ve) and CEG are lagging, with declines of 6.57% and 6.29% since entry. The recent passes have not resulted in significant regret, with no major MISSES to report.\n\nLooking forward, the portfolio has room to grow with nine slots still available and significant idle cash. However, the current concentration in tech and healthcare names suggests a need for diversification. The cadence remains active, with no pending proposals, indicating a readiness to seize new opportunities as they arise.",
+    "narrative": "The portfolio closed today with a modest gain of $488.49, marking a 0.94% increase for the day and bringing the total deposit-adjusted P&L to $2,336.01, or 4.64%. The book is currently holding $52,717.39 in equity, with $10,223.48 in idle cash, and a gross exposure of $42,493.90, all in long positions. With 10 out of 19 slots filled, the portfolio is not fully deployed, leaving room for additional positions.\n\nToday's activity was spread across three daily runs and two tactical runs, with no discovery runs executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) and [Secular Compounder](analyst:cmmqxola3000004lbj7c11bfn) were particularly active, with the latter opening a new position in ISRG at $412.18, although the proposal was initially rejected. The [Catalyst Event PM](analyst:cmmmh0wxu000004js7yoyzvlf) also took action, promoting CORT from watching to holding.\n\nKey trades included opening positions in [DOCU](thesis:cmtu9lfhw000004i575f6xyig) and [CORT](thesis:cmuhp4n4e000e04kx3vkxm5lr), both of which were approved and executed. The [PEAD Specialist](analyst:cmnhxpjio000004jvox6kl6c7) updated several theses, including [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [IOT](thesis:cmu062bge000004jtd1aqp304), reflecting a proactive stance in managing risk and opportunity.\n\nIn terms of performance, [MU](thesis:cmrp6chyu000h04l5roqq5ha1) leads the pack with a 21.68% gain since entry, while [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) and [ASML](thesis:cmpyl6ho1001l04jm4824vyr7) have also performed well, up 6.08% and 5.59%, respectively. On the downside, [ABT](thesis:cmspld5md000504l72u7ft9ve) and CEG are lagging, with declines of 6.57% and 6.29% since entry. The recent passes have not resulted in significant regret, with no major MISSES to report.\n\nLooking forward, the portfolio has room to grow with nine slots still available and significant idle cash. However, the current concentration in tech and healthcare names suggests a need for diversification. The cadence remains active, with no pending proposals, indicating a readiness to seize new opportunities as they arise.",
     "date": "2026-10-01T00:00:00.000Z"
    },
    "earnings": {
@@ -238,8 +238,8 @@
    "HPE",
    "CRWD"
   ],
-  "tradeSize": 5662,
-  "maxPositionTotal": 11324,
+  "tradeSize": 6531,
+  "maxPositionTotal": 13062,
   "maxOpenPositions": 6,
   "minConfidence": 60
  },
@@ -293,18 +293,18 @@
        "ok": true,
        "ui": "tool-ui",
        "progressLabel": "Checking live portfolio P&L and exit levels",
-       "summary": "Portfolio: 4 open positions | 34% deployed | $137389 buying power | Open risk now: 7.1% of equity (cap 6%) — OVER the cap; largest: ASML $508, IOT $493, NVDA $463. Regime RISK_ON: SPY $763.99, above its 50-day ($763.07), above its 200-day ($720.03) — full size. 80% of the book is above its 50-day.",
+       "summary": "Portfolio: 4 open positions | 34% deployed | $158479 buying power | Open risk now: 7.1% of equity (cap 6%) — OVER the cap; largest: ASML $585, IOT $568, NVDA $534. Regime RISK_ON: SPY $763.99, above its 50-day ($763.07), above its 200-day ($720.03) — full size. 80% of the book is above its 50-day.",
        "data": {
         "positions": [
          {
           "positionId": "cmrp6cqld000k04l5ysnd1gwm",
           "symbol": "MU",
           "direction": "LONG",
-          "qty": 5,
-          "initialQty": 5,
+          "qty": 6,
+          "initialQty": 6,
           "avgCost": 895.935,
           "currentPrice": 1094.952,
-          "unrealizedPnl": 1046.31,
+          "unrealizedPnl": 1206.92,
           "unrealizedPnlPct": 22.21,
           "daysHeld": 76,
           "targetPrice": 1100,
@@ -326,11 +326,11 @@
           "positionId": "cmtha1mcg000804kyrns3lpjg",
           "symbol": "NVDA",
           "direction": "LONG",
-          "qty": 13,
-          "initialQty": 13,
+          "qty": 15,
+          "initialQty": 15,
           "avgCost": 218.2259,
           "currentPrice": 234.85,
-          "unrealizedPnl": 221.86,
+          "unrealizedPnl": 255.92,
           "unrealizedPnlPct": 7.62,
           "daysHeld": 31,
           "targetPrice": 322,
@@ -352,11 +352,11 @@
           "positionId": "cmuo5kmve000404ladc9io1da",
           "symbol": "DOCU",
           "direction": "LONG",
-          "qty": 49,
-          "initialQty": 49,
+          "qty": 56,
+          "initialQty": 56,
           "avgCost": 67.7347,
           "currentPrice": 69.7,
-          "unrealizedPnl": 95.38,
+          "unrealizedPnl": 110.02,
           "unrealizedPnlPct": 2.9,
           "daysHeld": 1,
           "targetPrice": 83,
@@ -378,11 +378,11 @@
           "positionId": "cmupknszd000604l41sh3offe",
           "symbol": "IOT",
           "direction": "LONG",
-          "qty": 121,
-          "initialQty": 121,
+          "qty": 140,
+          "initialQty": 140,
           "avgCost": 39.062,
           "currentPrice": 39.96,
-          "unrealizedPnl": 108.95,
+          "unrealizedPnl": 125.67,
           "unrealizedPnlPct": 2.3,
           "daysHeld": 0,
           "targetPrice": 45,
@@ -402,9 +402,9 @@
          }
         ],
         "capitalSummary": {
-         "totalEquity": 45840.27,
-         "buyingPower": 137389.19,
-         "deployedCapital": 15649.01,
+         "totalEquity": 52876.84,
+         "buyingPower": 158478.7,
+         "deployedCapital": 18051.17,
          "deployedPct": 34,
          "openPositionCount": 4,
          "maxPositions": 6,
@@ -415,7 +415,7 @@
          "NVDA LONG 33sh @ $218.23 | now $234.85 (+7.62%) | 31d held | +0.29% from peak",
          "DOCU LONG 120sh @ $67.73 | now $69.70 (+2.9%) | 1d held | -0.36% from peak",
          "IOT LONG 300sh @ $39.06 | now $39.96 (+2.3%) | 0d held | -0.1% from peak",
-         "Open risk now: 7.1% of equity (cap 6%) — OVER the cap; largest: ASML $508, IOT $493, NVDA $463.",
+         "Open risk now: 7.1% of equity (cap 6%) — OVER the cap; largest: ASML $585, IOT $568, NVDA $534.",
          "Regime RISK_ON: SPY $763.99, above its 50-day ($763.07), above its 200-day ($720.03) — full size. 80% of the book is above its 50-day."
         ],
         "tickers": [
@@ -443,7 +443,7 @@
         "book": {
          "openRiskPct": 7.1,
          "lines": [
-          "Open risk now: 7.1% of equity (cap 6%) — OVER the cap; largest: ASML $508, IOT $493, NVDA $463.",
+          "Open risk now: 7.1% of equity (cap 6%) — OVER the cap; largest: ASML $585, IOT $568, NVDA $534.",
           "Regime RISK_ON: SPY $763.99, above its 50-day ($763.07), above its 200-day ($720.03) — full size. 80% of the book is above its 50-day."
          ]
         }
@@ -469,7 +469,7 @@
         "watching": 7,
         "theses": [
          {
-          "context": "WHAT'S BEEN SAID ON $IOT\nLast look: trigger run, 10-01 09:30 — \"Entered $IOT via proposal after validating the fired reclaim trigger. The stock is still above the $38.90 entry level at $38.93, so this was not a false fire.\"\nSince then, not yet answered:\n  The principal, 10-01 13:28: Approved the buy, cut from 145 to 121 shares at $38.93, now $39.96 (+2.6%)\nFull history: get_theses(tickers: [\"IOT\"], include_history: true)",
+          "context": "WHAT'S BEEN SAID ON $IOT\nLast look: trigger run, 10-01 09:30 — \"Entered $IOT via proposal after validating the fired reclaim trigger. The stock is still above the $38.90 entry level at $38.93, so this was not a false fire.\"\nSince then, not yet answered:\n  The principal, 10-01 13:28: Approved the buy, cut from 167 to 140 shares at $38.93, now $39.96 (+2.6%)\nFull history: get_theses(tickers: [\"IOT\"], include_history: true)",
           "id": "cmu062bge000004jtd1aqp304",
           "ticker": "IOT",
           "direction": "LONG",
@@ -748,8 +748,8 @@
             "thesisId": "cmu062bge000004jtd1aqp304",
             "timestamp": "2026-10-01T17:28:25.256Z",
             "type": "PROPOSAL_APPROVED",
-            "summary": "Approved OPEN on IOT (edited 145→121 sh) — submitted to Alpaca (idem=2e46c696)",
-            "rationale": "User approved the OPEN proposal, resizing 145→121 shares. Alpaca order id 425a42bb-14a8-4e97-ae03-a393d3406dac.",
+            "summary": "Approved OPEN on IOT (edited 167→140 sh) — submitted to Alpaca (idem=2e46c696)",
+            "rationale": "User approved the OPEN proposal, resizing 167→140 shares. Alpaca order id 425a42bb-14a8-4e97-ae03-a393d3406dac.",
             "fieldChanges": {
              "proposal": {
               "to": {
@@ -757,22 +757,22 @@
                "intent": "OPEN",
                "status": "APPROVED",
                "orderId": "cmupknt1c000704l4drax59zr",
-               "quantity": 121,
+               "quantity": 140,
                "approvedAt": "2026-10-01T17:28:24.137Z",
                "approvedBy": "owner",
                "alpacaOrderId": "425a42bb-14a8-4e97-ae03-a393d3406dac",
-               "proposedQuantity": 145
+               "proposedQuantity": 167
               },
               "from": {
                "status": "AWAITING_APPROVAL",
                "orderId": "cmupknt1c000704l4drax59zr",
-               "quantity": 145
+               "quantity": 167
               }
              }
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 121,
+             "qty": 140,
              "avgCost": 38.93,
              "unrealizedPnL": null
             },
@@ -911,7 +911,7 @@
           "unapprovedExitCount": 0,
           "heldThroughFloor": null,
           "position": {
-           "quantity": 121,
+           "quantity": 140,
            "avgCost": 39.062,
            "openedAt": "2026-10-01T17:28:24.137Z",
            "peakPrice": 42.845
@@ -1315,7 +1315,7 @@
             "fieldChanges": {},
             "priceAtTime": 1029,
             "positionAtTime": {
-             "qty": 5,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1339,7 +1339,7 @@
             },
             "priceAtTime": 1034.8537,
             "positionAtTime": {
-             "qty": 5,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1376,7 +1376,7 @@
                "intent": "CLOSE",
                "status": "EXPIRED",
                "orderId": "cmuld0flx000c04lk3xglknnm",
-               "quantity": 5,
+               "quantity": 6,
                "expiredAt": "2026-09-29T15:00:22.381Z"
               },
               "from": {
@@ -1387,7 +1387,7 @@
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 5,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1406,7 +1406,7 @@
             "fieldChanges": {},
             "priceAtTime": 1038.82,
             "positionAtTime": {
-             "qty": 5,
+             "qty": 6,
              "avgCost": 895.935,
              "unrealizedPnL": null
             },
@@ -1486,7 +1486,7 @@
           "unapprovedExitCount": 21,
           "heldThroughFloor": null,
           "position": {
-           "quantity": 5,
+           "quantity": 6,
            "avgCost": 895.935,
            "openedAt": "2026-07-17T16:51:25.540Z",
            "peakPrice": 1091.66
@@ -1496,7 +1496,7 @@
             "id": "cmuplxg9j000s04l4cyaxerbc",
             "side": "SELL",
             "intent": "CLOSE",
-            "quantity": 5,
+            "quantity": 6,
             "createdAt": "2026-10-01T14:06:06.880Z",
             "expiresAt": "2026-10-02T14:06:06.880Z"
            }
@@ -2774,7 +2774,7 @@
           ]
          },
          {
-          "context": "WHAT'S BEEN SAID ON $DOCU\nLast look: trigger run, 09-30 09:40 — \"$DOCU trigger validated and I acted on it.\"\nSince then, not yet answered:\n  The principal, 09-30 12:25: Approved the buy, cut from 66 to 49 shares at $68.18, now $69.70 (+2.2%)\nFull history: get_theses(tickers: [\"DOCU\"], include_history: true)",
+          "context": "WHAT'S BEEN SAID ON $DOCU\nLast look: trigger run, 09-30 09:40 — \"$DOCU trigger validated and I acted on it.\"\nSince then, not yet answered:\n  The principal, 09-30 12:25: Approved the buy, cut from 76 to 56 shares at $68.18, now $69.70 (+2.2%)\nFull history: get_theses(tickers: [\"DOCU\"], include_history: true)",
           "id": "cmtu9lfhw000004i575f6xyig",
           "ticker": "DOCU",
           "direction": "LONG",
@@ -3023,8 +3023,8 @@
             "thesisId": "cmtu9lfhw000004i575f6xyig",
             "timestamp": "2026-09-30T16:25:15.297Z",
             "type": "PROPOSAL_APPROVED",
-            "summary": "Approved OPEN on DOCU (edited 66→49 sh) — submitted to Alpaca (idem=4f185947)",
-            "rationale": "User approved the OPEN proposal, resizing 66→49 shares. Alpaca order id 23e155a2-a3f5-4f43-b485-9e4080230f6a.",
+            "summary": "Approved OPEN on DOCU (edited 76→56 sh) — submitted to Alpaca (idem=4f185947)",
+            "rationale": "User approved the OPEN proposal, resizing 76→56 shares. Alpaca order id 23e155a2-a3f5-4f43-b485-9e4080230f6a.",
             "fieldChanges": {
              "proposal": {
               "to": {
@@ -3032,22 +3032,22 @@
                "intent": "OPEN",
                "status": "APPROVED",
                "orderId": "cmuo5kmx2000504la2yshm62p",
-               "quantity": 49,
+               "quantity": 56,
                "approvedAt": "2026-09-30T16:25:14.191Z",
                "approvedBy": "owner",
                "alpacaOrderId": "23e155a2-a3f5-4f43-b485-9e4080230f6a",
-               "proposedQuantity": 66
+               "proposedQuantity": 76
               },
               "from": {
                "status": "AWAITING_APPROVAL",
                "orderId": "cmuo5kmx2000504la2yshm62p",
-               "quantity": 66
+               "quantity": 76
               }
              }
             },
             "priceAtTime": null,
             "positionAtTime": {
-             "qty": 49,
+             "qty": 56,
              "avgCost": 68.18,
              "unrealizedPnL": null
             },
@@ -3195,7 +3195,7 @@
           "unapprovedExitCount": 0,
           "heldThroughFloor": null,
           "position": {
-           "quantity": 49,
+           "quantity": 56,
            "avgCost": 67.7347,
            "openedAt": "2026-09-30T16:25:14.191Z",
            "peakPrice": 70.145
@@ -4198,9 +4198,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $MU's snapshot",
-       "summary": "[Our history with $MU] WE HOLD IT NOW: 5 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE — 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) → −$2,290 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) → +$147 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) → +$11,652 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-10-01. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$31 (+1.2%); Catalyst Event PM 2026-04-14 +$505 (+6.4%); Catalyst Event PM 2026-04-08 +$1,054 (+10.6%); Momentum Breakout 2026-03-26 −$859 (-8.6%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. MU — Micron Technology Inc. $1097.39 (+3.03%). Semiconductors · $1.2T · P/E 13.9 · 91% Buy. UPTREND, RSI 63.5. 3 news.",
+       "summary": "[Our history with $MU] WE HOLD IT NOW: 6 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE — 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) → −$1,068 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) → +$69 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) → +$5,436 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-10-01. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$14 (+1.2%); Catalyst Event PM 2026-04-14 +$236 (+6.4%); Catalyst Event PM 2026-04-08 +$492 (+10.6%); Momentum Breakout 2026-03-26 −$401 (-8.6%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. MU — Micron Technology Inc. $1097.39 (+3.03%). Semiconductors · $1.2T · P/E 13.9 · 91% Buy. UPTREND, RSI 63.5. 3 news.",
        "data": {
-        "priorCoverage": "WE HOLD IT NOW: 5 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE — 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) → −$2,290 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) → +$147 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) → +$11,652 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-10-01. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$31 (+1.2%); Catalyst Event PM 2026-04-14 +$505 (+6.4%); Catalyst Event PM 2026-04-08 +$1,054 (+10.6%); Momentum Breakout 2026-03-26 −$859 (-8.6%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HOLD IT NOW: 6 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE — 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) → −$1,068 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) → +$69 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) → +$5,436 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-10-01. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$14 (+1.2%); Catalyst Event PM 2026-04-14 +$236 (+6.4%); Catalyst Event PM 2026-04-08 +$492 (+10.6%); Momentum Breakout 2026-03-26 −$401 (-8.6%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "quote": {
          "price": 1097.39,
          "change": 32.28,

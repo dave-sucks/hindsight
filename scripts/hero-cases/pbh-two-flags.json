@@ -57,7 +57,7 @@
     "TECHNICAL"
    ],
    "minConfidence": 60,
-   "tradeSize": 5174,
+   "tradeSize": 6020,
    "maxOpenPositions": 6,
    "watchlist": [
     "SMCI",
@@ -86,22 +86,22 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 60,
-    "tradeSize": 5174,
+    "tradeSize": 6020,
     "maxOpenPositions": 6,
     "pendingApprovalCount": 0
    },
    "portfolio": {
-    "cash": 1252.33,
-    "buyingPower": 120356.36,
-    "portfolioValue": 42984.19,
+    "cash": 1457.2,
+    "buyingPower": 140045.58,
+    "portfolioValue": 50016.01,
     "positions": [
      {
       "symbol": "NVDA",
       "direction": "LONG",
-      "quantity": 12,
+      "quantity": 14,
       "avgCost": 218.2259,
       "currentPrice": 242.09,
-      "unrealizedPnl": 291.02,
+      "unrealizedPnl": 338.63,
       "unrealizedPnlPct": 10.94,
       "targetPrice": 322,
       "stopLoss": 231,
@@ -113,10 +113,10 @@
      {
       "symbol": "MU",
       "direction": "LONG",
-      "quantity": 5,
+      "quantity": 6,
       "avgCost": 895.935,
       "currentPrice": 1067.455,
-      "unrealizedPnl": 824,
+      "unrealizedPnl": 958.8,
       "unrealizedPnlPct": 19.14,
       "targetPrice": 1100,
       "stopLoss": 969,
@@ -128,10 +128,10 @@
      {
       "symbol": "DOCU",
       "direction": "LONG",
-      "quantity": 44,
+      "quantity": 52,
       "avgCost": 67.7347,
       "currentPrice": 70.17,
-      "unrealizedPnl": 108,
+      "unrealizedPnl": 125.66,
       "unrealizedPnlPct": 3.6,
       "targetPrice": 83,
       "stopLoss": 63,
@@ -143,10 +143,10 @@
      {
       "symbol": "IOT",
       "direction": "LONG",
-      "quantity": 111,
+      "quantity": 129,
       "avgCost": 39.062,
       "currentPrice": 42.51,
-      "unrealizedPnl": 382.26,
+      "unrealizedPnl": 444.79,
       "unrealizedPnlPct": 8.83,
       "targetPrice": 47,
       "stopLoss": 40.8,
@@ -157,9 +157,9 @@
      }
     ],
     "exposure": {
-     "long": 15904.98,
+     "long": 18506.89,
      "short": 0,
-     "net": 15904.98,
+     "net": 18506.89,
      "utilizationPct": 37
     }
    },
@@ -812,7 +812,7 @@
     }
    ],
    "latestDigest": {
-    "narrative": "The portfolio closed today with a gain of $561.99, marking a 1.34% increase on the day and bringing the total deposit-adjusted P&L to $2,444.37, or +6.12%. This performance comes without any realized gains today, indicating that the increase was purely on paper. The book's equity stands at $42,355.30, with $41,102.97 deployed across 12 slots, leaving $1,252.33 in idle cash and a significant buying power of $118,533.52. With 12 out of 19 slots filled, the portfolio is not fully deployed, suggesting room for further investment.\n\nToday was quiet on the trading front, with no daily, tactical, or discovery runs executed. This marks the third consecutive day without a new entry, suggesting a potential cooling in cadence. However, there are three pending proposals, indicating possible future activity.\n\nThe held positions showed mixed results. [MU](thesis:cmrp6chyu000h04l5roqq5ha1) continues to be a standout performer, up 18.79% since entry and 1.2% today. [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) also performed well, gaining 10.07% since entry. On the downside, CEG and PLTR are lagging, down 2.94% and 1.41%, respectively. [V](thesis:cmum3c2la000704l2nq4rgf8k) remains almost flat, down a mere 0.05% since entry.\n\nIn terms of passes, [SMCI](thesis:cmukmxu7z000204ju0wf8i7hg), passed 7 days ago, is currently priced at $43.32, suggesting a DODGED pass as it has not moved significantly since the decision. [PTCT](thesis:cmugfvwlv000n04jtshpg37py) and [NUVB](thesis:cmugfvt6r000j04jt0rduekdv), both passed 10 days ago, have not shown any regrettable movements, aligning with their initial pass verdicts.\n\nLooking ahead, the portfolio has room to grow with seven slots still available and idle cash ready for deployment. However, the absence of new entries in the past three days could indicate a need to reassess the current strategy or market conditions to ensure the portfolio remains dynamic and responsive.",
+    "narrative": "The portfolio closed today with a gain of $653.93, marking a 1.34% increase on the day and bringing the total deposit-adjusted P&L to $2,844.24, or +6.12%. This performance comes without any realized gains today, indicating that the increase was purely on paper. The book's equity stands at $49,284.24, with $47,827.04 deployed across 12 slots, leaving $1,457.20 in idle cash and a significant buying power of $137,924.54. With 12 out of 19 slots filled, the portfolio is not fully deployed, suggesting room for further investment.\n\nToday was quiet on the trading front, with no daily, tactical, or discovery runs executed. This marks the third consecutive day without a new entry, suggesting a potential cooling in cadence. However, there are three pending proposals, indicating possible future activity.\n\nThe held positions showed mixed results. [MU](thesis:cmrp6chyu000h04l5roqq5ha1) continues to be a standout performer, up 18.79% since entry and 1.2% today. [NVDA](thesis:cmtg9nbdy000204jpc6cwawgg) also performed well, gaining 10.07% since entry. On the downside, CEG and PLTR are lagging, down 2.94% and 1.41%, respectively. [V](thesis:cmum3c2la000704l2nq4rgf8k) remains almost flat, down a mere 0.05% since entry.\n\nIn terms of passes, [SMCI](thesis:cmukmxu7z000204ju0wf8i7hg), passed 7 days ago, is currently priced at $43.32, suggesting a DODGED pass as it has not moved significantly since the decision. [PTCT](thesis:cmugfvwlv000n04jtshpg37py) and [NUVB](thesis:cmugfvt6r000j04jt0rduekdv), both passed 10 days ago, have not shown any regrettable movements, aligning with their initial pass verdicts.\n\nLooking ahead, the portfolio has room to grow with seven slots still available and idle cash ready for deployment. However, the absence of new entries in the past three days could indicate a need to reassess the current strategy or market conditions to ensure the portfolio remains dynamic and responsive.",
     "date": "2026-10-05T00:00:00.000Z"
    },
    "earnings": {
@@ -844,8 +844,8 @@
    "HPE",
    "CRWD"
   ],
-  "tradeSize": 5174,
-  "maxPositionTotal": 10347,
+  "tradeSize": 6020,
+  "maxPositionTotal": 12040,
   "maxOpenPositions": 6,
   "minConfidence": 60
  },
@@ -900,18 +900,18 @@
        "ok": true,
        "ui": "tool-ui",
        "progressLabel": "Checking live portfolio P&L and exit levels",
-       "summary": "Portfolio: 4 open positions | 37% deployed | $105288 buying power | Open risk now: 7.2% of equity (cap 6%) \u2014 OVER the cap; largest: CEG $626, MU $593, NVDA $343. Regime RISK_ON: SPY $773.38, above its 50-day ($760.59), above its 200-day ($717.19) \u2014 full size. 63% of the book is above its 50-day.",
+       "summary": "Portfolio: 4 open positions | 37% deployed | $122512 buying power | Open risk now: 7.2% of equity (cap 6%) \u2014 OVER the cap; largest: CEG $728, MU $690, NVDA $399. Regime RISK_ON: SPY $773.38, above its 50-day ($760.59), above its 200-day ($717.19) \u2014 full size. 63% of the book is above its 50-day.",
        "data": {
         "positions": [
          {
           "positionId": "cmrp6cqld000k04l5ysnd1gwm",
           "symbol": "MU",
           "direction": "LONG",
-          "qty": 5,
-          "initialQty": 5,
+          "qty": 6,
+          "initialQty": 6,
           "avgCost": 895.935,
           "currentPrice": 1092.36,
-          "unrealizedPnl": 943.64,
+          "unrealizedPnl": 1098.02,
           "unrealizedPnlPct": 21.92,
           "daysHeld": 67,
           "targetPrice": 1100,
@@ -932,11 +932,11 @@
           "positionId": "cmtha1mcg000804kyrns3lpjg",
           "symbol": "NVDA",
           "direction": "LONG",
-          "qty": 12,
-          "initialQty": 12,
+          "qty": 14,
+          "initialQty": 14,
           "avgCost": 218.2259,
           "currentPrice": 228.29,
-          "unrealizedPnl": 122.73,
+          "unrealizedPnl": 142.81,
           "unrealizedPnlPct": 4.61,
           "daysHeld": 22,
           "targetPrice": 322,
@@ -957,11 +957,11 @@
           "positionId": "cmtvkl1dm000404jtr3pzoycn",
           "symbol": "FIVE",
           "direction": "LONG",
-          "qty": 9,
-          "initialQty": 9,
+          "qty": 10,
+          "initialQty": 10,
           "avgCost": 248.05,
           "currentPrice": 232.39,
-          "unrealizedPnl": -138.89,
+          "unrealizedPnl": -161.61,
           "unrealizedPnlPct": -6.31,
           "daysHeld": 12,
           "targetPrice": 290,
@@ -982,11 +982,11 @@
           "positionId": "cmu1apmoy000004l92d2i3qde",
           "symbol": "IOT",
           "direction": "LONG",
-          "qty": 85,
-          "initialQty": 85,
+          "qty": 99,
+          "initialQty": 99,
           "avgCost": 39.8268,
           "currentPrice": 38.27,
-          "unrealizedPnl": -132.32,
+          "unrealizedPnl": -153.97,
           "unrealizedPnlPct": -3.91,
           "daysHeld": 8,
           "targetPrice": 46.5,
@@ -1005,9 +1005,9 @@
          }
         ],
         "capitalSummary": {
-         "totalEquity": 34232.07,
-         "buyingPower": 105287.63,
-         "deployedCapital": 12550.5,
+         "totalEquity": 39832.13,
+         "buyingPower": 122511.74,
+         "deployedCapital": 14603.65,
          "deployedPct": 37,
          "openPositionCount": 4,
          "maxPositions": 6,
@@ -1018,7 +1018,7 @@
          "NVDA LONG 33sh @ $218.23 | now $228.29 (+4.61%) | 22d held | -2.52% from peak",
          "FIVE LONG 24sh @ $248.05 | now $232.39 (-6.31%) | 12d held | -7.35% from peak",
          "IOT LONG 230sh @ $39.83 | now $38.27 (-3.91%) | 8d held | -10.85% from peak",
-         "Open risk now: 7.2% of equity (cap 6%) \u2014 OVER the cap; largest: CEG $626, MU $593, NVDA $343.",
+         "Open risk now: 7.2% of equity (cap 6%) \u2014 OVER the cap; largest: CEG $728, MU $690, NVDA $399.",
          "Regime RISK_ON: SPY $773.38, above its 50-day ($760.59), above its 200-day ($717.19) \u2014 full size. 63% of the book is above its 50-day."
         ],
         "tickers": [
@@ -1046,7 +1046,7 @@
         "book": {
          "openRiskPct": 7.2,
          "lines": [
-          "Open risk now: 7.2% of equity (cap 6%) \u2014 OVER the cap; largest: CEG $626, MU $593, NVDA $343.",
+          "Open risk now: 7.2% of equity (cap 6%) \u2014 OVER the cap; largest: CEG $728, MU $690, NVDA $399.",
           "Regime RISK_ON: SPY $773.38, above its 50-day ($760.59), above its 200-day ($717.19) \u2014 full size. 63% of the book is above its 50-day."
          ]
         }
@@ -1405,7 +1405,7 @@
           "heldThroughFloor": null,
           "principalDirective": null,
           "position": {
-           "quantity": 5,
+           "quantity": 6,
            "avgCost": 895.935,
            "openedAt": "2026-07-17T16:51:25.540Z",
            "peakPrice": 1091.66
@@ -2115,7 +2115,7 @@
            "at": "2026-09-18T01:13:20.818Z"
           },
           "position": {
-           "quantity": 12,
+           "quantity": 14,
            "avgCost": 218.2259,
            "openedAt": "2026-08-31T13:53:39.975Z",
            "peakPrice": 242.505
@@ -2548,7 +2548,7 @@
            "at": "2026-09-18T01:13:17.853Z"
           },
           "position": {
-           "quantity": 9,
+           "quantity": 10,
            "avgCost": 248.05,
            "openedAt": "2026-09-10T15:57:17.215Z",
            "peakPrice": 250.83
@@ -3292,9 +3292,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $MU's snapshot",
-       "summary": "[Our history with $MU] WE HOLD IT NOW: 5 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE \u2014 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) \u2192 \u2212$2,290 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) \u2192 +$147 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) \u2192 +$11,652 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-09-09. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$31 (+1.2%); Catalyst Event PM 2026-04-14 +$505 (+6.4%); Catalyst Event PM 2026-04-08 +$1,054 (+10.6%); Momentum Breakout 2026-03-26 \u2212$859 (-8.6%). Different mandate, so this is evidence rather than a verdict \u2014 but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. MU \u2014 Micron Technology Inc. $1096.16 (+5.00%). Semiconductors \u00b7 $1.2T \u00b7 P/E 142.2 \u00b7 91% Buy. UPTREND, RSI 66.1. 3 news.",
+       "summary": "[Our history with $MU] WE HOLD IT NOW: 6 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE \u2014 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) \u2192 \u2212$985 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) \u2192 +$63 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) \u2192 +$5,010 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-09-09. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$13 (+1.2%); Catalyst Event PM 2026-04-14 +$217 (+6.4%); Catalyst Event PM 2026-04-08 +$453 (+10.6%); Momentum Breakout 2026-03-26 \u2212$369 (-8.6%). Different mandate, so this is evidence rather than a verdict \u2014 but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. MU \u2014 Micron Technology Inc. $1096.16 (+5.00%). Semiconductors \u00b7 $1.2T \u00b7 P/E 142.2 \u00b7 91% Buy. UPTREND, RSI 66.1. 3 news.",
        "data": {
-        "priorCoverage": "WE HOLD IT NOW: 5 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE \u2014 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) \u2192 \u2212$2,290 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) \u2192 +$147 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) \u2192 +$11,652 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-09-09. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$31 (+1.2%); Catalyst Event PM 2026-04-14 +$505 (+6.4%); Catalyst Event PM 2026-04-08 +$1,054 (+10.6%); Momentum Breakout 2026-03-26 \u2212$859 (-8.6%). Different mandate, so this is evidence rather than a verdict \u2014 but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HOLD IT NOW: 6 sh @ $895.93 since 2026-07-17. WE HAVE TRADED THIS BEFORE \u2014 3 closed positions: bought 2026-05-26 @ $943.67, sold 2026-07-17 @ $808.95 (held 52d) \u2192 \u2212$985 (-14.3%), exit STOP; bought 2026-05-08 @ $691.32, sold 2026-05-08 @ $725.15 (held 0d) \u2192 +$63 (+4.9%), exit TARGET; bought 2026-04-23 @ $398.02, sold 2026-04-27 @ $524.17 (held 4d) \u2192 +$5,010 (+31.7%), exit TARGET. LAST THESIS (cmrp6chyu000h04l5roqq5ha1): HOLDING LONG, conviction MEDIUM, researched 2026-09-09. What we believed: \"Micron's HBM supply is contracted through 2027 with $22B in strategic customer agreements and $18B in cash deposits already secured, sustaining a multi-quarter earnings-upgrade cycle that drives MU to $1,100 before the September 30 Q4 FY2026 print as each sequential record forces estimate revisions higher.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: Secular Compounder 2026-05-07 +$13 (+1.2%); Catalyst Event PM 2026-04-14 +$217 (+6.4%); Catalyst Event PM 2026-04-08 +$453 (+10.6%); Momentum Breakout 2026-03-26 \u2212$369 (-8.6%). Different mandate, so this is evidence rather than a verdict \u2014 but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "quote": {
          "price": 1096.16,
          "change": 52.2,
@@ -3742,9 +3742,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $FIVE's snapshot",
-       "summary": "[Our history with $FIVE] WE HOLD IT NOW: 9 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-16. What we believed: \"FIVE drifts from current levels toward the $274\u2013$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. FIVE \u2014 Five Below Inc. $232.28 (-1.63%). Retail \u00b7 $12.8B \u00b7 P/E 36.2 \u00b7 70% Buy. BASING, RSI 44.6. 3 news.",
+       "summary": "[Our history with $FIVE] WE HOLD IT NOW: 10 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-16. What we believed: \"FIVE drifts from current levels toward the $274\u2013$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. FIVE \u2014 Five Below Inc. $232.28 (-1.63%). Retail \u00b7 $12.8B \u00b7 P/E 36.2 \u00b7 70% Buy. BASING, RSI 44.6. 3 news.",
        "data": {
-        "priorCoverage": "WE HOLD IT NOW: 9 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-16. What we believed: \"FIVE drifts from current levels toward the $274\u2013$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HOLD IT NOW: 10 sh @ $248.05 since 2026-09-10. LAST THESIS (cmtu9n9v8000504l5zfq8ogf8): HOLDING LONG, conviction MEDIUM, researched 2026-09-16. What we believed: \"FIVE drifts from current levels toward the $274\u2013$290 analyst price target range within 45 days of the September 2 earnings print as the 26.3% adjusted EPS beat and a $230M full-year revenue guidance raise continue to drive upward estimate revisions and institutional accumulation.\" Full prior thesis \u2014 assumptions, invalidation conditions, levels, triggers and the whole audit trail \u2014 is available: get_theses(tickers: [\"FIVE\"], status: [\"HOLDING\"], include_history: true). Judge this name on what the position actually made or lost us above \u2014 not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "quote": {
          "price": 232.28,
          "change": -3.86,

@@ -91,16 +91,16 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   let s = line;
   // An owner's own words on a decline: the paraphrase stays, the words don't.
   // They end at the line's end, or where text written inside a string ends (a written "\n" or "\"").
-  s = s.replace(/(Declined [^\n]{0,60}? by you, [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M at \$[\d,.]+: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/, "$1(the owner's words, left out of a committed case)");
+  s = s.replace(/(Declined [^\n]{0,60}? by you, [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M(?: at \$[\d,.]+)?: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/, "$1(the owner's words, left out of a committed case)");
   // Share counts, in one pass so none is scaled twice: "from 359 to 300 shares", "359→300 shares", "31 shares", "14 sh".
   const line0 = s;
   s = s.replace(
-    /\bfrom (\d[\d,]*) to (\d[\d,]*)( (?:shares?|sh)\b)|\b(\d[\d,]*)(\s?(?:→|->)\s?)(\d[\d,]*)( (?:shares?|sh)\b)|\b(\d[\d,]*)( (?:shares?|sh)\b)/g,
+    /\bfrom (\d[\d,]*) to (\d[\d,]*)( (?:shares?|sh)\b)|\b(\d[\d,]*)(\s?(?:→|->)\s?)(\d[\d,]*)( (?:shares?|sh)\b)|(?<![\w.,−-])(\d[\d,]*)( (?:shares?|sh)\b)/g,
     (all: string, a?: string, b?: string, w1?: string, c?: string, arrow?: string, d?: string, w2?: string, n?: string, w3?: string, at?: number) => {
       if (a && b) return `from ${count(a, f)} to ${count(b, f)}${w1}`;
       if (c && d) return `${count(c, f)}${arrow}${count(d, f)}${w2}`;
       if (!n || num(n) >= 1000) return all;
-      const before = line0.slice(Math.max(0, (at ?? 0) - 90), at);
+      const before = line0.slice(Math.max(0, (at ?? 0) - 90), at).replace(/&amp;/g, "&");
       return OTHERS_SHARES.test(before.split(/[.;]\s/).pop() ?? before) ? all : `${count(n, f)}${w3}`;
     },
   );
@@ -124,6 +124,18 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   m(new RegExp(String.raw`= \$(${AMOUNT}) at risk`, "g"));
   m(new RegExp(String.raw`shares \(\$(${AMOUNT})\)`, "g"));
   m(new RegExp(String.raw`\bP&L [+−-]?\$(${AMOUNT})`, "g"));
+  // The holding, its floor and the trades waiting on it, as the row says them (row-for-model.ts, floor-risk.ts, position-sizing.ts).
+  m(new RegExp(String.raw`\), worth \$(${AMOUNT})`, "g"));
+  m(new RegExp(String.raw`(?:keeps|loses) \$(${AMOUNT}) (?:of gain|from cost)`, "g"));
+  m(new RegExp(String.raw`\bAll \$(${AMOUNT}) of the`, "g"));
+  m(new RegExp(String.raw`of the \$(${AMOUNT}) account`, "g"));
+  m(new RegExp(String.raw`\blose \$(${AMOUNT}) —`, "g"));
+  m(new RegExp(String.raw`\bsh \(\$(${AMOUNT})`, "g"));
+  m(new RegExp(String.raw`\$(${AMOUNT}) (?:less|more) on these shares`, "g"));
+  m(new RegExp(String.raw`holding is worth \$(${AMOUNT})`, "g"));
+  m(new RegExp(String.raw`in one stock is \$(${AMOUNT})`, "g"));
+  // A closed trade's result (context-bundle.ts): "2026-10-14 +$443 (+3.8%)", "(held 12d) → −$2,290 (-14.3%)".
+  m(new RegExp(String.raw`(?:\d{4}-\d{2}-\d{2}|→) [+−-]\$(${AMOUNT})`, "g"));
   m(new RegExp(String.raw`Trade size \$(${AMOUNT}); most in one stock \$(${AMOUNT})`, "g"));
   s = s.replace(new RegExp(String.raw`(largest: )((?:[A-Z][A-Z.]{0,5} \$${AMOUNT}(?:, )?)+)`, "g"), (_all, head: string, list: string) =>
     head + list.replace(new RegExp(String.raw`\$(${AMOUNT})`, "g"), (_x, v: string) => `$${money(v, f)}`));

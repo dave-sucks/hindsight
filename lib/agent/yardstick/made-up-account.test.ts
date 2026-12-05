@@ -28,7 +28,7 @@ describe("the account's text", () => {
   });
 
   it("leaves a company's numbers alone: an insider's shares, its billions, a buy line", () => {
-    const company = "Insider selling: an officer liquidated 818 shares at $248.88. FCF of ~$4.3B on a ~$49.7B market cap. A buy line at $39.80.";
+    const company = "Insider selling: an officer liquidated 818 shares at $248.88. FCF of ~$4.3B on a ~$49.7B market cap. A buy line at $39.80. Deboer Scott J (Pres. &amp; Chief Tech &amp; Prod Offr) — -$25.69M · -28,544.572 shares · 3 txn; SMITH (SVP) — -$1.2M · -640 shares.";
     expect(madeUpAccount(company, F)).toBe(company);
   });
 
@@ -49,6 +49,33 @@ describe("the account's text", () => {
     expect(madeUpAccount("Secular Compounder · 16 sh @ ~$411.93 · pos P&L -$45.76", F)).toBe("Secular Compounder · 8 sh @ ~$411.93 · pos P&L -$22.88");
   });
 
+  it("scales the holding, its floor, its waiting trades and its closed trades as the row says them", () => {
+    const row = [
+      "31 sh at $600.00 → $700.00 (+16.7%), worth $21,700, 20.0% of the account; bought Oct 15",
+      "$700.00, set by you Dec 3, was $804: 2.3% below the price; at it the position keeps $640 of gain, 0.6% of the account",
+      "$148.00: the price 6.2% under it; at it the position loses $2,318 from cost, 2.2% of the account",
+      "$NVDA: No working floor. All $4,580 of the 33 shares is at risk, 4.3% of the $106,000 account. Structure below the $138.81 price: 20-day low $124.50.",
+      "At the $148.00 floor, 33 shares bought at an average $218.23 lose $2,318 — 2.2% of the $106,000 account.",
+      "sell 33 sh, placed Dec 4 09:02 ET at $150.57: -7.8% since, $388 less on these shares; first proposed Sep 14 at $209.47, 31 sales proposed since",
+      "PEAD Specialist's buy of 14 sh ($4,900, 4.6% of the account), placed Nov 25",
+      "OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$444 (+3.8%); Catalyst Event PM 2026-07-17 −$2,290 (-14.3%).",
+      "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-04-01 @ $90.00, sold 2026-04-27 @ $118.53 (held 26d) → +$11,652 (+31.7%), exit TARGET.",
+      "The holding is worth $9,000 at today's price, and the most this analyst may hold in one stock is $20,000 (the owner's setting).",
+    ].join("\n");
+    expect(madeUpAccount(row, F)).toBe([
+      "16 sh at $600.00 → $700.00 (+16.7%), worth $10,850, 20.0% of the account; bought Oct 15",
+      "$700.00, set by you Dec 3, was $804: 2.3% below the price; at it the position keeps $320 of gain, 0.6% of the account",
+      "$148.00: the price 6.2% under it; at it the position loses $1,159 from cost, 2.2% of the account",
+      "$NVDA: No working floor. All $2,290 of the 17 shares is at risk, 4.3% of the $53,000 account. Structure below the $138.81 price: 20-day low $124.50.",
+      "At the $148.00 floor, 17 shares bought at an average $218.23 lose $1,159 — 2.2% of the $53,000 account.",
+      "sell 17 sh, placed Dec 4 09:02 ET at $150.57: -7.8% since, $194 less on these shares; first proposed Sep 14 at $209.47, 31 sales proposed since",
+      "PEAD Specialist's buy of 7 sh ($2,450, 4.6% of the account), placed Nov 25",
+      "OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$222 (+3.8%); Catalyst Event PM 2026-07-17 −$1,145 (-14.3%).",
+      "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-04-01 @ $90.00, sold 2026-04-27 @ $118.53 (held 26d) → +$5,826 (+31.7%), exit TARGET.",
+      "The holding is worth $4,500 at today's price, and the most this analyst may hold in one stock is $10,000 (the owner's setting).",
+    ].join("\n"));
+  });
+
   it("in a digest of the account, scales every amount but a price", () => {
     const digest = "### Portfolio digest\nThe account was up 2.7%, or $2,814, and finished at $106,813.96, with the P&L to $5,007.58. Samsara is weak after a price-target cut to $41. An officer sold $4.9 million. Cash is $39,807.56.";
     expect(madeUpAccount({ portfolio_digest: digest }, F).portfolio_digest).toBe(
@@ -61,6 +88,8 @@ describe("the account's text", () => {
       .toBe("  Declined sell 15 shares by you, Nov 20, 11:37 AM at $608.23: (the owner's words, left out of a committed case)");
     expect(madeUpAccount("  Declined sell 30 shares by you, Nov 3, 9:52 AM at $208.13: (paraphrased) The owner won't sell at a loss.", F))
       .toBe("  Declined sell 15 shares by you, Nov 3, 9:52 AM at $208.13: (paraphrased) The owner won't sell at a loss.");
+    expect(madeUpAccount("  Declined sell 30 shares by you, Nov 3, 9:52 AM: not at a loss.", F))
+      .toBe("  Declined sell 15 shares by you, Nov 3, 9:52 AM: (the owner's words, left out of a committed case)");
   });
 });
 

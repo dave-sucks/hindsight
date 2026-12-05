@@ -43,8 +43,8 @@
    "holdDurations": [
     "POSITION"
    ],
-   "tradeSize": 5687,
-   "maxPositionTotal": 14217,
+   "tradeSize": 6114,
+   "maxPositionTotal": 15285,
    "maxOpenPositions": 10,
    "setupIds": [
     "COMPOUNDER_ACCUMULATION",
@@ -433,8 +433,8 @@
    "VRT",
    "GD"
   ],
-  "tradeSize": 5687,
-  "maxPositionTotal": 14217,
+  "tradeSize": 6114,
+  "maxPositionTotal": 15285,
   "maxOpenPositions": 10,
   "minConfidence": 70
  },

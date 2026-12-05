@@ -20,13 +20,13 @@ const MOVED = new Date("2026-12-04T02:57:30Z"); // Dec 3, 9:57 PM ET (the databa
 describe("the trade we're in, as the three refreshes would have read it", () => {
   it("MU: bought by Secular Compounder on the compounder playbook, moved to Tech Leaders, which set it to none", () => {
     const text = theTradeText({
-      ticker: "MU", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.051129, shares: 31, analyst: "Tech Leaders", setupId: "NONE",
+      ticker: "MU", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.051129, shares: 12, analyst: "Tech Leaders", setupId: "NONE",
       changes: [{ at: MOVED, setupId: { from: "COMPOUNDER_ACCUMULATION", to: "NONE" }, analyst: { from: "Secular Compounder", to: "Tech Leaders" } }],
     });
     expect(text).toBe(
       [
         "## The trade we're in",
-        "Bought Oct 15, 2026 at $689.05 by Secular Compounder, on Compounder accumulation; 31 shares now.",
+        "Bought Oct 15, 2026 at $689.05 by Secular Compounder, on Compounder accumulation; 12 shares now.",
         "Moved from Secular Compounder to Tech Leaders on Dec 3, 2026, on the owner's approval.",
         "Its playbook now: none.",
       ].join("\n"),
@@ -35,11 +35,11 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
 
   it("NVDA: bought by the PEAD Specialist before playbooks were recorded, moved to Tech Leaders", () => {
     const text = theTradeText({
-      ticker: "NVDA", openedAt: new Date("2026-08-31T13:53:39Z"), avgCost: 218.2259, shares: 33, analyst: "Tech Leaders", setupId: "NONE",
+      ticker: "NVDA", openedAt: new Date("2026-08-31T13:53:39Z"), avgCost: 218.2259, shares: 14, analyst: "Tech Leaders", setupId: "NONE",
       changes: [{ at: MOVED, analyst: { from: "PEAD Specialist", to: "Tech Leaders" } }],
     });
     // Nothing recorded its playbook at the buy: said so, never guessed from today's.
-    expect(text).toContain("Bought Aug 31, 2026 at $218.23 by PEAD Specialist, its playbook at the buy not recorded; 33 shares now.");
+    expect(text).toContain("Bought Aug 31, 2026 at $218.23 by PEAD Specialist, its playbook at the buy not recorded; 14 shares now.");
     expect(text).toContain("Moved from PEAD Specialist to Tech Leaders on Dec 3, 2026");
   });
 
@@ -56,7 +56,7 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
 describe("read from the database for a run", () => {
   it("the position, the opening Order's playbook and the stock's recorded changes", async () => {
     const db = prismaDouble({
-      position: [{ id: "pos_mu", analystId: TECH, accountId: ACCOUNT, environment: "LIVE", symbol: "MU", status: "OPEN", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.05, quantity: 31 }],
+      position: [{ id: "pos_mu", analystId: TECH, accountId: ACCOUNT, environment: "LIVE", symbol: "MU", status: "OPEN", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.05, quantity: 12 }],
       order: [
         { id: "ord_open", positionId: "pos_mu", intent: "OPEN", side: "BUY", createdAt: new Date("2026-10-15T14:59:59Z"), expectation: null },
         // A move made through the app, approved Dec 5: the card is the record (lib/proposals/move.ts).

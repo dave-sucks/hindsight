@@ -44,8 +44,8 @@
    "holdDurations": [
     "POSITION"
    ],
-   "tradeSize": 4120,
-   "maxPositionTotal": 10299,
+   "tradeSize": 4300,
+   "maxPositionTotal": 10750,
    "maxOpenPositions": 10,
    "setupIds": [
     "COMPOUNDER_ACCUMULATION",
@@ -381,7 +381,7 @@
    },
    "hasBuy": false,
    "floorId": "ba421f37-1a10-4fbd-aba8-cafc161c2c6e",
-   "equity": 41904,
+   "equity": 43737,
    "watchedSince": null,
    "street": null,
    "streetMonthAgo": null
@@ -436,8 +436,8 @@
    "VRT",
    "GD"
   ],
-  "tradeSize": 4120,
-  "maxPositionTotal": 10299,
+  "tradeSize": 4300,
+  "maxPositionTotal": 10750,
   "maxOpenPositions": 10,
   "minConfidence": 70
  },
@@ -499,9 +499,9 @@
        "ui": "tool-ui",
        "groupId": "Researching",
        "progressLabel": "Pulling $MU's snapshot",
-       "summary": "[Our history with $MU] WE HOLD IT NOW: 5 sh @ $911.41 since 2026-10-15. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-05-07 @ $651.47, sold 2026-05-07 @ $659.50 (held 0d) → +$31 (+1.2%), exit TARGET. LAST THESIS (cmv9nm3xo000o06l3om8r7ath): HOLDING LONG, conviction MEDIUM, researched 2026-11-16. What we believed: \"Micron is the third leg of the AI memory oligopoly — alongside Samsung and SK Hynix — and the only one with a U.S. domestic fab ramp underway, which matters as hyperscalers are under political pressure to source locally. What has to stay true is that HBM demand from AI accelerator builders keeps growing faster than the industry can add wafer capacity, keeping pricing power in the hands of the three suppliers; the fiscal Q4 2026 numbers and the locked-in 2027 contracts are evidence that is still true today.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$443 (+3.8%); PEAD Specialist 2026-07-17 −$2,290 (-14.3%); PEAD Specialist 2026-05-08 +$147 (+4.9%); PEAD Specialist 2026-04-27 +$11,652 (+31.7%); Catalyst Event PM 2026-04-14 +$505 (+6.4%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. MU — Micron Technology, Inc.. $651.24 (-7.98%). Semiconductors · $805.3B · P/E 7.9 · 96% Buy. BROKEN, RSI 42.5. 6 news.",
+       "summary": "[Our history with $MU] WE HOLD IT NOW: 5 sh @ $911.41 since 2026-10-15. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-05-07 @ $651.47, sold 2026-05-07 @ $659.50 (held 0d) → +$13 (+1.2%), exit TARGET. LAST THESIS (cmv9nm3xo000o06l3om8r7ath): HOLDING LONG, conviction MEDIUM, researched 2026-11-16. What we believed: \"Micron is the third leg of the AI memory oligopoly — alongside Samsung and SK Hynix — and the only one with a U.S. domestic fab ramp underway, which matters as hyperscalers are under political pressure to source locally. What has to stay true is that HBM demand from AI accelerator builders keeps growing faster than the industry can add wafer capacity, keeping pricing power in the hands of the three suppliers; the fiscal Q4 2026 numbers and the locked-in 2027 contracts are evidence that is still true today.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$190 (+3.8%); PEAD Specialist 2026-07-17 −$985 (-14.3%); PEAD Specialist 2026-05-08 +$63 (+4.9%); PEAD Specialist 2026-04-27 +$5,010 (+31.7%); Catalyst Event PM 2026-04-14 +$217 (+6.4%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time. MU — Micron Technology, Inc.. $651.24 (-7.98%). Semiconductors · $805.3B · P/E 7.9 · 96% Buy. BROKEN, RSI 42.5. 6 news.",
        "data": {
-        "priorCoverage": "WE HOLD IT NOW: 5 sh @ $911.41 since 2026-10-15. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-05-07 @ $651.47, sold 2026-05-07 @ $659.50 (held 0d) → +$31 (+1.2%), exit TARGET. LAST THESIS (cmv9nm3xo000o06l3om8r7ath): HOLDING LONG, conviction MEDIUM, researched 2026-11-16. What we believed: \"Micron is the third leg of the AI memory oligopoly — alongside Samsung and SK Hynix — and the only one with a U.S. domestic fab ramp underway, which matters as hyperscalers are under political pressure to source locally. What has to stay true is that HBM demand from AI accelerator builders keeps growing faster than the industry can add wafer capacity, keeping pricing power in the hands of the three suppliers; the fiscal Q4 2026 numbers and the locked-in 2027 contracts are evidence that is still true today.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$443 (+3.8%); PEAD Specialist 2026-07-17 −$2,290 (-14.3%); PEAD Specialist 2026-05-08 +$147 (+4.9%); PEAD Specialist 2026-04-27 +$11,652 (+31.7%); Catalyst Event PM 2026-04-14 +$505 (+6.4%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
+        "priorCoverage": "WE HOLD IT NOW: 5 sh @ $911.41 since 2026-10-15. WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-05-07 @ $651.47, sold 2026-05-07 @ $659.50 (held 0d) → +$13 (+1.2%), exit TARGET. LAST THESIS (cmv9nm3xo000o06l3om8r7ath): HOLDING LONG, conviction MEDIUM, researched 2026-11-16. What we believed: \"Micron is the third leg of the AI memory oligopoly — alongside Samsung and SK Hynix — and the only one with a U.S. domestic fab ramp underway, which matters as hyperscalers are under political pressure to source locally. What has to stay true is that HBM demand from AI accelerator builders keeps growing faster than the industry can add wafer capacity, keeping pricing power in the hands of the three suppliers; the fiscal Q4 2026 numbers and the locked-in 2027 contracts are evidence that is still true today.\" Full prior thesis — assumptions, invalidation conditions, levels, triggers and the whole audit trail — is available: get_theses(tickers: [\"MU\"], status: [\"HOLDING\"], include_history: true). OTHER SEATS HAVE TRADED IT: PEAD Specialist 2026-10-14 +$190 (+3.8%); PEAD Specialist 2026-07-17 −$985 (-14.3%); PEAD Specialist 2026-05-08 +$63 (+4.9%); PEAD Specialist 2026-04-27 +$5,010 (+31.7%); Catalyst Event PM 2026-04-14 +$217 (+6.4%). Different mandate, so this is evidence rather than a verdict — but a name that has lost money on more than one desk deserves a harder look at why. Judge this name on what the position actually made or lost us above — not on whether the event resolved well in the world, and not on anyone's public record. If the setup is genuinely new, say what changed since last time.",
         "quote": {
          "price": 651.24,
          "change": -56.46,

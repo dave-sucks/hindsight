@@ -80,7 +80,7 @@
     "EARNINGS_BEAT"
    ],
    "minConfidence": 70,
-   "tradeSize": 6249,
+   "tradeSize": 6312,
    "maxOpenPositions": 8,
    "watchlist": [
     "CRWD",
@@ -211,22 +211,22 @@
     "marketCapMax": null,
     "exclusionList": [],
     "minConfidence": 70,
-    "tradeSize": 6249,
+    "tradeSize": 6312,
     "maxOpenPositions": 8,
     "pendingApprovalCount": 0
    },
    "portfolio": {
-    "cash": 8348.08,
-    "buyingPower": 205360.44,
-    "portfolioValue": 70678.12,
+    "cash": 8432.3,
+    "buyingPower": 207432.26,
+    "portfolioValue": 71391.17,
     "positions": [
      {
       "symbol": "CEG",
       "direction": "LONG",
-      "quantity": 24,
+      "quantity": 25,
       "avgCost": 276.898461538462,
       "currentPrice": 258.124,
-      "unrealizedPnl": -457.57,
+      "unrealizedPnl": -462.18,
       "unrealizedPnlPct": -6.78,
       "targetPrice": 360,
       "stopLoss": 248,
@@ -238,10 +238,10 @@
      {
       "symbol": "WST",
       "direction": "LONG",
-      "quantity": 12,
+      "quantity": 13,
       "avgCost": 355.28,
       "currentPrice": 364.98,
-      "unrealizedPnl": 121,
+      "unrealizedPnl": 122,
       "unrealizedPnlPct": 2.73,
       "targetPrice": 425,
       "stopLoss": 330,
@@ -256,7 +256,7 @@
       "quantity": 3,
       "avgCost": 1716.09,
       "currentPrice": 1867.31,
-      "unrealizedPnl": 472.5,
+      "unrealizedPnl": 477.27,
       "unrealizedPnlPct": 8.81,
       "targetPrice": 2800,
       "stopLoss": 1580,
@@ -271,7 +271,7 @@
       "quantity": 6,
       "avgCost": 984.585,
       "currentPrice": 986.7,
-      "unrealizedPnl": 11.9,
+      "unrealizedPnl": 12.02,
       "unrealizedPnlPct": 0.21,
       "targetPrice": 1300,
       "stopLoss": 868,
@@ -286,7 +286,7 @@
       "quantity": 24,
       "avgCost": 192.0105,
       "currentPrice": 188.7817,
-      "unrealizedPnl": -76.67,
+      "unrealizedPnl": -77.44,
       "unrealizedPnlPct": -1.68,
       "targetPrice": 249.26,
       "stopLoss": 164.55,
@@ -301,7 +301,7 @@
       "quantity": 18,
       "avgCost": 333.565,
       "currentPrice": 333.35,
-      "unrealizedPnl": -3.89,
+      "unrealizedPnl": -3.93,
       "unrealizedPnlPct": -0.06,
       "targetPrice": 383,
       "stopLoss": 309,
@@ -312,9 +312,9 @@
      }
     ],
     "exposure": {
-     "long": 32760.83,
+     "long": 33091.34,
      "short": 0,
-     "net": 32760.83,
+     "net": 33091.34,
      "utilizationPct": 46.35
     }
    },
@@ -433,8 +433,8 @@
    "GD",
    "MSFT"
   ],
-  "tradeSize": 6249,
-  "maxPositionTotal": 12498,
+  "tradeSize": 6312,
+  "maxPositionTotal": 12624,
   "maxOpenPositions": 8,
   "minConfidence": 70
  },
@@ -487,18 +487,18 @@
        "ok": true,
        "ui": "tool-ui",
        "progressLabel": "Checking live portfolio P&L and exit levels",
-       "summary": "Portfolio: 4 open positions | 32% deployed | $228506 buying power | Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,015, WST $545, NVDA $486. Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day.",
+       "summary": "Portfolio: 4 open positions | 32% deployed | $230811 buying power | Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,025, WST $550, NVDA $490. Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day.",
        "data": {
         "positions": [
          {
           "positionId": "cmsrk43d7000604jxyc6s7u4r",
           "symbol": "CEG",
           "direction": "LONG",
-          "qty": 24,
+          "qty": 25,
           "initialQty": 19,
           "avgCost": 276.898461538462,
           "currentPrice": 261.65,
-          "unrealizedPnl": -371.63,
+          "unrealizedPnl": -375.38,
           "unrealizedPnlPct": -5.51,
           "daysHeld": 42,
           "targetPrice": 360,
@@ -519,11 +519,11 @@
           "positionId": "cmt1h3x8p001604jlbxnkzwpb",
           "symbol": "WST",
           "direction": "LONG",
-          "qty": 12,
-          "initialQty": 12,
+          "qty": 13,
+          "initialQty": 13,
           "avgCost": 355.28,
           "currentPrice": 373.58,
-          "unrealizedPnl": 228.72,
+          "unrealizedPnl": 231.03,
           "unrealizedPnlPct": 5.15,
           "daysHeld": 35,
           "targetPrice": 425,
@@ -548,7 +548,7 @@
           "initialQty": 3,
           "avgCost": 1716.09,
           "currentPrice": 1723.67,
-          "unrealizedPnl": 23.68,
+          "unrealizedPnl": 23.92,
           "unrealizedPnlPct": 0.44,
           "daysHeld": 20,
           "targetPrice": 2800,
@@ -569,11 +569,11 @@
           "positionId": "cmtwwvoaw001p04jrdskd7bnb",
           "symbol": "ABT",
           "direction": "LONG",
-          "qty": 55,
-          "initialQty": 55,
+          "qty": 56,
+          "initialQty": 56,
           "avgCost": 103.663,
           "currentPrice": 101.07,
-          "unrealizedPnl": -142.6,
+          "unrealizedPnl": -144.04,
           "unrealizedPnlPct": -2.5,
           "daysHeld": 13,
           "targetPrice": 135,
@@ -592,9 +592,9 @@
          }
         ],
         "capitalSummary": {
-         "totalEquity": 70552.8,
-         "buyingPower": 228505.72,
-         "deployedCapital": 22251.75,
+         "totalEquity": 71264.59,
+         "buyingPower": 230811.03,
+         "deployedCapital": 22476.24,
          "deployedPct": 32,
          "openPositionCount": 4,
          "maxPositions": 6,
@@ -605,7 +605,7 @@
          "WST LONG 20sh @ $355.28 | now $373.58 (+5.15%) | 35d held | -2.12% from peak",
          "ASML LONG 5sh @ $1716.09 | now $1723.67 (+0.44%) | 20d held | -2.85% from peak",
          "ABT LONG 88sh @ $103.66 | now $101.07 (-2.5%) | 13d held | -3.03% from peak",
-         "Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,015, WST $545, NVDA $486.",
+         "Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,025, WST $550, NVDA $490.",
          "Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day."
         ],
         "tickers": [
@@ -633,7 +633,7 @@
         "book": {
          "openRiskPct": 4.4,
          "lines": [
-          "Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,015, WST $545, NVDA $486.",
+          "Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,025, WST $550, NVDA $490.",
           "Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day."
          ]
         }
@@ -3814,7 +3814,7 @@
           "heldThroughFloor": null,
           "principalDirective": null,
           "position": {
-           "quantity": 55,
+           "quantity": 56,
            "avgCost": 103.663,
            "openedAt": "2026-09-11T13:36:00.482Z",
            "peakPrice": 104.225
