@@ -80,7 +80,7 @@ function Body({ d, account, analyst, range, open }: { d: Trades; account: Accoun
         <Empty>No trades closed in this range.</Empty>
       ) : (
         <>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2"><PnlOverTime trades={trades} /></div>
             <ResultBands trades={trades} />
           </div>

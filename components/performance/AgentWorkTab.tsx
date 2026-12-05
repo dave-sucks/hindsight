@@ -105,7 +105,7 @@ function Body({ f, analyst, stock, view, setView, open }: {
       )}
       <Stats stats={stats} />
       <Activity f={f} all={all} rows={{ fires, looks, proposals }} proposal={proposal} view={view} setView={setView} />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Section title="From fire to fill" hint="Of the trigger fires here: how many a run took up, how many led to a proposal, and how those ended. A proposal two triggers share counts once.">
           <FunnelBars f={funnelOf(fires, proposal)} />
         </Section>
