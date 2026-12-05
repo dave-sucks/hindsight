@@ -22,6 +22,7 @@ import {
   REPLAY_ACCOUNT_ID,
   daysAgo,
 } from "@/lib/replay";
+import { replayWorkList } from "@/lib/replay/replay";
 
 const FLOOR = 41.4;
 const AVG_COST = 39.83;
@@ -183,7 +184,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
     expect(cardSays(result)).toContain(`Sell if below $${FLOOR.toFixed(2)}`);
   });
 
-  it("4. a note saying why the analyst holds answers it; a run that writes nothing on IOT is still refused", async () => {
+  it("4. a note saying why the analyst holds answers it; a run that writes nothing on IOT still owes it", async () => {
     const seed = {
       researchRun: [runRow()],
       thesis: [iotThesis()],
@@ -213,17 +214,18 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
     const written = (review.db.store.thesisUpdate ?? []).map((u: Record<string, unknown>): Record<string, unknown> => ({ ...u, timestamp: u.timestamp ?? new Date() }));
     expect(written.map((u) => u.type)).toEqual(["REVIEWED"]);
 
-    const { result, crashed } = await replayTool("complete-run", "completeRun", {
+    const answered = await replayWorkList({
       seed: { ...seed, thesis: [review.db.store.thesis[0]], thesisUpdate: written },
-      args: {},
       quotes: { IOT: PRICE_NEXT_DAY },
     });
-    expect(crashed).toBe(false);
-    expect(result.summary).not.toMatch(/refused/i);
+    expect(answered.failed).toBeNull();
+    expect(answered.owed).toEqual([]);
+    expect(answered.missing).toBeNull();
 
-    // The flag still puts IOT on the run's list: no row on it, no finish.
-    const silent = await replayTool("complete-run", "completeRun", { seed, args: {}, quotes: { IOT: PRICE_NEXT_DAY } });
-    expect(silent.result.summary).toMatch(/refused/i);
-    expect(JSON.stringify(silent.result)).toContain("IOT (t_iot): possible sell");
+    // The flag still puts IOT on the run's list: no row on it, still owed.
+    const silent = await replayWorkList({ seed, quotes: { IOT: PRICE_NEXT_DAY } });
+    expect(silent.failed).toBeNull();
+    expect(silent.owed).toEqual(["IOT"]);
+    expect(silent.message).toContain("IOT (possible sell");
   });
 });

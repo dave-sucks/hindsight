@@ -5,7 +5,7 @@
  * lands. The call itself (hold, buy, trim, sell) comes out as one or more of
  * them. From the tools: write_note writes the note, edit_triggers the edits, and a
  * morning or trigger run can't finish without a note on each stock it
- * answers (complete_run's close-out); place_trade, add and
+ * answers (its runner checks the work list when it stops); place_trade, add and
  * sell write a proposal, or trade at once with approval off
  * (lib/proposals/maybe-await-approval.ts), and the run's note becomes its
  * reason (putNotesOnRunProposals); an approved buy or sale flips the thesis

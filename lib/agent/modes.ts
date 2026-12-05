@@ -127,7 +127,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     //   Stage 2: 4–7 steps (holdings + watchlist + discovery get_stock_data)
     //   Stage 3: 3–5 steps (theses per researched ticker, batched)
     //   Stage 4: 3–5 steps (place_trade / sell / add / stop_watching)
-    //   Stage 5: 1 step (complete_run)
     // Plus retry overhead if the text-only death retry fires, plus some
     // narration-only steps. 50 was hitting the ceiling mid-Stage 4. 65
     // leaves ~10 steps of breathing room.
@@ -167,8 +166,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // the run's own read of the research line decides.
       "dispatch_thesis_research",
       "wait_for_thesis_refresh",
-      // Terminal: the check that every stock on the work list was answered.
-      "complete_run",
       // EXCLUDED:
       //   record_thesis — minting new coverage is Discovery's job
     ] as const,
@@ -389,7 +386,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "web_search",
       "get_stock_data",
       "write_segment_transcript",
-      "complete_run",
     ] as const,
     hasSuggestConfig: false,
     maxDuration: 240,
@@ -421,8 +417,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
   // supplies only model / provider / maxSteps for the research loop —
   // toolAllowlist is vestigial (the loop's tools are native web_search +
   // submit_thesis, defined inline; persistence is a server-side call, not
-  // a model tool) and complete_run is gone from this mode entirely: the
-  // run's terminal status is derived from whether a thesis row landed.
+  // a model tool): the run's terminal status is derived from whether a
+  // thesis row landed.
   //
   // Model choice (2026-05-16 bake-off, docs/plans/THESIS_RESEARCH_V2.md):
   //   • PICKED: claude-sonnet-4-6 + Anthropic native web_search tool.

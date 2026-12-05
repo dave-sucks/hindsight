@@ -100,9 +100,8 @@ export interface Replay {
    * assert its way through a tool that never ran a line of its own logic.
    * Every complete_run replay test did precisely that until 2026-09-26.
    *
-   * A tool that swallows its own exception (complete_run does, and marks
-   * the run COMPLETE while it is at it) will NOT show up here. That is a
-   * property of the tool, not the harness.
+   * A tool that swallows its own exception will NOT show up here. That is
+   * a property of the tool, not the harness.
    */
   crashed: boolean;
   /** The gate's own code and message when it refused; null when it did not. */
@@ -173,27 +172,9 @@ function snapshotStub(quotes: Record<string, number>) {
   };
 }
 
-/**
- * Run `toolModule`'s exported tool through its real `execute`.
- *
- * `toolModule` is the basename under `lib/agent/tools/` ("update-thesis") and
- * `exportName` its export ("updateThesis"). Strings rather than a direct
- * import on purpose: the module has to be imported AFTER the doubles are
- * registered, which means importing it here, not in the test file.
- */
-export async function replayTool(
-  toolModule: string,
-  exportName: string,
-  opts: ReplayOptions = {},
-): Promise<Replay> {
-  const db = prismaDouble(opts.seed);
-  const sends: Replay["sends"] = [];
+/** Registers the doubled edges (the database, the price vendors, Inngest, any extra) for a module loaded after it. */
+function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"]): void {
   const quotes = opts.quotes ?? {};
-  let result: ReplayResult = { ok: false, error: "replay did not run" };
-  let refusal: { error: string; message: string } | null = null;
-  let modelSaw: unknown = undefined;
-
-  await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
     jest.doMock("@/lib/actions/finnhub.actions", () => ({
       getStockQuote: jest.fn(async (s: string) => quoteStub(quotes)(s)),
@@ -264,6 +245,30 @@ export async function replayTool(
       jest.doMock(path, factory);
     }
 
+}
+
+/**
+ * Run `toolModule`'s exported tool through its real `execute`.
+ *
+ * `toolModule` is the basename under `lib/agent/tools/` ("update-thesis") and
+ * `exportName` its export ("updateThesis"). Strings rather than a direct
+ * import on purpose: the module has to be imported AFTER the doubles are
+ * registered, which means importing it here, not in the test file.
+ */
+export async function replayTool(
+  toolModule: string,
+  exportName: string,
+  opts: ReplayOptions = {},
+): Promise<Replay> {
+  const db = prismaDouble(opts.seed);
+  const sends: Replay["sends"] = [];
+  let result: ReplayResult = { ok: false, error: "replay did not run" };
+  let refusal: { error: string; message: string } | null = null;
+  let modelSaw: unknown = undefined;
+
+  await jest.isolateModulesAsync(async () => {
+    registerDoubles(db, opts, sends);
+
     const mod = (await import(`@/lib/agent/tools/${toolModule}`)) as Record<string, unknown>;
     const factory = mod[exportName];
     if (typeof factory !== "function") {
@@ -305,4 +310,54 @@ export async function replayTool(
     typeof result.error === "string" &&
     (result as { data?: unknown }).data === undefined;
   return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw };
+}
+
+/** What the runner's work-list check found (lib/agent/work-list-check.ts), run against the store. */
+export interface WorkListReplay {
+  /** The stocks still owed, by ticker. */
+  owed: string[];
+  /** Why the check couldn't run, or null. */
+  failed: string | null;
+  /** The ending's line when the run stopped now: null when nothing is owed. */
+  missing: string | null;
+  /** The message the runner would send when the model stops now. */
+  message: string | null;
+  db: PrismaDouble;
+  calls: string[];
+}
+
+/**
+ * Run the morning runner's work-list check (`checkWorkList`) against the
+ * store, with the same doubled edges as `replayTool`. `ctx` takes the run's
+ * id, analyst and scope (runId, analystId, userId, accountId, runEnvironment).
+ */
+export async function replayWorkList(opts: Omit<ReplayOptions, "args"> = {}): Promise<WorkListReplay> {
+  const db = prismaDouble(opts.seed);
+  const sends: Replay["sends"] = [];
+  let out: Omit<WorkListReplay, "db" | "calls"> = { owed: [], failed: "replay did not run", missing: null, message: null };
+  await jest.isolateModulesAsync(async () => {
+    registerDoubles(db, opts, sends);
+    const wl = (await import("@/lib/agent/work-list-check")) as typeof import("@/lib/agent/work-list-check");
+    const ctx = {
+      runId: REPLAY_RUN_ID,
+      userId: REPLAY_USER_ID,
+      accountId: REPLAY_ACCOUNT_ID,
+      analystId: REPLAY_ANALYST_ID,
+      runEnvironment: "PAPER" as const,
+      ...opts.ctx,
+    } as { runId: string; analystId: string; userId?: string; accountId?: string; runEnvironment?: "PAPER" | "LIVE"; maxOpenPositions?: number };
+    const check = await wl.checkWorkList(ctx.runId, ctx.analystId, {
+      userId: ctx.userId,
+      accountId: ctx.accountId,
+      runEnvironment: ctx.runEnvironment,
+      maxOpenPositions: ctx.maxOpenPositions,
+    } as never);
+    out = {
+      owed: check.owed.map((o) => o.ticker),
+      failed: check.failed,
+      missing: wl.workListMissing(check),
+      message: check.owed.length > 0 ? wl.workListMessage(check.owed) : null,
+    };
+  });
+  return { ...out, db, calls: db.calls };
 }

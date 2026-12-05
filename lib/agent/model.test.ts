@@ -98,11 +98,13 @@ describe("the morning run", () => {
     undo(mods);
     net.restore();
     const [main, ...more] = kept(db);
+    // The provider's requests: the runner's work-list check reads the market too (a GET, no body), through the same network.
+    const toModel = net.sent.filter((body) => body !== "undefined");
     expect(main.runId).toBe((db.store.researchRun as Array<{ id: string }>)[0].id);
     expect(main.record).toMatchObject({ call: "Main", agent: "morning_run", source: "morning-research", model: "gpt-5.4" });
     // The agent is in the row's first characters, where the Framework page looks for it.
     expect(((db.store.runMessage ?? []) as Kept[]).find((m) => m.role === "request")!.content.startsWith('{"v":1,"call":"Main","agent":"morning_run",')).toBe(true);
-    expect(asSent(main.record)).toEqual([net.sent[0]]);
+    expect(asSent(main.record)).toEqual([toModel[0]]);
     // One call, one request: a run that ends on text is not sent again.
     expect(more).toEqual([]);
     // The agent engine built it: Context shows each part by name.
@@ -112,13 +114,13 @@ describe("the morning run", () => {
     expect(names.slice(-2)).toEqual(["The message", "Tool menu"]);
     // The request opens with the first message, the book then the playbooks' rules; a coming report is on its stock's row, not in a week block (expert review 2.5-9).
     const firstUser = (body: string) => (JSON.parse(body).messages as Array<{ role: string; content: string }>).find((m) => m.role === "user")!.content;
-    expect(net.sent).toHaveLength(1);
-    for (const body of net.sent) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n## Your book, as of [\d:]+ [AP]M ET\n[\s\S]*\n\n## Your playbooks' rules\n[\s\S]*\n\nIt's the start of the trading day\./);
-    for (const body of net.sent) expect(firstUser(body)).not.toContain("this week");
+    expect(toModel).toHaveLength(1);
+    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n## Your book, as of [\d:]+ [AP]M ET\n[\s\S]*\n\n## Your playbooks' rules\n[\s\S]*\n\nIt's the start of the trading day\./);
+    for (const body of toModel) expect(firstUser(body)).not.toContain("this week");
     // The run page opens with its message alone (the snapshot couldn't be read here, so the kickoff says the cash): the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
     expect((JSON.parse(thread.content)[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("")).toBe(
-      "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions. Every turn must call a tool until complete_run passes; then end with a few plain lines on what you did.\n\nThe portfolio snapshot couldn't be read: cash is $0.",
+      "It's the start of the trading day. Run your morning playbook unattended — there is no human to respond to questions.\n\nThe portfolio snapshot couldn't be read: cash is $0.",
     );
   });
 });

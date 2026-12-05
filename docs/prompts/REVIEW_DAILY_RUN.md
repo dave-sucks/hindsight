@@ -146,9 +146,8 @@ Carried over from the pre-2026-05-26 rubric. The newer checks (A–E + G) layer 
 
 - Tool call counts vs expected for the analyst's archetype
 - Run duration vs budget (research-run = 800s ceiling, abort at 770s — [lib/agent/modes.ts:177](../../lib/agent/modes.ts))
-- `complete_run` called cleanly? Any preflight refusals?
-- The run's closing lines (its last message after `complete_run` passed) match its notes and trades?
-- Narration→execution gap on any `close_position` calls? P0-12 lives at `complete_run` preflight now ([lib/agent/tools/complete-run.ts:362-375](../../lib/agent/tools/complete-run.ts), `checkNarrationExecutionGap`). If the gate fired, the run logs will show a `RunEvent(type='run_failed', title='Narration without tool call ...')`.
+- Did the runner send its work-list message (a user turn naming stocks after the model first stopped)? Which stocks, and did the run answer them? A run that ended with any still owed is FAILED `missing_output` naming them (`lib/agent/work-list-check.ts`).
+- The run's closing lines (its last message) match its notes and trades?
 - Overdue-review backlog trend (>7d, any-overdue) vs prior
 
 ### G. Resolver actionability adherence ([PR #360](https://github.com/dave-sucks/hindsight/pull/360))

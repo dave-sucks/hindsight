@@ -1397,7 +1397,7 @@ model PodcastSegment {
 /// what was covered + follow-ups for the next episode.
 ///
 /// Written by lib/podcast/update-segment-briefing.ts after each
-/// successful segment run (called from complete_run's segment branch).
+/// successful segment run (written by its runner, lib/podcast/finish-segment.ts).
 /// Read by the route's podcast-segment-run handler into the system
 /// prompt so the agent has cross-episode continuity.
 model PodcastSegmentBriefing {

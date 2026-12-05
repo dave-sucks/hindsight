@@ -4,9 +4,8 @@
  * into a dated event went with sizing by risk (g-sizing-ways, Dec 4, 2026):
  * the Before an event playbook's rules say it buys half.
  */
+import { replayWorkList } from "@/lib/replay/replay";
 import {
-  replayTool,
-  prismaDouble,
   thesisRow,
   REPLAY_ANALYST_ID,
   REPLAY_RUN_ID,
@@ -15,12 +14,12 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 
 // ── DAV-332 ───────────────────────────────────────────────────────────────
 
-describe("DAV-332 — a crashed preflight no longer completes the run", () => {
-  it("the checks throw, the run stays open, and it says so on the run", async () => {
+describe("DAV-332 — a work-list check that could not run never passes the run", () => {
+  it("the check fails closed: nothing passes as answered, the run stays open, and it says so on the run", async () => {
     // The production crash was an audit read that came back empty-handed.
     // Here the loader's activity read fails: whatever the cause, the point
     // is that the open fires could not be checked.
-    const { result, db } = await replayTool("complete-run", "completeRun", {
+    const { owed, failed, missing, db } = await replayWorkList({
       seed: {
         researchRun: [
           {
@@ -46,7 +45,6 @@ describe("DAV-332 — a crashed preflight no longer completes the run", () => {
         ],
         thesis: [thesisRow({ id: "t1", ticker: "AAA", status: "HOLDING" })],
       },
-      args: {},
       quotes: { AAA: 91 },
       mocks: {
         "@/lib/agent/work-inputs": () => {
@@ -56,60 +54,15 @@ describe("DAV-332 — a crashed preflight no longer completes the run", () => {
       },
     });
 
-    // Was COMPLETE before this change — every obligation skipped in silence.
+    // Was COMPLETE before DAV-332 — every obligation skipped in silence.
     expect(db.store.researchRun[0].status).toBe("RUNNING");
-    expect(result.summary).toMatch(/refused/i);
+    expect(owed).toEqual([]);
+    expect(failed).toMatch(/activity read failed/);
+    // The run's ending names it, so the runner ends the run FAILED.
+    expect(missing).toMatch(/work-list check did not run/);
     expect(
-      (db.store.runEvent as Array<{ type: string }>).some(
-        (e) => e.type === "complete_run_preflight_failed",
-      ),
+      (db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "work_list_check_failed"),
     ).toBe(true);
-  });
-});
-
-describe("DAV-332 — a run that owes no checks still completes", () => {
-  it("a podcast segment run whose first write fails is completed by the second, as before", async () => {
-    // A podcast segment skips the preflight by design. Nothing was owed, so
-    // nothing was skipped: when the close-out line ("Run complete", which the
-    // runner reads to end the run) fails once on a dropped connection, the
-    // second try must still land, and the run must not say its checks "did
-    // not run".
-    const db = prismaDouble({
-      researchRun: [
-        {
-          id: REPLAY_RUN_ID,
-          status: "RUNNING",
-          mode: "PODCAST_SEGMENT",
-          agentConfigId: null,
-          parameters: {},
-          startedAt: new Date(),
-          completedAt: null,
-        },
-      ],
-    });
-    const events = (db as unknown as { runEvent: { create: (a: { data: { type: string } }) => Promise<unknown> } }).runEvent;
-    const realCreate = events.create;
-    let calls = 0;
-    events.create = async (a: { data: { type: string } }) => {
-      if (a.data.type === "run_complete") {
-        calls += 1;
-        if (calls === 1) throw new Error("connection reset");
-      }
-      return realCreate(a);
-    };
-
-    const { result } = await replayTool("complete-run", "completeRun", {
-      ctx: { analystId: undefined, podcastSegmentId: "segment_replay" },
-      args: {},
-      mocks: { "@/lib/prisma": () => ({ prisma: db }) },
-    });
-
-    expect(calls).toBe(2);
-    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
-    expect(String((result as { summary?: string }).summary ?? "")).not.toMatch(/checks could not run/i);
-    expect(
-      (db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "complete_run_preflight_failed"),
-    ).toBe(false);
   });
 });
 

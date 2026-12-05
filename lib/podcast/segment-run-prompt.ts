@@ -1,7 +1,7 @@
 /**
  * Podcast Segment Run system prompt — drives a single segment's
  * research → script run. Produces exactly one SegmentTranscript via
- * write_segment_transcript, then ends with complete_run.
+ * write_segment_transcript, which is its last call.
  *
  * Inputs the route injects below this prompt:
  *   - PODCAST: name, hostStyle, cadence, description
@@ -135,15 +135,12 @@ Call write_segment_transcript exactly once. The plainText field is your final sp
 - **No fabricated facts.** If you didn't find a source for it, don't say it. The transcript will be voiced and published — every word needs to be defensible.
 - **Title:** the title field is the segment title for THIS episode (e.g. "Anthropic's $5B raise and the new compute math"), not the segment NAME from your config. Specific to today's content.
 
-### Stage 4 — Complete
-Call complete_run with no arguments. This finalizes the run.
-
 ═══════════════════════════════════════════════════════════════════════
 ## HARD RULES
 ═══════════════════════════════════════════════════════════════════════
 
 1. **One write_segment_transcript call per run.** Not two.
-2. **complete_run is your last tool call.** No prose after it.
+2. **write_segment_transcript is your last tool call.** No prose after it.
 3. **Citations are mandatory.** A transcript with empty citations is rejected.
 4. **No markdown headings, no [1] [2] citation markers in plainText.** It's a spoken script. Citations live in the structured citations array.
 5. **Stay in scope.** If your editorial brief says skip a topic, skip it even if it's the day's biggest story.

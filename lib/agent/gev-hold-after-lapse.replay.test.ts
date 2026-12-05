@@ -4,17 +4,19 @@
  *
  * GEV, 2026-10-28 09:40 ET (Secular Compounder, trigger run
  * cmvs5wied000g07lhe4g9iz6j): the floor and the 6% give-back fired with two
- * sales lapsed that week. The analyst wrote a hold note; complete_run refused
+ * sales lapsed that week. The analyst wrote a hold note; complete_run (the finish tool then) refused
  * it ("A review that changes nothing does not answer it"), so the run
  * proposed the sale and wrote a second note contradicting the first.
  *
  * Production rows, read-only, in gev-hold-after-lapse-2026-10-28.json, at
- * the moment of the first complete_run call. The sale trigger still asks
+ * the moment of the first complete_run call, now run through the runner's
+ * work-list check (lib/agent/work-list-check.ts). The sale trigger still asks
  * every day the price is past the line; only the close-out's bar is gone.
  */
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/gev-hold-after-lapse-2026-10-28.json";
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
+import { replayWorkList } from "@/lib/replay/replay";
+import { thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 
 const FIXTURE = "lib/agent/__fixtures__/gev-hold-after-lapse-2026-10-28.json";
 type Dated = Row & { id: string };
@@ -48,16 +50,15 @@ function seed(runRows: Dated[]): Record<string, Row[]> {
   };
 }
 
-/** complete_run at the production moment; the double's timers stay real. */
-async function completeRun(runRows: Dated[]) {
+/** The work-list check at the production moment; the double's timers stay real. */
+async function checkAt(runRows: Dated[]) {
   jest.useFakeTimers({
     now: new Date(fx.at),
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    return await replayTool("complete-run", "completeRun", {
+    return await replayWorkList({
       seed: seed(runRows),
-      args: {},
       ctx: { runId: fx.run.id, runMode: "INTRADAY_TACTICAL", runEnvironment: "LIVE" },
       quotes: { GEV: fx.price },
     });
@@ -72,28 +73,29 @@ describe("GEV 10-28 09:40 ET: the hold note after two lapsed sales", () => {
     expect(fx.runRows.map((u) => u.type)).toEqual(["TRIGGER_FIRED", "TRIGGER_FIRED", "REVIEWED"]);
   });
 
-  it("complete_run accepts the run: the note answers the lapsed sale", async () => {
-    const { result, db, crashed } = await completeRun(fx.runRows);
-    expect(crashed).toBe(false);
-    expect(result.summary).not.toMatch(/refused/i);
-    // The close-out passed ("Run complete"); the runner sets the status when the run stops.
-    expect((db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
+  it("the work-list check owes nothing: the note answers the lapsed sale", async () => {
+    const { owed, failed, missing, db } = await checkAt(fx.runRows);
+    expect(failed).toBeNull();
+    expect(owed).toEqual([]);
+    expect(missing).toBeNull();
+    // The runner sets the status when the run stops.
+    expect(db.store.researchRun[0].status).toBe("RUNNING");
   });
 
-  it("without the note, it still refuses, naming the stock's situations and saying a note answers it", async () => {
-    const { result, crashed } = await completeRun(fx.runRows.filter((u) => u.type !== "REVIEWED"));
-    expect(crashed).toBe(false);
-    expect(result.summary).toMatch(/refused/i);
-    const text = JSON.stringify(result);
-    // Production named the lapsed sale in its own words; the refusal now names the situation.
+  it("without the note, GEV is still owed, named with its situation and that a note answers it", async () => {
+    const { owed, failed, message } = await checkAt(fx.runRows.filter((u) => u.type !== "REVIEWED"));
+    expect(failed).toBeNull();
+    expect(owed).toEqual(["GEV"]);
+    const text = message ?? "";
+    // Production named the lapsed sale in its own words; the check now names the situation.
     expect(fx.refusedWith).toMatch(/left to lapse/);
-    expect(text).toMatch(/GEV \([a-z0-9]+\): possible sell/);
-    expect(text).toContain("Answer each with write_note");
+    expect(text).toMatch(/GEV \(possible sell/);
+    expect(text).toContain("Answer it with a note");
     expect(text).not.toContain("does not answer it");
   });
 });
 
-it("the fixture holds only the fields complete_run reads, with no free text, under the cap", () => {
+it("the fixture holds only the fields the work-list check reads, with no free text, under the cap", () => {
   expect(statSync(FIXTURE).size).toBeLessThan(20 * 1024);
   for (const t of [...fx.thesis.triggers, ...fx.analystTriggers, ...fx.accountTriggers]) expect(t.rationale).toBe("(not kept)");
   for (const u of [...fx.activity, ...fx.runRows]) expect(u).not.toHaveProperty("rationale");

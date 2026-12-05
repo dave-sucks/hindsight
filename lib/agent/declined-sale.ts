@@ -41,7 +41,7 @@
  * ── One source for "a real, protective, recent decline" ──────────────────
  *
  * That filter once existed twice; this module is the one place the rule is
- * written, and `tools/get-theses.ts` and `complete_run` read it from here. The
+ * written, and `tools/get-theses.ts` and the work-list check read it from here. The
  * rule: a CLOSE order the principal actually saw (`expiresAt` or `triggerIds` set), that
  * ended REJECTED or EXPIRED, tagged `closeReason: "STOP"` (a declined TARGET
  * exit means "let it run" — a different and benign hold), inside the window,

@@ -4,7 +4,7 @@
  *
  * From 2026-08-25 update_thesis put the review stamp (`lastReviewedAt`) into
  * every patch, so no call was ever "no change": runs wrote no REVIEWED row
- * for six weeks, and complete_run's bars that a review must not clear
+ * for six weeks, and complete_run's bars (the finish tool then) that a review must not clear
  * cleared on any call. The stamp is when we looked, not a change.
  *
  * The fired-buy bar is deleted rather than revived: a buy a run passes on
@@ -18,6 +18,7 @@
  * at the limit, and the run closed out with the update_thesis call replayed
  * here, argument for argument.
  */
+import { replayWorkList } from "@/lib/replay/replay";
 import {
   replayTool,
   thesisRow,
@@ -134,7 +135,7 @@ function seedWith(held: Row[]) {
   };
 }
 
-/** The run's close-out through today's update_thesis, then complete_run on the rows it wrote. */
+/** The run's close-out through today's update_thesis, then the work-list check on the rows it wrote. */
 async function closeOutThenComplete(held: Row[]) {
   fakeClock(AT);
   try {
@@ -142,10 +143,9 @@ async function closeOutThenComplete(held: Row[]) {
     const closeOut = await replayTool("update-thesis", "updateThesis", { seed, args: CLOSE_OUT, ctx: CTX, quotes: { ETN: PRICE } });
     // The double applies no column defaults; production stamps every row.
     const written = (closeOut.db.store.thesisUpdate ?? []).map((u: Row): Row => ({ ...u, timestamp: u.timestamp ?? AT }));
-    // The fire and the close-out's line, in the audit table the preflight reads.
-    const complete = await replayTool("complete-run", "completeRun", {
+    // The fire and the close-out's line, in the audit table the check reads.
+    const complete = await replayWorkList({
       seed: { ...seed, thesis: [closeOut.db.store.thesis[0] as Row], thesisUpdate: [...written, FIRE_LINE] },
-      args: {},
       ctx: CTX,
       quotes: { ETN: PRICE },
     });
@@ -180,30 +180,30 @@ describe("a review that changes nothing is recorded as one", () => {
 describe("a fired buy answered by a review lets the run finish", () => {
   it("ETN 2026-09-18, 4 of 4 held: the review is the answer", async () => {
     const { complete } = await closeOutThenComplete(HELD);
-    expect(complete.crashed).toBe(false);
-    expect(complete.result.summary ?? "").not.toMatch(/refused/i);
-    // The close-out passed ("Run complete"); the runner sets the status when the run stops.
-    expect((complete.db.store.runEvent as Array<{ type: string }>).some((e) => e.type === "run_complete")).toBe(true);
+    expect(complete.failed).toBeNull();
+    expect(complete.owed).toEqual([]);
+    expect(complete.missing).toBeNull();
+    // The runner sets the status when the run stops.
+    expect(complete.db.store.researchRun[0].status).toBe("RUNNING");
   });
 
   it("the same review with a slot free finishes too — the buy comes back on the next read, not as a refusal", async () => {
     const { complete } = await closeOutThenComplete(HELD.slice(0, 3));
-    expect(complete.crashed).toBe(false);
-    expect(complete.result.summary ?? "").not.toMatch(/refused/i);
+    expect(complete.failed).toBeNull();
+    expect(complete.owed).toEqual([]);
   });
 
-  it("a fired buy nobody answered still keeps the run open", async () => {
+  it("a fired buy nobody answered is still owed", async () => {
     fakeClock(AT);
     try {
-      const { result, crashed, db } = await replayTool("complete-run", "completeRun", {
+      const { owed, failed, missing, db } = await replayWorkList({
         seed: { ...seedWith(HELD), thesisUpdate: [FIRE_LINE] },
-        args: {},
         ctx: CTX,
         quotes: { ETN: PRICE },
       });
-      expect(crashed).toBe(false);
-      expect(result.summary ?? "").toMatch(/refused/i);
-      expect(JSON.stringify(result)).toContain("ETN");
+      expect(failed).toBeNull();
+      expect(owed).toEqual(["ETN"]);
+      expect(missing).toContain("ETN");
       expect(db.store.researchRun[0].status).toBe("RUNNING");
     } finally {
       jest.useRealTimers();

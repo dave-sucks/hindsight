@@ -6,7 +6,7 @@
  * ups for the next episode. Reads the run's transcript + recent run
  * events and asks GPT-4o-mini for a 200-300 word standup.
  *
- * Called from complete_run's segment branch. Non-fatal — errors are
+ * Called from finishSegment (finish-segment.ts). Non-fatal — errors are
  * logged but don't break the run.
  */
 

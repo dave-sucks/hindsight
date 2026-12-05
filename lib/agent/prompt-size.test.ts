@@ -55,7 +55,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +114, expert review 1.10-6/7: the base breakout buys once the market has turned up, and the momentum flag buys a leader on the turn at half.
   // 2026-12-04: +284, g-who-moves: on a holding, send it to the Writer for a new playbook or propose a move to another analyst.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
-  daily: 27_611,
+  // 2026-12-04: −199, expert review 5.3-5: complete_run is deleted; the run ends when every stock on its work list has its note or its trade, and its runner checks the list.
+  daily: 27_412,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -235,7 +236,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
   // 2026-12-04: −153, g-horizons: get_theses loses its horizon filter.
   // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
-  "research-run": 35_159,
+  // 2026-12-04: −255, expert review 5.3-5: complete_run is deleted (its check is the runner's).
+  "research-run": 34_904,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.

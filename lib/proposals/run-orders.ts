@@ -9,7 +9,7 @@
  * with `kept: true` (sell, trim and add's "already waits"): that order is
  * another run's, so it is not this run's to put a note on
  * (`putNotesOnRunProposals`, lib/proposals/auto-writeup.ts) nor its answer on
- * the stock (`complete_run`, lib/agent/tools/complete-run.ts).
+ * the stock (`owedStocks`, lib/agent/work-list-check.ts).
  */
 
 import { prisma } from "@/lib/prisma";

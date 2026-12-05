@@ -19,6 +19,7 @@ import { openai } from "@ai-sdk/openai";
 import { createResearchTools } from "@/lib/agent/tools";
 import { buildPodcastSegmentRunPrompt } from "@/lib/podcast/segment-run-prompt";
 import { MODES } from "@/lib/agent/modes";
+import { finishSegment } from "@/lib/podcast/finish-segment";
 
 const MODE = MODES["podcast-segment-run"];
 const ALLOWLIST = new Set(MODE.toolAllowlist ?? []);
@@ -160,6 +161,9 @@ export const podcastSegmentRun = inngest.createFunction(
         },
         "podcast-segment-run",
       );
+
+      // ── Its own save: the briefing and the run's log line (finish-segment.ts) ──
+      await finishSegment({ runId, segmentId, userId, accountId });
 
       // ── How the run ended (lib/agent/run-end.ts): the segment's loop finished ──
       await endRun(runId, COMPLETED);

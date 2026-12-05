@@ -74,7 +74,7 @@ export function describeRefusalTool(tool: string): string {
     case "watch_again": return "Watch again";
     case "record_thesis": return "Thesis save";
     case "thesis_writer": return "Thesis research";
-    case "complete_run": return "Run close";
+    case "complete_run": return "Run close"; // old rows: the finish tool is gone (expert review 5.3-5)
     default: return tool;
   }
 }

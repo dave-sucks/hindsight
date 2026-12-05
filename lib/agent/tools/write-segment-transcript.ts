@@ -120,7 +120,7 @@ const APPROX_WORDS_PER_SECOND = 150 / 60;
 
 export const writeSegmentTranscript = defineTool({
   description:
-    "STAGE 3. Write the final segment transcript and persist it. The plainText field is the spoken script; citations[] documents every factual claim. Call this exactly once per run, then call complete_run.",
+    "STAGE 3. Write the final segment transcript and persist it. The plainText field is the spoken script; citations[] documents every factual claim. Call this exactly once per run, as your last call.",
   schema: transcriptSchema,
   // Renders inline via TranscriptCardRenderer — clickable card opening a
   // Sheet with the full transcript + citation chips. Mirror of how

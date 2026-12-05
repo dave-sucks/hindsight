@@ -11,7 +11,7 @@
  *    at 08:01 ET under the after-a-decline exception. None of its sales had
  *    been declined in the window; two had lapsed (the third was still
  *    waiting for an answer).
- *  - MU: complete_run told the same run "You declined this sale 2×", and its
+ *  - MU: the run's finish tool (then complete_run) told the same run "You declined this sale 2×", and its
  *    note repeated "You declined this sale twice already." MU's floor sale
  *    has lapsed five times since 09-29 (four by that morning; the fifth, the
  *    10-12 proposal, was still waiting), and the 7-day window held two.
@@ -24,6 +24,7 @@ import { generateText, stepCountIs, tool } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/sale-lapses-2026-10-13.json";
+import { replayWorkList } from "@/lib/replay/replay";
 import { healCase, oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_RUN_ID, REPLAY_USER_ID, type Replay, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
@@ -191,23 +192,22 @@ describe("MU 10-13 before 08:00 ET: the read says lapses, not declines", () => {
     expect(needsActionFlag(row.needsAction!)).toEqual({ name: "Sale lapsed", detail: "2×, last 2026-10-09" });
   });
 
-  it("complete_run, with MU unanswered, names its situation and never calls it declined (the run copied that word on 10-13)", async () => {
+  it("the work-list check, with MU unanswered, names its situation and never calls it declined (the run copied that word on 10-13)", async () => {
     const e = fx.mu;
-    const { result, crashed } = await at(e.at, () =>
-      replayTool("complete-run", "completeRun", {
+    const { owed, failed, message, missing } = await at(e.at, () =>
+      replayWorkList({
         seed: {
           ...seedOf("MU", e),
           researchRun: [{ id: REPLAY_RUN_ID, status: "RUNNING", mode: "MORNING_PLAN", agentConfigId: "analyst_replay", parameters: {}, startedAt: new Date(e.at), completedAt: null }],
           runEvent: [{ id: "ev_summary", runId: REPLAY_RUN_ID, type: "run_summary", title: "Run summary", message: "Reviewed the book.", payload: {}, createdAt: new Date(e.at) }],
         },
-        args: {},
         ctx: { runEnvironment: "LIVE" },
         quotes: { MU: e.price },
       }),
     );
-    expect(crashed).toBe(false);
-    const text = JSON.stringify(result);
-    expect(result.summary).toMatch(/refused/i);
+    expect(failed).toBeNull();
+    expect(owed).toEqual(["MU"]);
+    const text = `${message}\n${missing}`;
     expect(text).toContain("MU (");
     expect(text).toContain("possible sell");
     expect(text).not.toMatch(/declined/i);

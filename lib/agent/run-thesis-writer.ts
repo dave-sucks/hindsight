@@ -20,9 +20,8 @@
  *                     update_thesis args from the decision, and call the
  *                     EXISTING tools' execute() — every Layer-1 gate runs
  *                     unchanged. Terminal status is derived from whether a
- *                     thesis row actually landed (no complete_run in this
- *                     mode — a run that wrote nothing can never report
- *                     COMPLETE). The RunMessage thread and phase RunEvents
+ *                     thesis row actually landed (a run that wrote
+ *                     nothing can never report COMPLETE). The RunMessage thread and phase RunEvents
  *                     persist on EVERY outcome, including timeouts.
  *
  * Phases are exported individually so the Inngest function
