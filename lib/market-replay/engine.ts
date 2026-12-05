@@ -24,7 +24,7 @@
 import { computePriceStructure, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import { toIndicatorSnapshot, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
-import { conditionHolds, shouldFire, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
+import { conditionHolds, shouldFire, type EvaluationContext, type GroupFundRead } from "@/lib/agent/triggers/evaluate";
 import { resolveLadder, type TriggerLevel } from "@/lib/agent/triggers/levels";
 import { applyTriggerOps } from "@/lib/agent/triggers/ops";
 import { sentenceOf, trimPctOf } from "@/lib/agent/triggers/condition/describe";
@@ -61,6 +61,10 @@ export interface ReplayInput {
   notional?: number;
   /** Which of the day's low and high the walk takes first: the low (the worse order for a long, the default) or the high. */
   path?: "LOW_FIRST" | "HIGH_FIRST";
+  /** Each group fund's completed daily bars, ascending, by symbol: what a group's-fund condition reads. */
+  fundBars?: Map<string, DailyBar[]>;
+  /** The stock's group fund (`gicsFundFor`), or null when it has none: its group's-fund conditions read false. */
+  fundOf?: (ticker: string) => string | null;
 }
 
 export interface Fill {
@@ -225,6 +229,8 @@ interface Day {
   bar: DailyBar;
   prevClose: number;
   snap: IndicatorSnapshot;
+  /** The stock's group fund that day: its morning numbers and its bar, whose open the session steps read and whose close the close pass reads. */
+  fund: { symbol: string; snapshot: IndicatorSnapshot; bar: DailyBar } | null;
 }
 
 function context(d: Day, step: Step, price: number, thesis: EvaluationContext["thesis"], position: EvaluationContext["position"]): EvaluationContext {
@@ -237,7 +243,14 @@ function context(d: Day, step: Step, price: number, thesis: EvaluationContext["t
     now: step.at,
     position,
     thesis,
+    fund: fundAt(d, step),
   };
+}
+
+/** The group fund as the trigger check reads it at this step: its open through the session, its close at the close pass. */
+function fundAt(d: Day, step: Step): GroupFundRead | null {
+  if (!d.fund) return null;
+  return { symbol: d.fund.symbol, snapshot: d.fund.snapshot, price: step.session === "CLOSE" ? d.fund.bar.close : d.fund.bar.open };
 }
 
 /** The stop the buy gets, as place_trade prices it: the playbook's chart line, never wider than the analyst's widest stop. */
@@ -267,6 +280,24 @@ export function replayMarket(input: ReplayInput): ReplayResult {
   const indexOf = new Map<string, Map<string, number>>();
   for (const [t, bars] of input.bars) indexOf.set(t, new Map(bars.map((b, i) => [b.date, i])));
   const spyIndex = new Map(input.spy.map((b, i) => [b.date, i]));
+  const fundIndex = new Map<string, Map<string, number>>();
+  for (const [f, bars] of input.fundBars ?? []) fundIndex.set(f, new Map(bars.map((b, i) => [b.date, i])));
+  const fundDays = new Map<string, Day["fund"]>();
+  const fundOn = (symbol: string | null | undefined, day: string, spyHist: DailyBar[]): Day["fund"] => {
+    if (!symbol) return null;
+    const key = `${symbol}|${day}`;
+    if (fundDays.has(key)) return fundDays.get(key)!;
+    const bars = input.fundBars?.get(symbol);
+    const i = fundIndex.get(symbol)?.get(day);
+    let out: Day["fund"] = null;
+    if (bars && i != null && i >= 1) {
+      const hist = bars.slice(Math.max(0, i - CHART_SESSIONS), i);
+      const chart = computePriceStructure({ bars: hist, spyBars: spyHist });
+      if (chart) out = { symbol, snapshot: toIndicatorSnapshot(chart, hist), bar: bars[i] };
+    }
+    fundDays.set(key, out);
+    return out;
+  };
   let ids = 0;
   const mint = () => `r${++ids}`;
 
@@ -298,7 +329,7 @@ export function replayMarket(input: ReplayInput): ReplayResult {
       const hist = bars.slice(Math.max(0, i - CHART_SESSIONS), i);
       const chart = computePriceStructure({ bars: hist, spyBars: spyHist });
       if (!chart) continue;
-      const d: Day = { day, bar: bars[i], prevClose: hist[hist.length - 1].close, snap: toIndicatorSnapshot(chart, hist) };
+      const d: Day = { day, bar: bars[i], prevClose: hist[hist.length - 1].close, snap: toIndicatorSnapshot(chart, hist), fund: fundOn(input.fundOf?.(ticker), day, spyHist) };
 
       if (!st.watch && !st.holding) {
         if (!input.belongs(ticker, chart, day, hist)) continue;

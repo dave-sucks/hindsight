@@ -22,6 +22,14 @@ import type { When } from "@/lib/agent/triggers/condition";
 
 // ── EvaluationContext ─────────────────────────────────────────────────
 
+/** The stock's group fund as the trigger check reads it. */
+export interface GroupFundRead {
+  symbol: string;
+  snapshot: IndicatorSnapshot;
+  /** Its price now; null reads its last close. */
+  price: number | null;
+}
+
 export interface EvaluationContext {
   /**
    * Latest quote — present on cron and daily-inline paths. `prevClose` is the
@@ -102,6 +110,14 @@ export interface EvaluationContext {
    * yesterday). Read by every chart kind. Absent → those kinds are false.
    */
   indicators?: IndicatorSnapshot | null;
+
+  /**
+   * The stock's group fund (its GICS industry's, else its sector's, `gicsFundFor`):
+   * its symbol, its daily snapshot and its price now (the day's close on the close
+   * pass). Read by the group's-fund measure. Absent (the stock isn't classified, or
+   * the fund's numbers didn't load) → false.
+   */
+  fund?: GroupFundRead | null;
 
   /**
    * Wall Street's targets for this ticker: the newest StreetConsensus row

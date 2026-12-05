@@ -107,6 +107,7 @@ describe("the condition a model writes", () => {
       report: [],
       trend: [],
       higher_low: [],
+      fund: ["close"],
       filing: [],
       insiders: ["days"],
       repeat: [],

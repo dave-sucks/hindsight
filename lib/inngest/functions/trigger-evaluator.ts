@@ -55,7 +55,7 @@ import { SHAPE_CHECKER } from "@/lib/agent/triggers/condition/read";
 import { isSpentDay, takeOffSpentDays } from "@/lib/agent/triggers/spent-days";
 import { conditionsOf, firedSinceFalseClose, readsSource, readsThePosition, sentenceOf, shapeOf, waitsForClose, type Source } from "@/lib/agent/triggers/condition";
 import { collapseFires, type CoFired } from "@/lib/agent/triggers/co-fire";
-import type { EvaluationContext } from "@/lib/agent/triggers/evaluate";
+import type { EvaluationContext, GroupFundRead } from "@/lib/agent/triggers/evaluate";
 import {
   describeEarningsReport,
   describeUpcomingReport,
@@ -83,6 +83,7 @@ import { raiseMarksFromDayBars, raiseWaterMarks } from "@/lib/trading/water-mark
 import { firedLineOf } from "@/lib/agent/triggers/distance";
 import type { FiredLine } from "@/lib/proposals/staged";
 import { ensureIndicatorSnapshots } from "@/lib/market-data/ensure-snapshots";
+import { loadGroupFunds } from "@/lib/market-data/group-funds";
 import { newestStreetRows } from "@/lib/market-data/street-consensus-store";
 import { describeChartFire, describeStreetFire } from "@/lib/agent/triggers/condition/facts";
 import { fetchBookFilings, type BookFilings } from "@/lib/market-data/sec-filings";
@@ -184,6 +185,8 @@ export const NOTES_SAVED = "app/market-notes.saved";
 const needsIndicators = (p: When) => reads(p, "snapshot");
 /** Does this predicate read Wall Street's targets? Drives the Street row load. */
 const needsStreet = (p: When) => reads(p, "street");
+/** Does this predicate read the stock's group fund (expert review 1.15)? Drives the fund's load. */
+const needsFund = (p: When) => reads(p, "fund");
 /** Does this predicate read today's session volume? Drives the Alpaca call. */
 const needsTodayVolume = (p: When) => reads(p, "volume");
 
@@ -646,6 +649,37 @@ export const triggerEvaluator = inngest.createFunction(
           })
         : new Map();
 
+      // The group fund of each stock with a rung that reads it, its snapshot and its price now
+      // (the day's close on the close pass). A fund with no price this pass isn't read.
+      const fundTickers = Array.from(
+        new Set(candidates.filter((c) => checked(c).some((t) => needsFund(t.predicate))).map((c) => c.thesis.ticker)),
+      ).filter((t) => uniqueTickers.includes(t));
+      const funds = fundTickers.length
+        ? await loadGroupFunds(fundTickers, now).catch((err) => {
+            console.error("[trigger-evaluator] group funds unavailable — group's-fund rungs read false:", err);
+            return new Map<string, { symbol: string; snapshot: GroupFundRead["snapshot"] }>();
+          })
+        : new Map<string, { symbol: string; snapshot: GroupFundRead["snapshot"] }>();
+      const fundSymbols = Array.from(new Set([...funds.values()].map((f) => f.symbol)));
+      const fundPrices = new Map<string, number>();
+      if (fundSymbols.length) {
+        if (session === "CLOSE") {
+          const bars = await getTodaySessionBars(fundSymbols, undefined, now, "trigger-check").catch(() => ({}) as Record<string, { close: number }>);
+          for (const f of fundSymbols) if (bars[f]) fundPrices.set(f, bars[f].close);
+        } else {
+          const q = await getLiveQuotes(fundSymbols, { caller: "trigger-check", now }).catch(() => ({}) as Record<string, LiveQuoteResult>);
+          for (const f of fundSymbols) {
+            const c = q[f]?.quote?.c;
+            if (typeof c === "number" && c > 0) fundPrices.set(f, c);
+          }
+        }
+      }
+      const fundOf = (ticker: string) => {
+        const f = funds.get(ticker);
+        const price = f ? fundPrices.get(f.symbol) : undefined;
+        return f && price != null ? { symbol: f.symbol, snapshot: f.snapshot, price } : null;
+      };
+
       // Wall Street's targets, the newest row within 14 days, only for tickers
       // with a rung on a Street variable. No row (none stored, too old, the
       // 06:30 pull down): the rung reads false and says so when it is read.
@@ -766,6 +800,7 @@ export const triggerEvaluator = inngest.createFunction(
           // a news note reads this: the Market Reviewer's high notes on the stock in the last day.
           notes,
           indicators: indicators.get(thesis.ticker) ?? null,
+          fund: fundOf(thesis.ticker),
           street: street.get(thesis.ticker) ?? null,
           today: { open: quote?.open ?? null, volume: todayBar?.volume ?? null },
           // earnings beat / miss read this. Absent when the name
@@ -799,6 +834,7 @@ export const triggerEvaluator = inngest.createFunction(
         const read = (t: Trigger) =>
           (!needsIndicators(t.predicate) || indicators.has(thesis.ticker)) &&
           (!needsStreet(t.predicate) || street.has(thesis.ticker)) &&
+          (!needsFund(t.predicate) || ctx.fund != null) &&
           (!(needsEarningsData(t.predicate) || needsUpcomingEarnings(t.predicate)) || !earnings.error) &&
           (!needsFilings(t.predicate) || !filingsRead.error) &&
           (!readsPosition(t.predicate) || posInfo != null) &&
@@ -901,6 +937,7 @@ export const triggerEvaluator = inngest.createFunction(
                         volume: todayBar?.volume ?? null,
                         prevClose: quote?.prevClose ?? null,
                         now,
+                        fund: fundOf(thesis.ticker),
                       })
                     : null;
 

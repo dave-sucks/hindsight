@@ -74,7 +74,7 @@ export interface LineContext {
 }
 
 /** What the trigger check loads for a condition beyond the live quote. */
-export type Source = "snapshot" | "volume" | "earnings" | "filings" | "street" | "notes" | "closes";
+export type Source = "snapshot" | "volume" | "earnings" | "filings" | "street" | "notes" | "closes" | "fund";
 
 /**
  * The moment a look this measure wakes is about, when it is more than a routine look
