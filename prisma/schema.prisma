@@ -294,7 +294,6 @@ model Thesis {
   source           String // "AGENT" | "MANUAL"
   direction        String? // P1-24: "LONG" | "SHORT" | null (unresearched watch). PASS/PENDING removed — PASS → status=PASSED, PENDING → null + WATCHING (migrated in PR B).
   holdDuration     String // "DAY" | "SWING" | "POSITION"
-  sector           String?
   modelUsed        String
   fullResearch     Json?
   thoughtTrace     Json? // [{type, data, timestamp_ms}] — per-ticker event log for replay
@@ -1330,7 +1329,20 @@ model StockInfo {
   /// Normalized short form ("NASDAQ", "NYSE"), not Finnhub's verbose
   /// "NASDAQ NMS - GLOBAL MARKET". See normalizeExchange().
   exchange    String?
+  /// The company's GICS sub-industry: one of the 163 8-digit codes in
+  /// lib/universe/gics.ts, or null until it is set. Its sector, industry
+  /// group, industry and fund are read from that table, never stored apart.
+  gicsSubIndustry String?
+  /// Who set gicsSubIndustry. The owner's pick is never overwritten.
+  gicsSetBy       GicsSetBy?
   updatedAt   DateTime @updatedAt
+}
+
+/// Who set a stock's GICS sub-industry: an agent (the backfill, the research
+/// agent's save, the quarterly sweep) or the owner on the stock page.
+enum GicsSetBy {
+  AGENT
+  OWNER
 }
 
 // ─── PODCAST FEATURE ───────────────────────────────────────────────────────

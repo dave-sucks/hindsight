@@ -1,6 +1,7 @@
 import {
   SECTORS,
   INDUSTRIES,
+  INDUSTRY_ALIASES,
   normalizeSector,
   normalizeIndustry,
   normalizeTheme,
@@ -105,7 +106,7 @@ describe("normalizeIndustry", () => {
   });
 
   it("maps common shorthand", () => {
-    expect(normalizeIndustry("Semiconductor")).toBe("Semiconductors");
+    expect(normalizeIndustry("Semiconductor")).toBe("Semiconductors & Semiconductor Equipment");
     expect(normalizeIndustry("SaaS")).toBe("Software");
     expect(normalizeIndustry("Biotech")).toBe("Biotechnology");
     expect(normalizeIndustry("Auto")).toBe("Automobiles");
@@ -113,22 +114,29 @@ describe("normalizeIndustry", () => {
     expect(normalizeIndustry("EV OEMs")).toBe("Automobiles");
   });
 
+  it("maps every alias onto one of the 74 GICS industries", () => {
+    for (const target of Object.values(INDUSTRY_ALIASES)) expect(INDUSTRIES).toContain(target);
+    expect(normalizeIndustry("Internet & Direct Marketing Retail")).toBe("Broadline Retail");
+    expect(normalizeIndustry("Road & Rail")).toBe("Ground Transportation");
+    expect(normalizeIndustry("Airlines")).toBe("Passenger Airlines");
+  });
+
   it("maps Sonar aliases seeded from prod backfill", () => {
     // Sonar-style SCREAMING_SNAKE labels pulled from the prod unmapped report.
     expect(normalizeIndustry("Aerospace_Defense")).toBe("Aerospace & Defense");
     expect(normalizeIndustry("Defense_Contractors")).toBe("Aerospace & Defense");
-    expect(normalizeIndustry("AI_Hardware")).toBe("Semiconductors");
-    expect(normalizeIndustry("AI_Accelerators")).toBe("Semiconductors");
-    expect(normalizeIndustry("Memory_Chips")).toBe("Semiconductors");
-    expect(normalizeIndustry("Foundry")).toBe("Semiconductors");
+    expect(normalizeIndustry("AI_Hardware")).toBe("Semiconductors & Semiconductor Equipment");
+    expect(normalizeIndustry("AI_Accelerators")).toBe("Semiconductors & Semiconductor Equipment");
+    expect(normalizeIndustry("Memory_Chips")).toBe("Semiconductors & Semiconductor Equipment");
+    expect(normalizeIndustry("Foundry")).toBe("Semiconductors & Semiconductor Equipment");
     expect(normalizeIndustry("AI_Software")).toBe("Software");
     expect(normalizeIndustry("Cybersecurity")).toBe("Software");
-    expect(normalizeIndustry("Ecommerce")).toBe("Internet & Direct Marketing Retail");
-    expect(normalizeIndustry("Gold Mining")).toBe("Gold");
+    expect(normalizeIndustry("Ecommerce")).toBe("Broadline Retail");
+    expect(normalizeIndustry("Gold Mining")).toBe("Metals & Mining");
     expect(normalizeIndustry("Precious Metals")).toBe("Metals & Mining");
     expect(normalizeIndustry("Rare_Earths")).toBe("Metals & Mining");
-    expect(normalizeIndustry("Solar")).toBe("Independent Power Producers & Energy Traders");
-    expect(normalizeIndustry("Nuclear_Energy")).toBe("Independent Power Producers & Energy Traders");
+    expect(normalizeIndustry("Solar")).toBe("Independent Power and Renewable Electricity Producers");
+    expect(normalizeIndustry("Nuclear_Energy")).toBe("Independent Power and Renewable Electricity Producers");
     expect(normalizeIndustry("EV_Batteries")).toBe("Electrical Equipment");
     expect(normalizeIndustry("Robotics")).toBe("Machinery");
     expect(normalizeIndustry("Satellite")).toBe("Communications Equipment");
@@ -136,7 +144,7 @@ describe("normalizeIndustry", () => {
     expect(normalizeIndustry("Autonomous_Vehicles")).toBe("Automobiles");
     expect(normalizeIndustry("Medical_Devices")).toBe("Health Care Equipment & Supplies");
     expect(normalizeIndustry("Genomics")).toBe("Biotechnology");
-    expect(normalizeIndustry("Mortgage REITs")).toBe("Mortgage Real Estate Investment Trusts");
+    expect(normalizeIndustry("Mortgage REITs")).toBe("Mortgage Real Estate Investment Trusts (REITs)");
   });
 
   it("keeps theme-shaped strings unmapped (they belong in themes, not industries)", () => {
@@ -149,8 +157,8 @@ describe("normalizeIndustry", () => {
   });
 
   it("is case-insensitive", () => {
-    expect(normalizeIndustry("SEMICONDUCTORS")).toBe("Semiconductors");
-    expect(normalizeIndustry("semiconductors")).toBe("Semiconductors");
+    expect(normalizeIndustry("SEMICONDUCTORS")).toBe("Semiconductors & Semiconductor Equipment");
+    expect(normalizeIndustry("semiconductors")).toBe("Semiconductors & Semiconductor Equipment");
   });
 
   it("returns null for unknowns", () => {
@@ -209,7 +217,7 @@ describe("array normalizers", () => {
   it("normalizeIndustries handles mixed vocab", () => {
     expect(
       normalizeIndustries(["Semiconductor", "SaaS", "cloud software"]),
-    ).toEqual(["Semiconductors", "Software"]);
+    ).toEqual(["Semiconductors & Semiconductor Equipment", "Software"]);
   });
 
   it("normalizeThemes dedupes", () => {

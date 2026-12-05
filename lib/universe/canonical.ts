@@ -31,10 +31,10 @@ export const SECTORS = GICS_SECTORS;
 export type Sector = (typeof SECTORS)[number];
 
 /**
- * GICS industries, Title Case. ~60 entries; same list the UI combobox shows.
+ * The 74 GICS industries (2023), Title Case, from the one table (`gics.ts`).
  */
 export const INDUSTRIES = GICS_INDUSTRIES;
-export type Industry = (typeof INDUSTRIES)[number];
+export type Industry = string;
 
 // ── Canonical lookup maps (case-insensitive exact match) ─────────────────────
 // Keys are built with the same `toLookupKey` normalization used on inputs so
@@ -115,27 +115,46 @@ const SECTOR_ALIASES: Record<string, Sector> = {
   "utility": "Utilities",
 };
 
-const INDUSTRY_ALIASES: Record<string, Industry> = {
+const SEMIS = "Semiconductors & Semiconductor Equipment";
+export const INDUSTRY_ALIASES: Record<string, Industry> = {
+  // Names GICS retired or merged in its 2023 revision, and its sub-industry
+  // names, mapped to the industry that holds them now.
+  "semiconductors": SEMIS,
+  "semiconductor equipment": SEMIS,
+  "internet and direct marketing retail": "Broadline Retail",
+  "multiline retail": "Broadline Retail",
+  "road and rail": "Ground Transportation",
+  "airlines": "Passenger Airlines",
+  "auto components": "Automobile Components",
+  "food and staples retailing": "Consumer Staples Distribution & Retail",
+  "personal products": "Personal Care Products",
+  "diversified financial services": "Financial Services",
+  "thrifts and mortgage finance": "Financial Services",
+  "mortgage real estate investment trusts": "Mortgage Real Estate Investment Trusts (REITs)",
+  "gold": "Metals & Mining",
+  "steel": "Metals & Mining",
+  "oil and gas exploration and production": "Oil, Gas & Consumable Fuels",
+  "integrated oil and gas": "Oil, Gas & Consumable Fuels",
+  "oil and gas refining and marketing": "Oil, Gas & Consumable Fuels",
+  "oil and gas storage and transportation": "Oil, Gas & Consumable Fuels",
+  "coal and consumable fuels": "Oil, Gas & Consumable Fuels",
+  "oil and gas equipment and services": "Energy Equipment & Services",
+  "independent power producers and energy traders": "Independent Power and Renewable Electricity Producers",
   // Semiconductors
-  "semiconductor": "Semiconductors",
-  "semis": "Semiconductors",
-  "chip": "Semiconductors",
-  "chips": "Semiconductors",
-  "memory chips": "Semiconductors",
-  "nand flash": "Semiconductors",
-  "foundry": "Semiconductors",
-  "foundry services": "Semiconductors",
-  "ai hardware": "Semiconductors",
-  "ai accelerators": "Semiconductors",
-  "ai chips": "Semiconductors",
-  // Semiconductor Equipment
-  "semi equipment": "Semiconductor Equipment",
-  "semiconductor equipment and materials": "Semiconductor Equipment",
-  "eda": "Semiconductor Equipment",
-  "eda software": "Semiconductor Equipment",
-  "silicon photonics": "Semiconductor Equipment",
-  "test equipment": "Semiconductor Equipment",
-  "equipment manufacturing": "Semiconductor Equipment",
+  "semiconductor": SEMIS,
+  "semis": SEMIS,
+  "chip": SEMIS,
+  "chips": SEMIS,
+  "memory chips": SEMIS,
+  "nand flash": SEMIS,
+  "foundry": SEMIS,
+  "foundry services": SEMIS,
+  "ai hardware": SEMIS,
+  "ai accelerators": SEMIS,
+  "ai chips": SEMIS,
+  "semi equipment": SEMIS,
+  "semiconductor equipment and materials": SEMIS,
+  "silicon photonics": SEMIS,
   // Software
   "saas": "Software",
   "cloud software": "Software",
@@ -147,9 +166,12 @@ const INDUSTRY_ALIASES: Record<string, Industry> = {
   "ai software": "Software",
   "cybersecurity": "Software",
   "network security": "Software",
+  "eda": "Software",
+  "eda software": "Software",
   // IT Services
-  "it services": "IT Services",
   "tech services": "IT Services",
+  // Electronic equipment
+  "test equipment": "Electronic Equipment, Instruments & Components",
   // Biotechnology
   "biotech": "Biotechnology",
   "biotechs": "Biotechnology",
@@ -171,17 +193,17 @@ const INDUSTRY_ALIASES: Record<string, Industry> = {
   // Pharmaceuticals
   "pharma": "Pharmaceuticals",
   "drug manufacturers": "Pharmaceuticals",
-  // Health Care Equipment & Supplies / Health Care Technology
+  // Health Care
   "medical devices": "Health Care Equipment & Supplies",
   "precision medicine": "Health Care Technology",
   "ai healthcare": "Health Care Technology",
   "healthcare ai": "Health Care Technology",
-  // Media / Entertainment / Interactive Media
+  // Media, entertainment, interactive media
   "streaming": "Entertainment",
   "social media": "Interactive Media & Services",
   "internet": "Interactive Media & Services",
-  "digital advertising": "Interactive Media & Services",
-  "content delivery": "Interactive Media & Services",
+  "digital advertising": "Media",
+  "content delivery": "IT Services",
   // Banks
   "bank": "Banks",
   "commercial banks": "Banks",
@@ -189,32 +211,32 @@ const INDUSTRY_ALIASES: Record<string, Industry> = {
   "retail banking": "Banks",
   // Capital Markets
   "asset management": "Capital Markets",
-  "etfs": "Capital Markets",
-  "spac": "Capital Markets",
-  "cryptocurrency": "Capital Markets",
   "investment banking": "Capital Markets",
+  "cryptocurrency": "Capital Markets",
+  "spac": "Financial Services",
+  "financial services": "Financial Services",
+  "payments": "Financial Services",
   // Mortgage REITs
-  "mortgage reits": "Mortgage Real Estate Investment Trusts",
-  // Oil & Gas normalizations
-  "oil and gas e&p": "Oil & Gas Exploration & Production",
-  "e&p": "Oil & Gas Exploration & Production",
-  "exploration and production": "Oil & Gas Exploration & Production",
-  "lng": "Oil & Gas Storage & Transportation",
+  "mortgage reits": "Mortgage Real Estate Investment Trusts (REITs)",
+  // Oil and gas
+  "oil and gas e and p": "Oil, Gas & Consumable Fuels",
+  "e and p": "Oil, Gas & Consumable Fuels",
+  "exploration and production": "Oil, Gas & Consumable Fuels",
+  "lng": "Oil, Gas & Consumable Fuels",
   // Aerospace & Defense
   "aerospace": "Aerospace & Defense",
   "defense": "Aerospace & Defense",
-  "aerospace and defense": "Aerospace & Defense",
   "aerospace defense": "Aerospace & Defense",
   "defense contractors": "Aerospace & Defense",
   "defense contracting": "Aerospace & Defense",
   "military equipment": "Aerospace & Defense",
   "missile defense": "Aerospace & Defense",
   "munitions manufacturing": "Aerospace & Defense",
-  // Internet retail
-  "ecommerce": "Internet & Direct Marketing Retail",
-  "e commerce": "Internet & Direct Marketing Retail",
-  // Gold / Metals & Mining
-  "gold mining": "Gold",
+  // Retail
+  "ecommerce": "Broadline Retail",
+  "e commerce": "Broadline Retail",
+  // Metals & Mining
+  "gold mining": "Metals & Mining",
   "precious metals": "Metals & Mining",
   "rare earths": "Metals & Mining",
   "rare earth processing": "Metals & Mining",
@@ -227,16 +249,16 @@ const INDUSTRY_ALIASES: Record<string, Industry> = {
   "fiber networks": "Communications Equipment",
   "optical connectivity": "Communications Equipment",
   "satellite": "Communications Equipment",
-  // Independent Power / Electric Utilities
-  "solar": "Independent Power Producers & Energy Traders",
-  "wind": "Independent Power Producers & Energy Traders",
-  "renewables": "Independent Power Producers & Energy Traders",
-  "geothermal": "Independent Power Producers & Energy Traders",
-  "nuclear": "Independent Power Producers & Energy Traders",
-  "nuclear energy": "Independent Power Producers & Energy Traders",
+  // Power
+  "solar": "Independent Power and Renewable Electricity Producers",
+  "wind": "Independent Power and Renewable Electricity Producers",
+  "renewables": "Independent Power and Renewable Electricity Producers",
+  "geothermal": "Independent Power and Renewable Electricity Producers",
+  "nuclear": "Independent Power and Renewable Electricity Producers",
+  "nuclear energy": "Independent Power and Renewable Electricity Producers",
   "power grid": "Electric Utilities",
   "energy infrastructure": "Electric Utilities",
-  // Electrical Equipment — battery / fuel-cell cluster
+  // Electrical Equipment: batteries, fuel cells
   "batteries": "Electrical Equipment",
   "battery tech": "Electrical Equipment",
   "battery technology": "Electrical Equipment",
@@ -246,15 +268,14 @@ const INDUSTRY_ALIASES: Record<string, Industry> = {
   "fuel cells": "Electrical Equipment",
   // Chemicals
   "fertilizers": "Chemicals",
-  // Machinery / Transportation
+  // Machinery and transportation
   "robotics": "Machinery",
   "shipbuilding": "Machinery",
-  "shipping": "Transportation Infrastructure",
-  "shipping logistics": "Transportation Infrastructure",
+  "shipping": "Marine Transportation",
+  "shipping logistics": "Air Freight & Logistics",
   // Misc
-  "financial services": "Diversified Financial Services",
   "construction": "Construction & Engineering",
-  "consumer electronics": "Technology Hardware, Storage & Peripherals",
+  "consumer electronics": "Household Durables",
   "textiles": "Textiles, Apparel & Luxury Goods",
   "footwear": "Textiles, Apparel & Luxury Goods",
   "protective apparel": "Textiles, Apparel & Luxury Goods",
@@ -311,54 +332,14 @@ export function normalizeIndustry(
   return INDUSTRY_LOOKUP.get(key) ?? INDUSTRY_ALIASES[key] ?? null;
 }
 
-// ── Industry → parent sector lookup ──────────────────────────────────────────
-//
-// Flipped view of GICS_INDUSTRIES_BY_SECTOR. Used to answer "if the ticker's
-// Finnhub-reported value is the industry 'Semiconductors', which sector does
-// that belong to?" — so a fence of `["Information Technology"]` still matches
-// a ticker whose reported sector field is actually "Semiconductors".
+// ── Industry → its sector ────────────────────────────────────────────────────
 
-const SECTOR_FOR_INDUSTRY: Record<string, Sector> = (() => {
-  const out: Record<string, Sector> = {};
-  for (const [sector, industries] of Object.entries(GICS_INDUSTRIES_BY_SECTOR) as [Sector, readonly string[]][]) {
-    for (const industry of industries) {
-      out[toLookupKey(industry)] = sector;
-    }
-  }
-  return out;
-})();
-
-/**
- * Parent-sector lookup: given a canonical industry, return its parent sector.
- * Returns `null` for unknown industries.
- */
+/** The sector a canonical industry sits in, from the GICS table; null for an unknown name. */
 export function parentSectorOf(industry: Industry | string): Sector | null {
-  return SECTOR_FOR_INDUSTRY[toLookupKey(industry)] ?? null;
-}
-
-/**
- * Ticker-side sector normalizer. The problem this solves: Finnhub's
- * `finnhubIndustry` field returns a mix of canonical sectors ("Technology"),
- * canonical industries ("Semiconductors"), and aliased shorthand ("Tech",
- * "Biotech"). Fence comparisons expect canonical GICS sectors, so:
- *
- *   1. Try `normalizeSector` — catches sector names + sector aliases.
- *   2. Try `normalizeIndustry` → parent-sector lookup — catches industry-
- *      shaped values like "Semiconductors" → "Information Technology".
- *   3. Return `null` when neither path resolves; caller decides whether to
- *      flag "outside universe" or fall back to a loose string compare.
- *
- * Canonical-in → canonical-out (round-trips cleanly for already-canonical
- * sectors or industries).
- */
-export function normalizeTickerSector(
-  raw: string | null | undefined,
-): Sector | null {
-  if (raw == null) return null;
-  const sector = normalizeSector(raw);
-  if (sector) return sector;
-  const industry = normalizeIndustry(raw);
-  if (industry) return parentSectorOf(industry);
+  const key = toLookupKey(industry);
+  for (const [sector, industries] of Object.entries(GICS_INDUSTRIES_BY_SECTOR) as [Sector, readonly string[]][]) {
+    if (industries.some((i) => toLookupKey(i) === key)) return sector;
+  }
   return null;
 }
 
