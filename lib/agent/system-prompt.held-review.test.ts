@@ -42,7 +42,7 @@ const built = () =>
 
 /** The walk's one line, step 2, from a prompt. */
 const walkLine = (prompt: string) =>
-  prompt.split("\n").find((l) => l.trimStart().startsWith("2. Walk your work list")) ?? "";
+  prompt.split("\n").find((l) => l.trimStart().startsWith("1. **Your work list.**")) ?? "";
 const review = situationText("REVIEW_DUE", true);
 
 describe("answering a review: its skill, which the read carries with the stock", () => {
