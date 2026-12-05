@@ -27,6 +27,7 @@ import {
 } from "@/lib/actions/finnhub.actions";
 import { getAnalystCoverageData } from "@/lib/actions/analyst-coverage";
 import { getStockInfo } from "@/lib/actions/stock-info";
+import { getStockGics } from "@/lib/universe/stock-gics";
 import { getWatchlistStatusForSymbol } from "@/lib/actions/watchlist.actions";
 import { getEarningsForSymbol } from "@/lib/market-data/earnings-calendar";
 import { fillFacts } from "@/lib/stocks/stock-history";
@@ -94,7 +95,7 @@ export default async function StockDetailPage({ params }: Props) {
   // Paper and live inventories never mix: the page shows the environment the switcher is on.
   const environment = await getCurrentEnvironment();
 
-  const [identity, profile, quote, metrics, candles, coverage, earnings, positions, theses, watchlistStatus] =
+  const [identity, profile, quote, metrics, candles, coverage, earnings, positions, theses, watchlistStatus, savedGics] =
     await Promise.all([
       getStockInfo(upperSymbol),
       getStockProfile(upperSymbol),
@@ -141,6 +142,7 @@ export default async function StockDetailPage({ params }: Props) {
           })
         : Promise.resolve([]),
       accountId ? getWatchlistStatusForSymbol(upperSymbol) : Promise.resolve([]),
+      getStockGics([upperSymbol]).then((m) => m.get(upperSymbol) ?? null).catch(() => null),
     ]);
 
   const price = quote?.c ?? null;
@@ -206,7 +208,7 @@ export default async function StockDetailPage({ params }: Props) {
       ticker={upperSymbol}
       keyStats={keyStats(metrics, marketCap)}
       data={fundamentals(metrics, marketCap)}
-      facts={companyFactRows(profile, identity.exchange, nextReport)}
+      facts={companyFactRows(profile, identity.exchange, nextReport, savedGics?.place.industry.name ?? null)}
       filings={withFilings ? <StockFilingsSection symbol={upperSymbol} /> : undefined}
     />
   );

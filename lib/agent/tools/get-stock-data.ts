@@ -34,6 +34,8 @@ import {
 } from "@/lib/agent/context-bundle";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 
+const NOT_CLASSIFIED_YET = "not classified yet";
+
 /** Market cap at the live price: the profile's shares outstanding (millions) times it; the profile's own figure, at its last price, without one. */
 function marketCapAt(profile: Record<string, unknown>, price: number | null): number | null {
   const shares = typeof profile.shareOutstanding === "number" ? profile.shareOutstanding : null;
@@ -258,8 +260,18 @@ export const getStockData = defineTool({
     const quoteData = quote && quote.c
       ? { price: quote.c, change: quote.d ?? 0, changePct: quote.dp ?? 0, high: quote.h, low: quote.l, open: quote.o, prevClose: quote.pc, asOf: priceReading.asOf, ageMinutes: priceReading.ageMinutes, live: priceReading.live }
       : null;
+    // The sector and industry are the stock's saved GICS place, the one
+    // classification (expert review 1.14-2); never Finnhub's word.
+    const place = (await savedGics())?.place ?? null;
     const companyData = profile && profile.name
-      ? { name: profile.name as string, sector: (profile.finnhubIndustry as string) ?? "", marketCap: marketCapAt(profile, quote?.c ?? null), exchange: (profile.exchange as string) ?? "", country: (profile.country as string) ?? "" }
+      ? {
+          name: profile.name as string,
+          sector: place?.sector.name ?? NOT_CLASSIFIED_YET,
+          industry: place?.industry.name ?? NOT_CLASSIFIED_YET,
+          marketCap: marketCapAt(profile, quote?.c ?? null),
+          exchange: (profile.exchange as string) ?? "",
+          country: (profile.country as string) ?? "",
+        }
       : null;
     // One number per fact (expert review 2.4): the P/E at the live price on the last four reported quarters, as the valuation lines give it.
     const quarterlyEps = [...reported]
@@ -282,7 +294,7 @@ export const getStockData = defineTool({
     if (quoteData) sParts.push(`$${quoteData.price} (${fPct(quoteData.changePct)})`);
 
     const metaParts: string[] = [];
-    if (companyData?.sector) metaParts.push(companyData.sector);
+    if (companyData) metaParts.push(place ? `${place.sector.name} › ${place.industry.name}` : "industry not classified yet");
     if (companyData?.marketCap) metaParts.push(fCompact(companyData.marketCap));
     if (financialsData.peTrailing != null) metaParts.push(`P/E ${financialsData.peTrailing.toFixed(1)} on the last four quarters`);
     if (consensusData) {
