@@ -431,7 +431,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const swaps = op.predicate !== undefined;
     // The owner's stop, tightened by an agent and nothing else changed: his still (ownersReason says the rest).
     const close = op.close ?? meta.close;
-    const hisRaise =
+    const onlyHisPriceMoves =
       actor === "AGENT" &&
       !input.ownersWord &&
       target.source === "PRINCIPAL" &&
@@ -440,12 +440,13 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
       !group &&
       !swaps &&
       moves &&
-      (direction === "SHORT" ? wanted!.value < current!.value : wanted!.value > current!.value) &&
       (op.action === undefined || op.action === target.action) &&
       (op.fireMode === undefined || op.fireMode === fireModeOf(target)) &&
       op.trimPct === undefined &&
       (close === undefined || close === waitsForClose(tw));
-    const owners = hisRaise ? null : ownersReason(target);
+    const hisRaise = onlyHisPriceMoves && (direction === "SHORT" ? wanted!.value < current!.value : wanted!.value > current!.value);
+    // A lower price on his stop, his switch on, is the ratchet's to refuse: its reply says where the stop stands against the price and when it fired.
+    const owners = onlyHisPriceMoves ? null : ownersReason(target);
     if (owners) return refuse("edit", op.id, `Edit ${nameOf(target, direction)}`, owners, moves ? { to: wanted!.value } : {});
     if (swaps && (op.value !== undefined || op.part != null)) {
       return refuse("edit", op.id, `Edit ${name}`, "Send the number inside the new condition, not beside it.");

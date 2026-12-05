@@ -534,8 +534,8 @@ describe("a stop after the owner says No to its sale, and the owner's \"Agents c
     const nvda = { stopCap: { buy: 218.23, pct: 8 }, currentPrice: 149.5 };
     const down = edit(140, nvda, [owners]);
     expect(down).toMatchObject({ ok: false });
-    expect(down.reason).toContain("is a trigger the owner set: an agent may only tighten it, by moving its price higher with your reason, and it stays his.");
-    expect(down.reason).toContain("say so in your note on the stock");
+    expect(down.reason).toContain("only the owner lowers a floor on a stock we own. It is 1.0% under the price.");
+    expect(down.reason).toContain("give the price you'd suggest in your note");
     const off = edit(150, { ...nvda, agentsOnlyRaiseStops: false }, [owners]);
     expect(off).toMatchObject({ ok: false });
     expect(off.reason).toContain(`and his "Agents can only tighten a stop" is off: only the owner moves it.`);

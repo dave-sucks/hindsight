@@ -48,8 +48,8 @@ describe("MU's $710 stop, which the owner set", () => {
     expect(floorOf(out)).toMatchObject({ source: "PRINCIPAL", rationale: HIS, lastFiredAt: "2026-12-04T15:10:08.563Z" });
   });
 
-  it("every other way an agent could change it is refused the same: lower, reword, its mode, replace, remove, an add or a floor below it", () => {
-    const refused = (ops: Ops) => run("AGENT", ops).results.every((r) => !r.ok && /the owner set/.test(r.reason ?? ""));
+  it("every other way an agent could change it is refused: lower (the floor rule, with its numbers), reword, its mode, replace, remove, an add or a floor below it", () => {
+    const refused = (ops: Ops) => run("AGENT", ops).results.every((r) => !r.ok && /the owner set|only the owner lowers a floor/.test(r.reason ?? ""));
     expect(refused([{ op: "edit", id: FLOOR, value: 690, rationale: "Room under the report." }])).toBe(true);
     expect(refused([{ op: "edit", id: FLOOR, value: 720, fireMode: "NEXT_MORNING", rationale: "Up under the last low." }])).toBe(true);
     expect(refused([{ op: "replace", id: FLOOR, trigger: { id: FLOOR, action: "EXIT", predicate: { watch: "price", is: "below", value: 720 }, rationale: "Up under the last low." } }])).toBe(true);
