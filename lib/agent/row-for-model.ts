@@ -298,9 +298,9 @@ function floorLine(row: Row): string | null {
 
 /**
  * The trade on the stock that waits for the owner: what it is, when it was
- * proposed and at what price, the move since, the trigger that made it (it
- * stays while that trigger holds) or its expiry, and its reason. Any run on
- * the stock can leave it, withdraw it or replace it (lib/proposals/one-card.ts).
+ * proposed and at what price, the move since, the trigger that made it, how
+ * long it waits for the owner (lib/proposals/card-life.ts), and its reason. Any
+ * run on the stock can leave it, withdraw it or replace it (lib/proposals/one-card.ts).
  */
 function proposalLine(row: Row): string | null {
   const props = list<{ side?: string; intent?: string | null; quantity?: number; createdAt?: unknown; expiresAt?: unknown; rationale?: unknown; proposedPrice?: unknown; triggerIds?: unknown; moveTo?: unknown }>(row.proposals);
@@ -325,10 +325,10 @@ function proposalLine(row: Row): string | null {
       ];
       const ids = list<string>(p.triggerIds).filter((x) => typeof x === "string");
       const fired = ids.map((id) => says.get(id)).filter((x): x is string => typeof x === "string" && x.length > 0);
-      if (fired.length) parts.push(`made by "${fired.join('" and "')}", and open while that holds`);
+      if (fired.length) parts.push(`made by "${fired.join('" and "')}"`);
       else if (ids.length) parts.push("made by a trigger no longer on the stock");
       const expires = date(p.expiresAt);
-      if (expires) parts.push(`expires ${etDayTime(expires)}`);
+      if (expires) parts.push(`waits for the owner until ${etDayTime(expires)}`);
       const why = str(p.rationale);
       return parts.join("; ") + (why ? `. Its reason: ${stripSourceTags(why)}` : "");
     })
@@ -529,7 +529,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "expectation", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", what: "How much of the account the floor would lose, over the 1.5 times the analyst's risk per trade a floor may risk, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and its floor risks too much, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
   { key: "triggers", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids, then the ones it inherits (on one analyst's list, an inherited rule that hasn't fired is said once above the rows)", when: ALWAYS, read: (r, a) => triggerLines(r, a) },
-  { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it or its expiry, and its reason", when: "one waits", read: (r) => proposalLine(r) },
+  { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, how long it waits for the owner, and its reason", when: "one waits", read: (r) => proposalLine(r) },
   { key: "waiting_elsewhere", what: "A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "playbook_checks", what: "What its playbook checks, and on a watch the triggers that come with the buy", when: "its playbook is named", read: (r) => playbookLines(r) },
   { key: "setup", what: "Its playbook's name and failure signs, in one line", when: "its playbook has no checks to list", read: (r) => (playbookLines(r).length ? null : setupLine(r)) },

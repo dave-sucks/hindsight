@@ -10,6 +10,7 @@
  */
 
 const db = {
+  account: { findUnique: jest.fn() },
   position: { findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
   thesis: { findFirst: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
   agentConfig: { findMany: jest.fn(), findFirst: jest.fn() },
@@ -55,6 +56,7 @@ const MOVE_ORDER = {
 beforeEach(() => {
   jest.clearAllMocks();
   db.$transaction.mockImplementation(async (fn: (tx: typeof db) => unknown) => fn(db));
+  db.account.findUnique.mockResolvedValue({ cardWaitDays: 3 });
   db.position.findMany.mockResolvedValue([MU_POSITION]);
   db.position.findFirst.mockResolvedValue(null);
   db.thesis.findFirst.mockResolvedValue({ id: "t_mu" });
@@ -75,6 +77,8 @@ describe("staging a move", () => {
     const out = await stageMove(PROPOSER, { ticker: "mu", toAnalyst: "quality compounders", setupId: "COMPOUNDER_ACCUMULATION" });
     expect(out).toMatchObject({ kind: "created", orderId: "ord_move", card: { toAnalystId: "comp", toAnalyst: "Quality Compounders", fromAnalyst: "Tech Leaders", setupId: "COMPOUNDER_ACCUMULATION" } });
     expect(db.order.create.mock.calls[0][0].data).toMatchObject({ intent: "MOVE", side: "MOVE", status: "AWAITING_APPROVAL", quantity: 12, thesisId: "t_mu", symbol: "MU" });
+    // A move waits like every card: the owner's trading days, to that day's bell (expert review 1.13-1).
+    expect(db.order.create.mock.calls[0][0].data.expiresAt).toBeInstanceOf(Date);
     expect(moveWords((out as unknown as { card: never }).card, "MU")).toMatch(/^Move MU to Quality Compounders/);
   });
 

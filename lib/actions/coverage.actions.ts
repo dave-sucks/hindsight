@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
 import { thesisForTradeRow } from "@/lib/thesis/row-thesis";
 import { watchAnchorPrice } from "@/lib/thesis/watch-anchor";
@@ -81,11 +82,13 @@ export interface CoveragePendingProposal {
   intent: "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE" | "MOVE";
   /** Shares THIS proposal moves — the Order's quantity, not the position's. */
   quantity: number;
-  /** ISO — when the proposal lapses; drives the Expired state on the Review control. */
+  /** ISO — the close the card waits until; drives the Expired state on the Review control. */
   expiresAt?: string;
   /** When it was proposed and the stock's price then: the status dot's tooltip. */
   proposedAt?: string;
   proposedPrice?: number | null;
+  /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
+  firedLine?: FiredLine | null;
   /**
    * Approved and sent to Alpaca, waiting on the fill (Order.status PENDING).
    * The row keeps the proposal subhead but reads "Executing: Sell 20 shares"
@@ -166,7 +169,7 @@ export async function getCoverageData(
           where: { status: { in: ["AWAITING_APPROVAL", "PENDING"] } },
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { id: true, status: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, move: true },
+          select: { id: true, status: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, firedLine: true, move: true },
         },
         // The thesis this position was bought on. Fallback for when the
         // by-ticker lookup below finds none in this environment — a LIVE
@@ -226,7 +229,7 @@ export async function getCoverageData(
           where: { status: "AWAITING_APPROVAL" },
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { id: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true },
+          select: { id: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, firedLine: true },
         },
       },
     }).catch(() => [] as never[]),
@@ -248,6 +251,7 @@ export async function getCoverageData(
       expiresAt: o.expiresAt?.toISOString(),
       proposedAt: o.createdAt.toISOString(),
       proposedPrice: o.proposedPrice ?? null,
+      firedLine: asFiredLine(o.firedLine),
     });
   }
 
@@ -413,6 +417,7 @@ export async function getCoverageData(
             expiresAt: p.orders[0].expiresAt?.toISOString(),
             proposedAt: p.orders[0].createdAt.toISOString(),
             proposedPrice: p.orders[0].proposedPrice ?? null,
+            firedLine: asFiredLine(p.orders[0].firedLine),
             executing: p.orders[0].status === "PENDING",
             moveTo: moveOf(p.orders[0].move)?.toAnalyst ?? null,
           }

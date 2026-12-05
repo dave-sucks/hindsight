@@ -1,9 +1,10 @@
 /**
- * A proposal a trigger makes stays open while its trigger holds (the owner's
- * ruling, 2026-11-13), over 30 days of production: NVDA, CEG and PLTR from
- * 2026-10-14 to 11-13 (__fixtures__/trigger-proposals-2026-10.json), and a
- * trigger's buy and add on the day each was proposed (ABBV, WST), and WST's buy
- * whose trigger was taken off after it fired (2026-11-17 → 11-20).
+ * A card waits the owner's number of trading days (expert review 1.13-1, the
+ * owner's yes 2026-12-05; 3 here, the default), over 30 days of production:
+ * NVDA, CEG and PLTR from 2026-10-14 to 11-13
+ * (__fixtures__/trigger-proposals-2026-10.json), and a trigger's buy and add on
+ * the day each was proposed (ABBV, WST), and WST's buy whose trigger was taken
+ * off after it fired (2026-11-17 → 11-20).
  *
  * Through the real entry points, in time order: the five-minute check at each
  * time it fired in production and its 16:20 ET close pass every day, the
@@ -11,10 +12,12 @@
  * morning run's read where a morning run proposed the sale again, the decline
  * route where the owner declined, and the line edits as they happened.
  *
- * Before (main): each proposal lapsed after 24 hours and the standing order
- * asked again, the proposals production made: NVDA 23, CEG 14, PLTR 16. After:
- * one proposal per break of the line, withdrawn on a close back past it; a
- * decline still asks again the next day.
+ * Before 11-13: each proposal lapsed after 24 hours and the standing order
+ * asked again (NVDA 23, CEG 14, PLTR 16). From 11-13: one per break of the
+ * line, withdrawn on a close back past it, else open until answered (NVDA's
+ * open 20 days). Now: one per break, kept through a close back past the line,
+ * ended by the owner's 3 trading days with an email to him; a card that stays
+ * when another trigger fires keeps its own end.
  *
  * Doubled: the database, Alpaca's tape (the fixture's prices and bars), the
  * model (it proposes the sale where production's run did, else holds), the
@@ -33,6 +36,11 @@ jest.mock("@/lib/prisma", () => ({ get prisma() { return mockState.db; } }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: unknown) => fn, send: jest.fn(async () => undefined) } }));
 jest.mock("@/lib/notify/proposal-push", () => ({ sendProposalPendingPush: async () => undefined }));
 jest.mock("@/lib/emails/proposal-pending", () => ({ sendProposalPendingEmail: async () => undefined }));
+const mockEnded: Array<{ ticker: string; intent: string | null }> = [];
+jest.mock("@/lib/emails/card-ended", () => ({ sendCardEndedEmail: async (a: { ticker: string; intent: string | null }) => {
+  mockEnded.push({ ticker: a.ticker, intent: a.intent });
+  return true;
+} }));
 jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "34f5c589-e216-4afe-9ee8-613c13f300e7" } } }) } }) }));
@@ -162,7 +170,14 @@ async function month(ticker: "NVDA" | "CEG" | "PLTR", extra: Ev[] = []) {
   const runs = (db.store.researchRun as Array<Record<string, unknown>>).filter((r) => r.mode === "INTRADAY_TACTICAL");
   return {
     db,
-    proposals: proposals.map((o) => ({ at: (o.createdAt as Date).toISOString().slice(0, 16), status: o.status, triggerIds: o.triggerIds, expiresAt: o.expiresAt ?? null, withdrawnReason: o.withdrawnReason ?? null, proposedPrice: o.proposedPrice ?? null })),
+    proposals: proposals.map((o) => ({
+      at: (o.createdAt as Date).toISOString().slice(0, 16),
+      status: o.status,
+      triggerIds: o.triggerIds,
+      endsAt: (o.expiresAt as Date | null)?.toISOString().slice(0, 16) ?? null,
+      proposedPrice: o.proposedPrice ?? null,
+      line: (o.firedLine as { sentence: string } | null)?.sentence ?? null,
+    })),
     runs: runs.length,
     mornings,
   };
@@ -170,6 +185,7 @@ async function month(ticker: "NVDA" | "CEG" | "PLTR", extra: Ev[] = []) {
 
 const OLD_ENV = process.env;
 beforeEach(() => {
+  mockEnded.length = 0;
   process.env = { ...OLD_ENV, ALPACA_API_KEY: "PKTEST", ALPACA_API_SECRET: "secret" };
   jest.useFakeTimers({ now: new Date("2026-10-14T12:00:00Z"), doNotFake: [...FAKE.doNotFake] });
   for (const m of ["log", "warn", "info", "error"] as const) jest.spyOn(console, m).mockImplementation(() => {});
@@ -187,16 +203,19 @@ const ANALYST_TRAIL = { NVDA: "f552414c-ff2a-455d-b779-d5401ac9ea98" };
 
 jest.setTimeout(120_000);
 
-describe("a trigger's proposal over 2026-10-14 → 11-13", () => {
-  it("NVDA: one proposal for the break of $236, open 20 days (main: 23 proposals, 19 trigger runs); declined 11-03, nothing fires again while NVDA stays below", async () => {
+describe("a card over 2026-10-14 → 11-13, waiting 3 trading days", () => {
+  it("NVDA: the break of $236 waits Wed to Mon's close and ends; the 12% trail's card waits Fri to Wed (main before 11-13: 23 proposals)", async () => {
     const r = await month("NVDA");
     expect(r.proposals).toEqual([
-      // NVDA never closed back above $236, so nothing came down; the run read $220.55 when it proposed. The analyst's 12% trail
-      // and the account's 6% trail fired while it waited, and their runs' sales left the card as it was and put their
-      // triggers on it (one card per stock, 2026-12-01). Declined 11-03: none of the three fires again while NVDA stays
-      // below, so no trigger asks again; the morning run's declined-sale situation does.
-      { at: "2026-10-14T18:01", status: "REJECTED", triggerIds: [FLOOR.NVDA, ANALYST_TRAIL.NVDA, TRAIL], expiresAt: null, withdrawnReason: null, proposedPrice: 220.55 },
+      // The floor's card, priced when it fired. The 10-19 morning run's sale found it waiting (one card per stock): no second card.
+      { at: "2026-10-14T18:01", status: "EXPIRED", triggerIds: [FLOOR.NVDA], endsAt: "2026-10-19T20:00", proposedPrice: 220.55, line: "below $236" },
+      // The analyst's 12% trail, and the account's 6% trail on the same card: it keeps its own end, three trading days from Friday.
+      { at: "2026-10-23T15:01", status: "EXPIRED", triggerIds: [ANALYST_TRAIL.NVDA, TRAIL], endsAt: "2026-10-28T20:00", proposedPrice: 212.975, line: "down 12% from the high since we bought" },
+      // The 11-02 morning run proposed the sale again (no trigger, so no fired line); declined 11-03.
+      { at: "2026-11-02T13:01", status: "REJECTED", triggerIds: [], endsAt: "2026-11-05T21:00", proposedPrice: 204.64, line: null },
     ]);
+    // Each card that ran out told the owner.
+    expect(mockEnded).toEqual([{ ticker: "NVDA", intent: "CLOSE" }, { ticker: "NVDA", intent: "CLOSE" }]);
     expect(r.runs).toBe(3);
     // The four mornings production proposed it again: the read lists the sale, with the card on the row to leave, withdraw or replace.
     const sale = ["SALE_FIRED"];
@@ -209,33 +228,30 @@ describe("a trigger's proposal over 2026-10-14 → 11-13", () => {
     ]);
   });
 
-  it("CEG: one proposal from 10-14, open through 11-13: it never closed back above $287.30, $289.59 or (11-13) $280 (main: 14 proposals)", async () => {
+  it("CEG: the floor's card ends Mon 10-19, the 6% trail's ends Thu 10-29; nothing came down at a close (main before 11-13: 14 proposals)", async () => {
     const r = await month("CEG");
-    // The account's 6% trail fired while the card waited: its run's sale left the card as it was and put the trail on it.
-    expect(r.proposals).toEqual([{ at: "2026-10-14T13:45", status: "AWAITING_APPROVAL", triggerIds: [FLOOR.CEG, TRAIL], expiresAt: null, withdrawnReason: null, proposedPrice: 286.175 }]);
+    expect(r.proposals).toEqual([
+      { at: "2026-10-14T13:45", status: "EXPIRED", triggerIds: [FLOOR.CEG], endsAt: "2026-10-19T20:00", proposedPrice: 286.175, line: "below $287.30" },
+      { at: "2026-10-26T13:30", status: "EXPIRED", triggerIds: [TRAIL], endsAt: "2026-10-29T20:00", proposedPrice: 252.43, line: "down 6% from the high since we bought" },
+    ]);
     expect(r.runs).toBe(2);
   });
 
-  it("PLTR: a proposal per break, withdrawn on each close back above, the last open on the trail (main: 16 proposals, 23 trigger runs)", async () => {
+  it("PLTR: closes back above $196 no longer take the card down; three cards, the last waiting on the $170 line (11-13 rule: 4 cards, 3 withdrawn)", async () => {
     const r = await month("PLTR");
     expect(r.proposals).toEqual([
-      // Auto-sell at $196 (set 10-23); PLTR closed $196.75.
-      { at: "2026-10-23T18:40", status: "WITHDRAWN", triggerIds: [FLOOR.PLTR], expiresAt: null, withdrawnReason: "closed back above $196 at $196.75", proposedPrice: 195.84 },
-      // The account's 6% trail ($197.64 off the $210.25 high): closed $198.84, then $198.73.
-      { at: "2026-10-26T13:31", status: "WITHDRAWN", triggerIds: [TRAIL], expiresAt: null, withdrawnReason: "closed back above $197.64, 6% off the high at $198.84", proposedPrice: 196.52 },
-      { at: "2026-10-27T14:05", status: "WITHDRAWN", triggerIds: [TRAIL], expiresAt: null, withdrawnReason: "closed back above $197.64, 6% off the high at $198.73", proposedPrice: 197.41 },
-      // Both broke 10-28. It closed back above $196 that day ($196.81) but not above the trail, so it stayed.
-      { at: "2026-10-28T14:10", status: "AWAITING_APPROVAL", triggerIds: [FLOOR.PLTR, TRAIL], expiresAt: null, withdrawnReason: null, proposedPrice: 194.485 },
+      // Auto-sell at $196 (set 10-23); PLTR closed $196.75 and the card stayed. The trail fired 10-26 beside it and joined it.
+      { at: "2026-10-23T18:40", status: "EXPIRED", triggerIds: [FLOOR.PLTR, TRAIL], endsAt: "2026-10-28T20:00", proposedPrice: 195.84, line: "below $196" },
+      { at: "2026-10-29T14:15", status: "EXPIRED", triggerIds: [FLOOR.PLTR], endsAt: "2026-11-03T21:00", proposedPrice: 195.39, line: "below $196" },
+      { at: "2026-11-13T15:15", status: "AWAITING_APPROVAL", triggerIds: [FLOOR.PLTR], endsAt: "2026-11-18T21:00", proposedPrice: 166.01, line: "below $170" },
     ]);
-    // The floor fired 10-15 and the close ($200.50) went back above $196; it fired 10-16 and stayed below through 10-20;
-    // the 10-21 close ($201.72) made it ready, and it fired 10-22. Three runs held without a sale (production: six,
-    // one a day while below); then one per proposal, and a run for each fire while a card waited (one card per stock, 2026-12-01).
     expect(r.runs).toBe(11);
   });
 });
 
 // A trigger's buy and add, as the run stages them, on the day each was proposed: the close pass is the whole test.
-describe("a trigger's buy and add come down on the close too", () => {
+// The rows were staged before cards had an end, so the first sweep gives each the full wait from then.
+describe("a trigger's buy and add wait through the close", () => {
   const SECULAR = "cmmqxola3000004lbj7c11bfn";
   const DAY = (o: number, h: number, l: number, c: number) => [o, h, l, c];
   async function closePass(db: PrismaDouble, ticker: string, bars: Record<string, number[]>, at: string) {
@@ -250,7 +266,7 @@ describe("a trigger's buy and add come down on the close too", () => {
   }
   const order = (over: Record<string, unknown>) => ({ userId: ACCOUNT, environment: "LIVE", side: "BUY", orderType: "MARKET", status: "AWAITING_APPROVAL", expiresAt: null, closeReason: null, closeSource: null, ...over });
 
-  it("ABBV 10-19: the buy above $285.42, proposed at $285.76, closed at $282.68: withdrawn, and the staged position with it", async () => {
+  it("ABBV 10-19: the buy above $285.42, proposed at $285.76, closed at $282.68: it waits, to Thursday's close", async () => {
     const ENTER = { id: "9e61601d", action: "ENTER", source: "AGENT", fireMode: "ASK_NOW", predicate: { watch: "price", is: "above", value: 285.42 }, rationale: "(not kept)", lastFiredAt: "2026-10-19T13:35:05.000Z" };
     const db = prismaDouble({
       account: [accountRow({ id: ACCOUNT, requireApprovalSellsLive: true, requireApprovalBuysLive: true, triggers: [], triggersSeededAt: new Date("2026-09-18T12:00:00Z") })],
@@ -260,11 +276,11 @@ describe("a trigger's buy and add come down on the close too", () => {
       order: [order({ id: "cmvfarei2000408l7y6iddnph", positionId: "cmvfarefv000308l7lvdj2szy", thesisId: "cmum2st7y000504jfkeagglf2", symbol: "ABBV", intent: "OPEN", quantity: 34, triggerIds: [ENTER.id], proposedPrice: 285.76, createdAt: new Date("2026-10-19T13:35:29Z") })],
     });
     await closePass(db, "ABBV", { "2026-10-16": DAY(283.61, 286.64, 282.955, 285.42), "2026-10-19": DAY(284.23, 287.93, 282.59, 282.68) }, "2026-10-19T20:20:05Z");
-    expect(db.store.order[0]).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "closed back below $285.42 at $282.68" });
-    expect(db.store.position[0]).toMatchObject({ status: "CANCELLED" });
+    expect(db.store.order[0]).toMatchObject({ status: "AWAITING_APPROVAL", expiresAt: new Date("2026-10-22T20:00:00Z") });
+    expect(db.store.position[0]).toMatchObject({ status: "PENDING_APPROVAL" });
   });
 
-  it("WST 10-29: the add on a 7% day, proposed at $432.50; it closed up 3.2%: withdrawn, the holding untouched", async () => {
+  it("WST 10-29: the add on a 7% day, proposed at $432.50; it closed up 3.2%: the 7% day happened, and the add waits", async () => {
     const ADD = { id: "1aba586f-cd45-4bbd-82da-d651f1e2802a", action: "ADD", source: "DEFAULT", fireMode: "ASK_NOW", predicate: { is: "above", value: 7, watch: "move", variable: "prev_close" }, rationale: "(not kept)"};
     const db = prismaDouble({
       account: [accountRow({ id: ACCOUNT, requireApprovalSellsLive: true, requireApprovalBuysLive: true, triggers: [ADD], triggersSeededAt: new Date("2026-09-18T12:00:00Z") })],
@@ -274,7 +290,7 @@ describe("a trigger's buy and add come down on the close too", () => {
       order: [order({ id: "cmvtp3cpx000208jsyarhgkiv", positionId: "cmt1h3x8p001604jlbxnkzwpb", thesisId: "cmsplcu9u000004l71leub93x", symbol: "WST", intent: "ADD", quantity: 11, triggerIds: [ADD.id], proposedPrice: 432.5, createdAt: new Date("2026-10-29T15:25:28Z") })],
     });
     await closePass(db, "WST", { "2026-10-28": DAY(396.95, 404.985, 396.83, 403.64), "2026-10-29": DAY(420.69, 438.27, 415.32, 416.67) }, "2026-10-29T20:20:05Z");
-    expect(db.store.order[0]).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "closed at $416.67; no longer up 7% from yesterday's close" });
+    expect(db.store.order[0]).toMatchObject({ status: "AWAITING_APPROVAL", expiresAt: new Date("2026-11-03T21:00:00Z") });
     expect(db.store.position[0]).toMatchObject({ status: "OPEN" });
   });
 
@@ -303,15 +319,11 @@ describe("a trigger's buy and add come down on the close too", () => {
       order: [order({ id: "cmwkvix4u000408l7vsokb6nz", positionId: "cmwkvix4h000308l7zdkju8ou", thesisId: WST.thesis, symbol: "WST", intent: "OPEN", quantity: 18, triggerIds: over.triggerIds ?? [WST.gone], proposedPrice: 414.355, createdAt: new Date("2026-11-17T15:55:19.212Z") })],
     });
 
-  it("WST 11-17: the buy whose trigger the watch rewrite took off comes down on the next close, with one Activity line, and its staged position goes", async () => {
+  it("WST 11-17: the buy whose trigger the watch rewrite took off waits too: taking it back is its analyst's call", async () => {
     const db = wstBook();
     await closePass(db, "WST", WST.bars, "2026-11-20T21:20:05Z");
-    expect(db.store.order[0]).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "its trigger is no longer on the stock" });
-    expect(db.store.position[0]).toMatchObject({ status: "CANCELLED" });
-    const { proposalSteps } = await import("@/lib/thesis/activity-feed");
-    const row = db.store.order[0] as unknown as Parameters<typeof proposalSteps>[0];
-    const steps = proposalSteps({ ...row, rationale: null, rejectionMessage: null, alpacaConfirmedAt: null, filledPrice: null, updatedAt: new Date("2026-11-20T21:20:05Z") });
-    expect(steps.filter((s) => s.type === "PROPOSAL_WITHDRAWN").map((s) => s.summary)).toEqual(["Withdrawn: its trigger is no longer on the stock"]);
+    expect(db.store.order[0]).toMatchObject({ status: "AWAITING_APPROVAL", expiresAt: new Date("2026-11-25T21:00:00Z") });
+    expect(db.store.position[0]).toMatchObject({ status: "PENDING_APPROVAL" });
   });
 
   it("a paused analyst's buy whose trigger is still on the stock waits: the pause leaves the buy off the ladder, it doesn't take it off the stock", async () => {
@@ -321,10 +333,10 @@ describe("a trigger's buy and add come down on the close too", () => {
     expect(db.store.position[0]).toMatchObject({ status: "PENDING_APPROVAL" });
   });
 
-  // A proposal no trigger made has no deadline since 2026-12-01; one staged before keeps the 24 hours it was given.
+  // A proposal no trigger made waits the same way: the close pass never reads it.
   it.each([
-    ["staged before 2026-12-01, with its 24 hours", { expiresAt: new Date("2026-10-20T13:35:29Z") }],
-    ["staged since, with no deadline", { proposedAt: new Date("2026-10-19T13:35:29Z") }],
+    ["staged with an end", { expiresAt: new Date("2026-10-22T20:00:00Z") }],
+    ["staged with none", { proposedAt: new Date("2026-10-19T13:35:29Z") }],
   ])("a proposal no trigger made is not taken down by the close pass: %s", async (_name, when) => {
     const db = prismaDouble({
       thesis: [thesisRow({ id: "t-chat", userId: ACCOUNT, accountId: ACCOUNT, ticker: "ABBV", status: "WATCHING", direction: "LONG", triggers: [], researchRun: { agentConfigId: SECULAR, agentConfig: { enabled: true, name: "x", setupIds: [] } } })],

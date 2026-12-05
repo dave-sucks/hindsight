@@ -14,6 +14,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
 import { proposalHeadline } from "@/lib/emails/proposal-headline";
@@ -48,8 +49,10 @@ export interface ProposalPendingData {
   exitPriceKnown?: boolean;
   /** Proposed stop on OPEN / ADD. */
   stopLoss?: number | null;
-  /** Null on a trigger's proposal: open while its trigger holds (lib/proposals/trigger-proposals.ts). */
+  /** The close the card waits until (lib/proposals/card-life.ts); null on a card staged before Dec 5, 2026. */
   expiresAt: Date | null;
+  /** A trigger's card: the line it fired on, priced then. */
+  firedLine?: FiredLine | null;
   rationale: string | null;
   environment: "PAPER" | "LIVE";
   /** Position id — drives the CTA deep link. */
@@ -99,6 +102,7 @@ export function proposalPendingHtml(d: ProposalPendingData): string {
     closedAt: isClose ? new Date() : null,
     reasoning: d.rationale,
     expiresAt: d.expiresAt,
+    firedLine: d.firedLine ?? null,
     hindsightUrl: d.positionId ? tradeDetailUrl(d.positionId) : tradesIndexUrl(),
   });
 }
@@ -220,6 +224,7 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
       exitPriceKnown: isClose ? liveExit != null : true,
       openedAt: order.position.openedAt ?? null,
       expiresAt: order.expiresAt,
+      firedLine: asFiredLine(order.firedLine),
       rationale: order.rationale,
       environment,
       positionId: order.position.id,

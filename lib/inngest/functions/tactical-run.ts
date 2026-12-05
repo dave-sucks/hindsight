@@ -50,7 +50,7 @@ import { autoTradeLine, doItCall } from "@/lib/agent/triggers/do-it";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { PAUSED_SALE_NOTE } from "@/lib/agent/triggers/paused";
 import { sendNoViewWatch } from "@/lib/agent/thesis-writer-dispatch";
-import { answers, firedTrigger } from "@/lib/proposals/staged";
+import { answeredLine, answers, firedTrigger, type FiredLine } from "@/lib/proposals/staged";
 import { recordGateRejection } from "@/lib/agent/gate-rejections";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { freshQuotePrice } from "@/lib/market-data/quote-age";
@@ -70,6 +70,8 @@ interface FiredPayload {
   action: Trigger["action"];
   /** Quote that fired the predicate (see evaluator). */
   firedPrice?: number | null;
+  /** The fired trigger's line, priced from the chart when it fired (see evaluator). */
+  firedLine?: FiredLine | null;
   /**
    * The facts behind the fire, when the predicate had any beyond price —
    * today, the reported earnings figures ("Reported 2026-08-26 (after
@@ -400,8 +402,8 @@ export const tacticalRun = inngest.createFunction(
       });
     });
 
-    // The trade this fire leads to answers it and its co-fires: its proposal stays open while they hold (trigger-proposals.ts).
-    const triggerTrade = firedTrigger(thesis.ticker, trigger as Trigger, coFired);
+    // The trade this fire leads to answers it and its co-fires, and keeps the line priced when it fired (staged.ts).
+    const triggerTrade = firedTrigger(thesis.ticker, trigger as Trigger, coFired, fired.firedLine);
 
     // The analyst's limits and keys, as every tool reads them: the same for the agent's run and an Auto trade.
     const toolsFor = async (extra: { protectiveExitReason?: "STOP" | "TARGET"; protectiveExitTriggerLabel?: string; firedTrim?: { ticker: string; pct: number }; afterAutoTrade?: boolean } = {}) =>
@@ -445,7 +447,7 @@ export const tacticalRun = inngest.createFunction(
             // A paused analyst's sale says so, and calls itself Auto only when it is.
             paused ? (doIt === "SELL" ? `${line} ${PAUSED_SALE_NOTE}` : `Your "${sentenceOf(trigger as Trigger)}" came true. ${PAUSED_SALE_NOTE}`) : line,
             run.id,
-            { propose: ownerSale && doIt !== "SELL", triggerIds: answers(triggerTrade, thesis.ticker, "SELL"), proposedPrice: fired.firedPrice ?? null },
+            { propose: ownerSale && doIt !== "SELL", triggerIds: answers(triggerTrade, thesis.ticker, "SELL"), firedLine: answeredLine(triggerTrade, thesis.ticker, "SELL"), proposedPrice: fired.firedPrice ?? null },
           );
           return outcome.kind === "proposed"
             ? { kind: outcome.kind, reason, orderId: outcome.proposal.orderId }

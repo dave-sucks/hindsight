@@ -122,7 +122,7 @@ revisions or price targets** — those only come from outside.
 | The FDA calendar misses dates | Wording it doesn't search for, a 120-day look-back, a paging bug; AGIO, SMMT, CYTK, CORT all missed; moved and already-decided dates shown as upcoming. It also ignores the seat's size and sectors, reaches 70 days for a 21-day buy window, and reads filings one at a time | DAV-314; **roadmap 13.2** |
 | Buy-time checks | A triggered buy is refused if the thesis score is under the analyst's minimum, if there's no free slot, or if the stock has no committed direction (a "keep watching" row) | By design — check all three before calling a stock buyable |
 | Dip-buys fire at the open | A buy that triggers on touching a level fires intraday; the analyst wants to see the close and passes (DOCU 09-28) | Known, in the state-of-the-cycle review |
-| Buy cards wait for you | No 24-hour expiry since #976. A card comes down at the 4:20 close only if the price closes back past its line | By design |
+| Buy cards wait for you | Every card waits the owner's trading days (3 by default) to that day's close; the 4:20 close takes none down (Dec 5, expert review 1.13) | By design |
 | Morning runs are Mon / Wed / Fri 10:00 ET | A report no longer waits for one: since 2026-11-15 the account's beat and miss rules send any held **or watched** stock to a run the day it reports | By design |
 
 ## What changed, 09-28 → 11-16 (all live on main)

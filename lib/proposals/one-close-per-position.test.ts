@@ -380,7 +380,7 @@ describe("DAV-282 — a sale sells only what is still held", () => {
 
     expect(outcome).toMatchObject({ kind: "proposed", alreadyWaiting: { quantity: 450 } });
     expect(db.orders.filter((o) => o.status === "AWAITING_APPROVAL")).toHaveLength(1);
-    // The card waits while either trigger holds (trigger-proposals.ts).
+    // The card answers both triggers and keeps its own end (one-card.ts).
     expect(db.orders.find((o) => o.id === FLOOR_ORDER)).toMatchObject({ triggerIds: ["floor", "trail"], expiresAt: null });
   });
 

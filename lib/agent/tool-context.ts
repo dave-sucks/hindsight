@@ -102,9 +102,9 @@ export interface ToolContext {
 
   /**
    * A trigger run woken by a sale, trim, buy or add: its stock, the side and
-   * the triggers that fired (with any co-fired). A proposal of that trade on
-   * that stock is staged with them, so it stays open while they hold
-   * (lib/proposals/trigger-proposals.ts).
+   * the triggers that fired (with any co-fired) and the line priced when it
+   * fired. A proposal of that trade on that stock is staged with both
+   * (lib/proposals/staged.ts).
    */
   firedTrigger?: FiredTrigger;
 

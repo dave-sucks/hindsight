@@ -42,6 +42,8 @@ import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { MOVE, moveBrief, moveOf, type MoveCard } from "@/lib/proposals/move-card";
 import { tradeWords } from "@/lib/proposals/one-card";
 import { notExpired } from "@/lib/proposals/position-lock";
+import { cardEndsAt } from "@/lib/proposals/card-life";
+import { cardWaitDays } from "@/lib/proposals/maybe-await-approval";
 import { findInFlightWriter, requestWriterRun, writerRunRow, type WriterRunArgs } from "@/lib/agent/thesis-writer-dispatch";
 import { ProposalExecutionError } from "@/lib/proposals/execute";
 
@@ -128,6 +130,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
   const note = notes.length ? notes.join(" ") : undefined;
   const card: MoveCard = { toAnalystId: to.id, toAnalyst: to.name, fromAnalyst: position.analyst?.name ?? null, setupId };
   const now = new Date();
+  const endsAt = cardEndsAt(now, await cardWaitDays(p.accountId));
 
   const staged = await prisma.$transaction(async (tx) => {
     // One card waits per stock, and a move never takes a trade's place.
@@ -162,6 +165,8 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
         quantity: position.quantity,
         status: "AWAITING_APPROVAL",
         proposedAt: now,
+        // A move waits like any card: the owner's number of trading days (card-life.ts).
+        expiresAt: endsAt,
         rationale: args.reason?.trim() || null,
         idempotencyKey: randomUUID(),
         intent: MOVE,

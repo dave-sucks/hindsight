@@ -46,6 +46,8 @@ const LINE =
 
 /** What the trigger run's message says of the event (unit 5.4): the date alone; the window is its playbook's, in its instructions. */
 const DATE_LINE = "79 days to the event date (Dec 17).";
+/** A line as the check prices it at the fire, off the day's 50-day ($111.29): the card keeps it as handed (staged.ts). */
+const FIRED_LINE = { sentence: "within 3% of the 50-day average", price: 113.71, lines: [{ low: 107.95, high: 114.63, fires: "within" as const }] };
 
 /** What the evaluator put on the fire: the 50-day numbers behind "within 3%". */
 const FIRED_CONTEXT = "50-day $111.29; price $113.71 (+2.2% from it)";
@@ -215,12 +217,12 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
     expect(order.rationale).toBe(fx.placeTrade.entry_rationale);
     expect(order.rationale as string).toContain("I am buying $CORT here because the pre-FDA setup is still intact");
     expect(fx.proposal.rationale.startsWith(order.rationale as string)).toBe(true);
-    // Not a trigger's buy here (no fired trigger in the context): it has no deadline either, and is marked a proposal (2026-12-01).
-    expect(order).toMatchObject({ triggerIds: [], proposedPrice: 113.71, expiresAt: null });
+    // Not a trigger's buy here (no fired trigger in the context): it waits the owner's 3 trading days, to Friday's close (card-life.ts).
+    expect(order).toMatchObject({ triggerIds: [], proposedPrice: 113.71, expiresAt: new Date("2026-10-02T20:00:00Z") });
     expect(order.proposedAt).toBeInstanceOf(Date);
   });
 
-  it("the trigger run's buy answers the trigger that woke it: no 24 hours, open while the buy holds (lib/proposals/trigger-proposals.ts)", async () => {
+  it("the trigger run's buy answers the trigger that woke it, keeps its fired line, and waits the owner's 3 trading days (lib/proposals/card-life.ts)", async () => {
     const { refused, db } = await at(fx.proposal.createdAt, () =>
       replayTool("place-trade", "placeTrade", {
         seed: seed(),
@@ -232,7 +234,7 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
           tradeSize: fx.analyst.tradeSize,
           maxOpenPositions: fx.analyst.maxOpenPositions,
           // What the trigger run hands its tools (tactical-run.ts): the buy that fired, on CORT.
-          firedTrigger: { ticker: "CORT", side: "BUY", triggerIds: [fx.run.parameters.triggerId] },
+          firedTrigger: { ticker: "CORT", side: "BUY", triggerIds: [fx.run.parameters.triggerId], line: FIRED_LINE },
         },
         args: SENT,
         quotes: { CORT: 113.71 },
@@ -246,6 +248,6 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
     );
     expect(refused).toBe(false);
     const order = (db.store.order as Array<Record<string, unknown>>)[0];
-    expect(order).toMatchObject({ status: "AWAITING_APPROVAL", triggerIds: [fx.run.parameters.triggerId], expiresAt: null, proposedPrice: 113.71 });
+    expect(order).toMatchObject({ status: "AWAITING_APPROVAL", triggerIds: [fx.run.parameters.triggerId], firedLine: FIRED_LINE, expiresAt: new Date("2026-10-02T20:00:00Z"), proposedPrice: 113.71 });
   });
 });

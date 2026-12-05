@@ -96,7 +96,7 @@ describe("the short row", () => {
     expect(row.situations).toEqual(["SALE_FIRED: possible sell", "REVIEW_DUE: review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
-    expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; expires Oct 8 10:40 ET");
+    expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; waits for the owner until Oct 8 10:40 ET");
     expect(row.price).toBe("$40.51, -0.7% today (10-07 16:00 ET)");
     // The levels are the triggers: no plan line, no protection line.
     expect(row).not.toHaveProperty("plan");
@@ -122,7 +122,7 @@ describe("the short row", () => {
   it("a trade a trigger made says the price then, the move since, the trigger behind it and its reason; one a trigger made that is gone says so", () => {
     const card = { id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume [WEB:x]." };
     const fromTrigger = rowForModel({ ...held(), proposals: [card] }) as Row;
-    expect(fromTrigger.proposal_waiting).toBe('sell 300 sh, placed Oct 7 10:40 ET at $40.75: -0.6% since, $72 less on these shares; made by "Sell if below $40.80", and open while that holds. Its reason: The shelf broke on volume.');
+    expect(fromTrigger.proposal_waiting).toBe('sell 300 sh, placed Oct 7 10:40 ET at $40.75: -0.6% since, $72 less on these shares; made by "Sell if below $40.80". Its reason: The shelf broke on volume.');
     const gone = rowForModel({ ...held(), proposals: [{ ...card, triggerIds: ["t_removed"], rationale: null }] }) as Row;
     expect(gone.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET at $40.75: -0.6% since, $72 less on these shares; made by a trigger no longer on the stock");
   });

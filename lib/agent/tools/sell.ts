@@ -16,7 +16,7 @@ import { alreadyWaits } from "@/lib/proposals/one-card";
 import { getAccount } from "@/lib/alpaca";
 import { getStockQuote } from "@/lib/actions/finnhub.actions";
 import { AWAITING_WORDS, proposedLine, recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
-import { answers } from "@/lib/proposals/staged";
+import { answeredLine, answers } from "@/lib/proposals/staged";
 import { changePosition } from "@/lib/trading/change-position";
 
 const schema = z.object({
@@ -151,8 +151,8 @@ export const sell = defineTool({
         "agent",
         agentAuditReason,
         ctx.runId,
-        // A trigger run woken by this stock's sale: the proposal stays open while that trigger holds.
-        { triggerIds: answers(ctx.firedTrigger, ticker, "SELL"), proposedPrice: livePrice },
+        // A trigger run woken by this stock's sale: the proposal answers that trigger and keeps its line.
+        { triggerIds: answers(ctx.firedTrigger, ticker, "SELL"), firedLine: answeredLine(ctx.firedTrigger, ticker, "SELL"), proposedPrice: livePrice },
       );
       const expiresAt = outcome.kind === "proposed" ? (outcome.proposal.expiresAt?.toISOString() ?? null) : null;
 

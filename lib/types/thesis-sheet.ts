@@ -16,6 +16,7 @@ import type { NeedsAction } from "@/lib/agent/needs-action";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { FireMode } from "@/lib/agent/triggers/fire-mode";
 import type { PriceLine } from "@/lib/agent/triggers/price-levels";
+import type { FiredLine } from "@/lib/proposals/staged";
 
 export interface Trigger {
   id: string;
@@ -117,6 +118,8 @@ export interface ThesisPendingProposal {
   /** ISO — when it was proposed, and the price the run read then (null before 2026-11-14). */
   proposedAt?: string;
   proposedPrice?: number | null;
+  /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
+  firedLine?: FiredLine | null;
   /** The analyst's newest review since it was proposed (`cardReview`, lib/proposals/card-review.ts): the card shows its note in place of the reason. */
   update?: ProposalUpdate | null;
   /** A move to another analyst (intent MOVE): where it goes. Null or absent on a trade. */

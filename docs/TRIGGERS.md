@@ -424,15 +424,17 @@ the waits themselves (`cooldownDays`). The migration
 `20261121000000_trigger_fire_state_and_or_split` strips the stored waits and
 splits every "or" into separate triggers; it writes no fire state.
 
-**A proposal a fire leads to (a buy, add, trim or sale) has no 24 hours** (the
-owner's ruling 2026-11-13): it carries the triggers it answers
-(`Order.triggerIds`) and no `expiresAt`, waits while they hold, and the 16:20 ET close pass withdraws it
-(`WITHDRAWN`, with `withdrawnReason`) when none holds on the close, read with
-`evaluateTrigger`, or when none is on the stock any more: taken off the stock,
-and not one of the rules it inherits (`triggerIdsOnStock`,
-`lib/proposals/trigger-proposals.ts`). A paused analyst's buy trigger is still
-on the stock, so its proposal waits. Since 2026-12-01 no proposal has a
-deadline: one no trigger made waits for the owner or its analyst.
+**A proposal a fire leads to (a buy, add, trim or sale) waits the owner's
+trading days** (expert review 1.13-1, 2026-12-05): every card, whoever made it,
+waits `Account.cardWaitDays` trading days (default 3) to that day's bell
+(`cardEndsAt`, `lib/proposals/card-life.ts`), and ends only on the owner's
+answer, its analyst's take-back, or its time (`proposal-expiry`, which emails
+the owner). It carries the triggers it answers (`Order.triggerIds`) and the
+line it fired on (`Order.firedLine`, priced at the fire by `firedLineOf`,
+`lib/agent/triggers/distance.ts`). The 16:20 ET close pass withdraws nothing:
+a trigger turning false, or coming off the stock, leaves its card waiting. A
+re-fire while a card waits starts a run, and the card of the same kind stays
+(`lib/proposals/one-card.ts`).
 
 **Reviews wait for the morning by default:** a `REVIEW` fire means
 "re-evaluate," not "act now" — it converts to a trade rarely, so unset it is

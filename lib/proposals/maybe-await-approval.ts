@@ -19,7 +19,8 @@ import { prisma } from "@/lib/prisma";
 import { sendProposalPendingEmail } from "@/lib/emails/proposal-pending";
 import { sendProposalPendingPush } from "@/lib/notify/proposal-push";
 import { emitProposalPending } from "@/lib/proposals/proposal-events";
-import { staged } from "@/lib/proposals/staged";
+import { staged, type FiredLine } from "@/lib/proposals/staged";
+import { CARD_WAIT_DAYS_DEFAULT } from "@/lib/proposals/card-life";
 import { makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { lockPositionRow } from "@/lib/proposals/position-lock";
 
@@ -42,8 +43,10 @@ export interface MaybeAwaitApprovalArgs {
    * it's the manage_position / close_position `reason` arg.
    */
   rationale: string | null;
-  /** The triggers whose fire this buy or add answers: its proposal stays open while they hold (trigger-proposals.ts). */
+  /** The triggers whose fire this buy or add answers. */
   triggerIds?: string[];
+  /** Their line, priced when they fired: the card keeps it (staged.ts). */
+  firedLine?: FiredLine;
   /** The live price the tool read, shown with the proposal. */
   proposedPrice?: number | null;
 }
@@ -52,7 +55,7 @@ export interface AwaitingApprovalResult {
   state: "awaiting_approval";
   orderId: string;
   positionId: string;
-  /** Null on a trigger's proposal: open while its trigger holds (lib/proposals/trigger-proposals.ts). */
+  /** The close the card waits until (lib/proposals/card-life.ts); null on a card staged before Dec 5 with none. */
   expiresAt: Date | null;
   rationale: string | null;
   /** The same kind of trade already waited, so it stays and this one was not made (one-card.ts): its shares. */
@@ -165,11 +168,13 @@ export async function approvalRequired(
       : account.requireApprovalSellsPaper;
 }
 
-/**
- * How long a proposal waits for the principal before it expires. Not one a
- * trigger proposed: that stays open while its trigger holds (trigger-proposals.ts).
- */
 export { PROPOSAL_TTL_MS } from "@/lib/proposals/staged";
+
+/** How many trading days a card waits for the owner: the account's setting (expert review 1.13-1). */
+export async function cardWaitDays(accountId: string): Promise<number> {
+  const account = await prisma.account.findUnique({ where: { id: accountId }, select: { cardWaitDays: true } });
+  return account?.cardWaitDays ?? CARD_WAIT_DAYS_DEFAULT;
+}
 
 /**
  * Tell the principal a proposal is waiting. Fire-and-forget — call it after
@@ -217,12 +222,11 @@ export async function maybeAwaitApproval(
   //   • #381 tactical snooze (tactical-run.ts): skips re-SPAWNING a tactical run
   //     within 4h of a pending/rejected close — saves GPT cost, still ~1 alert/run.
   //
-  // Repeat-fatigue is never cured by silence. A sale a trigger proposes stays
-  // open while the trigger holds and comes down on a close back past it
-  // (2026-11-13, trigger-proposals.ts); only the principal lowers the line.
+  // Repeat-fatigue is never cured by silence. A sale waits the owner's number
+  // of trading days (card-life.ts); only the principal lowers the line.
 
-  // A proposal has no deadline; a trigger's stays open while the trigger holds (staged.ts).
-  const proposal = staged(args.triggerIds, new Date());
+  // It waits the owner's number of trading days; a trigger's keeps its fired line (staged.ts).
+  const proposal = staged(args.triggerIds, new Date(), { waitDays: await cardWaitDays(args.accountId), line: args.firedLine });
   const expiresAt = proposal.expiresAt;
 
   // Flip the just-created rows to the awaiting-approval state. For an ADD the

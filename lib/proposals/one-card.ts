@@ -92,7 +92,7 @@ export async function makeRoomFor(
     intent: TradeKind;
     /** What replaces the others, in words (`tradeWords`). */
     replacement: string;
-    /** The triggers the new trade answers: a card of the same kind that stays takes them on, and waits while any of them holds. */
+    /** The triggers the new trade answers: a card of the same kind that stays takes them on, and keeps its own end. */
     triggerIds?: readonly string[];
     exceptOrderId?: string;
     now?: Date;
@@ -126,13 +126,13 @@ export async function makeRoomFor(
   if (other) return { same: other.order, replaced: [] };
   const waiting: WaitingOrder[] = all.filter((r) => !elsewhere(r)).map((r) => r.order);
   const found = waiting.find((o) => (o.intent ?? "OPEN") === args.intent) ?? null;
-  // The card that stays answers the new trade's triggers too (PLTR 2026-10-28: the trail fired beside the floor's card),
-  // so it stays open while any of them holds (trigger-proposals.ts), with no clock.
+  // The card that stays answers the new trade's triggers too (PLTR 2026-10-28: the trail fired beside the floor's card).
+  // It keeps its own end: a second fire doesn't start its wait again (card-life.ts).
   const adds = (args.triggerIds ?? []).filter((id) => !(found?.triggerIds ?? []).includes(id));
   if (found && adds.length) {
-    await tx.order.update({ where: { id: found.id }, data: { triggerIds: [...(found.triggerIds ?? []), ...adds], expiresAt: null } });
+    await tx.order.update({ where: { id: found.id }, data: { triggerIds: [...(found.triggerIds ?? []), ...adds] } });
   }
-  const same: WaitingOrder | null = found ? { ...found, ...(adds.length ? { triggerIds: [...(found.triggerIds ?? []), ...adds], expiresAt: null } : {}) } : null;
+  const same: WaitingOrder | null = found ? { ...found, ...(adds.length ? { triggerIds: [...(found.triggerIds ?? []), ...adds] } : {}) } : null;
   const replaced = waiting.filter((o) => o !== found);
   for (const o of replaced) {
     const { count } = await tx.order.updateMany({

@@ -87,6 +87,7 @@ jest.mock("@/lib/alpaca", () => ({
 const mockApprovalRequired = jest.fn();
 jest.mock("@/lib/proposals/maybe-await-approval", () => ({
   approvalRequired: (...a: unknown[]) => mockApprovalRequired(...a),
+  cardWaitDays: async () => 3,
   notifyProposalPending: jest.fn(),
   PROPOSAL_TTL_MS: 24 * 60 * 60 * 1000,
 }));
