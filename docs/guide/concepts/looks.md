@@ -15,7 +15,7 @@ Other runs that write on a stock don't look, and their notes carry no verdict: t
 
 ## What the analyst reads
 
-The stock's row: the belief, the KPIs, the opinion with its outlook, the conviction with its reason, the triggers with their sentences, and the price and the chart. Its Activity comes with it, newest first: the last 3 reviews, the newest 3 news notes, your newest 3 notes and your last decline that has words, from the last 45 days. The situation's skill says what to find out, in order. Before any note, the analyst searches the web once for the stock's latest news, so the note can say why it moved.
+The stock's row: the belief, the KPIs, the opinion with its outlook, the conviction with its reason, the triggers with their sentences, and the price and the chart. Its Activity comes with it, newest first: the last 3 reviews, the newest 3 news notes, your newest 3 notes and your last decline that has words, from the last 45 days. Your lines are whole; of the rest, the newest two are whole and the older ones their first sentence, each with the id a read asks for it by. The situation's skill says what to find out, in order. Before any note, the analyst searches the web once for the stock's latest news, so the note can say why it moved.
 
 ## Three questions, one call
 

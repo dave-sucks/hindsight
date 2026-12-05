@@ -94,6 +94,11 @@ const schema = z.object({
     .describe(
       "The raw activity log, returned for a read of named stocks (tickers or ids). Each row's `said` already carries the last 3 reviews, 3 news notes, 3 of the owner's notes and the last decline.",
     ),
+  note_ids: z
+    .array(z.string())
+    .max(10)
+    .optional()
+    .describe("Activity lines to read whole, by the [id …] at the end of the line, on a read by ticker or id."),
   history_limit: z
     .number()
     .int()
@@ -439,6 +444,7 @@ export const getTheses = defineTool({
       accountId: ctx.accountId,
       maxOpenPositions: ctx.maxOpenPositions,
       slots: tickerFiltered ? "positions" : "rows",
+      fullNotes: args.note_ids,
     });
     const load = facts.load;
     // The analysts' names, for a note to one of them.
