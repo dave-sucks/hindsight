@@ -20,7 +20,7 @@
 import { etTradingDayDate } from "@/lib/market-hours";
 import { applySetupOverride, type SetupOverrides } from "./setup-overrides";
 import type { Condition, When } from "@/lib/agent/triggers/condition";
-import { PLAYBOOK_TEMPLATES, type Template } from "./playbook-templates";
+import { PLAYBOOK_TEMPLATES, SELLOFF_LOOK_SESSIONS, type Template } from "./playbook-templates";
 
 // ── The numbers (DAV-245 ruling 1: playbook defaults accepted) ───────────
 
@@ -36,6 +36,21 @@ export const BREAKOUT_EXPECTED_PCT = 20;
 export const FLAG_EXPECTED_PCT = 20;
 /** A compounder that is still up on the buy and gives back this much from its high is a sale (the Secular Compounder's rule). */
 export const COMPOUNDER_GIVEBACK_PCT = 15;
+
+/** The leader after a sector sell-off (expert review 1.15): up this % or more in the year to its high… */
+export const SELLOFF_LEADER_GAIN_PCT = 50;
+/** …a high set within this many months… */
+export const SELLOFF_HIGH_WITHIN_MONTHS = 6;
+/** …and this % or more under that high since. */
+export const SELLOFF_UNDER_HIGH_PCT = 20;
+/** Its group's fund fell this % or more from its own high over the same weeks… */
+export const SELLOFF_GROUP_FALL_PCT = 10;
+/** …and the stock fell no more than this many times as much: it fell with its group, not alone. */
+export const SELLOFF_MAX_TIMES_GROUP = 2.5;
+/** What a buy expects: this % above the buy… */
+export const SELLOFF_EXPECTED_PCT = 20;
+/** …within this many trading days. */
+export const SELLOFF_EXPECTED_SESSIONS = 40;
 
 /** Held through a binary decision, a fall of HOLD_THROUGH_GAP_PCT may not cost more than this % of equity. */
 export const BINARY_MAX_GAP_LOSS_PCT = 0.5;
@@ -255,6 +270,7 @@ export const SETUP_IDS = [
   "MA_PULLBACK",
   "PRE_CATALYST",
   "COMPOUNDER_ACCUMULATION",
+  "SECTOR_SELLOFF_LEADER",
 ] as const;
 export type SetupId = (typeof SETUP_IDS)[number];
 
@@ -584,6 +600,43 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     ],
     summary:
       "A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.",
+  },
+  {
+    // Expert review 1.15: O'Neil and IBD buy the leaders that hold up best as their group turns, Minervini waits for a
+    // higher low, Weinstein never buys under a falling 30-week line; a fall with no news of its own comes back (Chan, 2003).
+    id: "SECTOR_SELLOFF_LEADER",
+    code: "D14",
+    name: "Leader after a sector sell-off",
+    // a trade of weeks: the group's turn and the stock's own news move it week to week.
+    researchAgeDays: 14,
+    preconditions: [
+      `Up ${SELLOFF_LEADER_GAIN_PCT}% or more in the year to its 52-week high, set in the last ${SELLOFF_HIGH_WITHIN_MONTHS} months: a leader before the fall`,
+      `${SELLOFF_UNDER_HIGH_PCT}% or more under that high since`,
+      `Its group's fund (its GICS industry's, else its sector's) fell ${SELLOFF_GROUP_FALL_PCT}% or more from its own high over the same weeks, and the stock fell no more than ${SELLOFF_MAX_TIMES_GROUP} times as much: it fell with its group, not alone`,
+      "Its 200-day average not falling: under a falling 200-day it is a downtrend, not a sell-off",
+      "No bad news of its own: a guidance cut, a lost customer, an accounting question or a probe makes the fall the company's, and this playbook doesn't buy it",
+    ],
+    entry: {
+      confirmation: ["Nothing in the stock's own news since the watch was written that makes the fall the company's", "The group's fund turning with it, not the stock alone"],
+      chaseLimitPct: CHASE_LIMIT_PCT,
+    },
+    sale: { minAtr: MIN_STOP_ATR, floor: { key: "{higherLow}" } },
+    expectation: { to: { pct: SELLOFF_EXPECTED_PCT }, by: { tradingDays: SELLOFF_EXPECTED_SESSIONS } },
+    // The owner's call (expert review 1.15-3): half, until 20 of our own buys on it beat the market. A rule, as the gap playbook's is.
+    sizing: "Half the analyst's trade size until 20 of our own buys on it beat the market; its one add is half.",
+    failureSigns: ["It trades under the higher low", `Not back over its 50-day ${SELLOFF_LOOK_SESSIONS} trading days after the buy`, "News of its own turns the group's fall into the company's"],
+    line: "A trade of weeks to months: buy a leader that fell with its whole group back over its 20-day once it holds a higher low and its group's fund turns up, at half size; sell under the higher low, and add half on its close back over the 50-day.",
+    rules: [
+      "Buys half until 20 of our own buys on it beat the market: the playbook is still proving itself here",
+      "Bought on the close back over the 20-day, only once the stock has made a higher low since its low and its group's fund has closed back over its own 20-day; never on the way down",
+      "Adds once, half the trade size, on its first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it; the floor stays where the buy put it",
+      "A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it",
+      `Back over its 50-day, the analyst's own sale rules for a leader take over; not back over it ${SELLOFF_LOOK_SESSIONS} trading days after the buy, it gets a look`,
+      "A broken floor sells at the floor, a market flush included",
+      "After a sale, it is watched again only after a new fall with its group",
+    ],
+    summary:
+      "A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too. The floor goes under the higher low; it expects +20% in about 40 trading days, and a few runs pay for many small losses.",
   },
 ];
 

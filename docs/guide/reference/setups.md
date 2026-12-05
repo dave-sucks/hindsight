@@ -1,6 +1,6 @@
 # Playbooks
 
-**Every playbook, with its rules.** The 7 kinds of trade an analyst can take: what must be true first, the triggers each writes, and when it has failed.
+**Every playbook, with its rules.** The 8 kinds of trade an analyst can take: what must be true first, the triggers each writes, and when it has failed.
 
 This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its sell distance numbers there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).
 
@@ -343,3 +343,54 @@ A great business held for years, bought in two equal halves while it is in a lon
 - Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
 - In a market flush that breaks the floor, it sells the first bounce at the broken floor or the 20-day average, whichever is nearer
 - After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
+
+## Leader after a sector sell-off
+
+`SECTOR_SELLOFF_LEADER` · playbook D14 · research stale after 14 days
+
+A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too. The floor goes under the higher low; it expects +20% in about 40 trading days, and a few runs pay for many small losses.
+
+**Before it applies:**
+
+- Up 50% or more in the year to its 52-week high, set in the last 6 months: a leader before the fall
+- 20% or more under that high since
+- Its group's fund (its GICS industry's, else its sector's) fell 10% or more from its own high over the same weeks, and the stock fell no more than 2.5 times as much: it fell with its group, not alone
+- Its 200-day average not falling: under a falling 200-day it is a downtrend, not a sell-off
+- No bad news of its own: a guidance cut, a lost customer, an accounting question or a probe makes the fall the company's, and this playbook doesn't buy it
+
+**A buy is confirmed by:**
+
+- Nothing in the stock's own news since the watch was written that makes the fall the company's
+- The group's fund turning with it, not the stock alone
+
+**Triggers on a watch:**
+
+- Buy if above the 20-day average · only on the close and holding a higher low 3% or more above the 60-day low and its group's fund is above its 20-day average · only on the close. The first close back over the 20-day, once the stock holds a higher low since its low and its group's fund has closed back over its own 20-day: the selling is done in the stock and in its group.
+- Review every 7 days. Re-checks that the fall is still the group's and not the company's.
+- Stop watching if the 200-day average is falling. A falling 200-day: the sell-off has become a downtrend.
+
+**Triggers with the buy:**
+
+- Sell if below {sellPrice}. Under the higher low, the low the stock held as the selling ended, at least 1 ATR under the buy and never wider than the analyst's stop.
+
+**Triggers at the fill:**
+
+- Review every 7 days. The watch's clock, kept on the holding.
+- Add if above the 50-day average · only on the close and on 1.5× normal volume or more and 5 trading days after the buy and up 1% from what we paid. Half again on the first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.
+- Review if 30 trading days after the buy and below the 50-day average · only on the close. Not back over its 50-day 30 trading days after the buy: the turn is taking too long.
+
+**When it's failing:**
+
+- It trades under the higher low
+- Not back over its 50-day 30 trading days after the buy
+- News of its own turns the group's fall into the company's
+
+**Its rules** (how it adds, a report, the floor, a flush, after a sale):
+
+- Buys half until 20 of our own buys on it beat the market: the playbook is still proving itself here
+- Bought on the close back over the 20-day, only once the stock has made a higher low since its low and its group's fund has closed back over its own 20-day; never on the way down
+- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it; the floor stays where the buy put it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- Back over its 50-day, the analyst's own sale rules for a leader take over; not back over it 30 trading days after the buy, it gets a look
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again only after a new fall with its group

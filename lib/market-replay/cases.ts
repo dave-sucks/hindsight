@@ -95,6 +95,7 @@ export const EXPECTATIONS: Partial<Record<SetupId, PlaybookExpectation>> = {
   PEAD: { gainPct: 10, sessions: 60, from: "buy", words: "+10% within 60 sessions; wrong under the report day's low or 8% under the buy, whichever is higher", who: "Bernard & Thomas; drift traders" },
   MA_PULLBACK: { gainPct: 10, sessions: 20, from: "buy", words: "back to the prior high, about +10%, within 4 weeks; wrong 1 ATR under the average", who: "Minervini, O'Neil" },
   COMPOUNDER_ACCUMULATION: { gainPct: 15, sessions: 250, from: "buy", words: "+15% a year and ahead of the S&P; wrong under the floor, at most 15% under the buy, or when the business breaks", who: "Fisher, Terry Smith" },
+  SECTOR_SELLOFF_LEADER: { gainPct: 20, sessions: 40, from: "buy", words: "+20% from the buy within 40 trading days; wrong under the higher low, at most 8% under the buy", who: "O'Neil, Minervini, Weinstein" },
   PRE_CATALYST: { gainPct: 20, sessions: null, from: "buy", words: "+20% into the event, sold 7 days before it; wrong under the swing low", who: "event-driven biotech traders" },
 };
 

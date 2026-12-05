@@ -37,6 +37,7 @@ describe("classifyResearchAge", () => {
       MA_PULLBACK: 14,
       PRE_CATALYST: 7,
       COMPOUNDER_ACCUMULATION: 90,
+      SECTOR_SELLOFF_LEADER: 14,
     });
   });
 

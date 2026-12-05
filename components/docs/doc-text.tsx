@@ -102,6 +102,7 @@ const REFS: Record<DocSlug, { title: string; icon: LucideIcon }> = {
   drift: { title: "the drift playbook", icon: TrendingUp },
   breakout: { title: "the breakout playbook", icon: TrendingUp },
   "episodic-pivot": { title: "the episodic pivot playbook", icon: TrendingUp },
+  "sector-selloff": { title: "the sector sell-off playbook", icon: TrendingUp },
   "saving-a-thesis": { title: "saving a thesis", icon: PenLine },
   "sizing-and-limits": { title: "sizing and limits", icon: Layers },
   "proposal-to-fill": { title: "from proposal to fill", icon: CheckCircle2 },

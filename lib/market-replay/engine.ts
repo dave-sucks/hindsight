@@ -164,7 +164,7 @@ const instants = new Map<string, Date>();
  * (lib/agent/knowledge/setups.ts, its rules); every other playbook is bought in full. A stand-in for the agent's
  * choice in a replay with no model, never read by a trade.
  */
-const FIRST_BUY_SHARE: Partial<Record<string, number>> = { COMPOUNDER_ACCUMULATION: 0.5, EPISODIC_PIVOT: 0.5, PRE_CATALYST: 0.5 };
+const FIRST_BUY_SHARE: Partial<Record<string, number>> = { COMPOUNDER_ACCUMULATION: 0.5, EPISODIC_PIVOT: 0.5, PRE_CATALYST: 0.5, SECTOR_SELLOFF_LEADER: 0.5 };
 
 export function etAt(day: string, h: number, m: number): Date {
   const key = `${day} ${h}:${m}`;

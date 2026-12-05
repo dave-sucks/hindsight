@@ -41,7 +41,7 @@ Every [proposal](approvals.md) names the analyst behind it, so you always know w
 
 ## The playbook
 
-Every analyst trades from the same seven playbooks, each with what must be true first, how a buy is confirmed, and the triggers it writes on a stock, its own buy among them (Settings → Playbook). No playbook is only a screen: the insider-buying playbook, the last one with no buy of its own, was deleted on Dec 3, 2026 (expert review 1.9b); insider buying stays in each stock's research, and any trigger can watch it. A new analyst starts with the ones its strategy's playbook lists, signature first (`lib/agent/knowledge/strategy-archetypes.ts`), and you can change them in Settings. The playbooks are defined in `lib/agent/knowledge/setups.ts`.
+Every analyst trades from the same eight playbooks, each with what must be true first, how a buy is confirmed, and the triggers it writes on a stock, its own buy among them (Settings → Playbook). No playbook is only a screen: the insider-buying playbook, the last one with no buy of its own, was deleted on Dec 3, 2026 (expert review 1.9b); insider buying stays in each stock's research, and any trigger can watch it. A new analyst starts with the ones its strategy's playbook lists, signature first (`lib/agent/knowledge/strategy-archetypes.ts`), and you can change them in Settings. The playbooks are defined in `lib/agent/knowledge/setups.ts`.
 
 <!-- asset: playbook -->
 

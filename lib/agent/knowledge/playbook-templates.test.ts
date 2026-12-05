@@ -96,7 +96,7 @@ describe("the seed is the spec's tables, row for row", () => {
 });
 
 describe("the template shape", () => {
-  it("every seeded template, all seven playbooks, passes the one schema", () => {
+  it("every seeded template, all eight playbooks, passes the one schema", () => {
     for (const s of SETUPS) for (const t of s.triggers) expect({ id: s.id, ok: templateSchema.safeParse(t).success }).toEqual({ id: s.id, ok: true });
     expect(SETUPS.filter((s) => s.triggers.length === 0).map((s) => s.id)).toEqual([]);
   });
@@ -205,11 +205,13 @@ describe("a playbook's buy reads during the day", () => {
     const c = p as { settings?: { close?: boolean }; conditions?: unknown[] };
     return c.settings?.close === true || (c.conditions ?? []).some(closeOnly);
   };
-  it("no buy template waits for the close, and no buy reason says it does", () => {
-    const buys = Object.values(PLAYBOOK_TEMPLATES).flat().filter((t) => t.action === "ENTER");
+  // #1100: a buy reads during the day. A playbook whose buy is a close (the leader after a sector sell-off, expert review 1.15:
+  // an intraday reclaim in a sell-off that fails by the bell is the trap) says so in its own rules, which every run reads.
+  it("a buy waits for the close only where its playbook's rules say it is bought on the close, and its reason says so", () => {
+    const buys = SETUPS.flatMap((s) => s.triggers.filter((t) => t.action === "ENTER").map((t) => ({ id: s.id, t, saysClose: (s.rules ?? []).some((r) => /^Bought on the close\b/.test(r)) })));
     expect(buys.length).toBeGreaterThan(0);
-    expect(buys.filter((t) => closeOnly(t.predicate))).toEqual([]);
-    expect(buys.filter((t) => /\ba close\b/i.test(t.rationale))).toEqual([]);
+    expect(buys.filter((b) => closeOnly(b.t.predicate) !== b.saysClose).map((b) => b.id)).toEqual([]);
+    expect(buys.filter((b) => /\bclose\b/i.test(b.t.rationale) !== closeOnly(b.t.predicate)).map((b) => b.id)).toEqual([]);
   });
   it("a sale or a Stop watching with a volume test reads on the close", () => {
     const reads = (p: unknown, watch: string): boolean => {

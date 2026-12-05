@@ -6,7 +6,17 @@
  * whose numbers aren't filed is neither passed nor failed: the stock has "no
  * numbers", counted apart (expert review 1.0a-7). Pure.
  */
-import { EP_GAP_MIN_PCT, EP_GAP_MIN_VOLUME_RATIO, type SetupId, type Setup } from "@/lib/agent/knowledge/setups";
+import {
+  EP_GAP_MIN_PCT,
+  EP_GAP_MIN_VOLUME_RATIO,
+  SELLOFF_GROUP_FALL_PCT,
+  SELLOFF_HIGH_WITHIN_MONTHS,
+  SELLOFF_LEADER_GAIN_PCT,
+  SELLOFF_MAX_TIMES_GROUP,
+  SELLOFF_UNDER_HIGH_PCT,
+  type SetupId,
+  type Setup,
+} from "@/lib/agent/knowledge/setups";
 import { M3, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import type { Quality } from "@/lib/market-data/business-quality";
 
@@ -17,6 +27,8 @@ export interface BelongsFacts {
   bars?: DailyBar[];
   /** Undefined when the playbook reads none; null when none are filed by that day. */
   quality?: Quality | null;
+  /** The stock's group fund's completed sessions through the same day, oldest first; undefined when the replay has none. */
+  fund?: DailyBar[];
 }
 
 interface Check {
@@ -55,6 +67,37 @@ export function flagPause(bars: DailyBar[] | undefined): { sessionsOff: number; 
   return { sessionsOff: last20.length - k, depthPct: (last20[k].high / low - 1) * 100 };
 }
 
+/** Sessions in a month, as the chart counts them. */
+const MONTH = 21;
+
+/**
+ * The leader's fall: its 52-week closing high, how far it rose to it (from the lowest close before it the bars hold:
+ * the chart's year, so a little short of a full year before a high months back), how far its lowest close since sits
+ * under it, and how many sessions back the high was.
+ */
+export function leaderFall(bars: DailyBar[] | undefined): { gainPct: number; underPct: number; sessionsBack: number; highDate: string } | null {
+  if (!bars || bars.length < 60) return null;
+  const year = bars.slice(-252);
+  let k = 0;
+  for (let j = 1; j < year.length; j++) if (year[j].close >= year[k].close) k = j;
+  const high = year[k].close;
+  const before = bars.slice(0, bars.length - year.length + k + 1);
+  const low = Math.min(...before.map((b) => b.close));
+  const since = Math.min(...year.slice(k).map((b) => b.close));
+  return { gainPct: (high / low - 1) * 100, underPct: (1 - since / high) * 100, sessionsBack: year.length - 1 - k, highDate: year[k].date };
+}
+
+/** The fund's deepest close under its own 52-week closing high (as far back as its bars go), on any day from `since`, as a %. */
+export function fundFall(fund: DailyBar[], since: string): number | null {
+  let peak = 0;
+  let deepest: number | null = null;
+  for (const b of fund.slice(-504)) {
+    peak = Math.max(peak, b.close);
+    if (b.date >= since && peak > 0) deepest = Math.max(deepest ?? 0, (1 - b.close / peak) * 100);
+  }
+  return deepest;
+}
+
 export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   MA_PULLBACK: [
     { need: 0, says: "Trend Template passes", pass: (f) => f.chart.trendTemplate?.pass === true },
@@ -78,6 +121,29 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   // The chart's gaps are the last 10 sessions'.
   EPISODIC_PIVOT: [
     { need: 1, says: "Gap ≥ 8%", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },
+  ],
+  // Expert review 1.15: every line but the news, which no replay data holds.
+  SECTOR_SELLOFF_LEADER: [
+    {
+      need: 0,
+      says: `Up ${SELLOFF_LEADER_GAIN_PCT}% or more in the year to its 52-week high`,
+      pass: (f) => {
+        const l = leaderFall(f.bars);
+        return l != null && l.gainPct >= SELLOFF_LEADER_GAIN_PCT && l.sessionsBack >= 1 && l.sessionsBack <= SELLOFF_HIGH_WITHIN_MONTHS * MONTH;
+      },
+    },
+    { need: 1, says: `${SELLOFF_UNDER_HIGH_PCT}% or more under that high`, pass: (f) => (leaderFall(f.bars)?.underPct ?? 0) >= SELLOFF_UNDER_HIGH_PCT },
+    {
+      need: 2,
+      says: "Its group's fund",
+      known: (f) => !!f.fund?.length,
+      pass: (f) => {
+        const l = leaderFall(f.bars);
+        const g = l && f.fund ? fundFall(f.fund, l.highDate) : null;
+        return l != null && g != null && g >= SELLOFF_GROUP_FALL_PCT && l.underPct <= SELLOFF_MAX_TIMES_GROUP * g;
+      },
+    },
+    { need: 3, says: "Its 200-day average not falling", pass: (f) => f.chart.sma.d200 != null && f.chart.sma.d200.slope !== "FALLING" },
   ],
   // No year worked out of the filings, or a year's free cash flow or net income not filed, is "no numbers":
   // a compounder investor reads the annual report then, and doesn't call the business bad.
