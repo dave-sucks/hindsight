@@ -19,6 +19,8 @@ export interface StockTableRow {
   situations: string[];
   /** The playbook it was written on; null when none is named. */
   playbook: string | null;
+  /** The stock's GICS industry (expert review 1.14-4); null until it is classified, which the cell says. */
+  industry?: string | null;
   price: number | null;
   /** The price against the close of the session before it, in %. */
   dayPct: number | null;
@@ -81,6 +83,7 @@ const STOCK: StockColumn = { key: "ticker", label: "Stock", kind: "text" };
 const ANALYST: StockColumn = { key: "analyst", label: "Analyst", kind: "text" };
 const SITUATION: StockColumn = { key: "situations", label: "Situation", kind: "text" };
 const PLAYBOOK: StockColumn = { key: "playbook", label: "Playbook", kind: "text", cell: (r) => r.playbook ?? "none" };
+const INDUSTRY: StockColumn = { key: "industry", label: "Industry", kind: "text", cell: (r) => r.industry ?? "not classified" };
 const PRICE: StockColumn = { key: "price", label: "Price", kind: "money" };
 const DAY: StockColumn = { key: "dayPct", label: "Day", kind: "pct" };
 const VOLUME: StockColumn = { key: "volume", label: "Volume", kind: "times" };
@@ -99,7 +102,7 @@ const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "
 
 /** A watch's columns, in order: where its buy is and what it has done since we started watching. */
 export const WATCH_COLUMNS: readonly StockColumn[] = [
-  STOCK, ANALYST, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
+  STOCK, ANALYST, INDUSTRY, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
   { key: "buy", label: "Buy", kind: "text" },
   { key: "sinceWatchPct", label: "Since watch", kind: "pct", cell: (r) => (r.sinceWatchPct == null ? null : `${signedPct(r.sinceWatchPct)}${r.watchDays != null ? ` · ${r.watchDays}d` : ""}`) },
   { key: "move5dPct", label: "5-day", kind: "pct" },
@@ -110,7 +113,7 @@ export const WATCH_COLUMNS: readonly StockColumn[] = [
 
 /** A holding's columns, in order: its size, its age, its gain and where its floor is. */
 export const HELD_COLUMNS: readonly StockColumn[] = [
-  STOCK, ANALYST, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
+  STOCK, ANALYST, INDUSTRY, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
   { key: "weightPct", label: "Weight", kind: "pct", cell: (r) => (r.weightPct == null ? null : `${r.weightPct.toFixed(1)}%`) },
   { key: "heldDays", label: "Held", kind: "text", cell: (r) => (r.heldDays == null ? null : `${r.heldDays}d`) },
   { key: "sinceBuyPct", label: "Since buy", kind: "pct" },

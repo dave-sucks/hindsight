@@ -32,11 +32,11 @@ describe("the stock table", () => {
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRows([ndaq, mu]) });
     expect(lines[1]).toBe("Held (1)");
-    expect(lines[2]).toBe("Stock | Situation | Playbook | Price | Day | Volume | Weight | Held | Since buy | Floor | Off high since buy | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Outlook | Conviction | Next report | Waiting for you");
-    expect(lines[3]).toBe("MU | — | COMPOUNDER_ACCUMULATION | $741.83 | +1.4% | 2.5x | 21.4% | 48d | +7.7% | $804.00 · price 7.7% under it | -25.1% | -15.1% | -20.3% | -15.3% | neutral | low | Dec 17 · 15d | sell 31");
+    expect(lines[2]).toBe("Stock | Industry | Situation | Playbook | Price | Day | Volume | Weight | Held | Since buy | Floor | Off high since buy | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Outlook | Conviction | Next report | Waiting for you");
+    expect(lines[3]).toBe("MU | not classified | — | COMPOUNDER_ACCUMULATION | $741.83 | +1.4% | 2.5x | 21.4% | 48d | +7.7% | $804.00 · price 7.7% under it | -25.1% | -15.1% | -20.3% | -15.3% | neutral | low | Dec 17 · 15d | sell 31");
     expect(lines[4]).toBe("Watching (1)");
-    expect(lines[5]).toBe("Stock | Situation | Playbook | Price | Day | Volume | Buy | Since watch | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Off 52w high | Outlook | Conviction | Next report | Waiting for you");
-    expect(lines[6]).toBe("NDAQ | — | MA_PULLBACK | $112.79 | +0.8% | 1.1x | $102.86 · -8.8% | +24.6% · 65d | +2.1% | +7.0% | +17.1% | +11.9% | +0.9% | bullish | high | — | —");
+    expect(lines[5]).toBe("Stock | Industry | Situation | Playbook | Price | Day | Volume | Buy | Since watch | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Off 52w high | Outlook | Conviction | Next report | Waiting for you");
+    expect(lines[6]).toBe("NDAQ | not classified | — | MA_PULLBACK | $112.79 | +0.8% | 1.1x | $102.86 · -8.8% | +24.6% · 65d | +2.1% | +7.0% | +17.1% | +11.9% | +0.9% | bullish | high | — | —");
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
   });
 
@@ -49,7 +49,7 @@ describe("the stock table", () => {
   it("names the analyst only on a read of more than one analyst's stocks, and a situation by its name", () => {
     const table = { asOf: null, rows: [row({ analyst: "PEAD Specialist", situations: ["a report", "a filing"] })] };
     expect(groupsOf(table)[0].columns).toHaveLength(WATCH_COLUMNS.length);
-    expect(stockTableLines(table)[3]).toContain("AAA | PEAD Specialist | a report, a filing | none | $10.50");
+    expect(stockTableLines(table)[3]).toContain("AAA | PEAD Specialist | not classified | a report, a filing | none | $10.50");
     expect(groupsOf({ asOf: null, rows: [luxe] })[0].columns.some((c) => c.key === "analyst")).toBe(false);
     expect(HELD_COLUMNS.some((c) => c.key === "move5dPct" || c.key === "offHighPct")).toBe(false);
   });

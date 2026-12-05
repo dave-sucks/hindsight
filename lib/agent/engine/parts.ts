@@ -99,11 +99,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The stock as every run reads it (get_theses): the belief, its triggers with ids, the position, the last notes, the chart and the Street, and what its playbook checks before a buy.",
     source: "lib/agent/row-for-model.ts (stockFromRead)",
   },
-  the_bets: {
-    title: "The account's bets",
-    about: "The bets the account's stocks ride, from their research, each with the stocks held and watched in it: the names the Writer picks a stock's bet from.",
-    source: "lib/agent/context/the-bets.ts",
-  },
   playbook_rules: {
     title: "The playbooks' rules",
     about: "Each of the analyst's playbooks' needs and its own rules: how it adds (on strength, on weakness, or not at all), a report, the floor as the stock works, a market flush, and after a sale.",

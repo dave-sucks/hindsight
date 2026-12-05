@@ -26,7 +26,7 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { addPositionValue, addShareCount, addWholeLine } from "@/lib/agent/tools/add-sizing";
 import { holdingFloor } from "@/lib/trading/holding-floor";
 import { loadAccountRisk } from "@/lib/agent/load-account-risk";
-import { betLine } from "@/lib/agent/portfolio-risk";
+import { industryShareLine } from "@/lib/agent/portfolio-risk";
 import { isExcluded } from "@/lib/agent/universe";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import {
@@ -598,7 +598,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const [accountRisk, triggerRow] = await Promise.all([
           loadAccountRisk({ accountId: ctx.accountId, environment: position.environment as "PAPER" | "LIVE", creds }).catch(() => null),
           auditThesisId
-            ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { triggers: true, bet: true } }).catch(() => null)
+            ? prisma.thesis.findUnique({ where: { id: auditThesisId }, select: { triggers: true } }).catch(() => null)
             : Promise.resolve(null),
         ]);
         // The floor is the stock's own: its tightest protective sale on its triggers (expert review 4.1, g-floor-copy).
@@ -662,9 +662,10 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const afterQty = position.quantity + approxQty;
         const afterAvg = afterQty > 0 ? (position.quantity * position.avgCost + approxQty * sizingPrice) / afterQty : position.avgCost;
         const wholeLine = addWholeLine({ ticker, direction, qty: afterQty, avgCost: afterAvg, price: sizingPrice, floor, equity: accountRisk?.equity ?? null, added: approxQty });
-        // The stock's bet and what the account would have in it after the add (expert review 1.10-2).
-        const addBetLine = accountRisk?.open ? betLine(accountRisk.open, triggerRow?.bet, ticker, { equity: accountRisk.equity, tradeNotional: approxQty * sizingPrice, trade: "add" }) : null;
-        const addSizing = [addSizingLine, wholeLine, ...(addBetLine ? [addBetLine] : [])];
+        // The stock's industry and sector, and their share of the account after the add (expert review 1.14-4).
+        const heldGics = accountRisk?.open?.held.find((h) => h.symbol.toUpperCase() === ticker.toUpperCase())?.gics ?? null;
+        const addShareLine = accountRisk?.open ? industryShareLine(accountRisk.open, heldGics, ticker, { equity: accountRisk.equity, tradeNotional: approxQty * sizingPrice, trade: "add" }) : null;
+        const addSizing = [addSizingLine, wholeLine, ...(addShareLine ? [addShareLine] : [])];
 
         // The add's terms, the owner's fill-in (expert review 1.13-5): a Day limit at the price it fired at, or
         // the live price, plus his chase. Sent as is, or kept on the card.

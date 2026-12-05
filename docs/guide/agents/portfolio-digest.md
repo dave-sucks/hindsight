@@ -37,9 +37,11 @@ Holdings (2), largest first:
 - AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · 5-day +6.1%, 20-day +12.4% · conviction HIGH · Analyst One
 - BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · 5-day −4.0%, 20-day −9.8% · conviction MEDIUM · Analyst Two
 
-Bets (the reason each stock would rise and fall with others, from its research), largest first:
-- AI data-center spending: AAA · 31.3% of the account
-- Obesity drugs: BBB · 18.8% of the account
+By sector and industry (GICS), largest first:
+- Information Technology: 31.3% of the account
+  - Semiconductors & Semiconductor Equipment: 31.3% of the account · AAA
+- Utilities: 18.8% of the account
+  - Electric Utilities: 18.8% of the account · BBB
 
 Bought or sold on Wed, Nov 11: nothing.
 
@@ -54,7 +56,7 @@ Where each number comes from:
 - **Prices:** the app's one price, the same as everywhere else: the latest trade while the market is open, the close outside it. The broker's own after-hours marks are never used. At 10 PM on Nov 11 the broker valued CEG at an after-hours $271.81 and called its day −1.1%; it closed at $274.73, up 2.6%.
 - **The day:** for each stock, what its shares are worth now less what they were worth at the prior close, less what that day's buys cost, plus what that day's sales brought in. A stock that didn't trade that day is flat.
 - **Since you started:** the account's value less the money you put in, net of withdrawals.
-- **Bets:** each holding's bet, named by its research (the Writer, expert review 1.10-2), with the stocks in it and their share of the account: stocks that rise and fall for one reason, whatever their industry. A holding whose bet isn't named yet is listed apart; the lines are left out until one is.
+- **By sector and industry:** each GICS sector's share of the account, with its industries under it, each with its share and its stocks, largest first (expert review 1.14-4, from each stock's saved place, `StockInfo.gicsSubIndustry`). Desks read the account this way: how much is in semiconductors, how much in software, rolled up to the sector. A holding not classified yet is listed apart. Facts, never limits. Which stocks in different industries move together (CEG and GEV ride the same power demand as the chips) is the reader's judgment, written fresh each time, never a saved label.
 - **Bought or sold:** orders the broker filled that day. A proposal is never listed here.
 - **Waiting for your approval:** every proposal waiting for you in the words the stock's own row uses (`waitingTradeWords`, `lib/proposals/waiting-words.ts`): what it is, when and at what price it was placed, and the move since on these shares; a sale also when and at what price the first sale on the holding since its last buy was proposed, how many since, and the move since that one; a buy proposed more than once, how many times and since when. Then the analyst's reason, cut at a sentence inside 280 characters.
 
@@ -77,7 +79,7 @@ Where each number comes from:
 `manager_writeup` (`lib/agent/context/manager-writeup.ts`) reads the book's newest write-up written before the run, with its day (`lastWriteup`, `lib/agent/portfolio-manager/run.ts`), for the digest and the Portfolio Manager alike; the instructions say what to do with an older one. The run's book is the one the job runs it for: the date line and the write-up are that book's.
 
 #### The snapshot
-`loadPortfolioSnapshot` (`lib/portfolio/load-snapshot.ts`) reads the broker, the quotes and the orders; `buildSnapshot`, `snapshotText` and `portfolioPieceText` (`lib/portfolio/snapshot.ts`) make the numbers and the text. A holding's 5- and 20-day moves are the trigger check's own measure off the 06:30 chart numbers, and its conviction and its bet (`Thesis.bet`, summed by `betLines`) are its thesis's. The digest row's `facts` column keeps the snapshot.
+`loadPortfolioSnapshot` (`lib/portfolio/load-snapshot.ts`) reads the broker, the quotes and the orders; `buildSnapshot`, `snapshotText` and `portfolioPieceText` (`lib/portfolio/snapshot.ts`) make the numbers and the text. A holding's 5- and 20-day moves are the trigger check's own measure off the 06:30 chart numbers, its conviction is its thesis's, and its sector and industry are its saved GICS place (`getStockGics`, summed by `industryLines`). The digest row's `facts` column keeps the snapshot.
 
 #### The Market and portfolio reads
 `loadPieces` (`lib/agent/context/market-and-portfolio.ts`, over `loadPortfolioPieces` in `lib/agent/portfolio-block.ts`) reads them once per run, and the agent engine prints each one the agent's record lists under the one heading: the market numbers (`loadMarketNumbers`, `lib/market-data/load-market-numbers.ts`), the latest market digest (without its links, `withoutLinks`), the snapshot and the latest digest, under `## Market and portfolio`. The numbers and the snapshot are read in parallel, each given up after 15 seconds (5 in the chat) with one line saying it couldn't be read. The chat gets them on its newest message (its record is a conversation; `chatNewest`, `lib/agent/system-prompts/chat.ts`), so its system prompt stays cached.

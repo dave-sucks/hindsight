@@ -1,6 +1,6 @@
 /**
  * load-account-risk.ts — gather what the sizing lines need for one account:
- * equity, every open position with its floor and its bet, open risk, and the
+ * equity, every open position with its floor and its GICS place, open risk, and the
  * regime. The floor is the stock's own (its tightest protective sale on its
  * triggers, holdingFloor), never a copy saved on the position: that copy was saved at
  * the buy and drifted (NVDA's said $236 while its sale was at $148; expert
@@ -15,6 +15,7 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { computeRegime, type RegimeReading } from "@/lib/agent/regime";
 import { openRisk, type OpenRisk, type RiskHolding } from "@/lib/agent/portfolio-risk";
 import { holdingFloor, loadHoldingTheses } from "@/lib/trading/holding-floor";
+import { getStockGics } from "@/lib/universe/stock-gics";
 import type { PortfolioSnapshot } from "@/lib/portfolio/snapshot";
 
 export interface AccountRisk {
@@ -45,13 +46,15 @@ export async function loadAccountRisk(opts: {
   const equity = snapshot ? snapshot.value : account ? parseFloat(account.equity) : null;
 
   const symbols = Array.from(new Set(positions.map((p) => p.symbol)));
-  const [prices, snapshots, thesisOf] = await Promise.all([
+  const [prices, snapshots, thesisOf, gics] = await Promise.all([
     snapshot
       ? Object.fromEntries(snapshot.holdings.filter((h) => h.price != null).map((h) => [h.ticker, h.price!]))
       : symbols.length ? getLatestPrices(symbols, opts.creds).catch(() => ({}) as Record<string, number>) : Promise.resolve({} as Record<string, number>),
     loadIndicatorSnapshots(["SPY"]).catch(() => new Map()),
     // Each holding's own triggers: its analyst's HOLDING thesis, else any HOLDING thesis on the ticker.
     loadHoldingTheses(opts.accountId, symbols).catch(() => () => null),
+    // Each holding's saved GICS place, for the industry and sector shares (expert review 1.14-4).
+    getStockGics(symbols).catch(() => new Map<string, never>()),
   ]);
 
   const holdings: RiskHolding[] = positions.map((p) => {
@@ -64,7 +67,7 @@ export async function loadAccountRisk(opts: {
       price,
       // The stock's own floor: its tightest protective sale on its triggers.
       stop: thesis ? holdingFloor({ direction: p.direction, avgCost: p.avgCost, price, peakPrice: p.peakPrice, triggers: thesis.triggers }) : null,
-      bet: thesis?.bet ?? null,
+      gics: gics.get(p.symbol.toUpperCase())?.place.subIndustry.code ?? null,
     };
   });
 

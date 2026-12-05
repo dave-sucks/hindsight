@@ -39,7 +39,6 @@ export function holdingFloor(p: {
 
 export interface HoldingThesisRow {
   triggers: unknown;
-  bet: string | null;
 }
 
 /**
@@ -56,13 +55,13 @@ export async function loadHoldingTheses(
         .findMany({
           where: { accountId, ticker: { in: unique }, status: "HOLDING" },
           orderBy: { createdAt: "desc" },
-          select: { ticker: true, triggers: true, bet: true, researchRun: { select: { agentConfigId: true } } },
+          select: { ticker: true, triggers: true, researchRun: { select: { agentConfigId: true } } },
         })
         .catch(() => [])
     : [];
   const byKey = new Map<string, HoldingThesisRow>();
   for (const t of rows ?? []) {
-    const row = { triggers: t.triggers, bet: t.bet ?? null };
+    const row = { triggers: t.triggers };
     const key = `${t.researchRun?.agentConfigId ?? ""}:${t.ticker}`;
     if (!byKey.has(key)) byKey.set(key, row);
     if (!byKey.has(t.ticker)) byKey.set(t.ticker, row);

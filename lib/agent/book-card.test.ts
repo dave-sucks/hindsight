@@ -124,7 +124,7 @@ describe("one read, two versions", () => {
     for (const l of sent.stocks) {
       if (/^(Held|Watching) \(\d+\)$/.test(l)) at = l.split(" ")[0];
       else if (at && !l.startsWith("Stock |")) {
-        const [ticker, situation] = l.split(" | ");
+        const [ticker, , situation] = l.split(" | ");
         lines.set(ticker, { group: at, situation });
       }
     }

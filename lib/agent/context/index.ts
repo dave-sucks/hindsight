@@ -19,7 +19,6 @@ import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
 import { theAnalyst } from "./the-analyst";
-import { theBets } from "./the-bets";
 import { theBook } from "./the-book";
 import { theCases } from "./the-cases";
 import { theStock } from "./the-stock";
@@ -42,7 +41,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   playbook_rules: playbookRules,
   situations,
   the_stock: theStock,
-  the_bets: theBets,
   stock_data: stockData,
   the_book: theBook,
   the_cases: theCases,

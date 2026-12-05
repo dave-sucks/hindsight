@@ -357,8 +357,6 @@ export interface WriterResearchPromptOpts {
    * no record line is shown.
    */
   setupRecord?: Record<string, string> | null;
-  /** The account's bets (lib/agent/context/the-bets.ts), as a run reads them. */
-  bets?: string | null;
   /** The trade we're in on a holding (lib/agent/context/the-trade.ts), which the Holding refresh reads. */
   theTrade?: string | null;
   /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
@@ -445,7 +443,6 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
-      the_bets: opts.bets ?? null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
       the_trade: opts.theTrade ?? null,
       other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
@@ -1011,7 +1008,6 @@ export function buildWriterSaveCall(
         conviction: d.conviction,
         conviction_rationale: d.conviction_rationale,
         core_belief: d.core_belief,
-        bet: d.direction === "PASS" ? undefined : d.bet?.trim() || undefined,
         kpis: d.kpis,
         // A PASS carries no triggers (record_thesis's gate).
         triggers: d.direction === "PASS" ? undefined : sent.triggers,
@@ -1056,7 +1052,6 @@ export function buildWriterSaveCall(
       conviction: d.conviction,
       conviction_rationale: d.conviction_rationale,
       core_belief: d.core_belief,
-      bet: pass ? undefined : d.bet?.trim() || undefined,
       kpis: d.kpis,
       kpis_struck: d.kpis_struck,
       add_triggers: writes.add.length || refreshLook ? [...writes.add, ...(refreshLook ? [refreshLook] : [])] : undefined,

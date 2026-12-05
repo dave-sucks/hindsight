@@ -1,16 +1,16 @@
 /**
- * portfolio-risk.test.ts — heat, the stocks in one bet, and the regime reading.
+ * portfolio-risk.test.ts — heat, the industry and sector shares, and the regime reading.
  */
 
-import { betLine, heatLine, openRisk } from "./portfolio-risk";
+import { industryShareLine, heatLine, openRisk } from "./portfolio-risk";
 import { computeRegime } from "./regime";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 
 const holdings = [
-  { symbol: "MU", direction: "LONG", qty: 13, price: 1000, stop: 969, bet: "AI data-center spending" },
-  { symbol: "NVDA", direction: "LONG", qty: 33, price: 230, stop: 200.15, bet: "AI data-center spending" },
-  { symbol: "SMMT", direction: "LONG", qty: 450, price: 17, stop: 16.8, bet: "Obesity drugs" },
-  { symbol: "XYZ", direction: "LONG", qty: 10, price: 50, stop: null, bet: null },
+  { symbol: "MU", direction: "LONG", qty: 13, price: 1000, stop: 969, gics: "45301020" },
+  { symbol: "NVDA", direction: "LONG", qty: 33, price: 230, stop: 200.15, gics: "45301020" },
+  { symbol: "SMMT", direction: "LONG", qty: 450, price: 17, stop: 16.8, gics: "35201010" },
+  { symbol: "XYZ", direction: "LONG", qty: 10, price: 50, stop: null, gics: null },
 ];
 
 describe("openRisk", () => {
@@ -25,7 +25,7 @@ describe("openRisk", () => {
     expect(r.unstopped).toEqual([{ symbol: "XYZ", value: 500, passed: null }]);
   });
   it("a floor the price has passed is no working floor, not $0 at risk (expert review 4.1, MU Dec 1)", () => {
-    const passed = openRisk([{ symbol: "MU", direction: "LONG", qty: 31, price: 700, stop: 804, bet: null }], 100_000);
+    const passed = openRisk([{ symbol: "MU", direction: "LONG", qty: 31, price: 700, stop: 804, gics: null }], 100_000);
     expect(passed.riskDollars).toBe(0);
     expect(passed.perName).toEqual([]);
     expect(passed.unstopped).toEqual([{ symbol: "MU", value: 21_700, passed: 804 }]);
@@ -40,22 +40,25 @@ describe("heatLine / betLine — facts, no limit named (expert review 4.1)", () 
   });
   it("names the holdings with no working floor apart, with what we hold", () => {
     expect(heatLine(r, 100_000)).toContain("No working floor: XYZ, about $500 held; nothing sells it.");
-    const mu = openRisk([...holdings, { symbol: "IOT", direction: "LONG", qty: 100, price: 40, stop: 41, bet: null }], 100_000);
+    const mu = openRisk([...holdings, { symbol: "IOT", direction: "LONG", qty: 100, price: 40, stop: 41, gics: null }], 100_000);
     expect(heatLine(mu, 100_000)).toContain("No working floor: XYZ, about $500 held; IOT, about $4,000 held, its $41.00 floor passed; nothing sells them.");
   });
-  it("names the other stocks we hold in the stock's bet and the bet's share after the trade (expert review 1.10-2)", () => {
-    // MU 13,000 + NVDA 7,590 + this buy 5,000.
-    expect(betLine(r, "AI data-center spending", "CEG", { equity: 100_000, tradeNotional: 5_000 })).toBe(
-      "In the AI data-center spending bet with MU and NVDA: with this buy, 25.6% of the account.",
+  it("gives the stock's industry and sector, their share after the trade and the others we hold in each (expert review 1.14-4)", () => {
+    const withSoftware = openRisk([...holdings, { symbol: "PLTR", direction: "LONG", qty: 20, price: 150, stop: 140, gics: "45103010" }], 100_000);
+    // A buy of AMD: MU 13,000 + NVDA 7,590 + the buy 5,000 in semis; PLTR's 3,000 more in Information Technology.
+    expect(industryShareLine(withSoftware, "45301020", "AMD", { equity: 100_000, tradeNotional: 5_000 })).toBe(
+      "Semiconductors & Semiconductor Equipment, with MU and NVDA: 25.6% of the account with this buy; Information Technology, with MU, NVDA and PLTR: 28.6%.",
     );
-    // An add counts the stock's own holding in the bet: MU 13,000 + NVDA 7,590 + the add 2,000.
-    expect(betLine(r, "AI data-center spending", "MU", { equity: 100_000, tradeNotional: 2_000, trade: "add" })).toBe(
-      "In the AI data-center spending bet with NVDA: with this add, 22.6% of the account.",
+    // An add counts the stock's own holding: MU 13,000 + NVDA 7,590 + the add 2,000.
+    expect(industryShareLine(withSoftware, "45301020", "MU", { equity: 100_000, tradeNotional: 2_000, trade: "add" })).toBe(
+      "Semiconductors & Semiconductor Equipment, with NVDA: 22.6% of the account with this add; Information Technology, with NVDA and PLTR: 25.6%.",
     );
-    expect(betLine(r, "Obesity drugs", "LLY")).toBe("In the Obesity drugs bet with SMMT.");
-    expect(betLine(r, "Obesity drugs", "SMMT")).toBeNull();
-    expect(betLine(r, "Grid buildout", "XOM")).toBeNull();
-    expect(betLine(r, null, "XOM")).toBeNull();
+    // Nothing else held in it: the share alone.
+    expect(industryShareLine(withSoftware, "55101010", "NEE", { equity: 100_000, tradeNotional: 5_000 })).toBe("Electric Utilities: 5.0% of the account with this buy; Utilities: 5.0%.");
+  });
+  it("a stock not classified yet says so; no equity, no line", () => {
+    expect(industryShareLine(openRisk(holdings, 100_000), null, "XOM", { equity: 100_000 })).toBe("XOM's industry isn't classified yet, so its industry and sector share can't be added up.");
+    expect(industryShareLine(openRisk(holdings, 100_000), "45301020", "AMD")).toBeNull();
   });
 });
 
