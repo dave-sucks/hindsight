@@ -12,6 +12,7 @@
 import { movePctOverSessions, normalVolumeShare, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { describeCluster, insiderCluster } from "@/lib/market-data/insider-cluster";
 import { SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
+import type { GroupFundRead } from "../evaluate";
 import type { Condition, Watch, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { shapeOf } from "./valid";
@@ -23,6 +24,8 @@ interface Today {
   prevClose?: number | null;
   /** The check's clock: an insider cluster counts back from it. */
   now?: Date;
+  /** The stock's group fund, when a condition reads it. */
+  fund?: GroupFundRead | null;
 }
 type Facts = (c: Condition, snap: IndicatorSnapshot, px: number | null, today: Today | null | undefined) => string | null;
 
@@ -94,6 +97,15 @@ const FACTS: Partial<Record<Watch, Facts>> = {
     if (!f.higherLow) return `${low}; no higher low since`;
     const above = ((f.higherLow.price - f.low.price) / f.low.price) * 100;
     return `${low}; higher low ${$(f.higherLow.price)} (${f.higherLow.date}), ${above.toFixed(1)}% above it${px != null ? `; price ${$(px)}` : ""}`;
+  },
+  // "SMH $467.13; its 20-day $459.53 (+1.7% from it)"
+  fund: (c, _snap, _px, today) => {
+    const f = today?.fund;
+    const period = smaPeriod(c.variable);
+    const avg = f && period ? f.snapshot.sma[period] : null;
+    const price = f ? (f.price ?? f.snapshot.closes.at(-1) ?? null) : null;
+    if (!f || avg == null || price == null) return null;
+    return `${f.symbol} ${$(price)}; its ${period}-day ${$(avg)} (${pct(((price - avg) / avg) * 100)} from it)`;
   },
   // Names the buyers (DAV-252).
   insiders: (c, snap, _px, today) =>

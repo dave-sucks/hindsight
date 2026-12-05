@@ -121,7 +121,7 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 ## Indicator
 
-The chart's own numbers: volume, strength against the S&P, gaps, which way an average is heading, a higher low. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, strength against the S&P, recent gaps, the 60-day low and the higher low after it (the newest swing low since, 5 sessions each side, that no low has gone under; a price under it takes it away). They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
+The chart's own numbers: volume, strength against the S&P, gaps, which way an average is heading, a higher low, the group's fund. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, strength against the S&P, recent gaps, the 60-day low and the higher low after it (the newest swing low since, 5 sessions each side, that no low has gone under; a price under it takes it away), and the stock's group fund (its GICS industry's, else its sector's) against the fund's own 20-, 50- or 200-day average, the fund's own numbers from the same morning. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
 
 ### Volume
 
@@ -192,6 +192,30 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
   ```json
   {"action":"REVIEW","predicate":{"watch":"higher_low","value":3}}
+  ```
+
+### Group's fund
+
+`watch: "fund"` · is: `above` / `below` · no number · actions: buy, add, review · reads: snapshot, fund
+
+`is`: above fires once the stock's group fund (its GICS industry's, else its sector's) is above the average; below fires once the stock's group fund is below the average.
+
+**Variables** (stands in for the number):
+
+- `sma20`: 20-day average
+- `sma50`: 50-day average
+- `sma200`: 200-day average
+
+**Settings:**
+
+- `close`: When it is checked, default false
+
+**Examples:**
+
+- "Review if its group's fund is above its 20-day average · only on the close". The whole group sold off; its fund closing back over its 20-day says the money is coming back to the group, so look at the leader again.
+
+  ```json
+  {"action":"REVIEW","predicate":{"watch":"fund","is":"above","variable":"sma20","settings":{"close":true}}}
   ```
 
 ## Earnings

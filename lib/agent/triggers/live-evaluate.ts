@@ -24,7 +24,8 @@ import {
   loadLevelSources,
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
-import { evaluateTrigger } from "@/lib/agent/triggers/evaluate";
+import { evaluateTrigger, type GroupFundRead } from "@/lib/agent/triggers/evaluate";
+import { loadGroupFunds } from "@/lib/market-data/group-funds";
 import { isMarketOpen } from "@/lib/market-hours";
 import { conditionSentence } from "@/lib/agent/triggers/condition";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
@@ -147,6 +148,15 @@ export async function evaluateLiveTriggerMatches({
   const indicators = await loadIndicatorSnapshots(tickers).catch(() => new Map());
   // Wall Street's targets, the newest row within 14 days: a rung on a Street variable reads it; none → false.
   const street = await newestStreetRows(tickers, now).catch(() => new Map());
+  // Each stock's group fund and its price, outside the session its last close: a group's-fund rung reads it; none → false.
+  const funds = await loadGroupFunds(tickers, now).catch(() => new Map<string, { symbol: string; snapshot: GroupFundRead["snapshot"] }>());
+  const fundSymbols = Array.from(new Set([...funds.values()].map((f) => f.symbol)));
+  const fundPrices: Record<string, number> = {};
+  if (fundSymbols.length) {
+    for (const [s, { quote }] of Object.entries(await getLiveQuotes(fundSymbols, { caller: "other", creds: alpacaCreds }).catch(() => ({})))) {
+      if (quote) fundPrices[s] = quote.c;
+    }
+  }
 
   // ANALYST + ACCOUNT levels once for the batch — this function is
   // already scoped to a single analyst.
@@ -177,6 +187,10 @@ export async function evaluateLiveTriggerMatches({
         // A close-basis level isn't true mid-session — it waits for the close.
         session: isMarketOpen(now) ? "INTRADAY" : undefined,
         indicators: indicators.get(thesis.ticker) ?? null,
+        fund: (() => {
+          const f = funds.get(thesis.ticker);
+          return f && fundPrices[f.symbol] != null ? { symbol: f.symbol, snapshot: f.snapshot, price: fundPrices[f.symbol] } : null;
+        })(),
         street: street.get(thesis.ticker) ?? null,
         // the move from our entry and the trail read entry cost + water
         // mark from the open position; WATCHING rows get null → false.

@@ -1,4 +1,4 @@
-/** Indicator: volume, strength vs. the S&P, a gap up, an average's direction, a higher low. docs/plans/TRIGGER_TYPES.md §3.3. */
+/** Indicator: volume, strength vs. the S&P, a gap up, an average's direction, a higher low, the group's fund. docs/plans/TRIGGER_TYPES.md §3.3. */
 
 
 import { FLAT_SLOPE_PCT, FLUSH_LOOKBACK, SLOPE_LOOKBACK } from "@/lib/market-data/price-structure";
@@ -117,4 +117,46 @@ export const higherLow: MeasureDef = {
   fresh: () => ({ watch: "higher_low", value: 3 }),
   fits: (c) => c.value != null,
   shape: `A higher low takes a number: how far, in %, the newest swing low since the ${FLUSH_LOOKBACK}-day low sits above that low.`,
+};
+
+/** The averages a group's fund is read against. */
+export const FUND_AVERAGES = ["sma20", "sma50", "sma200"] as const;
+
+export const groupFund: MeasureDef = {
+  id: "fund",
+  // The fund's own chart numbers and its price; the stock's snapshot too, which the fire's figures sit beside.
+  reads: ["snapshot", "fund"],
+  type: "indicator",
+  label: "Group's fund",
+  buttons: [
+    { is: "above", label: "Above", means: "the stock's group fund (its GICS industry's, else its sector's) is above the average" },
+    { is: "below", label: "Below", means: "the stock's group fund is below the average" },
+  ],
+  value: { none: true, placeholder: "Choose an average" },
+  variables: {
+    mode: "replace",
+    options: PRICE_VARIABLES.filter((v) => (FUND_AVERAGES as readonly string[]).includes(v.id)),
+    title: "Choose an average",
+    required: "Choose an average: the 20-day, the 50-day or the 200-day.",
+  },
+  settings: [
+    {
+      key: "close",
+      label: "When it is checked",
+      looser: true,
+      default: false,
+      options: [
+        { value: false, label: "Any time in the day" },
+        { value: true, label: "Only on the close" },
+      ],
+    },
+  ],
+  // "its group's fund is above its 20-day average · only on the close"
+  says: (c, words) => `its group's fund is ${c.is === "below" ? "below" : "above"} ${words.replace(/^the /, "its ")}`,
+  why: (c, words) => `its group's fund ${c.is === "below" ? "below" : "above"} ${words.replace(/^the /, "its ")}`,
+  // The group's turn up or down, not the stock's own price: a buy, an add or a look waits on it; a sale is the stock's own.
+  actions: ["ENTER", "ADD", "REVIEW"],
+  fresh: () => ({ watch: "fund", is: "above", variable: "sma20" }),
+  fits: (c) => (c.is === "above" || c.is === "below") && (FUND_AVERAGES as readonly string[]).includes(c.variable ?? ""),
+  shape: "A group's fund is above or below its own 20-, 50- or 200-day average; it can wait for the close.",
 };

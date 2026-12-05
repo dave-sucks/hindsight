@@ -25,6 +25,7 @@ export type Watch =
   | "gap"
   | "trend"
   | "higher_low"
+  | "fund"
   | "report"
   | "filing"
   | "insiders"

@@ -175,6 +175,19 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     },
   },
 
+  fund: {
+    // The fund's price against its own average, read as the stock's own price is against its average (`variableLevel`).
+    holds: (c, ctx) => {
+      const f = ctx.fund;
+      if (!f || waitsForTheClose(c, ctx)) return false;
+      const period = c.variable === "sma50" ? 50 : c.variable === "sma200" ? 200 : c.variable === "sma20" ? 20 : null;
+      const line = period ? f.snapshot.sma[period] : null;
+      const price = f.price ?? f.snapshot.closes.at(-1) ?? null;
+      if (line == null || price == null) return false;
+      return c.is === "above" ? price > line : c.is === "below" ? price < line : false;
+    },
+  },
+
   report: {
     holds: (c, ctx) => {
       if (c.value == null) return false;

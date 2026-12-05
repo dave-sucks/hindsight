@@ -204,3 +204,34 @@ describe("a higher low (expert review 1.15, g-group-turn-measure)", () => {
     expect(SHAPE_CHECKER.holds({ watch: "higher_low", value: 0 }, at(720, undefined))).toBe(false);
   });
 });
+
+describe("the group's fund against its average (expert review 1.15, g-group-turn-measure)", () => {
+  // SMH-shaped: its 20-day at $400, the fund's own price set either side of it.
+  const at = (fundPrice: number | null, session: EvaluationContext["session"] = "INTRADAY", fund = true): EvaluationContext => {
+    const ctx = live(720);
+    const snapshot = { ...live(400 / 0.95).indicators! };
+    return { ...ctx, session, fund: fund ? { symbol: "SMH", snapshot, price: fundPrice } : null };
+  };
+  const above: Condition = { watch: "fund", is: "above", variable: "sma20" };
+  const below: Condition = { watch: "fund", is: "below", variable: "sma20" };
+  it("is strict on the line, as the stock's own price against an average is", () => {
+    expect(SHAPE_CHECKER.holds(above, at(400.01))).toBe(true);
+    expect(SHAPE_CHECKER.holds(above, at(400))).toBe(false);
+    expect(SHAPE_CHECKER.holds(below, at(400))).toBe(false);
+    expect(SHAPE_CHECKER.holds(below, at(399.99))).toBe(true);
+  });
+  it("reads the 50-day and the 200-day off the fund's own numbers", () => {
+    // live(400/0.95): its 50-day is 0.9×, its 200-day 0.8× of 421.05.
+    expect(SHAPE_CHECKER.holds({ ...above, variable: "sma50" }, at(379.5))).toBe(true);
+    expect(SHAPE_CHECKER.holds({ ...above, variable: "sma50" }, at(378.9))).toBe(false);
+    expect(SHAPE_CHECKER.holds({ ...below, variable: "sma200" }, at(336.8))).toBe(true);
+  });
+  it("on the close waits for the close pass", () => {
+    const c: Condition = { ...above, settings: { close: true } };
+    expect(SHAPE_CHECKER.holds(c, at(410, "INTRADAY"))).toBe(false);
+    expect(SHAPE_CHECKER.holds(c, at(410, "CLOSE"))).toBe(true);
+  });
+  it("reads false for a stock with no fund (not yet classified, or the fund's numbers didn't load)", () => {
+    expect(SHAPE_CHECKER.holds(above, at(410, "INTRADAY", false))).toBe(false);
+  });
+});
