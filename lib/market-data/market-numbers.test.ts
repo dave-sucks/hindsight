@@ -67,7 +67,7 @@ describe("one set of market numbers", () => {
     expect(text).toContain(`VIXY, a fund of VIX futures (not the VIX itself): ${pct(tool.vixy.changePct)}`);
     // The same sectors, in the same order, with the same moves.
     const line = text.split("\n").find((l) => l.startsWith("- Sectors on the day"))!;
-    expect([...line.matchAll(/(XL[A-Z]+) [a-z ]+ ([+−][\d.]+%)/g)].map((m) => [m[1], m[2]])).toEqual(tool.sectors.map((s) => [s.symbol, pct(s.changePct)]));
+    expect([...line.matchAll(/(XL[A-Z]+) [A-Za-z ]+ ([+−][\d.]+%)/g)].map((m) => [m[1], m[2]])).toEqual(tool.sectors.map((s) => [s.symbol, pct(s.changePct)]));
     expect(tool.sectors).toHaveLength(11);
   });
 
@@ -82,7 +82,7 @@ describe("one set of market numbers", () => {
         "- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10. That word says where the S&P sits against its 50-day and 200-day averages, and it changes weeks after the market turns: whether the market has turned is in the lines below.",
         // The stand-in SPY row is one close, as a snapshot written before the dates and volumes were kept.
         "- How the S&P has traded since its low couldn't be read: the morning chart snapshot has no dated closes for SPY yet.",
-        "- Sectors on the day, best to worst: XLU utilities +1.20%, XLE energy +0.80%, XLV health care +0.50%, XLP staples +0.30%, XLRE real estate +0.10%, XLB materials −0.10%, XLI industrials −0.30%, XLF financials −0.40%, XLC communications −0.60%, XLY discretionary −0.90%, XLK tech −1.40%.",
+        "- Sectors on the day, best to worst: XLU Utilities +1.20%, XLE Energy +0.80%, XLV Health Care +0.50%, XLP Consumer Staples +0.30%, XLRE Real Estate +0.10%, XLB Materials −0.10%, XLI Industrials −0.30%, XLF Financials −0.40%, XLC Communication Services −0.60%, XLY Consumer Discretionary −0.90%, XLK Information Technology −1.40%.",
         "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
         "- The sector funds over 3 months couldn't be read: none is in the morning chart snapshot.",
         "- VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.",
@@ -142,7 +142,7 @@ describe("the market around the fall's low", () => {
     expect(text[2]).toBe(
       "- The S&P since its low: Friday's close, Nov 20, $689.81, was its lowest in 20 sessions, down 3.6% on the day, on 2.9× its 20-day average volume. It has closed under its 20-day average ($747.81) for 17 sessions, since Thu, Oct 29. It is 11.7% under its 52-week high ($781.62).",
     );
-    expect(text[4]).toBe("- Sector funds above their 50-day average: 3 of 11 (health care, staples and utilities above), as of Friday's close, Nov 20.");
+    expect(text[4]).toBe("- Sector funds above their 50-day average: 3 of 11 (Consumer Staples, Health Care and Utilities above), as of Friday's close, Nov 20.");
   });
 
   it("Dec 1: still cautious, but up 7.1% from the low, back over the 20-day, and 9 of 11 sectors over their 50-day", () => {
@@ -151,7 +151,7 @@ describe("the market around the fall's low", () => {
     expect(text[2]).toBe(
       "- The S&P since its low: its lowest close in 20 sessions was $689.81 on Fri, Nov 20, and it is up 7.1% in 6 sessions since. Best day since: +4.7% on Mon, Nov 23, on 1.5× its 20-day average volume. Tue, Dec 1 was its first close above its 20-day average ($736.48) since Wed, Oct 28. It is 5.4% under its 52-week high ($781.62).",
     );
-    expect(text[4]).toBe("- Sector funds above their 50-day average: 9 of 11 (tech and energy under), as of Tuesday's close, Dec 1.");
+    expect(text[4]).toBe("- Sector funds above their 50-day average: 9 of 11 (Energy and Information Technology under), as of Tuesday's close, Dec 1.");
   });
 
   it("the lines are facts: no advice, no word for what the agent should make of them", () => {
@@ -163,12 +163,12 @@ describe("the market around the fall's low", () => {
     const vs: Record<string, number> = { XLU: 9.2, XLV: 4.1, XLP: 3.5, XLRE: 1.2, XLB: 0.4, XLF: -0.6, XLI: -1.1, XLC: -2.3, XLE: -3.0, XLY: -4.4, XLK: -7.8 };
     const ranked = new Map([...FUNDS_DEC_1].map(([symbol, snap]) => [symbol, { ...snap, rsVsSpy: { ...snap.rsVsSpy, "3M": vs[symbol] } }]));
     expect(lines(SPY_DEC_1, ranked)[5]).toBe(
-      "- Sectors over 3 months against the S&P (the fund's return minus the S&P's, in points), best to worst, as of Tuesday's close, Dec 1: XLU utilities +9.2, XLV health care +4.1, XLP staples +3.5, XLRE real estate +1.2, XLB materials +0.4, XLF financials −0.6, XLI industrials −1.1, XLC communications −2.3, XLE energy −3.0, XLY discretionary −4.4, XLK tech −7.8.",
+      "- Sectors over 3 months against the S&P (the fund's return minus the S&P's, in points), best to worst, as of Tuesday's close, Dec 1: XLU Utilities +9.2, XLV Health Care +4.1, XLP Consumer Staples +3.5, XLRE Real Estate +1.2, XLB Materials +0.4, XLF Financials −0.6, XLI Industrials −1.1, XLC Communication Services −2.3, XLE Energy −3.0, XLY Consumer Discretionary −4.4, XLK Information Technology −7.8.",
     );
   });
 
   it("a sector fund with no snapshot is left out of the count, and the line says how many were read", () => {
     const some = new Map([...FUNDS_DEC_1].filter(([symbol]) => symbol !== "XLE"));
-    expect(lines(SPY_DEC_1, some)[4]).toBe("- Sector funds above their 50-day average: 9 of the 10 read (tech under), as of Tuesday's close, Dec 1.");
+    expect(lines(SPY_DEC_1, some)[4]).toBe("- Sector funds above their 50-day average: 9 of the 10 read (Information Technology under), as of Tuesday's close, Dec 1.");
   });
 });

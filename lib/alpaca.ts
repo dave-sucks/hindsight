@@ -423,47 +423,6 @@ export async function getSnapshots(
 }
 
 /**
- * Each symbol's split-adjusted close on one session date (YYYY-MM-DD), many
- * symbols a call, the same feed as every bar. A symbol with no bar that day
- * is absent. Like getSnapshots, a symbol Alpaca refuses is dropped and the
- * rest asked again. Read by the industries ranking
- * (lib/market-data/industry-leaders.ts), a few thousand stocks on two dates.
- */
-export async function getClosesOn(
-  symbols: string[],
-  date: string,
-  opts: { creds?: AlpacaCredentials; caller?: QuoteCaller } = {},
-): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
-  const CHUNK = 200;
-  for (let i = 0; i < symbols.length; i += CHUNK) {
-    let chunk = symbols.slice(i, i + CHUNK);
-    let page: string | undefined;
-    while (chunk.length > 0) {
-      try {
-        const body = await marketDataGet<{ bars?: Record<string, Array<{ t?: string; c?: number }>>; next_page_token?: string | null }>(
-          "/bars",
-          { symbols: chunk.join(","), timeframe: "1Day", start: date, end: date, adjustment: BAR_ADJUSTMENT, limit: "10000", ...(page ? { page_token: page } : {}) },
-          { ...opts, label: `getClosesOn(${chunk.length} symbols, ${date})` },
-        );
-        for (const [symbol, bars] of Object.entries(body?.bars ?? {})) {
-          const bar = bars.find((b) => String(b.t ?? "").slice(0, 10) === date);
-          if (bar?.c != null) out.set(symbol.toUpperCase(), bar.c);
-        }
-        page = body?.next_page_token ?? undefined;
-        if (!page) break;
-      } catch (err) {
-        const bad = /invalid symbol: ([^\s"}]+)/.exec(err instanceof Error ? err.message : "")?.[1];
-        if (!bad || !chunk.includes(bad)) throw err;
-        chunk = chunk.filter((s) => s !== bad);
-        page = undefined;
-      }
-    }
-  }
-  return out;
-}
-
-/**
  * The price for one symbol, in the shape the older callers take. Throws when
  * no vendor has one. See `getLatestPricesWithMeta`.
  */

@@ -335,14 +335,18 @@ describe("this_week and headlines on the account: every stock it holds and watch
     }
   });
 
-  it("industries: the strongest industries with ours in each, and a ranking that can't be read is said", async () => {
-    const actual = jest.requireActual("@/lib/market-data/industry-leaders");
-    const leaders = { from: "2026-08-19", to: "2026-11-17", ranked: [{ industry: "Semiconductors", vsSpy: 9, stocks: 30 }], industryOf: new Map([["AMD", "Semiconductors"], ["NVDA", "Semiconductors"]]) };
-    const read = (loadIndustryLeaders: () => Promise<unknown>) =>
-      withVendors({ "@/lib/market-data/industry-leaders": { ...actual, loadIndustryLeaders } }, () => withDb(seed, async ({ FACTS }) => FACTS.industries.account!(accountRun as never)));
-    expect(await read(async () => leaders)).toContain("1. Semiconductors +9.0 (30 stocks): AMD, NVDA");
-    expect(await read(async () => Promise.reject(new Error("the Nasdaq screener returned 503")))).toBe(
-      "## Industries leading the market\nThe industries couldn't be ranked this run: the Nasdaq screener returned 503.",
+  it("industries: the funds board with ours under each, and a board that can't be read is said", async () => {
+    const actual = jest.requireActual("@/lib/market-data/funds-board");
+    const board = { asOf: "2026-11-17", rows: [{ fund: "SMH", name: "Semiconductors & Semiconductor Equipment", level: "industry", code: "453010", vsSpy: 9 }], missing: ["KCE"] };
+    const ourPlaces = async (ts: string[]) => new Map(ts.map((t) => [t, t === "NVDA" || t === "AMD" ? "45301020" : null]));
+    const read = (loadFundsBoard: () => Promise<unknown>) =>
+      withVendors({ "@/lib/market-data/funds-board": { ...actual, loadFundsBoard, ourPlaces } }, () => withDb(seed, async ({ FACTS }) => FACTS.industries.account!(accountRun as never)));
+    const text = await read(async () => board);
+    expect(text).toContain("- Semiconductors & Semiconductor Equipment (SMH, industry) +9.0: ");
+    expect(text).toContain("NVDA");
+    expect(text).toContain("Not in the morning chart snapshot: KCE.");
+    expect(await read(async () => Promise.reject(new Error("the snapshot table couldn't be read")))).toBe(
+      "## Sectors and industries against the S&P\nThe funds couldn't be read this run: the snapshot table couldn't be read.",
     );
   });
 

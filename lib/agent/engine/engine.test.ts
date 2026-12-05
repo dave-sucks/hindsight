@@ -22,10 +22,11 @@ import { withSizingManager } from "./__fixtures__/sizing-text";
 import { withReview23 } from "./__fixtures__/review-2-3-text";
 import { withReview58 } from "./__fixtures__/review-5-8-text";
 import { withMarketNote } from "./__fixtures__/market-note-text";
-import { industryLeadersText } from "@/lib/market-data/industry-leaders";
-import { STANDIN_INDUSTRY_LEADERS } from "@/lib/market-data/__fixtures__/industry-leaders-standin";
+import { fundsBoardText } from "@/lib/market-data/funds-board";
+import { STANDIN_FUNDS_BOARD, STANDIN_PLACES } from "@/lib/market-data/__fixtures__/funds-board-standin";
 import { withReview110Manager } from "./__fixtures__/review-1-10-text";
 import { withGroupStrength } from "./__fixtures__/group-strength-text";
+import { withSectorNames } from "./__fixtures__/review-1-14-text";
 import { withWhoMovesManager } from "./__fixtures__/who-moves-text";
 import { withReview57Manager } from "./__fixtures__/review-5-7-text";
 import { withApprovalSwitchManager } from "./__fixtures__/approval-switch-text";
@@ -45,10 +46,11 @@ const theses = [
   { ticker: "CCC", status: "WATCHING", coreBelief: "A strong quarter, and the base held.", triggers: [], researchRun: { agentConfig: { name: "Case Analyst" } } },
 ];
 jest.mock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => STANDIN_MARKET_NUMBERS }));
-// The industries leading the market: a stand-in ranking (gap g-industry-leaders).
-jest.mock("@/lib/market-data/industry-leaders", () => ({
-  ...jest.requireActual("@/lib/market-data/industry-leaders"),
-  loadIndustryLeaders: async () => jest.requireActual("@/lib/market-data/__fixtures__/industry-leaders-standin").STANDIN_INDUSTRY_LEADERS,
+// The funds board: a stand-in (expert review 1.14-10).
+jest.mock("@/lib/market-data/funds-board", () => ({
+  ...jest.requireActual("@/lib/market-data/funds-board"),
+  loadFundsBoard: async () => jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_FUNDS_BOARD,
+  ourPlaces: async (tickers: string[]) => new Map(tickers.map((t) => [t, jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_PLACES.get(t) ?? null])),
 }));
 jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: (...a: unknown[]) => loadPortfolioSnapshot(...a) }));
 jest.mock("@/lib/prisma", () => ({
@@ -136,7 +138,7 @@ describe("the Portfolio Manager", () => {
     // Expert review 2.3: the market line's new wording and its two new lines (./__fixtures__/review-2-3-text.ts).
     // Expert review 2.5-8: a waiting trade in the stock row's words (./__fixtures__/review-2-5-text.ts).
     // Expert review 5.8: the market line says what it measures (./__fixtures__/review-5-8-text.ts).
-    const market = withReview58(withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job")))));
+    const market = withSectorNames(withReview58(withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job"))))));
     const job = old.slice(old.indexOf("## Your job"));
     // Its own text now names where the holdings and watches are (the one sentence that moved with them).
     const ownJob = job.replace(
@@ -167,8 +169,8 @@ describe("the Portfolio Manager", () => {
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));
-    // Gap g-industry-leaders: the industries leading the market, after the stock table (a stand-in ranking, lib/market-data/__fixtures__/industry-leaders-standin.ts).
-    const industriesText = industryLeadersText(STANDIN_INDUSTRY_LEADERS, [...new Set(theses.map((t) => t.ticker))]);
+    // Expert review 1.14-10: the funds board, after the stock table (a stand-in, lib/market-data/__fixtures__/funds-board-standin.ts).
+    const industriesText = fundsBoardText(STANDIN_FUNDS_BOARD, new Map([...new Set(theses.map((t) => t.ticker))].map((t) => [t, STANDIN_PLACES.get(t) ?? null])));
     expect(built.message).toBe(`${dateLine(NOW, "LIVE")}\n\n${marketWithoutWatching}\n\n${theBook}\n\n${industriesText}\n\n${GOLDEN.message.replace("Thu, Nov 12, the LIVE account.\n\n", "").replace("## Your last write-up", "## The Portfolio Manager's last write-up")}`);
   });
 
@@ -187,7 +189,7 @@ describe("the Portfolio Manager", () => {
       "message:Market digest",
       "message:The portfolio",
       "message:Our stocks",
-      "message:Industries leading the market",
+      "message:Sectors and industries against the S&P",
       "message:The Portfolio Manager's last write-up",
     ]);
     const cut = (where: "instructions" | "message", text: string) => byParts(built.parts.filter((p) => p.where === where), text)!;
@@ -244,12 +246,12 @@ describe("the Market Reviewer", () => {
         { id: "market_numbers", text: "### Market numbers (as of 9:30 AM ET)\nn" },
         { id: "portfolio_snapshot", text: "### Portfolio snapshot\ns" },
       ],
-      context: { the_cases: "## The book, and what each case rests on\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", industries: "## Industries leading the market\ni", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
+      context: { the_cases: "## The book, and what each case rests on\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", industries: "## Sectors and industries against the S&P\ni", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
     });
     expect(built.instructions).toBe(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)));
-    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "Headlines on our stocks", "Industries leading the market", "The Market Reviewer's last digest and notes"]);
+    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "Headlines on our stocks", "Sectors and industries against the S&P", "The Market Reviewer's last digest and notes"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
-    expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Industries leading the market\ni\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
+    expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Sectors and industries against the S&P\ni\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
     expect(MARKET_REVIEWER.providerTools).toEqual(["web_search"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);
   });

@@ -549,6 +549,24 @@ export function gicsFundFor(code: string | null | undefined): GicsFund | null {
   return null;
 }
 
+/** One fund in the table, with the level and the group it tracks. */
+export interface GicsFundRow {
+  fund: string;
+  name: string;
+  level: "sector" | "industry group" | "industry" | "sub-industry";
+  code: string;
+}
+
+/** Every fund the table names, sectors first, then the finer funds in code order: the funds board (expert review 1.14-10). */
+export const GICS_FUNDS: readonly GicsFundRow[] = [
+  ...GICS_SECTOR_NODES.map((n) => ({ n, level: "sector" as const })),
+  ...GICS_GROUP_NODES.map((n) => ({ n, level: "industry group" as const })),
+  ...GICS_INDUSTRY_NODES.map((n) => ({ n, level: "industry" as const })),
+  ...GICS_SUB_INDUSTRY_NODES.map((n) => ({ n, level: "sub-industry" as const })),
+]
+  .filter(({ n }) => n.fund)
+  .map(({ n, level }) => ({ fund: n.fund!, name: n.name, level, code: n.code }));
+
 /** The 74 industry names, in code order. */
 export const GICS_INDUSTRIES: readonly string[] = GICS_INDUSTRY_NODES.map((n) => n.name);
 

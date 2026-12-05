@@ -1,3 +1,4 @@
+import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
 /**
  * The 6:30 chart numbers cover what the five-minute check reads: a paused analyst's held stock too (its
  * sales are still checked), never its watched ones. Rows: Momentum Breakout (paused) held MRVL. And a
@@ -33,5 +34,6 @@ it("charts a paused analyst's held stock, not its watched one, and a stock sold 
     }).catch(() => undefined);
   });
   // SPY and the 11 sector funds ride along for the market numbers.
-  expect(tickers).toEqual(["IOT", "KEYS", "MRVL", "SPY", "XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"]);
+  // The stocks, then SPY and every fund in the GICS table (the funds board, expert review 1.14-10).
+  expect(tickers).toEqual([...new Set(["IOT", "KEYS", "MRVL", ...MARKET_FUNDS])].sort());
 });
