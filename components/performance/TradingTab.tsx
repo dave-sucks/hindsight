@@ -145,6 +145,8 @@ const DIMS: Dim[] = [
   { id: "analyst", by: "analyst", label: "Analyst", of: (t) => t.analyst },
   { id: "playbook", by: "playbook", label: "Playbook", of: (t) => t.playbook },
   { id: "endedBy", by: "how it ended", label: "How it ended", of: (t) => t.endedBy },
+  { id: "sector", by: "sector", label: "Sector", of: (t) => t.sector },
+  { id: "industry", by: "industry", label: "Industry", of: (t) => t.industry },
   { id: "month", by: "month", label: "Month", of: (t) => t.closedOn.slice(0, 7), show: monthLabel, newestFirst: true },
 ];
 

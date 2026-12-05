@@ -172,7 +172,7 @@ describe("runs", () => {
 
 describe("closed trades", () => {
   const trade = (symbol: string, gainPct: number, over: Partial<TradeFact> = {}): TradeFact => ({
-    id: symbol, symbol, thesisId: null, analystId: "a1", analyst: "Compounder", playbook: "Breakout", closedOn: "2026-10-20", endedBy: "Stop",
+    id: symbol, symbol, thesisId: null, analystId: "a1", analyst: "Compounder", playbook: "Breakout", closedOn: "2026-10-20", endedBy: "Stop", sector: "Utilities", industry: "Electric Utilities",
     gainPct, bestPct: null, giveBackPts: null, r: null, days: 19, realizedPnl: gainPct * 10, trimmed: false, ...over,
   });
   // +20% (gave back 5 points), −8% after +10% (a round trip), −2% at −0.5R, and +8% the broker did not price.

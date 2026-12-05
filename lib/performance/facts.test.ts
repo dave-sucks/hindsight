@@ -10,6 +10,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { AGENTS } from "@/lib/agent/engine/agents";
 import type { GateRow, OrderRow, Raw, RunRow, UpdateRow } from "./agent-work";
+import { gicsPlace } from "@/lib/universe/gics";
 import { COMPLETED, NO_REASON, buildFacts, gainPct, lookKind, peakGainPct, proposalEnd, reasonName, refusalReason, runEndOf, toTradeFact } from "./facts";
 import { byStock, byTrigger, funnelOf, runStats, sameDayPairs, tally, unanswered } from "./slice";
 
@@ -314,9 +315,19 @@ describe("a closed trade's row", () => {
     });
     expect(t).toEqual({
       id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", playbook: "Unlabelled", closedOn: "2026-10-20", endedBy: t.endedBy,
+      sector: "Not classified", industry: "Not classified",
       gainPct: 12, bestPct: 20, giveBackPts: 8, r: 1.5, days: 19, realizedPnl: 240, trimmed: true,
     });
     expect(t.endedBy).toBe("Target");
+  });
+
+  it("is grouped by the stock's saved GICS sector and industry (expert review 1.14-7)", () => {
+    const place = gicsPlace("55105020")!;
+    const t = toTradeFact(
+      { symbol: "ceg", analyst: "Compounder", setupId: null, environment: "LIVE", direction: "LONG", entry: 100, initialStop: null, close: 112, peak: null, openedAt: at("2026-10-01T15:00:00Z"), closedAt: at("2026-10-21T02:00:00Z") },
+      new Map([["CEG", { place, setBy: "AGENT" as const }]]),
+    );
+    expect([t.sector, t.industry]).toEqual(["Utilities", "Independent Power and Renewable Electricity Producers"]);
   });
 
   it("measures a short the other way round, and never calls a best gain negative", () => {
