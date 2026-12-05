@@ -161,7 +161,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −41, expert review 4.4: the record is the stock's Activity (list_runs, read_run and read_accuracy_reports are gone); news is the web search, before a declined sale too.
   // 2026-12-04: −20, expert review 4.5: the same.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
-  chat: 20_131,
+  // 2026-12-05: +57, expert review 1.14-6: the snapshot gives the industry and sector shares; half the money in stocks that fall together.
+  chat: 20_188,
 };
 
 /**
