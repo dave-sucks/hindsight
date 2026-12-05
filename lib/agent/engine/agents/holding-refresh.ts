@@ -8,7 +8,7 @@
  *
  * Its instructions: holding-refresh.md, which imports the rules and the
  * research rules; the analyst is sent before it, and the analyst's
- * playbooks and the stock's own after it, so it can say whether the holding
+ * playbooks (as a stock we hold reads them) and the stock's own after it, so it can say whether the holding
  * still fits and which playbook fits better (expert reviews 5.5, 2.5). Its
  * message is the Writer's; its context is the Writer's and the other
  * analysts in the book, and after its save it may propose moving the stock to
@@ -28,8 +28,9 @@ export const HOLDING_REFRESH: AgentRecord = {
   subject: "thesis",
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
-  // The analyst's playbooks in full, which it may say fits the stock better (expert review 2.5-2), then the stock's own: its Needs, its rules and its lines for a holding, each marked on the stock or not, which it can put back by reference.
-  instructions: ["the_analyst", "holding-refresh.md", "playbooks", "the_playbook"],
+  // The analyst's playbooks as a stock we hold reads them: how each manages a trade, its lines for a holding, never what a buy needs (g-holding-none: shown each playbook's buy checklist, MU, NVDA and CSCO were filed under none on Dec 4).
+  // Then the stock's own: its Needs, its rules and its lines for a holding, each marked on the stock or not, which it can put back by reference.
+  instructions: ["the_analyst", "holding-refresh.md", "holding_playbooks", "the_playbook"],
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.

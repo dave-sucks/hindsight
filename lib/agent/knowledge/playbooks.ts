@@ -115,6 +115,33 @@ export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: s
   return `## Your playbooks: the ones you write a stock's triggers from\n${setups.map(one).join("\n\n")}`;
 }
 
+/**
+ * The analyst's playbooks as a stock we hold reads them (g-holding-none):
+ * each one's words, its own rules, what failure looks like, its lines for a
+ * holding by reference, and this analyst's record on it. What a buy needs and
+ * what confirms one stay out: a holding is matched on how a playbook manages
+ * a trade, and a stock that is down fails every buy's checklist (MU, NVDA and
+ * CSCO on Dec 4 were filed under no playbook, MU because "it fails the Trend
+ * Template", with only the buy's side of each playbook in front of them).
+ */
+export function holdingPlaybooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null, record: Record<string, string> | null = null): string {
+  if (!setups.length) return "";
+  const lines = (s: Setup): string[] => {
+    if (!playbooks) return ["The playbook couldn't be read: write no trigger from it."];
+    const mine = playbookRefs(playbooks(s.id)).filter((r) => r.template.writtenOn !== "WATCH");
+    return mine.length ? ["Its lines for a stock we hold:", ...mine.map(refLine), ...keysLine(mine)] : ["Its lines for a stock we hold: none."];
+  };
+  const one = (s: Setup) =>
+    [
+      `${s.id} — ${s.name}: ${s.summary}`,
+      ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : []),
+      `Failure looks like: ${s.failureSigns.join("; ")}`,
+      ...lines(s),
+      ...(record ? [record[s.id] ?? NO_RECORD_LINE] : []),
+    ].join("\n  ");
+  return `## Your playbooks, as a stock we hold reads them\n${setups.map(one).join("\n\n")}`;
+}
+
 /** The stock, as its playbook's lines are marked against it. */
 export interface PlaybookStock {
   ticker: string;

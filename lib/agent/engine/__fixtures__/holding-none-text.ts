@@ -32,3 +32,22 @@ export const withHoldingNoneHeld = apply(HOLDING_NONE_HELD);
 
 /** The shared rules as they read since the review of #1259. */
 export const withOwnersMoveRules = apply(OWNERS_MOVE_RULES);
+
+/**
+ * g-holding-none, second pass (Dec 5, 2026): on Dec 4 the three refreshes still filed NONE, MU because "it fails the
+ * Trend Template": a holding is judged by how a playbook manages a trade, never by what a buy needs, and one with no
+ * playbook is given one. Each old text, then the new.
+ */
+export const HOLDING_LINES_HELD: ReadonlyArray<readonly [string, string]> = [
+  [
+    "Never pick it the way a watch's is picked, by whether today's chart shows a fresh setup. A weak chart, a broken trend or a stock under its averages doesn't take a holding off its playbook: that is what the playbook's sell lines are for, and they say whether to sell. Switch it in setup_id only when the business or the way the stock trades has become another kind of stock than the playbook manages, and say why in your note.",
+    "Never pick it the way a watch's is picked, by whether today's chart shows a fresh setup or passes what a buy needs: a stock that is down fails every buy's checklist. Judge each of your playbooks by how it manages a trade: its rules and its lines for a stock we hold. A weak chart, a broken trend or a stock under its averages doesn't take a holding off its playbook: that is what the playbook's sell lines are for, and they say whether to sell. A stock we hold with no playbook has no plan for the trade: name one in setup_id, and its lines for a holding go on. One that has a playbook switches it only when the business or the way the stock trades has become another kind of stock than the playbook manages. Either way, say why in your note.",
+  ],
+  [
+    "If the case is broken, say in your note that the stock should be sold, and why: the owner decides the sale, and the playbook keeps managing the trade until then. Name NONE only with your note saying how the trade is managed until it is sold or moved.",
+    "If the case is broken, still name the playbook that manages the trade, and say in your note that the stock should be sold, and why: the owner decides the sale, and the playbook's lines manage the trade until then. NONE is for a stock no playbook can manage, with your note saying how the trade is managed until it is sold or moved.",
+  ],
+];
+
+/** The Holding refresh's own text as it reads since g-holding-none's second pass. */
+export const withHoldingLinesHeld = apply(HOLDING_LINES_HELD);

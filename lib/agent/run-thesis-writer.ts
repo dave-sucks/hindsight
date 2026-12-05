@@ -41,7 +41,7 @@ import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { AnalystCapacity } from "@/lib/agent/capacity";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText, holdingPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
@@ -439,6 +439,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null),
+      holding_playbooks: holdingPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null),
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
