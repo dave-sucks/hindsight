@@ -22,6 +22,7 @@ import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { getStockMetrics, getStockProfile, getStockQuote } from "@/lib/actions/finnhub.actions";
 import { getStockInfo } from "@/lib/actions/stock-info";
+import { getStockGics, gicsChip } from "@/lib/universe/stock-gics";
 import { rangeBars } from "@/lib/stocks/stock-stats";
 import { getAccountId } from "@/lib/auth/account";
 import { loadStockFacts } from "@/lib/agent/stock-facts";
@@ -71,11 +72,12 @@ export async function GET(
 
   // The live quote and the StockInfo cache identity. Quote failure is
   // non-fatal — the sheet just omits the price line + PnL.
-  const [liveQuote, identity, profile, metrics] = await Promise.all([
+  const [liveQuote, identity, profile, metrics, gics] = await Promise.all([
     getStockQuote(thesis.ticker).catch(() => null),
     getStockInfo(thesis.ticker),
     getStockProfile(thesis.ticker).catch(() => null),
     getStockMetrics(thesis.ticker).catch(() => null),
+    getStockGics([thesis.ticker]).catch(() => new Map()),
   ]);
 
   const currentPrice =
@@ -129,7 +131,7 @@ export async function GET(
     positionPnl,
     companyName: identity.companyName,
     exchange: identity.exchange,
-    industry: profile?.finnhubIndustry || null,
+    gics: gicsChip(gics.get(thesis.ticker.toUpperCase())),
     website: profile?.weburl || null,
     resolved: facts.resolved.get(thesis.id) ?? null,
     needsAction: facts.needs.get(thesis.id)?.[0] ?? null,

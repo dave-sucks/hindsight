@@ -27,3 +27,33 @@ export async function getStockGics(tickers: readonly string[]): Promise<Map<stri
   }
   return out;
 }
+
+/** The stock page's chips: the four names and who set them. */
+export function gicsChip(g: StockGics | null | undefined) {
+  if (!g) return null;
+  return {
+    code: g.place.subIndustry.code,
+    sector: g.place.sector.name,
+    industry: g.place.industry.name,
+    subIndustry: g.place.subIndustry.name,
+    setBy: g.setBy,
+  };
+}
+
+/**
+ * The owner's pick (expert review 1.14-3): saved as his, and nothing an agent
+ * runs overwrites it. A stock without a record gets one from its identity.
+ */
+export async function setOwnerGics(ticker: string, code: string): Promise<StockGics> {
+  const place = gicsPlace(code);
+  if (!place) throw new Error(`${code} is not one of the 163 GICS sub-industries`);
+  const T = ticker.toUpperCase();
+  const { getStockInfo } = await import("@/lib/actions/stock-info");
+  const identity = await getStockInfo(T);
+  await prisma.stockInfo.upsert({
+    where: { ticker: T },
+    update: { gicsSubIndustry: code, gicsSetBy: "OWNER" },
+    create: { ticker: T, companyName: identity.companyName, exchange: identity.exchange, gicsSubIndustry: code, gicsSetBy: "OWNER" },
+  });
+  return { place, setBy: "OWNER" };
+}

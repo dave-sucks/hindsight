@@ -275,6 +275,15 @@ export interface ResolvedEnvelope {
   quoteAgeMs: number | null;
 }
 
+/** A stock's saved GICS place as the stock page shows it, and who set it. */
+export interface StockGicsChip {
+  code: string;
+  sector: string;
+  industry: string;
+  subIndustry: string;
+  setBy: "AGENT" | "OWNER";
+}
+
 // Response shape from /api/theses/:id/quote — the live layer. Split from the
 // durable dossier so the ~1-2s Finnhub call never blocks the readable body.
 // The sheet fires both in parallel: the dossier paints, this refines the price
@@ -294,8 +303,8 @@ export interface QuoteResponse {
   // name + "TICKER · EXCHANGE" instead of the ticker twice.
   companyName?: string | null;
   exchange?: string | null;
-  /** From the Finnhub profile, for the header's mono line. */
-  industry?: string | null;
+  /** The stock's saved place in GICS (StockInfo), or null when it isn't classified yet. */
+  gics?: StockGicsChip | null;
   website?: string | null;
   // Price-dependent actionability envelope (see ResolvedEnvelope). Null when
   // the resolver couldn't run.

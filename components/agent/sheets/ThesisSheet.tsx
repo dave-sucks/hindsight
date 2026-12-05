@@ -63,6 +63,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConvictionChip, OutlookChip, StockRow, type Conviction } from "@/components/domain/thesis-header";
 import { cn } from "@/lib/utils";
+import { GicsChips } from "@/components/stocks/GicsChips";
+import type { StockGicsChip } from "@/lib/types/thesis-sheet";
 
 // ─── Types (canonical definitions — re-exported from thesis-card.tsx) ─────────
 
@@ -854,6 +856,9 @@ export function ThesisBody({
   const [move, setMove] = useState<RangeMove | null>(null);
   // The open tab: Agent insights' "View all" opens Activity; the position card opens Transactions.
   const [tab, setTab] = useState("thesis");
+  // The owner's pick, shown at once; the next quote carries it too.
+  const [savedGics, setSavedGics] = useState<{ ticker: string; gics: StockGicsChip } | null>(null);
+  const gicsOverride = savedGics?.ticker === ticker ? savedGics.gics : null;
   // The stock row sticks to the top; once the price row has scrolled under it, the row shows the price instead of the name.
   const priceRowRef = useRef<HTMLDivElement>(null);
   const [priceScrolledOff, setPriceScrolledOff] = useState(false);
@@ -943,13 +948,13 @@ export function ThesisBody({
   // The stock's facts as chips under the company line (the conviction moved to the opinion's row, 2026-12-04).
   const website = quote?.website ?? null;
   const host = website ? website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : null;
-  const facts = [quote?.exchange, quote?.industry].filter((v): v is string => Boolean(v?.trim()));
+  const exchange = quote?.exchange?.trim() || null;
+  // The classification chips (expert review 1.14-3) once the quote has landed: the saved GICS place, or "Not classified".
   const factChips =
-    facts.length > 0 || host ? (
+    exchange || quote || host ? (
       <div className="flex flex-wrap items-center gap-1.5">
-        {facts.map((f) => (
-          <Badge key={f} variant="fact" shape="square">{f}</Badge>
-        ))}
+        {exchange ? <Badge variant="fact" shape="square">{exchange}</Badge> : null}
+        {quote ? <GicsChips ticker={ticker} gics={gicsOverride ?? quote.gics ?? null} onSaved={(gics) => setSavedGics({ ticker, gics })} /> : null}
         {host && website ? (
           <Badge variant="fact" shape="square" render={<a href={website} target="_blank" rel="noopener noreferrer" />}>
             {host}
