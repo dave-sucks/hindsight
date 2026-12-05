@@ -17,7 +17,6 @@
  * thesis timeline is the activity log the analyst and the sheet read.
  */
 
-import { isManagerRun } from "@/lib/agent/portfolio-manager/limits";
 import { randomUUID } from "node:crypto";
 import { forHeldStock } from "@/lib/agent/analyst-scope";
 import type { ToolContext } from "@/lib/agent/tool-context";
@@ -192,7 +191,6 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const needsApproval = await approvalRequired({
           accountId: ctx.accountId,
           intent: "PARTIAL_CLOSE",
-          always: isManagerRun(ctx),
           environment: position.environment as "PAPER" | "LIVE",
         });
 
@@ -691,8 +689,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             positionId: position.id,
             orderId: order.id,
             intent: "ADD",
-            always: isManagerRun(ctx),
-            environment: position.environment as "PAPER" | "LIVE",
+              environment: position.environment as "PAPER" | "LIVE",
             rationale: args.reason ?? null,
             triggerIds: answers(ctx.firedTrigger, ticker, "BUY"),
             proposedPrice: addPrice,

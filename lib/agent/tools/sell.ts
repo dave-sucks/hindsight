@@ -152,8 +152,7 @@ export const sell = defineTool({
         agentAuditReason,
         ctx.runId,
         // A trigger run woken by this stock's sale: the proposal stays open while that trigger holds.
-        // The Portfolio Manager's sale waits for the owner whatever the switches say.
-        { triggerIds: answers(ctx.firedTrigger, ticker, "SELL"), proposedPrice: livePrice, ...(ctx.runMode === "PORTFOLIO_MANAGER" ? { propose: true } : {}) },
+        { triggerIds: answers(ctx.firedTrigger, ticker, "SELL"), proposedPrice: livePrice },
       );
       const expiresAt = outcome.kind === "proposed" ? (outcome.proposal.expiresAt?.toISOString() ?? null) : null;
 
