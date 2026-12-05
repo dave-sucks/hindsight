@@ -64,8 +64,8 @@ async function morningRead(c: Case, ticker: string) {
 }
 
 const SALE_WAITS = {
-  NVDA: "sell 33 sh, placed Oct 14 14:01 ET; waits for the owner until Oct 15 14:01 ET",
-  CEG: "sell 51 sh, placed Oct 14 09:45 ET; waits for the owner until Oct 15 09:45 ET",
+  NVDA: "sell 33 sh, placed Oct 14 14:01 ET; its order Market, Day; waits for the owner: 1 trading day left, until Thu, Oct 15, 2:01 PM ET",
+  CEG: "sell 51 sh, placed Oct 14 09:45 ET; its order Market, Day; waits for the owner: 1 trading day left, until Thu, Oct 15, 9:45 AM ET",
 };
 
 describe("NVDA at the 10-15 morning run, its sale waiting", () => {

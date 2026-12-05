@@ -77,7 +77,7 @@ describe("get_theses — the facts on the saved row", () => {
     expect(screenRow.position).toEqual({ quantity: 10, avgCost: 100, openedAt: expect.any(Date), peakPrice: 112 });
     // Only the order still awaiting approval; the expired one is not a proposal.
     expect(screenRow.proposals).toEqual([
-      { id: "o_add", side: "BUY", intent: "ADD", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [] },
+      { id: "o_add", side: "BUY", intent: "ADD", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [], firedLine: null, limitPrice: null, orderWords: "Market, Day", floor: null },
     ]);
     expect(screenRow.price).toEqual({ current: 91, dayChangePct: 0, asOf: expect.any(String) });
     const chart = screenRow.chart as Record<string, unknown>;
@@ -106,7 +106,7 @@ describe("get_theses — the facts on the saved row", () => {
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
     expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
-    expect(modelRow.proposal_waiting).toMatch(/^add 10 sh, placed [A-Z][a-z]{2} \d+ \d\d:\d\d ET at \$95\.00: -4\.2% since, \$40 less on these shares; waits for the owner until [A-Z][a-z]{2} \d+ \d\d:\d\d ET\. Its reason: Adding on the reclaim of the 50-day\.$/);
+    expect(modelRow.proposal_waiting).toMatch(/^add 10 sh, placed [A-Z][a-z]{2} \d+ \d\d:\d\d ET at \$95\.00: -4\.2% since, \$40 less on these shares; its order Market, Day; waits for the owner: \d trading days? left, until [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+, \d+:\d\d [AP]M ET\. Its reason: Adding on the reclaim of the 50-day\.$/);
     expect(modelRow.price).toMatch(/^\$91\.00, \+0\.0% today \(\d\d-\d\d \d\d:\d\d ET\)$/);
     expect(named.chart).toMatch(/^as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · 20d range \$80\.00–\$90\.00 · 52w high \$95\.00, the price 4\.2% under it · ATR \$2\.15 \(2\.4% of the price\) · vs the S&P 1M \+3\.2% \/ 3M -1\.1% · 20d avg volume 1\.2M · 5d \+4\.0% · 20d \+13\.8%$/);
     const triggers = modelRow.triggers as string[];

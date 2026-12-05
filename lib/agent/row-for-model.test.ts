@@ -96,7 +96,7 @@ describe("the short row", () => {
     expect(row.situations).toEqual(["SALE_FIRED: possible sell", "REVIEW_DUE: review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
-    expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; waits for the owner until Oct 8 10:40 ET");
+    expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; waits for the owner: 1 trading day left, until Thu, Oct 8, 10:40 AM ET");
     expect(row.price).toBe("$40.51, -0.7% today (10-07 16:00 ET)");
     // The levels are the triggers: no plan line, no protection line.
     expect(row).not.toHaveProperty("plan");
@@ -125,6 +125,21 @@ describe("the short row", () => {
     expect(fromTrigger.proposal_waiting).toBe('sell 300 sh, placed Oct 7 10:40 ET at $40.75: -0.6% since, $72 less on these shares; made by "Sell if below $40.80". Its reason: The shelf broke on volume.');
     const gone = rowForModel({ ...held(), proposals: [{ ...card, triggerIds: ["t_removed"], rationale: null }] }) as Row;
     expect(gone.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET at $40.75: -0.6% since, $72 less on these shares; made by a trigger no longer on the stock");
+  });
+
+  // Expert review 1.13-4: a waiting buy says its order, its days left, and the last close against its line, limit and floor.
+  it("a waiting buy says its order, the trading days it has left, and the last close against the line it fired on, its limit and its floor", () => {
+    const buy = {
+      id: "o3", side: "BUY", intent: "OPEN", quantity: 20, createdAt: "2026-10-06T14:40:00.000Z", expiresAt: "2026-10-09T20:00:00.000Z",
+      proposedPrice: 42.1, triggerIds: [],
+      firedLine: { sentence: "Buy if above", price: 42.1, lines: [{ low: 42, high: null, fires: "above" }] },
+      limitPrice: 43.36, orderWords: "Limit $43.36, Day", floor: 38,
+    };
+    const r = rowForModel({ ...held(), position: null, proposals: [buy], chart: { ...(held().chart as object), lastClose: 40.51 } }) as Row;
+    expect(r.proposal_waiting).toBe(
+      "buy 20 sh, placed Oct 6 10:40 ET at $42.10: -3.8% since, $32 less on these shares; its order Limit $43.36, Day; waits for the owner: 2 trading days left, until Fri, Oct 9, 4:00 PM ET; " +
+        "the last close (Oct 7), $40.51: 3.5% under the line it fired on ($42.00), back on the other side · 6.6% under its limit ($43.36) · 6.6% over its floor ($38.00)",
+    );
   });
 
   it("an inherited rule carries its id only once it has fired; the stock's own rules always do", () => {
