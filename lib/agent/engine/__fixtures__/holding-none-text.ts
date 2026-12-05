@@ -51,3 +51,22 @@ export const HOLDING_LINES_HELD: ReadonlyArray<readonly [string, string]> = [
 
 /** The Holding refresh's own text as it reads since g-holding-none's second pass. */
 export const withHoldingLinesHeld = apply(HOLDING_LINES_HELD);
+
+/**
+ * g-holding-none, third pass (Dec 5, 2026): after the second pass went live the 10:35 PM refreshes still filed MU and
+ * NVDA under none, judging each playbook by today's chart and keeping their last opinion's call. The playbook is decided
+ * afresh from how the trade was bought (its playbook and the buy's own reason); the last call is one opinion. Old, new.
+ */
+export const HOLDING_THIRD_PASS: ReadonlyArray<readonly [string, string]> = [
+  [
+    "A held stock's playbook is the plan for the trade we are in, not a buy signal: it is the playbook the stock was bought on (the trade we're in says which), or, when that isn't one of yours or none was named, the one of yours whose holding lines fit this trade: what kind of stock it is, where we bought it, our floor, how long we have held it. Never pick it the way a watch's is picked, by whether today's chart shows a fresh setup or passes what a buy needs: a stock that is down fails every buy's checklist.",
+    "A held stock's playbook is the plan for the trade we are in, not a buy signal: how we add to it, trim it and sell it. Decide it afresh on every refresh, from the trade we're in and your playbooks' rules and lines for a stock we hold; what the stock's row or your last opinion says about its playbook is one more opinion, not a fact. Start from how the trade was bought: the playbook it was bought on, and the buy's own reason (the trade we're in gives both). When that playbook is one of yours, it manages the trade. When it isn't, or none was named, name the one of yours that manages the same kind of buy: what kind of stock it is, what the buy was waiting for, where we bought and added, our floor, how long we have held it. Never pick it the way a watch's is picked, by whether today's chart shows a fresh setup or passes what a buy needs: a stock that is down fails every buy's checklist, and a playbook's description says what its buy looks for.",
+  ],
+  [
+    "doesn't take a holding off its playbook: that is what",
+    "doesn't take a holding off its playbook or leave it with none: that is what",
+  ],
+];
+
+/** The Holding refresh's own text as it reads since g-holding-none's third pass. */
+export const withHoldingThirdPass = apply(HOLDING_THIRD_PASS);
