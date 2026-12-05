@@ -18,6 +18,7 @@ describe("the market tab list", () => {
       "earnings",
       "filings",
       "movers",
+      "heatmap",
       "signals",
     ]);
   });
@@ -25,6 +26,7 @@ describe("the market tab list", () => {
   it("resolves ?tab= and falls back to Earnings", () => {
     expect(marketTabFromParam("movers")).toBe("movers");
     expect(marketTabFromParam("signals")).toBe("signals");
+    expect(marketTabFromParam("heatmap")).toBe("heatmap");
     expect(marketTabFromParam(undefined)).toBe("earnings");
     expect(marketTabFromParam("nonsense")).toBe("earnings");
   });

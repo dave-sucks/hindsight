@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The Market page's four tabs: Earnings, Filings, Movers, Signals.
+ * The Market page's tabs: Earnings, Filings, Movers, Heatmap, Signals.
  *
  * One page instead of four routes. Each tab is the surface that already
  * existed — the earnings calendar (in either of its two views), the movers
@@ -13,7 +13,8 @@
  *     Two instances would refetch the week every time you switched.
  *   • Signals load the first time that tab is opened, not on page load.
  *     The feed is a 200-row read of a retired pipeline; nobody should pay
- *     for it to look at today's movers.
+ *     for it to look at today's movers. The heatmap likewise (500 prices),
+ *     and it stays mounted after, so going back to it doesn't read again.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -24,6 +25,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { EarningsCalendar } from "@/components/earnings/EarningsCalendar";
 import { MoversTable } from "@/components/movers/MoversTable";
 import { SignalFeed } from "@/components/intelligence/signal-feed";
+import { MarketHeatmap } from "@/components/market/MarketHeatmap";
 import type { Signal } from "@/components/intelligence/types";
 import type { MoverKind } from "@/lib/market-data/movers";
 import { MARKET_TABS, type MarketTab } from "@/lib/market/tabs";
@@ -42,6 +44,7 @@ export function MarketTabs({
   const [tab, setTab] = useState<MarketTab>(initialTab);
   const [signals, setSignals] = useState<Signal[] | null>(null);
   const [signalsLoading, setSignalsLoading] = useState(false);
+  const [heatmapOpened, setHeatmapOpened] = useState(initialTab === "heatmap");
 
   const loadSignals = useCallback(() => {
     setSignalsLoading(true);
@@ -62,6 +65,7 @@ export function MarketTabs({
   // page (and its analyst query) on every click.
   function select(next: MarketTab) {
     setTab(next);
+    if (next === "heatmap") setHeatmapOpened(true);
     window.history.replaceState(null, "", `/market?tab=${next}`);
   }
 
@@ -112,6 +116,11 @@ export function MarketTabs({
             />
           </div>
           {tab === "movers" ? <MoversTable analysts={analysts} initialKind={initialKind} /> : null}
+          {heatmapOpened ? (
+            <div hidden={tab !== "heatmap"}>
+              <MarketHeatmap />
+            </div>
+          ) : null}
           {tab === "signals" ? <SignalFeed signals={signals ?? []} /> : null}
         </div>
       </div>

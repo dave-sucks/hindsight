@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
-import { readXlsxRows, parseHoldings } from "./spdr-holdings";
+import { readXlsxRows, parseHoldings, parseIndexWeights } from "./spdr-holdings";
 
 function xlsx(rows: string[][]): Uint8Array {
   const strings: string[] = [];
@@ -31,5 +31,26 @@ describe("the SPDR holdings file", () => {
 
   it("returns nothing for a file with no Ticker header", () => {
     expect(parseHoldings(readXlsxRows(xlsx([["a", "b"]])), "XLK", "Information Technology")).toEqual([]);
+  });
+});
+
+describe("SPY's file: each name's weight in the S&P 500 (the heatmap's box sizes, expert review 1.14-11)", () => {
+  it("reads ticker, name and weight under the header, the dates and cash lines dropped", () => {
+    const file = xlsx([
+      ["Fund Name:", "SPDR S&P 500 ETF Trust"],
+      ["Holdings:", "As of 03-Dec-2026"],
+      ["Name", "Ticker", "Identifier", "SEDOL", "Weight", "Sector", "Shares Held", "Local Currency"],
+      ["APPLE INC", "AAPL", "037833100", "2046251", "7.911397", "-", "1.79E8", "USD"],
+      ["BERKSHIRE HATHAWAY INC CL B", "BRK-B", "084670702", "2073390", "1.6", "-", "1E7", "USD"],
+      ["US DOLLAR", "CASH_USD", "", "", "0.05", "-", "", "USD"],
+      ["NO WEIGHT", "XYZ", "", "", "", "-", "", "USD"],
+    ]);
+    expect(parseIndexWeights(readXlsxRows(file))).toEqual([
+      { ticker: "AAPL", name: "APPLE INC", weight: 7.911397 },
+      { ticker: "BRK.B", name: "BERKSHIRE HATHAWAY INC CL B", weight: 1.6 },
+    ]);
+  });
+  it("a file with no Weight column gives nothing, never a guessed size", () => {
+    expect(parseIndexWeights(readXlsxRows(xlsx([["Name", "Ticker"], ["APPLE INC", "AAPL"]])))).toEqual([]);
   });
 });

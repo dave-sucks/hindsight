@@ -242,6 +242,15 @@ describe("the book in one call, Finnhub behind it", () => {
     expect(out.SMMT.quote).toMatchObject({ c: 16.47, pc: 15.48, t: seconds("2026-09-29T18:31:16Z"), source: "finnhub" });
   });
 
+  it("a screen of hundreds (the heatmap) asks Finnhub for nothing: what Alpaca can't price is left unpriced, with why", async () => {
+    const v = vendors({ alpaca: "up", finnhub: "up" }, { IOT: PROBED.IOT });
+    const { getLiveQuotes } = await load();
+    const out = await getLiveQuotes(["SMMT", "IOT"], { caller: "other", now: PROBE_AT, fallback: false });
+    expect(out.IOT.quote).toMatchObject({ c: 37.345, source: "alpaca" });
+    expect(out.SMMT).toEqual({ quote: null, error: "Alpaca has no price for SMMT" });
+    expect(v.to("finnhub.io")).toHaveLength(0);
+  });
+
   it("Alpaca down: every price comes from Finnhub", async () => {
     const v = vendors({ alpaca: "down", finnhub: "up" });
     const { getLiveQuotes } = await load();
