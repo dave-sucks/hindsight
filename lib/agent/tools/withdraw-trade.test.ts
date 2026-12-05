@@ -19,8 +19,9 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
+import { zodSchema } from "ai";
 import { withdrawTrade } from "./withdraw-trade";
-import { WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
+import { WITHDRAWN_BY_ANALYST, WITHDRAWN_BY_MANAGER } from "@/lib/proposals/one-card";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 const base = { runId: "run-1", userId: "u-1", accountId: "a-1", analystId: "an-1", runEnvironment: "LIVE", groupId: (g: string) => g };
@@ -62,4 +63,49 @@ it("says so when nothing waits, and changes nothing", async () => {
 
   expect(r.data).toMatchObject({ success: false, message: "No trade on $PANW waits for the owner." });
   expect(mockOrderUpdateMany).not.toHaveBeenCalled();
+});
+
+/**
+ * The Portfolio Manager (change 5.7-7): no analyst, so it may take back any
+ * analyst's card, and names whose when two analysts' cards wait on one stock
+ * (CRWD, Dec 3: two analysts each asked to buy it).
+ */
+describe("on the Portfolio Manager's run", () => {
+  const manager = { runId: "run-pm", userId: "u-1", accountId: "a-1", runMode: "PORTFOLIO_MANAGER", runEnvironment: "LIVE", groupId: (g: string) => g } as unknown as ToolContext;
+  const card = (id: string, analyst: string, thesisId: string) => ({ id, intent: "OPEN", quantity: 10, positionId: `p-${id}`, createdAt: new Date("2026-12-03T15:10:00Z"), thesisId, position: { analyst: { name: analyst } } });
+
+  it("withdraws any analyst's card, says it was the Portfolio Manager, and names the card's thesis for its note", async () => {
+    mockFindMany.mockResolvedValue([card("o-1", "Tech Leaders", "t-tech")]);
+
+    const r = await run({ ticker: "crwd" }, manager);
+
+    expect(mockFindMany.mock.calls[0][0].where).not.toHaveProperty("position");
+    expect(mockOrderUpdateMany).toHaveBeenCalledWith({ where: { id: "o-1", status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: WITHDRAWN_BY_MANAGER } });
+    expect(r.data).toMatchObject({ success: true, message: "Withdrew a buy of 10 shares by Tech Leaders, waiting since Dec 3. Your note on $CRWD (thesis t-tech) says why." });
+  });
+
+  it("asks whose when two analysts' cards wait, and changes nothing", async () => {
+    mockFindMany.mockResolvedValue([card("o-1", "Tech Leaders", "t-tech"), card("o-2", "Catalyst Event", "t-cat")]);
+
+    const r = await run({ ticker: "CRWD" }, manager);
+
+    expect(r.data).toMatchObject({ success: false, message: "Trades of more than one analyst wait on $CRWD: a buy of 10 shares by Tech Leaders; a buy of 10 shares by Catalyst Event. Name whose to withdraw (analyst)." });
+    expect(mockOrderUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("withdraws only the named analyst's card", async () => {
+    mockFindMany.mockResolvedValue([card("o-1", "Tech Leaders", "t-tech"), card("o-2", "Catalyst Event", "t-cat")]);
+
+    const r = await run({ ticker: "CRWD", analyst: "catalyst event" }, manager);
+
+    expect(mockOrderUpdateMany).toHaveBeenCalledTimes(1);
+    expect(mockOrderUpdateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "o-2", status: "AWAITING_APPROVAL" } }));
+    expect(r.data).toMatchObject({ success: true, orderIds: ["o-2"] });
+  });
+
+  it("is shown the analyst field; an analyst's run is not", () => {
+    const shape = (c: ToolContext) => Object.keys((zodSchema((withdrawTrade(c) as unknown as { inputSchema: never }).inputSchema).jsonSchema as { properties: object }).properties);
+    expect(shape(manager)).toEqual(["ticker", "analyst"]);
+    expect(shape(base as unknown as ToolContext)).toEqual(["ticker"]);
+  });
 });

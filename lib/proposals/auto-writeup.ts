@@ -17,7 +17,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
-import { WITHDRAWN_BY_ANALYST } from "@/lib/proposals/one-card";
+import { WITHDRAWN_BY_RUN } from "@/lib/proposals/one-card";
 import { ordersOfRun, ordersWithdrawnByRun } from "@/lib/proposals/run-orders";
 
 /** Sent when a proposal's note is on its order (or its run ended without one). */
@@ -78,7 +78,7 @@ async function putNotesOnRunWithdrawals(args: { runId: string; since: Date }): P
   const withdrawn = await ordersWithdrawnByRun(args.runId);
   if (withdrawn.size === 0) return;
   const orders = await prisma.order.findMany({
-    where: { id: { in: [...withdrawn] }, status: "WITHDRAWN", withdrawnReason: WITHDRAWN_BY_ANALYST, thesisId: { not: null } },
+    where: { id: { in: [...withdrawn] }, status: "WITHDRAWN", withdrawnReason: { in: [...WITHDRAWN_BY_RUN] }, thesisId: { not: null } },
     select: { id: true, thesisId: true },
   });
   for (const o of orders) {

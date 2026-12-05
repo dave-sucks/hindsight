@@ -327,7 +327,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Withdraw a waiting trade",
     kind: "thesis",
     sources: ["hindsight"],
-    summary: "Takes back the trade on a stock that waits for you, when the analyst no longer wants it. The card comes down and the stock's Activity says its analyst withdrew it; the run's note on the stock says why.",
+    summary: "Takes back the trade on a stock that waits for you, when the run no longer wants it made. The card comes down and the stock's Activity says who withdrew it, its analyst or the Portfolio Manager; the run's note on the stock says why.",
     resources: [
       { source: "hindsight", title: "Withdraw the card", description: "The waiting order comes down; a proposed buy's staged position goes with it.", endpoint: "order.updateMany({ WITHDRAWN })", example: "Withdrew a buy of 14 shares, waiting since Nov 25" },
     ],
