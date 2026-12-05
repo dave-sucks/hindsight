@@ -192,6 +192,16 @@ export async function pickAll(
  * Saves each pick as the agent's, never over the owner's. A stock with no
  * record gets one, with its name and exchange. Returns what it wrote.
  */
+/**
+ * A pick the unattended paths save (first sight and the quarterly sweep):
+ * a code with no flag, so no second model or hint disagrees and the model
+ * didn't say unsure. The one-off backfill writes what the owner's read of
+ * its dry run approved instead.
+ */
+export function isSurePick(r: Pick<PickRow, "code" | "flags">): boolean {
+  return !!r.code && r.flags.length === 0;
+}
+
 export async function writePicks(rows: Pick<PickRow, "ticker" | "code" | "companyName" | "exchange">[]) {
   let written = 0;
   let skippedOwner = 0;

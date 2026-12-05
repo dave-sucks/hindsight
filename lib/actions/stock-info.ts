@@ -74,9 +74,10 @@ export async function getStockInfo(ticker: string): Promise<StockIdentity> {
     });
   // First sight (or a refresh that finds it still unclassified): classify it
   // in GICS now, in the background (expert review 1.14-8, gics-sweep.ts).
+  // The event id is the ticker's, so Inngest drops another touch within 24 hours.
   if (!row?.gicsSubIndustry) {
     void import("@/lib/inngest/client")
-      .then(({ inngest }) => inngest.send({ name: "app/stock.classify", data: { ticker: T } }))
+      .then(({ inngest }) => inngest.send({ id: `stock-classify-${T}`, name: "app/stock.classify", data: { ticker: T } }))
       .catch(() => {
         /* the quarterly sweep catches any it misses */
       });
