@@ -50,6 +50,14 @@ export interface TriggerPillProps {
   streetMissing?: boolean;
 }
 
+/** A trigger pill's frame: a solid border on the stock's own trigger, dashed on a rule it inherits. The row's "+4 more" wears the dashed one. */
+export function pillFrame(inherited: boolean): string {
+  return cn(
+    "inline-flex max-w-full min-w-0 cursor-pointer overflow-hidden rounded-md border text-xs transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    inherited ? "border-dashed border-muted-foreground/40" : "border-border",
+  );
+}
+
 /** What the pill and the popover show: the parts, and which parts are a clock. `short` is the pill's own. */
 function readTrigger(trigger: Trigger, short = false) {
   const w = shapeOf(trigger.predicate);
@@ -70,10 +78,7 @@ export function TriggerPill(props: TriggerPillProps) {
           render={
             <button
               type="button"
-              className={cn(
-                "inline-flex max-w-full min-w-0 cursor-pointer overflow-hidden rounded-md border text-xs transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                trigger.inherited ? "border-dashed border-muted-foreground/40" : "border-border",
-              )}
+              className={pillFrame(trigger.inherited === true)}
             />
           }
         >

@@ -13,7 +13,8 @@ import { AddTrigger } from "@/components/agent/triggers/TriggerDialog";
 import { SectionLabel } from "@/components/domain/section-label";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FlashIcon } from "@hugeicons/core-free-icons";
-import { TriggerPill } from "@/components/agent/triggers/TriggerPill";
+import { TriggerPill, pillFrame, type TriggerPillProps } from "@/components/agent/triggers/TriggerPill";
+import { cn } from "@/lib/utils";
 
 // The thesis-sheet contract types (the /triggers payload shape) live in
 // lib/types/thesis-sheet — the server route + state builders + hooks speak
@@ -68,31 +69,63 @@ export function TriggerGroups({
   const grouped = new Map<string, Trigger[]>();
   for (const t of triggers) grouped.set(t.action, [...(grouped.get(t.action) ?? []), t]);
 
+  const pill = { level, held, editable, endpointBase, analystId, onChanged, streetMissing };
   return (
     <div className="space-y-1.5">
       {TRIGGER_ACTION_ORDER.map((action) => {
         const items = grouped.get(action) ?? [];
         if (items.length === 0) return null;
-        return (
-          <div key={action} className="flex flex-wrap items-start gap-x-2 gap-y-1.5">
-            {/* Each trim pill leads with its size: "Trim [30% if | above | $150]". */}
-            <span className="shrink-0 text-sm leading-7 text-foreground">{rowLabel(action)}</span>
-            {items.map((t) => (
-              <TriggerPill
-                key={t.id}
-                trigger={t}
-                level={level}
-                held={held}
-                editable={editable}
-                endpointBase={endpointBase}
-                analystId={analystId}
-                onChanged={onChanged}
-                streetMissing={streetMissing}
-              />
-            ))}
-          </div>
-        );
+        return <TriggerRow key={action} action={action} items={items} pill={pill} />;
       })}
+    </div>
+  );
+}
+
+/** How many of the rules a stock inherits (its analyst's, the account's) a row shows before "+N more". */
+export const INHERITED_SHOWN = 2;
+
+/**
+ * The rules a row shows: every one of the stock's own, then the first
+ * `INHERITED_SHOWN` it inherits; the rest wait behind "+N more" until it is
+ * clicked (the owner, 2026-12-04: an analyst's and the account's rules ran to
+ * a dozen a row). Pure, for the test.
+ */
+export function rowShown(items: Trigger[], expanded: boolean): { shown: Trigger[]; hidden: number } {
+  const own = items.filter((t) => !t.inherited);
+  const inherited = items.filter((t) => t.inherited);
+  const cut = expanded ? inherited.length : Math.min(INHERITED_SHOWN, inherited.length);
+  return { shown: [...own, ...inherited.slice(0, cut)], hidden: inherited.length - cut };
+}
+
+/** One action's row: "Review if" and its pills, the inherited ones past the first two behind "+N more". */
+function TriggerRow({
+  action,
+  items,
+  pill,
+}: {
+  action: string;
+  items: Trigger[];
+  pill: Omit<TriggerPillProps, "trigger">;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const { shown, hidden } = rowShown(items, expanded);
+  const more = cn(pillFrame(true), "h-7 items-center px-2 text-muted-foreground");
+  return (
+    <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5">
+      {/* Each trim pill leads with its size: "Trim [30% if | above | $150]". */}
+      <span className="shrink-0 text-sm leading-7 text-foreground">{rowLabel(action)}</span>
+      {shown.map((t) => (
+        <TriggerPill key={t.id} trigger={t} {...pill} />
+      ))}
+      {hidden > 0 ? (
+        <button type="button" className={more} onClick={() => setExpanded(true)}>
+          +{hidden} more
+        </button>
+      ) : expanded ? (
+        <button type="button" className={more} onClick={() => setExpanded(false)}>
+          Show less
+        </button>
+      ) : null}
     </div>
   );
 }
