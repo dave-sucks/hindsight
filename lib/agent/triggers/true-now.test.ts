@@ -56,6 +56,31 @@ describe("triggersNow", () => {
     ]);
   });
 
+  it("DOCU 12-04: a buy up 16% from yesterday's close says its line today and after the close, true only on a day it moves 16%", () => {
+    // $91.51, +19.28% on the day: yesterday's close $76.72.
+    const read = at(91.51, { latestQuote: { price: 91.51, changePct: (91.51 / 76.72 - 1) * 100 } });
+    const lines = triggersNow({ ticker: "DOCU", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", { watch: "move", is: "above", value: 16, variable: "prev_close" })], read });
+    expect(lines[1]).toBe(
+      "Buy if up 16% from yesterday's close: $89.00 today, 16% over yesterday's close of $76.72; a close at today's price moves it to $106.15 tomorrow, " +
+        "so it is true only on a day the stock is up 16% or more from the close before; already true: it fires at the next trigger check (every 5 minutes while the market is open).",
+    );
+  });
+
+  it("a sale or a Stop watching on a day's move says no more than its line", () => {
+    const read = at(95, { latestQuote: { price: 95, changePct: -5 } });
+    const lines = triggersNow({ ticker: "X", status: "WATCHING", direction: "LONG", triggers: [t("sw", "STOP_WATCHING", { watch: "move", is: "below", value: 4, variable: "prev_close" })], read });
+    expect(lines[1]).not.toContain("yesterday's close of");
+  });
+
+  it("the pullback's turn-day buy, near the 50-day and up 1% on the day, says both its 50-day and its day's move", () => {
+    const indicators = { sma: { 20: null, 50: 100, 150: null, 200: 80 } } as unknown as IndicatorSnapshot;
+    const read = at(101, { indicators, latestQuote: { price: 101, changePct: 0.5 } });
+    const predicate = { match: "all", conditions: [{ watch: "move", is: "near", value: 2, variable: "sma50" }, { watch: "move", is: "above", value: 1, variable: "prev_close" }] };
+    const [, line] = triggersNow({ ticker: "X", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", predicate)], read });
+    expect(line).toContain("$100.00 today");
+    expect(line).toContain("$101.50 today, 1% over yesterday's close of $100.50; a close at today's price moves it to $102.01 tomorrow");
+  });
+
   it("BBIO 11-19: a watch left with no buy says so", () => {
     const triggers = [t("sw", "STOP_WATCHING", { watch: "price", is: "below", value: 40, settings: { close: true } })];
     expect(triggersNow({ ticker: "BBIO", status: "WATCHING", direction: "LONG", triggers, read: at(52) }).at(-1)).toBe("No buy: nothing on BBIO can buy it.");
