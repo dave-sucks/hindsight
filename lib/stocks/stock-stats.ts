@@ -69,14 +69,20 @@ export function keyStats(metrics: Metrics, marketCap: number | null): Stat[] {
   ];
 }
 
-/** The company's facts, beside the valuation on the Fundamentals tab. The website is a chip under the company line, not a row here. */
+/**
+ * The company's facts, beside the valuation on the Fundamentals tab. The
+ * website is a chip under the company line, not a row here. The industry is
+ * the stock's saved GICS industry, the same as its chips (expert review
+ * 1.14-2), never a vendor's word; "Not classified yet" without one.
+ */
 export function companyFactRows(
-  profile: { finnhubIndustry?: string; country?: string; ipo?: string; shareOutstanding?: number } | null | undefined,
+  profile: { country?: string; ipo?: string; shareOutstanding?: number } | null | undefined,
   exchange: string | null,
   nextReportDate: string | null,
+  gicsIndustry: string | null = null,
 ): Stat[] {
   return [
-    { label: "Industry", value: profile?.finnhubIndustry || NONE },
+    { label: "Industry", value: gicsIndustry || "Not classified yet" },
     { label: "Exchange", value: exchange || NONE },
     { label: "Country", value: profile?.country || NONE },
     { label: "IPO", value: profile?.ipo || NONE },

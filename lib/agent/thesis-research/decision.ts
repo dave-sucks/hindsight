@@ -41,7 +41,6 @@ export const thesisDecisionSchema = z.object({
     .describe("This run's note on the stock's Activity, by How you write: what you found about the company and what you decided. The opinion holds the full view, so the note stays short."),
   company: W.company.optional(),
   sub_industry: W.sub_industry.optional(),
-  bet: W.bet.optional(),
   setup_id: W.setup_id.optional(),
   catalyst_date: W.catalyst_day.optional(),
   core_belief: W.core_belief.optional(),

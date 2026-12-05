@@ -335,7 +335,6 @@ model Thesis {
 
   coreBelief        String? // Why the business is worth owning and what has to stay true. No price.
   company           String? // What the company sells, to whom and how it makes money. The Writer's; changed only when the business changes.
-  bet               String? // The one bet the stock rides, in a few words ("AI data-center spending"): why it would rise and fall with other stocks. The Writer's, reusing a name the account already has (expert review 1.10-2). The snapshot adds up each bet's share of the account.
   // The KPIs: two to four plain lines, each a number the company reports or a
   // named event, with the reading that says we are on track, the reading that
   // says we are wrong, and when it is read. Replaced keyAssumptions and

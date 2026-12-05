@@ -14,6 +14,7 @@
  * Pure: the loader is load-snapshot.ts.
  */
 import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
+import { gicsPlace } from "@/lib/universe/gics";
 
 export interface SnapshotHolding {
   ticker: string;
@@ -37,8 +38,8 @@ export interface SnapshotHolding {
   conviction?: string | null;
   /** What its analyst expects of the stock from here, one word; left off the line when not loaded or not rated. The paragraph behind it is on the stock's own row (expert review 2.5-7). */
   outlook?: string | null;
-  /** The one bet the stock rides, from its research (expert review 1.10-2); null until it is named. */
-  bet?: string | null;
+  /** The stock's saved GICS sub-industry code (expert review 1.14-4); null until it is classified. */
+  gics?: string | null;
 }
 
 export interface SnapshotTrade {
@@ -288,29 +289,37 @@ export function firstSentence(text: string | null | undefined): string | null {
 export const portfolioPieceText = (s: PortfolioSnapshot | null): string => `### Portfolio snapshot\n${s ? snapshotText(s) : "The portfolio snapshot couldn't be read for this request."}`;
 
 /**
- * Each bet the holdings ride with its stocks and their share of the account,
- * largest first (expert review 1.10-2): stocks that rise and fall for one
- * reason, whatever their industry. Empty when no holding's bet is named.
+ * The holdings by GICS sector, each sector's industries under its total with
+ * their stocks, largest first (expert review 1.14-4): how much of the account
+ * is in each kind of company. A stock not classified yet is listed apart.
+ * Facts, never limits (the owner's call, Dec 4). Empty with no holdings.
  */
-export function betLines(s: Pick<PortfolioSnapshot, "holdings" | "value">): string[] {
-  const bets = new Map<string, { tickers: string[]; value: number }>();
-  const unnamed: string[] = [];
+export function industryLines(s: Pick<PortfolioSnapshot, "holdings" | "value">): string[] {
+  if (!s.holdings.length) return [];
+  const sectors = new Map<string, { name: string; value: number; industries: Map<string, { name: string; value: number; tickers: string[] }> }>();
+  const unclassified: string[] = [];
   for (const h of s.holdings) {
-    const name = h.bet?.trim();
-    if (!name) {
-      unnamed.push(h.ticker);
+    const place = gicsPlace(h.gics);
+    if (!place) {
+      unclassified.push(h.ticker);
       continue;
     }
-    const b = bets.get(name) ?? { tickers: [], value: 0 };
-    b.tickers.push(h.ticker);
-    b.value += h.value;
-    bets.set(name, b);
+    const sec = sectors.get(place.sector.code) ?? { name: place.sector.name, value: 0, industries: new Map() };
+    sec.value += h.value;
+    const ind = sec.industries.get(place.industry.code) ?? { name: place.industry.name, value: 0, tickers: [] };
+    ind.value += h.value;
+    ind.tickers.push(h.ticker);
+    sec.industries.set(place.industry.code, ind);
+    sectors.set(place.sector.code, sec);
   }
-  if (!bets.size) return [];
-  const out = ["Bets (the reason each stock would rise and fall with others, from its research), largest first:"];
-  for (const [name, b] of [...bets.entries()].sort((a, c) => Math.abs(c[1].value) - Math.abs(a[1].value)))
-    out.push(`- ${name}: ${b.tickers.join(", ")} · ${s.value > 0 ? `${ratio(b.value, s.value).toFixed(1)}% of the account` : usd(b.value)}`);
-  if (unnamed.length) out.push(`- No bet named yet: ${unnamed.join(", ")}`);
+  const share = (v: number) => (s.value > 0 ? `${ratio(v, s.value).toFixed(1)}% of the account` : usd(v));
+  const bySize = <T extends { value: number }>(xs: Iterable<T>) => [...xs].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const out = ["By sector and industry (GICS), largest first:"];
+  for (const sec of bySize(sectors.values())) {
+    out.push(`- ${sec.name}: ${share(sec.value)}`);
+    for (const ind of bySize(sec.industries.values())) out.push(`  - ${ind.name}: ${share(ind.value)} · ${ind.tickers.join(", ")}`);
+  }
+  if (unclassified.length) out.push(`- Not classified yet: ${unclassified.join(", ")}`);
   return out;
 }
 
@@ -326,8 +335,8 @@ export function snapshotText(s: PortfolioSnapshot): string {
   out.push("");
   out.push(s.holdings.length ? `Holdings (${s.holdings.length}), largest first:` : "Holdings: none.");
   for (const h of s.holdings) out.push(holdingLine(h, dayName));
-  const bets = betLines(s);
-  if (bets.length) out.push("", ...bets);
+  const industries = industryLines(s);
+  if (industries.length) out.push("", ...industries);
   out.push("");
   const on = s.live ? "today" : `on ${dayName}`;
   if (!s.trades.length) out.push(`Bought or sold ${on}: nothing.`);

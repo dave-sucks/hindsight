@@ -98,6 +98,9 @@ describe("the snapshot's text", () => {
       "- AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · Analyst One",
       "- BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · Analyst Two",
       "",
+      "By sector and industry (GICS), largest first:",
+      "- Not classified yet: AAA, BBB",
+      "",
       "Bought or sold on Wed, Nov 11: nothing.",
       "",
       "Waiting for the owner's approval (proposals, not trades, until approved):",
@@ -130,31 +133,33 @@ describe("the snapshot's text", () => {
   });
 });
 
-describe("the bets the holdings ride (expert review 1.10-2)", () => {
-  const withBets = (bets: Array<string | null>) =>
+describe("the holdings by sector and industry (expert review 1.14-4)", () => {
+  const withPlaces = (codes: Array<string | null>) =>
     buildSnapshot({
       ...STANDIN_INPUTS,
       holdings: [
-        { ...STANDIN_INPUTS.holdings[0], bet: bets[0] },
-        { ...STANDIN_INPUTS.holdings[1], bet: bets[1] },
-        { ticker: "CCC", shares: 20, avgCost: 100, price: 250, prevClose: 250, analyst: null, bet: bets[2] },
+        { ...STANDIN_INPUTS.holdings[0], gics: codes[0] },
+        { ...STANDIN_INPUTS.holdings[1], gics: codes[1] },
+        { ticker: "CCC", shares: 20, avgCost: 100, price: 250, prevClose: 250, analyst: null, gics: codes[2] },
       ],
     });
 
-  it("adds up each bet's stocks and share of the account, largest first, and names the holdings with none", () => {
-    const text = snapshotText(withBets(["AI data-center spending", "Obesity drugs", "AI data-center spending"]));
-    // AAA 25,000 + CCC 5,000 of 85,000; BBB 15,000.
+  it("gives each sector's share with its industries under it and their stocks, largest first", () => {
+    // AAA 25,000 (semis) + CCC 5,000 (software) of 85,000; BBB 15,000 (electric utilities).
+    const text = snapshotText(withPlaces(["45301020", "55101010", "45103010"]));
     expect(text).toContain(
       [
-        "Bets (the reason each stock would rise and fall with others, from its research), largest first:",
-        "- AI data-center spending: AAA, CCC · 35.3% of the account",
-        "- Obesity drugs: BBB · 17.6% of the account",
+        "By sector and industry (GICS), largest first:",
+        "- Information Technology: 35.3% of the account",
+        "  - Semiconductors & Semiconductor Equipment: 29.4% of the account · AAA",
+        "  - Software: 5.9% of the account · CCC",
+        "- Utilities: 17.6% of the account",
+        "  - Electric Utilities: 17.6% of the account · BBB",
       ].join("\n"),
     );
-    expect(snapshotText(withBets(["AI data-center spending", null, null]))).toContain("- No bet named yet: BBB, CCC");
   });
 
-  it("says nothing of bets until one is named", () => {
-    expect(snapshotText(withBets([null, null, null]))).not.toContain("Bets");
+  it("lists a holding not classified yet apart", () => {
+    expect(snapshotText(withPlaces(["45301020", null, null]))).toContain("- Not classified yet: BBB, CCC");
   });
 });

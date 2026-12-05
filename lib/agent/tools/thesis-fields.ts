@@ -94,12 +94,6 @@ export function thesisFields() {
         "The company's GICS sub-industry, the S&P and MSCI list: by its main business today, as its index listing has it. Send it on every save, a pass included. " +
           "The research's classification line shows the one saved and who set it: send it again unless it is wrong. One the owner set is theirs: send it as it is.",
       ),
-    bet: z
-      .string()
-      .describe(
-        "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. " +
-          "Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account.",
-      ),
     kpis: z
       .array(z.string())
       .describe(

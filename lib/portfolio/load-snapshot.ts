@@ -19,6 +19,7 @@ import { buildSnapshot, type PortfolioSnapshot, type SnapshotProposal } from "@/
 import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
 import { firstSaleOf } from "@/lib/proposals/waiting-words";
+import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 
 /** Paper accounts start at this and have no transfers. */
 const PAPER_SEED = 100_000;
@@ -115,13 +116,17 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   const theses = await prisma.thesis
     .findMany({
       where: { status: "HOLDING", researchRun: { agentConfig: { accountId, tradingEnvironment: environment } } },
-      select: { ticker: true, status: true, conviction: true, outlook: true, bet: true },
+      select: { ticker: true, status: true, conviction: true, outlook: true },
       orderBy: { createdAt: "asc" },
     })
     // The account's numbers never wait on these: a holding's line is whole without them.
     .catch(() => []);
   const heldThesis = new Map(theses.map((t) => [t.ticker.toUpperCase(), t]));
-  const charts = await loadIndicatorSnapshots(held, now).catch(() => new Map<string, IndicatorSnapshot>());
+  const [charts, gics] = await Promise.all([
+    loadIndicatorSnapshots(held, now).catch(() => new Map<string, IndicatorSnapshot>()),
+    // Each holding's saved GICS place (expert review 1.14-4); a holding's line is whole without it.
+    getStockGics(held).catch(() => new Map<string, StockGics>()),
+  ]);
   const move = (t: string, price: number | null, sessions: number) => (price != null && charts.get(t) ? movePctOverSessions(charts.get(t)!, price, sessions) : null);
 
   const unrecordedFills = [...new Set(fills.filter((f) => f.filledPrice == null).map((f) => f.symbol.toUpperCase()))];
@@ -153,7 +158,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
         move20dPct: move(t, price, 20),
         conviction: heldThesis.get(t)?.conviction ?? null,
         outlook: heldThesis.get(t)?.outlook ?? null,
-        bet: heldThesis.get(t)?.bet ?? null,
+        gics: gics.get(t)?.place.subIndustry.code ?? null,
       };
     }),
     trades: fills

@@ -19,6 +19,7 @@ const WIDTH: Partial<Record<keyof StockTableRow, string>> = {
   ticker: "7rem",
   analyst: "11rem",
   playbook: "9rem",
+  industry: "12rem",
   buy: "10rem",
   floor: "10rem",
   sinceWatchPct: "7rem",

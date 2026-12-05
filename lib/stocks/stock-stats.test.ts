@@ -49,21 +49,22 @@ describe("the Overview's block", () => {
 });
 
 describe("the Fundamentals tab", () => {
-  it("is the company's facts, the next report as a day", () => {
+  it("is the company's facts, the industry its saved GICS one, the next report as a day", () => {
     const rows = companyFactRows(
-      { finnhubIndustry: "Semiconductors", country: "US", ipo: "1999-01-22", shareOutstanding: 24300 },
+      { country: "US", ipo: "1999-01-22", shareOutstanding: 24300 },
       "NASDAQ",
       "2026-02-25",
+      "Semiconductors & Semiconductor Equipment",
     );
     expect(rows).toEqual([
-      { label: "Industry", value: "Semiconductors" },
+      { label: "Industry", value: "Semiconductors & Semiconductor Equipment" },
       { label: "Exchange", value: "NASDAQ" },
       { label: "Country", value: "US" },
       { label: "IPO", value: "1999-01-22" },
       { label: "Shares outstanding", value: "24.30B" },
       { label: "Next earnings", value: "Feb 25" },
     ]);
-    expect(companyFactRows(null, null, null).map((r) => r.value)).toEqual(["—", "—", "—", "—", "—", "—"]);
+    expect(companyFactRows(null, null, null).map((r) => r.value)).toEqual(["Not classified yet", "—", "—", "—", "—", "—"]);
   });
 });
 

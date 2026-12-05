@@ -21,7 +21,7 @@
        "content": [
         {
          "type": "text",
-         "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\n## The account's bets\n- AI data-center spending: held NVDA; watched GLW\n\nSTRUCTURED DATA: $AAON\nPrice $78.71.\n\n## $AAON's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.",
+         "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\nSTRUCTURED DATA: $AAON\nPrice $78.71.\n\n## $AAON's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.",
          "cache_control": {
           "type": "ephemeral"
          }
@@ -227,10 +227,6 @@
            "Real Estate Services"
           ],
           "description": "The company's GICS sub-industry, the S&P and MSCI list: by its main business today, as its index listing has it. Send it on every save, a pass included. The research's classification line shows the one saved and who set it: send it again unless it is wrong. One the owner set is theirs: send it as it is."
-         },
-         "bet": {
-          "type": "string",
-          "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
          },
          "setup_id": {
           "type": "string",
@@ -477,7 +473,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\n## The account's bets\n- AI data-center spending: held NVDA; watched GLW\n\nSTRUCTURED DATA: $AAON\nPrice $78.71.\n\n## $AAON's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.",
+          "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nA clean beat-and-raise on Nov 17, from the PEAD screen.\n\nWrite the research note now, then call submit_thesis.\n\nSTRUCTURED DATA: $AAON\nPrice $78.71.\n\n## $AAON's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.",
           "cache_control": {
            "type": "ephemeral"
           }
@@ -683,10 +679,6 @@
             "Real Estate Services"
            ],
            "description": "The company's GICS sub-industry, the S&P and MSCI list: by its main business today, as its index listing has it. Send it on every save, a pass included. The research's classification line shows the one saved and who set it: send it again unless it is wrong. One the owner set is theirs: send it as it is."
-          },
-          "bet": {
-           "type": "string",
-           "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
           },
           "setup_id": {
            "type": "string",
@@ -972,15 +964,6 @@
       "chars": 137
      },
      {
-      "id": "the_bets",
-      "title": "The account's bets",
-      "kind": "context",
-      "source": "lib/agent/context/the-bets.ts",
-      "where": "message",
-      "sep": "\n\n",
-      "chars": 71
-     },
-     {
       "id": "stock_data",
       "title": "The stock's data",
       "kind": "context",
@@ -1015,7 +998,7 @@
        "content": [
         {
          "type": "text",
-         "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nIts report is in: refresh the thesis.\n\nWrite the research note now, then call submit_thesis.\n\n## $MU, its row (get_theses)\n(not read on this pass: get_theses(tickers: [\"MU\"]))\n\n## The account's bets\n- AI data-center spending: held NVDA; watched GLW\n\nSTRUCTURED DATA: $MU\nPrice $650.\n\n## $MU's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.\n\n## The other analysts in this book\n\n### Tech Leaders\n\nI buy the leaders of a new technology cycle as they break out.\n\nPlaybooks:\n- BASE_BREAKOUT — Base breakout: A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.\n  Needs: Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY); A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base; The next report at least 10 trading days away; The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market\n- MOMENTUM_FLAG — Momentum-leader flag: A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.\n  Needs: Its last leg rose 30% or more in about 3 months; Above its 50- and 200-day averages; Paused at least 3 sessions off its 20-day high, and no more than 25% under it; An average daily range of 3% or more; The next report at least 10 trading days away",
+         "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nIts report is in: refresh the thesis.\n\nWrite the research note now, then call submit_thesis.\n\n## $MU, its row (get_theses)\n(not read on this pass: get_theses(tickers: [\"MU\"]))\n\nSTRUCTURED DATA: $MU\nPrice $650.\n\n## $MU's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.\n\n## The other analysts in this book\n\n### Tech Leaders\n\nI buy the leaders of a new technology cycle as they break out.\n\nPlaybooks:\n- BASE_BREAKOUT — Base breakout: A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.\n  Needs: Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY); A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base; The next report at least 10 trading days away; The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market\n- MOMENTUM_FLAG — Momentum-leader flag: A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.\n  Needs: Its last leg rose 30% or more in about 3 months; Above its 50- and 200-day averages; Paused at least 3 sessions off its 20-day high, and no more than 25% under it; An average daily range of 3% or more; The next report at least 10 trading days away",
          "cache_control": {
           "type": "ephemeral"
          }
@@ -1221,10 +1204,6 @@
            "Real Estate Services"
           ],
           "description": "The company's GICS sub-industry, the S&P and MSCI list: by its main business today, as its index listing has it. Send it on every save, a pass included. The research's classification line shows the one saved and who set it: send it again unless it is wrong. One the owner set is theirs: send it as it is."
-         },
-         "bet": {
-          "type": "string",
-          "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
          },
          "setup_id": {
           "description": "The playbook that manages this holding: one of your playbooks whose lines for a stock we hold fit the trade we're in. Name one when the holding has none (the trade we're in says its playbook now), or when it has become another kind of stock than its playbook manages. A weak chart, or a stock that fails what a buy needs, is no reason to change it or to leave it with none. NONE only when no playbook can manage it and your note says how it is managed until it is sold or moved. Leave it out to keep the one it has. Naming another takes the old playbook's lines for a holding off and puts the new one's on, priced from today's chart; the floor stays where it is.",
@@ -1472,7 +1451,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nIts report is in: refresh the thesis.\n\nWrite the research note now, then call submit_thesis.\n\n## $MU, its row (get_theses)\n(not read on this pass: get_theses(tickers: [\"MU\"]))\n\n## The account's bets\n- AI data-center spending: held NVDA; watched GLW\n\nSTRUCTURED DATA: $MU\nPrice $650.\n\n## $MU's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.\n\n## The other analysts in this book\n\n### Tech Leaders\n\nI buy the leaders of a new technology cycle as they break out.\n\nPlaybooks:\n- BASE_BREAKOUT — Base breakout: A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.\n  Needs: Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY); A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base; The next report at least 10 trading days away; The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market\n- MOMENTUM_FLAG — Momentum-leader flag: A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.\n  Needs: Its last leg rose 30% or more in about 3 months; Above its 50- and 200-day averages; Paused at least 3 sessions off its 20-day high, and no more than 25% under it; An average daily range of 3% or more; The next report at least 10 trading days away",
+          "text": "Wed, Nov 18, 2026, 10:00 AM ET, the LIVE account.\n\n## Why you were dispatched\nIts report is in: refresh the thesis.\n\nWrite the research note now, then call submit_thesis.\n\n## $MU, its row (get_theses)\n(not read on this pass: get_theses(tickers: [\"MU\"]))\n\nSTRUCTURED DATA: $MU\nPrice $650.\n\n## $MU's returns, from its filed annual statements\nFiscal years 2024–2025: only 2 filed with a balance sheet. Return on capital is operating income ÷ (total assets − current liabilities).\n\nFiscal year                       2024    2025\nReturn on capital                20.0%   20.0%\nGross margin                     30.0%   30.0%\nFree cash flow ÷ net income        93%     93%\n\nThe years together: return on capital averaged 20.0%, lowest 20.0%; free cash flow was 93% of net income; the latest gross margin is 0.0 points under the years' high.\n\n## The other analysts in this book\n\n### Tech Leaders\n\nI buy the leaders of a new technology cycle as they break out.\n\nPlaybooks:\n- BASE_BREAKOUT — Base breakout: A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.\n  Needs: Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY); A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base; The next report at least 10 trading days away; The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market\n- MOMENTUM_FLAG — Momentum-leader flag: A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.\n  Needs: Its last leg rose 30% or more in about 3 months; Above its 50- and 200-day averages; Paused at least 3 sessions off its 20-day high, and no more than 25% under it; An average daily range of 3% or more; The next report at least 10 trading days away",
           "cache_control": {
            "type": "ephemeral"
           }
@@ -1678,10 +1657,6 @@
             "Real Estate Services"
            ],
            "description": "The company's GICS sub-industry, the S&P and MSCI list: by its main business today, as its index listing has it. Send it on every save, a pass included. The research's classification line shows the one saved and who set it: send it again unless it is wrong. One the owner set is theirs: send it as it is."
-          },
-          "bet": {
-           "type": "string",
-           "description": "The one bet the stock rides, in a few words: the reason it would rise and fall with other stocks (\"AI data-center spending\", \"GLP-1 demand\"), not its industry. Word for word a name from the account's bets when one fits; a new name only for a bet the account doesn't have. The portfolio snapshot adds up each bet's share of the account."
           },
           "setup_id": {
            "description": "The playbook that manages this holding: one of your playbooks whose lines for a stock we hold fit the trade we're in. Name one when the holding has none (the trade we're in says its playbook now), or when it has become another kind of stock than its playbook manages. A weak chart, or a stock that fails what a buy needs, is no reason to change it or to leave it with none. NONE only when no playbook can manage it and your note says how it is managed until it is sold or moved. Leave it out to keep the one it has. Naming another takes the old playbook's lines for a holding off and puts the new one's on, priced from today's chart; the floor stays where it is.",
@@ -1984,15 +1959,6 @@
       "where": "message",
       "sep": "\n\n",
       "chars": 81
-     },
-     {
-      "id": "the_bets",
-      "title": "The account's bets",
-      "kind": "context",
-      "source": "lib/agent/context/the-bets.ts",
-      "where": "message",
-      "sep": "\n\n",
-      "chars": 71
      },
      {
       "id": "stock_data",

@@ -4,6 +4,7 @@
  * disagree about a stock. get_theses builds its analyst's table from the
  * facts it already loaded; `loadStockTable` reads the account's.
  */
+import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { waitingVerb } from "@/lib/proposals/waiting-words";
 import { prisma } from "@/lib/prisma";
 import type { AlpacaCredentials } from "@/lib/alpaca";
@@ -127,7 +128,13 @@ export function floorCell(ladder: Trigger[], floorTriggerId: string | null | und
 export function stockTableFromFacts(
   theses: TableThesis[],
   facts: StockFacts,
-  opts: { nameAnalyst: boolean; reports: Map<string, string> | null; watchStarts?: Map<string, { at: Date; price: number }> },
+  opts: {
+    nameAnalyst: boolean;
+    reports: Map<string, string> | null;
+    watchStarts?: Map<string, { at: Date; price: number }>;
+    /** Each stock's saved GICS place (getStockGics), for the Industry column; absent, every stock reads as not classified. */
+    places?: Map<string, StockGics>;
+  },
 ): StockTable {
   const { load } = facts;
   const now = facts.now;
@@ -150,6 +157,7 @@ export function stockTableFromFacts(
       analyst: opts.nameAnalyst ? (t.researchRun?.agentConfig?.name ?? null) : null,
       situations: sources ? situationTags(sources) : [],
       playbook: t.setupId ?? null,
+      industry: opts.places?.get(t.ticker.toUpperCase())?.place.industry.name ?? null,
       price,
       dayPct: load.dayChange[t.ticker] ?? null,
       // Read at the price's own time: a stock with no print yet today still carries yesterday's whole day.
@@ -208,12 +216,13 @@ export async function loadStockTable(args: {
         researchRun: { select: { agentConfigId: true, agentConfig: { select: { name: true } } } },
       },
     });
-    const [facts, reports, starts] = await Promise.all([
+    const [facts, reports, starts, places] = await Promise.all([
       loadStockFacts(theses, { userId: args.userId, runEnvironment: args.environment, alpacaCreds: args.alpacaCreds, accountId: args.accountId, slots: null }),
       nextReports(args.now ?? new Date(), theses.map((t) => t.ticker)),
       watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)),
+      getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
     ]);
-    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, watchStarts: starts });
+    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, watchStarts: starts, places });
   } catch (err) {
     console.warn("[stock-table] the account's table couldn't be read:", err);
     return null;

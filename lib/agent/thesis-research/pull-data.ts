@@ -32,6 +32,7 @@ import { loadAnalystCoverage } from "./data/analyst-coverage";
 import { loadInsiderActivity } from "./data/insider-activity";
 import { loadEarningsHistory } from "./data/earnings-history";
 import { loadPeers } from "./data/peers-with-metrics";
+import { finnhub } from "@/lib/agent/research-helpers";
 
 // Match the loose tool-runtime shape the bake-off route uses. The AI SDK's
 // strict tool-runtime opts are over-specified for our internal sub-call.
@@ -120,12 +121,17 @@ export interface ThesisPullResult {
   gics: StockGics | null;
 }
 
-/** The stock's saved GICS place, and the SEC's industry code as a hint for picking or checking it. */
-async function loadClassification(T: string): Promise<{ gics: StockGics | null; sic: string | null }> {
-  const [saved, list] = await Promise.all([getStockGics([T]).catch(() => new Map<string, StockGics>()), loadCompanyList().catch(() => null)]);
+/** The stock's saved GICS place, and Finnhub's word and the SEC's industry code as hints for picking or checking it. */
+async function loadClassification(T: string): Promise<{ gics: StockGics | null; sic: string | null; finnhub: string | null }> {
+  const [saved, list, profile] = await Promise.all([
+    getStockGics([T]).catch(() => new Map<string, StockGics>()),
+    loadCompanyList().catch(() => null),
+    finnhub(`/stock/profile2?symbol=${encodeURIComponent(T)}`).catch(() => ({ data: null })),
+  ]);
   const cik = list?.byTicker.get(T)?.cik;
   const sic = cik ? await loadCompanySic(cik).catch(() => null) : null;
-  return { gics: saved.get(T) ?? null, sic: sic ? `${sic.sic} ${sic.description}`.trim() : null };
+  const word = (profile.data as { finnhubIndustry?: unknown } | null)?.finnhubIndustry;
+  return { gics: saved.get(T) ?? null, sic: sic ? `${sic.sic} ${sic.description}`.trim() : null, finnhub: typeof word === "string" && word ? word : null };
 }
 
 export { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
@@ -169,7 +175,7 @@ export async function pullThesisData(
     searchCatalystEvents({ now: pulledAt, tickers: [T], eventWindowDays: [-60, 400], announcedWithinDays: 400, maxFilings: 6 }),
     loadClassification(T),
   ]);
-  const classification = classificationRes.status === "fulfilled" ? classificationRes.value : { gics: null, sic: null };
+  const classification = classificationRes.status === "fulfilled" ? classificationRes.value : { gics: null, sic: null, finnhub: null };
 
   const stockData =
     stockRes.status === "fulfilled" ? unwrap<StockDataShape>(stockRes.value) : null;
@@ -196,7 +202,7 @@ export async function pullThesisData(
     gics: classification.gics,
     // Other vendors' words, to pick or check the classification by: never the answer.
     classificationHints: {
-      finnhub: sd?.company?.sector || null,
+      finnhub: classification.finnhub,
       sic: classification.sic,
     },
     description: null,

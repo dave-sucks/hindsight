@@ -216,7 +216,7 @@ describe("the Portfolio Manager", () => {
 describe("the portfolio digest", () => {
   it("is its old request with only the documented moves: the date line, the snapshot under its heading, and its text's corrections", async () => {
     const built = await buildAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER" }, { ...accountRun(), given: { snapshot: STANDIN_SNAPSHOT } });
-    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withReview25(DIGEST_GOLDEN.message)}`);
+    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withSectorNames(withReview25(DIGEST_GOLDEN.message))}`);
     const ownText = DIGEST_GOLDEN.system
       // It is given the Portfolio Manager's write-up on a day it ran, and may search the web.
       .replace(
@@ -234,7 +234,7 @@ describe("the portfolio digest", () => {
       );
     expect(built.instructions).toBe(ownText);
     // The Portfolio Manager's last write-up, with its day, an older one here: its instructions say to leave it out (expert review 2.5-11).
-    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withReview25(DIGEST_GOLDEN.message)}\n\n## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet.`);
+    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withSectorNames(withReview25(DIGEST_GOLDEN.message))}\n\n## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet.`);
     expect(built.tools).toEqual(["web_search"]);
   });
 });

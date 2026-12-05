@@ -21,6 +21,7 @@
  * history_limit if you need more context.
  */
 
+import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { FALLBACK_STOP_PCT, loadAutoStopFor } from "@/lib/trading/auto-stop";
 
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
@@ -501,6 +502,7 @@ export const getTheses = defineTool({
             nameAnalyst: !ctx.analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
             watchStarts: starts,
+            places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
           })
         : null;
 

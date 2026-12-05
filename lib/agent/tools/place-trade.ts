@@ -44,7 +44,8 @@ import {
 import { loadAutoStopFor } from "@/lib/trading/auto-stop";
 import { loadAccountRisk } from "@/lib/agent/load-account-risk";
 import type { ToolContext } from "@/lib/agent/tool-context";
-import { betLine, heatLine } from "@/lib/agent/portfolio-risk";
+import { industryShareLine, heatLine } from "@/lib/agent/portfolio-risk";
+import { getStockGics } from "@/lib/universe/stock-gics";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { SHORT_CASH_LINE, cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
@@ -492,18 +493,19 @@ export const placeTrade = defineTool({
       // (sizeBuy, lib/agent/position-sizing.ts). Only the owner's chat names
       // dollars, honored as given with a line. The stop decides when we sell;
       // it sizes nothing (the owner's decision, Dec 3, 2026). Whatever sized
-      // it, the reply and the run's event carry the open-risk, bet and
+      // it, the reply and the run's event carry the open-risk, industry and
       // market lines: lines the agent reads, never refusals, never on the proposal.
-      const [sizingThesis, accountRisk] = await Promise.all([
+      const [sizingThesis, accountRisk, stockGics] = await Promise.all([
         prisma.thesis.findUnique({
           where: { id: args.thesis_id },
-          select: { setupId: true, catalystDate: true, bet: true },
+          select: { setupId: true, catalystDate: true },
         }),
         loadAccountRisk({
           accountId: ctx.accountId,
           environment: ctx.runEnvironment ?? "PAPER",
           creds: ctx.alpacaCreds,
         }).catch(() => null),
+        getStockGics([ticker]).then((m) => m.get(ticker.toUpperCase()) ?? null).catch(() => null),
       ]);
       // The setup's sale rules, on the sale: the 06:30 snapshot's ATR, the account's overrides. The widest stop (the
       // owner's setting) refuses; a named stop inside a normal day's move is a line in numbers, never a refusal: the
@@ -574,12 +576,12 @@ export const placeTrade = defineTool({
         const perShare = stop == null ? 0 : direction === "SHORT" ? stop - args.entry_price : args.entry_price - stop;
         const addedRisk = Math.max(0, perShare) * (resolvedShares ?? 0);
         sizingNotes.push(heatLine(accountRisk.open, accountRisk.equity, addedRisk));
-        // The stock's bet (its research names it) and what the account would have in it (expert review 1.10-2).
-        const bet = betLine(accountRisk.open, sizingThesis?.bet, ticker, {
+        // The stock's industry and sector, and their share of the account after this buy (expert review 1.14-4).
+        const shares = industryShareLine(accountRisk.open, stockGics?.place.subIndustry.code, ticker, {
           equity: accountRisk.equity,
           tradeNotional: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
         });
-        if (bet) sizingNotes.push(bet);
+        if (shares) sizingNotes.push(shares);
       }
       // Use margin off (the owner's setting): the buy is paid from cash, whoever places it (lib/trading/margin.ts).
       const short = await cashProblem({
