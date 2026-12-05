@@ -11,8 +11,8 @@
 import { MODES } from "@/lib/agent/modes";
 import type { RunnableRecord } from "../types";
 
-/** The six sections together, the links not counted; each section gets a sixth. */
-export const DIGEST_CHARS = 3_000;
+/** The digest's three sections together, the links not counted (change 5.8-5). */
+export const DIGEST_CHARS = 2_000;
 
 /** "Tue Nov 17" for an ET date. */
 export const reviewDay = (iso: string) =>

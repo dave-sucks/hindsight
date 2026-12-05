@@ -140,7 +140,6 @@ describe("the instruction files", () => {
     expect(instructionText("portfolio-manager.md")).not.toMatch(/at most \d+ proposals/i);
     expect(instructionText("discovery.md")).toContain(`Send at most ${SENDS_A_RUN} a run`);
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
-    expect(instructionText("market-reviewer.md")).toContain(`Each section is about ${Math.round(DIGEST_CHARS / 6).toLocaleString("en-US")} characters`);
     expect(instructionText("market-reviewer.md")).toContain(`About ${DIGEST_CHARS.toLocaleString("en-US")} characters in all`);
   });
 });

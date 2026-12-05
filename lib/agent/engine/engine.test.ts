@@ -21,6 +21,7 @@ import { withStyleManager } from "./__fixtures__/style-rules-text";
 import { withSizingManager } from "./__fixtures__/sizing-text";
 import { withReview23 } from "./__fixtures__/review-2-3-text";
 import { withReview58 } from "./__fixtures__/review-5-8-text";
+import { withMarketNote } from "./__fixtures__/market-note-text";
 import { industryLeadersText } from "@/lib/market-data/industry-leaders";
 import { STANDIN_INDUSTRY_LEADERS } from "@/lib/market-data/__fixtures__/industry-leaders-standin";
 import { withReview110Manager } from "./__fixtures__/review-1-10-text";
@@ -242,7 +243,7 @@ describe("the Market Reviewer", () => {
       ],
       context: { the_cases: "## The book, and what each case rests on\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", industries: "## Industries leading the market\ni", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
     });
-    expect(built.instructions).toBe(withThesisFields(REVIEWER_GOLDEN.system));
+    expect(built.instructions).toBe(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)));
     expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "Headlines on our stocks", "Industries leading the market", "The Market Reviewer's last digest and notes"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
     expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Industries leading the market\ni\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
