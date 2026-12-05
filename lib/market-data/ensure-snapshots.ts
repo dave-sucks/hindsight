@@ -33,7 +33,7 @@ export async function computeAndStoreSnapshot(
   const { feed, bars } = await getDailyBars(ticker, CHART_SESSIONS);
   const structure = computePriceStructure({ bars, spyBars });
   if (!structure) return null;
-  const snapshot = toIndicatorSnapshot(structure, bars);
+  const snapshot = toIndicatorSnapshot(structure, bars, spyBars);
   // Open-market insider buys for insider-buying (DAV-252). Fail-open: a
   // vendor miss leaves the field off and that kind reads false.
   // A fund has no insiders.

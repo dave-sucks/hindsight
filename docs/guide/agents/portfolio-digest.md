@@ -36,6 +36,7 @@ Wed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000
 Holdings (2), largest first:
 - AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · 5-day +6.1%, 20-day +12.4% · conviction HIGH · Analyst One
 - BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · 5-day −4.0%, 20-day −9.8% · conviction MEDIUM · Analyst Two
+The account moves about 0.9% for each 1% the S&P moves (the stocks alone 1.5%), from each holding's last 90 trading days.
 
 By sector and industry (GICS), largest first:
 - Information Technology: 31.3% of the account
@@ -56,6 +57,7 @@ Where each number comes from:
 - **Prices:** the app's one price, the same as everywhere else: the latest trade while the market is open, the close outside it. The broker's own after-hours marks are never used. At 10 PM on Nov 11 the broker valued CEG at an after-hours $271.81 and called its day −1.1%; it closed at $274.73, up 2.6%.
 - **The day:** for each stock, what its shares are worth now less what they were worth at the prior close, less what that day's buys cost, plus what that day's sales brought in. A stock that didn't trade that day is flat.
 - **Since you started:** the account's value less the money you put in, net of withdrawals.
+- **How hard it swings with the market:** each holding's beta against the S&P (how much it moved for each 1% SPY moved over its last 90 trading days, from the 06:30 chart snapshot, `betaVsSpy` in `lib/market-data/beta.ts`), weighed by its value: over the whole account, where cash moves nothing, and over the stocks alone (expert review 1.14-5). Risk desks lead with it. On Oct 28 the account was 1.1 (the stocks alone 1.4); the S&P fell 10.7% to Nov 20, which predicts −11.9%, and the stocks held that day lost 13.1%. A holding without 90 days of history is named and left out.
 - **By sector and industry:** each GICS sector's share of the account, with its industries under it, each with its share and its stocks, largest first (expert review 1.14-4, from each stock's saved place, `StockInfo.gicsSubIndustry`). Desks read the account this way: how much is in semiconductors, how much in software, rolled up to the sector. A holding not classified yet is listed apart. Facts, never limits. Which stocks in different industries move together (CEG and GEV ride the same power demand as the chips) is the reader's judgment, written fresh each time, never a saved label.
 - **Bought or sold:** orders the broker filled that day. A proposal is never listed here.
 - **Waiting for your approval:** every proposal waiting for you in the words the stock's own row uses (`waitingTradeWords`, `lib/proposals/waiting-words.ts`): what it is, when and at what price it was placed, and the move since on these shares; a sale also when and at what price the first sale on the holding since its last buy was proposed, how many since, and the move since that one; a buy proposed more than once, how many times and since when. Then the analyst's reason, cut at a sentence inside 280 characters.

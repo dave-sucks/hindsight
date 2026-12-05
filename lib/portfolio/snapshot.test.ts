@@ -2,7 +2,7 @@
  * The portfolio snapshot: the one set of numbers the digest and the agents
  * read. Stand-in amounts (lib/agent/__fixtures__/portfolio-snapshot-standin.ts).
  */
-import { buildSnapshot, snapshotText, type SnapshotTrade } from "./snapshot";
+import { betaLine, buildSnapshot, snapshotText, type SnapshotTrade } from "./snapshot";
 import { STANDIN_INPUTS, STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 
 const fill = (side: "BUY" | "SELL", ticker: string, shares: number, price: number, prevClose: number | null = 100): SnapshotTrade => ({
@@ -161,5 +161,20 @@ describe("the holdings by sector and industry (expert review 1.14-4)", () => {
 
   it("lists a holding not classified yet apart", () => {
     expect(snapshotText(withPlaces(["45301020", null, null]))).toContain("- Not classified yet: BBB, CCC");
+  });
+});
+
+describe("how hard the account swings with the market (expert review 1.14-5)", () => {
+  it("weighs each holding's beta by its value, over the account and over the stocks alone", () => {
+    // AAA 25,000 at 2.0 and BBB 15,000 at 1.0, of an 85,000 account: 65,000 / 85,000 = 0.76; / 40,000 = 1.63.
+    const s = buildSnapshot({ ...STANDIN_INPUTS, holdings: [{ ...STANDIN_INPUTS.holdings[0], beta: 2 }, { ...STANDIN_INPUTS.holdings[1], beta: 1 }] });
+    expect(betaLine(s)).toBe("The account moves about 0.8% for each 1% the S&P moves (the stocks alone 1.6%), from each holding's last 90 trading days.");
+    expect(snapshotText(s)).toContain("· Analyst Two\nThe account moves about 0.8%");
+  });
+
+  it("names a holding without one, and says nothing when none has one", () => {
+    const s = buildSnapshot({ ...STANDIN_INPUTS, holdings: [{ ...STANDIN_INPUTS.holdings[0], beta: 2 }, { ...STANDIN_INPUTS.holdings[1], beta: null }] });
+    expect(betaLine(s)).toContain("Left out, with too little history: BBB.");
+    expect(betaLine(buildSnapshot(STANDIN_INPUTS))).toBeNull();
   });
 });

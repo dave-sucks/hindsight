@@ -23,6 +23,7 @@ import {
   type Slope,
 } from "@/lib/market-data/price-structure";
 import { isMarketOpen, sessionProgress } from "@/lib/market-hours";
+import { betaVsSpy } from "@/lib/market-data/beta";
 
 /** Closes kept for the move windows and RSI warm-up. */
 export const SNAPSHOT_CLOSES = 60;
@@ -80,9 +81,15 @@ export interface IndicatorSnapshot {
    * insider-buying then reads false.
    */
   insiderBuys?: import("@/lib/market-data/insider-cluster").InsiderBuy[];
+  /**
+   * How much the stock moves for each 1% SPY moves, from its last 90 sessions
+   * (betaVsSpy, expert review 1.14-5). Absent on snapshots written before it
+   * or without SPY's bars; null with too little history.
+   */
+  beta?: number | null;
 }
 
-export function toIndicatorSnapshot(structure: PriceStructure, bars: DailyBar[]): IndicatorSnapshot {
+export function toIndicatorSnapshot(structure: PriceStructure, bars: DailyBar[], spyBars?: DailyBar[]): IndicatorSnapshot {
   const vols = bars.map((b) => b.volume);
   const avg = sma(vols, 20);
   const byDate = new Map(bars.map((b, i) => [b.date, i]));
@@ -121,6 +128,7 @@ export function toIndicatorSnapshot(structure: PriceStructure, bars: DailyBar[])
       })),
     atr14: structure.atr14?.dollars ?? null,
     flush: structure.flush ?? null,
+    ...(spyBars ? { beta: betaVsSpy(bars, spyBars) } : {}),
   };
 }
 
