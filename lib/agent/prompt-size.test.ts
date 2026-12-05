@@ -135,7 +135,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +339, expert review 5.1: the same house rules; the research rules import the opinion's rules and how conviction is earned, and lose the Street-target hurdle, "a beat alone is never a buy" and the report-trigger syntax.
   // 2026-12-04: −20, expert review 4.5: the writing rules no longer name the run summary's lines.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
-  writer: 21_609,
+  // 2026-12-05: +398, gap g-day-only-buy-lines: a buy on a report goes on a line the report day drew, not a % move from yesterday's close.
+  writer: 22_007,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.

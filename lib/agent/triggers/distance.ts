@@ -140,6 +140,25 @@ function pastClose(variable: string, ctx: LineContext): number | null {
   return n != null && closes ? (closes[closes.length - n] ?? null) : null;
 }
 
+/**
+ * A % move from yesterday's close, as a buy's reply says it (gap g-day-only-buy-lines): its line today, and the
+ * line after a close at today's price. Every close moves it, so it is true only on a day the stock makes that move
+ * from the close before. DOCU 2026-12-04: "up 16% from yesterday's close" was $89.00 that day, over $76.72; a close
+ * at $91.51 puts it at $106.15 the next. Null for any other condition, or with no quote to measure from. Pure.
+ */
+export function dayMoveWords(c: Condition, ctx: LineContext): string | null {
+  if (c.watch !== "move" || c.variable !== "prev_close" || c.value == null || (c.is !== "above" && c.is !== "below") || c.settings?.at === "peak") return null;
+  const price = ctx.latestQuote?.price;
+  const base = pastClose("prev_close", ctx);
+  if (price == null || !(price > 0) || base == null || !(base > 0)) return null;
+  const k = c.is === "above" ? 1 + c.value / 100 : 1 - c.value / 100;
+  const dir = c.is === "above" ? "up" : "down";
+  return (
+    `${money(base * k)} today, ${c.value}% ${c.is === "above" ? "over" : "under"} yesterday's close of ${money(base)}; a close at today's price moves it to ${money(price * k)} tomorrow, ` +
+    `so it is true only on a day the stock is ${dir} ${c.value}% or more from the close before`
+  );
+}
+
 /** A one-price line: met past it (or on it, inclusive); otherwise the move the price needs to reach it. */
 function single(price: number, line: number | null, fires: "below" | "above", inclusive: boolean, typed = false): LineState | null {
   if (line == null || !Number.isFinite(line) || line <= 0) return null;

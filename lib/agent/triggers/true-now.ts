@@ -22,7 +22,7 @@ import type { AlpacaCredentials } from "@/lib/alpaca";
 import { parseTriggersResilient } from "./schema";
 import { conditionHolds, type EvaluationContext } from "./evaluate";
 import { MEASURES, conditionsOf, firedSinceFalseClose, isGroup, readsSource, readsThePosition, sentenceOf, shapeOf } from "./condition";
-import { distanceWords, triggerLine } from "./distance";
+import { dayMoveWords, distanceWords, triggerLine } from "./distance";
 import { protectiveExitCloseReason, type Trigger } from "./types";
 
 /** What the Writer reads beside a line that holds today. */
@@ -130,6 +130,21 @@ const unreadChart = (t: Trigger, read: EvaluationContext) => {
 };
 
 /**
+ * A buy or add's move from yesterday's close, in numbers: its line today and tomorrow's after a close at today's
+ * price (gap g-day-only-buy-lines). A buy's card is a limit order at the line it fired at (expert review 1.13-5), so
+ * a buy line that every close moves is one the agent should see priced. A fact, never a refusal.
+ */
+function dayMoves(t: Trigger, read: EvaluationContext): string[] {
+  if (t.action !== "ENTER" && t.action !== "ADD") return [];
+  try {
+    const w = shapeOf(t.predicate);
+    return w ? conditionsOf(w).flatMap((c) => dayMoveWords(c, read) ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * The stock's own triggers against the price, as an edit_triggers reply ends: "PANW now, $393.29:", each line
  * with its distance ("$350.52, 10.9% under the price") and whether it holds today, then "No buy" on a watch
  * nothing can buy, or "No working floor" on a holding whose every floor fired and is still passed. Facts, never a
@@ -144,7 +159,7 @@ export function triggersNow(input: { ticker: string; status: string; direction: 
   const lines = triggers.map((t) => {
     const at = triggerLine(t, read);
     // A stock new to the book has no chart numbers until 6:30 AM (LLY, Dec 1: saved at 12:37 AM, its "Buy if above the 50-day" already true and unsaid).
-    const parts = [at?.words, holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : null].filter(Boolean);
+    const parts = [at?.words, ...dayMoves(t, read), holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : null].filter(Boolean);
     return `${sentenceOf(t)}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
   });
   const out = [`${ticker} now, $${price.toFixed(2)}:`, ...(lines.length ? lines : ["No triggers of its own."])];
