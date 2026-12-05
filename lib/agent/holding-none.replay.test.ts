@@ -101,7 +101,7 @@ describe("who reads it, and what they are told", () => {
     expect(md).not.toContain("or NONE when none of yours does");
     // Review of #1259: the owner's move stands; a broken case is said in the note, and the plan stays.
     expect(md).toContain("A stock the owner moved to you is (the trade we're in says when): their move is final.");
-    expect(md).toContain("the owner decides the sale, and the playbook keeps managing the trade until then");
+    expect(md).toContain("the owner decides the sale, and the playbook's lines manage the trade until then");
     expect(readFileSync(join(__dirname, "engine/agents/rules.md"), "utf8")).toContain("a stock they move to another analyst");
   });
 });

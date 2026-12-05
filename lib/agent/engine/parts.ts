@@ -15,7 +15,7 @@ export interface PartDef {
 }
 
 /** The facts a record may send with an agent's instructions, where they were measured: the analyst, the playbooks, the stock's situations. */
-const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
+const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "holding_playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
     about: "The analyst it works for: its strategy in its own words, its rules (direction, hold style, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
@@ -23,8 +23,13 @@ const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook
   },
   playbooks: {
     title: "The analyst's playbooks",
-    about: "Each of the analyst's playbooks in full: when it applies, what confirms a buy, its watch triggers, and this analyst's record on it. The Writer and the Holding refresh pick a stock's playbook from them.",
+    about: "Each of the analyst's playbooks in full: when it applies, what confirms a buy, its watch triggers, and this analyst's record on it. The Writer picks a stock's playbook from them.",
     source: "lib/agent/knowledge/playbooks.ts (playbooksBlock; Settings → Playbooks)",
+  },
+  holding_playbooks: {
+    title: "The analyst's playbooks, for a stock we hold",
+    about: "Each of the analyst's playbooks as a stock we hold reads them: what it is, its own rules, what failure looks like, its lines for a holding, and this analyst's record on it. The Holding refresh names the one that manages the trade we're in from them; what a buy needs and its watch triggers are left out, since a stock that is down fails every buy's checklist.",
+    source: "lib/agent/knowledge/playbooks.ts (holdingPlaybooksBlock; Settings → Playbooks)",
   },
   the_playbook: {
     title: "The stock's playbook",

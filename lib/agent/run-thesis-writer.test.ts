@@ -543,10 +543,11 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["playbooks", "the_playbook", "stock_data"]));
+    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["holding_playbooks", "the_playbook", "stock_data"]));
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
-    // The analyst's playbooks in full, to ask whether the stock is still the one its playbook is for (2.5-2), then its own, marked.
-    expect(r.instructions).toContain("BASE_BREAKOUT — ");
+    // The analyst's playbooks as a stock we hold reads them (2.5-2, g-holding-none), then its own, marked.
+    expect(r.instructions).toContain("## Your playbooks, as a stock we hold reads them\n");
+    expect(r.instructions).toContain("\nBASE_BREAKOUT — ");
     expect(r.instructions).toContain("## $NVDA's playbook\nMA_PULLBACK — ");
     expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
     // The returns are a section of the stock's data (2.5-4).
