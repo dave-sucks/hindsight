@@ -27,6 +27,7 @@
  *   - buildTimeline: each line itself; identical neighbours fold into one ×N row
  */
 
+import { writerOnScreen } from "@/lib/thesis/writers";
 import { conditionsOf, shapeOf, triggerText, whenText, type Condition, type Watch, type When } from "@/lib/agent/triggers/condition";
 import { kindOf, toneOf, tradeActionOf, tradeSentence, tradeStateOf, type TradeTag, type TradeTone } from "@/lib/trade-tag";
 
@@ -48,6 +49,9 @@ export interface TimelineUpdate {
   triggerId: string | null;
   signalIds: string[];
   runId: string | null;
+  /** The run's kind and its analyst's name, when a run wrote the line: who wrote it (lib/thesis/writers.ts). */
+  runMode?: string | null;
+  runAnalyst?: string | null;
   tradeId: string | null;
   /** A review's verdict (STRONGER / UNCHANGED / WEAKER / BROKEN); its title carries the word. */
   verdict?: string | null;
@@ -324,7 +328,7 @@ export function titleSegments(u: TimelineUpdate): TitleSegments {
       secondary: null,
     };
   // The Market Reviewer's note is the news; its effect on the thesis is the line under the title (verdictWord).
-  if (newsOf(u)) return { primary: "News", secondary: null };
+  if (newsOf(u)) return { primary: "News", secondary: byline(u) };
   const cut = kind === "shared-note" ? (u.summary ?? "").indexOf(" to ") : -1;
   if (cut > 0) return { primary: u.summary!.slice(0, cut), secondary: u.summary!.slice(cut + 1) };
   const trade = tradeTitle(u);
@@ -439,11 +443,20 @@ export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
  * earnings", "Reviewed · On schedule"); any other trigger says itself whole
  * ("Reviewed · Sell if below $42.70"). A look no trigger started (a morning
  * run, an older line whose rule is gone) is "Reviewed" and its verdict.
+ * Who wrote it comes first, from the run: "Reviewed by Tech Leaders · Before
+ * earnings", "Reviewed by the Portfolio Manager" (the owner, 2026-12-05: the
+ * Portfolio Manager's view of a stock is its own review, in Activity).
  * The agents' read names each one "Review" (lib/agent/stock-context.ts).
  */
 export function reviewTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): TitleSegments {
   const t = lookTrigger(u, triggers);
-  return { primary: "Reviewed", secondary: t ? dotted(lookReason(t)) : null };
+  return { primary: "Reviewed", secondary: [byline(u), t ? dotted(lookReason(t)) : null].filter(Boolean).join(" ") || null };
+}
+
+/** "by the Portfolio Manager": who wrote a look or a news note, right after its title's word (lib/thesis/writers.ts); null when the line says no writer. */
+function byline(u: TimelineUpdate): string | null {
+  const who = writerOnScreen(u);
+  return who ? `by ${who}` : null;
 }
 
 function lookReason(t: { action: string; when: When }): string {

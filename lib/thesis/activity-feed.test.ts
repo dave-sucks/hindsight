@@ -207,8 +207,9 @@ describe("a review's verdict and the line it answers: one title on the page, the
     const item = verdictFeed.find((i) => i.id === "cmvtljbyt000u07jtwe1op938")!;
     const row = serializeFeedItem(item) as unknown as TimelineUpdate;
     expect(isLook(row)).toBe(true);
-    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "· Sell if down 6% from the high since we bought" });
-    expect(reviewTitle(row)).toEqual({ primary: "Reviewed", secondary: null });
+    // A run whose analyst the loader didn't name reads "its analyst" (lib/thesis/writers.ts).
+    expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "by its analyst · Sell if down 6% from the high since we bought" });
+    expect(reviewTitle(row)).toEqual({ primary: "Reviewed", secondary: "by its analyst" });
     // The verdict is the first thing on the line under the title, a look's or a proposal's alike.
     expect(toRow({ kind: "event", row }).moved?.split(" · ")[0]).toBe("Thesis weaker");
     const proposal = { ...row, type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { from: null, to: { intent: "CLOSE", quantity: 9, status: "AWAITING_APPROVAL" } } } };
@@ -322,7 +323,9 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     const [proposal, look] = rows.map((u) => toRow({ kind: "event", row: u }));
     expect(proposal.title).toEqual({ primary: "Proposal:", secondary: "Buy 14 shares", trade: { action: "BUY", state: "proposed", kind: "Proposal" } });
     expect(proposal.moved).toBe("Thesis stronger · Outlook now Bullish · Opinion updated");
-    expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close" });
+    expect(reviewTitle(rows[1])).toEqual({ primary: "Reviewed", secondary: "by its analyst · Up 8% from yesterday's close" });
+    // The loader names the run's analyst, and the title says it.
+    expect(reviewTitle({ ...rows[1], runAnalyst: "Tech Leaders" })).toEqual({ primary: "Reviewed", secondary: "by Tech Leaders · Up 8% from yesterday's close" });
     expect(look.moved).toBe("Thesis stronger · Opinion updated · 4 triggers changed");
     expect(look.chips).toHaveLength(4);
     // Opened, the proposal says what fired it, with the check's figures.
