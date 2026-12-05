@@ -52,6 +52,8 @@ import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManife
 import { runAgent } from "@/lib/agent/engine/run";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { saveAgentGics } from "@/lib/universe/stock-gics";
+import { gicsCodeOfName } from "@/lib/universe/gics";
 import type { Setup } from "@/lib/agent/knowledge/setups";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
@@ -674,6 +676,8 @@ export async function writerResearchPhase(
         currentPrice,
         // The company's filing fills a missing event date at the save (buildWriterSaveCall), so the check reads it first.
         eventDateOnFile: resolveEventDate({ setup_id: "PRE_CATALYST" }, pullOutput.pull).iso ?? null,
+        // The owner's classification is kept: a different pick is refused with theirs (expert review 1.14-3).
+        ownerSubIndustry: pullOutput.pull?.gics?.setBy === "OWNER" ? pullOutput.pull.gics.place.subIndustry.name : null,
       },
       check: (d) =>
         checkDecisionAgainstSave({
@@ -1657,6 +1661,21 @@ export async function writerPersistPhase(
         notApplied = outcome.notApplied ?? null;
         const without = [...(d.dropped ?? []), ...notWritten];
         if (thesisId && without.length) await writeDropped(thesisId, args.childRunId, without);
+        // Where the company sits in GICS, from the save (expert review 1.14-8): saved when it differs, never over the owner's.
+        if (thesisId) {
+          const changed = await saveAgentGics(T, gicsCodeOfName(d.sub_industry)).catch((err) => {
+            console.error(`[thesis-writer] could not save $${T}'s sub-industry:`, err instanceof Error ? err.message : err);
+            return null;
+          });
+          if (changed) {
+            await writeThesisUpdate({
+              thesisId,
+              type: "UPDATED",
+              summary: changed.from ? `Sub-industry: ${changed.to}, was ${changed.from}` : `Sub-industry: ${changed.to}`,
+              runId: args.childRunId,
+            });
+          }
+        }
       }
 
       await writePhaseEvent(

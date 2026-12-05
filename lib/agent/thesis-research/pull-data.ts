@@ -25,6 +25,8 @@ import {
 // are the Writer's own loaders: no agent looks them up (expert review 4.4-1).
 import { getStockData } from "@/lib/agent/tools/get-stock-data";
 import { getSecFilings } from "@/lib/agent/tools/get-sec-filings";
+import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
+import { loadCompanyList, loadCompanySic } from "@/lib/market-data/sec-filings";
 import { loadFinancials } from "./data/financials-deep";
 import { loadAnalystCoverage } from "./data/analyst-coverage";
 import { loadInsiderActivity } from "./data/insider-activity";
@@ -114,6 +116,16 @@ export interface ThesisPullResult {
    * unreachable — said in the data block either way.
    */
   catalystOnFile: CatalystOnFile | null;
+  /** The stock's saved GICS place and who set it (StockInfo), null when it isn't classified yet. */
+  gics: StockGics | null;
+}
+
+/** The stock's saved GICS place, and the SEC's industry code as a hint for picking or checking it. */
+async function loadClassification(T: string): Promise<{ gics: StockGics | null; sic: string | null }> {
+  const [saved, list] = await Promise.all([getStockGics([T]).catch(() => new Map<string, StockGics>()), loadCompanyList().catch(() => null)]);
+  const cik = list?.byTicker.get(T)?.cik;
+  const sic = cik ? await loadCompanySic(cik).catch(() => null) : null;
+  return { gics: saved.get(T) ?? null, sic: sic ? `${sic.sic} ${sic.description}`.trim() : null };
 }
 
 export { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
@@ -142,6 +154,7 @@ export async function pullThesisData(
     peersRes,
     filingsRes,
     catalystRes,
+    classificationRes,
   ] = await Promise.allSettled([
     stockTool.execute({ ticker: T, include_technicals: true }, SUB_TOOL_OPTS),
     loadFinancials(T),
@@ -154,7 +167,9 @@ export async function pullThesisData(
     // The company's own dated event, fenced to this one filer: one EDGAR
     // search and a filing or two, a second or so. Fail-open.
     searchCatalystEvents({ now: pulledAt, tickers: [T], eventWindowDays: [-60, 400], announcedWithinDays: 400, maxFilings: 6 }),
+    loadClassification(T),
   ]);
+  const classification = classificationRes.status === "fulfilled" ? classificationRes.value : { gics: null, sic: null };
 
   const stockData =
     stockRes.status === "fulfilled" ? unwrap<StockDataShape>(stockRes.value) : null;
@@ -178,8 +193,12 @@ export async function pullThesisData(
     ticker: T,
     companyName: sd?.company?.name ?? null,
     exchange: sd?.company?.exchange ?? null,
-    sector: sd?.company?.sector ?? null,
-    industry: null,
+    gics: classification.gics,
+    // Other vendors' words, to pick or check the classification by: never the answer.
+    classificationHints: {
+      finnhub: sd?.company?.sector || null,
+      sic: classification.sic,
+    },
     description: null,
     quote: sd?.quote
       ? {
@@ -272,5 +291,6 @@ export async function pullThesisData(
     exchange: sd?.company?.exchange ?? null,
     pulledAt: pulledAt.toISOString(),
     catalystOnFile,
+    gics: classification.gics,
   };
 }

@@ -40,6 +40,7 @@ export const thesisDecisionSchema = z.object({
     .string()
     .describe("This run's note on the stock's Activity, by How you write: what you found about the company and what you decided. The opinion holds the full view, so the note stays short."),
   company: W.company.optional(),
+  sub_industry: W.sub_industry.optional(),
   bet: W.bet.optional(),
   setup_id: W.setup_id.optional(),
   catalyst_date: W.catalyst_day.optional(),
@@ -126,6 +127,8 @@ export interface DecisionValidationOpts {
   currentPrice?: number | null;
   /** The event date the company's own filing gives, still ahead (resolveEventDate): the save fills a missing catalyst_date with it. */
   eventDateOnFile?: string | null;
+  /** The sub-industry the owner set on the stock, by name: the save keeps it (expert review 1.14-3). */
+  ownerSubIndustry?: string | null;
 }
 
 export interface DecisionValidationResult {
@@ -155,6 +158,12 @@ export function validateThesisDecision(
 
   if (!d.rationale || d.rationale.trim().length < 20) {
     errors.push("rationale: required, ≥20 chars — state the decision in your own voice.");
+  }
+
+  // ── Where the company sits in GICS (expert review 1.14-8): the owner's pick is theirs ──
+  // One left out keeps what is saved; the quarterly sweep fills a stock still empty.
+  if (opts.ownerSubIndustry && d.sub_industry && d.sub_industry !== opts.ownerSubIndustry) {
+    errors.push(`sub_industry: the owner set this stock's sub-industry to "${opts.ownerSubIndustry}", and the save keeps theirs; send "${opts.ownerSubIndustry}".`);
   }
 
   // ── The before-an-event playbook is built on its date ──────────────
