@@ -886,6 +886,10 @@ export function ThesisBody({
       : { dollars: move.dollars, pct: move.pct };
 
   const pendingProposal = position?.pendingProposal ?? null;
+  // Shares exist only from fills: a buy waiting, withdrawn, declined or expired is never a holding,
+  // never an entry price and never a Bought mark (DOCU, 2026-12-04).
+  const traded = position != null && position.traded !== false ? position : null;
+  const holding = traded && !traded.closed ? traded : null;
 
   // Wall Street: the consensus card, live. It hydrates on its own boundary so
   // it never blocks the chart; skeleton until it lands.
@@ -893,7 +897,7 @@ export function ThesisBody({
     coverageLoading && !coverage ? (
       <Skeleton className="h-40 w-full rounded-lg" />
     ) : (
-      <AnalystCards coverage={coverage} currentPrice={quote?.currentPrice ?? null} entry={position && !position.closed ? position.avgCost : null} />
+      <AnalystCards coverage={coverage} currentPrice={quote?.currentPrice ?? null} entry={holding ? holding.avgCost : null} />
     );
 
   // The active position, one element in two looks (the owner's design,
@@ -1023,7 +1027,7 @@ export function ThesisBody({
           ticker={ticker}
           fills={fills}
           openThesis={surface === "page"}
-          held={position && !position.closed && pendingProposal?.intent !== "OPEN" ? { shares: position.quantity, avgCost: position.avgCost } : null}
+          held={holding && pendingProposal?.intent !== "OPEN" ? { shares: holding.quantity, avgCost: holding.avgCost } : null}
           currentPrice={quote?.currentPrice ?? null}
         />
       ),
@@ -1085,12 +1089,12 @@ export function ThesisBody({
           ticker={ticker}
           candles={candles}
           direction={direction === "SHORT" ? "SHORT" : "LONG"}
-          avgCost={position?.avgCost ?? null}
+          avgCost={traded?.avgCost ?? null}
           priceLines={state.priceLines ?? null}
           current={quote?.currentPrice ?? null}
           addedAt={state.createdAt}
-          enteredAt={position?.openedAt ?? null}
-          soldAt={position?.closedAt ?? null}
+          enteredAt={traded?.openedAt ?? null}
+          soldAt={traded?.closedAt ?? null}
           variant="full"
           onChange={setMove}
           showChange={false}
@@ -1159,7 +1163,7 @@ export function ThesisSheetBody({ thesis_id, ticker }: ThesisSheetBodyProps) {
           onSent={data.refresh}
           surface="sheet"
           expandHref={state.position?.id ? `/trades/${state.position.id}` : `/stocks/${ticker}`}
-          closeTrade={state.position?.id && !state.position.closed ? { tradeId: state.position.id } : null}
+          closeTrade={state.position?.id && !state.position.closed && state.position.traded !== false ? { tradeId: state.position.id } : null}
         />
         <ThesisBody data={{ ...data, state }} thesis_id={thesis_id} ticker={ticker} surface="sheet" />
       </div>

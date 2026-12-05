@@ -182,6 +182,13 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     title = "Proposal";
     action = verb;
     dotClass = pp.executing ? getTradeStatusDisplay("OPEN").dotClass : PROPOSAL_DOT;
+  } else if (pp && pp.intent === "MOVE") {
+    // A move to another analyst trades nothing: the title says where it goes, the line stays the holding's own.
+    sentence = line("Holding", position.quantity, `${usd(value)} value`, avgCost);
+    title = "Proposal";
+    action = pp.move ? `Move to ${pp.move.toAnalyst}` : "Move to another analyst";
+    dotClass = PROPOSAL_DOT;
+    gain = unrealized;
   } else if (pp) {
     // The title names the action and its size; the line stays the holding's own.
     const verb = pp.intent === "ADD" ? "Add" : pp.intent === "CLOSE" ? "Sell" : "Trim";
@@ -203,6 +210,13 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     }
     title = "Closed position";
     dotClass = getTradeStatusDisplay((realized ?? 0) >= 0 ? "CLOSED_WIN" : "CLOSED_LOSS").dotClass;
+  } else if (position.traded === false) {
+    // No share of it ever filled (a buy withdrawn, declined or expired): it holds nothing, and says how it ended.
+    const verb = direction === "SHORT" ? "Short" : "Buy";
+    sentence = `${verb} ${shares(position.quantity)}, ${position.ended ?? "never filled"}`;
+    title = "Proposal";
+    action = verb;
+    dotClass = getTradeStatusDisplay("CLOSED_EXPIRED").dotClass;
   } else {
     sentence = line("Holding", position.quantity, `${usd(value)} value`, avgCost);
     title = "Position";
@@ -230,6 +244,8 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     legs,
     /** The gain is final (a closed trade's), not moving with the price: the looks dim it. */
     settled: position.closed === true && !pp,
+    /** Nothing is held: a buy proposed, or one that never filled. No entry rows, no days held, no Sell. */
+    noShares: pp?.intent === "OPEN" || (!pp && position.traded === false),
   };
 }
 
@@ -377,9 +393,9 @@ function NoteClamp({ text }: { text: string }) {
 // above them, and a click anywhere else opens or closes the rest of it.
 function TradeBanner(props: TradeSummaryProps) {
   const { ticker, position } = props;
-  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled } = describeTrade(props);
+  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares } = describeTrade(props);
   const [expanded, setExpanded] = useState(false);
-  const proposedBuy = pp?.intent === "OPEN";
+  const proposedBuy = noShares;
   const body = (
     <>
       {/* The title row: the state at the left, the gain at the right at the title's own size (the owner, 2026-11-08). */}
@@ -471,10 +487,10 @@ function BuySell({ ticker, analystId, tradeId, canSell }: { ticker: string; anal
 // elsewhere opens the Transactions tab.
 function TradeCard(props: TradeSummaryProps) {
   const { position, onOpen, trades, note, ticker, analystId } = props;
-  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled } = describeTrade(props);
+  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares } = describeTrade(props);
   const click = onOpen;
   const closed = position.closed === true;
-  const proposedBuy = pp?.intent === "OPEN";
+  const proposedBuy = noShares;
   const pastTrades = trades ? Math.max(0, trades.count - 1) : 0;
   const footnote: ReactNode[] = [
     ...(!proposedBuy ? [<HeldFor key="held" position={position} />] : []),
@@ -527,7 +543,7 @@ function TradeCard(props: TradeSummaryProps) {
         ) : pp?.executing ? (
           <span className="flex items-center" onClick={(e) => e.stopPropagation()}>{reviewSlot}</span>
         ) : ticker ? (
-          <BuySell ticker={ticker} analystId={analystId ?? null} tradeId={position.id ?? null} canSell={!closed} />
+          <BuySell ticker={ticker} analystId={analystId ?? null} tradeId={position.id ?? null} canSell={!closed && !noShares} />
         ) : null}
       </div>
       {proposed ? <p className="-mt-2 text-right text-[10px] text-muted-foreground tabular-nums">{proposed}</p> : null}

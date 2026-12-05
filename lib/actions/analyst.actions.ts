@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { moveOf } from "@/lib/proposals/move-card";
 import { seedAnalystTriggers } from "@/lib/agent/triggers/seed-analyst";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
@@ -118,6 +119,8 @@ export interface PositionWithThesis {
     expiresAt?: string;
     /** Approved, at Alpaca, not filled yet (Order.status PENDING). */
     executing?: boolean;
+    /** A move's analyst (intent MOVE): the row reads "Move to Tech Leaders", not shares. */
+    moveTo?: string | null;
   };
 }
 
@@ -334,6 +337,7 @@ export async function getAnalystDetail(
             id: true,
             status: true,
             intent: true,
+            move: true,
             expiresAt: true,
             quantity: true,
           },
@@ -459,6 +463,7 @@ export async function getAnalystDetail(
             quantity: proposal.order.quantity ?? p.quantity,
             expiresAt: proposal.order.expiresAt?.toISOString(),
             executing: proposal.executing,
+            moveTo: moveOf(proposal.order.move)?.toAnalyst ?? null,
           }
         : undefined,
     };

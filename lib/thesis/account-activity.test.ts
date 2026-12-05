@@ -290,4 +290,12 @@ describe("a proposal's line is its trade's badge, then its shares and how it end
     expect(line({ ...MU, status: "FILLED", filledPrice: 404.5, alpacaConfirmedAt: at("2026-12-02T14:30:01Z") })).toMatchObject({ kind: "sold", label: null, trade: { action: "SELL", state: "filled" }, text: "31 shares at $404.50" });
     expect(named({ ...MU, intent: "PARTIAL_CLOSE", quantity: 10 })).toEqual([{ action: "TRIM", state: "proposed", waiting: true }, "10 shares · waiting for you"]);
   });
+
+  it("a move to another analyst is a Move, named by where it goes, never shares or 'a trade' (CSCO, 2026-12-04)", () => {
+    // The live CSCO card: PEAD Specialist's holding, proposed to Tech Leaders.
+    const CSCO = order({ id: "cmx_csco_move", status: "AWAITING_APPROVAL", intent: "MOVE", side: "MOVE", quantity: 35, symbol: "CSCO", move: { toAnalystId: "a2", toAnalyst: "Tech Leaders", fromAnalyst: "PEAD Specialist", setupId: "BASE_BREAKOUT" } });
+    expect(line(CSCO)).toMatchObject({ kind: "proposed", waiting: true, label: null, trade: { action: "MOVE", state: "proposed", waiting: true }, text: "to Tech Leaders · waiting for you" });
+    expect(named({ ...CSCO, status: "APPROVED", alpacaConfirmedAt: at("2026-12-05T15:00:00Z") })).toEqual([{ action: "MOVE", state: "filled" }, "to Tech Leaders — moved"]);
+    expect(named({ ...CSCO, status: "REJECTED" })).toEqual([ended("MOVE"), "to Tech Leaders — declined"]);
+  });
 });

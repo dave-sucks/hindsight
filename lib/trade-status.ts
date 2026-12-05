@@ -92,6 +92,11 @@ export function pickProposalOrder<T extends { status: string }>(
   return null;
 }
 
+/** A move to another analyst as a row says it: "Move to Tech Leaders" (g-who-moves); "Move to another analyst" when its card can't be read. */
+export function moveLine(toAnalyst: string | null | undefined): string {
+  return `Move to ${toAnalyst?.trim() || "another analyst"}`;
+}
+
 const PROPOSAL_VERB: Record<string, string> = {
   OPEN: "Buy",
   ADD: "Add",
@@ -111,12 +116,16 @@ export function sharesLine({
   value,
   intent,
   executing = false,
+  moveTo,
 }: {
   shares: number;
   value: number | null;
   intent?: string | null;
   executing?: boolean;
+  /** A move's analyst: a move trades no shares, so its line is where it goes ("Move to Tech Leaders"). */
+  moveTo?: string | null;
 }): string {
+  if (intent === "MOVE") return moveLine(moveTo);
   const verb = intent
     ? `${executing ? `${EXECUTING_LABEL}: ` : ""}${PROPOSAL_VERB[intent] ?? "Review"} `
     : "";
