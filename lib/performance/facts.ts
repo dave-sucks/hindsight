@@ -19,6 +19,7 @@ import {
 } from "@/lib/performance/agent-work";
 import { loadClosedTrades } from "@/lib/performance/load-setup-scorecard";
 import { giveBackPts, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
+import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 
 // ── The rows ─────────────────────────────────────────────────────────────
 
@@ -72,6 +73,8 @@ export interface RefusalFact {
 export interface TradeFact {
   id: string; symbol: string; thesisId: string | null; analystId: string | null; analyst: string; playbook: string;
   closedOn: string; endedBy: string;
+  /** The stock's GICS sector and industry, from its saved place (expert review 1.14-7); "Not classified" until it has one. */
+  sector: string; industry: string;
   gainPct: number; bestPct: number | null; giveBackPts: number | null; r: number | null; days: number; realizedPnl: number | null; trimmed: boolean;
 }
 
@@ -139,8 +142,13 @@ const REASONS: Record<string, string> = { STOP: "Stop", TARGET: "Target", MANUAL
 export const reasonName = (r: string | null | undefined) =>
   !r ? "Unknown" : REASONS[r] ?? r.charAt(0) + r.slice(1).toLowerCase().replace(/_/g, " ");
 
-export function toTradeFact(t: ClosedTrade): TradeFact {
+/** A stock with no saved GICS place, as the Group by lists it. */
+export const NOT_CLASSIFIED = "Not classified";
+
+export function toTradeFact(t: ClosedTrade, gics?: Map<string, StockGics>): TradeFact {
+  const place = gics?.get((t.symbol ?? "").toUpperCase())?.place;
   return {
+    sector: place?.sector.name ?? NOT_CLASSIFIED, industry: place?.industry.name ?? NOT_CLASSIFIED,
     id: t.id ?? `${t.symbol}-${t.closedAt.toISOString()}`, symbol: t.symbol ?? "?", thesisId: t.thesisId ?? null,
     analystId: t.analystId ?? null, analyst: t.analyst, playbook: setupName(t.setupId),
     closedOn: etDateOf(t.closedAt), endedBy: reasonName(t.closeReason),
@@ -260,9 +268,11 @@ export async function loadTrades(opts: { accountId: string; environment: string;
     prisma.agentConfig.findMany({ where: { accountId: opts.accountId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     loadClosedTrades({ accountId: opts.accountId, environment: opts.environment }),
   ]);
+  // Each stock's saved GICS place, for By sector and By industry (expert review 1.14-7); the page is whole without it.
+  const gics = await getStockGics(all.map((t) => t.symbol ?? "").filter(Boolean)).catch(() => new Map<string, StockGics>());
   return {
     environment: opts.environment, asOf: etDateOf(opts.now ?? new Date()), analysts,
-    trades: all.map(toTradeFact).sort((a, b) => a.closedOn.localeCompare(b.closedOn)),
+    trades: all.map((t) => toTradeFact(t, gics)).sort((a, b) => a.closedOn.localeCompare(b.closedOn)),
   };
 }
 export type Trades = Awaited<ReturnType<typeof loadTrades>>;
