@@ -40,6 +40,8 @@ export interface BriefAnalyst extends UniverseAnalyst {
   setupIds?: readonly string[] | null;
   /** The account's playbook numbers over the catalog (loadSetupOverrides). */
   setupOverrides?: SetupOverrides | null;
+  /** The owner's "Agents can only tighten a stop or a Stop watching line" (Account.agentsOnlyRaiseStops). Absent means on, as the trigger tool reads it. */
+  agentsOnlyRaiseStops?: boolean | null;
 }
 
 /** The fence fields: what the analyst may cover. */
@@ -73,6 +75,15 @@ export function sizingLines(sizes: { tradeSize?: number | null; maxPositionTotal
     trade != null ? `- Trade size: ${dollars(trade)} a full buy, half of it a half buy; an add is half` : "- Trade size: not set; a buy needs the owner to name its dollars",
     most != null ? `- Most in one stock: ${dollars(most)}, adds included` : "- Most in one stock: not set",
   ];
+}
+
+/**
+ * Who may lower a floor: the owner's setting as it stands, said once, among the analyst's rules (expert review
+ * F1-21). It was six sentences in five instruction texts and a tool, four of them wrong with the setting off.
+ * Absent means on (lib/agent/triggers/ops.ts).
+ */
+export function floorsLine(agentsOnlyRaiseStops: boolean | null | undefined): string {
+  return agentsOnlyRaiseStops === false ? "Floors: you can raise or lower one." : "Floors: you can raise one. Lowering or removing one is the owner's.";
 }
 
 function directionLabel(bias: string | null | undefined): string {
@@ -129,6 +140,7 @@ export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | nul
     `- Hold style: ${analyst.holdDurations?.length ? analyst.holdDurations.join(", ") : "SWING"}`,
     ...sizingLines(sizes),
     `- Max open positions: ${analyst.maxOpenPositions ?? 5}`,
+    `- ${floorsLine(analyst.agentsOnlyRaiseStops)}`,
     ...fenceLines(analyst).map((l) => `- ${l}`),
   ];
   const roomLine = capacityLine(room);

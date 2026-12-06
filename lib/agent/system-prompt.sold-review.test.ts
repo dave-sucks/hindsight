@@ -34,20 +34,20 @@ const prompt = () =>
   );
 
 describe("the built prompt names the sold-stock review; the answers arrive as guidance", () => {
-  it("names the block get_theses returns, and says every entry is work today", () => {
+  it("says every stock sold that no look has answered is work today, in plain words and with no field name (expert review F1-20)", () => {
     const p = prompt();
-    expect(p).toContain("`sold_to_review`");
-    expect(p).toContain("every `sold_to_review` entry");
+    expect(p).toContain("Every stock shown in a situation, and every stock sold that no look has answered.");
+    expect(p).not.toMatch(/`sold_to_review`|`theses`|`guidance`/);
   });
 
-  it("the four answers are the just-sold skill's; how one is put back on watch is the run's own instructions", () => {
+  it("the four answers are the just-sold skill's; how one is put back on watch is the tool's own words, and the run's instructions list no tools", () => {
     const g = situationText("SOLD_ONE_REVIEW", false);
     expect(g).toContain("watch it again with a buy priced off today's chart");
     expect(g).toContain("watch it again on a review clock");
     expect(g).toContain("watch it again with nothing set, which costs nothing");
     expect(g).toContain("or let it go.");
     expect(g).toContain("The sale's price, date and reason come with the stock, with what it and the S&P have done since.");
-    expect(prompt()).toContain("- On a stock just sold: watch it again (`watch_again`) and set what brings it back, or let it go.");
+    expect(prompt()).not.toMatch(/- On a stock just sold:|`watch_again`/);
   });
 
   it("the prompt no longer carries its own copy", () => {
@@ -57,8 +57,7 @@ describe("the built prompt names the sold-stock review; the answers arrive as gu
   // The paragraph it sits in still has to say what it said before.
   it("leaves the rest of the book paragraph intact", () => {
     const p = prompt();
-    expect(p).toContain("The rows under `theses` and every `sold_to_review` entry.");
+    expect(p).toContain("Take them one at a time: each situation's text says what to find out and what can follow.");
     expect(p).toContain("The other lines are quiet stocks, not today's work.");
-    expect(p).toContain("`guidance`");
   });
 });

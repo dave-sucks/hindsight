@@ -10,6 +10,8 @@
  * (lib/agent/__fixtures__): ./__fixtures__/*.golden.json.
  */
 import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
+import { withF1ManagerOwn, withF1ReviewerOwn } from "./__fixtures__/review-f1-rules-text";
+import { instructionText } from "./instructions";
 import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withReview51Rules } from "./__fixtures__/review-5-1-text";
@@ -165,7 +167,12 @@ describe("the Portfolio Manager", () => {
     // Expert review 0.2: the watches that lead a turn up are read next (./__fixtures__/review-0-2-text.ts); 0.4: no clearing the book on a flush (./__fixtures__/review-0-4-text.ts).
     // Expert review 1.10-3: how invested it would be, and the gap (./__fixtures__/review-1-10-text.ts).
     // Expert review 5.7: its whole job section (./__fixtures__/review-5-7-text.ts).
-    expect(built.instructions).toBe(withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))))));
+    // Expert review F1's second read (Dec 6): its facts are the sectors and the industry funds against the S&P (F1-12, ./__fixtures__/review-f1-rules-text.ts);
+    // the rules it imports were rewritten whole (How you write, Reading a stock), so they are their file's.
+    const oldText = withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`)))))))));
+    const rulesAt = oldText.indexOf("What the owner decides is final");
+    expect(rulesAt).toBeGreaterThan(0);
+    expect(built.instructions).toBe(`${withF1ManagerOwn(oldText.slice(0, rulesAt))}${instructionText("rules.md")}`);
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));
@@ -248,7 +255,8 @@ describe("the Market Reviewer", () => {
       ],
       context: { the_cases: "## The book, and what each case rests on\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", industries: "## Sectors and industries against the S&P\ni", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
     });
-    expect(built.instructions).toBe(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)));
+    // Expert review F1-37: it opens with its job, loses the frame, and reads how a note is written (./__fixtures__/review-f1-rules-text.ts).
+    expect(built.instructions).toBe(`${withF1ReviewerOwn(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)))}\n\n${instructionText("how-you-write.md")}`);
     expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "Headlines on our stocks", "Sectors and industries against the S&P", "The Market Reviewer's last digest and notes"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
     expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Sectors and industries against the S&P\ni\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);

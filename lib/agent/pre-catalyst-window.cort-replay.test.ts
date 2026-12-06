@@ -19,7 +19,6 @@
  */
 import raw from "@/lib/agent/__fixtures__/cort-pre-catalyst-buy-2026-09-29.json";
 import { endedFailed } from "@/lib/replay/ended-failed";
-import { TRIGGER_RUN_ASK } from "@/lib/agent/engine/agents/trigger-run";
 import {
   replayTool,
   prismaDouble,
@@ -174,9 +173,9 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
   it("the trigger run is told the days to the event, and its playbook says where the window is", async () => {
     const { kickoff, system } = await at(fx.run.startedAt, triggerRunKickoff);
     // 2026-11-18: the message from the trigger check says the trigger once, as the pill says it, with its price and id.
-    // Unit 5.4 (Dec 2): it says the fire, not "Tactical run" or a declared action; the event is its date alone, then the ask.
+    // Unit 5.4 (Dec 2): it says the fire, not "Tactical run" or a declared action; the event is its date alone, and the message ends there (expert review F1-31).
     expect(kickoff).toMatch(/\n\nA trigger fired on \$CORT: "Buy if within 3% of the 50-day average" at \$[\d.]+ \(trigger [^)]+\)\. /);
-    expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${DATE_LINE}\n\n${TRIGGER_RUN_ASK}`)).toBe(true);
+    expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${DATE_LINE}`)).toBe(true);
     expect(kickoff).not.toContain("buying window");
     // The window is the playbook's rule, sent whole in the instructions.
     // Review 1.8: the window is on the buy's own line ("within 70 to 21 days before the event date").

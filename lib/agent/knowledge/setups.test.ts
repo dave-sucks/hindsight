@@ -106,6 +106,16 @@ describe("the setup catalog", () => {
     expect(getSetup("COMPOUNDER_ACCUMULATION")?.rules?.[0]).toMatch(/^Buys in two halves/);
   });
 
+  it("the two playbooks that buy on a report say where the buy sits, in their own rules (expert review F1-35)", () => {
+    expect(getSetup("EPISODIC_PIVOT")?.rules).toContain(
+      "The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold",
+    );
+    expect(getSetup("PEAD")?.rules?.[0]).toBe(
+      "The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold",
+    );
+    for (const s of SETUPS) if (!["EPISODIC_PIVOT", "PEAD"].includes(s.id)) expect([s.id, (s.rules ?? []).some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
+  });
+
   it("an analyst's setups are its own setting, in its order; none chosen = the whole catalog; an unknown id is ignored (DAV-280)", () => {
     expect(setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]).map((s) => s.id)).toEqual(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]);
     expect(setupsForAnalyst([]).map((s) => s.id)).toEqual(SETUPS.map((s) => s.id));

@@ -15,15 +15,12 @@
 import { MODES } from "@/lib/agent/modes";
 import type { AgentRecord } from "../types";
 
-/** The ask that ends the trigger run's message. */
-export const TRIGGER_RUN_ASK = "Find out what is going on with the company and the stock today, decide, and write your note. No one answers during this run, so every turn calls a tool; a turn with only text ends the run.";
-
 export const TRIGGER_RUN: AgentRecord = {
   id: "trigger_run",
   name: "Trigger run",
   does: "Decides on one stock when one of its triggers fires: a trade (it waits for you), a trigger moved, or a note on why nothing.",
   runsWhen: "Every 5 minutes in market hours and at the 4:20 PM close check, when a trigger set to Send to Agent fires.",
-  messageFrom: "The trigger check (lib/inngest/functions/tactical-run.ts): the trigger that fired, the price it fired at and the fire's facts, then the ask.",
+  messageFrom: "The trigger check (lib/inngest/functions/tactical-run.ts): the trigger that fired, the price it fired at and the fire's facts. It ends when the facts end: the job is in its instructions.",
   subject: "thesis",
   model: MODES["tactical"].model,
   maxSteps: MODES["tactical"].maxSteps,

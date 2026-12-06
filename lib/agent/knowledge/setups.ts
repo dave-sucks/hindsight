@@ -358,8 +358,11 @@ export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string |
 
 // Plain words, not the book's name for it ("Trend Template", Minervini): a playbook's text is what an agent writes
 // its notes from, and the owner reads those (expert review F1-23).
+// The eight checks of chart.trendTemplate (lib/market-data/price-structure.ts), each said: price over the 50-day over the
+// 150-day over the 200-day is four of them (the price above the 150- and 200-day, the 150-day above the 200-day, the
+// 50-day above both, the price above the 50-day); then the 200-day's rise, the two 52-week checks and the S&P.
 const trendTemplate =
-  "A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P";
+  "A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months";
 
 const CATALOG: Omit<Setup, "triggers">[] = [
   {
@@ -454,6 +457,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     line: "A trade of weeks after a big surprise: buy above the gap day's high, sell under its low, and take a third off after a week.",
     rules: [
       "Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here",
+      "The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold",
       "Adds nothing: the gap is bought once, and a third comes off once it works",
       "Bought after its news; its next report is a new event, gone through only when up at least its risk",
       "Once the third comes off, the floor moves up to the buy",
@@ -488,10 +492,11 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     failureSigns: [
       "The report day's low breaks",
       "A beat with flat or vague guidance",
-      "Revisions don't follow in the 1–10 days after the print",
+      "Revisions don't follow in the 1–10 days after the report",
     ],
     line: "A trade of weeks after a strong report: buy while the stock holds above the report day's middle, sell under that day's low, and hold to the next report, through it only with a cushion.",
     rules: [
+      "The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold",
       "Adds nothing: the drift is bought once and held to the next report",
       "Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook",
       "Goes through the next report only when up at least its risk, else it is sold before it",

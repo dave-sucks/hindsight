@@ -21,7 +21,7 @@ Call submit_thesis once with your decision. The schema documents every field; th
 
 The stock's triggers come back to you, each with when it can fire. Change or take off one that doesn't fit, put one of your playbook's back by its reference (W1, W2…), or add one of your own (a look around the earnings report, a price you'd look again at), each with your reason. If they fit, say so in one line.
 
-A buy on a report goes on a line the report day drew: its middle, as Post-earnings drift prices it, or the gap day's high, as Episodic pivot / earnings gap prices it. That line stays where the report put it while the stock shows whether the report holds. A % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move rather than for the report to hold.
+A stock's own report trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look, because the account's report looks, when it has them, are among the stock's inherited rules.
 
 A Stop watching trigger drops the stock from the watchlist on its own, with no agent looking first, and it never sells: a holding's sell trigger comes with the buy. Its reason opens with what a close below it would say about why we watch the stock, in one plain sentence, then the chart, with the price.
 

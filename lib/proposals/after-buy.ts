@@ -161,7 +161,7 @@ export function floorDistance(f: Pick<AfterBuyFacts, "floor" | "fillPrice" | "at
 }
 
 /** The run's message: the trade's facts, one line each, then its ask. Pure. */
-export function afterBuyMessage(f: AfterBuyFacts, ask: string): string {
+export function afterBuyMessage(f: AfterBuyFacts): string {
   return [
     f.added
       ? `You added ${shares(f.shares)} of $${f.ticker} at ${money(f.fillPrice)}${f.holding ? `; you now hold ${shares(f.holding.shares)} at an average of ${money(f.holding.avgCost)}` : ""}.`
@@ -169,7 +169,5 @@ export function afterBuyMessage(f: AfterBuyFacts, ask: string): string {
     f.floor ? `Its floor: ${f.floor.sentence}${f.floor.reason ? ` ("${f.floor.reason}")` : ""}.${floorDistance(f)}` : "It has no floor: no Sell if below trigger is on the stock.",
     ...(f.trigger ? [`It came from the trigger "${f.trigger}".`] : []),
     f.note ? `The trade's note: "${f.note}"` : "No one has written this trade's note yet.",
-    "",
-    ask,
   ].join("\n");
 }

@@ -2,13 +2,6 @@
  * g-who-moves (built Dec 4, 2026): an agent that reviews a holding can send it to the Writer for a new playbook, and
  * propose moving it to another analyst as a card the owner answers (`propose_move`). Each old text, then the new.
  */
-export const WHO_MOVES_MORNING: ReadonlyArray<readonly [string, string]> = [
-  [
-    "- On a stock we hold: propose a sale or a trim (`sell`), propose an add (`add`), change its triggers (`edit_triggers`), or leave it. You can raise a floor. Only the owner lowers one.\n",
-    "- On a stock we hold: propose a sale or a trim (`sell`), propose an add (`add`), change its triggers (`edit_triggers`), or leave it. You can raise a floor. Only the owner lowers one. When it no longer behaves like the kind of stock its playbook is for, send it to the Writer (`dispatch_thesis_research`) and say which playbook fits it now and why; the Writer decides. When it belongs with another analyst, propose the move (`propose_move`): a card the owner answers.\n",
-  ],
-];
-
 export const WHO_MOVES_MANAGER: ReadonlyArray<readonly [string, string]> = [
   [
     "send it to research with dispatch_thesis_research and say why in a note on the stock.\n",
@@ -33,8 +26,6 @@ export const WHO_MOVES_HELD: ReadonlyArray<readonly [string, string]> = [
 
 const apply = (pairs: ReadonlyArray<readonly [string, string]>) => (text: string) => pairs.reduce((t, [was, is]) => t.split(was).join(is), text);
 
-/** The morning run's own text as it reads since g-who-moves. */
-export const withWhoMovesMorning = apply(WHO_MOVES_MORNING);
 /** The Portfolio Manager's own text as it reads since g-who-moves. */
 export const withWhoMovesManager = apply(WHO_MOVES_MANAGER);
 /** The Holding refresh's own text as it reads since g-who-moves. */

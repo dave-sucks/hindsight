@@ -20,8 +20,8 @@ import { rowForModel } from "@/lib/agent/row-for-model";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
-import { TRIGGER_RUN, TRIGGER_RUN_ASK } from "@/lib/agent/engine/agents/trigger-run";
-import { POST_TRADE_WRITEUP, WRITEUP_ASK } from "@/lib/agent/engine/agents/post-trade-writeup";
+import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
+import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup";
 import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
 
 interface TacticalPromptArgs {
@@ -141,7 +141,8 @@ export interface FireFacts {
  * The message from the trigger check: the fire, said once. The trigger's
  * sentence (a trim's names its size), its price and its id; its note is on
  * the stock's row beside its id, so it is said here only when the row
- * couldn't be read. Then the ask. The post-trade write-up's head names the
+ * couldn't be read. It ends when the facts end: what to do with them is each
+ * agent's instructions, the same on every run (expert review F1-31). The post-trade write-up's head names the
  * Auto trade by its label ("Your Auto-sell on $MU fired: …", unit 5.6).
  */
 export function fireMessage(args: FireArgs, facts: FireFacts): string {
@@ -160,7 +161,7 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
     head = `A trigger fired on $${stock.ticker}: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}).${note}${facts.more}`;
   }
   const peak = trailingPeakText(args).trim();
-  return [head, ...(peak ? [peak] : []), auto ? WRITEUP_ASK : TRIGGER_RUN_ASK].join("\n\n");
+  return [head, ...(peak ? [peak] : [])].join("\n\n");
 }
 
 /**

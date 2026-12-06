@@ -9,6 +9,7 @@ import { MODES } from "@/lib/agent/modes";
 import { ROW_FIELDS } from "@/lib/agent/row-for-model";
 import { SITUATIONS, type SituationCode } from "./situations";
 import { guidanceFor, situationText, skillIndex, skillSource, SKILLS_DIR } from "./situation-skills";
+import { instructionText } from "@/lib/agent/engine/instructions";
 
 const SKILLS = Object.keys(SITUATIONS) as SituationCode[];
 const file = (c: SituationCode) => skillSource(SITUATIONS[c].skill);
@@ -111,7 +112,6 @@ describe("what the skills say", () => {
       "4. What follows?",
       "A fall with its group touches no line: the floor and sell triggers stand.",
       "Where the playbook adds on weakness and the case holds, it may add.",
-      "A working floor only moves up.",
     ]) expect([words, news.includes(words)]).toEqual([words, true]);
   });
   it("a filing: a late report or a sudden exit at the top with an investigation, the auditor or the numbers behind it is a sale", () => {
@@ -142,9 +142,10 @@ describe("what the skills say", () => {
     // A report or a filing is a thing to read here, never the look's kind: those looks go to their own skills.
     expect(review.match(/report (came|is out|day)|filing (came|landed)|no view|write-up|Writer reads|restatement|Nothing may have happened|change a trigger or say/gi)).toBeNull();
   });
-  it("a sale: the trigger was the decision; the look says why we planned to sell there, holds only on evidence the stock should go well higher; after the owner declines the sale the stop stays: raise it or sell again, never lower it (the owner, Dec 4)", () => {
-    for (const words of ["The trigger was the decision, made while calm.", "1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "\"Nothing in the business broke\" is no reason", "Did the owner decline this sale? Read their words.", "After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it.", "Far under the floor in a market flush, sell as the playbook's rules say"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
-    expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse/);
+  it("a sale: that the trigger was the decision is Reading a stock's, once (expert review F1-19); the look says why we planned to sell there, holds only on evidence the stock should go well higher; after the owner declines the sale the stop stays: raise it or sell again, never lower it (the owner, Dec 4)", () => {
+    for (const words of ["1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "Did the owner decline this sale? Read their words.", "After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it.", "Far under the floor in a market flush, sell as the playbook's rules say"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
+    expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse|made while calm|Nothing in the business broke/);
+    expect(instructionText("rules.md")).toContain("A sale at a price needs nothing in the business to break: a floor is where the buy said we were wrong, and a give-back protects a gain the stock already made.");
     for (const c of SKILLS) expect([c, /lower (the|a) (floor|sale price)|move the floor down|loosen/i.test(file(c))]).toEqual([c, false]);
   });
   it("a report coming: a floor doesn't hold through it; what to do before it, a hold, a trim, a sale or a buy, is the playbook's (gap g-style-rules-shared)", () => {

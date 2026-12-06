@@ -27,7 +27,6 @@ import { writerRequest } from "@/lib/agent/run-thesis-writer";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { analystsText, chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
 import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
-import { AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
@@ -150,7 +149,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       const held = TRIGGER_CASES.auto_sale.stock;
       const fill = { orderId: "o", ticker: held.ticker, thesisId: "t", analystId: "a", userId: "u", accountId: "a", environment: "PAPER" as const, added: false, fillPrice: 101.2, shares: 40, floor: { sentence: "Sell if below $94.80", reason: "Under the base's low.", price: 94.8 }, atr: 2.9, direction: "LONG" as const, trigger: null, note: "Orders are back above plan and the stock cleared its base on volume; buying 40 shares here.", holding: null };
       return {
-        request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: afterBuyMessage(fill, AFTER_BUY_ASK) }, {
+        request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: afterBuyMessage(fill) }, {
           pieces: PIECES,
           context: {
             the_analyst: analystBrief(MORNING_CASES.full.analyst as never),

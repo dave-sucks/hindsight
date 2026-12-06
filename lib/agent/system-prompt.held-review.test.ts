@@ -64,8 +64,8 @@ describe("answering a review: its skill, which the read carries with the stock",
     expect(review).toContain("A KPI broke, a failure sign of its playbook happened, or its time limit came with the stock not working: propose the playbook's planned sale; hold only on new evidence.");
   });
 
-  it("the built prompt sends the run to the guidance", () => {
-    expect(walkLine(built())).toContain("`guidance`");
+  it("the built prompt sends the run to each situation's text", () => {
+    expect(walkLine(built())).toContain("each situation's text says what to find out and what can follow");
   });
 });
 

@@ -132,7 +132,8 @@ describe("buildWriterResearchPrompt — status branching", () => {
 
     it("keeps the sale it has, and is not told to write a playbook's watch triggers (2026-11-17)", () => {
       expect(prompt).toContain("The holding's triggers came with the buy and at the fill, and most refreshes change none.");
-      expect(prompt).toContain("The floor, the price we sell below, moves only up.");
+      // Who may lower a floor is a fact among the analyst's rules, from the owner's setting (expert review F1-21).
+      expect(prompt).not.toMatch(/moves only up|only the owner moves a floor down/);
       expect(prompt).not.toContain("- The playbook. Once the research gives you a view");
       expect(prompt).not.toContain("When none of your playbooks fits, name none.");
       expect(prompt).not.toContain("## Your playbooks");
@@ -187,9 +188,10 @@ describe("buildWriterResearchPrompt — status branching", () => {
       existingThesis: null,
     });
 
-    it("names every field the save takes, the company and the bull and bear cases among them", () => {
+    it("sends every field in the one save, and lists none of them: each field says what it holds (expert review F1-7)", () => {
+      expect(prompt).toContain("Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds.");
       for (const field of ["**company**", "**core_belief**", "**opinion**", "**kpis**", "**bull_case**", "**bear_case**"]) {
-        expect(prompt).toContain(field);
+        expect(prompt).not.toContain(field);
       }
     });
 

@@ -6,10 +6,10 @@
  * (its slots against its limit, its trade size and the most in one stock);
  * so does the Portfolio Manager, on the account.
  */
-import { analystBrief } from "@/lib/agent/analyst-brief";
+import { analystBrief, floorsLine } from "@/lib/agent/analyst-brief";
 import { analystsText, pinnedAnalystText } from "@/lib/agent/system-prompts/chat";
 import type { Fact } from "./fact";
-import { accountStocksOf, analystOf, roomOf } from "./rows";
+import { accountStocksOf, analystOf, floorSettingOf, roomOf } from "./rows";
 
 export const theAnalyst: Fact = {
   // On a stock its analyst doesn't hold, a buy is one of the choices: its room. On a holding, an add takes no new slot.
@@ -33,7 +33,9 @@ export const theAnalyst: Fact = {
   chat: async (run) => {
     if (!run.subject.analystId) {
       const { analystRoomLines } = await import("@/lib/agent/analyst-scope");
-      return analystsText(await analystRoomLines(run.subject, []).catch(() => []));
+      const rooms = analystsText(await analystRoomLines(run.subject, []).catch(() => []));
+      // The floor setting is the account's: pinned, it is among the analyst's rules; here it follows the rooms.
+      return rooms ? `${rooms}\n${floorsLine(await floorSettingOf(run, run.subject.accountId))}` : rooms;
     }
     const a = await analystOf(run, run.subject.analystId);
     if (!a) return null;

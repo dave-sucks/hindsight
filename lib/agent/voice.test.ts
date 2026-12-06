@@ -165,24 +165,29 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     ),
   ];
 
-  it("the voice rules state the standard and name the shorthand they ban", () => {
-    // A note, in three parts (2026-11-04: two to four sentences, about 60 to 90 words, said the way a podcaster would):
-    // what happened and what we're doing, then why, then what would change it.
-    expect(VOICE_RULES).toContain("Write the way you would say it out loud to a friend who listens to a markets podcast: short sentences, everyday words, the two or three numbers that matter and no others.");
-    expect(VOICE_RULES).toContain(`is one paragraph of two to four sentences, about 60 to 90 words, that answers "what's going on with this stock, and what should I do?", in three parts, in this order:`);
-    expect(VOICE_RULES).toContain("- The first sentence says what happened and what we are doing about it, in plain words:");
-    expect(VOICE_RULES).toContain("- Then why, in one or two sentences, and what you make of it: is this the company, or just its group or the market; does it touch the reason we own it (or watch it); what do you own and are you up or down.");
-    // Opinionated: a note takes a view, never only reports.
-    expect(VOICE_RULES).toContain("Take a view a listener could disagree with");
-    // Not too technical: the neighbor test.
-    expect(VOICE_RULES).toContain("if a neighbor who doesn't follow stocks wouldn't know it, use the one they would");
-    // GEV and ABBV replays, 10-28: the note listed every break that had not happened.
-    expect(VOICE_RULES).toContain("when nothing that would break the case has happened, say so in a few words, never as a list of each thing that hasn't");
-    expect(VOICE_RULES).toContain("- The last sentence says what would change the call. A stop or a level goes in this last sentence, and only when the call turns on it");
-    // MSFT and GEV, 11-04: ten numbers in a note, three sentences of 50 to 70 words.
-    expect(VOICE_RULES).toContain("Numbers: keep the two or three that matter (the move, what you're up or down, the level the call turns on) and drop the rest; a date or a share count isn't one of them.");
-    for (const term of ["catalyst", '"thesis intact"', "constructive", "re-rate", "multiple", "risk/reward", "exposure", "positioning"]) expect(VOICE_RULES).toContain(term);
-    expect(VOICE_RULES).not.toMatch(/three to six sentences/);
+  it("the voice rules state the standard: who reads it, a note's three parts, a trade's reason, one test for any word and one example (expert review F1-18)", () => {
+    // A note, in three parts (2026-11-04: two to four sentences, about 60 to 90 words): what happened and what we're doing, then why, then what would change it.
+    expect(VOICE_RULES).toContain("Write the way you would say it out loud to a friend who follows the market a little: short sentences, everyday words, the two or three numbers that matter.");
+    expect(VOICE_RULES).toContain("A note is one paragraph of two to four sentences, about 60 to 90 words.");
+    // Always look it up first; no tool name or count in a writing rule (expert review 5.1-4).
+    expect(VOICE_RULES).toContain("First, what happened to the company or the stock and what you are doing about it; if you can't find why it moved, say so.");
+    expect(VOICE_RULES).toContain("Then why, and what you make of it: is it the company, its group or the market, and does it touch the reason we own it.");
+    expect(VOICE_RULES).toContain("Last, what would change the call, with a price only if the call turns on it.");
+    // Opinionated: a note takes a view, never only reports. It says what changed, not what is the same (GEV and ABBV replays, 10-28).
+    expect(VOICE_RULES).toContain("Take a view the owner could disagree with. Say what changed since your last note, not what is the same.");
+    // One test for any word, the neighbor's. The two lists of about sixty banned words are gone: a list teaches the words,
+    // and most of them reached the agent from our own facts. The scans below hold what is written to the same standard as before.
+    expect(VOICE_RULES).toContain("If a neighbor who doesn't follow stocks wouldn't know a word, use the one they would.");
+    for (const term of ["PEAD", "Trend Template", "R/R", "ATR", "ladder", "fire mode", "catalyst", "re-rate", "risk/reward", "read-through"]) expect([term, VOICE_RULES.includes(term)]).toEqual([term, false]);
+    expect(VOICE_RULES).not.toMatch(/three to six sentences|web_search|One per stock per run|Open with the call|it waits for you"\)|I sent the order to sell/);
+    // A trade's reason is the case for the trade, for someone new to the stock (the lead, LUXE Dec 4).
+    expect(VOICE_RULES).toContain("A trade's reason is the case for the trade, for someone seeing the stock for the first time: the trade and why now; what the business is doing, with its number; why this price is the buy or the sale; where it is wrong and what that costs in dollars.");
+    expect(VOICE_RULES).toContain("Write about the company, never about the app or your own checking.");
+    expect(VOICE_RULES).toContain("Only a trade the broker filled is one you made.");
+    // One example, the note the replay scores (voice.msft-replay.test.ts).
+    expect(VOICE_RULES.split("A note, for an invented company:").length - 1).toBe(1);
+    expect(instructionText("how-you-write.md").length).toBeLessThan(2_300);
+    expect(instructionText("how-a-look-ends.md")).toContain('so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale');
     // The company line and the belief: a company page. The opinion: a buy-side analyst's view at today's price (2026-11-24).
     expect(OPINION_RULES).toContain("The company line and the belief read like a research site's company page: what the company does, and what has to stay true. Sourced, never a trade formula.");
     expect(OPINION_RULES).toContain("The opinion is your full view of the stock at today's price, and the owner and every later run on the stock start from it.");
@@ -190,23 +195,6 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     expect(OPINION_RULES).toContain("in about 300 to 450 words, because every run on the stock reads all of it");
     expect(OPINION_RULES).toContain("- Say each thing once.");
     expect(VOICE_RULES).not.toContain("The opinion is your full view");
-    expect(VOICE_RULES).toContain("5. Write about the company and the stock, never about the app.");
-    // A fired sale's note names the level once, with what it was set to protect (expert review 5.1-2).
-    expect(VOICE_RULES).toContain('Name a level once, with what it was set to protect: a note on a fired sale says "it closed under $41.42, where I said the idea was wrong", not "the floor fired".');
-    // Always look it up first; no tool name or count in a writing rule (expert review 5.1-4).
-    expect(VOICE_RULES).toContain("1. Know why the stock moved before you write: look up its latest news first, and if you still can't say why, say so.");
-    expect(VOICE_RULES).not.toMatch(/web_search|One per stock per run/);
-    // A trade's reason is the case for the trade, for someone new to the stock (the lead, LUXE Dec 4):
-    // the trade and why now, the business with its number, what the price means, where it's wrong in dollars;
-    // no process ("it now waits for you") and no absence as a reason ("no fresh bad news").
-    expect(VOICE_RULES).toContain("A trade's reason is its own shape.");
-    expect(VOICE_RULES).toContain("- Where it's wrong: the price, how far from here, and what this trade loses there, in dollars.");
-    expect(VOICE_RULES).toContain('never tell the process ("I proposed the buy; it now waits for you")');
-    expect(VOICE_RULES).toContain('Never give something that didn\'t happen as a reason ("no fresh bad news")');
-    expect(VOICE_RULES).not.toMatch(/it waits for you"\)|I sent the order to sell/);
-    expect(instructionText("how-a-look-ends.md")).toContain('so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale');
-    for (const term of ["PEAD", "drift", "time-hold", "Trend Template", "setup names", "R/R", "ATR", "ladder", "rung", "fire mode", "slot", "ids"]) expect(VOICE_RULES).toContain(term);
-    expect(VOICE_RULES).not.toMatch(/Open with the call/);
   });
 
   it("every field the owner reads is filled in and carries no shorthand", () => {
@@ -239,15 +227,17 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     expect(words).toMatch(/Business readings only, never a stock price: the triggers hold the price/);
     expect(words).not.toMatch(/a close below/i);
     expect(wordsOf(submit().kpis)).toBe(words);
-    expect(SAMPLE_PROMPTS.writer()).toMatch(/Business readings only; the triggers hold the\s+price/);
+    // Said once, on the field: the research rules' list of what to save is gone (expert review F1-7).
+    expect(SAMPLE_PROMPTS.writer()).not.toMatch(/Business readings only; the triggers hold the\s+price/);
     expect(SAMPLE_PROMPTS.writer()).not.toMatch(/outcome \+ timeframe|price level alone/);
   });
 
-  it("the writer asks for the company line and a belief about the business", () => {
+  it("the save's fields ask for the company line and a belief about the business; the Writer's text lists no field a second time (expert review F1-7)", () => {
     const writer = SAMPLE_PROMPTS.writer();
-    expect(writer).toContain("**company**: what the company sells, to whom, and how it makes money");
-    expect(writer).toContain("**core_belief**: why the business is worth owning");
-    expect(writer).not.toMatch(/outcome \+ timeframe \+\s+mechanism|which of YOUR\s+SETUPS it is/);
+    expect(wordsOf(submit().company)).toContain("What the company sells, to whom, and how it makes money");
+    expect(wordsOf(submit().core_belief)).toContain("Why the business is worth owning");
+    expect(writer).toContain("Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds.");
+    expect(writer).not.toMatch(/\*\*company\*\*|\*\*core_belief\*\*|outcome \+ timeframe \+\s+mechanism|which of YOUR\s+SETUPS it is/);
   });
 
   it("an analyst's standing rules read in plain words (a fired rule's note is an Activity line, and the reason on an Auto-sell)", () => {
@@ -260,8 +250,9 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
   it("the trigger run and the morning run are not told to narrate their triggers", () => {
     expect(SAMPLE_PROMPTS.tactical()).not.toMatch(/Floor stays \$X|RE-LADDER|Not acting\s+yet: <reason>|validation (HOLDS|FAILS)/);
     // PLTR's case, 1 of 3 runs, once "Floor stays $X" went: it tried to move a held stock's sale line down.
-    // The run's text says it raises and never lowers; naming the price it would suggest is edit_triggers' description (hold-and-floor-texts.test.ts).
-    expect(SAMPLE_PROMPTS.tactical()).toContain("You can raise a floor. Only the owner lowers one.");
+    // Who may lower a floor is a fact among the analyst's rules, from the owner's setting (expert review F1-21, hold-and-floor-texts.test.ts).
+    expect(SAMPLE_PROMPTS.tactical()).toContain("Floors: you can raise one. Lowering or removing one is the owner's.");
+    expect(SAMPLE_PROMPTS.tactical()).not.toContain("Only the owner lowers one.");
     expect(SAMPLE_PROMPTS.daily()).not.toContain("what triggered it");
   });
 });

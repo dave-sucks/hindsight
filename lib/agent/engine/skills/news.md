@@ -5,7 +5,7 @@ News or a big move: company news, or a day far outside its normal. Activity says
 3. Which line of the case does it touch? Name it, or say none.
 4. What follows?
 
-A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it, and say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move. A working floor only moves up.
+A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it, and say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move.
 
 A stock we watch. Broke the case: stop watching. Ended what the playbook waited for: send it to the Writer. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy to where the chart puts it.
 

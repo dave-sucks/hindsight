@@ -1,4 +1,4 @@
-A buy trigger fired: one written in advance to buy this stock fired or is true now. The case and the buy price were decided with fresh research; this look checks that nothing new stops it.
+A buy trigger fired: one written in advance to buy this stock fired or is true now.
 
 1. What is new today? A report or news since the last close, its sector, the market. Fresh bad news isn't the buy the playbook meant.
 2. Did it confirm by the playbook's checks?

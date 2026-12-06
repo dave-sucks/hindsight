@@ -35,6 +35,11 @@ export const F1_PLAYBOOK_WORDS: ReadonlyArray<readonly [string, string]> = [
   ["sell 1 ATR under that average", "sell a normal day's move (1 ATR) under that average"],
   ["at least 1 ATR under the buy", "at least a normal day's move (1 ATR) under the buy"],
   ["1 ATR under the average bought, or under the buy if that is lower.", "A normal day's move (1 ATR) under the average bought, or under the buy if that is lower."],
+  // The second read (Dec 6): the long uptrend says each of the eight checks chart.trendTemplate.pass makes.
+  [
+    "A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P",
+    "A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months",
+  ],
 ];
 
 /** A text that names or quotes a playbook, as it reads since expert review F1. */

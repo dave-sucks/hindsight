@@ -59,14 +59,14 @@ describe("a queued buy has taken its slot", () => {
     const c = { open: 6, max: 6, held: ["FIVE", "IOT", "MU", "NVDA"], awaitingApproval: 2 };
     expect(isFull(c)).toBe(true);
     expect(capacityLine(c)).toContain("Positions: 6 of 6 — this analyst is FULL.");
-    expect(capacityLine(c)).toContain("2 buys awaiting your approval already took slots.");
+    expect(capacityLine(c)).toContain("2 buys waiting for the owner's approval count in that.");
   });
 
   it("one queued buy is named in the singular, and room left still reads as room", () => {
     const c = { open: 5, max: 6, held: ["FIVE", "IOT", "MU", "NVDA"], awaitingApproval: 1 };
     expect(isFull(c)).toBe(false);
     expect(capacityLine(c)).toContain("5 of 6 — 1 free");
-    expect(capacityLine(c)).toContain("1 buy awaiting your approval already took a slot.");
+    expect(capacityLine(c)).toContain("1 buy waiting for the owner's approval counts in that.");
   });
 
   it("no queued buys reads exactly as before", () => {

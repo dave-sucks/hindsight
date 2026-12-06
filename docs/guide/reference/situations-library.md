@@ -116,14 +116,14 @@ Done: one note on what the company and the stock have done since the paper buy, 
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A sale or trim trigger fired. It fired or is true now, or the owner declined its sale and the price is still past it. The trigger was the decision, made while calm. This look checks only what it could not know.
+A sale or trim trigger fired. It fired or is true now, or the owner declined its sale and the price is still past it.
 
 1. Why did we plan to sell here? Its reason says: a floor, a give-back, a broken trend, a profit at a price, or an event ahead. Say why this price sells: the risk isn't worth it, the business is worth this, or the money has a better use.
 2. Is the price still past it? A give-back counts from the high since we bought, not a chart's.
 3. What is new today in the company, its sector and the market? Is there evidence the stock should go well above what we expected, such as a bid?
 4. Did the owner decline this sale? Read their words.
 
-A stock we hold. Propose the sale or the trim. Hold only on that new evidence. "Nothing in the business broke" is no reason: we knew it when we set the trigger. After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it. Far under the floor in a market flush, sell as the playbook's rules say: at the floor, or the first bounce. Two sales that fired together get one decision.
+A stock we hold. Propose the sale or the trim. Hold only on that new evidence. After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it. Far under the floor in a market flush, sell as the playbook's rules say: at the floor, or the first bounce. Two sales that fired together get one decision.
 
 Done: one note. With the sale or the trim, it is that trade's reason, by "A trade's reason" in How you write; held, why we planned to sell here, what happened today and the evidence that holds it.
 ```
@@ -141,7 +141,7 @@ Done: one note. With the sale or the trim, it is that trade's reason, by "A trad
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A buy trigger fired: one written in advance to buy this stock fired or is true now. The case and the buy price were decided with fresh research; this look checks that nothing new stops it.
+A buy trigger fired: one written in advance to buy this stock fired or is true now.
 
 1. What is new today? A report or news since the last close, its sector, the market. Fresh bad news isn't the buy the playbook meant.
 2. Did it confirm by the playbook's checks?
@@ -278,7 +278,7 @@ News or a big move: company news, or a day far outside its normal. Activity says
 3. Which line of the case does it touch? Name it, or say none.
 4. What follows?
 
-A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it, and say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move. A working floor only moves up.
+A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it, and say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move.
 
 A stock we watch. Broke the case: stop watching. Ended what the playbook waited for: send it to the Writer. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy to where the chart puts it.
 

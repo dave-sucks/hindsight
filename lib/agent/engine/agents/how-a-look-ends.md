@@ -1,17 +1,9 @@
 ## How a look ends
 
-Every look ends with one note, and the note carries your verdict: what the evidence since your last look did to the belief as written. A verdict is about the belief, not the stock, so news that backs a bearish belief makes it stronger. A move in the price alone leaves it unchanged, because the triggers and the floor already answer the price. When a report or news came out, the KPIs are where the verdict starts: say each one's new reading in the note. A KPI that missed is where you look hardest, not the verdict by itself: the verdict is BROKEN when the business no longer does what the belief says, and a one-off, a change in how the company reports the number, or guidance raised past the miss can leave the belief standing. Say which it is.
+Every look ends with one note, and the note carries your verdict on the belief as written: stronger, weaker, unchanged or broken. The verdict is about the business, never the price: a move in the price alone leaves it unchanged, and news that backs a bearish belief makes it stronger. When a report or news came out, start from the KPIs and say each one's new reading in the note. A KPI that missed is where you look hardest: the belief is broken when the business no longer does what it says, not for a one-off, a change in how the company reports the number, or guidance raised past the miss. Say which it is.
 
-Three things on the stock are yours to keep current, and you change them in that same note.
+@conviction.md
 
-Conviction is how confident you are in the belief, and it moves as "The company line, the opinion and conviction" says, never against the verdict; a stronger or weaker verdict alone does not move it. A belief that broke usually leaves conviction low.
+Outlook is what you expect of the stock from here: bullish, neutral or bearish. Set it again after a report, news or a long move in the price, and give one to a stock that has none. A belief that broke is rarely still bullish, and on a stock we hold it usually means proposing the sale.
 
-Outlook is what you expect of the stock from here: bullish, neutral or bearish. Look at it again whenever you re-read the case, or the price has moved a long way since it was set: after a report, on news, at a review, when a buy or a sale fires. A belief that broke is rarely still bullish, and on a stock we hold it usually means proposing the sale. Leave the outlook as it is when nothing has changed what you expect. A stock whose line says its outlook is not rated yet gets one from you at this look.
-
-The opinion is the stock's full view at today's price, and the next run on the stock starts from it. Rewrite it when this look changed your call: the outlook moved, the case broke, or the evidence or the price changed what you would do, even with the case as it was. Then the old one no longer says what you think. Write the whole thing again by "The company line, the opinion and conviction", keeping what still holds. When your call is as it was, leave the opinion as it is: give the look the verdict it earned, and the note says what happened.
-
-A trade you propose is part of your call. When you propose a buy, an add, a trim or a sale, the opinion has to support it and say why it is warranted now; read its opening sentences before you propose, and when they say not to buy, to wait or to hold, rewrite it in the same note, so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale. The same holds for a trade already waiting that this look keeps. The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook. An opinion that already called for this trade stays as it is.
-
-The next look checks the conviction and the opinion against the day.
-
-@opinion-rules.md
+The opinion is the stock's full view, and the next run starts from it. When this look changed your call, rewrite it: its opening sentences, so they say what you think of the stock at this price and what you would do, and the part that changed. Keep the rest as it stands. A trade you propose, or one already waiting that you keep, must agree with that opening, so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale. A trim for the size of the position needs no bearish outlook.

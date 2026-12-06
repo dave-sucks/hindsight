@@ -62,7 +62,7 @@ Its reply is one JSON object with two parts: the digest and its notes (OpenAI's 
 The digest is saved as it wrote it: about 2,000 characters, the links not counted, in three sections. First **the market**, most of the digest: what moved it, what changed since its last digest, and what traders are watching today. Then **our stocks**: the news that matters to the stocks we hold and watch, or to their industries, or a sentence saying nothing did. Then **upcoming events**, a short list of dates. Nothing in code checks the length; the prompt sets it.
 
 - Every number comes from the portfolio it was given or a page it found in this run.
-- Facts come first; what they mean follows, starting "My interpretation is".
+- Facts come first, then what it makes of them, so a reader can tell the two apart.
 - It reads the market from the numbers it is given: how far the S&P has come off its low and on what volume, whether it has closed back over its 20-day average, how many sector funds are over their 50-day, and which sectors and industries lead over 3 months.
 - Each fact's link sits right after that fact and goes to the page it came from: never a paragraph's links gathered at its end, never one page for several stories.
 - Upcoming events is a short list: the economic calendar's dates for the next two weeks (Fed decisions, CPI, PPI, PCE, the jobs report), one line each with its link. It carries over the dates in its last digest that are still ahead and searches the calendar only past its last one, so its searches go to the market.
@@ -110,6 +110,8 @@ Its run page is read only: your first message, then one line with the searches i
 **The morning run without the 8 PM digest.** The morning run already gets the portfolio snapshot, written fresh for its request, and the digest it was sent was the evening's view of the same account, a day old. The chat still gets it.
 
 ## Decisions
+
+- **Dec 6, 2026 (expert review F1-37).** Its instructions open with its job, the desk's morning read, and lose the frame: "the Market Intelligence Analyst for an autonomous stock trading system", "Do not make trades" (it has no trade tool) and the fixed "My interpretation is" that every digest carried five times into every run that read it. Its notes land on a stock's Activity, so it now reads how a note is written (`how-you-write.md`), and none of the rules for a run that decides.
 
 - **Dec 4, 2026 (change 5.8-5, the owner's call).** The digest covers the whole market first: its searches go to the market (big news traders are talking about, world news, industry moves, a stock that just became interesting), and the news on our stocks comes from the headlines it is given. Three sections, about 2,000 characters: the market, then news that matters to our stocks, then the dates coming up (it was six sections, 3,200 to 3,900 characters a day). How it marks a note high or medium is unchanged.
 

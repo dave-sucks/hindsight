@@ -543,7 +543,7 @@ function buildEarnings(
         ? "Last report: none on the calendar in the last 100 days."
         : "failed" in lastReport
           ? "Last report: unknown — the calendar call failed, so the day count since the report is not available."
-          : `Last report: ${lastReport.date}, ${lastReport.daysAgo} day${lastReport.daysAgo === 1 ? "" : "s"} ago (a drift buys in the 1–3 sessions after the report day, the first session that traded it: the chart's Report day line).`,
+          : `Last report: ${lastReport.date}, ${lastReport.daysAgo} day${lastReport.daysAgo === 1 ? "" : "s"} ago.`,
     );
   }
   if (!e) return [...lines, "(earnings history unavailable)"].join("\n");

@@ -88,7 +88,7 @@ describe("loadAfterBuyFacts and the message, PANW's fill", () => {
     afterTheFill();
     const facts = await loadAfterBuyFacts(ORDER);
     expect(facts).toMatchObject({ orderId: ORDER, ticker: "PANW", thesisId: THESIS, analystId: PEAD, environment: "LIVE", added: false, fillPrice: PAID, shares: 15, trigger: null, note: NOTE, holding: null });
-    const lines = afterBuyMessage(facts!, "ASK").split("\n");
+    const lines = afterBuyMessage(facts!).split("\n");
     expect(lines.slice(0, 3)).toEqual([
       "You bought 15 shares of $PANW at $357.46.",
       'Its floor: Sell if below $336.01 ("Sell if below $336.01. You set this."). It is 6.0% under the $357.46 just paid.',
