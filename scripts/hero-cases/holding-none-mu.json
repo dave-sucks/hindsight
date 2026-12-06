@@ -6,7 +6,8 @@
   "ticker": "MU",
   "notes": [
    "promptArgs.existingThesis and the analyst are as they are today; the first message is the run's own.",
-   "promptArgs.theTrade is the_trade as the loader reads it today (lib/agent/context/the-trade.ts), from the position and the stock's recorded changes; the run itself was sent none."
+   "promptArgs.theTrade is the_trade as the loader reads it today (lib/agent/context/the-trade.ts), from the position and the stock's recorded changes; the run itself was sent none.",
+   "promptArgs: Tech Leaders's strategy text and playbook list are today's, written 2026-12-06 (scripts/hero-case-analysts.ts); the case was cut with a text of 1,590 characters and the playbooks BASE_BREAKOUT, MOMENTUM_FLAG, EPISODIC_PIVOT, MA_PULLBACK."
   ]
  },
  "expect": {
@@ -24,7 +25,7 @@
   "mode": "refresh",
   "analyst": {
    "name": "Tech Leaders",
-   "analystPrompt": "**The edge.** The leaders of a new technology cycle make most of its gains, and they show themselves early: sales speed up, their group beats the market, and the stock makes new highs before the story is obvious. I buy them as they set up and hold them for the run, not the first pop.\n**What counts.** A company whose sales growth is speeding up on a new product or a new kind of demand, the leader of its group by sales and by stock strength, in a group that is beating the market. Today that is AI hardware: chips, memory, networking, servers, power and cooling. I trust reported numbers and guidance, estimates going up, customers' spending plans, and the stock's strength against the S&P.\n**What it skips.** The laggards of a hot group, stories with no sales yet, and any stock under a falling 200-day average.\n**When it buys.** The base breakout when a leader clears a tight base; the momentum flag when one is already running; the episodic pivot when news reprices a neglected one; the pullback to a rising average for a leader I missed.\n**When it's done.** When the reason it led is gone: growth slows two quarters in a row, the product or customer that carried it fades, or its group stops leading.\n**How it sizes, in words.** Where the playbook doesn't set the size: a full buy for the clear leader of the leading group with its numbers speeding up; half for an early or very volatile one, or while the market is under its 50-day. Two stocks in one group are one bet.\n**What it never does.** Add below what I paid, or buy a group's laggard because it looks cheaper than the leader.",
+   "analystPrompt": "**The edge.** The leaders of a new technology cycle make most of its gains, and they show themselves early: sales speed up, their group beats the market, and the stock makes new highs before the story is obvious. I buy them as they set up and hold them for the run, not the first pop.\n**What counts.** A company whose sales growth is speeding up on a new product or a new kind of demand, the leader of its group by sales and by stock strength, in a group that is beating the market. Today that is AI hardware: chips, memory, networking, servers, power and cooling. I trust reported numbers and guidance, estimates going up, customers' spending plans, and the stock's strength against the S&P.\n**What it skips.** The laggards of a hot group, stories with no sales yet, and any stock under a falling 200-day average.\n**When it buys.** The base breakout when a leader clears a tight base; the momentum flag when one is already running; the episodic pivot when news reprices a neglected one; the pullback to a rising average for a leader I missed; the leader after a sector sell-off when a leader I'd own fell with its whole group, on no news of its own.\n**When it's done.** When the reason it led is gone: growth slows two quarters in a row, the product or customer that carried it fades, or its group stops leading.\n**How it sizes, in words.** Where the playbook doesn't set the size: a full buy for the clear leader of the leading group with its numbers speeding up; half for an early or very volatile one, or while the market is under its 50-day. Two stocks in one group are one bet.\n**What it never does.** Add below what I paid, or buy a group's laggard because it looks cheaper than the leader.",
    "directionBias": "LONG",
    "holdDurations": [
     "SWING",
@@ -37,7 +38,8 @@
     "BASE_BREAKOUT",
     "MOMENTUM_FLAG",
     "EPISODIC_PIVOT",
-    "MA_PULLBACK"
+    "MA_PULLBACK",
+    "SECTOR_SELLOFF_LEADER"
    ],
    "sectors": [],
    "marketCapMin": 2000000000,
