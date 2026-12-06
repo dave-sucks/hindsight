@@ -64,7 +64,7 @@ export const repeat: MeasureDef = {
   type: "schedule",
   label: "Repeat",
   word: "Every",
-  watches: "A review clock: a look every that many days, counted from the last review.",
+  watches: "A review clock: a look every that many calendar days, counted from the last review (or from when the stock was written).",
   value: { suffix: "days", placeholder: "30", range: { what: "A repeat", unit: " days", integer: true, min: 1, max: 365 } },
   actions: ["REVIEW"],
   timed: true,

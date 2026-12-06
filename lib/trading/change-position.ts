@@ -610,7 +610,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         let addSizingLine: string;
         if (principalNotional != null) {
           notional = principalNotional;
-          addSizingLine = `Sized by you: $${Math.round(notional).toLocaleString()}.`;
+          addSizingLine = `Sized by the owner: $${Math.round(notional).toLocaleString()}.`;
         } else {
           const sized = sizeAdd({ ...sizeSettings, heldValue: currentValue, price: sizingPrice });
           if ("refused" in sized) {

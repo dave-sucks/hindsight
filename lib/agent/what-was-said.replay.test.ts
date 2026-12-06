@@ -54,7 +54,7 @@ const fl = floorRaw as unknown as {
 const DECLINE = "cmu1ex281000104jq0w42txms";
 const DECLINE_ENDS = "Hard reject. If anything, today is a setup for the Secular Compounder to add, not exit.";
 const RAISE_THE_FLOOR = "hold and raise the floor under real structure (the 20-day low, the breakout level)";
-const HEADER = "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.";
+const HEADER = "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.";
 
 /** CEG's Activity lines before `at`, stored the way the database holds them (the run joined inline). */
 function linesBefore(at: string) {
@@ -153,7 +153,7 @@ describe("the 09-18 morning run's read of CEG, through get_theses", () => {
       "  Review by its analyst, Sep 16, 8:07 AM at $259.89",
       "  Review by its analyst, Sep 14, 3:55 PM at $284.75",
       "  Review by its analyst, Sep 14, 3:50 PM at $284.75",
-      "  Declined sell 30 shares by you, Sep 14, 11:43 AM",
+      "  Declined sell 30 shares by the owner, Sep 14, 11:43 AM",
     ]);
     // The fired rule's own note is on its trigger line, once; the fires themselves and the owner's 09-14 removal are not in the list.
     expect(JSON.stringify(full!.inheritedTriggers)).toContain(RAISE_THE_FLOOR);
@@ -204,7 +204,7 @@ describe("the 09-14 trigger runs", () => {
   it("15:30, the first run after the decline: the whole decline, titled as the tab titles it, and the rule to answer what it asks", () => {
     const { prompt, context } = promptAt(fx.runs.trigger0914_1530.loadedAt, 264.6);
     expect(prompt).toContain("Activity on $CEG in the last 45 days, newest first");
-    expect(context.split("\n")[1].startsWith("  Declined sell 30 shares by you, Sep 14, 11:43 AM: ")).toBe(true);
+    expect(context.split("\n")[1].startsWith("  Declined sell 30 shares by the owner, Sep 14, 11:43 AM: ")).toBe(true);
     expect(prompt).toContain(DECLINE_ENDS);
     // Expert review 5.1-1: the owner's decisions are final; their views are weighed, not obeyed.
     expect(prompt).toContain("What the owner thinks of a stock is weighed like any other fact: when your call differs, say so, with the numbers.");

@@ -43,7 +43,7 @@ const schema = z.object({
     "Which catalog to query: 'archetype' for trading styles, 'setup' for the playbooks (buy patterns), 'source' for research sources, 'signal' for signal types, 'situation' for a situation by the code on a stock's row, 'podcast-format' for podcast structural formats.",
   ),
   id: z.string().optional().describe(
-    "The entry ID (e.g. 'EARNINGS_DRIFT', 'BASE_BREAKOUT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
+    "The entry ID (e.g. 'PEAD', 'BASE_BREAKOUT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
   ),
 });
 

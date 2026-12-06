@@ -109,7 +109,7 @@ export const higherLow: MeasureDef = {
   label: "Higher low",
   // "holding a higher low 3% or more above the 60-day low"
   word: "Holding a higher low",
-  watches: `Its newest swing low since the ${FLUSH_LOOKBACK}-day low sits that % or more above that low.`,
+  watches: `Its newest swing low since the ${FLUSH_LOOKBACK}-day low sits that % or more above that low, while the price stays above it.`,
   value: {
     suffix: `% or more above the ${FLUSH_LOOKBACK}-day low`,
     placeholder: "3",

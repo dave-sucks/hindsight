@@ -115,11 +115,11 @@ export function sizeAdd(p: SizeSettings & { heldValue: number; price: number }):
   return { notional: half, line: `Add: ${$(half)}, half this analyst's ${$(trade)} trade size.` };
 }
 
-/** "Sized by you: $12,000, above the analyst's trade size ($10,000)." The owner's own number is honored as given. */
+/** "Sized by the owner: $12,000, above the analyst's trade size ($10,000)." The owner's own number is honored as given. */
 export function sizedByOwnerLine(notional: number, s: SizeSettings): string {
   const trade = tradeSizeOf(s);
-  if (trade != null && notional > trade) return `Sized by you: ${$(notional)}, above the analyst's trade size (${$(trade)}).`;
-  return `Sized by you: ${$(notional)}.`;
+  if (trade != null && notional > trade) return `Sized by the owner: ${$(notional)}, above the analyst's trade size (${$(trade)}).`;
+  return `Sized by the owner: ${$(notional)}.`;
 }
 
 export type Regime = "RISK_ON" | "CAUTION" | "RISK_OFF";

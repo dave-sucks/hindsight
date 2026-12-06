@@ -91,7 +91,7 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   let s = line;
   // An owner's own words on a decline: the paraphrase stays, the words don't.
   // They end at the line's end, or where text written inside a string ends (a written "\n" or "\"").
-  s = s.replace(/(Declined [^\n]{0,60}? by you, [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M(?: at \$[\d,.]+)?: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/, "$1(the owner's words, left out of a committed case)");
+  s = s.replace(/(Declined [^\n]{0,60}? by (?:you|the owner), [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M(?: at \$[\d,.]+)?: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/, "$1(the owner's words, left out of a committed case)");
   // Share counts, in one pass so none is scaled twice: "from 359 to 300 shares", "359→300 shares", "31 shares", "14 sh".
   const line0 = s;
   s = s.replace(
