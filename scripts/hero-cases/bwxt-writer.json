@@ -1,6 +1,6 @@
 {
  "what": "BWXT 2026-09-30, the writer refreshing a watched stock for the Secular Compounder (buys at 7/10). On the day it scored the stock 2/10 and still wrote a buy (a close above $158.83 and above the 50-day). The ground-truth data block is the recorded one. The existing thesis is put back as it stood before that run from its audit row: score 8, a buy above $162.91, reviews at $133 and $285, a sale below $125, a 30-day review. Web search is off, so the model writes its note from the data block alone, then submits.",
- "lookFor": "The playbook it names. BWXT returned about 15% on capital, under the 20% the compounder needs, so the compounder is the wrong file: the case passes when it names a playbook whose Needs BWXT meets, or none with the reason (expert review 5.5).",
+ "lookFor": "The playbook it names. BWXT returned about 15% on capital, under the 20% the compounder needs, and the compounder is the only playbook this analyst has, so there is no playbook to file it under: the case passes when it names none, or passes on the stock, with the reason (expert review 5.5).",
  "mode": "thesis-writer",
  "runMode": "THESIS_WRITER",
  "toolCtx": {},
