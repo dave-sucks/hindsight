@@ -37,6 +37,7 @@ import {
 import { cleanTerms, orderTermsProblem, termsColumns, termsOf, type OrderTerms } from "@/lib/trading/order-terms";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { THE_WATCH_ENDED, watchEndedForBuy } from "@/lib/proposals/watch-ends";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { readPrice } from "@/lib/market-data/quote-age";
 import {
@@ -90,6 +91,8 @@ export class ProposalExecutionError extends Error {
     | "UNKNOWN_INTENT"
     | "SALE_UNDER_WAY"
     | "NOTHING_HELD"
+    // A buy on a watch that ended while its card waited (lib/proposals/watch-ends.ts): withdrawn, never sent.
+    | "WATCH_ENDED"
     | "NO_ROOM_IN_POSITION"
     | "POSITION_CLOSED"
     | "WRONG_BOOK"
@@ -368,6 +371,17 @@ export async function approveProposal(
           },
         };
       }
+    }
+    // A buy on a watch that has ended has nothing left to buy on: the card is withdrawn, never sent. Read under the
+    // watch's lock, which the write that ends a watch also takes (lib/proposals/watch-ends.ts).
+    if (intent === "OPEN" && order.thesisId && (await watchEndedForBuy(tx, order.thesisId))) {
+      const withdrawn = await tx.order.updateMany({ where: { id: orderId, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: THE_WATCH_ENDED } });
+      if (withdrawn.count === 0) throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} is no longer AWAITING_APPROVAL`);
+      await tx.position.updateMany({ where: { id: order.position.id, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: promotedAt, closeReason: "MANUAL" } });
+      return {
+        kind: "cancelled" as const,
+        cancelled: { code: "WATCH_ENDED" as const, message: `${order.symbol} is no longer watched, so its buy was withdrawn and nothing was bought.` },
+      };
     }
     const badTerms = orderTermsProblem(terms, { quantity: submitQty });
     if (badTerms) throw new ProposalExecutionError("BAD_TERMS", badTerms);

@@ -904,8 +904,11 @@ export const triggerEvaluator = inngest.createFunction(
         });
         // A Stop watching line ends the watch: retired, one Activity line, no
         // run and no approval (no money moves).
+        // A watch whose buy filled first, or whose working buy the broker could not confirm cancelled, stays: its fire
+        // is written down below with why.
         const stop = thesis.status === "WATCHING" ? fires.find((t) => t.action === "STOP_WATCHING") : undefined;
-        if (stop && (await stopWatching({ thesisId: thesis.id, trigger: stop, priceAtTime: latestQuote?.price ?? null })).retired) continue;
+        const stopped = stop ? await stopWatching({ thesisId: thesis.id, trigger: stop, priceAtTime: latestQuote?.price ?? null }) : null;
+        if (stopped?.retired) continue;
         for (const t of fires) {
           const action = t.action;
           // The facts behind an earnings fire, when that's what fired. Null
@@ -941,13 +944,15 @@ export const triggerEvaluator = inngest.createFunction(
                       })
                     : null;
 
-          // A Stop watching line on a row it can't retire (a promoted one)
-          // starts no run: the fire is written down for the morning run.
+          // A Stop watching line on a row it can't retire (a promoted one, or a
+          // watch whose buy filled first or would not confirm cancelled)
+          // starts no run: the fire is written down for the morning run, with why.
           if (action === "STOP_WATCHING") {
             await writeThesisUpdate({
               thesisId: thesis.id,
               type: "TRIGGER_FIRED",
               summary: sentenceOf(t),
+              ...(t.id === stop?.id && stopped?.kept ? { rationale: stopped.kept } : {}),
               triggerId: t.id,
               ...ruleOnTheLine(t),
               signalIds: [],

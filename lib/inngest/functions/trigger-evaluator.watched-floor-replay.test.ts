@@ -64,7 +64,7 @@ interface Tick {
 async function tick(
   at: Date,
   price: number,
-  opts: { held?: boolean; triggers?: Trig[]; prior?: number; order?: Record<string, unknown>[]; position?: Record<string, unknown>[] } = {},
+  opts: { held?: boolean; triggers?: Trig[]; prior?: number; order?: Record<string, unknown>[]; position?: Record<string, unknown>[]; broker?: Record<string, unknown> } = {},
 ): Promise<Tick> {
   // Held: the buy is gone and the floor is the holding's sale, as the fill writes it.
   const triggers = opts.triggers ?? (opts.held ? fx.thesisBefore.triggers.filter((t) => t.action !== "ENTER") : watched());
@@ -126,7 +126,9 @@ async function tick(
       }));
       jest.doMock("@/lib/alpaca", () => ({
         getTodaySessionBars: async () => ({ TRV: { close: price, high: opts.prior ? prior : 363.83, low: opts.prior ? price : fx.setDown.price, volume: 1_500_000 } }),
+        ...opts.broker,
       }));
+      jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => ({ keyId: "PKTEST", secretKey: "s" }) }));
       jest.doMock("@/lib/market-data/ensure-snapshots", () => ({ ensureIndicatorSnapshots: async () => new Map() }));
       jest.doMock("@/lib/agent/triggers/earnings", () => ({
         ...jest.requireActual("@/lib/agent/triggers/earnings"),
@@ -246,5 +248,33 @@ describe("a buy waiting for approval when its watch ends", () => {
     expect(trv(t)).toMatchObject({ status: "WATCHING" });
     expect((t.db.store.order as Array<Record<string, unknown>>)[0]).toMatchObject({ status: "AWAITING_APPROVAL" });
     expect((t.db.store.position as Array<Record<string, unknown>>)[0]).toMatchObject({ status: "PENDING_APPROVAL" });
+  });
+
+  // An approved buy working at the broker (a Day limit) is cancelled before the watch ends (lib/proposals/watch-ends.ts).
+  const working = {
+    order: [{ id: "ord-working", userId: REPLAY_ACCOUNT_ID, positionId: "pos-working", thesisId: fx.thesisBefore.id, symbol: "TRV", side: "BUY", intent: "OPEN", status: "PENDING", alpacaOrderId: "alp-working", idempotencyKey: "idem-working", triggerIds: [BUY.id], quantity: 10, orderType: "LIMIT", createdAt: new Date("2026-09-29T15:00:00Z"), alpacaSubmittedAt: new Date("2026-09-29T15:00:00Z"), position: { status: "OPEN", analystId: fx.analyst.id } }],
+    position: [positionRow({ id: "pos-working", analystId: fx.analyst.id, symbol: "TRV", status: "OPEN", avgCost: 99, quantity: 10 })],
+  };
+
+  it("an approved buy still working is cancelled at the broker on the $89 close, and the watch retires", async () => {
+    const cancelled: string[] = [];
+    const t = await tick(CLOSE_PASS, 89, { triggers: [BUY, LINE], prior: 95, ...working, broker: { cancelOrder: async (id: string) => void cancelled.push(id), getOrder: async () => ({ status: "canceled", filled_qty: "0" }) } });
+    expect(cancelled).toEqual(["alp-working"]);
+    expect(trv(t)).toMatchObject({ status: "RETIRED", retiredReason: "DROPPED" });
+    expect((t.db.store.order as Array<Record<string, unknown>>)[0]).toMatchObject({ status: "CANCELLED" });
+  });
+
+  it("a buy that filled before the cancel keeps the watch, and the fire is written down with why", async () => {
+    const t = await tick(CLOSE_PASS, 89, { triggers: [BUY, LINE], prior: 95, ...working, broker: { cancelOrder: async () => undefined, getOrder: async () => ({ status: "filled", filled_qty: "10", filled_avg_price: "99" }) } });
+    expect(trv(t)).toMatchObject({ status: "WATCHING" });
+    expect(audit(t)).toEqual([
+      expect.objectContaining({
+        type: "TRIGGER_FIRED",
+        triggerId: LINE.id,
+        summary: "Stop watching if below $90 · only on the close",
+        rationale: "TRV's buy filled before it could be cancelled: the shares are bought, so TRV is a holding, not a watch. The order sync records the fill within 5 minutes.",
+      }),
+    ]);
+    expect(t.sent).toEqual([]);
   });
 });

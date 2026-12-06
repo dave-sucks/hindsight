@@ -82,7 +82,7 @@ export async function POST(
         err.code === "NOT_FOUND" ? 404 :
         err.code === "NOT_AWAITING" ? 409 :
         err.code === "SALE_UNDER_WAY" ? 409 :
-        err.code === "NOTHING_HELD" ? 409 :
+        err.code === "NOTHING_HELD" || err.code === "WATCH_ENDED" ? 409 :
         err.code === "NO_ROOM_IN_POSITION" ? 409 :
         err.code === "POSITION_CLOSED" ? 409 :
         err.code === "WRONG_BOOK" ? 409 :

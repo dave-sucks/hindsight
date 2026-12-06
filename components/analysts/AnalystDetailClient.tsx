@@ -436,9 +436,20 @@ export default function AnalystDetailClient({
   };
 
   const handleRemoveStock = (symbol: string) => {
+    const before = watchlistItems;
     setWatchlistItems((prev) => prev.filter((i) => i.symbol !== symbol));
     startTransition(async () => {
-      await removeWatchlistItem(config.id, symbol);
+      // A refusal (its buy filled first) or a failure puts the stock back, with why.
+      try {
+        const out = await removeWatchlistItem(config.id, symbol);
+        if (out && "refused" in out) {
+          setWatchlistItems(before);
+          toast.error(out.refused);
+        }
+      } catch (err) {
+        setWatchlistItems(before);
+        toast.error(err instanceof Error ? err.message : `Couldn't remove ${symbol}`);
+      }
     });
   };
 

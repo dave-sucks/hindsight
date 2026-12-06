@@ -576,9 +576,14 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   bought; expert review 4.3) or lets it go. Code never puts a sold stock back
   on watch itself.
 - **Stop watching:** a STOP_WATCHING line on a stock we only watch, fired on
-  its saved timing (§7), retires the thesis as dropped with one Activity line
-  and withdraws a buy waiting for approval; its triggers are left as they
-  were. On a promoted row the fire is written down for the morning run.
+  its saved timing (§7), retires the thesis as dropped with one Activity line;
+  its triggers are left as they were. Its buys go with it
+  (`lib/proposals/watch-ends.ts`): one waiting for approval is withdrawn, one
+  working at the broker is cancelled there first, and one that filled first
+  keeps the watch (the stock is a holding). The same holds for
+  `stop_watching`, a pass and Remove; a card approved after its watch ended
+  is withdrawn, not sent. On a promoted row, or a watch
+  kept that way, the fire is written down for the morning run, with why.
   There is no plan to set down.
 
 Rules run per op on the resulting list; a refused op is returned by id with

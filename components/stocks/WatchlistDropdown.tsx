@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import * as React from 'react';
 import { BookmarkPlus, BookmarkCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,20 @@ export function WatchlistDropdown({ symbol, analysts }: WatchlistDropdownProps) 
     setState((prev) =>
       prev.map((a) => (a.id === analystId ? { ...a, isWatched: false } : a)),
     );
-    removeWatchlistItem(analystId, symbol).catch(console.error);
+    // A refusal (its buy filled first) or a failure puts the watch back, with why.
+    const putBack = (why: string) => {
+      setState((prev) =>
+        prev.map((a) => (a.id === analystId ? { ...a, isWatched: true } : a)),
+      );
+      toast.error(why);
+    };
+    removeWatchlistItem(analystId, symbol)
+      .then((out) => {
+        if (out && "refused" in out) putBack(out.refused);
+      })
+      .catch((err: unknown) =>
+        putBack(err instanceof Error ? err.message : `Couldn't remove ${symbol}`),
+      );
   }
 
   function confirmAdd(analyst: Analyst, choices: AddToWatchlistChoices) {

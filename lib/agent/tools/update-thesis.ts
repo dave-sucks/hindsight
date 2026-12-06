@@ -79,6 +79,7 @@ import {
 import { isYourEdit } from "@/components/agent/sheets/thesis-timeline-utils";
 import { claimNamesOldLevel } from "@/lib/agent/tools/claim-names-level";
 import { ruleOnTheLine } from "@/lib/agent/thesis-updates";
+import { ANALYST_STOPPED_WATCHING, WatchKept, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
 import { openFires } from "@/lib/agent/stock-context";
 import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
 import { reviewDue } from "@/lib/agent/needs-action";
@@ -1481,8 +1482,19 @@ export async function saveThesis(
   // Check-only call: every refusal above has had its chance.
   if (ctx.dryRun) return dryRunPassed(existing.ticker, opResults, refusedFields, kpiData);
 
-  // Apply.
-  try {
+  // Apply. A watch that ends takes its buys in the same write (lib/proposals/watch-ends.ts): a waiting one is
+  // withdrawn, and one approved or filled since stop_watching's cancel keeps the watch, refused in words.
+  if (args.change_status === "ARCHIVED" && patch.status === "RETIRED") {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.thesis.update({ where: { id: existing.id }, data: patch as object });
+        await endTheWatchsBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, new Date());
+      });
+    } catch (err) {
+      if (!(err instanceof WatchKept)) throw err;
+      return { summary: err.message, data: { ok: false, error: "watch_kept", message: err.message }, sources: [] };
+    }
+  } else try {
     await prisma.thesis.update({
       where: { id: existing.id },
       data: patch as object,

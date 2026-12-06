@@ -20,16 +20,20 @@ const mockPositionFindFirst = jest.fn().mockResolvedValue(null);
 const mockThesisUpdateFindFirst = jest.fn().mockResolvedValue(null);
 const mockWriteThesisUpdate = jest.fn().mockResolvedValue(undefined);
 
-jest.mock("@/lib/prisma", () => ({
-  prisma: {
+jest.mock("@/lib/prisma", () => {
+  const prisma: Record<string, unknown> = {
     thesis: {
       findUnique: mockThesisFindUnique,
       update: mockThesisUpdate,
     },
     position: { findFirst: mockPositionFindFirst },
     thesisUpdate: { findFirst: mockThesisUpdateFindFirst },
-  },
-}));
+  };
+  // A watch that ends takes its buys in one write (lib/proposals/watch-ends.ts): no buys here.
+  prisma.order = { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null), updateMany: jest.fn().mockResolvedValue({ count: 0 }) };
+  prisma.$transaction = async (fn: (tx: unknown) => unknown) => fn(prisma);
+  return { prisma };
+});
 jest.mock("@/lib/actions/finnhub.actions", () => ({
   getStockQuote: jest.fn().mockResolvedValue(null),
 }));
