@@ -1,5 +1,5 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { casesText } from "./book";
+import { casesAsSentToday, casesText, withoutWhenRead } from "./book";
 
 describe("the book, and what each case rests on (expert review 2.5-5)", () => {
   it("lists each stock once, the held one, held then watched, with its analyst, its belief's first sentence and its KPIs; no buy lines", () => {
@@ -19,6 +19,84 @@ describe("the book, and what each case rests on (expert review 2.5-5)", () => {
         "- AAOI · no belief written",
       ].join("\n"),
     );
+  });
+
+  it("sends a holding's KPIs whole and a watch's without a closing sentence that says only when it is read (expert review F1-32)", () => {
+    const kpis = ["Services growth: on track at 10% or more; wrong under 8% for two quarters in a row. Read at each quarterly report.", "Share count: on track falling about 2% a year."];
+    const text = casesText([
+      { ticker: "AAPL", status: "WATCHING", analyst: "Secular Compounder", belief: "Services keep paying.", kpis },
+      { ticker: "MSFT", status: "HOLDING", analyst: "Secular Compounder", belief: "Azure keeps growing.", kpis },
+    ]);
+    expect(text).toBe(
+      [
+        "## The book, and what each case rests on",
+        "Holding (1):",
+        "- MSFT · Secular Compounder · Azure keeps growing.",
+        "  - Services growth: on track at 10% or more; wrong under 8% for two quarters in a row. Read at each quarterly report.",
+        "  - Share count: on track falling about 2% a year.",
+        "Watching (1):",
+        "- AAPL · Secular Compounder · Services keep paying.",
+        "  - Services growth: on track at 10% or more; wrong under 8% for two quarters in a row.",
+        "  - Share count: on track falling about 2% a year.",
+      ].join("\n"),
+    );
+  });
+
+  it("takes off only a last sentence that opens with Read and says nothing but the timing; anything else is sent as written", () => {
+    // The usual shape: a bare timing sentence, with and without its full stop.
+    expect(withoutWhenRead("Gross margin: on track at 25% or better; wrong below 24% in any quarter. Read at each report.")).toBe("Gross margin: on track at 25% or better; wrong below 24% in any quarter.");
+    expect(withoutWhenRead("Orders (they were $1.36 billion on Sept. 30) Read at the fourth-quarter report")).toBe("Orders (they were $1.36 billion on Sept. 30)");
+    expect(withoutWhenRead("Share count: wrong on any offering. Read in each 10-Q and any offering filing.")).toBe("Share count: wrong on any offering.");
+    expect(withoutWhenRead("Ruling: wrong if the patent falls. Read when the court rules.")).toBe("Ruling: wrong if the patent falls.");
+    // The readings come after it: nothing is cut, so no reading is lost.
+    const readFirst = "Guidance: read at the Q1 report. Read at each report. On track above $2.04B; broken below $2.00B.";
+    expect(withoutWhenRead(readFirst)).toBe(readFirst);
+    // Said another way, or all there is.
+    expect(withoutWhenRead("Fuel recovery: wrong below 15%. Watch at each report.")).toBe("Fuel recovery: wrong below 15%. Watch at each report.");
+    expect(withoutWhenRead("Read at each report.")).toBe("Read at each report.");
+    expect(withoutWhenRead("")).toBe("");
+  });
+
+  it("keeps a closing Read sentence that carries a reading, a reason or a date", () => {
+    const kept = (closing: string) => {
+      const kpi = `The measure: on track at 10% or more; wrong under 8%. ${closing}`;
+      expect(withoutWhenRead(kpi)).toBe(kpi);
+    };
+    // A reading in brackets (the expected reading is no news).
+    kept("Read on the decision and on any 8-K before it (Praxis has said it gives no regulatory updates until the date, so no news is the expected reading).");
+    // From when it is judged, and why.
+    kept("Read at each report, judged from the first quarter of 2027, since the company's own forecast already makes the fourth quarter of 2026 weak.");
+    // A second clause with what is expected.
+    kept("Read at the Zscaler vote and each filing on the deal; closing is expected August 2027 to January 2028.");
+    // A date: the month in full or short, a year, a fiscal year, a day in figures.
+    kept("Read on March 15, 2027.");
+    kept("Read on Feb. 4, 2027.");
+    kept("Read at the Q3 FY2027 report on December 3, 2026.");
+    kept("Read at the December 9 report and the one in March.");
+    kept("Read at the fourth-quarter report, early 2027.");
+    kept("Read at the fourth-quarter report in late January.");
+    kept("Read on 12/9.");
+    // One of the words alone.
+    kept("Read at each report since the spin-off.");
+    kept("Read at the next report, so one quarter is enough.");
+    kept("Read when the expected ruling comes.");
+  });
+
+  it("writes a saved day's cases as they are sent today: the same text casesText writes now, and a text with no Watching list untouched", () => {
+    const rows = [
+      { ticker: "AAPL", status: "WATCHING" as const, analyst: "Secular Compounder", belief: "Services keep paying.", kpis: ["Services growth: wrong under 8%. Read at each quarterly report."] },
+      { ticker: "MSFT", status: "HOLDING" as const, analyst: "Secular Compounder", belief: "Azure keeps growing.", kpis: ["Azure growth: wrong under 25%. Read at each quarterly report."] },
+    ];
+    const today = casesText(rows);
+    const savedWhole = today.replace("  - Services growth: wrong under 8%.", "  - Services growth: wrong under 8%. Read at each quarterly report.");
+    expect(savedWhole).not.toBe(today);
+    expect(casesAsSentToday(savedWhole)).toBe(today);
+    expect(casesAsSentToday(today)).toBe(today);
+    const unlisted = "## Our stocks\n- AAPL · a watch\n  - Services growth: wrong under 8%. Read at each quarterly report.";
+    expect(casesAsSentToday(unlisted)).toBe(unlisted);
+    // A day before 2.5-5: the stocks listed first, then every stock's KPIs under its ticker alone. The first list says which are watched.
+    const older = ["## The book", "Holding (1):", "- MSFT · Secular Compounder · Azure keeps growing.", "Watching (1):", "- AAPL · Secular Compounder · Services keep paying. · no buy trigger", "", "## What each thesis rests on", "- AAPL", "  - Services growth: wrong under 8%. Read at each quarterly report.", "- MSFT", "  - Azure growth: wrong under 25%. Read at each quarterly report."];
+    expect(casesAsSentToday(older.join("\n")).split("\n")).toEqual([...older.slice(0, 8), "  - Services growth: wrong under 8%.", ...older.slice(9)]);
   });
 
   it("says none when nothing is held or watched", () => {
