@@ -121,3 +121,15 @@ export function withTodaysAnalyst<C extends { promptArgs: Json }>(c: C, analysts
   }
   return { ...left, case: next, change: { analyst: name, was: was.length, is: today.analystPrompt.length, playbooksWas, playbooksAre: [...today.setupIds] } };
 }
+
+/**
+ * What scripts/hero-case-analysts.ts was asked: `[--dry-run] [--account <id>] [case ...]`, in any order. The
+ * word after `--account` is the account's id and never a case's name; with no `--account`, every word that
+ * isn't a flag is a case. No case named means every case.
+ */
+export function analystsScriptArgs(args: readonly string[]): { dryRun: boolean; account: string | null; cases: string[] } {
+  const accountAt = args.indexOf("--account");
+  const account = accountAt >= 0 ? (args[accountAt + 1] ?? null) : null;
+  if (accountAt >= 0 && (!account || account.startsWith("--"))) throw new Error("--account needs the account's id");
+  return { dryRun: args.includes("--dry-run"), account, cases: args.filter((a, i) => !a.startsWith("--") && !(accountAt >= 0 && i === accountAt + 1)) };
+}

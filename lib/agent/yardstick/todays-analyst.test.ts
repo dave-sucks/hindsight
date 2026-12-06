@@ -1,4 +1,4 @@
-import { caseAnalyst, caseAnalystId, withTodaysAnalyst, type TodaysAnalyst } from "./todays-analyst";
+import { analystsScriptArgs, caseAnalyst, caseAnalystId, withTodaysAnalyst, type TodaysAnalyst } from "./todays-analyst";
 
 const TODAY: TodaysAnalyst[] = [
   { name: "Secular Compounder", analystPrompt: "Today's strategy.", setupIds: ["COMPOUNDER_ACCUMULATION"], tradingEnvironment: "LIVE" },
@@ -82,5 +82,29 @@ describe("a saved case's analyst, with today's strategy (gap g-case-analyst-text
     expect(caseAnalystId({ promptArgs: { scopedAnalyst: { id: "a1", name: "Secular Compounder", analystPrompt: "Old." } } })).toBe("a1");
     expect(caseAnalystId({ promptArgs: { analyst: { name: "Secular Compounder", analystPrompt: "Old." } } })).toBeNull();
     expect(caseAnalystId({ promptArgs: { message: "what do we own" } })).toBeNull();
+  });
+});
+
+describe("what the analysts script was asked (scripts/hero-case-analysts.ts)", () => {
+  it("names the cases given, wherever the flags sit; the word after --account is the account, never a case", () => {
+    // One case named, and nothing else: it is the case (the first word was once dropped, and every case rewritten).
+    expect(analystsScriptArgs(["bwxt-writer"])).toEqual({ dryRun: false, account: null, cases: ["bwxt-writer"] });
+    expect(analystsScriptArgs(["bwxt-writer", "eme-arm"])).toEqual({ dryRun: false, account: null, cases: ["bwxt-writer", "eme-arm"] });
+    // A case after --dry-run, and before it.
+    expect(analystsScriptArgs(["--dry-run", "bwxt-writer"])).toEqual({ dryRun: true, account: null, cases: ["bwxt-writer"] });
+    expect(analystsScriptArgs(["bwxt-writer", "--dry-run"])).toEqual({ dryRun: true, account: null, cases: ["bwxt-writer"] });
+    // --account X before a case's name, after it, and between two.
+    expect(analystsScriptArgs(["--account", "X", "bwxt-writer"])).toEqual({ dryRun: false, account: "X", cases: ["bwxt-writer"] });
+    expect(analystsScriptArgs(["bwxt-writer", "--account", "X"])).toEqual({ dryRun: false, account: "X", cases: ["bwxt-writer"] });
+    expect(analystsScriptArgs(["bwxt-writer", "--account", "X", "--dry-run", "eme-arm"])).toEqual({ dryRun: true, account: "X", cases: ["bwxt-writer", "eme-arm"] });
+    // No arguments, or flags alone: no case named, which the script reads as every case.
+    expect(analystsScriptArgs([])).toEqual({ dryRun: false, account: null, cases: [] });
+    expect(analystsScriptArgs(["--dry-run"])).toEqual({ dryRun: true, account: null, cases: [] });
+    expect(analystsScriptArgs(["--account", "X"])).toEqual({ dryRun: false, account: "X", cases: [] });
+  });
+
+  it("refuses --account with no id after it", () => {
+    expect(() => analystsScriptArgs(["--account"])).toThrow("--account needs the account's id");
+    expect(() => analystsScriptArgs(["--account", "--dry-run", "bwxt-writer"])).toThrow("--account needs the account's id");
   });
 });

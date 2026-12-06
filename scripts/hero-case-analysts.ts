@@ -28,7 +28,7 @@
  */
 import { readFileSync, readdirSync, writeFileSync } from "fs";
 import { prisma } from "@/lib/prisma";
-import { caseAnalyst, caseAnalystId, withTodaysAnalyst, type CaseBook, type TodaysAnalyst } from "@/lib/agent/yardstick/todays-analyst";
+import { analystsScriptArgs, caseAnalyst, caseAnalystId, withTodaysAnalyst, type CaseBook, type TodaysAnalyst } from "@/lib/agent/yardstick/todays-analyst";
 
 const DIR = "scripts/hero-cases";
 
@@ -53,12 +53,7 @@ function styleOf(raw: string, parsed: unknown): ((x: unknown) => string) | null 
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const dryRun = args.includes("--dry-run");
-  const accountAt = args.indexOf("--account");
-  const givenAccount = accountAt >= 0 ? (args[accountAt + 1] ?? null) : null;
-  if (accountAt >= 0 && (!givenAccount || givenAccount.startsWith("--"))) throw new Error("--account needs the account's id");
-  const named = args.filter((a, i) => !a.startsWith("--") && i !== accountAt + 1);
+  const { dryRun, account: givenAccount, cases: named } = analystsScriptArgs(process.argv.slice(2));
   const names = named.length ? named : readdirSync(DIR).filter((f) => f.endsWith(".json") && f !== "account-grades.json").map((f) => f.slice(0, -5)).sort();
   const files = names.map((name) => {
     const file = `${DIR}/${name}.json`;
