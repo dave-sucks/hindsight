@@ -106,20 +106,29 @@ saved when it was cut. When the owner rewrites an analyst's strategy, the
 cases go on sending the old one, and a score says how the old strategy does.
 
 ```
-npx tsx --env-file=.env.local scripts/hero-case-analysts.ts [--dry-run] [case ...]
+npx tsx --env-file=.env.local scripts/hero-case-analysts.ts [--dry-run] [--account <id>] [case ...]
 ```
 
 puts today's strategy on every case's analyst (or on the cases named): the
 strategy text and the playbook list, which are one thing, since the text
 names the playbooks it buys on (`lib/agent/yardstick/todays-analyst.ts`).
-It reads the analysts once, read-only, and writes only the case files, each
-in its own JSON style so only the changed lines move, with a line in
-`source.notes` saying what the case was cut with. The analyst's name, its
+It reads the analysts and the cases' runs once, read-only, and writes only
+the case files, each in its own JSON style so only the changed lines move,
+with a line in `source.notes` saying what the case was cut with. The analyst's name, its
 sizes (made-up figures), its universe and everything about the stock and its
 day stay the case's own. A case whose analyst no longer exists is left as it
 was and named (`cpa-same-call`, Quality Leaders). Run it after a strategy or
 a playbook list changes, before scoring; `--dry-run` prints the table and
 writes nothing.
+
+An analyst's name is only unique inside one account, so each case's analyst
+is looked up in the case's own account, and there in its book (paper or
+live): the account of the run the case was cut from (`source.runId`), else
+of the analyst a pinned chat saved by id, else the one given with
+`--account`. A case with none of the three takes the name's one account;
+when two accounts have an analyst of that name it is left as it was and
+named, and `--account` says which. The table says where each case's account
+came from, never the id.
 
 Two things to check after a run. A playbook taken off an analyst's list
 changes what a Writer case can answer (`bwxt-writer` now has one playbook to
