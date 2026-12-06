@@ -91,7 +91,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_cases: {
     title: "The book, and what each case rests on",
-    about: "Every stock we hold or watch, held then watched, each once: its analyst, the first sentence of its belief and its KPIs.",
+    about: "Every stock we hold or watch, held then watched, each once: its analyst, the first sentence of its belief and its KPIs. A holding's KPIs are whole; a watch's leave out the sentence on when each is read.",
     source: "lib/agent/book.ts (loadCases)",
   },
   the_stock: {
