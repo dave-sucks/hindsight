@@ -55,7 +55,9 @@ export async function todaysWriteup(book: Pick<ManagerBook, "accountId" | "envir
       select: { message: true, createdAt: true },
     })
     .catch(() => null);
-  return last?.message && day(last.createdAt) === day(now) ? last.message : null;
+  // The same calendar day in New York, year included.
+  const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return last?.message && ymd(last.createdAt) === ymd(now) ? last.message : null;
 }
 
 /** The stocks the account holds and watches in this book (`accountStocks`, the one read of the whole book): the run's coverage, as an analyst's run has its own. */
