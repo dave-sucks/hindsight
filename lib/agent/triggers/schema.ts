@@ -139,7 +139,8 @@ function measureBranch(m: MeasureDef, keys = false, noTypedPrices = false) {
   // A key, where this caller takes one: code writes today's number (edit_triggers).
   const key = keys && KEYED.has(m.id) ? [z.string().regex(CHART_KEY)] : [];
   if (m.value.none) {
-    shape.value = z.enum(ids);
+    // Its choice (a filing's kind) is its value; one with no choice takes nothing more (the Market Reviewer's high note, expert review F1-1).
+    if (ids.length) shape.value = z.enum(ids);
   } else if (m.variables?.mode === "replace") {
     // A price on an agent run is a line or a key (the chat types the owner's); any other number stays a number.
     shape.value = noTypedPrices && m.id === "price" ? z.union([z.enum(ids), ...key]) : z.union([z.number(), z.enum(ids), ...key]);

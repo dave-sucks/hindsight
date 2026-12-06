@@ -27,12 +27,12 @@ const MAX_RECENT = 25;
 
 export const readTradeResultsTool = defineTool({
   description:
-    "How the closed trades actually did: win rate, average R, days held, give-back from the peak, realized dollars — " +
-    "overall, by setup, by analyst, and the most recent closes one by one. " +
-    "Use it for 'how have my trades done', 'how is the PEAD analyst doing', 'which setup is working', " +
-    "'what did we sell last week'. Read-only. Reports the run's own book (PAPER unless the run is LIVE) and says which. Covers closes since 2026-05-27 (the seats were rebuilt then; " +
-    "earlier trades ran on configs that no longer exist). Realized TRADE P&L — not the account's return, " +
-    "which is measured against deposits elsewhere.",
+    "How the closed trades did: how many won, the average gain in multiples of the risk, days held, how much each gave back from its high, and the dollars made or lost, " +
+    "overall, by playbook, by analyst, and the newest closed trades one by one. " +
+    "Use it for 'how have my trades done', 'how is the PEAD analyst doing', 'which playbook is working', " +
+    "'what did we sell last week'. It only reads. It reports the run's own account (PAPER unless the run is LIVE) and says which. It covers trades closed since May 27, 2026, when the analysts were rebuilt; " +
+    "earlier trades ran on analysts that no longer exist. These are the trades' own gains and losses, not the account's return, " +
+    "which is measured against deposits.",
   schema: z.object({
     analyst: z
       .string()
@@ -41,14 +41,14 @@ export const readTradeResultsTool = defineTool({
     setup_id: z
       .string()
       .optional()
-      .describe("Limit to one setup, e.g. 'PEAD' or 'MA_PULLBACK'. Omit for every setup."),
+      .describe("Only one playbook, by its code: PEAD, MA_PULLBACK. Omit for every playbook."),
     days: z
       .number()
       .int()
       .positive()
       .max(400)
       .optional()
-      .describe("Only closes in the last N days. Omit for everything since the seats were rebuilt."),
+      .describe("Only trades closed in the last N days. Omit for everything since May 27, 2026."),
     limit: z
       .number()
       .int()

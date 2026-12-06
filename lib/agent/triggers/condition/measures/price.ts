@@ -91,10 +91,14 @@ export const move: MeasureDef = {
   },
   // "up 7% on the day", "down 12% from the high since we bought"; within a line reads as the sentence does.
   why: (c, words) => {
+    if (atPeak(c)) return bestGainWords(words);
     if (c.is !== "above" && c.is !== "below") return `within ${words}`;
     const dir = c.is === "above" ? "up" : "down";
     return c.variable === "prev_close" ? `${dir} ${c.value ?? 0}% on the day${c.settings?.close ? " at the close" : ""}` : `${dir} ${words}`;
   },
+  // Read at the high since we bought, it is a fact about the past, and says so (expert review F1-25).
+  says: (c, words) => (atPeak(c) ? bestGainWords(words) : null),
+  past: (c) => atPeak(c),
   variables: {
     mode: "from",
     options: PRICE_VARIABLES,
@@ -164,6 +168,11 @@ export const move: MeasureDef = {
   },
   shape: "A % move is within an average or the 52-week high, up or down from a recent close or what we paid, or down from the high since we bought; any of them can wait for the close. Read at the high since we bought, it is only a gain up from what we paid: our best gain since the buy.",
 };
+
+/** "it has been up 10% from what we paid": the value half without the "at the high since we bought" setting, which the tense says. */
+function bestGainWords(words: string): string {
+  return `it has been up ${words.split(" · ")[0]}`;
+}
 
 /** A % move read at the high since we bought, not today's price: our best gain since the buy. */
 function atPeak(c: { settings?: Record<string, unknown> }): boolean {

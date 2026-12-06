@@ -150,7 +150,7 @@ describe("a trigger the owner set says when, and what it was", () => {
 
   it("MU's floor: the owner's newest change, its day in New York, and the price it replaced", () => {
     expect(sets.get(FLOOR)).toEqual({ at: new Date("2026-11-12T02:29:50Z"), was: "$930.60" });
-    expect(triggerLines(true)[1]).toBe(`Sell if below $804 · set by you Nov 11, was $930.60 [id ${FLOOR}]`);
+    expect(triggerLines(true)[1]).toBe(`Sell if below $804 · set by the owner Nov 11, was $930.60 [id ${FLOOR}]`);
   });
 
   it("an agent's trigger reads with its note alone, and the owner's with no Activity line loaded still reads set by hand", () => {

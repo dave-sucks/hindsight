@@ -13,13 +13,13 @@ import { prisma } from "@/lib/prisma";
 
 export const readAnalystConfig = defineTool({
   description:
-    "Read the full configuration for one analyst — analystPrompt, universe (sectors and market cap), watchlist, exclusionList and position sizing rules. Pass analyst_id (preferred) or analyst_name (case-insensitive). Use this when the user asks 'what does this analyst do' or before suggesting changes.",
+    "Reads one analyst's settings in full: its strategy, its universe (sectors and market cap), its watchlist, the stocks it won't trade, and its trade size and the most it holds in one stock. By its id, or by its name. Use it when the owner asks what an analyst does, or before you suggest a change to one.",
   schema: z.object({
-    analyst_id: z.string().optional().describe("AgentConfig.id"),
+    analyst_id: z.string().optional().describe("The analyst's id (list_analysts)."),
     analyst_name: z
       .string()
       .optional()
-      .describe("Falls back to case-insensitive name match if analyst_id is omitted"),
+      .describe("Its name, in any case, when you don't have the id."),
   }),
   ui: "tool-ui" as const,
   groupId: "Reading",

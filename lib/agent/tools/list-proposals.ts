@@ -34,7 +34,7 @@ const INTENT_TAG: Record<string, string> = {
 
 export const listProposals = defineTool({
   description:
-    "List trade proposals waiting on the principal's approval (and, with status, the resolved ones). A proposal is an agent-initiated trade parked at Order.status='AWAITING_APPROVAL' — nothing was sent to the broker. Each row carries the intent (OPEN buy / ADD / CLOSE sell / PARTIAL_CLOSE trim), the agent's rationale, the linked thesis, live unrealized P&L on the underlying position, and how long it has waited (a proposal has no deadline). THIS is the tool for 'what's pending', 'what's awaiting approval', 'my open proposals', 'what sells are staged', 'what's the agent asking me to do'. You can only READ proposals — approving or rejecting is the principal's call in the UI.",
+    "Lists the trades waiting for the owner's approval, or with status, the ones already answered. A waiting trade is a proposal: nothing has gone to the broker. Each row has what it would do (OPEN a buy, ADD, CLOSE a sale, PARTIAL_CLOSE a trim), the analyst's reason, the stock's thesis, the position's gain or loss at today's price, when it was proposed and when its time runs out: a card waits the owner's set number of trading days, then expires. Use it for 'what's waiting', 'what are you asking me to approve', 'which sales are waiting'. It only reads: approving or declining is the owner's, on the card.",
   schema: z.object({
     status: z
       .enum([
@@ -48,12 +48,12 @@ export const listProposals = defineTool({
       ])
       .optional()
       .describe(
-        "Default AWAITING_APPROVAL (the live approval queue). Use REJECTED / EXPIRED to see what the principal declined or let lapse.",
+        "Leave it out for the trades waiting now (AWAITING_APPROVAL). REJECTED or EXPIRED shows what the owner declined or let run out.",
       ),
     intent: z
       .enum(["OPEN", "ADD", "CLOSE", "PARTIAL_CLOSE"])
       .optional()
-      .describe("Filter to buys (OPEN), adds, full exits (CLOSE), or trims."),
+      .describe("Only buys (OPEN), adds (ADD), full sales (CLOSE) or trims (PARTIAL_CLOSE)."),
     analyst_id: z.string().optional(),
     ticker: z.string().optional(),
     environment: z

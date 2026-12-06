@@ -114,16 +114,31 @@ function valueText(c: Condition, say: "chip" | "words" = "chip", short = false):
 export function conditionText(c: Condition): string {
   const m = measureOf(c);
   const words = valueText(c, "words");
-  if (m.says) return m.says(c, words);
-  return `${conditionParts(c).label} ${words}`.trim();
+  return m.says?.(c, words) ?? `${conditionParts(c).label} ${words}`.trim();
 }
 
 /** A condition on a flagged stock's tag: the measure's own `why` if it has one, else its sentence words. */
 export function whyText(w: When): string {
+  return joined(w, (c) => {
+    const m = measureOf(c);
+    return m.why ? m.why(c, valueText(c, "words")) : conditionText(c);
+  });
+}
+
+/**
+ * The conditions of one trigger as one sentence. A window inside an "and" is the days the others may hold in
+ * ("within 70 days before the event date"); after a fact about the past, what holds today says "is now"
+ * ("it has been up 10% from what we paid and is now below what we paid").
+ */
+function joined(w: When, say: (c: Condition) => string): string {
+  let afterPast = false;
   return conditionsOf(w)
     .map((c) => {
       const m = measureOf(c);
-      return `${isWindowIn(w, c) ? "within " : ""}${m.why ? m.why(c, valueText(c, "words")) : conditionText(c)}`;
+      const past = m.past?.(c) === true;
+      const text = `${isWindowIn(w, c) ? "within " : ""}${afterPast && !past && !m.timed ? "is now " : ""}${say(c)}`;
+      afterPast ||= past;
+      return text;
     })
     .join(" and ");
 }
@@ -135,8 +150,7 @@ export function conditionWhy(p: unknown): string {
 }
 
 export function whenText(w: When): string {
-  // A window inside an "and" is the days the others may hold in: "within 70 days before the event date".
-  return conditionsOf(w).map((c) => `${isWindowIn(w, c) ? "within " : ""}${conditionText(c)}`).join(" and ");
+  return joined(w, conditionText);
 }
 
 /** The whole trigger: "Sell if below $868". A clock has no "if": "Review every 30 days". */

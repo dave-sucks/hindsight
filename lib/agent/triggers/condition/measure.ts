@@ -122,8 +122,13 @@ export interface MeasureDef {
    * `words` is the value half in words. Absent: the sentence's words.
    */
   why?: (c: Condition, words: string) => string;
-  /** In a sentence, where the two halves don't read as English: "30 days after the buy". `words` is the value half in words. */
-  says?: (c: Condition, words: string) => string;
+  /** In a sentence, where the two halves don't read as English: "30 days after the buy". `words` is the value half in words. Null: the two halves. */
+  says?: (c: Condition, words: string) => string | null;
+  /**
+   * A fact about the past, not about today's price ("it has been up 10% from what we paid"): in an "and", the
+   * conditions after it say "is now", so the sentence reads as one ("… and is now below what we paid").
+   */
+  past?: (c: Condition) => boolean;
   /**
    * A typed price level. A buy on one is one rule whichever way it is set
    * (the price you'd start at); on a stock we don't own, a sale on one stops

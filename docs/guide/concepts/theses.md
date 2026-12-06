@@ -129,7 +129,7 @@ Dave approved these on Dec 2 (review 2.1, Batch 1):
 - Against the S&P over three months as well as one; the plain one-month move is dropped. The next report shows whenever it is known, with the days to it.
 - Every price trigger on a row says its dollars today and its distance. The chart line adds how far the price is from the 52-week high, the ATR as a % of the price, and whether the 50-day is rising.
 - On one analyst's list, an inherited rule that hasn't fired on a stock is said once above the rows (`inherited`), and the company is left off; a read by name keeps both on the row.
-- The row puts the numbers first, then the case. "Set by the agent" is dropped from triggers; "set by you" stays.
+- The row puts the numbers first, then the case. "Set by the agent" is dropped from triggers; yours says "set by the owner".
 - The floor's risk line states its numbers; what to do about it is in the floor-to-fix skill.
 
 ### Open questions

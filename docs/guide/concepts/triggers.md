@@ -130,7 +130,7 @@ Both rules are one setting of yours, **Agents can only tighten a stop or a Stop 
 
 ## A trigger you set is yours
 
-A trigger you set (marked "set by you" on the stock) stays yours, whatever any agent does. An agent may do one thing to it: tighten your stop on a stock we hold, by moving its price, while **Agents can only tighten a stop** is on. The stop is still yours afterwards: its note keeps your words with the new price, then says the agent raised it, from your price, and why ("Sell if below $720. You set this. An agent raised it from $710: under Friday's low."). Anything else (its words, when it fires, replacing it, removing it, lowering it, or moving it at all with the switch off) is refused, and the agent is told to say in its note what it would change and why: you decide. Your chat, acting on your word, is you. The same holds for every trigger you set, the stops that come with a buy included.
+A trigger you set (marked "set by the owner" on the row every agent reads) stays yours, whatever any agent does. An agent may do one thing to it: tighten your stop on a stock we hold, by moving its price, while **Agents can only tighten a stop** is on. The stop is still yours afterwards: its note keeps your words with the new price, then says the agent raised it, from your price, and why ("Sell if below $720. You set this. An agent raised it from $710: under Friday's low."). Anything else (its words, when it fires, replacing it, removing it, lowering it, or moving it at all with the switch off) is refused, and the agent is told to say in its note what it would change and why: you decide. Your chat, acting on your word, is you. The same holds for every trigger you set, the stops that come with a buy included.
 
 ## Why
 
