@@ -114,7 +114,7 @@ describe("every agent is instructions, context and tools", () => {
   });
 
   it("prints the message last, and the run page's opening is the message alone", () => {
-    const built = composeAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER", message: "Write today's." }, { pieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nS" }], context: { manager_writeup: null } });
+    const built = composeAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER", message: "Write today's." }, { pieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nS" }], context: { manager_writeup_today: null } });
     expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\nS\n\nWrite today's.`);
     expect(built.parts.map((p) => `${p.kind}:${p.id}`)).toEqual(["own:portfolio-digest.md", "line:line", "context:portfolio", "message:message"]);
     expect(openingOf(built)).toBe("Write today's.");
@@ -221,7 +221,7 @@ describe("the portfolio digest", () => {
       // It is given the Portfolio Manager's write-up on a day it ran, and may search the web.
       .replace(
         "Never invent a number, a reason or a stock.\n\nWrite 3 to 5 short paragraphs",
-        "Never invent a number, a reason or a stock. You are also given the Portfolio Manager's last write-up, with the day it was written.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 6 short paragraphs",
+        "Never invent a number, a reason or a stock. On a day the Portfolio Manager wrote, you are also given what it wrote.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 6 short paragraphs",
       )
       // It reports each proposal's reason and gives no view of its own.
       .replace(
@@ -230,11 +230,11 @@ describe("the portfolio digest", () => {
       )
       .replace(
         "never suggest what to do with it.\n",
-        "never suggest what to do with it.\n5. When the Portfolio Manager's last write-up was written today: what it did and the top of its ranking, in a sentence or two. An older one the owner has already read, so say nothing of the Portfolio Manager.\n",
+        "never suggest what to do with it.\n5. When you are given what the Portfolio Manager wrote today: what it did and the top of its ranking, in a sentence or two.\n",
       );
     expect(built.instructions).toBe(ownText);
-    // The Portfolio Manager's last write-up, with its day, an older one here: its instructions say to leave it out (expert review 2.5-11).
-    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withSectorNames(withReview25(DIGEST_GOLDEN.message))}\n\n## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one bet.`);
+    // The Portfolio Manager's last write-up here is two days old: the digest is sent nothing of it (expert review F1-33; before, its instructions said to leave it out).
+    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withSectorNames(withReview25(DIGEST_GOLDEN.message))}`);
     expect(built.tools).toEqual(["web_search"]);
   });
 });

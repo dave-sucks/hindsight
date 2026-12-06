@@ -43,6 +43,21 @@ export async function lastWriteup(book: Pick<ManagerBook, "accountId" | "environ
   return last?.message ? `Written ${day(last.createdAt)}:\n\n${last.message}` : "None written yet.";
 }
 
+/**
+ * The write-up the Portfolio Manager wrote on the run's own day (Eastern), or null: the evening digest reads it
+ * only on the day it was written. An older one the owner has read, so it is not sent (expert review F1-33).
+ */
+export async function todaysWriteup(book: Pick<ManagerBook, "accountId" | "environment">, now: Date = new Date()): Promise<string | null> {
+  const last = await prisma.runEvent
+    .findFirst({
+      where: { type: WRITEUP_EVENT, createdAt: { lte: now }, run: { accountId: book.accountId, environment: book.environment, mode: MANAGER_RUN_MODE } },
+      orderBy: { createdAt: "desc" },
+      select: { message: true, createdAt: true },
+    })
+    .catch(() => null);
+  return last?.message && day(last.createdAt) === day(now) ? last.message : null;
+}
+
 /** The stocks the account holds and watches in this book (`accountStocks`, the one read of the whole book): the run's coverage, as an analyst's run has its own. */
 export async function accountCoverage(book: Pick<ManagerBook, "accountId" | "environment">): Promise<{ positionTickers: string[]; watchlist: string[] }> {
   const { accountStocks } = await import("@/lib/agent/context/rows");

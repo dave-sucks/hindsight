@@ -44,6 +44,7 @@ export type ContextId =
   | "headlines"
   | "industries"
   | "manager_writeup"
+  | "manager_writeup_today"
   | "reviewer_last"
   | "earnings_calendar"
   | "other_analysts"

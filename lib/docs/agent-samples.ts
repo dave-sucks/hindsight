@@ -119,7 +119,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { manager_writeup: "## The Portfolio Manager's last write-up\nWritten Thu, Nov 12:\n\n### The ranking\nAAA first, BBB last.\n\n### What I did\nNothing." },
+        context: { manager_writeup_today: "## What the Portfolio Manager wrote today\n### The ranking\nAAA first, BBB last.\n\n### What I did\nNothing." },
       }),
     }),
   },
