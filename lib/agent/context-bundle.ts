@@ -19,8 +19,6 @@ export function returnPctOf(p: {
 
 const fmtUSD = (n: number) =>
   `${n < 0 ? "−" : "+"}$${Math.abs(Math.round(n)).toLocaleString()}`;
-const fmtDate = (d: Date | null) =>
-  d ? d.toISOString().slice(0, 10) : "no date";
 
 /* ────────────────────────────────────────────────────────────────────────
  * PER-TICKER HISTORY — what happened last time we looked at this specific
@@ -238,8 +236,8 @@ export async function getTickerHistory(args: {
         ...new Set(
           otherTheses.map((t) => {
             const id = t.researchRun.agentConfigId;
-            const who = (id && nameById.get(id)) || "another seat";
-            return `${who} (${String(t.status)})`;
+            const who = (id && nameById.get(id)) || "another analyst";
+            return `${who} (${statusWords(String(t.status))})`;
           }),
         ),
       ],
@@ -292,12 +290,13 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
     return null;
   }
 
+  // Plain sentences, as the rest of the stock's facts read (expert review F2-5): no capitals, no codes, no ids.
   const parts: string[] = [];
 
   if (h.openPosition) {
     parts.push(
-      `WE HOLD IT NOW: ${h.openPosition.quantity} sh @ $${h.openPosition.avgCost.toFixed(2)}${
-        h.openPosition.openedAt ? ` since ${fmtDate(h.openPosition.openedAt)}` : ""
+      `We hold ${h.openPosition.quantity} shares at $${h.openPosition.avgCost.toFixed(2)}${
+        h.openPosition.openedAt ? `, bought ${fmtDay(h.openPosition.openedAt)}` : ""
       }.`,
     );
   }
@@ -305,58 +304,47 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
   if (h.trades.length) {
     const traded = h.trades
       .map((t) => {
-        const bought = `bought ${fmtDate(t.openedAt)}${t.entryPrice != null ? ` @ $${t.entryPrice.toFixed(2)}` : ""}`;
-        const sold = `sold ${fmtDate(t.closedAt)}${t.exitPrice != null ? ` @ $${t.exitPrice.toFixed(2)}` : ""}`;
-        const held = t.heldDays != null ? ` (held ${t.heldDays}d)` : "";
-        const pnl =
-          t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "P&L unknown";
-        const ret =
-          t.returnPct != null
-            ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)`
-            : "";
-        return `${bought}, ${sold}${held} → ${pnl}${ret}, exit ${t.closeReason ?? "—"}`;
+        const bought = `bought ${fmtDay(t.openedAt)}${t.entryPrice != null ? ` at $${t.entryPrice.toFixed(2)}` : ""}`;
+        const sold = `sold ${fmtDay(t.closedAt)}${t.exitPrice != null ? ` at $${t.exitPrice.toFixed(2)}` : ""}`;
+        const held = t.heldDays != null ? `, ${t.heldDays} days later` : "";
+        const pnl = t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "result unknown";
+        const ret = t.returnPct != null ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)` : "";
+        const how = closedHow(t.closeReason);
+        return `${bought} and ${sold}${held}, ${pnl}${ret}${how ? `, ${how}` : ""}`;
       })
       .join("; ");
-    parts.push(
-      `WE HAVE TRADED THIS BEFORE — ${h.trades.length} closed position${h.trades.length === 1 ? "" : "s"}: ${traded}.`,
-    );
+    parts.push(`We traded it before, ${h.trades.length} closed position${h.trades.length === 1 ? "" : "s"}: ${traded}.`);
   }
 
   if (h.thesis) {
     const t = h.thesis;
-    const state =
-      t.status === "RETIRED" && t.retiredReason
-        ? `RETIRED (${t.retiredReason})`
-        : t.status;
-    parts.push(
-      `LAST THESIS (${t.id}): ${state}${t.direction ? ` ${t.direction}` : ""}${
-        t.conviction ? `, conviction ${t.conviction}` : ""
-      }${t.researchUpdatedAt ? `, researched ${fmtDate(t.researchUpdatedAt)}` : ""}${
-        t.catalystDate ? `, catalyst was ${fmtDate(t.catalystDate)}` : ""
-      }.`,
-    );
+    const facts = [
+      t.direction ? String(t.direction).toLowerCase() : null,
+      t.conviction ? `conviction ${String(t.conviction).toLowerCase()}` : null,
+      t.researchUpdatedAt ? `researched ${fmtDay(t.researchUpdatedAt)}` : null,
+      t.catalystDate ? `its event date ${fmtDay(t.catalystDate)}` : null,
+    ].filter(Boolean);
+    parts.push(`Our last thesis on it was ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
     // Only for a reader that has get_theses (the Writer has not).
     if (opts.lookup !== false) {
       parts.push(
-        `Full prior thesis — the opinion, the KPIs, the triggers and the whole audit trail — is available: get_theses(tickers: ["${h.ticker}"], status: ["${t.status}"], include_history: true).`,
+        `The full prior thesis, with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"], status: ["${t.status}"], include_history: true).`,
       );
     }
   }
 
   if (h.otherSeatCoverage.length) {
-    parts.push(
-      `ANOTHER SEAT ON THIS ACCOUNT COVERS IT: ${h.otherSeatCoverage.join(", ")}.`,
-    );
+    parts.push(`Another analyst on this account covers it: ${h.otherSeatCoverage.join(", ")}.`);
   }
 
   if (h.otherSeatTrades.length) {
     parts.push(
-      `OTHER SEATS HAVE TRADED IT: ${h.otherSeatTrades
+      `Other analysts have traded it: ${h.otherSeatTrades
         .map(
           (t) =>
-            `${t.analystName} ${fmtDate(t.closedAt)} ${
-              t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "P&L unknown"
-            }${t.returnPct != null ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)` : ""}`,
+            `${t.analystName}, closed ${fmtDay(t.closedAt)}, ${t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "result unknown"}${
+              t.returnPct != null ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)` : ""
+            }`,
         )
         .join("; ")}.`,
     );
@@ -364,6 +352,25 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
 
   // The record only (expert review 2.4): the belief is on the stock's row, and the house rules already ask every note to say what changed since the last one.
   return parts.join(" ");
+}
+
+/** A day as the facts write one: "Apr 23, 2026". */
+function fmtDay(d: Date | null): string {
+  return d ? d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : "on a day not recorded";
+}
+
+/** How a closed position ended, in the app's words (Position.closeReason). */
+function closedHow(reason: string | null | undefined): string | null {
+  if (!reason) return null;
+  const said: Record<string, string> = { TARGET: "sold at its profit line", STOP: "sold at its floor", TIME: "sold on its time limit", MANUAL: "sold by hand" };
+  return said[reason] ?? `closed (${reason.toLowerCase().replace(/_/g, " ")})`;
+}
+
+/** A thesis's status as a sentence says it: "retired (dropped)", "passed on". */
+export function statusWords(status: string, retiredReason?: string | null): string {
+  const said: Record<string, string> = { HOLDING: "held", WATCHING: "a watch", PASSED: "passed on", RETIRED: "retired", PROMOTED: "moved to a holding" };
+  const word = said[status] ?? status.toLowerCase();
+  return status === "RETIRED" && retiredReason ? `${word} (${retiredReason.toLowerCase().replace(/_/g, " ")})` : word;
 }
 
 /**

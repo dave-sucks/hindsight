@@ -212,8 +212,8 @@ const CATALYST_KIND_LABEL: Record<string, string> = {
 };
 
 function buildEventOnFile(c: DataBlockInputs["catalystOnFile"]): string | null {
-  if (c === undefined) return null;
-  if (c === null) return "None on file: no dated FDA decision in the company's filings of the last ~13 months.";
+  // No event on file is left out, as every other empty fact is (expert review F2-5: a chip stock read "no dated FDA decision").
+  if (c == null) return null;
   if ("failed" in c) return "Unavailable: EDGAR could not be read for this pull — no event date on file to cite.";
   const when =
     c.daysAway == null ? "" : c.daysAway < 0 ? ` (${-c.daysAway} days ago)` : c.daysAway === 0 ? " (today)" : ` (in ${c.daysAway} days)`;
@@ -617,6 +617,35 @@ function buildValuation(inputs: DataBlockInputs): string | null {
   return body && price != null ? `## Valuation at $${price.toFixed(2)}\n\n${body}` : null;
 }
 
+/** An insider day's dollars: a summed day runs to millions, and "$5M" for $4.54M hides a third of a million. */
+function insiderDollars(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `$${(abs / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `$${(abs / 1e6).toFixed(abs >= 1e8 ? 0 : 1)}M`;
+  return fmtDollar(n, { compact: true });
+}
+
+/**
+ * One person's fills on one day, one side, as one line: their shares and dollars summed, the price their
+ * average (expert review F2-5: Nvidia, Dec 4, one officer's sale read as ten lines, ten sellers to a reader).
+ * Newest day first, in the order the feed gave. Pure.
+ */
+export function insiderDays(txns: InsiderInput["recentTxns"]): (InsiderInput["recentTxns"][number] & { count: number })[] {
+  const byKey = new Map<string, InsiderInput["recentTxns"][number] & { count: number }>();
+  for (const t of txns) {
+    const key = `${t.date}|${t.insider}|${t.side}`;
+    const had = byKey.get(key);
+    if (!had) {
+      byKey.set(key, { ...t, count: 1 });
+      continue;
+    }
+    const shares = had.shares + t.shares;
+    const value = had.value + t.value;
+    byKey.set(key, { ...had, shares, value, avgPrice: shares > 0 ? value / shares : had.avgPrice, count: had.count + 1 });
+  }
+  return [...byKey.values()];
+}
+
 function buildInsider(i: InsiderInput | null): string {
   if (!i) return "(insider activity unavailable)";
   if (i.totalTxns === 0) return `No Form 4 transactions in the last ${i.windowDays} days.`;
@@ -637,12 +666,14 @@ function buildInsider(i: InsiderInput | null): string {
       `  ${ins.name} (${ins.role}) — ${v >= 0 ? "+" : "-"}${vStr} · ${ins.netShares >= 0 ? "+" : ""}${ins.netShares.toLocaleString()} shares · ${ins.txnCount} txn`,
     );
   }
-  if (i.recentTxns.length > 0) {
+  const days = insiderDays(i.recentTxns);
+  if (days.length > 0) {
     lines.push("");
-    lines.push(`Recent transactions:`);
-    for (const t of i.recentTxns.slice(0, 10)) {
+    lines.push(`Recent transactions, one line per person per day:`);
+    for (const t of days.slice(0, 10)) {
+      const fills = t.count > 1 ? ` in ${t.count} trades` : "";
       lines.push(
-        `  ${t.date} — ${t.insider} (${t.role}): ${t.side} ${t.shares.toLocaleString()} @ $${t.avgPrice.toFixed(2)} = ${fmtDollar(t.value, { compact: true })}`,
+        `  ${t.date} — ${t.insider} (${t.role}): ${t.side} ${t.shares.toLocaleString()} shares${fills} @ $${t.avgPrice.toFixed(2)}${t.count > 1 ? " average" : ""} = ${insiderDollars(t.value)}`,
       );
     }
   }

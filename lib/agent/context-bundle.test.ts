@@ -99,16 +99,18 @@ describe("formatTickerHistory", () => {
         researchUpdatedAt: new Date("2026-08-04"),
       },
     })!;
-    expect(out).toContain("WE HAVE TRADED THIS BEFORE — 2 closed positions");
+    expect(out).toContain("We traded it before, 2 closed positions");
     expect(out).toContain("+$966 (+24.1%)");
     // "when we bought and when we sold" has to be answerable inline.
-    expect(out).toContain("bought 2026-06-17 @ $53.36");
-    expect(out).toContain("sold 2026-07-16 @ $66.24 (held 29d)");
+    expect(out).toContain("bought Jun 17, 2026 at $53.36");
+    expect(out).toContain("sold Jul 16, 2026 at $66.24, 29 days later");
     // And the deep detail has to be one named call away, not a guess.
     expect(out).toContain('get_theses(tickers: ["XENE"]');
     expect(out).toContain("include_history: true");
     expect(out).toContain("−$586 (-8.5%)");
-    expect(out).toContain("RETIRED (SOLD) LONG");
+    expect(out).toContain("Our last thesis on it was retired (sold): long, conviction high");
+    // Plain sentences (expert review F2-5): no capitals, no thesis id.
+    expect(out).not.toMatch(/WE |LAST THESIS|th_1/);
     // The record only (expert review 2.4): the belief is on the stock's row, and no orders.
     expect(out).not.toContain("XENE reaches $80–$100");
     expect(out).not.toMatch(/Judge this name/);
@@ -129,7 +131,7 @@ describe("formatTickerHistory", () => {
         researchUpdatedAt: null,
       },
     })!;
-    expect(out).toContain("LAST THESIS (th_2): PASSED");
+    expect(out).toContain("Our last thesis on it was passed on.");
     expect(out).not.toContain("Say what is different now");
   });
 
@@ -153,10 +155,10 @@ describe("formatTickerHistory", () => {
           closeReason: "STOP",
         },
       ],
-      otherSeatCoverage: ["Secular Compounder (HOLDING)"],
+      otherSeatCoverage: ["Secular Compounder (held)"],
     })!;
-    expect(out).toContain("OTHER SEATS HAVE TRADED IT: Momentum Breakout 2026-04-09 −$675");
-    expect(out).toContain("ANOTHER SEAT ON THIS ACCOUNT COVERS IT: Secular Compounder (HOLDING)");
+    expect(out).toContain("Other analysts have traded it: Momentum Breakout, closed Apr 9, 2026, −$675");
+    expect(out).toContain("Another analyst on this account covers it: Secular Compounder (held).");
     // Their results as facts; the reading is the analyst's.
     expect(out).not.toContain("evidence rather than a verdict");
     // Must not claim "we researched it without trading it" when other desks
@@ -171,7 +173,7 @@ describe("formatTickerHistory", () => {
       ticker: "SRRK",
       openPosition: { quantity: 93, avgCost: 53.895, openedAt: new Date("2026-08-13") },
     })!;
-    expect(out).toContain("WE HOLD IT NOW: 93 sh @ $53.90 since 2026-08-13");
+    expect(out).toContain("We hold 93 shares at $53.90, bought Aug 13, 2026.");
   });
 });
 

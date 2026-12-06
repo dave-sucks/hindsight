@@ -89,9 +89,9 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     const { result, crashed } = await pullStockData("THESIS_WRITER");
     expect(crashed).toBe(false);
     const history = String(result.data?.priorCoverage);
-    expect(history).toContain("bought 2026-07-20 @ $318.81, sold 2026-08-31 @ $339.69 (held 42d)");
-    expect(history).toContain("(+6.6%), exit STOP");
-    expect(history).toContain("LAST THESIS (cmrof7ayc000s04juomotwdmh): RETIRED (DROPPED) LONG, conviction LOW, researched 2026-10-07");
+    expect(history).toContain("bought Jul 20, 2026 at $318.81 and sold Aug 31, 2026 at $339.69, 42 days later");
+    expect(history).toContain("(+6.6%), sold at its floor");
+    expect(history).toContain("Our last thesis on it was retired (dropped): long, conviction low, researched Oct 7, 2026");
     // The record only (expert review 2.4): no belief and no orders.
     expect(history).not.toContain("What we believed");
     // The Writer has no get_theses; every other agent is still pointed at it.
