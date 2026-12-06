@@ -150,9 +150,10 @@ describe("update_thesis — a refused call claims no change (DAV-258)", () => {
     const message = String((refused.data?.refused_fields as Array<{ field: string; reason: string }>).find((f) => f.field === "triggers")?.reason);
     expect(message).toContain("To take them all off");
     // The price lines by id, the sale among them — not the review cadence, which survives a set-down.
-    const named = [...message.matchAll(/"([0-9a-f-]{36})"/g)].map((m) => m[1]);
-    expect(named).toContain(FLOOR);
-    expect(named).not.toContain(CADENCE);
+    // Each by its short id (short-id.ts), which the call it names takes.
+    const named = [...message.matchAll(/"([0-9a-f-]{4,36})"/g)].map((m) => m[1]);
+    expect(named.some((id) => FLOOR.startsWith(id))).toBe(true);
+    expect(named.some((id) => CADENCE.startsWith(id))).toBe(false);
 
     mockThesisUpdate.mockClear();
     const followed = await run({ remove_trigger_ids: named });

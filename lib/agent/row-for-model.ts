@@ -27,6 +27,7 @@ import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { daysLeftWords } from "@/lib/proposals/card-life";
 import { asFiredLine } from "@/lib/proposals/staged";
+import { shortIds } from "@/lib/agent/triggers/short-id";
 
 /** The facts a row carries beside the thesis's own columns; the builder reads them, the model never sees them raw. */
 export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedTriggers"] as const;
@@ -169,6 +170,12 @@ function whoSet(t: TriggerLine): string | null {
  * that has not fired carries no id: it is not the stock's to edit or remove
  * (PBH 09-23, no rules of its own, two runs named the account's for removal).
  */
+/** A trigger's id as the stock's row shows it: its short form among the row's triggers and the rules it inherits (triggers/short-id.ts). */
+export function rowTriggerId(row: Row | null | undefined, id: string): string {
+  if (!row) return id;
+  return shortIds([id, ...[...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].flatMap((t) => (t.id ? [t.id] : []))]).get(id) ?? id;
+}
+
 function triggerLines(row: Row, ask: RowAsk = {}): string[] {
   const note = (t: TriggerLine) => {
     const written = writtenNote({ rationale: t.rationale, source: t.setBy });
@@ -180,11 +187,13 @@ function triggerLines(row: Row, ask: RowAsk = {}): string[] {
     const ls = list<LineState>(t.id ? lines[t.id] : null);
     return ls.length ? ls.map(lineWords).join("; ") : null;
   };
+  // Each id cut to its short form among the row's triggers (triggers/short-id.ts): the tools take either.
+  const idOf = (t: TriggerLine) => (t.id ? rowTriggerId(row, t.id) : t.id);
   const own = list<TriggerLine>(row.triggers).map((t) => {
     const fired = date(t.lastFiredAt);
     return [t.says ?? "", where(t), fired ? `fired ${etStamp(fired)}` : null, whoSet(t), note(t)]
       .filter(Boolean)
-      .join(" · ") + ` [id ${t.id}]`;
+      .join(" · ") + ` [id ${idOf(t)}]`;
   });
   const inherited = list<TriggerLine>(row.inheritedTriggers).flatMap((t) => {
     const fired = date(t.lastFiredAt);
@@ -193,7 +202,7 @@ function triggerLines(row: Row, ask: RowAsk = {}): string[] {
     return [
       [t.says ?? "", where(t), "inherited", fired ? `fired ${etStamp(fired)}` : null, fired ? note(t) : null]
         .filter(Boolean)
-        .join(" · ") + (fired ? ` [id ${t.id}]` : ""),
+        .join(" · ") + (fired ? ` [id ${idOf(t)}]` : ""),
     ];
   });
   // A holding with nothing of its own beyond the floor, and a watch with no buy, said as facts.

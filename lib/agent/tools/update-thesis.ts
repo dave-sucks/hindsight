@@ -84,6 +84,7 @@ import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
 import { reviewDue } from "@/lib/agent/needs-action";
 import { NO_NOTE } from "@/lib/agent/no-note";
 import { kpiChanges, unexplainedKpiText } from "@/lib/agent/thesis-research/kpi-changes";
+import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 // The fields update_thesis shares with record_thesis and submit_thesis are defined once (thesis-fields.ts).
 const F = thesisFields();
 
@@ -193,6 +194,26 @@ export function notApplied(results: TriggerOpResult[], error: string): TriggerOp
   return results.map((r) => (r.ok ? { ...r, ok: false, reason } : r));
 }
 
+/** The call with each trigger it names by its stock's full id: a short id (short-id.ts) resolved against the stored triggers. Pure. */
+export function withFullTriggerIds<A extends Pick<UpdateArgs, "edit_triggers" | "remove_trigger_ids" | "playbook_off_ids" | "trigger_id">, E extends { removeReasons?: Record<string, string> }>(
+  args: A,
+  extra: E,
+  stored: Trigger[],
+): { args: A; extra: E } {
+  const ids = stored.map((t) => t.id);
+  const full = (ref: string) => resolveTriggerId(ref, ids);
+  return {
+    args: {
+      ...args,
+      ...(args.edit_triggers ? { edit_triggers: args.edit_triggers.map((e) => ({ ...e, id: full(e.id) })) } : {}),
+      ...(args.remove_trigger_ids ? { remove_trigger_ids: args.remove_trigger_ids.map(full) } : {}),
+      ...(args.playbook_off_ids ? { playbook_off_ids: args.playbook_off_ids.map(full) } : {}),
+      ...(args.trigger_id ? { trigger_id: full(args.trigger_id) } : {}),
+    },
+    extra: extra.removeReasons ? { ...extra, removeReasons: Object.fromEntries(Object.entries(extra.removeReasons).map(([k, v]) => [full(k), v])) } : extra,
+  };
+}
+
 /**
  * The exact call that takes a stock's price lines off. VST 09-11: the analyst
  * removed only the buy, the half-buy rule refused it, and the message said
@@ -204,7 +225,8 @@ export function setDownInstruction(stored: Trigger[], direction: string | null):
   // A wake (a review with no buy behind it) stays.
   const levels = stored.filter((t) => isPlanLevelOnList(t, stored, direction));
   if (levels.length === 0) return "";
-  const ids = levels.map((t) => `"${t.id}"`).join(", ");
+  const short = shortIds(stored.map((t) => t.id));
+  const ids = levels.map((t) => `"${short.get(t.id) ?? t.id}"`).join(", ");
   const words = levels.map((t) => describeTrigger(t)).join(", ");
   return `To take them all off, remove them in one call, by these ids: [${ids}] (${words}).`;
 }
@@ -263,6 +285,8 @@ async function ruleAnswered(
   };
   let id = named;
   try {
+    // A short id (short-id.ts) names a trigger on the stock or a rule it inherits.
+    if (id) id = resolveTriggerId(id, (await ladder()).map((t) => t.id));
     if (!id && isMorningRun(ctx) && !terminal) {
       const rows = await prisma.thesisUpdate.findMany({
         where: { thesisId: existing.id },
@@ -494,6 +518,9 @@ export async function saveThesis(
   }
   // The Master Chat edits for the thesis's own analyst, under its rules (analyst-scope.ts).
   ctx = await forTheStock(ctx, analystOf(existing, ctx.analystId));
+  // A trigger named by its short id (short-id.ts) is the stock's full id from here on: the owner's-edit check and a
+  // removal's reason match it. applyTriggerOps resolves the inherited rules' the same way.
+  ({ args, extra } = withFullTriggerIds(args, extra, parseTriggersResilient(existing.triggers).triggers as Trigger[]));
   // A save is a patch: what equals the stored row is dropped before any
   // rule reads it (dropUnchanged). A field that can't be applied is
   // refused by itself, named in `refused_fields` with the one thing to

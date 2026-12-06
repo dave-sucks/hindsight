@@ -104,9 +104,9 @@ describe("CEG's 09-30 morning read, through get_theses", () => {
     for (const phrase of TEMPLATE_PHRASES) expect(text).not.toContain(phrase);
     expect(text).not.toContain('"');
     // CEG's own five rules, each with its id; the two analyst rules that fired, with theirs.
-    for (const t of fl.thesisBefore.triggers) expect(text).toContain(`[id ${t.id}]`);
-    expect(lines.find((l) => l.includes("[id 06506e39-522f-4ad1-aa62-d7fe10bf7003]"))).toMatch(/^.+ · inherited · fired 09-28 11:20 ET \[id /);
-    expect(lines.find((l) => l.includes("[id cf39ff35-5a15-43d4-a0f1-911cb5fd519b]"))).toMatch(/ · inherited · fired 09-25 09:45 ET \[id /);
+    for (const t of fl.thesisBefore.triggers) expect(text).toContain(`[id ${t.id.slice(0, 4)}`); // each by its short id (short-id.ts)
+    expect(lines.find((l) => l.includes("[id 0650]"))).toMatch(/^.+ · inherited · fired 09-28 11:20 ET \[id /);
+    expect(lines.find((l) => l.includes("[id cf39]"))).toMatch(/ · inherited · fired 09-25 09:45 ET \[id /);
   });
 });
 
@@ -115,7 +115,7 @@ describe("CEG's 10-08 row, through get_theses", () => {
     const lines = await triggerLines(co.thesis, { avgCost: co.position.avgCost, quantity: co.position.quantity }, "2026-10-08T18:00:00Z", co.price);
     const written = co.thesis.triggers.filter((t) => t.source === "AGENT");
     expect(written.map((t) => t.id)).toEqual(["cafcc57b-4b0c-47ee-b2c2-d4cd6e0b942e", "9dde5606-86b2-46c3-bed6-57cfd57ac942"]);
-    for (const t of written) expect(lines.find((l) => l.includes(`[id ${t.id}]`))).toContain(` · "${t.rationale}"`);
+    for (const t of written) expect(lines.find((l) => l.includes(`[id ${t.id.slice(0, 4)}`))).toContain(` · "${t.rationale}"`);
     const text = lines.join("\n");
     for (const phrase of TEMPLATE_PHRASES) expect(text).not.toContain(phrase);
     expect(lines.filter((l) => l.includes('"'))).toHaveLength(2);

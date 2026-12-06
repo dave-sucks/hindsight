@@ -18,7 +18,7 @@ const run = (value: number) =>
     args: { thesis_id: "axgn", edit: [{ id: ID, value, rationale: "The 20-day average has risen to $51.22, so the pullback review needs to move up with it." }] },
     quotes: { AXGN: 55.75 },
   });
-const opOf = (r: unknown) => (r as { data?: { trigger_ops?: Array<{ id: string; ok: boolean; reason?: string }> } }).data?.trigger_ops?.find((o) => o.id === ID);
+const opOf = (r: unknown) => (r as { data?: { trigger_ops?: Array<{ id: string; ok: boolean; reason?: string }> } }).data?.trigger_ops?.find((o) => ID.startsWith(o.id)); // the reply names it by its short id (short-id.ts)
 const stored = (db: { store: Record<string, unknown[]> }) => (db.store.thesis[0] as { triggers: Array<{ predicate: { value: number } }> }).triggers[0].predicate.value;
 
 describe("a price can't be saved into a percent field", () => {

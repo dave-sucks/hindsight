@@ -73,6 +73,7 @@ import { withReview111Research } from "./__fixtures__/review-1-11-text";
 import { withStyleResearch, withStyleRules } from "./__fixtures__/style-rules-text";
 import { withSizingResearch, withTradeSize } from "./__fixtures__/sizing-text";
 import { withReview12Research, withReview12Words } from "./__fixtures__/review-1-2-text";
+import { shortIdOf, shortIds } from "@/lib/agent/triggers/short-id";
 import { withReview51Research, withReview51Rules } from "./__fixtures__/review-5-1-text";
 import { withReview45Morning, withReview45Rules } from "./__fixtures__/review-4-5-text";
 import { withReview53Morning } from "./__fixtures__/review-5-3-text";
@@ -185,6 +186,12 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
   };
   const more = `${TRIGGER_KICKOFF.contextSuffix}${TRIGGER_KICKOFF.coFiredSuffix}`;
 
+  // Expert review F2-3: the row names each trigger by its short id among the row's ids (triggers/short-id.ts).
+  const idsIn = (text: string | undefined) => [...(text ?? "").matchAll(/\[id ([^\]]+)\]/g)].map((m) => m[1]);
+  const withShortIds = (text: string) => {
+    const short = shortIds(idsIn(text));
+    return text.replace(/\[id ([^\]]+)\]/g, (_, id: string) => `[id ${short.get(id) ?? id}]`);
+  };
   it.each(names)("%s: every part is the old one's, and the fire is said once, in the message", (name) => {
     const old = before(`trigger.${name}`);
     const built = triggerRunRequest(args(name), { more }, NOW);
@@ -205,7 +212,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const notRead = a.autoTrade && ["market_digest", "portfolio", "portfolio_digest"].includes(is);
       // The stock's line says its outlook since 2026-11-20; these cases' stocks have none yet.
       // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23); it reads before the KPIs (2026-12-02).
-      const before = is === "the_stock" && old[`message:${was}`] !== undefined ? withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")) : old[`message:${was}`];
+      const before = is === "the_stock" && old[`message:${was}`] !== undefined ? withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, ""))) : old[`message:${was}`];
       expect([is, now[`message:${is}`]]).toEqual([is, notRead ? undefined : before]);
     }
     // The message: the trigger and its price once, what else the check knows, and nothing after the facts: the job is in the instructions (expert review F1-31).
@@ -214,7 +221,9 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     expect(message).not.toMatch(/No one answers|every turn calls a tool|can't trade on this run|Find out what is going on/);
     expect(count(message.replace(more, ""), sentenceOf(t))).toBe(1);
     // Both say the fire: the trigger's sentence is what it does, with no code word for the action (units 5.4, 5.6).
-    expect(message).toContain(`(trigger ${t.id}${t.source === "PRINCIPAL" ? ", which the owner wrote" : ""}).`);
+    // With no row, the full id: there is no row to name it by.
+    const shownId = (a.stock as { row?: unknown }).row == null ? t.id : shortIdOf(t.id, idsIn(old["message:stock_row"]));
+    expect(message).toContain(`(trigger ${shownId}${t.source === "PRINCIPAL" ? ", which the owner wrote" : ""}).`);
     expect(message).not.toContain("declared action");
     if (a.fired?.price != null) expect(message).toContain(`at $${a.fired.price.toFixed(2)} (trigger`);
     expect(message).toContain(TRIGGER_KICKOFF.coFiredSuffix.trim());

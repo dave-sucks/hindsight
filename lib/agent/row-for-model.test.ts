@@ -103,10 +103,10 @@ describe("the short row", () => {
     expect(row).not.toHaveProperty("protection");
     expect(row.triggers).toEqual([
       // An agent's own trigger says nothing of who set it (expert review 2.1); the owner's still does.
-      'Sell if below $40.80 · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_floor]',
-      'Review if above $47 · set by hand · "The objective." [id t_target]',
+      'Sell if below $40.80 · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
+      'Review if above $47 · set by hand · "The objective." [id t_ta]',
       "Sell if 12% below the high since we bought · inherited",
-      'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct_filing]',
+      'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct]',
     ]);
     expect(row.belief).toBe("IOT drifts to $47 within 60 days.");
     expect(row.kpis).toEqual(["ARR customers grow 38%", "Revisions continue up", "Q3 ARR under $120M"]);
@@ -147,7 +147,7 @@ describe("the short row", () => {
     const unfired = lines.find((l) => l.startsWith("Sell if 12% below the high"))!;
     const fired = lines.find((l) => l.startsWith("Review if it files"))!;
     expect(unfired).not.toContain("[id");
-    expect(fired).toMatch(/\[id acct_filing\]$/);
+    expect(fired).toMatch(/\[id acct\]$/);
     for (const own of lines.filter((l) => !l.includes("· inherited"))) expect(own).toMatch(/\[id t_\w+\]$/);
   });
 
@@ -257,10 +257,10 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
 
   it("says each price trigger's distance, and an average's or a trail's dollars today", () => {
     expect((rowForModel(priced()) as Row).triggers).toEqual([
-      'Sell if below $40.80 · met now, the price 0.7% under it · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_floor]',
-      'Review if above $47 · 16.0% above the price · set by hand · "The objective." [id t_target]',
+      'Sell if below $40.80 · met now, the price 0.7% under it · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
+      'Review if above $47 · 16.0% above the price · set by hand · "The objective." [id t_ta]',
       "Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited",
-      'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct_filing]',
+      'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct]',
     ]);
   });
 
@@ -299,7 +299,7 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     expect(listed).not.toHaveProperty("company");
     expect(listed.triggers).not.toContain("Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited");
     // A rule that fired stays on its row with its id.
-    expect((listed.triggers as string[]).some((t) => t.includes("[id acct_filing]"))).toBe(true);
+    expect((listed.triggers as string[]).some((t) => t.includes("[id acct]"))).toBe(true);
     expect(rowForModel(withCompany) as Row).toHaveProperty("company");
     expect(rowForModel(withCompany, { list: true, research: true }) as Row).toHaveProperty("company");
     expect(inheritedOnce([withCompany, { ...quiet(), inheritedTriggers: [{ id: "a_buy", says: "Review if within 5 days before earnings", level: "ACCOUNT" }] }])).toEqual([

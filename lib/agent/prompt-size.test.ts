@@ -107,7 +107,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-06: −38, expert review F1-22: a situation is read by its name, never its code (the heading over its skill, the row's tag).
   // 2026-12-06: −9,848, the same rules; the trigger run's own text loses its list of tools and its copy of what a fired trigger is, and the sale and buy skills theirs (F1-19, F1-20).
   // 2026-12-06: +449, second review of the same: the three lessons back in How you write, the opinion sent whole, the Floors line.
-  tactical: 11_329,
+  // 2026-12-06: −12, expert review F2-3: the sample's triggers by their short ids.
+  tactical: 11_317,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

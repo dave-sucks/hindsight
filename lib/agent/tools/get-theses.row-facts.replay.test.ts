@@ -112,7 +112,7 @@ describe("get_theses — the facts on the saved row", () => {
     const triggers = modelRow.triggers as string[];
     expect(triggers).toHaveLength(2);
     // The floor with where the price is against it, priced by the trigger check's reader.
-    expect(triggers[0]).toMatch(/^Sell if below \$95.* · met now, the price 4\.2% under it .*\[id floor-aaa\]$/);
+    expect(triggers[0]).toMatch(/^Sell if below \$95.* · met now, the price 4\.2% under it .*\[id floo\]$/);
     // AAA holds nothing of its own but the floor, and its row says so.
     expect(triggers[1]).toBe("No holding trigger besides the floor.");
     // The analyst's clock has not fired on this stock: on the analyst's list it is said once above the rows, with no id.

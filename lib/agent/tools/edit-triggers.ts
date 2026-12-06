@@ -40,6 +40,7 @@ import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/eva
 import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
 import { triggersNowFor, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
+import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 
 /** One of the stock's playbook triggers, by its reference as the playbook lists it. */
 const playbookTrigger = z.object({
@@ -237,7 +238,7 @@ export function priceEditsWith(edits: Edit[], p: Pick<AddPricing, "at">, stored:
       out.push({ ...rest, value: n } as Edit);
       continue;
     }
-    const target = stored.find((t) => t.id === e.id);
+    const target = stored.find((t) => t.id === resolveTriggerId(e.id, stored.map((s) => s.id)));
     const typed = editNumber(e as never);
     const typedPrice = writer && typed.value != null && (typed.unit == null || typed.unit === "level") && target ? typedPriceOf(target) : null;
     // The trigger's own price sent back is no new price: the edit is its other fields (its reason, its fire mode).
@@ -361,7 +362,14 @@ export const editTriggers = defineTool({
     const landed = new Set((Array.isArray(data.trigger_ops) ? (data.trigger_ops as TriggerOpResult[]) : []).filter((r) => r.ok && r.op !== "remove").map((r) => r.id));
     const warned = now && landed.size ? [...tradeNowWarnings(now.stored, landed, now.read), ...pastDayWarnings(now.stored, landed, new Date())] : [];
     const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
-    if (!refused.length && !said.length && !refusedLines.length && !warned.length) return saved;
-    return { ...saved, summary, data: { ...data, ...ops, ...(said.length ? { now: said } : {}), ...(warned.length ? { trades_now: warned } : {}) } };
+    // Each trigger the reply names by the short id the agent is shown (short-id.ts), among the stock's triggers as saved.
+    const reply: Record<string, unknown> = { ...data, ...ops };
+    if (now && Array.isArray(reply.trigger_ops)) {
+      const list = reply.trigger_ops as TriggerOpResult[];
+      const short = shortIds([...now.stored.map((t) => t.id), ...list.map((r) => r.id)]);
+      reply.trigger_ops = list.map((r) => (r.id ? { ...r, id: short.get(r.id) ?? r.id } : r));
+    }
+    if (!refused.length && !said.length && !refusedLines.length && !warned.length) return { ...saved, data: reply };
+    return { ...saved, summary, data: { ...reply, ...(said.length ? { now: said } : {}), ...(warned.length ? { trades_now: warned } : {}) } };
   },
 });

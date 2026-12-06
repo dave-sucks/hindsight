@@ -16,7 +16,7 @@ import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { situationsText } from "@/lib/agent/context/situations";
-import { rowForModel } from "@/lib/agent/row-for-model";
+import { rowForModel, rowTriggerId } from "@/lib/agent/row-for-model";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
@@ -149,16 +149,18 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
   const { stock, trigger } = args;
   const price = args.fired?.price ?? null;
   const note = !stock.row && writtenNote(trigger) ? ` Its note: "${writtenNote(trigger)}"` : "";
+  // Its id as the stock's row shows it (triggers/short-id.ts).
+  const id = rowTriggerId(stock.row, trigger.id);
   const auto = args.autoTrade ?? null;
   let head: string;
   if (auto) {
     // Unit 5.6: the fire in plain words, as the trigger run's (5.4): its Auto label, no code word for the action.
     const by = trigger.source === "PRINCIPAL" ? ", which the owner wrote" : "";
     const label = fireModeLabel("DO_IT", trigger.action);
-    head = `Your ${label} on $${stock.ticker} fired: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}).${note} It made its trade with no analyst deciding. ${auto.line}${facts.more}`;
+    head = `Your ${label} on $${stock.ticker} fired: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${id}${by}).${note} It made its trade with no analyst deciding. ${auto.line}${facts.more}`;
   } else {
     const by = trigger.source === "PRINCIPAL" ? ", which the owner wrote" : "";
-    head = `A trigger fired on $${stock.ticker}: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${trigger.id}${by}).${note}${facts.more}`;
+    head = `A trigger fired on $${stock.ticker}: "${sentenceOf(trigger)}"${price != null ? ` at $${price.toFixed(2)}` : ""} (trigger ${id}${by}).${note}${facts.more}`;
   }
   const peak = trailingPeakText(args).trim();
   return [head, ...(peak ? [peak] : [])].join("\n\n");
