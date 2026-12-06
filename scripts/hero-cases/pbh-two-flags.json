@@ -1020,10 +1020,10 @@
          "slotsRemaining": 2
         },
         "summaryLines": [
-         "MU LONG 13sh @ $895.93 | now $1092.36 (+21.92%) | 67d held | +0.25% from peak",
-         "NVDA LONG 33sh @ $218.23 | now $228.29 (+4.61%) | 22d held | -2.52% from peak",
-         "FIVE LONG 24sh @ $248.05 | now $232.39 (-6.31%) | 12d held | -7.35% from peak",
-         "IOT LONG 230sh @ $39.83 | now $38.27 (-3.91%) | 8d held | -10.85% from peak",
+         "MU LONG 6sh @ $895.93 | now $1092.36 (+21.92%) | 67d held | +0.25% from peak",
+         "NVDA LONG 14sh @ $218.23 | now $228.29 (+4.61%) | 22d held | -2.52% from peak",
+         "FIVE LONG 10sh @ $248.05 | now $232.39 (-6.31%) | 12d held | -7.35% from peak",
+         "IOT LONG 99sh @ $39.83 | now $38.27 (-3.91%) | 8d held | -10.85% from peak",
          "Open risk now: 7.2% of equity (cap 6%) \u2014 OVER the cap; largest: CEG $728, MU $690, NVDA $399.",
          "Regime RISK_ON: SPY $773.38, above its 50-day ($760.59), above its 200-day ($717.19) \u2014 full size. 63% of the book is above its 50-day."
         ],
@@ -1031,22 +1031,22 @@
          {
           "ticker": "MU",
           "tag": "LONG",
-          "summary": "$1092.36 (+21.92%) | 13sh @ $895.93 | 67d held | +0.25% from peak"
+          "summary": "$1092.36 (+21.92%) | 6sh @ $895.93 | 67d held | +0.25% from peak"
          },
          {
           "ticker": "NVDA",
           "tag": "LONG",
-          "summary": "$228.29 (+4.61%) | 33sh @ $218.23 | 22d held | -2.52% from peak"
+          "summary": "$228.29 (+4.61%) | 14sh @ $218.23 | 22d held | -2.52% from peak"
          },
          {
           "ticker": "FIVE",
           "tag": "LONG",
-          "summary": "$232.39 (-6.31%) | 24sh @ $248.05 | 12d held | -7.35% from peak"
+          "summary": "$232.39 (-6.31%) | 10sh @ $248.05 | 12d held | -7.35% from peak"
          },
          {
           "ticker": "IOT",
           "tag": "LONG",
-          "summary": "$38.27 (-3.91%) | 230sh @ $39.83 | 8d held | -10.85% from peak"
+          "summary": "$38.27 (-3.91%) | 99sh @ $39.83 | 8d held | -10.85% from peak"
          }
         ],
         "book": {
@@ -3501,7 +3501,7 @@
          {
           "ticker": "MU",
           "tag": "Prior coverage",
-          "summary": "Prior coverage: held now, 3 prior trades +$9,509 net, 4 on other desks. Micron Technology Inc. Semiconductors \u00b7 $1.2T \u00b7 P/E 142.2 \u00b7 91% Buy. UPTREND. 50-day $931.73 (+17.6%) \u00b7 200-day $648.48 (+69.0%) \u00b7 swing low $902.60 \u00b7 moves $50.50/day"
+          "summary": "Prior coverage: held now, 3 prior trades +$4,088 net, 4 on other desks. Micron Technology Inc. Semiconductors \u00b7 $1.2T \u00b7 P/E 142.2 \u00b7 91% Buy. UPTREND. 50-day $931.73 (+17.6%) \u00b7 200-day $648.48 (+69.0%) \u00b7 swing low $902.60 \u00b7 moves $50.50/day"
          }
         ]
        },

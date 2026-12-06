@@ -9831,7 +9831,7 @@
        "ok": true,
        "ui": "tool-ui",
        "groupId": "Executing",
-       "progressLabel": "Buying $12,000 CEG",
+       "progressLabel": "Buying $7,210 CEG",
        "summary": "Trade blocked: $CEG \u2014 duplicate position",
        "data": {
         "success": false,
