@@ -2834,8 +2834,8 @@
          "slotsRemaining": 4
         },
         "summaryLines": [
-         "NVDA LONG 33sh @ $218.23 | now $150.57 | day -3.89% | since bought -31% | 93d held | -37.91% from peak",
-         "IOT LONG 300sh @ $42.70 | now $40.98 | day +1.2% | since bought -4.03% | 47d held | -9.59% from peak",
+         "NVDA LONG 12sh @ $218.23 | now $150.57 | day -3.89% | since bought -31% | 93d held | -37.91% from peak",
+         "IOT LONG 110sh @ $42.70 | now $40.98 | day +1.2% | since bought -4.03% | 47d held | -9.59% from peak",
          "If every open stop hit now, the account would lose 2.5% (the limit is 6%). Biggest: CEG $523, GEV $284, PLTR $183.",
          "Market cautious: SPY $739.05, below its 50-day ($755.94) and above its 200-day ($733.89), so half size on new buys; breakouts fail most here. 0% of our stocks are above their 50-day."
         ],
@@ -2843,12 +2843,12 @@
          {
           "ticker": "NVDA",
           "tag": "LONG",
-          "summary": "$150.57 (-31%) | day -3.89% | 33sh @ $218.23 | 93d held | -37.91% from peak"
+          "summary": "$150.57 (-31%) | day -3.89% | 12sh @ $218.23 | 93d held | -37.91% from peak"
          },
          {
           "ticker": "IOT",
           "tag": "LONG",
-          "summary": "$40.98 (-4.03%) | day +1.2% | 300sh @ $42.70 | 47d held | -9.59% from peak"
+          "summary": "$40.98 (-4.03%) | day +1.2% | 110sh @ $42.70 | 47d held | -9.59% from peak"
          }
         ],
         "book": {

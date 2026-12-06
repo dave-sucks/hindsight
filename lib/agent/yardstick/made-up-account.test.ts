@@ -38,6 +38,28 @@ describe("the account's text", () => {
     expect(madeUpAccount("buy 14 sh, placed 11-25 13:40 ET", F)).toBe("buy 7 sh, placed 11-25 13:40 ET");
     expect(madeUpAccount("Approved OPEN on IOT (edited 360→300 sh) — submitted", F)).toBe("Approved OPEN on IOT (edited 180→150 sh) — submitted");
     expect(madeUpAccount("sell 300", F)).toBe("sell 150");
+    // The portfolio read writes it with no space (get-portfolio-context.ts): a holding's line, and its ticker row.
+    expect(madeUpAccount("MU LONG 30sh @ $600.00 | now $700.00 (+16.67%) | day +1.2% | since bought +16.67% | 12d held | -1.00% from peak", F))
+      .toBe("MU LONG 15sh @ $600.00 | now $700.00 (+16.67%) | day +1.2% | since bought +16.67% | 12d held | -1.00% from peak");
+    expect(madeUpAccount("⚠ Price not current · $700.00 (+16.67%) | day +1.2% | 30sh @ $600.00 | 12d held", F)).toBe("⚠ Price not current · $700.00 (+16.67%) | day +1.2% | 15sh @ $600.00 | 12d held");
+    expect(madeUpAccount("An officer liquidated 800sh @ $600.00.", F)).toBe("An officer liquidated 800sh @ $600.00.");
+  });
+
+  it("scales a proposal's count and dollars as a trade tool's reply and an expired card say them", () => {
+    // proposedLine (lib/proposals/maybe-await-approval.ts): the price and our cost stay.
+    expect(madeUpAccount("Proposed selling 30 MU at about $700.00, $21,000, up 16.7% from our $600.00: a $3,000 gain on these shares.", F))
+      .toBe("Proposed selling 15 MU at about $700.00, $10,500, up 16.7% from our $600.00: a $1,500 gain on these shares.");
+    expect(madeUpAccount("Proposed trimming 10 MU at about $540.00, $5,400, down 10.0% from our $600.00: a $600 loss on these shares.", F))
+      .toBe("Proposed trimming 5 MU at about $540.00, $2,700, down 10.0% from our $600.00: a $300 loss on these shares.");
+    expect(madeUpAccount("Proposed buying 30 BRK.B at about $1,200.00, $36,000.", F)).toBe("Proposed buying 15 BRK.B at about $1,200.00, $18,000.");
+    expect(madeUpAccount("Proposed adding 8 MU at about $700.00, $5,600; the holding is up 16.7% from our $600.00.", F)).toBe("Proposed adding 4 MU at about $700.00, $2,800; the holding is up 16.7% from our $600.00.");
+    expect(madeUpAccount("Proposed buying back 30 MU; no live price came back, so it is priced at our $600.00 cost.", F)).toBe("Proposed buying back 15 MU; no live price came back, so it is priced at our $600.00 cost.");
+    // An expired card's reason, as it was once written.
+    expect(madeUpAccount("Proposed 30 MU (CLOSE) — no approve / reject within the expiry window. Original rationale: the case broke.", F))
+      .toBe("Proposed 15 MU (CLOSE) — no approve / reject within the expiry window. Original rationale: the case broke.");
+    expect(madeUpAccount("Proposed 1,200 IOT (PARTIAL_CLOSE) — no approve / reject within the expiry window.", F)).toBe("Proposed 600 IOT (PARTIAL_CLOSE) — no approve / reject within the expiry window.");
+    // Not a count of ours: a company's own proposal.
+    expect(madeUpAccount("The board proposed 30 MW of new capacity. Proposed 2026 guidance is $4.1B.", F)).toBe("The board proposed 30 MW of new capacity. Proposed 2026 guidance is $4.1B.");
   });
 
   it("scales the portfolio read, the sizing line and the rooms", () => {
@@ -212,65 +234,214 @@ describe("the committed cases", () => {
 
   // The chip on a recorded get_stock_data result ("2 prior trades +$150 net") is the sum of the trades the same
   // result lists. A chip left as the run saw it, beside trades that were scaled, breaks the sum: nine did, until
-  // the scaler read the chip.
+  // the scaler read the chip. Every chip in the case is checked: one with no trades beside it fails.
   it.each(names)("%s: a chip's net is the sum of the trades listed beside it", (file) => {
-    for (const { chip, trades, where } of chipsOf(JSON.parse(readFileSync(`${dir}/${file}`, "utf8")))) {
-      const sum = trades.reduce((n, t) => n + t, 0);
+    const c = JSON.parse(readFileSync(`${dir}/${file}`, "utf8"));
+    const chips = chipsOf(c);
+    expect(chips.map((x) => x.at)).toEqual(textWith(c, CHIP));
+    for (const { chip, trades, where } of chips) {
+      const sum = trades?.reduce((n, t) => n + t, 0) ?? null;
       // Each figure was rounded to the dollar after it was scaled.
-      expect({ where, chip, off: Math.abs(chip - sum) <= trades.length + 1 }).toEqual({ where, chip, off: true });
+      expect({ where, chip, sum, off: trades != null && Math.abs(chip - sum!) <= trades.length + 1 }).toEqual({ where, chip, sum, off: true });
     }
   });
 
-  it("the check reads both ways the history has been written, and fails a chip left unscaled", () => {
+  it("the check reads both ways the history has been written, and fails a chip left unscaled or with no trades beside it", () => {
     const result = (chip: string, history: string) => ({ output: { value: { summary: `[Our history with $MU] ${history} MU is $700.`, data: { tickers: [{ ticker: "MU", summary: `Prior coverage: ${chip}. Micron.` }] } } } });
     const old = "WE HAVE TRADED THIS BEFORE — 2 closed positions: bought 2026-10-01 @ $600.00, sold 2026-10-14 @ $640.00 (held 13d) → +$200 (+6.7%), exit STOP; bought 2026-09-14 @ $650.00, sold 2026-09-25 @ $637.00 (held 11d) → −$50 (-2%), exit STOP. LAST THESIS (th_1): HOLDING LONG.";
     const now = "We traded it before, 2 closed positions: bought Oct 1, 2026 at $600.00 and sold Oct 14, 2026 at $640.00, 13 days later, +$200 (+6.7%), its floor sold it; bought Sep 14, 2026 at $650.00 and sold Sep 25, 2026 at $637.00, 11 days later, −$50 (-2%), its floor sold it. Our thesis on it is a holding: long.";
+    const at = ".output.value.data.tickers[0].summary";
     for (const history of [old, now]) {
-      expect(chipsOf(result("held now, 2 prior trades +$150 net", history))).toEqual([{ where: ".output.value", chip: 150, trades: [200, -50] }]);
+      expect(chipsOf(result("held now, 2 prior trades +$150 net", history))).toEqual([{ where: ".output.value", at, chip: 150, trades: [200, -50] }]);
       // The chip as the run saw it, beside trades scaled by 0.5.
       const [left] = chipsOf(result("held now, 2 prior trades +$300 net", history));
-      expect(Math.abs(left.chip - 150) <= left.trades.length + 1).toBe(false);
+      expect(Math.abs(left.chip - 150) <= left.trades!.length + 1).toBe(false);
     }
-    expect(chipsOf(result("1 prior trade −$25 net, last thesis RETIRED (SOLD)", "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-11-23 @ $700.00, sold 2026-11-30 @ $695.00 (held 7d) → −$25 (-0.7%), exit MANUAL."))[0]).toEqual({ where: ".output.value", chip: -25, trades: [-25] });
+    expect(chipsOf(result("1 prior trade −$25 net, last thesis RETIRED (SOLD)", "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-11-23 @ $700.00, sold 2026-11-30 @ $695.00 (held 7d) → −$25 (-0.7%), exit MANUAL."))[0]).toEqual({ where: ".output.value", at, chip: -25, trades: [-25] });
+    // No trades beside it: found, with nothing to sum. And a chip anywhere else in the case is still counted.
+    expect(chipsOf(result("2 prior trades +$150 net", "No history."))).toEqual([{ where: ".output.value", at, chip: 150, trades: null }]);
+    const elsewhere = { note: "MU: 2 prior trades +$150 net", fact: JSON.stringify({ rows: ["1 prior trade −$25 net"] }) };
+    expect(chipsOf(elsewhere)).toEqual([]);
+    expect(textWith(elsewhere, CHIP)).toEqual([".note", ".fact«json».rows[0]"]);
   });
 
-  // An owner's decline reaches a case as its Activity row. The words are the owner's own.
+  // The portfolio read says each holding's count in its line ("MU LONG 30sh @ $600.00") beside the positions it was
+  // written from. A line left as the run saw it, beside a scaled qty, does not match: 48 did not, until the scaler
+  // read a count written with no space. Every "Nsh" in the case is checked.
+  it.each(names)("%s: a holding's count in the portfolio read is the qty beside it", (file) => {
+    const c = JSON.parse(readFileSync(`${dir}/${file}`, "utf8"));
+    const counts = heldCountsOf(c);
+    expect(counts.map((x) => x.at)).toEqual(textWith(c, HELD_COUNT));
+    for (const { at, said, qty } of counts) expect({ at, said, matches: qty.includes(said) }).toEqual({ at, said, matches: true });
+  });
+
+  // An expired card's reason once opened with its count ("Proposed 30 MU (CLOSE) — …"), on a row that keeps the
+  // card's quantity. Every one in the case is checked.
+  it.each(names)("%s: an expired card's count is its row's quantity", (file) => {
+    const c = JSON.parse(readFileSync(`${dir}/${file}`, "utf8"));
+    const cards = proposedCountsOf(c);
+    expect(cards.map((x) => x.at)).toEqual(textWith(c, PROPOSED_COUNT));
+    for (const { at, said, quantity } of cards) expect({ at, said, quantity }).toEqual({ at, said, quantity: said });
+  });
+
+  it("the count checks read a result and a fact stored as JSON text, and fail a count left unscaled", () => {
+    const read = (mu: number, card: number) => ({
+      positions: [{ symbol: "MU", direction: "LONG", qty: 15 }, { symbol: "CEG", direction: "LONG", qty: 40 }],
+      summaryLines: [`MU LONG ${mu}sh @ $600.00 | now $700.00 (+16.67%) | 12d held`, "CEG (Growth) LONG 40sh @ $250.00 | now $260.00", "Open risk now: 2.0% of equity."],
+      tickers: [{ ticker: "MU", summary: `$700.00 (+16.67%) | ${mu}sh @ $600.00 | 12d held` }, { ticker: "CEG", summary: "$260.00 (+4.00%) | 40sh @ $250.00 | 3d held" }],
+      history: [{ type: "PROPOSAL_EXPIRED", rationale: `Proposed ${card} MU (CLOSE) — no approve / reject within the expiry window.`, fieldChanges: { proposal: { to: { quantity: 15 } } } }],
+    });
+    const lines = [".summaryLines[0]", ".summaryLines[1]", ".tickers[0].summary", ".tickers[1].summary"];
+    for (const [c, into] of [[read(15, 15), ""], [{ the_portfolio: JSON.stringify(read(15, 15)) }, ".the_portfolio«json»"]] as const) {
+      expect(heldCountsOf(c).map((x) => x.at)).toEqual(lines.map((l) => into + l));
+      expect(textWith(c, HELD_COUNT)).toEqual(lines.map((l) => into + l));
+      expect(heldCountsOf(c).every((x) => x.qty.includes(x.said))).toBe(true);
+      expect(proposedCountsOf(c)).toEqual([{ at: `${into}.history[0].rationale`, said: 15, quantity: 15 }]);
+      expect(textWith(c, PROPOSED_COUNT)).toEqual([`${into}.history[0].rationale`]);
+    }
+    // As the run saw them, beside figures scaled by 0.5.
+    expect(heldCountsOf(read(30, 30)).filter((x) => !x.qty.includes(x.said)).map((x) => x.at)).toEqual([".summaryLines[0]", ".tickers[0].summary"]);
+    expect(proposedCountsOf(read(30, 30))).toEqual([{ at: ".history[0].rationale", said: 30, quantity: 15 }]);
+    // A count with no positions beside it is found, and checked by nothing.
+    const loose = { note: "MU LONG 30sh @ $600.00", reason: "Proposed 30 MU (CLOSE) — expired." };
+    expect([heldCountsOf(loose), proposedCountsOf(loose)]).toEqual([[], []]);
+    expect([textWith(loose, HELD_COUNT), textWith(loose, PROPOSED_COUNT)]).toEqual([[".note"], [".reason"]]);
+  });
+
+  // An owner's decline reaches a case as its Activity row, in a recorded result or in a fact stored as JSON text.
+  // The words are the owner's own.
   it.each(names)("%s: a decline carries a paraphrase or nothing, and no user id", (file) => {
     const raw = readFileSync(`${dir}/${file}`, "utf8");
-    expect(raw).not.toMatch(/"(?:rejectedBy|approvedBy)": "[0-9a-f]{8}-[0-9a-f]{4}-/);
-    const walk = (x: unknown): void => {
-      if (Array.isArray(x)) return x.forEach(walk);
-      if (!x || typeof x !== "object") return;
-      const o = x as { type?: unknown; summary?: unknown; rationale?: unknown; fieldChanges?: { proposal?: { to?: { userMessage?: unknown } } } };
-      if (o.type === "PROPOSAL_REJECTED") {
-        const said = [o.rationale, o.fieldChanges?.proposal?.to?.userMessage].filter((s): s is string => typeof s === "string" && s !== "");
-        for (const s of said) expect(s).toMatch(/paraphrased|left out of a committed case/i);
-        const quoted = /— "([\s\S]*)"$/.exec(String(o.summary ?? ""))?.[1];
-        if (quoted != null) expect(said.some((s) => s.startsWith(quoted))).toBe(true);
-      }
-      Object.values(o).forEach(walk);
-    };
-    walk(JSON.parse(raw));
+    expect(raw).not.toMatch(/\\?"(?:rejectedBy|approvedBy)\\?": \\?"[0-9a-f]{8}-[0-9a-f]{4}-/);
+    for (const { where, said, quoted } of declinesOf(JSON.parse(raw))) {
+      for (const s of said) expect({ where, said: NOT_THE_WORDS.test(s) }).toEqual({ where, said: true });
+      if (quoted != null) expect({ where, quotes: said.some((s) => s.startsWith(quoted)) }).toEqual({ where, quotes: true });
+    }
+  });
+
+  it("the decline check opens a fact stored as JSON text, whole or as a line of it", () => {
+    const row = (said: string) => ({ type: "PROPOSAL_REJECTED", summary: `Rejected CLOSE proposal on MU — "${said}"`, rationale: said, fieldChanges: { proposal: { to: { userMessage: said } } } });
+    const fact = (said: string) => ({ sentFacts: { the_stock: JSON.stringify({ history: [row(said)] }, null, 2), the_book: `## Your book\n1 thesis.\n\n${JSON.stringify({ theses: [{ history: [row(said)] }] })}` } });
+    const found = declinesOf(fact("Not at a loss."));
+    expect(found.map((d) => d.where)).toEqual([".sentFacts.the_stock«json».history[0]", ".sentFacts.the_book«json».theses[0].history[0]"]);
+    expect(found.every((d) => d.said.length === 2 && d.said.every((s) => !NOT_THE_WORDS.test(s)))).toBe(true);
+    expect(declinesOf(fact("(paraphrased) The owner won't sell at a loss.")).every((d) => d.said.every((s) => NOT_THE_WORDS.test(s)) && d.quoted != null)).toBe(true);
   });
 });
 
-/** Each recorded result that carries the prior-coverage chip: its net, and the results of the trades the same result's history lists. */
-function chipsOf(c: unknown): Array<{ where: string; chip: number; trades: number[] }> {
-  const signed = (sign: string, amount: string) => (sign === "+" ? 1 : -1) * Number(amount.replace(/,/g, ""));
-  const out: Array<{ where: string; chip: number; trades: number[] }> = [];
+const NOT_THE_WORDS = /paraphrased|left out of a committed case/i;
+const CHIP = /prior trades? ([+−-])\$([\d,]+(?:\.\d+)?) net/g;
+const HELD_COUNT = /\b(\d+)sh\b/g;
+const PROPOSED_COUNT = /\bProposed (\d[\d,]*) [A-Z][A-Z.]{0,5} \(/g;
+
+type Json = Record<string, unknown>;
+
+/**
+ * Every object and every piece of text in a case, each with where it is. A fact stored as JSON text (a whole
+ * string, or a line of one, as the book's rows are under their heading) is opened and read as what it holds.
+ */
+function readCase(c: unknown, see: { object?: (o: Json, where: string) => void; text?: (s: string, where: string) => void }): void {
   const walk = (x: unknown, where: string): void => {
+    if (typeof x === "string") {
+      const opened = (s: string): boolean => {
+        if (!/^\s*[[{]/.test(s)) return false;
+        try {
+          walk(JSON.parse(s), `${where}«json»`);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      if (opened(x)) return;
+      const lines = x.split("\n");
+      const rest = lines.length > 1 ? lines.filter((l) => !opened(l)) : lines;
+      return see.text?.(rest.join("\n"), where);
+    }
     if (Array.isArray(x)) return x.forEach((y, i) => walk(y, `${where}[${i}]`));
     if (!x || typeof x !== "object") return;
-    const o = x as { summary?: unknown; data?: { tickers?: Array<{ summary?: unknown }> } };
-    const chip = /prior trades? ([+−-])\$([\d,]+(?:\.\d+)?) net/.exec(String(o.data?.tickers?.[0]?.summary ?? ""));
-    const history = /(?:WE HAVE TRADED THIS BEFORE|We traded it before)[\s\S]*/.exec(String(o.summary ?? ""))?.[0];
-    if (chip && history) {
-      // The trades end with their sentence: "…, exit STOP. LAST THESIS…", "…, its floor sold it. Our thesis…".
-      const listed = history.split(/\. (?=[A-Z])/)[0];
-      out.push({ where, chip: signed(chip[1], chip[2]), trades: [...listed.matchAll(/([+−-])\$([\d,]+(?:\.\d+)?)/g)].map((m) => signed(m[1], m[2])) });
-    }
-    for (const [k, v] of Object.entries(o)) walk(v, `${where}.${k}`);
+    see.object?.(x as Json, where);
+    for (const [k, v] of Object.entries(x)) walk(v, `${where}.${k}`);
   };
   walk(c, "");
+}
+
+/** Where a shape is written anywhere in a case's text, once for each time. */
+function textWith(c: unknown, shape: RegExp): string[] {
+  const out: string[] = [];
+  readCase(c, { text: (s, where) => out.push(...[...s.matchAll(shape)].map(() => where)) });
+  return out;
+}
+
+/** Each prior-coverage chip on a recorded result's ticker rows: its net, and the results of the trades the same result's history lists (null when it lists none). */
+function chipsOf(c: unknown): Array<{ where: string; at: string; chip: number; trades: number[] | null }> {
+  const signed = (sign: string, amount: string) => (sign === "+" ? 1 : -1) * Number(amount.replace(/,/g, ""));
+  const out: ReturnType<typeof chipsOf> = [];
+  readCase(c, {
+    object: (o, where) => {
+      const rows = (o.data as { tickers?: unknown } | undefined)?.tickers;
+      if (!Array.isArray(rows)) return;
+      const history = /(?:WE HAVE TRADED THIS BEFORE|We traded it before)[\s\S]*/.exec(String(o.summary ?? ""))?.[0];
+      // The trades end with their sentence: "…, exit STOP. LAST THESIS…", "…, its floor sold it. Our thesis…".
+      const listed = history?.split(/\. (?=[A-Z])/)[0];
+      rows.forEach((row: { summary?: unknown } | null, i) => {
+        for (const chip of String(row?.summary ?? "").matchAll(CHIP)) {
+          out.push({ where, at: `${where}.data.tickers[${i}].summary`, chip: signed(chip[1], chip[2]), trades: listed ? [...listed.matchAll(/([+−-])\$([\d,]+(?:\.\d+)?)/g)].map((m) => signed(m[1], m[2])) : null });
+        }
+      });
+    },
+  });
+  return out;
+}
+
+/** Each "Nsh" the portfolio read says, in a holding's line or its ticker row, with the qty its positions give that stock. */
+function heldCountsOf(c: unknown): Array<{ at: string; said: number; qty: number[] }> {
+  const out: ReturnType<typeof heldCountsOf> = [];
+  readCase(c, {
+    object: (o, where) => {
+      if (!Array.isArray(o.positions)) return;
+      const qty = (symbol: string) => (o.positions as Array<{ symbol?: unknown; qty?: unknown }>).filter((p) => p?.symbol === symbol).map((p) => Number(p.qty));
+      const lines = Array.isArray(o.summaryLines) ? o.summaryLines : [];
+      lines.forEach((line: unknown, i) => {
+        // "MU LONG 30sh @ …", or with its analyst on an account-wide read: "MU (Growth) LONG 30sh @ …".
+        const m = /([A-Z][A-Z.]*)(?: \([^)]*\))? (?:LONG|SHORT) (\d+)sh\b/.exec(String(line));
+        if (m) out.push({ at: `${where}.summaryLines[${i}]`, said: Number(m[2]), qty: qty(m[1]) });
+      });
+      const rows = Array.isArray(o.tickers) ? o.tickers : [];
+      rows.forEach((row: { ticker?: unknown; summary?: unknown } | null, i) => {
+        const m = /\b(\d+)sh\b/.exec(String(row?.summary ?? ""));
+        if (m) out.push({ at: `${where}.tickers[${i}].summary`, said: Number(m[1]), qty: qty(String(row?.ticker)) });
+      });
+    },
+  });
+  return out;
+}
+
+/** Each expired card's reason that opens with its count, with the quantity its row keeps. */
+function proposedCountsOf(c: unknown): Array<{ at: string; said: number; quantity: unknown }> {
+  const out: ReturnType<typeof proposedCountsOf> = [];
+  readCase(c, {
+    object: (o, where) => {
+      const m = /^Proposed (\d[\d,]*) [A-Z][A-Z.]{0,5} \(/.exec(String(o.rationale ?? ""));
+      const to = (o.fieldChanges as { proposal?: { to?: { quantity?: unknown } } } | undefined)?.proposal?.to;
+      if (m && to) out.push({ at: `${where}.rationale`, said: Number(m[1].replace(/,/g, "")), quantity: to.quantity });
+    },
+  });
+  return out;
+}
+
+/** Each owner's decline (a PROPOSAL_REJECTED row): what it says the owner said, and what its title quotes. */
+function declinesOf(c: unknown): Array<{ where: string; said: string[]; quoted: string | null }> {
+  const out: ReturnType<typeof declinesOf> = [];
+  readCase(c, {
+    object: (o, where) => {
+      if (o.type !== "PROPOSAL_REJECTED") return;
+      const order = (o.fieldChanges as { proposal?: { to?: { userMessage?: unknown } } } | undefined)?.proposal?.to;
+      out.push({
+        where,
+        said: [o.rationale, order?.userMessage].filter((s): s is string => typeof s === "string" && s !== ""),
+        quoted: /— "([\s\S]*)"$/.exec(String(o.summary ?? ""))?.[1] ?? null,
+      });
+    },
+  });
   return out;
 }

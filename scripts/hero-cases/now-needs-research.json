@@ -1934,12 +1934,12 @@
          "slotsRemaining": 2
         },
         "summaryLines": [
-         "CEG LONG 39sh @ $276.90 | now $257.77 (-6.91%) | 52d held | -15.04% from peak",
-         "WST LONG 20sh @ $355.28 | now $364.98 (+2.73%) | 45d held | -4.38% from peak",
-         "ASML LONG 5sh @ $1716.09 | now $1849.12 (+7.75%) | 30d held | -1.17% from peak",
-         "GEV LONG 9sh @ $984.59 | now $989.09 (+0.46%) | 3d held | -0.38% from peak",
-         "PLTR LONG 38sh @ $192.01 | now $189.27 (-1.43%) | 2d held | -2.29% from peak",
-         "AAPL LONG 29sh @ $333.56 | now $332.90 (-0.2%) | 2d held | -0.28% from peak",
+         "CEG LONG 20sh @ $276.90 | now $257.77 (-6.91%) | 52d held | -15.04% from peak",
+         "WST LONG 10sh @ $355.28 | now $364.98 (+2.73%) | 45d held | -4.38% from peak",
+         "ASML LONG 3sh @ $1716.09 | now $1849.12 (+7.75%) | 30d held | -1.17% from peak",
+         "GEV LONG 5sh @ $984.59 | now $989.09 (+0.46%) | 3d held | -0.38% from peak",
+         "PLTR LONG 20sh @ $192.01 | now $189.27 (-1.43%) | 2d held | -2.29% from peak",
+         "AAPL LONG 15sh @ $333.56 | now $332.90 (-0.2%) | 2d held | -0.28% from peak",
          "Open risk now: 8.4% of equity (cap 6%) \u2014 OVER the cap; largest: IOT $847, ASML $701, NVDA $599.",
          "Regime RISK_ON: SPY $769.64, above its 50-day ($763.70), above its 200-day ($720.47) \u2014 full size. 91% of the book is above its 50-day."
         ],
@@ -1947,32 +1947,32 @@
          {
           "ticker": "CEG",
           "tag": "LONG",
-          "summary": "$257.77 (-6.91%) | 39sh @ $276.90 | 52d held | -15.04% from peak"
+          "summary": "$257.77 (-6.91%) | 20sh @ $276.90 | 52d held | -15.04% from peak"
          },
          {
           "ticker": "WST",
           "tag": "LONG",
-          "summary": "$364.98 (+2.73%) | 20sh @ $355.28 | 45d held | -4.38% from peak"
+          "summary": "$364.98 (+2.73%) | 10sh @ $355.28 | 45d held | -4.38% from peak"
          },
          {
           "ticker": "ASML",
           "tag": "LONG",
-          "summary": "$1849.12 (+7.75%) | 5sh @ $1716.09 | 30d held | -1.17% from peak"
+          "summary": "$1849.12 (+7.75%) | 3sh @ $1716.09 | 30d held | -1.17% from peak"
          },
          {
           "ticker": "GEV",
           "tag": "LONG",
-          "summary": "$989.09 (+0.46%) | 9sh @ $984.59 | 3d held | -0.38% from peak"
+          "summary": "$989.09 (+0.46%) | 5sh @ $984.59 | 3d held | -0.38% from peak"
          },
          {
           "ticker": "PLTR",
           "tag": "LONG",
-          "summary": "$189.27 (-1.43%) | 38sh @ $192.01 | 2d held | -2.29% from peak"
+          "summary": "$189.27 (-1.43%) | 20sh @ $192.01 | 2d held | -2.29% from peak"
          },
          {
           "ticker": "AAPL",
           "tag": "LONG",
-          "summary": "$332.90 (-0.2%) | 29sh @ $333.56 | 2d held | -0.28% from peak"
+          "summary": "$332.90 (-0.2%) | 15sh @ $333.56 | 2d held | -0.28% from peak"
          }
         ],
         "book": {
@@ -3897,7 +3897,7 @@
             "timestamp": "2026-09-29T20:31:01.743Z",
             "type": "PROPOSAL_EXPIRED",
             "summary": "OPEN proposal on ISRG expired without user decision",
-            "rationale": "Proposed 16 ISRG (OPEN) \u2014 no approve / reject within the expiry window. Original rationale: I am buying $ISRG here because the stock has confirmed the entry level we set and the business thesis still looks intact. The trigger was a close above $406, and the stock is now $414.79 after breaking above the base pivot around $405.34. T",
+            "rationale": "Proposed 8 ISRG (OPEN) \u2014 no approve / reject within the expiry window. Original rationale: I am buying $ISRG here because the stock has confirmed the entry level we set and the business thesis still looks intact. The trigger was a close above $406, and the stock is now $414.79 after breaking above the base pivot around $405.34. T",
             "fieldChanges": {
              "proposal": {
               "to": {

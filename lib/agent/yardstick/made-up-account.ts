@@ -98,10 +98,11 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   // An owner's own words on a decline: the paraphrase stays, the words don't.
   // They end at the line's end, or where text written inside a string ends (a written "\n" or "\"").
   s = s.replace(/(Declined [^\n]{0,60}? by (?:you|the owner), [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M(?: at \$[\d,.]+)?: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/, `$1${LEFT_OUT}`);
-  // Share counts, in one pass so none is scaled twice: "from 359 to 300 shares", "359→300 shares", "31 shares", "14 sh".
+  // Share counts, in one pass so none is scaled twice: "from 359 to 300 shares", "359→300 shares", "31 shares", "14 sh",
+  // and the portfolio read's "14sh" (get-portfolio-context.ts).
   const line0 = s;
   s = s.replace(
-    /\bfrom (\d[\d,]*) to (\d[\d,]*)( (?:shares?|sh)\b)|\b(\d[\d,]*)(\s?(?:→|->)\s?)(\d[\d,]*)( (?:shares?|sh)\b)|(?<![\w.,−-])(\d[\d,]*)( (?:shares?|sh)\b)/g,
+    /\bfrom (\d[\d,]*) to (\d[\d,]*)( (?:shares?|sh)\b)|\b(\d[\d,]*)(\s?(?:→|->)\s?)(\d[\d,]*)( (?:shares?|sh)\b)|(?<![\w.,−-])(\d[\d,]*)( (?:shares?|sh)\b|sh\b)/g,
     (all: string, a?: string, b?: string, w1?: string, c?: string, arrow?: string, d?: string, w2?: string, n?: string, w3?: string, at?: number) => {
       if (a && b) return `from ${count(a, f)} to ${count(b, f)}${w1}`;
       if (c && d) return `${count(c, f)}${arrow}${count(d, f)}${w2}`;
@@ -110,6 +111,10 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
       return OTHERS_SHARES.test(before.split(/[.;]\s/).pop() ?? before) ? all : `${count(n, f)}${w3}`;
     },
   );
+  // A proposal's count, as a trade tool's reply says it (proposedLine, maybe-await-approval.ts: "Proposed selling 40 MU at
+  // about …") and as an expired card's reason once did ("Proposed 40 MU (CLOSE) — …").
+  s = s.replace(/\b(Proposed (?:shorting|buying back|buying|adding|selling|trimming) )(\d[\d,]*)(?= [A-Z][A-Z.]{0,5}\b)/g, (_all, words: string, n: string) => `${words}${count(n, f)}`);
+  s = s.replace(/\b(Proposed )(\d[\d,]*)(?= [A-Z][A-Z.]{0,5} \((?:OPEN|ADD|CLOSE|PARTIAL_CLOSE)\))/g, (_all, words: string, n: string) => `${words}${count(n, f)}`);
   // A stock table's waiting cell: "sell 38".
   if (s.includes(" | ") || /^(?:sell|buy|trim|add) \d+$/.test(s)) s = s.replace(/\b(sell|buy|trim|add) (\d[\d,]*)\b(?!\s?%)/g, (_m, v: string, n: string) => `${v} ${count(n, f)}`);
   if (prose) return proseAmounts(s, f);
@@ -148,6 +153,9 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   m(new RegExp(String.raw`prior trades? [+−-]\$(${AMOUNT}) net`, "g"));
   // A sale's result (sold-review.ts): "Sold Nov 30 at $250.00 for −$300 (−1.2%)". The price before it is not in the match.
   m(new RegExp(String.raw`(?<=\bSold [^;\n]{0,40}? for )[+−-]\$(${AMOUNT})${AMOUNT_END}`, "g"));
+  // The same reply's dollars: "… 40 MU at about $700.00, $28,000, up 1.0% from our $693.00: a $280 gain on these shares".
+  m(new RegExp(String.raw`(?<=\bProposed [a-z ]{6,13}[\d,]+ [A-Z][A-Z.]{0,5} at about \$[\d,.]+, )\$(${AMOUNT})${AMOUNT_END}`, "g"));
+  m(new RegExp(String.raw`\ba \$(${AMOUNT}) (?:gain|loss) on these shares`, "g"));
   // What the floors risk, and a holding with none (portfolio-risk.ts): "would lose 5.0% ($6,000)", "MU, about $20,000 held".
   m(new RegExp(String.raw`would lose [\d.]+% \(\$(${AMOUNT})\)`, "g"));
   m(new RegExp(String.raw`\babout \$(${AMOUNT}) held\b`, "g"));

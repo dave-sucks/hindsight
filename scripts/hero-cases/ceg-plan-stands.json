@@ -605,10 +605,10 @@
          "slotsRemaining": 2
         },
         "summaryLines": [
-         "CEG LONG 39sh @ $276.90 | now $261.65 (-5.51%) | 42d held | -13.76% from peak",
-         "WST LONG 20sh @ $355.28 | now $373.58 (+5.15%) | 35d held | -2.12% from peak",
-         "ASML LONG 5sh @ $1716.09 | now $1723.67 (+0.44%) | 20d held | -2.85% from peak",
-         "ABT LONG 88sh @ $103.66 | now $101.07 (-2.5%) | 13d held | -3.03% from peak",
+         "CEG LONG 25sh @ $276.90 | now $261.65 (-5.51%) | 42d held | -13.76% from peak",
+         "WST LONG 13sh @ $355.28 | now $373.58 (+5.15%) | 35d held | -2.12% from peak",
+         "ASML LONG 3sh @ $1716.09 | now $1723.67 (+0.44%) | 20d held | -2.85% from peak",
+         "ABT LONG 56sh @ $103.66 | now $101.07 (-2.5%) | 13d held | -3.03% from peak",
          "Open risk now: 4.4% of equity (cap 6%); largest: CEG $1,025, WST $550, NVDA $490.",
          "Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day."
         ],
@@ -616,22 +616,22 @@
          {
           "ticker": "CEG",
           "tag": "LONG",
-          "summary": "$261.65 (-5.51%) | 39sh @ $276.90 | 42d held | -13.76% from peak"
+          "summary": "$261.65 (-5.51%) | 25sh @ $276.90 | 42d held | -13.76% from peak"
          },
          {
           "ticker": "WST",
           "tag": "LONG",
-          "summary": "$373.58 (+5.15%) | 20sh @ $355.28 | 35d held | -2.12% from peak"
+          "summary": "$373.58 (+5.15%) | 13sh @ $355.28 | 35d held | -2.12% from peak"
          },
          {
           "ticker": "ASML",
           "tag": "LONG",
-          "summary": "$1723.67 (+0.44%) | 5sh @ $1716.09 | 20d held | -2.85% from peak"
+          "summary": "$1723.67 (+0.44%) | 3sh @ $1716.09 | 20d held | -2.85% from peak"
          },
          {
           "ticker": "ABT",
           "tag": "LONG",
-          "summary": "$101.07 (-2.5%) | 88sh @ $103.66 | 13d held | -3.03% from peak"
+          "summary": "$101.07 (-2.5%) | 56sh @ $103.66 | 13d held | -3.03% from peak"
          }
         ],
         "book": {

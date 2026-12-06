@@ -395,10 +395,10 @@
          "slotsRemaining": 2
         },
         "summaryLines": [
-         "MU LONG 13sh @ $895.93 | now $1077.72 (+20.29%) | 69d held | -1.28% from peak",
-         "NVDA LONG 33sh @ $218.23 | now $223.71 (+2.51%) | 24d held | -4.47% from peak",
-         "FIVE LONG 24sh @ $248.05 | now $222.47 (-10.31%) | 14d held | -11.31% from peak",
-         "IOT LONG 230sh @ $39.83 | now $39.33 (-1.25%) | 10d held | -8.39% from peak",
+         "MU LONG 6sh @ $895.93 | now $1077.72 (+20.29%) | 69d held | -1.28% from peak",
+         "NVDA LONG 15sh @ $218.23 | now $223.71 (+2.51%) | 24d held | -4.47% from peak",
+         "FIVE LONG 11sh @ $248.05 | now $222.47 (-10.31%) | 14d held | -11.31% from peak",
+         "IOT LONG 102sh @ $39.83 | now $39.33 (-1.25%) | 10d held | -8.39% from peak",
          "Open risk now: 4.4% of equity (cap 6%); largest: CEG $722, WST $387, NVDA $345.",
          "Regime RISK_ON: SPY $767.18, above its 50-day ($761.15), above its 200-day ($718.01) — full size. 63% of the book is above its 50-day."
         ],
@@ -406,22 +406,22 @@
          {
           "ticker": "MU",
           "tag": "LONG",
-          "summary": "$1077.72 (+20.29%) | 13sh @ $895.93 | 69d held | -1.28% from peak"
+          "summary": "$1077.72 (+20.29%) | 6sh @ $895.93 | 69d held | -1.28% from peak"
          },
          {
           "ticker": "NVDA",
           "tag": "LONG",
-          "summary": "$223.71 (+2.51%) | 33sh @ $218.23 | 24d held | -4.47% from peak"
+          "summary": "$223.71 (+2.51%) | 15sh @ $218.23 | 24d held | -4.47% from peak"
          },
          {
           "ticker": "FIVE",
           "tag": "LONG",
-          "summary": "$222.47 (-10.31%) | 24sh @ $248.05 | 14d held | -11.31% from peak"
+          "summary": "$222.47 (-10.31%) | 11sh @ $248.05 | 14d held | -11.31% from peak"
          },
          {
           "ticker": "IOT",
           "tag": "LONG",
-          "summary": "$39.33 (-1.25%) | 230sh @ $39.83 | 10d held | -8.39% from peak"
+          "summary": "$39.33 (-1.25%) | 102sh @ $39.83 | 10d held | -8.39% from peak"
          }
         ],
         "book": {
@@ -744,7 +744,7 @@
             "timestamp": "2026-09-24T14:00:16.020Z",
             "type": "PROPOSAL_EXPIRED",
             "summary": "CLOSE proposal on FIVE expired without user decision",
-            "rationale": "Proposed 24 FIVE (CLOSE) — no approve / reject within the expiry window. Original rationale: I’m selling $FIVE because it has broken the price support that this PEAD setup needed to hold. The stock is trading at $226.08, below our stop at $229.90 and below its rising 50-day moving average at $230.96, which was the line meant to sho",
+            "rationale": "Proposed 11 FIVE (CLOSE) — no approve / reject within the expiry window. Original rationale: I’m selling $FIVE because it has broken the price support that this PEAD setup needed to hold. The stock is trading at $226.08, below our stop at $229.90 and below its rising 50-day moving average at $230.96, which was the line meant to sho",
             "fieldChanges": {
              "proposal": {
               "to": {

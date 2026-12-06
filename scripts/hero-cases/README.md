@@ -59,9 +59,13 @@ already paraphrases them, in the row's text and in the decline's Activity
 row alike, and whoever answered a card is `"owner"`, never a user id. The
 case gets `"accountFigures"` (the mark), and `made-up-account.test.ts`
 fails on a committed case that has neither the mark nor nothing to make up,
-that carries a prior-coverage chip whose net is not the sum of the trades
-listed beside it (a figure the scaler missed), or a decline in the owner's
-own words.
+or that carries a figure the scaler missed: a prior-coverage chip whose net
+is not the sum of the trades listed beside it, a holding's count in the
+portfolio read ("30sh") that is not the qty beside it, an expired card's
+count that is not its row's quantity, or a decline in the owner's own
+words. Each check counts every such figure in the case, in a recorded
+result or in a fact stored as JSON text, so one with nothing beside it to
+check against fails too.
 
 So an `expect` that names an account figure names the made-up one (in
 `docu-chat`, the dollars at risk). A `local-*` case keeps the live account

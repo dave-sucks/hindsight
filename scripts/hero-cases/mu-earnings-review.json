@@ -417,10 +417,10 @@
          "slotsRemaining": 2
         },
         "summaryLines": [
-         "MU LONG 13sh @ $895.93 | now $1094.95 (+22.21%) | 76d held | +0.3% from peak",
-         "NVDA LONG 33sh @ $218.23 | now $234.85 (+7.62%) | 31d held | +0.29% from peak",
-         "DOCU LONG 120sh @ $67.73 | now $69.70 (+2.9%) | 1d held | -0.36% from peak",
-         "IOT LONG 300sh @ $39.06 | now $39.96 (+2.3%) | 0d held | -0.1% from peak",
+         "MU LONG 6sh @ $895.93 | now $1094.95 (+22.21%) | 76d held | +0.3% from peak",
+         "NVDA LONG 15sh @ $218.23 | now $234.85 (+7.62%) | 31d held | +0.29% from peak",
+         "DOCU LONG 56sh @ $67.73 | now $69.70 (+2.9%) | 1d held | -0.36% from peak",
+         "IOT LONG 140sh @ $39.06 | now $39.96 (+2.3%) | 0d held | -0.1% from peak",
          "Open risk now: 7.1% of equity (cap 6%) — OVER the cap; largest: ASML $585, IOT $568, NVDA $534.",
          "Regime RISK_ON: SPY $763.99, above its 50-day ($763.07), above its 200-day ($720.03) — full size. 80% of the book is above its 50-day."
         ],
@@ -428,22 +428,22 @@
          {
           "ticker": "MU",
           "tag": "LONG",
-          "summary": "$1094.95 (+22.21%) | 13sh @ $895.93 | 76d held | +0.3% from peak"
+          "summary": "$1094.95 (+22.21%) | 6sh @ $895.93 | 76d held | +0.3% from peak"
          },
          {
           "ticker": "NVDA",
           "tag": "LONG",
-          "summary": "$234.85 (+7.62%) | 33sh @ $218.23 | 31d held | +0.29% from peak"
+          "summary": "$234.85 (+7.62%) | 15sh @ $218.23 | 31d held | +0.29% from peak"
          },
          {
           "ticker": "DOCU",
           "tag": "LONG",
-          "summary": "$69.70 (+2.9%) | 120sh @ $67.73 | 1d held | -0.36% from peak"
+          "summary": "$69.70 (+2.9%) | 56sh @ $67.73 | 1d held | -0.36% from peak"
          },
          {
           "ticker": "IOT",
           "tag": "LONG",
-          "summary": "$39.96 (+2.3%) | 300sh @ $39.06 | 0d held | -0.1% from peak"
+          "summary": "$39.96 (+2.3%) | 140sh @ $39.06 | 0d held | -0.1% from peak"
          }
         ],
         "book": {
@@ -1375,7 +1375,7 @@
             "timestamp": "2026-09-29T15:00:22.806Z",
             "type": "PROPOSAL_EXPIRED",
             "summary": "CLOSE proposal on MU expired without user decision",
-            "rationale": "Proposed 13 MU (CLOSE) — no approve / reject within the expiry window. Original rationale: I am selling $MU because the protective floor at $1,041 has broken in live trading, which means the post-breakout structure failed just ahead of the Sept. 30 earnings report. The stock is trading at $1,038.82 now, below the stop and below t",
+            "rationale": "Proposed 6 MU (CLOSE) — no approve / reject within the expiry window. Original rationale: I am selling $MU because the protective floor at $1,041 has broken in live trading, which means the post-breakout structure failed just ahead of the Sept. 30 earnings report. The stock is trading at $1,038.82 now, below the stop and below t",
             "fieldChanges": {
              "proposal": {
               "to": {
