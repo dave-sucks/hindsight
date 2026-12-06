@@ -46,6 +46,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
 - Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here
+- The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold
 - Adds nothing: the gap is bought once, and a third comes off once it works
 - Bought after its news; its next report is a new event, gone through only when up at least its risk
 - Once the third comes off, the floor moves up to the buy

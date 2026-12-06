@@ -46,9 +46,10 @@ describe("the morning run — the daily run as a portfolio manager", () => {
     expect(prompt).toContain("## The market and your cash");
     expect(prompt).toContain("Watched stocks at their buy price this morning: IOT.");
     // Gap g-style-rules-shared: which buys a market allows is each playbook's. Gap g-sizing-ways: no market halves a buy in code; full or half is the run's call.
-    // Expert review 5.3-2: the one-word reading decides no buy by itself.
+    // Expert review 5.3-2: the one-word reading decides no buy by itself. The market numbers say so beside the word
+    // (REGIME_WORDS, lib/market-data/market-numbers.ts), and the instructions no longer say it a second time (expert review F1, second read).
     expect(prompt).toContain("Which buys a market allows is each playbook's own market line, in its Needs and its rules.");
-    expect(prompt).toContain("the one-word reading sets nothing on its own");
+    expect(prompt).not.toContain("one-word reading");
     expect(prompt).toContain("Full or half is your call, from your strategy's way of sizing and the playbook; when it is half, the note says why.");
     expect(prompt).not.toContain("halves the suggested size");
     expect(prompt).toContain("Idle cash with a watch at its buy");

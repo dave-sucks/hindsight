@@ -12,7 +12,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Before it applies:**
 
-- A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P
+- A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months
 - Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
 - The first or second pullback to the average since the stock broke out
 - The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling

@@ -73,18 +73,15 @@ describe("what it is told", () => {
   const md = readFileSync(join(__dirname, "engine/agents/holding-refresh.md"), "utf8");
 
   it("a holding is judged by how a playbook manages a trade, and one with no playbook gets one", () => {
-    expect(md).toContain("passes what a buy needs: a stock that is down fails every buy's checklist,");
-    expect(md).toContain("Judge each of your playbooks by how it manages a trade: its rules and its lines for a stock we hold.");
-    expect(md).toContain("A stock we hold with no playbook has no plan for the trade: name one in setup_id, and its lines for a holding go on.");
-    // NVDA asked for a sale and filed none: a broken case still names the plan that manages the trade until the sale.
-    expect(md).toContain("If the case is broken, still name the playbook that manages the trade");
-    expect(md).toContain("NONE is for a stock no playbook can manage");
+    expect(md).toContain("The playbook is the one of yours whose exits fit that trade: its rules and its lines for a stock we hold, never what its buy needs.");
+    // NVDA asked for a sale and filed none: a broken case still has the playbook that manages the trade until the sale.
+    expect(md).toContain("A broken case still has a playbook, and your note says the stock should be sold and why.");
+    expect(md).toContain("Name none only when no playbook can manage the trade");
   });
 
-  it("the save's setup_id: name one when the holding has none; failing a buy's checklist is no reason", () => {
+  it("the save's setup_id: how it is chosen is in the instructions, once (expert review F1-36)", () => {
     const desc = heldDecisionSchema.shape.setup_id.description ?? "";
-    expect(desc).toContain("Name one when the holding has none (the trade we're in says its playbook now)");
-    expect(desc).toContain("A weak chart, or a stock that fails what a buy needs, is no reason to change it or to leave it with none.");
-    expect(desc).not.toContain("when it is no longer the one it has:");
+    expect(desc).toContain("The playbook that manages this holding, chosen as your instructions say. Leave it out to keep the one it has; NONE only when no playbook can manage the trade.");
+    expect(desc).not.toMatch(/when it is no longer the one it has:|A weak chart|fails what a buy needs/);
   });
 });

@@ -7,8 +7,6 @@
  * The owner, Dec 4: a stop he declined the sale of stays where it is, and
  * only he lowers one, so the morning run's "a working one" is back to "one".
  */
-export const REVIEW_1_11_MORNING: ReadonlyArray<readonly [string, string]> = [];
-
 export const REVIEW_1_11_RESEARCH: ReadonlyArray<readonly [string, string]> = [
   [
     "The account rules already give every stock a heads-up before each report and a review the day after it, so most theses need neither. Write one only when the report is the thesis: a dated trade built on the report wants a tighter bar (a beat of 5% or more as a review, or the miss as a sale on a stock we hold); a long-dated compounder may want a wider heads-up (7 days before).",
@@ -23,7 +21,5 @@ function apply(pairs: ReadonlyArray<readonly [string, string]>, text: string): s
   }, text);
 }
 
-/** The morning run's own text with the review's rewrites applied. */
-export const withReview111Morning = (text: string) => apply(REVIEW_1_11_MORNING, text);
 /** The research rules with the review's rewrites applied. */
 export const withReview111Research = (text: string) => apply(REVIEW_1_11_RESEARCH, text);

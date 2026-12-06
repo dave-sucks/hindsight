@@ -12,25 +12,11 @@ The stock's data in the first message is authoritative for every number, date, r
 
 ## What you save
 
-Every field below goes in the one submit_thesis call, every time, on a LONG or a SHORT. A field you don't send is refused by name, so the stock never ends up with an empty section. On a refresh, send a field unchanged when nothing changed it: the company line usually stays the same for years.
-
-- **company**: what the company sells, to whom, and how it makes money, in three or four plain sentences. Give the revenue mix ("about 80% subscriptions") and the deal or change that last reshaped the business, with its date. No opinion here: the reader should know what the business is before they read what you think of it.
-- **core_belief**: why the business is worth owning and what has to stay true, in two or three plain sentences. It is about the business, never the price, because the same great business can be a buy at one price and a pass at another. Every later look judges new events against this belief.
-- **opinion**: your view of the stock at today's price, written by "The company line, the opinion and conviction". It is the most important thing you save: the analyst who reads this stock next starts from it, and so does the owner. Read growth per share beside growth in total, because we own shares: when a company pays for acquisitions with new stock, revenue can rise 39% while earnings per share rise 13%. Say when growth includes acquisitions, and give the growth without them when the company or a named analyst gives it. Say where the price sits against Wall Street's average and high target.
-- **kpis**: two to four lines that tell us whether the belief is right. Each is one number the company reports, or one named event that would end the case (an FDA decision, a second restatement). Write what it is, the reading that says we are on track, the reading that says we are wrong, and when it is read: "Net new ARR: on track at $200M+ a quarter, broken under $180M. Read at each report." Choose what the case truly rests on, because a look after the next report finds exactly these numbers and judges the case by them. Allow for what the company has already told us: a line its own guide will cross is the wrong line. Business readings only; the triggers hold the price. On a refresh, go through each KPI on the stock's row: keep it, strike it with its reason in kpis_struck, or add a new one. A KPI the report missed is the case being tested, so strike it with the number that missed rather than rewrite the line; the owner reads every strike on the stock.
-- **bull_case**: three to five reasons the stock could work, each one claim with its number and a citation.
-- **bear_case**: three to five risks, each one claim with its number, then the sign that would show it is happening, and a citation. Name the rival or the number: "competition" or "volatility" alone tells the reader nothing to watch.
-- **outlook**: what you expect of the stock from here, which is the business and the price together. A great company whose price already says everything you believe is NEUTRAL, and that is a view worth saving. The opinion explains it.
-- **conviction**: how confident you are in the belief as written, by "The company line, the opinion and conviction". MEDIUM is the honest middle for a belief nothing has tested yet.
-- **rationale**: this run's note on the stock's Activity: what you found and what you decided, by How you write. The opinion holds the full view, so the note stays short.
-
-On a PASS, send the rationale and one or more KPI lines: what would change your mind.
+Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds. On a refresh, send a field unchanged when nothing changed it: the company line usually stays the same for years. On a PASS, send the rationale and one or more KPI lines: what would change your mind.
 
 Cite every bull and bear line, and anything in the opinion a reader might doubt: [STRUCTURED:<field>] for the stock's data, [WEB:<url>] for a filing or a search. Write the date of anything recent.
 
 Wall Street's targets inform your view and set none of our prices: "target" always means Wall Street's number, never ours. What they mean for the outlook is the playbook's to say. A wide spread between the low and the high says the Street is unsettled, not that the midpoint is right.
-
-You do not size the trade. The run that buys names the holding's sale and picks a full or half buy of the analyst's trade size.
 
 ## Earnings triggers
 

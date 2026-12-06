@@ -16,6 +16,8 @@
  * `get_sec_filings` off "who took a stake this month" and off the approval
  * queue, and nothing told a review of a catalyst name to read the 8-K.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MODES } from "./modes";
 import { buildPrincipalSystemPrompt } from "./system-prompts/chat";
 
@@ -25,7 +27,7 @@ const ALLOWLIST = new Set(MODES["principal"].toolAllowlist ?? []);
 
 describe("a dated-event name is reviewed against what the company filed", () => {
   it("the depth bar routes a review to get_sec_filings", () => {
-    expect(PRINCIPAL_SYSTEM_PROMPT).toContain("get_sec_filings(ticker)");
+    expect(PRINCIPAL_SYSTEM_PROMPT).toContain("(`get_sec_filings`)");
     expect(PRINCIPAL_SYSTEM_PROMPT).toContain(
       "read what the company actually filed before you conclude",
     );
@@ -54,9 +56,9 @@ describe("a dated-event name is reviewed against what the company filed", () => 
 // `get_insider_activity` is NOT on this allowlist, which is why the routing
 // line above does not mention it.
 describe("every tool the chat prompt names is one it can call", () => {
-  /** Snake_case identifiers the prompt writes as a call: `some_tool(`. */
+  /** Snake_case identifiers the prompt names as a tool, in backticks: a call's format is its tool's to say (expert review F1-34). */
   const namedTools = [
-    ...new Set([...PRINCIPAL_SYSTEM_PROMPT.matchAll(/`(\w+_\w+)\(/g)].map((m) => m[1])),
+    ...new Set([...PRINCIPAL_SYSTEM_PROMPT.matchAll(/`(\w+_\w+)`/g)].map((m) => m[1])),
   ];
 
   it("routes to tools that exist", () => {
@@ -84,7 +86,10 @@ describe("every tool the chat prompt names is one it can call", () => {
 describe("a dispatch is not a result (2026-09-24: five sent, three dead, the chat had moved on)", () => {
   it("the chat is told to check each child before reporting a batch, with the writer's reason", () => {
     expect(PRINCIPAL_SYSTEM_PROMPT).toContain("A dispatch is not a result.");
-    expect(PRINCIPAL_SYSTEM_PROMPT).toContain("wait_for_thesis_refresh(child_run_id, timeout_seconds: 0)");
+    expect(PRINCIPAL_SYSTEM_PROMPT).toContain("check each one (`wait_for_thesis_refresh`) and report each by name");
+    // How to check without waiting is the tool's own field (expert review F1-34).
+    expect(PRINCIPAL_SYSTEM_PROMPT).not.toMatch(/timeout_seconds|child_run_id/);
+    expect(readFileSync(join(process.cwd(), "lib/agent/tools/wait-for-thesis-refresh.ts"), "utf8")).toContain("0 checks now and returns.");
     expect(PRINCIPAL_SYSTEM_PROMPT).not.toContain("your job is done in one sentence");
   });
 });

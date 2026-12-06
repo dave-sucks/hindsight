@@ -7,8 +7,7 @@
  * Auto-buy calls place_trade with the trigger's arguments, then the write-up's note is the buy's whole reason.
  */
 import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow } from "@/lib/replay";
-import { POST_TRADE_WRITEUP, WRITEUP_ASK } from "@/lib/agent/engine/agents/post-trade-writeup";
-import { TRIGGER_RUN_ASK } from "@/lib/agent/engine/agents/trigger-run";
+import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup";
 import { ownFile } from "@/lib/agent/engine/types";
 import { instructionText } from "@/lib/agent/engine/instructions";
 
@@ -205,7 +204,9 @@ describe("the trigger run, by fire mode", () => {
     expect(r.closes).toHaveLength(0);
     expect(r.asked).toHaveLength(1);
     expect(r.asked[0].tools).toEqual(expect.arrayContaining(["sell"]));
-    expect(r.asked[0].system).toContain("A fired trigger is the plan you made with the research fresh.");
+    // Said once, in Reading a stock (expert review F1-19).
+    expect(r.asked[0].system.split("A trigger is a decision made ahead of time, with the research fresh.").length - 1).toBe(1);
+    expect(r.asked[0].system).not.toContain("A fired trigger is the plan you made");
     expect(r.runs[0].parameters).not.toHaveProperty("autoTrade");
     // A default note ("Sell if below $395. You set this.") restates the trigger: the run isn't shown it.
     expect(r.asked[0].prompt).not.toContain("You set this.");
@@ -239,20 +240,21 @@ describe("the trigger run, by fire mode", () => {
 describe("what the run page opens with", () => {
   const BLOCKS = ["## Market and portfolio", "STAND-IN", "its row (get_theses)", "## Analyst:"];
 
-  it("a trigger run (V's floor, Send to Agent): the fire's facts and the ask, none of the blocks the model read", async () => {
+  it("a trigger run (V's floor, Send to Agent): the fire's facts and nothing after them (expert review F1-31), none of the blocks the model read", async () => {
     const r = await fire({ thesisId: "v", triggerId: V_FLOOR.id, analystId: SECULAR, ticker: "V", action: "EXIT", firedPrice: 394.5 });
-    expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).\n\n${TRIGGER_RUN_ASK}`);
+    expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).`);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
     // The model still read every read: of the Market and portfolio reads, the market numbers alone (2026-11-18).
     for (const block of ["## Market and portfolio", "### Market numbers", "its row (get_theses)"]) expect(r.asked[0].prompt).toContain(block);
     expect(r.asked[0].prompt).not.toContain("### Portfolio snapshot");
   });
 
-  it("the post-trade write-up (IOT's Auto-sell): the fire's facts with the trade's line, and its ask", async () => {
+  it("the post-trade write-up (IOT's Auto-sell): the fire's facts with the trade's line, and no ask", async () => {
     const r = await fire({ thesisId: "iot", triggerId: IOT_FLOOR.id, analystId: PEAD, ticker: "IOT", action: "EXIT", firedPrice: 41.3 });
     // The row wasn't read on this pass, so the message carries the trigger's note.
     expect(r.opening!.startsWith(`Your Auto-sell on $IOT fired: "Sell if below $41.42" at $41.30 (trigger ${IOT_FLOOR.id}). Its note: "Under your hand-set floor at $41.42." It made its trade with no analyst deciding. The sale of all 300 shares is proposed and waits for the owner's approval.`)).toBe(true);
-    expect(r.opening!.endsWith(`\n\n${WRITEUP_ASK}`)).toBe(true);
+    // It ends with the trade's line: what to do with it is in its instructions.
+    expect(r.opening).not.toMatch(/No one answers|can't trade on this run|every turn calls a tool/);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
   });
 });

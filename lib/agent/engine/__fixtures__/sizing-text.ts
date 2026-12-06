@@ -6,17 +6,6 @@
  */
 import { sizingLines } from "@/lib/agent/analyst-brief";
 
-export const SIZING_MORNING: ReadonlyArray<readonly [string, string]> = [
-  [
-    "and compute the ones that are arithmetic (the size of every buy and add).",
-    "and compute the ones that are arithmetic (the dollars of every buy and add, from the full or half buy you pick).",
-  ],
-  [
-    "- **The market.** In a cautious market (SPY more than 1% under its 50-day) or a risk-off one (more than 1% under its 200-day), place_trade halves the suggested size on its own. Which buys a market allows is each playbook's to say, in its Needs and its rules: a buy its playbook holds back in this market waits, and you say so on the row.",
-    "- **The market.** Which buys a market allows is each playbook's to say, in its Needs and its rules: a buy its playbook holds back in this market waits, and you say so on the row. Whether a buy is full or half is your call, from your strategy's way of sizing and the playbook; when it is half, your note says why.",
-  ],
-];
-
 export const SIZING_RESEARCH: ReadonlyArray<readonly [string, string]> = [
   [" A move in the price is not a reason for it. It sizes the buy: low conviction buys half, medium three-quarters, high a full position.", " A move in the price is not a reason for it."],
   [
@@ -40,7 +29,6 @@ function apply(pairs: ReadonlyArray<readonly [string, string]>, text: string): s
   }, text);
 }
 
-export const withSizingMorning = (text: string) => apply(SIZING_MORNING, text);
 export const withSizingResearch = (text: string) => apply(SIZING_RESEARCH, text);
 export const withSizingManager = (text: string) => apply(SIZING_MANAGER, text);
 

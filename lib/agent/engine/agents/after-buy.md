@@ -22,9 +22,9 @@ Every line is for later. You can't trade on this run, and a buy or add that is a
 3. If the stock has no floor, put one on under structure on the chart, with its reason.
 4. On an add, the stock already has its holding's lines: change only what the add changes, each with its reason.
 5. If no one has written this trade's note, write it with write_note, by "A trade's reason" in How you write.
-6. If the trade has its note but the holding needs the owner, write them a note. The one that always does: the price is already past the floor, so the stock has no working floor. Only the owner lowers a floor, so say where you would put it and why.
+6. If the trade has its note but the holding needs the owner, write them a note. The one that always does: the price is already past the floor, so the stock has no working floor. Say where you would put it and why.
 7. End with one line: what you put on, and anything you left off and why.
 
-Every assistant turn before your last line must call a tool.
+No one answers during this run, so every turn before your last line calls a tool.
 
 @rules.md

@@ -190,8 +190,10 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input.map((m) => m.role)).toEqual(["developer", "user"]);
     expect(body.input[1].content.map((p) => p.type)).toEqual(["input_text"]);
     const firstMessage = body.input[1].content[0].text;
-    expect(body.input[0].content).toMatch(/^You are the Market Intelligence Analyst for an autonomous stock trading system\./);
-    expect(body.input[0].content).toContain("Do not make trades.");
+    // It opens with its job, has no frame and no trade tool to be told not to use (expert review F1-37).
+    expect(body.input[0].content).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
+    expect(body.input[0].content).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
+    expect(body.input[0].content).toContain("## How you write");
     expect(body.input[0].content).toContain("The Market numbers in your first message are the index, sector and earnings numbers to use: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
     // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
@@ -275,7 +277,9 @@ describe("the 7:30 Market Reviewer", () => {
       ["Tools", "Tool menu", "tools"],
     ]);
     const sent = (from: number, to: number) => view.categories.slice(from, to).map((c) => c.sections[0].text).join("\n\n");
-    expect(sent(0, 1)).toBe(body.input[0].content);
+    // Its instructions are its own words and the one file they import, each a section (expert review F1-37).
+    expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@how-you-write.md"]);
+    expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(body.input[0].content);
     expect(sent(1, 8)).toBe(firstMessage);
     expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search"]);
 

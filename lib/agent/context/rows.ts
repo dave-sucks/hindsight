@@ -12,7 +12,20 @@ export function analystOf(run: ContextRun, analystId: string) {
     const { loadSetupOverrides } = await import("@/lib/agent/knowledge/load-setup-overrides");
     const ac = await prisma.agentConfig.findUnique({ where: { id: analystId } }).catch(() => null);
     if (!ac) return null;
-    return { ...ac, setupOverrides: await loadSetupOverrides(ac.accountId) };
+    return { ...ac, setupOverrides: await loadSetupOverrides(ac.accountId), agentsOnlyRaiseStops: await floorSettingOf(run, ac.accountId) };
+  });
+}
+
+/** The owner's "Agents can only tighten a stop or a Stop watching line", for the Floors line (analyst-brief.ts). A read that fails leaves it on, as the trigger tool does. */
+export function floorSettingOf(run: ContextRun, accountId: string): Promise<boolean> {
+  return once(run, `floors:${accountId}`, async () => {
+    try {
+      const { prisma } = await import("@/lib/prisma");
+      const account = await prisma.account.findUnique({ where: { id: accountId }, select: { agentsOnlyRaiseStops: true } });
+      return account?.agentsOnlyRaiseStops ?? true;
+    } catch {
+      return true;
+    }
   });
 }
 

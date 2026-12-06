@@ -15,15 +15,12 @@ import type { AgentRecord } from "../types";
 /** The trigger run's tools it doesn't get: the trade is made, and it writes up this one stock. */
 const NOT_ITS_TOOLS: ReadonlySet<string> = new Set(["place_trade", "sell", "add", "withdraw_trade", "propose_move", "dispatch_thesis_research", "wait_for_thesis_refresh"]);
 
-/** The ask that ends the post-trade write-up's message. */
-export const WRITEUP_ASK = "Find out what is going on with the company and the stock today, then write your note. You can't trade on this run. No one answers during this run, so every turn calls a tool; a turn with only text ends the run.";
-
 export const POST_TRADE_WRITEUP: AgentRecord = {
   id: "post_trade_writeup",
   name: "Post-trade write-up",
   does: "Writes the note you read on a trade an Auto trigger made: what is going on with the company and the stock, and whether it agrees with the trade.",
   runsWhen: "Right after a trigger set to Auto makes or tries a trade.",
-  messageFrom: "The trigger check (lib/inngest/functions/tactical-run.ts): the trigger that fired and the trade it made or tried, then the ask.",
+  messageFrom: "The trigger check (lib/inngest/functions/tactical-run.ts): the trigger that fired and the trade it made or tried. It ends when the facts end: the job is in its instructions.",
   subject: "thesis",
   model: MODES["tactical"].model,
   maxSteps: MODES["tactical"].maxSteps,

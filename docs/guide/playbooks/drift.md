@@ -41,10 +41,11 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 - The report day's low breaks
 - A beat with flat or vague guidance
-- Revisions don't follow in the 1–10 days after the print
+- Revisions don't follow in the 1–10 days after the report
 
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
+- The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold
 - Adds nothing: the drift is bought once and held to the next report
 - Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
 - Goes through the next report only when up at least its risk, else it is sold before it

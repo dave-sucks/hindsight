@@ -104,6 +104,7 @@ export function thesisFields() {
         "The KPIs: two to four lines that tell us whether the belief is right. Each is one number the company reports or one named event that would end the case: " +
           "what it is, the reading that says we are on track, the reading that says we are wrong, and when it is read " +
           "(\"Northwind freight bookings: on track at 10%+ a year, broken under 5%. Read at each report.\"). " +
+          "Choose what the case truly rests on: a look after the next report finds exactly these numbers and judges the case by them. Allow for what the company has already told us: a line its own guide will cross is the wrong line. " +
           "Business readings only, never a stock price: the triggers hold the price. Replaces the stored list whole.",
       ),
     kpis_struck: z
@@ -114,7 +115,8 @@ export function thesisFields() {
         }),
       )
       .describe(
-        "On a refresh, each KPI from the last thesis that is not in kpis, with why it left. Each one goes on the stock's Activity. " +
+        "On a refresh, each KPI from the last thesis that is not in kpis, with why it left. Each one goes on the stock's Activity, where the owner reads it. " +
+          "A KPI the report missed is the case being tested: strike it with the number that missed rather than rewrite the line. " +
           "A line that leaves kpis with no reason here is named in the save's reply.",
       ),
     outlook: z
@@ -125,14 +127,13 @@ export function thesisFields() {
     opinion: z
       .string()
       .describe(
-        "Your opinion of the stock at today's price, written by \"The company line, the opinion and conviction\": two or three sentences that stand alone, matching the outlook, then the reasoning with its numbers and dates. " +
+        "Your opinion of the stock at today's price: two or three sentences that stand alone, matching the outlook, then the reasoning with its numbers and dates. " +
           "It replaces the stored opinion whole.",
       ),
     conviction: z
       .enum(["HIGH", "MEDIUM", "LOW"])
       .describe(
-        "How confident you are in the belief as written, by \"The company line, the opinion and conviction\": HIGH with a NEUTRAL outlook is a real view. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. " +
-          "Comes with conviction_rationale.",
+        "How sure you are of the belief as written: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale.",
       ),
     conviction_rationale: z.string().describe("Why you are this confident, in a few plain sentences: the evidence for the belief. A move in the price or the chart is not evidence; what the price already reflects can be part of the belief."),
     live_price: z

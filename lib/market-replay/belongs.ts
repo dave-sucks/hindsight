@@ -100,10 +100,10 @@ export function fundFall(fund: DailyBar[], since: string): number | null {
 
 export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   MA_PULLBACK: [
-    { need: 0, says: "A long uptrend: the price above its rising 150- and 200-day averages", pass: (f) => f.chart.trendTemplate?.pass === true },
+    { need: 0, says: "A long uptrend: the price above its 50-day average, the 50-day above the 150-day", pass: (f) => f.chart.trendTemplate?.pass === true },
     { need: 1, says: "Never a stock under a falling 200-day average", pass: (f) => !(f.chart.sma.d200?.slope === "FALLING" && f.chart.price < f.chart.sma.d200.value) },
   ],
-  BASE_BREAKOUT: [{ need: 0, says: "A long uptrend: the price above its rising 150- and 200-day averages", pass: (f) => f.chart.trendTemplate?.pass === true }],
+  BASE_BREAKOUT: [{ need: 0, says: "A long uptrend: the price above its 50-day average, the 50-day above the 150-day", pass: (f) => f.chart.trendTemplate?.pass === true }],
   // Expert review 1.9a: every line but the report's, which no replay data holds.
   MOMENTUM_FLAG: [
     { need: 0, says: "Its last leg rose 30% or more", pass: (f) => (legPct(f.bars) ?? 0) >= 30 },

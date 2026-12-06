@@ -162,7 +162,7 @@ const withSale = <T extends z.ZodObject>(schema: T) =>
       .number()
       .positive()
       .optional()
-      .describe("The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It decides when we sell; it does not size the buy. Leave it out for the playbook's chart line, which code prices from today's chart; name one, under structure on the chart and never a round number, when you see a better one. It is never further under the buy than this analyst's widest stop (the owner's setting). The owner sees it on the proposal and can change it."),
+      .describe("The holding's sell price: once bought, it sells below this price (a SHORT covers above it). It decides when we sell; it does not size the buy. Leave it out for the playbook's chart line, which code prices from today's chart, or name a better one. It is never further under the buy than this analyst's widest stop (the owner's setting). The owner sees it on the proposal and can change it."),
     sell_reason: z.string().min(1).optional().describe("Why the sell price sits there, in one sentence: the structure it is under. Required with sell_if_below; it becomes the note on the holding's \"Sell if below\" trigger."),
   });
 

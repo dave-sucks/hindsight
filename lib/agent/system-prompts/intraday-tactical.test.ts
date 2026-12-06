@@ -285,10 +285,10 @@ describe("the trigger run's situations: the skills as written, the part for its 
       for (const [code, text] of Object.entries(read.situations.guidance)) expect([status, code, text]).toEqual([status, code, situationText(code as keyof typeof SITUATIONS, status === "HOLDING")]);
     }
   });
-  it("no skill names a status tool; how this run stops watching a stock is its own instructions'", () => {
+  it("no skill names a status tool, and neither do the run's instructions: how a run stops watching a stock is the tool's own words (expert review F1-20)", () => {
     const text = ALL.map((c) => situationText(c, null)).join("\n");
     for (const word of ["change_status", "INVALIDATED", "ARCHIVED", "stop_watching", "watch_again"]) expect([word, text.includes(word)]).toEqual([word, false]);
-    expect(triggerRunSent(makeArgs())).toContain("stop watching it (`stop_watching`), or leave it.");
+    expect(triggerRunSent(makeArgs())).not.toMatch(/`stop_watching`|`watch_again`|`place_trade`|`edit_triggers`/);
     expect(triggerRunSent(makeArgs())).not.toMatch(/can't end a watch|the morning run decides/);
   });
 });
@@ -297,12 +297,12 @@ describe("a trigger fire's request: the stock's own playbook (expert review 2.5-
   const review: Trigger = { id: "ep-gap", action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below." };
   const block = thePlaybookText({ ticker: "HPE", held: false, triggers: [review] }, getSetup("EPISODIC_PIVOT")!, (id) => playbookTemplates(null, id));
 
-  it("prints the stock's playbook as its loader writes it; putting one of its triggers on by reference is the run's own instructions", () => {
+  it("prints the stock's playbook as its loader writes it; putting one of its triggers on by reference is the trigger tool's own field", () => {
     const prompt = triggerRunSent(makeArgs({ trigger: review, position: null, stock: { ticker: "HPE", direction: "LONG", row: row() }, playbooks: block }));
     expect(prompt).toContain(block);
     expect(prompt).toContain("## $HPE's playbook");
     expect(prompt).not.toContain("a playbook's way in");
-    expect(prompt).toContain("add one of its playbook's triggers by its label (W1, W2…)");
+    expect(prompt).not.toContain("add one of its playbook's triggers by its label");
   });
 
   it("a playbook that couldn't be read says so, and the run writes none from it", () => {

@@ -304,8 +304,7 @@ export const editTriggers = defineTool({
   description:
     "Adds, changes or removes a stock's triggers. The reply says which changes were made and which were refused and why (a refused one leaves the rest in place), " +
     "then lists every trigger on the stock against today's price: how far away each is, which are already true, and whether a watch has no buy left or a holding has no working floor. " +
-    "Lowering or removing a holding's floor is refused while the owner's setting \"Agents can only tighten a stop or a Stop watching line\" is on. " +
-    "A trigger the owner set is theirs: any change to it is refused except tightening their stop while that setting is on, and it stays theirs. " +
+    "A trigger the owner set is theirs: any change to it is refused, except raising their stop while the owner's setting keeps floors from going down, and it stays theirs. " +
     "When a change is refused, keep the trigger and say what you'd change in your note.",
   schema,
   // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run, the chat

@@ -14,7 +14,7 @@ A stock in a long uptrend that has moved sideways for 4+ weeks in a tightening r
 
 **Before it applies:**
 
-- A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P
+- A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months
 - A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
 - The next report at least 10 trading days away
 - The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market
@@ -144,6 +144,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
 - Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here
+- The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold
 - Adds nothing: the gap is bought once, and a third comes off once it works
 - Bought after its news; its next report is a new event, gone through only when up at least its risk
 - Once the third comes off, the floor moves up to the buy
@@ -187,10 +188,11 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 - The report day's low breaks
 - A beat with flat or vague guidance
-- Revisions don't follow in the 1–10 days after the print
+- Revisions don't follow in the 1–10 days after the report
 
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
+- The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold
 - Adds nothing: the drift is bought once and held to the next report
 - Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
 - Goes through the next report only when up at least its risk, else it is sold before it
@@ -207,7 +209,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Before it applies:**
 
-- A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P
+- A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months
 - Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
 - The first or second pullback to the average since the stock broke out
 - The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling

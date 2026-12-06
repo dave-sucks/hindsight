@@ -40,7 +40,7 @@ export function capacityLine(c: AnalystCapacity | null | undefined): string | nu
   const held = c.held.length ? ` It holds ${c.held.map((t) => `$${t}`).join(", ")}.` : "";
   // A queued buy has taken its slot even though nothing is held yet; say so,
   // or the line reads as though a slot is free that place_trade will refuse.
-  const waiting = queued > 0 ? ` ${queued} buy${queued === 1 ? "" : "s"} awaiting your approval already took ${queued === 1 ? "a slot" : "slots"}.` : "";
+  const waiting = queued > 0 ? ` ${queued} buy${queued === 1 ? "" : "s"} waiting for the owner's approval ${queued === 1 ? "counts" : "count"} in that.` : "";
   return isFull(c)
     ? `Positions: ${c.open} of ${c.max} — this analyst is FULL. place_trade will refuse any new buy until one closes.${held}${waiting}`
     : `Positions: ${c.open} of ${c.max} — ${free} free.${held}${waiting}`;

@@ -99,6 +99,7 @@ describe("the Catalyst Event PM's brief", () => {
           "- Trade size: $8,000 a full buy, half of it a half buy; an add is half",
           "- Most in one stock: $16,000, adds included",
           "- Max open positions: 5",
+          "- Floors: you can raise one, the owner's included (it stays theirs). Lowering or removing a floor, or a watch's Stop watching line, is the owner's.",
           "- Sectors: Health Care, Information Technology",
           "- Market cap: $0.5B – $20B",
         ].join("\n"),
@@ -117,7 +118,7 @@ describe("the Catalyst Event PM's brief", () => {
     // The cron once passed the slots left in the limit's place, and a
     // half-full analyst read as full (2026-09-18). The brief reads the row.
     const withRoom = analystBrief(CATALYST, { open: 3, max: CATALYST.maxOpenPositions, held: ["MRNA", "IONS"], awaitingApproval: 1 });
-    expect(withRoom).toContain("- Market cap: $0.5B – $20B\n- Positions: 3 of 5 — 2 free. It holds $MRNA, $IONS. 1 buy awaiting your approval already took a slot.");
+    expect(withRoom).toContain("- Market cap: $0.5B – $20B\n- Positions: 3 of 5 — 2 free. It holds $MRNA, $IONS. 1 buy waiting for the owner's approval counts in that.");
     expect(withRoom.replace(/\n- Positions: [^\n]*/, "")).toBe(brief);
   });
 

@@ -59,7 +59,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-05: −494, expert review 5.3-1 to 5.3-4: the morning text rewritten, each thing said once; after the work list it reads down its watches; a stock answered this morning with nothing new gets one line; the playbooks' market lines decide a buy; the owner's settings named as Settings names them; the kickoff drops what the instructions say.
   // 2026-12-05: +1,522, expert review 1.15: the sample analyst has no playbooks chosen, so it reads all of them, now with the leader after a sector sell-off's Needs and rules.
   // 2026-12-06: +88, expert review F1-23: a playbook's text in plain words ("a long uptrend" spelled out where the book's name for it stood, a normal day's move beside ATR).
-  daily: 28_528,
+  // 2026-12-06: −9,113, expert review F1's second read (each rule said once): How you write at a third of the length and Reading a stock as three habits (F1-18, F1-19); one home each for the verdict, conviction, the outlook and the opinion (F1-17); what holds every time where the list of tools stood, and the work list with no field names (F1-20); who may lower a floor is a line among the analyst's rules (F1-21).
+  // 2026-12-06: +449, second review of the same: How you write keeps three lessons, a sentence each (a refused trade, the reason is the case and not the run's log, nothing that didn't happen is a reason; +317); the opinion is sent whole (+54); the Floors line says the owner's floor can be raised and stays theirs, and names a watch's Stop watching line (+78).
+  daily: 19_864,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -103,7 +105,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: +283, g-who-moves: the same.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
   // 2026-12-06: −38, expert review F1-22: a situation is read by its name, never its code (the heading over its skill, the row's tag).
-  tactical: 20_728,
+  // 2026-12-06: −9,848, the same rules; the trigger run's own text loses its list of tools and its copy of what a fired trigger is, and the sale and buy skills theirs (F1-19, F1-20).
+  // 2026-12-06: +449, second review of the same: the three lessons back in How you write, the opinion sent whole, the Floors line.
+  tactical: 11_329,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -139,7 +143,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −20, expert review 4.5: the writing rules no longer name the run summary's lines.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
   // 2026-12-05: +398, gap g-day-only-buy-lines: a buy on a report goes on a line the report day drew, not a % move from yesterday's close.
-  writer: 22_007,
+  // 2026-12-06: −8,668, the same rules; the research rules' list of what to save is the fields' (F1-7), sizing leaves them (F1-8), and the buy after a report is its two playbooks' own rule (F1-35).
+  // 2026-12-06: +449, second review of the same: the earnings-trigger rule stays in the research rules, which the Holding refresh reads too (+242), and the Writer's own text says a report look only where the account has none (−188); the three lessons back in How you write (+317); the Floors line (+78).
+  writer: 13_788,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -165,7 +171,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −20, expert review 4.5: the same.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
   // 2026-12-05: +57, expert review 1.14-6: the snapshot gives the industry and sector shares; half the money in stocks that fall together.
-  chat: 20_188,
+  // 2026-12-06: −5,458, the same rules; the paragraph on a fired sale keeps what is the chat's (F1-19), and call formats and limits are their tools' words.
+  // 2026-12-06: +395, second review of the same: the three lessons back in How you write (+317) and the Floors line (+78).
+  chat: 15_125,
 };
 
 /**
@@ -253,7 +261,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: expert review F1, −832 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern.
   // 2026-12-06: +78, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
   // 2026-12-06: +106, second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
-  "research-run": 32_672,
+  // 2026-12-06: −523, expert review F1's second read: edit_triggers no longer says the owner's stop setting (a line among the analyst's rules, F1-21); place_trade's floor field loses its rule on where a stop sits (buying.md says it); write_note's conviction no longer defines HIGH, MEDIUM and LOW (conviction.md does, F1-17).
+  // 2026-12-06: +16, second review of the same: edit_triggers says when an agent may raise the owner's stop by the setting's own meaning (while the owner's setting keeps floors from going down).
+  "research-run": 32_165,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -309,7 +319,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: expert review F1, −746 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern.
   // 2026-12-06: +78, the same, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
   // 2026-12-06: +106, the same, second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
-  tactical: 32_061,
+  // 2026-12-06: −523, expert review F1's second read: edit_triggers no longer says the owner's stop setting (a line among the analyst's rules, F1-21); place_trade's floor field loses its rule on where a stop sits (buying.md says it); write_note's conviction no longer defines HIGH, MEDIUM and LOW (conviction.md does, F1-17).
+  // 2026-12-06: +16, second review of the same: edit_triggers says when an agent may raise the owner's stop by the setting's own meaning (while the owner's setting keeps floors from going down).
+  tactical: 31_554,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -378,7 +390,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: expert review F1, −2,222 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern; ask_question says its two forms once; get_market_context leaves chat, whose every message carries the market numbers.
   // 2026-12-06: +78, the same, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
   // 2026-12-06: +108, the same, and a situation is looked up by its name on the row (+2): second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
-  principal: 45_699,
+  // 2026-12-06: −523, the same: edit_triggers no longer says the owner's stop setting (a line among the analyst's rules, F1-21); place_trade's floor field loses its rule on where a stop sits (buying.md says it); set_conviction's conviction no longer defines HIGH, MEDIUM and LOW (conviction.md does, F1-17).
+  // 2026-12-06: +16, second review of the same: edit_triggers says when an agent may raise the owner's stop by the setting's own meaning (while the owner's setting keeps floors from going down).
+  principal: 45_192,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

@@ -41,7 +41,7 @@ import { asSchema, generateText, jsonSchema, NoObjectGeneratedError, Output, ste
 import { openai } from "@ai-sdk/openai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { MODES } from "@/lib/agent/modes";
-import { AFTER_BUY, AFTER_BUY_ASK } from "@/lib/agent/engine/agents/after-buy";
+import { AFTER_BUY } from "@/lib/agent/engine/agents/after-buy";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
 import { withDayFacts, type DayFacts } from "@/lib/agent/yardstick/day-facts";
@@ -386,7 +386,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     if (context.the_playbook == null && holding_triggers != null) context.the_playbook = holding_triggers;
     // A recording before 2.5-4 has the stock's data without its returns: they are added as of the fill's day.
     if (context.stock_data != null && quality && !context.stock_data.includes("returns, from its filed annual statements")) context.stock_data = stockDataText(context.stock_data, quality);
-    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts, AFTER_BUY_ASK) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context });
+    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context });
     return { system: r.instructions, first: r.message };
   }
   if (c.mode !== "tactical") return { system: systemFor(c, now) };

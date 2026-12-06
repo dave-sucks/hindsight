@@ -148,22 +148,23 @@ describe("who reads it, and what they are told", () => {
     expect(BUNDLES.thesis).toContain("the_trade");
   });
 
-  it("its instructions: the playbook manages the trade we're in; a weak chart is what its sell lines are for; none is not a filing", () => {
+  it("its instructions: one test for the playbook (expert review F1-36): what kind of trade are we in now, judged by its exits; a weak chart is what its sell lines are for", () => {
     const md = readFileSync(join(__dirname, "engine/agents/holding-refresh.md"), "utf8");
-    expect(md).toContain("Which playbook manages this trade?");
-    expect(md).toContain("Never pick it the way a watch's is picked");
-    expect(md).toContain("that is what the playbook's sell lines are for");
-    // Third pass: decided afresh from how the trade was bought; the last call is one opinion.
-    expect(md).toContain("Decide it afresh on every refresh");
-    expect(md).toContain("what the stock's row or your last opinion says about its playbook is one more opinion, not a fact");
-    expect(md).toContain("Start from how the trade was bought: the playbook it was bought on, and the buy's own reason");
-    expect(md).toContain("name the one of yours that manages the same kind of buy");
-    expect(md).toContain("a stock that is down fails every buy's checklist, and a playbook's description says what its buy looks for");
-    expect(md).toContain("When none of your playbooks can manage the trade, that is not a filing.");
+    expect(md).toContain("Which playbook manages this trade? Ask one thing: what kind of trade are we in now?");
+    expect(md).toContain("The playbook is the one of yours whose exits fit that trade: its rules and its lines for a stock we hold, never what its buy needs.");
+    // Decided afresh from how the trade was bought.
+    expect(md).toContain("Decide it afresh on every refresh, starting from how the trade was bought (the trade we're in gives the playbook it was bought on and the buy's own reason).");
+    expect(md).toContain("It changes when the stock has become another kind of stock, not when it is having a bad month: a weak chart is what the playbook's sell lines are for.");
+    expect(md).toContain("Name none only when no playbook can manage the trade, with your note saying how it is managed until it is sold or moved.");
     expect(md).not.toContain("or NONE when none of yours does");
-    // Review of #1259: the owner's move stands; a broken case is said in the note, and the plan stays.
-    expect(md).toContain("A stock the owner moved to you is (the trade we're in says when): their move is final.");
-    expect(md).toContain("the owner decides the sale, and the playbook's lines manage the trade until then");
+    // Said once: the sentences the three earlier passes added, one per case, are gone.
+    expect(md).not.toMatch(/Never pick it the way a watch's is picked|that is not a filing|fails every buy's checklist/);
+    // Kept, a sentence each: MU drifting onto the compounder's playbook, and old "keeping NONE" text copied forward.
+    expect(md).toContain("When the playbook it was bought on is one of yours, it manages the trade.");
+    expect(md).toContain("What the stock's row or your last opinion says about its playbook is one more opinion, not a fact.");
+    // Review of #1259: the owner's move stands; a broken case is said in the note, and the playbook stays.
+    expect(md).toContain("A stock the owner moved to you is (the trade we're in says when): their move is final, and its playbook is the one of yours whose lines for a holding come closest.");
+    expect(md).toContain("A broken case still has a playbook, and your note says the stock should be sold and why.");
     expect(readFileSync(join(__dirname, "engine/agents/rules.md"), "utf8")).toContain("a stock they move to another analyst");
   });
 });
