@@ -580,7 +580,9 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
   its triggers are left as they were. Its buys go with it
   (`lib/proposals/watch-ends.ts`): one waiting for approval is withdrawn, one
   working at the broker is cancelled there first, and one that filled first
-  keeps the watch (the stock is a holding). On a promoted row, or a watch
+  keeps the watch (the stock is a holding). The same holds for
+  `stop_watching`, a pass and Remove; a card approved after its watch ended
+  is withdrawn, not sent. On a promoted row, or a watch
   kept that way, the fire is written down for the morning run, with why.
   There is no plan to set down.
 

@@ -20,6 +20,7 @@ import { typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { actionProblem, POSITION_ON_A_WATCH, readsThePosition, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeProblem } from "@/lib/agent/triggers/fire-mode";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { ANALYST_PASSED, cancelWorkingBuys, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { randomUUID } from "node:crypto";
 import { validateThesisBelief } from "@/lib/agent/thesis-belief";
@@ -750,6 +751,18 @@ export const recordThesis = defineTool({
         };
       }
 
+      // A pass on a stock we watch ends the watch: a buy working at the broker is cancelled first, and one that
+      // filled first keeps it, refused in words (lib/proposals/watch-ends.ts).
+      if (args.direction === "PASS" && resolvedParentId) {
+        const parent = await prisma.thesis.findUnique({ where: { id: resolvedParentId }, select: { status: true } });
+        if (parent?.status === "WATCHING") {
+          const working = await cancelWorkingBuys(resolvedParentId, ANALYST_PASSED);
+          if ("refused" in working) {
+            return { summary: working.refused, data: { thesis_id: null, status: "FAILED" as const, ticker: args.ticker, note: working.refused }, sources: [] };
+          }
+        }
+      }
+
       let thesis;
       try {
         thesis = await prisma.thesis.create({
@@ -854,15 +867,21 @@ export const recordThesis = defineTool({
             const invalidReason =
               narrativeText.slice(0, 500) ||
               "Thesis invalidated by follow-up research";
-            await prisma.thesis.update({
-              where: { id: resolvedParentId },
-              data: {
-                // P1-24 B3: parent invalidation retires the row.
-                status: "RETIRED",
-                retiredReason: "INVALIDATED",
-                invalidatedAt: new Date(),
-                invalidReason,
-              },
+            const parentId = resolvedParentId;
+            const now = new Date();
+            await prisma.$transaction(async (tx) => {
+              await tx.thesis.update({
+                where: { id: parentId },
+                data: {
+                  // P1-24 B3: parent invalidation retires the row.
+                  status: "RETIRED",
+                  retiredReason: "INVALIDATED",
+                  invalidatedAt: now,
+                  invalidReason,
+                },
+              });
+              // A watch's buys go with it (lib/proposals/watch-ends.ts); one approved since the cancel keeps it.
+              if (parentStatus === "WATCHING") await endTheWatchsBuys(tx, parentId, ANALYST_PASSED, now);
             });
             await writeThesisUpdate({
               thesisId: resolvedParentId,

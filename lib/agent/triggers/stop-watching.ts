@@ -20,7 +20,7 @@
 import { prisma } from "@/lib/prisma";
 import { sentenceOf } from "./condition";
 import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { cancelWorkingBuys, withdrawWaitingBuys } from "@/lib/proposals/watch-ends";
+import { WatchKept, cancelWorkingBuys, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
 import type { Trigger } from "./types";
 
 /**
@@ -41,14 +41,21 @@ export async function stopWatching(args: {
   const working = await cancelWorkingBuys(thesis.id, line);
   if ("refused" in working) return { retired: false, kept: working.refused };
   const now = new Date();
-  const count = await prisma.$transaction(async (tx) => {
-    const { count: n } = await tx.thesis.updateMany({
-      where: { id: thesis.id, status: "WATCHING" },
-      data: { status: "RETIRED", retiredReason: "DROPPED", closedAt: now, closeReason: line },
+  let count: number;
+  try {
+    count = await prisma.$transaction(async (tx) => {
+      const { count: n } = await tx.thesis.updateMany({
+        where: { id: thesis.id, status: "WATCHING" },
+        data: { status: "RETIRED", retiredReason: "DROPPED", closedAt: now, closeReason: line },
+      });
+      // Its waiting buys withdrawn; one approved or filled since the cancel rolls this back.
+      if (n > 0) await endTheWatchsBuys(tx, thesis.id, line, now);
+      return n;
     });
-    if (n > 0) await withdrawWaitingBuys(tx, thesis.id, line, now);
-    return n;
-  });
+  } catch (err) {
+    if (err instanceof WatchKept) return { retired: false, kept: err.message };
+    throw err;
+  }
   if (count === 0) return { retired: false };
   await writeThesisUpdate({
     thesisId: thesis.id,

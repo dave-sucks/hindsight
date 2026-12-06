@@ -1,20 +1,29 @@
 /**
  * A watch that ends takes its buys with it: nothing is left to buy on.
  *
- * A watch ends three ways, each retiring the thesis as dropped: a Stop watching
- * line fires (lib/agent/triggers/stop-watching.ts), an analyst stops watching
- * (the stop_watching tool), or you remove the stock from the watchlist
- * (removeWatchlistItem). Each does the same two things here:
+ * A watch ends by four doors, each retiring the thesis: a Stop watching line
+ * fires (lib/agent/triggers/stop-watching.ts), an analyst stops watching (the
+ * stop_watching tool), an analyst passes on a stock it watches (record_thesis's
+ * PASS), or you remove the stock from the watchlist (removeWatchlistItem). Each
+ * does the same three things here:
  *
  *   - before the watch ends, a buy working at the broker (approved, not filled)
  *     is cancelled there (`cancelWorkingBuys`). A buy that filled first makes
- *     the stock a holding, so the watch does not end: the order sync records
- *     the fill and moves the stock onto Holding with its floor. Until
- *     2026-12-06 nothing cancelled it, and a fill after the watch ended left
- *     shares with no thesis and no floor (the fill moves only a stock still
- *     watched onto Holding, armHeldLadderOnFill).
- *   - in the write that ends the watch, a buy waiting for your approval is
- *     withdrawn and its staged position cancelled (`withdrawWaitingBuys`).
+ *     the stock a holding, so the watch stays: the order sync records the fill
+ *     and moves the stock onto Holding with its floor. Until 2026-12-06 nothing
+ *     cancelled it, and a fill after the watch ended left shares with no
+ *     thesis and no floor (the fill moves only a stock still watched onto
+ *     Holding, armHeldLadderOnFill).
+ *   - in the write that ends the watch (`endTheWatchsBuys`), a buy waiting for
+ *     your approval is withdrawn and its staged position cancelled, and the
+ *     watch's buys are read once more: one approved or filled since the cancel
+ *     rolls the write back (`WatchKept`), so no buy is ever left on an ended watch.
+ *   - an approval reads the watch under the same lock (`watchEndedForBuy`): a
+ *     card on a watch that has ended is withdrawn, never sent.
+ *
+ * A watch's buys are found the way a fill finds its watch: its analyst's
+ * orders on the ticker, plus any order that names the thesis (a direction
+ * flip mints a new thesis id; the orders keep the old one).
  *
  * Nothing here sells: a holding's shares are sold only by a sale.
  */
@@ -25,7 +34,26 @@ type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" 
 
 /** Why a watch's buys went, in a few words: on the cancelled position, and after "Withdrawn:" on a waiting card. */
 export const ANALYST_STOPPED_WATCHING = "its analyst stopped watching the stock";
+export const ANALYST_PASSED = "its analyst passed on the stock";
 export const YOU_REMOVED_THE_WATCH = "you removed the stock from the watchlist";
+export const THE_WATCH_ENDED = "the watch ended before it was approved";
+
+/** The write that ends a watch found a buy approved or filled since its cancel: the write rolls back, and this says why. */
+export class WatchKept extends Error {}
+
+const KEPT_FILLED = (t: string) =>
+  `${t}'s buy filled before it could be cancelled: the shares are bought, so ${t} is a holding, not a watch. The order sync records the fill within 5 minutes.`;
+const KEPT_UNCONFIRMED = (t: string) =>
+  `${t}'s buy is working at the broker and the cancel could not be confirmed, so the watch stays. The order sync settles it within 5 minutes.`;
+const KEPT_APPROVED = (t: string) => `${t}'s buy was approved as the watch was ending, so the watch stays. Stop watching it again to cancel the buy.`;
+
+/** The watch's buys, as a fill finds its watch (by analyst and ticker), and any order naming the thesis. */
+async function itsBuys(db: TransactionClient, thesisId: string) {
+  const w = await db.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, researchRun: { select: { agentConfigId: true } } } });
+  const analystId = w?.researchRun?.agentConfigId ?? null;
+  const mine = [{ thesisId }, ...(w && analystId ? [{ symbol: w.ticker, position: { analystId } }] : [])];
+  return { ticker: w?.ticker ?? "The stock", where: { intent: "OPEN", OR: mine } };
+}
 
 /**
  * Cancel at the broker every buy this watch has working. Comes back `refused`, in words,
@@ -33,37 +61,36 @@ export const YOU_REMOVED_THE_WATCH = "you removed the stock from the watchlist";
  * confirm the cancel (nothing is guessed; the order sync settles it).
  */
 export async function cancelWorkingBuys(thesisId: string, why: string): Promise<{ cancelled: number } | { refused: string }> {
+  const { where } = await itsBuys(prisma, thesisId);
   const working = await prisma.order.findMany({
-    where: { thesisId, intent: "OPEN", status: "PENDING", position: { status: "OPEN" } },
+    where: { ...where, status: "PENDING", position: { status: "OPEN" } },
     select: { positionId: true, symbol: true },
   });
   const positions = [...new Map(working.map((o) => [o.positionId, o.symbol])).entries()];
   let cancelled = 0;
   for (const [positionId, symbol] of positions) {
     try {
+      // Nothing left waiting means the order sync settled it a moment ago: the write that ends the watch reads it again.
       const out = await cancelPosition(positionId, { source: "watch-ended", words: `The buy was cancelled: ${why}.` });
-      // Nothing left waiting: the order sync settled it a moment ago.
-      if (out && "refused" in out) continue;
-      cancelled++;
+      if (!(out && "refused" in out)) cancelled++;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`[watch-ends] ${symbol}'s working buy could not be cancelled; the watch stays: ${msg}`);
-      return {
-        refused: /raced an Alpaca fill/.test(msg)
-          ? `${symbol}'s buy filled before it could be cancelled: the shares are bought, so ${symbol} is a holding, not a watch. The order sync records the fill within 5 minutes.`
-          : `${symbol}'s buy is working at the broker and the cancel could not be confirmed, so the watch stays. The order sync settles it within 5 minutes.`,
-      };
+      return { refused: /raced an Alpaca fill/.test(msg) ? KEPT_FILLED(symbol) : KEPT_UNCONFIRMED(symbol) };
     }
   }
   return { cancelled };
 }
 
-/** In the write that ends the watch: each buy waiting for approval withdrawn, its staged position cancelled. */
-export async function withdrawWaitingBuys(tx: TransactionClient, thesisId: string, why: string, now: Date): Promise<number> {
-  const waiting = await tx.order.findMany({
-    where: { thesisId, intent: "OPEN", status: "AWAITING_APPROVAL" },
-    select: { id: true, positionId: true },
-  });
+/**
+ * In the write that ends the watch, after the thesis row is written (which holds its lock):
+ * each buy waiting for approval withdrawn with its staged position, then one more read of the
+ * watch's buys. One approved since the cancel (PENDING), or filled onto a position still open,
+ * throws `WatchKept`, so the caller's transaction rolls back and the watch stays.
+ */
+export async function endTheWatchsBuys(tx: TransactionClient, thesisId: string, why: string, now: Date): Promise<number> {
+  const { ticker, where } = await itsBuys(tx, thesisId);
+  const waiting = await tx.order.findMany({ where: { ...where, status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true } });
   let withdrawn = 0;
   for (const o of waiting) {
     const { count } = await tx.order.updateMany({ where: { id: o.id, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: why } });
@@ -71,5 +98,21 @@ export async function withdrawWaitingBuys(tx: TransactionClient, thesisId: strin
     withdrawn++;
     await tx.position.updateMany({ where: { id: o.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: now, closeReason: "MANUAL" } });
   }
+  const live = await tx.order.findFirst({
+    where: { AND: [where, { status: { in: ["PENDING", "FILLED"] }, position: { status: "OPEN" } }] },
+    select: { status: true },
+  });
+  if (live) throw new WatchKept(live.status === "FILLED" ? KEPT_FILLED(ticker) : KEPT_APPROVED(ticker));
   return withdrawn;
+}
+
+/**
+ * For an approval of a buy, inside its transaction: lock the watch's row (the write that ends a
+ * watch takes the same lock) and say whether the watch has ended. True means the card is withdrawn,
+ * never sent: there is nothing left to buy on.
+ */
+export async function watchEndedForBuy(tx: TransactionClient, thesisId: string): Promise<boolean> {
+  await tx.$queryRaw`SELECT 1 FROM "Thesis" WHERE id = ${thesisId} FOR UPDATE`;
+  const w = await tx.thesis.findUnique({ where: { id: thesisId }, select: { status: true } });
+  return w?.status === "RETIRED" || w?.status === "PASSED";
 }

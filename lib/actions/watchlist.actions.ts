@@ -8,13 +8,16 @@ import { getAccountId } from "@/lib/auth/account";
 import { mintWatch } from "@/lib/thesis/mint-watch";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { requireEditor } from "@/lib/auth/editor";
-import { YOU_REMOVED_THE_WATCH, cancelWorkingBuys, withdrawWaitingBuys } from "@/lib/proposals/watch-ends";
+import {
+  WatchKept,
+  YOU_REMOVED_THE_WATCH,
+  cancelWorkingBuys,
+  endTheWatchsBuys,
+} from "@/lib/proposals/watch-ends";
 import { reviewCadenceTrigger } from "@/lib/agent/triggers/defaults";
 import { startWriterRun } from "@/lib/agent/thesis-writer-dispatch";
 import { HELD_OR_WATCHED } from "@/lib/agent/watchlist-symbols";
-import {
-  opinionSummary,
-} from "@/lib/agent/thesis-narrative";
+import { opinionSummary } from "@/lib/agent/thesis-narrative";
 
 // Watchlist collapse — Thesis is the single store. AnalystWatchlistItem is
 // gone. The "watchlist" is now the query:
@@ -233,7 +236,10 @@ function buildSeedTriggers(
 ): unknown[] {
   const out: unknown[] = [];
   if (reviewCadenceDays != null && reviewCadenceDays > 0) {
-    out.push({ ...reviewCadenceTrigger(reviewCadenceDays), source: "PRINCIPAL" });
+    out.push({
+      ...reviewCadenceTrigger(reviewCadenceDays),
+      source: "PRINCIPAL",
+    });
   }
   if (wake?.below != null) {
     out.push({
@@ -450,20 +456,27 @@ export async function removeWatchlistItem(
   const working = await cancelWorkingBuys(target.id, YOU_REMOVED_THE_WATCH);
   if ("refused" in working) return { refused: working.refused };
   const now = new Date();
-  const ended = await prisma.$transaction(async (tx) => {
-    const { count } = await tx.thesis.updateMany({
-      where: { id: target.id, status: "WATCHING" },
-      data: {
-        // P1-24 B3: walk-away removal retires with reason DROPPED.
-        status: "RETIRED",
-        retiredReason: "DROPPED",
-        closedAt: now,
-        closeReason: removeReason ?? "Removed manually",
-      },
+  let ended: boolean;
+  try {
+    ended = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.thesis.updateMany({
+        where: { id: target.id, status: "WATCHING" },
+        data: {
+          // P1-24 B3: walk-away removal retires with reason DROPPED.
+          status: "RETIRED",
+          retiredReason: "DROPPED",
+          closedAt: now,
+          closeReason: removeReason ?? "Removed manually",
+        },
+      });
+      if (count > 0)
+        await endTheWatchsBuys(tx, target.id, YOU_REMOVED_THE_WATCH, now);
+      return count > 0;
     });
-    if (count > 0) await withdrawWaitingBuys(tx, target.id, YOU_REMOVED_THE_WATCH, now);
-    return count > 0;
-  });
+  } catch (err) {
+    if (err instanceof WatchKept) return { refused: err.message };
+    throw err;
+  }
   if (!ended) return;
 
   await writeThesisUpdate({

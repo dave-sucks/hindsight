@@ -667,6 +667,13 @@ export async function closeOpenPosition(
 
 // ─── Cancel Position (pending orders that haven't been filled) ───────────────
 
+/** Broker states after which an order does nothing more. */
+const SETTLED = ["filled", "canceled", "cancelled", "expired", "rejected"];
+const CANCEL_REREADS = 3;
+const CANCEL_REREAD_MS = 300;
+/** How long after an approval's send an order with no broker id may still be landing. */
+const SEND_IN_FLIGHT_MS = 2 * 60_000;
+
 /**
  * Cancel a Position whose orders are still PENDING — used when the user
  * decides to abandon a trade before it fills.
@@ -715,7 +722,7 @@ export async function cancelPosition(
 
   const pendingOrders = await prisma.order.findMany({
     where: { positionId, status: "PENDING" },
-    select: { id: true, alpacaOrderId: true, idempotencyKey: true, intent: true, side: true, quantity: true },
+    select: { id: true, alpacaOrderId: true, idempotencyKey: true, intent: true, side: true, quantity: true, alpacaSubmittedAt: true },
   });
 
   // Issue cancel requests, then confirm Alpaca's actual state.
@@ -733,6 +740,11 @@ export async function cancelPosition(
       if (found) alpacaId = found.id;
     }
 
+    // Sent in the last two minutes and not yet at the broker: the send may still land, so nothing is guessed.
+    if (!alpacaId && order.alpacaSubmittedAt && Date.now() - order.alpacaSubmittedAt.getTime() < SEND_IN_FLIGHT_MS) {
+      throw new Error(`Order ${order.id} was sent moments ago and the broker hasn't confirmed it yet. Position not cancelled — try again in a minute.`);
+    }
+
     if (!alpacaId) {
       // Truly never landed at Alpaca — safe to mark our row REJECTED.
       confirmations.push({ orderId: order.id, finalAlpaca: null, alpacaOrderId: null });
@@ -746,9 +758,15 @@ export async function cancelPosition(
       // fall through to the getOrder below to learn the truth.
     }
 
+    // A cancel is asynchronous at the broker: while it still reads as working (pending_cancel), it is read again,
+    // a few times, before the cancel is called unconfirmed.
     let finalAlpaca: AlpacaOrder | null = null;
     try {
       finalAlpaca = await getOrder(alpacaId, creds);
+      for (let i = 0; i < CANCEL_REREADS && finalAlpaca && !SETTLED.includes(finalAlpaca.status); i++) {
+        await new Promise((r) => setTimeout(r, CANCEL_REREAD_MS));
+        finalAlpaca = await getOrder(alpacaId, creds);
+      }
     } catch (err) {
       // Couldn't read back. We have no idea if it filled. Don't touch DB.
       console.error(
