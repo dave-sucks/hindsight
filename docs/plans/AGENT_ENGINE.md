@@ -22,7 +22,7 @@ Two more things are in every request, and neither is a part an agent chooses:
 - `how-you-write.md`: who reads it, a note's three parts, a trade's reason, one test for any word, one example. Imported by `rules.md`, and by `market-reviewer.md` alone of the rules.
 - `what-holds.md`, `buying.md`, `how-a-look-ends.md`: what holds on every trade, how a buy's stop is weighed, and the verdict, conviction, the outlook and the opinion's opening at the end of a look. Imported by `morning-run.md` and `trigger-run.md`.
 - `opinion-rules.md`: how the company line and the opinion are written. Imported by `research-rules.md` and `chat.md`. `conviction.md`: what conviction is and what moves it. Imported by `how-a-look-ends.md` and `opinion-rules.md`, so no agent reads it twice.
-- `research-rules.md`: dates, what to read first, the opinion's rules (imported), what to save (each field says what it holds) and what to do when the save refuses. Imported by `writer.md` and `holding-refresh.md`.
+- `research-rules.md`: dates, what to read first, the opinion's rules (imported), what to save (each field says what it holds), a stock's own report trigger (a trade, never a second look) and what to do when the save refuses. Imported by `writer.md` and `holding-refresh.md`.
 
 A number written into an instruction file (the Portfolio Manager's three proposals, Discovery's three sends, the Writer's four searches, the digest's length) is checked against the constant code enforces (`moves.engine.test.ts`).
 

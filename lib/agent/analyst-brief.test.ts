@@ -99,7 +99,7 @@ describe("the Catalyst Event PM's brief", () => {
           "- Trade size: $8,000 a full buy, half of it a half buy; an add is half",
           "- Most in one stock: $16,000, adds included",
           "- Max open positions: 5",
-          "- Floors: you can raise one. Lowering or removing one is the owner's.",
+          "- Floors: you can raise one, the owner's included (it stays theirs). Lowering or removing a floor, or a watch's Stop watching line, is the owner's.",
           "- Sectors: Health Care, Information Technology",
           "- Market cap: $0.5B – $20B",
         ].join("\n"),

@@ -80,10 +80,15 @@ export function sizingLines(sizes: { tradeSize?: number | null; maxPositionTotal
 /**
  * Who may lower a floor: the owner's setting as it stands, said once, among the analyst's rules (expert review
  * F1-21). It was six sentences in five instruction texts and a tool, four of them wrong with the setting off.
- * Absent means on (lib/agent/triggers/ops.ts).
+ * Absent means on. Each line says what applyTriggerOps does (lib/agent/triggers/ops.ts, ./triggers/ratchet.ts):
+ * on, an agent raises any floor, the owner's included, and it stays the owner's; it lowers or removes none, and
+ * loosens no watch's Stop watching line. Off, it moves its own either way, and the owner's stop not at all
+ * (`ownersReason`). Tested against the code in triggers/owners-trigger.replay.test.ts.
  */
 export function floorsLine(agentsOnlyRaiseStops: boolean | null | undefined): string {
-  return agentsOnlyRaiseStops === false ? "Floors: you can raise or lower one." : "Floors: you can raise one. Lowering or removing one is the owner's.";
+  return agentsOnlyRaiseStops === false
+    ? "Floors: you can raise or lower your own; one the owner set is theirs to move."
+    : "Floors: you can raise one, the owner's included (it stays theirs). Lowering or removing a floor, or a watch's Stop watching line, is the owner's.";
 }
 
 function directionLabel(bias: string | null | undefined): string {

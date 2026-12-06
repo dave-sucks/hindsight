@@ -179,11 +179,15 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     // and most of them reached the agent from our own facts. The scans below hold what is written to the same standard as before.
     expect(VOICE_RULES).toContain("If a neighbor who doesn't follow stocks wouldn't know a word, use the one they would.");
     for (const term of ["PEAD", "Trend Template", "R/R", "ATR", "ladder", "fire mode", "catalyst", "re-rate", "risk/reward", "read-through"]) expect([term, VOICE_RULES.includes(term)]).toEqual([term, false]);
-    expect(VOICE_RULES).not.toMatch(/three to six sentences|web_search|One per stock per run|Open with the call|it waits for you"\)|I sent the order to sell/);
+    expect(VOICE_RULES).not.toMatch(/three to six sentences|web_search|One per stock per run|Open with the call|I sent the order to sell/);
     // A trade's reason is the case for the trade, for someone new to the stock (the lead, LUXE Dec 4).
     expect(VOICE_RULES).toContain("A trade's reason is the case for the trade, for someone seeing the stock for the first time: the trade and why now; what the business is doing, with its number; why this price is the buy or the sale; where it is wrong and what that costs in dollars.");
     expect(VOICE_RULES).toContain("Write about the company, never about the app or your own checking.");
-    expect(VOICE_RULES).toContain("Only a trade the broker filled is one you made.");
+    // LUXE, Dec 4: the reason is the case, never the run's log or the process the card shows.
+    expect(VOICE_RULES).toContain('It is the case, never a log of your run or the process the card already shows ("it now waits for you").');
+    // GEV and ABBV replays, 10-28: nothing that didn't happen is a reason, and nothing broken is said in a few words.
+    expect(VOICE_RULES).toContain('Never give something that didn\'t happen as a reason ("no fresh bad news"); when nothing broke, say so in a few words.');
+    expect(VOICE_RULES).toContain("Only a trade the broker filled is one you made; when the trade tool refused a trade, your note says what it reported and what you did instead.");
     // One example, the note the replay scores (voice.msft-replay.test.ts).
     expect(VOICE_RULES.split("A note, for an invented company:").length - 1).toBe(1);
     expect(instructionText("how-you-write.md").length).toBeLessThan(2_300);
@@ -251,7 +255,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     expect(SAMPLE_PROMPTS.tactical()).not.toMatch(/Floor stays \$X|RE-LADDER|Not acting\s+yet: <reason>|validation (HOLDS|FAILS)/);
     // PLTR's case, 1 of 3 runs, once "Floor stays $X" went: it tried to move a held stock's sale line down.
     // Who may lower a floor is a fact among the analyst's rules, from the owner's setting (expert review F1-21, hold-and-floor-texts.test.ts).
-    expect(SAMPLE_PROMPTS.tactical()).toContain("Floors: you can raise one. Lowering or removing one is the owner's.");
+    expect(SAMPLE_PROMPTS.tactical()).toContain("Floors: you can raise one, the owner's included (it stays theirs). Lowering or removing a floor, or a watch's Stop watching line, is the owner's.");
     expect(SAMPLE_PROMPTS.tactical()).not.toContain("Only the owner lowers one.");
     expect(SAMPLE_PROMPTS.daily()).not.toContain("what triggered it");
   });

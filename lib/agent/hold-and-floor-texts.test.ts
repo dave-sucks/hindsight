@@ -34,20 +34,20 @@ it("the trigger run stops watching a stock we watch (the owner's call, 2026-11-1
 });
 
 it("who may lower a floor is a fact among the analyst's rules, from the owner's setting as it stands, and no text says it a second time (expert review F1-21)", () => {
-  expect(floorsLine(true)).toBe("Floors: you can raise one. Lowering or removing one is the owner's.");
+  expect(floorsLine(true)).toBe("Floors: you can raise one, the owner's included (it stays theirs). Lowering or removing a floor, or a watch's Stop watching line, is the owner's.");
   expect(floorsLine(undefined)).toBe(floorsLine(true));
-  expect(floorsLine(false)).toBe("Floors: you can raise or lower one.");
+  expect(floorsLine(false)).toBe("Floors: you can raise or lower your own; one the owner set is theirs to move.");
   // Every run that works for an analyst reads it in the analyst's rules, once.
   for (const name of ["daily", "tactical", "chat", "writer"] as const) {
     const prompt = SAMPLE_PROMPTS[name]();
     expect([name, prompt.split(floorsLine(true)).length - 1]).toEqual([name, 1]);
     expect([name, /Only the owner lowers one|moves only up|only the owner moves a floor down|Agents can only tighten/.test(prompt)]).toEqual([name, false]);
   }
-  expect(analystBrief({ name: "A", agentsOnlyRaiseStops: false })).toContain("- Floors: you can raise or lower one.");
+  expect(analystBrief({ name: "A", agentsOnlyRaiseStops: false })).toContain("- Floors: you can raise or lower your own; one the owner set is theirs to move.");
   // The trigger tool keeps the owner's own trigger; the setting is no longer said there.
   for (const runMode of ["MORNING_PLAN", "INTRADAY_TACTICAL", "PRINCIPAL_CHAT", "PORTFOLIO_MANAGER"]) {
     expect(tool(runMode).description).not.toContain("Agents can only tighten");
-    expect(tool(runMode).description).toContain("A trigger the owner set is theirs: any change to it is refused, except raising their stop where your rules let you raise a floor, and it stays theirs.");
+    expect(tool(runMode).description).toContain("A trigger the owner set is theirs: any change to it is refused, except raising their stop while the owner's setting keeps floors from going down, and it stays theirs.");
   }
   for (const file of ["holding-refresh.md", "after-buy.md", "trigger-run.md", "morning-run.md"]) expect([file, /lowers? (a|one) floor|moves only up|floor down/i.test(instructionText(file))]).toEqual([file, false]);
   expect(situationText("NEWS", true)).not.toContain("only moves up");

@@ -4,7 +4,7 @@
  * write and Reading a stock were rewritten whole, so the test reads those from their files.
  */
 
-/** The research rules: the list of what to save is the fields' (F1-7); sizing and the earnings trigger leave (F1-8); conviction has one home, conviction.md (F1-17). */
+/** The research rules: the list of what to save is the fields' (F1-7); sizing leaves (F1-8); conviction has one home, conviction.md (F1-17). */
 export const F1_RESEARCH_RULES: ReadonlyArray<readonly [string, string]> = [
   [
     "- Then the reasoning, as short paragraphs. What the latest report showed, with its numbers and their period. What today's price already assumes, worked out: the price on this year's earnings, against the stock's own past, and the growth it needs to hold. Where you differ from Wall Street, when you do. What the closest rivals are doing, when it bears on the case. What would change your mind: the kind of price, or the reading or news, your call turns on. What you would do.",
@@ -23,20 +23,24 @@ export const F1_RESEARCH_RULES: ReadonlyArray<readonly [string, string]> = [
     "Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds. On a refresh, send a field unchanged when nothing changed it: the company line usually stays the same for years. On a PASS, send the rationale and one or more KPI lines: what would change your mind.",
   ],
   [
-    "You do not size the trade. The run that buys names the holding's sale and picks a full or half buy of the analyst's trade size.\n\n## Earnings triggers\n\nA stock's own report trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look, because the account's report looks, when it has them, are among the stock's inherited rules.\n\n",
+    "You do not size the trade. The run that buys names the holding's sale and picks a full or half buy of the analyst's trade size.\n\n",
     "",
   ],
 ];
 
-/** The Writer's and the Holding refresh's own text: the buy after a report is its two playbooks' (F1-35), the playbook is chosen by one test (F1-36), and the floor is a fact among the analyst's rules (F1-21). */
+/** The Writer's and the Holding refresh's own text: the buy after a report is its two playbooks' (F1-35) and a report look is added only where the account has none, the playbook is chosen by one test (F1-36), and the floor is a fact among the analyst's rules (F1-21). */
 export const F1_WRITER_OWN: ReadonlyArray<readonly [string, string]> = [
   [
-    "A buy on a report goes on a line the report day drew: its middle, as Post-earnings drift prices it, or the gap day's high, as Episodic pivot / earnings gap prices it. That line stays where the report put it while the stock shows whether the report holds. A % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move rather than for the report to hold.",
-    "A stock's own report trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look, because the account's report looks, when it has them, are among the stock's inherited rules.",
+    "A buy on a report goes on a line the report day drew: its middle, as Post-earnings drift prices it, or the gap day's high, as Episodic pivot / earnings gap prices it. That line stays where the report put it while the stock shows whether the report holds. A % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move rather than for the report to hold.\n\n",
+    "",
+  ],
+  [
+    "(a look around the earnings report, a price you'd look again at)",
+    "(a look around the earnings report only where the account has none, a price you'd look again at)",
   ],
   [
     "- Which playbook manages this trade? A held stock's playbook is the plan for the trade we are in, not a buy signal: how we add to it, trim it and sell it. Decide it afresh on every refresh, from the trade we're in and your playbooks' rules and lines for a stock we hold; what the stock's row or your last opinion says about its playbook is one more opinion, not a fact. Start from how the trade was bought: the playbook it was bought on, and the buy's own reason (the trade we're in gives both). When that playbook is one of yours, it manages the trade. When it isn't, or none was named, name the one of yours that manages the same kind of buy: what kind of stock it is, what the buy was waiting for, where we bought and added, our floor, how long we have held it. Never pick it the way a watch's is picked, by whether today's chart shows a fresh setup or passes what a buy needs: a stock that is down fails every buy's checklist, and a playbook's description says what its buy looks for. Judge each of your playbooks by how it manages a trade: its rules and its lines for a stock we hold. A weak chart, a broken trend or a stock under its averages doesn't take a holding off its playbook or leave it with none: that is what the playbook's sell lines are for, and they say whether to sell. A stock we hold with no playbook has no plan for the trade: name one in setup_id, and its lines for a holding go on. One that has a playbook switches it only when the business or the way the stock trades has become another kind of stock than the playbook manages. Either way, say why in your note. A brief that asks for a new playbook is one more piece of evidence; the choice is yours.",
-    "- Which playbook manages this trade? Ask one thing: what kind of trade are we in now? The playbook is the one of yours whose exits fit that trade: its rules and its lines for a stock we hold, never what its buy needs. Decide it afresh on every refresh, starting from how the trade was bought (the trade we're in gives the playbook it was bought on and the buy's own reason). It changes when the stock has become another kind of stock, not when it is having a bad month: a weak chart is what the playbook's sell lines are for. A broken case still has a playbook, and your note says the stock should be sold and why. Name none only when no playbook can manage the trade, with your note saying how it is managed until it is sold or moved. Say why in your note.",
+    "- Which playbook manages this trade? Ask one thing: what kind of trade are we in now? The playbook is the one of yours whose exits fit that trade: its rules and its lines for a stock we hold, never what its buy needs. Decide it afresh on every refresh, starting from how the trade was bought (the trade we're in gives the playbook it was bought on and the buy's own reason). When the playbook it was bought on is one of yours, it manages the trade. What the stock's row or your last opinion says about its playbook is one more opinion, not a fact. It changes when the stock has become another kind of stock, not when it is having a bad month: a weak chart is what the playbook's sell lines are for. A broken case still has a playbook, and your note says the stock should be sold and why. Name none only when no playbook can manage the trade, with your note saying how it is managed until it is sold or moved. Say why in your note.",
   ],
   [
     "their move is final. Otherwise,",
@@ -117,5 +121,5 @@ export const withF1ReviewerOwn = (text: string) => strict(text, F1_REVIEWER_OWN,
 /** The analyst's rules with the floor fact after its slots: who may lower a floor is the owner's setting, said once (F1-21). Its room says a waiting buy in the app's words (F1-22). */
 export const withF1Floors = (text: string) =>
   text
-    .replace(/(- Max open positions: \d+)/, "$1\n- Floors: you can raise one. Lowering or removing one is the owner's.")
+    .replace(/(- Max open positions: \d+)/, "$1\n- Floors: you can raise one, the owner's included (it stays theirs). Lowering or removing a floor, or a watch's Stop watching line, is the owner's.")
     .replace(/(\d+) (buys?) awaiting your approval already took (?:a slot|slots)\./, (_m, n: string, buys: string) => `${n} ${buys} waiting for the owner's approval ${buys === "buy" ? "counts" : "count"} in that.`);

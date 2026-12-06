@@ -11,6 +11,7 @@
  */
 import { applyTriggerOps } from "./ops";
 import type { Trigger } from "./types";
+import { floorsLine } from "@/lib/agent/analyst-brief";
 
 const FLOOR = "ba421f37-1a10-4fbd-aba8-cafc161c2c6e";
 const HIS = "Sell if below $710. You set this.";
@@ -76,6 +77,41 @@ describe("MU's $710 stop, which the owner set", () => {
     expect(out.results[0]).toMatchObject({ ok: false });
     expect(out.results[0].reason).toContain(`and his "Agents can only tighten a stop" is off: only the owner moves it.`);
     expect(floorOf(out)).toMatchObject({ source: "PRINCIPAL", rationale: HIS });
+  });
+
+  it("the analyst's Floors line says what the save does, with the setting on and off (expert review F1-21)", () => {
+    const own = () => mu().map((t) => (t.id === FLOOR ? { ...t, source: "AGENT" as const } : t));
+    const onOwn = (value: number, agentsOnlyRaiseStops: boolean) =>
+      applyTriggerOps({ stored: own(), ops: [{ op: "edit", id: FLOOR, value, rationale: "Under the last low." }], direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 727.08, mintId: () => "new-id", agentsOnlyRaiseStops }).results[0];
+    const onHis = (value: number, agentsOnlyRaiseStops: boolean) => run("AGENT", [{ op: "edit", id: FLOOR, value, rationale: "Under the last low." }], { agentsOnlyRaiseStops });
+
+    // On: "you can raise one, the owner's included (it stays theirs). Lowering or removing a floor … is the owner's."
+    expect(floorsLine(true)).toBe("Floors: you can raise one, the owner's included (it stays theirs). Lowering or removing a floor, or a watch's Stop watching line, is the owner's.");
+    expect(onOwn(720, true)).toMatchObject({ ok: true });
+    expect(onOwn(700, true)).toMatchObject({ ok: false });
+    expect(applyTriggerOps({ stored: own(), ops: [{ op: "remove", id: FLOOR }], direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 727.08, mintId: () => "new-id", agentsOnlyRaiseStops: true }).results[0]).toMatchObject({ ok: false });
+    const raisedHis = onHis(720, true);
+    expect(raisedHis.results[0]).toMatchObject({ ok: true });
+    expect(floorOf(raisedHis)).toMatchObject({ source: "PRINCIPAL" });
+    expect(onHis(700, true).results[0]).toMatchObject({ ok: false });
+    // …"or a watch's Stop watching line": the same setting, on a stock we only watch.
+    const watch = (): Trigger[] => [
+      { id: "buy", action: "ENTER", source: "AGENT", predicate: { watch: "price", is: "above", value: 760 }, rationale: "Through the pivot." },
+      { id: "line", action: "STOP_WATCHING", source: "AGENT", predicate: { watch: "price", is: "below", value: 700 }, rationale: "Below $700 the base has failed." },
+    ];
+    const onLine = (op: "edit" | "remove", agentsOnlyRaiseStops: boolean) =>
+      applyTriggerOps({ stored: watch(), ops: [op === "edit" ? { op, id: "line", value: 650, rationale: "More room." } : { op, id: "line" }], direction: "LONG", status: "WATCHING", actor: "AGENT", currentPrice: 727.08, mintId: () => "new-id", agentsOnlyRaiseStops }).results[0];
+    expect(onLine("edit", true)).toMatchObject({ ok: false });
+    expect(onLine("remove", true)).toMatchObject({ ok: false });
+    expect(onLine("edit", false)).toMatchObject({ ok: true });
+    expect(onLine("remove", false)).toMatchObject({ ok: true });
+
+    // Off: "you can raise or lower your own; one the owner set is theirs to move."
+    expect(floorsLine(false)).toBe("Floors: you can raise or lower your own; one the owner set is theirs to move.");
+    expect(onOwn(720, false)).toMatchObject({ ok: true });
+    expect(onOwn(700, false)).toMatchObject({ ok: true });
+    expect(onHis(720, false).results[0]).toMatchObject({ ok: false });
+    expect(onHis(700, false).results[0]).toMatchObject({ ok: false });
   });
 
   it("the owner changes it himself; his chat acting on his word may; a fill (code) is not an agent", () => {
