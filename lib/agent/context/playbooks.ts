@@ -7,10 +7,13 @@
  * - holding_playbooks: the same playbooks as a stock we hold reads them,
  *   for the Holding refresh: each one's words, rules and failure, and its
  *   lines for a holding in place of what a buy needs and its watch triggers
- *   (g-holding-none).
+ *   (g-holding-none). The stock's own is named there and read in full in
+ *   the_playbook, the block after it.
+ * - playbook_buys: what a buy on each looks like, a line each, for After
+ *   the buy, which says which playbook the buy actually was.
  * - the_playbook: the stock's own, one block (expert review 2.5-1): what it
- *   is, what it needs and its rules, then its lines for where the stock is,
- *   each marked on the stock or not. A stock with none is told so in a line.
+ *   is, what a buy needs (on a watch) and its rules, then its lines for where
+ *   the stock is, each marked on the stock or not. A stock with none is told so in a line.
  * - playbook_rules: each playbook's Needs and its own rules (how it adds, a
  *   report, the floor, a flush, after a sale), for the morning run, which
  *   reads no playbook in full (gap g-style-rules-shared).
@@ -19,7 +22,7 @@
  * replay that has those in hand writes it the same way (expert review
  * 2.5-12, run-thesis-writer.ts `writerTexts`).
  */
-import { holdingPlaybooksBlock, playbooksBlock, stockPlaybookText, type LineOnStock, type PlaybookStock } from "@/lib/agent/knowledge/playbooks";
+import { holdingPlaybooksBlock, playbookBuysBlock, playbooksBlock, stockPlaybookText, type LineOnStock, type PlaybookStock } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { getSetup, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
 import type { ContextRun, Fact } from "./fact";
@@ -31,8 +34,13 @@ export function analystPlaybooksText(setups: readonly Setup[], templates: ((setu
 }
 
 /** The analyst's playbooks as the Holding refresh reads them: how each manages a trade we're in. */
-export function holdingPlaybooksText(setups: readonly Setup[], templates: ((setupId: string) => Template[]) | null, record: Record<string, string> | null): string | null {
-  return holdingPlaybooksBlock(setups, templates, record) || null;
+export function holdingPlaybooksText(setups: readonly Setup[], templates: ((setupId: string) => Template[]) | null, record: Record<string, string> | null, own: string | null = null): string | null {
+  return holdingPlaybooksBlock(setups, templates, record, own) || null;
+}
+
+/** What a buy on each of the analyst's playbooks looks like, a line each. */
+export function playbookBuysText(setups: readonly Setup[], templates: ((setupId: string) => Template[]) | null): string | null {
+  return playbookBuysBlock(setups, templates) || null;
 }
 
 /** The stock's playbook as every one-stock run reads it. */
@@ -49,7 +57,7 @@ export function playbookRulesText(setups: readonly Setup[]): string | null {
 const templatesOf = async (accountId: string) => (await import("@/lib/agent/knowledge/load-playbook")).loadPlaybooks(accountId);
 
 /** Each of the analyst's playbooks, with its record, written by `text`. */
-async function analystPlaybooks(run: ContextRun, analystId: string, text: typeof analystPlaybooksText = analystPlaybooksText): Promise<string | null> {
+async function analystPlaybooks(run: ContextRun, analystId: string, text: (setups: readonly Setup[], templates: ((setupId: string) => Template[]) | null, record: Record<string, string> | null) => string | null = analystPlaybooksText): Promise<string | null> {
   const a = await analystOf(run, analystId);
   if (!a) return null;
   const { loadRecordByPlaybook } = await import("@/lib/performance/load-setup-scorecard");
@@ -63,7 +71,18 @@ export const playbooks: Fact = {
 };
 
 export const holdingPlaybooks: Fact = {
-  thesis: (run) => analystPlaybooks(run, run.subject.analystId, holdingPlaybooksText),
+  // The stock's own playbook is the next block, in full (the_playbook): here it is named.
+  thesis: async (run) => {
+    const own = (await thesisOf(run, run.subject.thesisId))?.setupId ?? null;
+    return analystPlaybooks(run, run.subject.analystId, (setups, templates, record) => holdingPlaybooksText(setups, templates, record, own));
+  },
+};
+
+export const playbookBuys: Fact = {
+  thesis: async (run) => {
+    const a = await analystOf(run, run.subject.analystId);
+    return a ? playbookBuysText(setupsForAnalyst(a.setupIds, a.setupOverrides), await templatesOf(a.accountId)) : null;
+  },
 };
 
 export const thePlaybook: Fact = {

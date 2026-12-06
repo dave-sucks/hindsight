@@ -99,16 +99,19 @@ function chosenSetups(analyst: BriefAnalyst): Setup[] {
  * `playbook_checks`): what a fire checks, from the confirmation on. "about"
  * (the stock's own playbook in a one-stock run, whose row carries the
  * checks): what it is, what must be true and its rules, so the checks have one home
- * (expert review gap g-playbook-checks-twice). Its buy and every other
+ * (expert review gap g-playbook-checks-twice). "held" (the same block on a
+ * stock we hold): what it is and its rules, without what a buy needs: the buy
+ * is made, and a stock that is down fails every buy's checklist (g-holding-none,
+ * expert review F1-28). Its buy and every other
  * trigger are the playbook's templates, which each door prints beside these
  * (playbookTriggerText).
  */
-export function playbookChecks(setup: Setup, cut: "all" | "decision" | "about" = "all"): string[] {
+export function playbookChecks(setup: Setup, cut: "all" | "decision" | "about" | "held" = "all"): string[] {
   const confirm = setup.entry.confirmation.length ? setup.entry.confirmation.join("; ") : "the level holding";
   const chase = setup.entry.chaseLimitPct != null ? `; not more than ${setup.entry.chaseLimitPct}% past the buy trigger's price` : "";
   return [
-    ...(cut === "decision" ? [] : [`${setup.id} — ${setup.name}: ${setup.summary}`, `Needs: ${setup.preconditions.join("; ")}`, ...(setup.rules?.length ? [`Its rules: ${setup.rules.join("; ")}`] : [])]),
-    ...(cut === "about" ? [] : [`Confirm a buy by: ${confirm}${chase}`, `Failure looks like: ${setup.failureSigns.join("; ")}`]),
+    ...(cut === "decision" ? [] : [`${setup.id} — ${setup.name}: ${setup.summary}`, ...(cut === "held" ? [] : [`Needs: ${setup.preconditions.join("; ")}`]), ...(setup.rules?.length ? [`Its rules: ${setup.rules.join("; ")}`] : [])]),
+    ...(cut === "about" || cut === "held" ? [] : [`Confirm a buy by: ${confirm}${chase}`, `Failure looks like: ${setup.failureSigns.join("; ")}`]),
   ];
 }
 

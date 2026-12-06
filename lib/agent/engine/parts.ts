@@ -104,6 +104,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Each of the analyst's playbooks' needs and its own rules: how it adds (on strength, on weakness, or not at all), a report, the floor as the stock works, a market flush, and after a sale.",
     source: "lib/agent/context/playbooks.ts (playbookRulesText)",
   },
+  playbook_buys: {
+    title: "What a buy on each playbook looks like",
+    about: "Each of the analyst's playbooks' buy trigger and what confirms a buy, a line each. After the buy says which playbook the buy actually was from them.",
+    source: "lib/agent/knowledge/playbooks.ts (playbookBuysBlock; Settings → Playbooks)",
+  },
   stock_data: {
     title: "The stock's data",
     about: "Price and chart levels, financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",

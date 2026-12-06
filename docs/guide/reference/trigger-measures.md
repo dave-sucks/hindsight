@@ -192,7 +192,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "higher_low"` · value: from 0% to 50% · actions: buy, add, review · reads: snapshot
 
-`watch`: Its newest swing low since the 60-day low sits that % or more above that low.
+`watch`: Its newest swing low since the 60-day low sits that % or more above that low, while the price stays above it.
 
 **Examples:**
 
@@ -359,7 +359,7 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 `watch: "repeat"` · value: a whole number from 1 to 365 days · actions: review · a clock, stands alone
 
-`watch`: A review clock: a look every that many days, counted from the last review.
+`watch`: A review clock: a look every that many calendar days, counted from the last review (or from when the stock was written).
 
 **Examples:**
 

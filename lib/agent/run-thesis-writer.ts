@@ -439,7 +439,7 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null),
-      holding_playbooks: holdingPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null),
+      holding_playbooks: holdingPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, setup?.id ?? null),
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,

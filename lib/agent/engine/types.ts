@@ -29,6 +29,7 @@ export type ContextId =
   | "the_analyst"
   | "playbooks"
   | "holding_playbooks"
+  | "playbook_buys"
   | "the_playbook"
   | "playbook_rules"
   | "situations"

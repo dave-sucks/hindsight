@@ -14,7 +14,7 @@ import { earningsCalendarFact } from "./earnings-calendar";
 import { managerWriteup, managerWriteupToday } from "./manager-writeup";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
-import { holdingPlaybooks, playbookRules, playbooks, thePlaybook } from "./playbooks";
+import { holdingPlaybooks, playbookBuys, playbookRules, playbooks, thePlaybook } from "./playbooks";
 import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
@@ -37,6 +37,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_analyst: theAnalyst,
   playbooks,
   holding_playbooks: holdingPlaybooks,
+  playbook_buys: playbookBuys,
   the_playbook: thePlaybook,
   playbook_rules: playbookRules,
   situations,

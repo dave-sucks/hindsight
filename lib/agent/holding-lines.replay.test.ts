@@ -50,6 +50,12 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
     expect(text).not.toMatch(/- W\d ·/);
   });
 
+  it("the stock's own playbook is named and left to its own block, which follows in full (expert review F1-28)", () => {
+    const text = holdingPlaybooksText(TECH_LEADERS, templates, { BASE_BREAKOUT: "Our record: 3 closed trades." }, "BASE_BREAKOUT")!;
+    expect(text).toContain("BASE_BREAKOUT — Base breakout: the playbook the stock is on, in full below.\n  Our record: 3 closed trades.");
+    expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(3);
+  });
+
   it("the Writer's block is as it was: what a buy needs and the watch triggers", () => {
     const text = analystPlaybooksText(TECH_LEADERS, templates, null)!;
     expect(text).toContain("Needs: Trend Template passes");
