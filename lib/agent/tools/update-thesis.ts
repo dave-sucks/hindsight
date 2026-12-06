@@ -84,6 +84,7 @@ import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
 import { reviewDue } from "@/lib/agent/needs-action";
 import { NO_NOTE } from "@/lib/agent/no-note";
 import { kpiChanges, unexplainedKpiText } from "@/lib/agent/thesis-research/kpi-changes";
+import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 // The fields update_thesis shares with record_thesis and submit_thesis are defined once (thesis-fields.ts).
 const F = thesisFields();
 
@@ -193,6 +194,25 @@ export function notApplied(results: TriggerOpResult[], error: string): TriggerOp
   return results.map((r) => (r.ok ? { ...r, ok: false, reason } : r));
 }
 
+/** The call with each trigger it names by its full id: a short id (short-id.ts) resolved among `ids`, the stock's triggers and the rules it inherits. Pure. */
+export function withFullTriggerIds<A extends Pick<UpdateArgs, "edit_triggers" | "remove_trigger_ids" | "playbook_off_ids" | "trigger_id">, E extends { removeReasons?: Record<string, string> }>(
+  args: A,
+  extra: E,
+  ids: string[],
+): { args: A; extra: E } {
+  const full = (ref: string) => resolveTriggerId(ref, ids);
+  return {
+    args: {
+      ...args,
+      ...(args.edit_triggers ? { edit_triggers: args.edit_triggers.map((e) => ({ ...e, id: full(e.id) })) } : {}),
+      ...(args.remove_trigger_ids ? { remove_trigger_ids: args.remove_trigger_ids.map(full) } : {}),
+      ...(args.playbook_off_ids ? { playbook_off_ids: args.playbook_off_ids.map(full) } : {}),
+      ...(args.trigger_id ? { trigger_id: full(args.trigger_id) } : {}),
+    },
+    extra: extra.removeReasons ? { ...extra, removeReasons: Object.fromEntries(Object.entries(extra.removeReasons).map(([k, v]) => [full(k), v])) } : extra,
+  };
+}
+
 /**
  * The exact call that takes a stock's price lines off. VST 09-11: the analyst
  * removed only the buy, the half-buy rule refused it, and the message said
@@ -204,7 +224,8 @@ export function setDownInstruction(stored: Trigger[], direction: string | null):
   // A wake (a review with no buy behind it) stays.
   const levels = stored.filter((t) => isPlanLevelOnList(t, stored, direction));
   if (levels.length === 0) return "";
-  const ids = levels.map((t) => `"${t.id}"`).join(", ");
+  const short = shortIds(stored.map((t) => t.id));
+  const ids = levels.map((t) => `"${short.get(t.id) ?? t.id}"`).join(", ");
   const words = levels.map((t) => describeTrigger(t)).join(", ");
   return `To take them all off, remove them in one call, by these ids: [${ids}] (${words}).`;
 }
@@ -240,27 +261,27 @@ const isManagerRun = (ctx: { runMode?: string }) => ctx.runMode === "PORTFOLIO_M
  * id, nearly all the morning run's, and every clock review was.) A lookup
  * that fails links nothing, as before.
  */
+type LadderRow = { id: string; triggers: unknown; triggerState: unknown; status: string; researchRun: { agentConfigId: string | null } | null };
+
+/** The stock's triggers with the rules it inherits from its analyst and the account, as the trigger check reads them. */
+async function stockLadder(existing: LadderRow): Promise<Trigger[]> {
+  const analystId = existing.researchRun?.agentConfigId ?? null;
+  const sources = analystId ? (await loadLevelSources([analystId])).get(analystId) : undefined;
+  return resolveThesisLadder(
+    { triggers: existing.triggers, triggerState: existing.triggerState, status: existing.status },
+    sources,
+    `thesis=${existing.id}`,
+  ) as Trigger[];
+}
+
 async function ruleAnswered(
-  existing: {
-    id: string; triggers: unknown; triggerState: unknown; status: string;
-    lastReviewedAt: Date | null; createdAt: Date; researchRun: { agentConfigId: string | null } | null;
-  },
+  existing: LadderRow & { lastReviewedAt: Date | null; createdAt: Date },
   ctx: { runMode?: string },
   named: string | undefined,
   terminal: boolean,
 ): Promise<{ triggerId?: string; triggerAction?: string; triggerCondition?: unknown }> {
   let resolved: Trigger[] | null = null;
-  const ladder = async (): Promise<Trigger[]> => {
-    if (resolved) return resolved;
-    const analystId = existing.researchRun?.agentConfigId ?? null;
-    const sources = analystId ? (await loadLevelSources([analystId])).get(analystId) : undefined;
-    resolved = resolveThesisLadder(
-      { triggers: existing.triggers, triggerState: existing.triggerState, status: existing.status },
-      sources,
-      `thesis=${existing.id}`,
-    ) as Trigger[];
-    return resolved;
-  };
+  const ladder = async (): Promise<Trigger[]> => (resolved ??= await stockLadder(existing));
   let id = named;
   try {
     if (!id && isMorningRun(ctx) && !terminal) {
@@ -494,6 +515,15 @@ export async function saveThesis(
   }
   // The Master Chat edits for the thesis's own analyst, under its rules (analyst-scope.ts).
   ctx = await forTheStock(ctx, analystOf(existing, ctx.analystId));
+  // A trigger named by its short id (short-id.ts) is its full id from here on: the owner's-edit check, a removal's
+  // reason, the fired trigger's price and the Activity row all match it. Read over the stock's triggers and the rules
+  // it inherits together, as applyTriggerOps reads them; the rules are loaded only when a reference isn't a full id.
+  {
+    const own = (parseTriggersResilient(existing.triggers).triggers as Trigger[]).map((t) => t.id);
+    const refs = [...(args.edit_triggers ?? []).map((e) => e.id), ...(args.remove_trigger_ids ?? []), ...(args.playbook_off_ids ?? []), ...(args.trigger_id ? [args.trigger_id] : [])];
+    const ids = refs.every((r) => own.includes(r)) ? own : [...new Set([...own, ...(await stockLadder(existing).catch(() => [])).map((t) => t.id)])];
+    ({ args, extra } = withFullTriggerIds(args, extra, ids));
+  }
   // A save is a patch: what equals the stored row is dropped before any
   // rule reads it (dropUnchanged). A field that can't be applied is
   // refused by itself, named in `refused_fields` with the one thing to

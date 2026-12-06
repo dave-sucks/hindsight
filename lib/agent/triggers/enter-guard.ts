@@ -30,6 +30,7 @@
  */
 
 import type { Trigger } from "./types";
+import { shortIdOf } from "./short-id";
 
 export interface EnterTriggerGuardArgs {
   /**
@@ -108,7 +109,7 @@ export function validateEnterTriggerRequired(
           `position we hold — the 5-minute check would only start runs that end ` +
           `"already in position".` +
           `\n\nFix: remove the buy trigger(s), by these ids: [${enterOffenders
-            .map((t) => `"${t.id}"`)
+            .map((t) => `"${shortIdOf(t.id, args.triggers.map((x) => x.id))}"`)
             .join(", ")}]. A stock we own carries sells (EXIT), partial sales (TRIM), ` +
           `adds (ADD) and reviews (REVIEW).`,
       };

@@ -150,12 +150,12 @@ describe("a trigger the owner set says when, and what it was", () => {
 
   it("MU's floor: the owner's newest change, its day in New York, and the price it replaced", () => {
     expect(sets.get(FLOOR)).toEqual({ at: new Date("2026-11-12T02:29:50Z"), was: "$930.60" });
-    expect(triggerLines(true)[1]).toBe(`Sell if below $804 · set by the owner Nov 11, was $930.60 [id ${FLOOR}]`);
+    expect(triggerLines(true)[1]).toBe(`Sell if below $804 · set by the owner Nov 11, was $930.60 [id ${FLOOR.slice(0, 4)}]`); // its short id (short-id.ts)
   });
 
   it("an agent's trigger reads with its note alone, and the owner's with no Activity line loaded still reads set by hand", () => {
     expect(triggerLines(true)[0]).toContain('Review if below $878 · "');
-    expect(triggerLines(false)[1]).toBe(`Sell if below $804 · set by hand [id ${FLOOR}]`);
+    expect(triggerLines(false)[1]).toBe(`Sell if below $804 · set by hand [id ${FLOOR.slice(0, 4)}]`); // its short id (short-id.ts)
   });
 
   it("a change that moved nothing in the sentence has no 'was'; an agent's edit is never the owner's", () => {

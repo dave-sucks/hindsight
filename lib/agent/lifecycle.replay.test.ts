@@ -164,7 +164,8 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(edited.refused).toBe(false);
     // A Stop watching line comes off only with the stock's buy (#1115): the new buy keeps the playbook's line on, and the rest of the call lands.
     const ops = (edited.result.data as { trigger_ops?: Array<{ id: string; ok: boolean }> }).trigger_ops ?? [];
-    expect(ops.find((o) => o.id === under50.id)).toMatchObject({ ok: false });
+    // The reply names each trigger by its short id (short-id.ts).
+    expect(ops.find((o) => under50.id.startsWith(o.id))).toMatchObject({ ok: false });
     expect(triggerSentences(thesisOf())).toEqual([
       "Review every 7 days",
       "Stop watching if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close",

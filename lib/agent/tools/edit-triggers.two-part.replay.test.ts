@@ -22,7 +22,7 @@ const run = (trigger: object, edit: object) =>
     args: { thesis_id: "srrk", edit: [edit], setup_id: "PRE_CATALYST" },
     quotes: { SRRK: 55.1 },
   });
-const opOf = (r: unknown, id: string) => (r as { data?: { trigger_ops?: Array<{ id: string; ok: boolean; text: string; reason?: string }> } }).data?.trigger_ops?.find((o) => o.id === id);
+const opOf = (r: unknown, id: string) => (r as { data?: { trigger_ops?: Array<{ id: string; ok: boolean; text: string; reason?: string }> } }).data?.trigger_ops?.find((o) => id.startsWith(o.id)); // the reply names it by its short id (short-id.ts)
 const conditions = (db: { store: Record<string, unknown[]> }) => (db.store.thesis[0] as { triggers: Array<{ predicate: { conditions: unknown[] } }> }).triggers[0].predicate.conditions;
 
 describe("a number edit on a trigger of two conditions", () => {

@@ -99,6 +99,7 @@ import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_UNREAD, missingPlaybookTriggers, playbookWatchTriggers, type MissingPlaybookTrigger } from "@/lib/agent/knowledge/playbooks";
 export { missingPlaybookTriggers, type MissingPlaybookTrigger };
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
+import { shortIds } from "@/lib/agent/triggers/short-id";
 
 // ── Phase budgets ───────────────────────────────────────────────────────
 // V1's inner synthesis abort was 180s against an observed 187-192s EVERY
@@ -1437,10 +1438,12 @@ export function tailorMessage(o: {
   const directional = o.direction === "LONG" || o.direction === "SHORT";
   // A line that holds today is named, so the Writer keeps it or takes it off with its reason (ETN 11-19, true-now.ts);
   // a dated one says when it can first fire (SRRK 11-19: its buys opened Apr 21, 2027).
+  // Each id cut to its short form among the stock's triggers (triggers/short-id.ts): the save takes either.
+  const short = shortIds(o.triggers.map((t) => t.id));
   const line = (t: Trigger) => {
     const fires = o.dates ? firstFireDate(t.predicate, o.dates) : null;
     const notes = [t.playbook === "WATCH" ? "the playbook's" : null, o.trueNow?.has(t.id) ? TRUE_NOW : null, fires ? fireDateLabel(fires) : null].filter(Boolean);
-    return `- ${sentenceOf(t)}${notes.length ? ` (${notes.join("; ")})` : ""} — ${t.rationale} [id ${t.id}]`;
+    return `- ${sentenceOf(t)}${notes.length ? ` (${notes.join("; ")})` : ""} — ${t.rationale} [id ${short.get(t.id) ?? t.id}]`;
   };
   const missing = o.missing ?? [];
   return [

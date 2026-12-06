@@ -76,6 +76,7 @@ import {
   type Condition,
 } from "./condition";
 import { valueRange } from "./condition/range";
+import { idsStartedBy, resolveTriggerId, shortIds } from "./short-id";
 import { applyTriggerDefaults } from "./defaults";
 import { defaultNote } from "./note";
 import { validateEnterTriggerRequired } from "./enter-guard";
@@ -281,7 +282,19 @@ export function raisedNote(his: string, from: number, to: number, reason: string
   return `${moved} An agent raised it from ${was?.[1] ?? money(from)}${why ? `: ${why}` : "."}`;
 }
 
+/**
+ * The ONE write path. An op names its trigger by the full id or the short one an agent is shown (./short-id):
+ * each is resolved here against the stock's triggers and the rules it inherits, so the tools and the owner's
+ * screen read a reference the same way.
+ */
 export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
+  // Over the stock's triggers and the rules it inherits together: a prefix that starts one of each is refused with both named.
+  const known = [...input.stored, ...(input.inherited ?? [])].map((t) => t.id);
+  const ops = input.ops.map((o) => (o.op === "edit" || o.op === "remove" || o.op === "replace" ? { ...o, id: resolveTriggerId(o.id, known) } : o));
+  return applyResolvedOps({ ...input, ops });
+}
+
+function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   const { direction, status, actor, inherited = [], currentPrice, mintId } = input;
   // Only the mode an op sets is held to the owner's rule: an agent may move the level of an owner's Auto trigger.
   const setsMode = (action: string, mode: FireMode | undefined) => fireModeProblem(action, mode, { agent: actor === "AGENT" && !input.ownersWord });
@@ -382,15 +395,25 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     results.push(t ? { ...result, saved: `${describeTrigger(t)} · when it fires: ${onFireMeans(t)} — ${t.rationale}` } : result);
   };
 
+  // An id as an agent is shown it (./short-id), among every trigger this call has seen.
+  const short = (id: string): string =>
+    shortIds([...input.stored, ...stored, ...inherited].map((t) => t.id)).get(id) ?? id;
+
   // An id that isn't the stock's: an inherited rule is the owner's to change (the stock's own trigger of that
   // kind beats it); any other lists the stock's ids, so the next call names a real one.
   const notStored = (id: string): string => {
+    // A short id that now starts two triggers (a look-alike arrived since it was shown): both named, and the longer id asked for.
+    const alike = [...stored, ...inherited.filter((t) => !stored.some((s) => s.id === t.id))].filter((t) => idsStartedBy(id, [t.id]).length);
+    if (alike.length > 1) {
+      const named = alike.map((t) => `${short(t.id)} ("${describeTrigger(t)}"${stored.includes(t) ? "" : ", inherited"})`);
+      return `${id} starts ${alike.length} of this stock's triggers: ${named.join(" and ")}. Send the longer id of the one you mean.`;
+    }
     const above = inherited.find((t) => t.id === id);
     if (above) {
       const whose = above.level === "ANALYST" ? "the analyst's" : "the account's";
-      return `Trigger ${id} is ${whose} rule ("${describeTrigger(above)}"), not this stock's: only the owner changes it. To change it for this stock, add the stock's own trigger of that kind; it overrides the rule here.`;
+      return `Trigger ${short(id)} is ${whose} rule ("${describeTrigger(above)}"), not this stock's: only the owner changes it. To change it for this stock, add the stock's own trigger of that kind; it overrides the rule here.`;
     }
-    const ids = stored.map((t) => `${t.id} ("${describeTrigger(t)}")`);
+    const ids = stored.map((t) => `${short(t.id)} ("${describeTrigger(t)}")`);
     return `Trigger ${id} is not on this stock. ${ids.length ? `Its triggers are ${ids.join("; ")}.` : "It has no triggers of its own."}`;
   };
 
@@ -410,17 +433,17 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
   ) => {
     const { slotForText } = meta;
     const target = stored.find((t) => t.id === op.id);
-    if (!target) return refuse("edit", op.id, `Edit trigger ${op.id}`, notStored(op.id));
+    if (!target) return refuse("edit", op.id, `Edit trigger ${short(op.id)}`, notStored(op.id));
     // A two-condition trigger's number lives on one of its conditions.
     const tw = shapeOf(target.predicate);
-    if (!tw) return refuse("edit", op.id, `Edit trigger ${op.id}`, "This trigger's condition was removed; delete it and add a new one.");
+    if (!tw) return refuse("edit", op.id, `Edit trigger ${short(op.id)}`, "This trigger's condition was removed; delete it and add a new one.");
     const group = isGroup(tw) ? tw : null;
     // Unnamed, it is the one condition with a number that isn't a window: "within 70 days before the event" bounds the price beside it.
     const own = group ? group.conditions.flatMap((c, i) => (!isGroup(c) && c.value != null && !isWindowIn(group, c) ? [i] : [])) : [];
     const part = op.part ?? (own.length === 1 ? own[0] : undefined);
     const child = group && part != null ? group.conditions[part] : undefined;
     if (op.part != null && (!child || isGroup(child))) {
-      return refuse("edit", op.id, `Edit trigger ${op.id}`, `This trigger has no condition ${op.part + 1}.`);
+      return refuse("edit", op.id, `Edit trigger ${short(op.id)}`, `This trigger has no condition ${op.part + 1}.`);
     }
     const subject = (child ?? (group ? null : tw)) as Condition | null;
     const current = subject?.value != null ? { field: fieldOf(subject), value: subject.value } : null;
@@ -581,7 +604,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     const text = parts.join("; ");
     // A new condition that moves it to another kind of trigger takes that kind's place only when the stock has none.
     const clash = swaps ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
-    if (clash) return refuse("edit", op.id, text, `This stock already has "${describeTrigger(clash)}" (${clash.id}). Edit that one instead, or remove it first.`);
+    if (clash) return refuse("edit", op.id, text, `This stock already has "${describeTrigger(clash)}" (${short(clash.id)}). Edit that one instead, or remove it first.`);
 
     const blocked = ratchetReason(next) ?? (changed ? capReason(next, op.id) : null);
     if (blocked) return refuse("edit", op.id, text, blocked, moves ? { to: wanted!.value } : {});
@@ -590,7 +613,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
 
   const doRemove = (id: string) => {
     const target = stored.find((t) => t.id === id);
-    if (!target) return refuse("remove", id, `Remove trigger ${id}`, notStored(id));
+    if (!target) return refuse("remove", id, `Remove trigger ${short(id)}`, notStored(id));
     const text = `Removed: ${describeTrigger(target)}`;
     const owners = ownersReason(target);
     if (owners) return refuse("remove", id, text, owners);
@@ -650,7 +673,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
 
   const doReplace = (id: string, trigger: Trigger) => {
     const target = stored.find((t) => t.id === id);
-    if (!target) return refuse("edit", id, `Change trigger ${id}`, notStored(id));
+    if (!target) return refuse("edit", id, `Change trigger ${short(id)}`, notStored(id));
     const owners = ownersReason(target);
     if (owners) return refuse("edit", id, `Change: ${describeTrigger(target)}`, owners);
     const sameSlot = triggerSlot(target) === triggerSlot(trigger);
@@ -765,7 +788,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
     refuse(
       "edit",
       id,
-      `Edit and remove: ${t ? describeTrigger(t) : `trigger ${id}`}`,
+      `Edit and remove: ${t ? describeTrigger(t) : `trigger ${short(id)}`}`,
       "Edited and removed in the same call — say which: send the edit or the removal, not both.",
     );
   }

@@ -60,7 +60,7 @@ describe("the trigger run's note and trigger edits make no status change", () =>
     expect(r.result.data?.refused_fields).toBeUndefined();
     expect(r.db.store.thesis[0]).toMatchObject({ status: "HOLDING", retiredReason: null });
     expect(calls.map((x) => x.module)).toEqual(["edit-triggers", "write-note"]);
-    expect(opsOf(edit)).toEqual([expect.objectContaining({ id: "8f58e347-64c5-41bf-90f3-b17ac4466ae7", ok: true, text: "Upside: wording updated" })]);
+    expect(opsOf(edit)).toEqual([expect.objectContaining({ id: "8f58", ok: true, text: "Upside: wording updated" })]);
     // Two lines now: the trigger edit (a title, no paragraph) and the note.
     expect(written(r).map((u) => u.rationale ?? null)).toEqual([null, c.call.rationale]);
   });

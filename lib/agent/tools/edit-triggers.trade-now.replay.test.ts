@@ -100,7 +100,8 @@ describe("a buy or add already true at today's price is saved, and the reply say
   it("an edit that makes a true condition an add lands with the same warning", async () => {
     const held = [...HELD, { id: "old_high", action: "REVIEW", source: "AGENT", fireMode: "ASK_NOW", predicate: { watch: "price", is: "below", value: 406.88, settings: { close: true } }, rationale: "Under the old high." } as unknown as Trigger];
     const r = await edit(AFTER_BUY, { edit: [{ id: "old_high", action: "ADD", rationale: "Add under the old high." }] }, held);
-    expect(ops(r)[0]).toMatchObject({ op: "edit", id: "old_high", ok: true });
+    // The reply names the trigger by its short id (short-id.ts).
+    expect(ops(r)[0]).toMatchObject({ op: "edit", id: "old_", ok: true });
     expect((stored(r).triggers as Trigger[]).find((t) => t.id === "old_high")?.action).toBe("ADD");
     expect(warning(r)).toEqual([WARNED]);
   });

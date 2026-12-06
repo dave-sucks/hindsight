@@ -132,8 +132,8 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
         fired: { price: 964.2 },
       }),
     );
-    expect(prompt).toContain('"Sell if below $969 · fired 09-14 11:05 ET · \\"Stop.\\" [id stop-969]"');
-    expect(prompt).toContain("[id trail-8]");
+    expect(prompt).toContain('"Sell if below $969 · fired 09-14 11:05 ET · \\"Stop.\\" [id stop]"');
+    expect(prompt).toContain("[id trai]"); // each by its short id (short-id.ts)
     expect(prompt).not.toContain("→ ALSO FIRED");
     expect(prompt).not.toContain("CURRENT TRIGGER LADDER");
   });
