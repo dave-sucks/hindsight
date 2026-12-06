@@ -31,7 +31,7 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The last swing low that day, at least 1 ATR under the buy.
+- Sell if below {sellPrice}. The last swing low that day, at least a normal day's move (1 ATR) under the buy.
 
 **Triggers at the fill:**
 

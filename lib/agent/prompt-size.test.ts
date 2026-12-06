@@ -58,7 +58,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −199, expert review 5.3-5: complete_run is deleted; the run ends when every stock on its work list has its note or its trade, and its runner checks the list.
   // 2026-12-05: −494, expert review 5.3-1 to 5.3-4: the morning text rewritten, each thing said once; after the work list it reads down its watches; a stock answered this morning with nothing new gets one line; the playbooks' market lines decide a buy; the owner's settings named as Settings names them; the kickoff drops what the instructions say.
   // 2026-12-05: +1,522, expert review 1.15: the sample analyst has no playbooks chosen, so it reads all of them, now with the leader after a sector sell-off's Needs and rules.
-  daily: 28_440,
+  // 2026-12-06: +88, expert review F1-23: a playbook's text in plain words ("a long uptrend" spelled out where the book's name for it stood, a normal day's move beside ATR).
+  daily: 28_528,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -101,7 +102,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-04: −14, expert review 4.5: no "trade first" and no complete_run (the run ends with its note); the same clause on a kept trade.
   // 2026-12-04: +283, g-who-moves: the same.
   // 2026-12-05: +38, review of #1259: the house rules add a stock the owner moves to what the owner decides.
-  tactical: 20_766,
+  // 2026-12-06: −38, expert review F1-22: a situation is read by its name, never its code (the heading over its skill, the row's tag).
+  tactical: 20_728,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -249,7 +251,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-05: expert review 1.15: the playbook list in the tools' fields names SECTOR_SELLOFF_LEADER.
   // 2026-12-06: −70, expert review F1-1: edit_triggers' news-note measure takes no value (its branch said `value` of an empty list, which no agent could write).
   // 2026-12-06: expert review F1, −832 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern.
-  "research-run": 32_488,
+  // 2026-12-06: +78, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
+  // 2026-12-06: +106, second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
+  "research-run": 32_672,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -303,7 +307,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-05: expert review 1.15: the playbook list in the tools' fields names SECTOR_SELLOFF_LEADER.
   // 2026-12-06: −70, expert review F1-1: edit_triggers' news-note measure takes no value (its branch said `value` of an empty list, which no agent could write).
   // 2026-12-06: expert review F1, −746 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern.
-  tactical: 31_877,
+  // 2026-12-06: +78, the same, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
+  // 2026-12-06: +106, the same, second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
+  tactical: 32_061,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -370,7 +376,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −70, expert review F1-1: edit_triggers' news-note measure takes no value (its branch said `value` of an empty list, which no agent could write).
   // 2026-12-06: −1,060, expert review F1 (the facts that read wrong): list_proposals says a card waits the owner's days then expires; get_market_context no longer says the reading sizes buys; get_theses names why a stock was retired as it is now; read_knowledge_library drops the deleted signal and podcast topics from chat; six chat tools say what they do in today's words.
   // 2026-12-06: expert review F1, −2,222 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern; ask_question says its two forms once; get_market_context leaves chat, whose every message carries the market numbers.
-  principal: 45_513,
+  // 2026-12-06: +78, the same, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
+  // 2026-12-06: +108, the same, and a situation is looked up by its name on the row (+2): second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
+  principal: 45_699,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

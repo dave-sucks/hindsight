@@ -32,7 +32,7 @@ import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { playbookBuysText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
@@ -119,7 +119,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { manager_writeup: "## The Portfolio Manager's last write-up\nWritten Thu, Nov 12:\n\n### The ranking\nAAA first, BBB last.\n\n### What I did\nNothing." },
+        context: { manager_writeup_today: "## What the Portfolio Manager wrote today\n### The ranking\nAAA first, BBB last.\n\n### What I did\nNothing." },
       }),
     }),
   },
@@ -158,8 +158,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
             the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
-            // The analyst's playbooks, to file the holding under the one the buy was (g-csco-wrong-playbook).
-            playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
+            // What a buy on each of the analyst's playbooks looks like, to file the holding under the one the buy was (g-csco-wrong-playbook).
+            playbook_buys: playbookBuysText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id)),
           },
         }),
       };

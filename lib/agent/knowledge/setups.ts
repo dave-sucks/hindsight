@@ -356,8 +356,10 @@ export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string |
   return `${daysOut} day${daysOut === 1 ? "" : "s"} to the event date (${on}).`;
 }
 
+// Plain words, not the book's name for it ("Trend Template", Minervini): a playbook's text is what an agent writes
+// its notes from, and the owner reads those (expert review F1-23).
 const trendTemplate =
-  "Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)";
+  "A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P";
 
 const CATALOG: Omit<Setup, "triggers">[] = [
   {
@@ -391,7 +393,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "After a sale, it is watched again for a new base and its pivot",
     ],
     summary:
-      `A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects ${BREAKOUT_EXPECTED_PCT}% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.`,
+      `A stock in a long uptrend that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects ${BREAKOUT_EXPECTED_PCT}% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.`,
   },
   {
     id: "MOMENTUM_FLAG",
@@ -511,7 +513,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       trendTemplate,
       "Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell",
       "The first or second pullback to the average since the stock broke out",
-      "The pullback comes on below-average volume (healthy), not above (distribution)",
+      "The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling",
     ],
     entry: {
       confirmation: ["The 50-day still rising", "The pullback came on below-average volume"],
@@ -522,7 +524,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     expectation: { to: "{priorHigh}", by: { tradingDays: 10 } },
     sizing: "The analyst's trade size, full or half, the analyst's call on each buy; an add is half.",
     failureSigns: ["Closes below the 50-day on heavy volume", "The pullback comes on rising volume"],
-    line: "A trade of weeks to months: buy the day the stock turns up off a rising average, sell 1 ATR under that average or on a heavy close below the 50-day, and trim half at the prior high.",
+    line: "A trade of weeks to months: buy the day the stock turns up off a rising average, sell a normal day's move (1 ATR) under that average or on a heavy close below the 50-day, and trim half at the prior high.",
     rules: [
       "Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone",
       "Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid",
@@ -658,6 +660,13 @@ export function setupsForAnalyst(setupIds: readonly string[] | null | undefined,
 }
 
 // ── Lookups ───────────────────────────────────────────────────────────────
+
+/**
+ * A playbook as an agent reads it named: its name, then its id, the word a tool's setup_id takes
+ * ("Base breakout (BASE_BREAKOUT)"). Name first: led by the id, agents wrote the id into the notes the
+ * owner reads ("BASE_BREAKOUT manages the trade", expert review F1-22).
+ */
+export const playbookTitle = (s: Pick<Setup, "id" | "name">): string => `${s.name} (${s.id})`;
 
 /** The catalog entry, with an account's playbook numbers laid over it when given (DAV-273). */
 export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefined {

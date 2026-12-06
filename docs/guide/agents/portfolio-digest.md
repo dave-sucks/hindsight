@@ -1,6 +1,6 @@
 # The Portfolio Digest
 
-**Your account's day, written at 8 PM from one snapshot of your portfolio.** It is given its instructions and, after the date line, the portfolio snapshot and the Portfolio Manager's last write-up, with the day it was written. It may search the web for what happened to a holding that moved.
+**Your account's day, written at 8 PM from one snapshot of your portfolio.** It is given its instructions and, after the date line, the portfolio snapshot and, on a day the Portfolio Manager wrote, what it wrote. It may search the web for what happened to a holding that moved.
 
 It never trades. It is a run you can open on /runs, and its Context button shows exactly what the model was sent.
 
@@ -16,9 +16,9 @@ Saves: The digest, and the snapshot it read
 
 <!-- asset: context portfolio_digest -->
 
-1. **Its instructions:** write 3 to 6 short paragraphs on how the account did that day and which holdings moved it, what was bought or sold, each proposal waiting for you with the reason it was proposed, what stands out about the account as a whole and, when the Portfolio Manager's write-up is from today, what it did and the top of its ranking. It gives no view of its own on whether to approve a proposal: it has read no thesis, and the reason on the proposal is the view of the agent that has. Every number comes from the snapshot. A proposal is not a trade until you approve it. It never names a new price level.
+1. **Its instructions:** write 3 to 6 short paragraphs on how the account did that day and which holdings moved it, what was bought or sold, each proposal waiting for you with the reason it was proposed, what stands out about the account as a whole and, on a day the Portfolio Manager wrote, what it did and the top of its ranking. It gives no view of its own on whether to approve a proposal: it has read no thesis, and the reason on the proposal is the view of the agent that has. Every number comes from the snapshot. A proposal is not a trade until you approve it. It never names a new price level.
 2. **The portfolio snapshot,** written by code: no run logs, no ids, no buying power.
-3. **The Portfolio Manager's last write-up,** with the day it was written, the same item the Portfolio Manager itself reads. On a day it ran (Tuesday, Thursday, or a day the market's 2% trigger fired) the digest says what it did, so it reaches the home page; an older one you have already read, and the digest says nothing of the Portfolio Manager.
+3. **What the Portfolio Manager wrote today,** only on a day it ran (Tuesday, Thursday, or a day the market's 2% trigger fired): the digest says what it did, so it reaches the home page. On any other day the digest is sent nothing of it, since you have already read the older one.
 
 ## Web search
 
@@ -75,10 +75,10 @@ Where each number comes from:
 `portfolio-digest` at 8:00 PM ET, Mon–Fri, one read-only run per traded book (`lib/inngest/functions/portfolio-digest.ts`), opened and kept by the agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`).
 
 #### Model
-`gpt-5.4` on OpenAI's Chat Completions API, up to 6 steps (its searches, then its reply) with a 6,000-token budget a step and 300 seconds (`lib/agent/digest-writer.ts`). When the run writes nothing, the digest is the snapshot's own lines (`narrativeOf`). On the same snapshot, gpt-4o skipped a waiting proposal and told the owner what to do with the cash. Its instructions (its own text, the same on every run) and its context (the portfolio, then `manager_writeup`, after the date line) and its one tool (`web_search`) are its record, `PORTFOLIO_DIGEST` in `lib/agent/engine/agents/portfolio-digest.ts`, which the agent engine (`lib/agent/engine/build.ts`) builds the request from, naming each part for the run's Context panel. Its run is about the account, and it is handed the snapshot its job saves with the digest (`digestArgs`), so the digest and the saved snapshot are one read.
+`gpt-5.4` on OpenAI's Chat Completions API, up to 6 steps (its searches, then its reply) with a 6,000-token budget a step and 300 seconds (`lib/agent/digest-writer.ts`). When the run writes nothing, the digest is the snapshot's own lines (`narrativeOf`). On the same snapshot, gpt-4o skipped a waiting proposal and told the owner what to do with the cash. Its instructions (its own text, the same on every run) and its context (the portfolio, then `manager_writeup_today`, after the date line) and its one tool (`web_search`) are its record, `PORTFOLIO_DIGEST` in `lib/agent/engine/agents/portfolio-digest.ts`, which the agent engine (`lib/agent/engine/build.ts`) builds the request from, naming each part for the run's Context panel. Its run is about the account, and it is handed the snapshot its job saves with the digest (`digestArgs`), so the digest and the saved snapshot are one read.
 
 #### The Portfolio Manager's write-up
-`manager_writeup` (`lib/agent/context/manager-writeup.ts`) reads the book's newest write-up written before the run, with its day (`lastWriteup`, `lib/agent/portfolio-manager/run.ts`), for the digest and the Portfolio Manager alike; the instructions say what to do with an older one. The run's book is the one the job runs it for: the date line and the write-up are that book's.
+`manager_writeup_today` (`lib/agent/context/manager-writeup.ts`) reads the book's newest write-up written before the run and sends it only when it was written on the run's own day, Eastern (`todaysWriteup`, `lib/agent/portfolio-manager/run.ts`); on any other day the digest's request has no such block. The Portfolio Manager reads its own last write-up whatever its day (`manager_writeup`). The run's book is the one the job runs it for: the date line and the write-up are that book's.
 
 #### The snapshot
 `loadPortfolioSnapshot` (`lib/portfolio/load-snapshot.ts`) reads the broker, the quotes and the orders; `buildSnapshot`, `snapshotText` and `portfolioPieceText` (`lib/portfolio/snapshot.ts`) make the numbers and the text. A holding's 5- and 20-day moves are the trigger check's own measure off the 06:30 chart numbers, its conviction is its thesis's, and its sector and industry are its saved GICS place (`getStockGics`, summed by `industryLines`). The digest row's `facts` column keeps the snapshot.

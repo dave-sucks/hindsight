@@ -18,7 +18,7 @@
  * renders the brief for the chat.
  */
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup, playbookTitle, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
@@ -99,16 +99,22 @@ function chosenSetups(analyst: BriefAnalyst): Setup[] {
  * `playbook_checks`): what a fire checks, from the confirmation on. "about"
  * (the stock's own playbook in a one-stock run, whose row carries the
  * checks): what it is, what must be true and its rules, so the checks have one home
- * (expert review gap g-playbook-checks-twice). Its buy and every other
+ * (expert review gap g-playbook-checks-twice). "held" (the same block on a
+ * stock we hold): what it is and its rules, without what a buy needs: the buy
+ * is made, and a stock that is down fails every buy's checklist (g-holding-none,
+ * expert review F1-28). "holding" (a held stock's row): what confirms a buy or
+ * an add, and what failure looks like: the playbooks' adds are buys again (the
+ * breakout's second buy on a new base, the pullback's next pullback that holds)
+ * and lean on it. Its buy and every other
  * trigger are the playbook's templates, which each door prints beside these
  * (playbookTriggerText).
  */
-export function playbookChecks(setup: Setup, cut: "all" | "decision" | "about" = "all"): string[] {
+export function playbookChecks(setup: Setup, cut: "all" | "decision" | "holding" | "about" | "held" = "all"): string[] {
   const confirm = setup.entry.confirmation.length ? setup.entry.confirmation.join("; ") : "the level holding";
   const chase = setup.entry.chaseLimitPct != null ? `; not more than ${setup.entry.chaseLimitPct}% past the buy trigger's price` : "";
   return [
-    ...(cut === "decision" ? [] : [`${setup.id} — ${setup.name}: ${setup.summary}`, `Needs: ${setup.preconditions.join("; ")}`, ...(setup.rules?.length ? [`Its rules: ${setup.rules.join("; ")}`] : [])]),
-    ...(cut === "about" ? [] : [`Confirm a buy by: ${confirm}${chase}`, `Failure looks like: ${setup.failureSigns.join("; ")}`]),
+    ...(cut === "decision" || cut === "holding" ? [] : [`${playbookTitle(setup)}: ${setup.summary}`, ...(cut === "held" ? [] : [`Needs: ${setup.preconditions.join("; ")}`]), ...(setup.rules?.length ? [`Its rules: ${setup.rules.join("; ")}`] : [])]),
+    ...(cut === "about" || cut === "held" ? [] : [`${cut === "holding" ? "Confirm a buy or an add by" : "Confirm a buy by"}: ${confirm}${chase}`, `Failure looks like: ${setup.failureSigns.join("; ")}`]),
   ];
 }
 

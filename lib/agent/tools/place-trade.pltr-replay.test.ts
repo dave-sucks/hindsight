@@ -100,6 +100,6 @@ describe("PLTR 2026-09-25 — the fired buy the size refusal killed", () => {
     const orders = db.store.order as Array<Record<string, unknown>>;
     expect(orders[0].quantity).toBe(58);
     const sizing = (result.data?.sizing as string[]).join(" ");
-    expect(sizing).toContain("Sized by you: $11,222, above the analyst's trade size ($10,000).");
+    expect(sizing).toContain("Sized by the owner: $11,222, above the analyst's trade size ($10,000).");
   });
 });

@@ -121,7 +121,7 @@ describe("reads through the run's own tools", () => {
     const [stock, situations] = await withDb({}, async ({ FACTS }) => Promise.all([FACTS.the_stock.thesis!(run as never), FACTS.situations.thesis!(run as never)]));
     expect(reads).toBe(1);
     expect(stock).toContain("## $NVDA, its row (get_theses)");
-    expect(situations).toContain("## Its situations\nThe situations $NVDA is in (SALE_FIRED)");
+    expect(situations).toContain("## Its situations\nThe situations $NVDA is in, and what each asks:\n\nPossible sell\n");
   });
 });
 
@@ -487,5 +487,13 @@ describe("manager_writeup: the Portfolio Manager's last write-up as of the run",
     const seed = { runEvent: [writeup("w_after", "A memo from after the run.", new Date("2026-11-19T15:00:00Z"))] };
     const text = await withDb(seed, async ({ FACTS }) => FACTS.manager_writeup.account!(accountRun as never));
     expect(text).toBe("## The Portfolio Manager's last write-up\nNone written yet.");
+  });
+
+  it("manager_writeup_today: the write-up only on the day it was written; an older one sends nothing (expert review F1-33)", async () => {
+    const today = { runEvent: [writeup("w_old", "The older memo.", new Date("2026-11-10T15:00:00Z")), writeup("w_today", "Today's memo.", new Date(NOW.getTime() - 3_600_000))] };
+    expect(await withDb(today, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBe("## What the Portfolio Manager wrote today\nToday's memo.");
+    const older = { runEvent: [writeup("w_old", "The older memo.", new Date(NOW.getTime() - 2 * 86_400_000))] };
+    expect(await withDb(older, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBeNull();
+    expect(await withDb({ runEvent: [] }, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBeNull();
   });
 });

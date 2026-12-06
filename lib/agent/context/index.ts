@@ -11,10 +11,10 @@ import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
 import { earningsCalendarFact } from "./earnings-calendar";
-import { managerWriteup } from "./manager-writeup";
+import { managerWriteup, managerWriteupToday } from "./manager-writeup";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
-import { holdingPlaybooks, playbookRules, playbooks, thePlaybook } from "./playbooks";
+import { holdingPlaybooks, playbookBuys, playbookRules, playbooks, thePlaybook } from "./playbooks";
 import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
@@ -37,6 +37,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_analyst: theAnalyst,
   playbooks,
   holding_playbooks: holdingPlaybooks,
+  playbook_buys: playbookBuys,
   the_playbook: thePlaybook,
   playbook_rules: playbookRules,
   situations,
@@ -49,6 +50,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   industries,
   earnings_calendar: earningsCalendarFact,
   manager_writeup: managerWriteup,
+  manager_writeup_today: managerWriteupToday,
   reviewer_last: reviewerLast,
   other_analysts: otherAnalysts,
   the_trade: theTrade,

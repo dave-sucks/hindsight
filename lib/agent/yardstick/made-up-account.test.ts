@@ -88,6 +88,9 @@ describe("the account's text", () => {
       .toBe("  Declined sell 15 shares by you, Nov 20, 11:37 AM at $608.23: (the owner's words, left out of a committed case)");
     expect(madeUpAccount("  Declined sell 30 shares by you, Nov 3, 9:52 AM at $208.13: (paraphrased) The owner won't sell at a loss.", F))
       .toBe("  Declined sell 15 shares by you, Nov 3, 9:52 AM at $208.13: (paraphrased) The owner won't sell at a loss.");
+    // The row names the owner since expert review F1; a case saved before it still says "by you".
+    expect(madeUpAccount("  Declined sell 30 shares by the owner, Nov 20, 11:37 AM at $608.23: I just don't know what to do.", F))
+      .toBe("  Declined sell 15 shares by the owner, Nov 20, 11:37 AM at $608.23: (the owner's words, left out of a committed case)");
     expect(madeUpAccount("  Declined sell 30 shares by you, Nov 3, 9:52 AM: not at a loss.", F))
       .toBe("  Declined sell 15 shares by you, Nov 3, 9:52 AM: (the owner's words, left out of a committed case)");
   });

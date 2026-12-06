@@ -17,6 +17,7 @@ import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { BUNDLES } from "@/lib/agent/context/bundles";
 import { openingWords, playbookAtTheBuy, theTradeText } from "@/lib/agent/context/the-trade";
+import { MANUAL_RATIONALE } from "@/lib/trading/manual-order-rules";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -72,6 +73,14 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
     const text = theTradeText({ ticker: "X", openedAt: new Date("2026-08-31T13:53:39Z"), avgCost: 10, shares: 5, analyst: "A", setupId: null, changes: [] });
     expect(text).toContain("Bought Aug 31, 2026 at $10.00 by A, its playbook at the buy not recorded.");
     expect(text).not.toContain("Its reason at the buy");
+  });
+
+  it("a buy the owner placed by hand says the owner placed it: to an agent \"you\" is the agent", () => {
+    const text = theTradeText({ ticker: "X", openedAt: new Date("2026-08-31T13:53:39Z"), avgCost: 10, shares: 5, analyst: "A", setupId: null, changes: [], buyReason: MANUAL_RATIONALE });
+    expect(text).toContain('Its reason at the buy: "Placed by the owner from the Trade button."');
+    expect(text).not.toMatch(/by you/);
+    // The stored words are untouched: the fill's check matches them exactly (reconcile-orders).
+    expect(MANUAL_RATIONALE).toBe("Placed by you from the Trade button.");
   });
 
   it("the buy's reason: its opening sentences to about 300 characters, never cut mid-sentence unless one sentence runs over", () => {

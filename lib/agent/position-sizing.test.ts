@@ -110,8 +110,8 @@ describe("sizeAdd: half the trade size, inside most in one stock", () => {
 
 describe("the owner's own number", () => {
   it("is honored, with a line when it is above the trade size", () => {
-    expect(sizedByOwnerLine(12_000, { tradeSize: 10_000 })).toBe("Sized by you: $12,000, above the analyst's trade size ($10,000).");
-    expect(sizedByOwnerLine(6_000, { tradeSize: 10_000 })).toBe("Sized by you: $6,000.");
+    expect(sizedByOwnerLine(12_000, { tradeSize: 10_000 })).toBe("Sized by the owner: $12,000, above the analyst's trade size ($10,000).");
+    expect(sizedByOwnerLine(6_000, { tradeSize: 10_000 })).toBe("Sized by the owner: $6,000.");
   });
 });
 

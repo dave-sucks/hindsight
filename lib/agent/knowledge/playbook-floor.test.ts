@@ -100,6 +100,17 @@ describe("the stock's playbook, as the run after the buy reads it (expert review
     expect(text).not.toMatch(/^- W\d/m);
   });
 
+  it("on a holding: no checklist for a buy that is made, and a line that reads as the playbook's is marked, not repeated (expert review F1-28)", () => {
+    const templates = PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION;
+    const clock = templates.find((t) => t.writtenOn !== "WATCH" && t.action === "REVIEW")!;
+    const held = stockPlaybookText({ ticker: "GEV", held: true, triggers: [] }, getSetup("COMPOUNDER_ACCUMULATION")!, templates, (t) => (t === clock ? "Review every 30 days" : null));
+    expect(held).not.toContain("Needs: ");
+    expect(held).toContain("Its rules: ");
+    expect(held).toContain("- H2 · Review every 30 days — The watch's clock, kept on the holding. On the stock.");
+    // A watch still reads what its buy needs.
+    expect(stockPlaybookText({ ticker: "GEV", held: false, triggers: [] }, getSetup("COMPOUNDER_ACCUMULATION")!, templates)).toContain("Needs: Return on capital");
+  });
+
   it("says a stock with no playbook has none", () => {
     expect(stockPlaybookText({ ticker: "NVDA", held: false, triggers: [] }, null, null)).toBe("$NVDA has no playbook.");
   });

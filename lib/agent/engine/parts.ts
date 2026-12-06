@@ -104,6 +104,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Each of the analyst's playbooks' needs and its own rules: how it adds (on strength, on weakness, or not at all), a report, the floor as the stock works, a market flush, and after a sale.",
     source: "lib/agent/context/playbooks.ts (playbookRulesText)",
   },
+  playbook_buys: {
+    title: "What a buy on each playbook looks like",
+    about: "Each of the analyst's playbooks' buy trigger and what confirms a buy, a line each. After the buy says which playbook the buy actually was from them.",
+    source: "lib/agent/knowledge/playbooks.ts (playbookBuysBlock; Settings → Playbooks)",
+  },
   stock_data: {
     title: "The stock's data",
     about: "Price and chart levels, financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",
@@ -134,6 +139,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "What the Portfolio Manager wrote on its last run, with the day it wrote it: where the money is, its ranking, what it did.",
     source: "lib/agent/portfolio-manager/run.ts (lastWriteup)",
   },
+  manager_writeup_today: {
+    title: "What the Portfolio Manager wrote today",
+    about: "The Portfolio Manager's write-up, only on the day it wrote one: on any other day nothing is sent.",
+    source: "lib/agent/portfolio-manager/run.ts (todaysWriteup)",
+  },
   the_trade: {
     title: "The trade we're in",
     about: "On a stock we hold: who bought it, when, at what and on which playbook, every move to another analyst since, and its playbook now. A held stock's playbook is how that trade is managed.",
@@ -141,7 +151,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   other_analysts: {
     title: "The other analysts",
-    about: "The other analysts trading the same book (paper or live), each with its strategy in its own words and each playbook it trades with what it needs, a paused one marked: where a stock we hold belongs when none of its own analyst's playbooks fits.",
+    about: "The other analysts trading the same book (paper or live) that are on, each with what it owns in its own words and each playbook it trades in a line, a paused one named: where a stock we hold belongs when none of its own analyst's playbooks fits.",
     source: "lib/agent/context/other-analysts.ts (otherAnalystsText)",
   },
   reviewer_last: {

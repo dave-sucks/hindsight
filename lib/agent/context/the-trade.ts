@@ -27,6 +27,7 @@
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { parseExpectation } from "@/lib/agent/expectation";
 import { MOVE, moveOf } from "@/lib/proposals/move-card";
+import { MANUAL_RATIONALE } from "@/lib/trading/manual-order-rules";
 import type { Fact } from "./fact";
 
 /** A recorded change of the stock's playbook or analyst, oldest first. */
@@ -102,7 +103,8 @@ export function theTradeText(f: TradeFacts): string {
   const playbook = named(atTheBuy);
   const on = atTheBuy === undefined ? "its playbook at the buy not recorded" : playbook ? `on ${playbook}` : "with no playbook named";
   const opening = f.fills?.find((x) => !x.add);
-  const why = openingWords(f.buyReason);
+  // The Trade button's own words say "you", the owner: to an agent "you" is the agent (expert review F1-24).
+  const why = openingWords(f.buyReason?.trim() === MANUAL_RATIONALE ? "Placed by the owner from the Trade button." : f.buyReason);
   const events: { at: Date; line: string }[] = [
     ...(f.fills ?? []).filter((x) => x.add).map((x) => ({ at: x.at, line: `Added ${day(x.at)} at ${money(x.price)}, ${count(x.shares)}.` })),
     ...moves.map((c) => ({ at: c.at, line: `Moved from ${c.analyst!.from ?? "another analyst"} to ${c.analyst!.to ?? "this analyst"} on ${day(c.at)}, on the owner's approval.` })),

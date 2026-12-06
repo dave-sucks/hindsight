@@ -65,14 +65,14 @@ describe("MA 10-09: the strength wake fired on a seed with its own clock", () =>
     const withView = ma({ direction: "LONG" });
     const morning = await read("MORNING_PLAN", withView);
     expect(morning.screen.find((t) => t.id === MA_ID)?.situations).toEqual(["REVIEW_DUE"]);
-    expect(morning.model.guidance).toEqual({ REVIEW_DUE: situationText("REVIEW_DUE", false) });
-    expect(morning.model.guidance?.REVIEW_DUE).toContain("The case broke: stop watching.");
-    expect(morning.model.guidance?.REVIEW_DUE).not.toContain("A stock we hold.");
+    expect(morning.model.guidance).toEqual({ Review: situationText("REVIEW_DUE", false) });
+    expect(morning.model.guidance?.Review).toContain("The case broke: stop watching.");
+    expect(morning.model.guidance?.Review).not.toContain("A stock we hold.");
   });
 
   it("a trigger run's own read of it carries the name and no text: its skill ends its instructions", async () => {
     const trigger = await read("INTRADAY_TACTICAL", ma({ direction: "LONG" }));
     expect(trigger.model.guidance).toBeUndefined();
-    expect(trigger.model.theses[0]?.situations).toEqual(["REVIEW_DUE: Review · ahead of the S&P by 0 points or more over 6 months"]);
+    expect(trigger.model.theses[0]?.situations).toEqual(["Review · ahead of the S&P by 0 points or more over 6 months"]);
   });
 });

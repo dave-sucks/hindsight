@@ -84,13 +84,13 @@ describe("the block: the stock's Activity as one list", () => {
   it("09-30 morning read: the last 3 reviews and the owner's decline, newest first", () => {
     const { text } = buildStockContext({ ticker: "CEG", feed: feedBefore("2026-09-30T12:04:25Z") });
     expect(text!.split("\n")[0]).toBe(
-      "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.",
+      "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.",
     );
     expect(body(text).map((l) => l.slice(0, l.indexOf(": ")))).toEqual([
       "  Review by its analyst, Sep 28, 8:04 AM at $261.23",
       "  Review by its analyst, Sep 25, 8:02 AM at $261.62",
       "  Review by its analyst, Sep 23, 8:04 AM at $263.46",
-      "  Declined sell 30 shares by you, Sep 14, 11:43 AM",
+      "  Declined sell 30 shares by the owner, Sep 14, 11:43 AM",
     ]);
     // The 15% review that fired after the last review, the owner's 09-15 removal and the 09-28 cleanup are not in it.
     expect(text).not.toContain("Trailing 15% from high");
@@ -131,14 +131,14 @@ describe("the block: the stock's Activity as one list", () => {
     const { text } = buildStockContext({ ticker: "CEG", feed: feedBefore("2026-09-14T19:30:20Z") });
     const whole = ((byId(DECLINE).fieldChanges as { proposal: { to: { userMessage: string } } }).proposal.to.userMessage).replace(/\s+/g, " ").trim();
     expect(whole.length).toBeGreaterThan(600);
-    expect(body(text)[0]).toBe(`  Declined sell 30 shares by you, Sep 14, 11:43 AM: ${whole} [id ${DECLINE}]`);
+    expect(body(text)[0]).toBe(`  Declined sell 30 shares by the owner, Sep 14, 11:43 AM: ${whole} [id ${DECLINE}]`);
     expect(text).toContain(DECLINE_ENDS);
   });
 
   it("a note reads whole, with its id, the one a later note answers", () => {
     const long = "x".repeat(2_000);
     const note = toFeedItem({ id: "n", type: "NOTE", timestamp: new Date("2026-10-01T10:00:00Z"), runId: "chat", summary: "x", rationale: long, priceAtTime: 100 });
-    expect(body(buildStockContext({ ticker: "X", feed: [note] }).text)).toEqual([`  Note by you, Oct 1, 6:00 AM at $100.00: ${long} [id n]`]);
+    expect(body(buildStockContext({ ticker: "X", feed: [note] }).text)).toEqual([`  Note by the owner, Oct 1, 6:00 AM at $100.00: ${long} [id n]`]);
   });
 
   it("the Portfolio Manager's view of a waiting trade reaches its analyst's next look, named as its (g-pm-on-the-card)", () => {

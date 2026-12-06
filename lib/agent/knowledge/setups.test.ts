@@ -62,7 +62,7 @@ describe("the setup catalog", () => {
       }
       // A floor with no key is one ATR under the average the playbook's buy names (or under the buy when lower).
       if (!("key" in f)) {
-        expect([s.id, /^1 ATR under the average bought, or under the buy if that is lower/.test(words), buyAverageOf(s.triggers)]).toEqual([s.id, true, "sma50"]);
+        expect([s.id, /^A normal day's move \(1 ATR\) under the average bought, or under the buy if that is lower/.test(words), buyAverageOf(s.triggers)]).toEqual([s.id, true, "sma50"]);
         expect([s.id, /\d+%/.test(words)]).toEqual([s.id, false]);
         return [`${s.id} 1 ATR under the average`];
       }

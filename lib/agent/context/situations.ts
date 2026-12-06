@@ -3,7 +3,7 @@
  * lib/agent/situation-skills.ts), from the same read as its row. They end the
  * instructions of the agent that answers them.
  */
-import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
+import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 import type { Fact } from "./fact";
 import { readStock } from "./the-stock";
 
@@ -11,8 +11,7 @@ import { readStock } from "./the-stock";
 export function situationsText(ticker: string, s: { codes: SituationCode[]; guidance: Partial<Record<SituationCode, string>> } | null | undefined): string | null {
   const guidance = Object.entries(s?.guidance ?? {}) as Array<[SituationCode, string]>;
   return guidance.length
-    ? `## Its situations\nThe situations $${ticker} is in (${(s?.codes ?? []).join(", ")}), and what each asks:\n\n` +
-      guidance.map(([code, text]) => `${code} — ${SITUATIONS[code].name}\n${text}`).join("\n\n")
+    ? `## Its situations\nThe situations $${ticker} is in, and what each asks:\n\n` + guidance.map(([code, text]) => `${situationSaid(code)}\n${text}`).join("\n\n")
     : null;
 }
 

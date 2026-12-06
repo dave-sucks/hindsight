@@ -1,7 +1,6 @@
 /**
  * other_analysts: the other analysts trading the run's book (paper or live),
- * each with its strategy in its own words and its playbooks (what each is and
- * what it needs). A run on a stock we hold reads them to say which analyst the
+ * each with what it owns in its own words and its playbooks in a line each. A run on a stock we hold reads them to say which analyst the
  * stock belongs with when none of its own analyst's playbooks fits it
  * (g-writer-move); the move itself is a card the owner approves (propose_move,
  * lib/proposals/move.ts, which moves a holding only within its own book).
@@ -28,33 +27,50 @@ export interface OtherAnalyst {
 }
 
 /**
- * The other analysts, a block each: its name, whether it already holds the
- * stock, its strategy word for word, and each playbook it trades that the
- * run's own analyst doesn't, with what it needs. A playbook both trade is
- * named only: it is never a reason to move the stock. Null when there are none.
+ * What an analyst owns, in its own words: its strategy's "What counts" paragraph (the second of the seven parts
+ * every strategy is written in, lib/agent/modes.ts), else its first paragraph. A part starts after a blank line or
+ * at a bold heading on its own line: Tech Leaders' strategy has its parts one line break apart, and read whole.
+ */
+export function whatItOwns(strategy: string | null | undefined): string | null {
+  const paragraphs = (strategy ?? "").split(/\n\s*\n|\n(?=\*\*[A-Z])/).map((p) => p.trim()).filter(Boolean);
+  return paragraphs.find((p) => /^\*\*What counts\.?\*\*/.test(p)) ?? paragraphs[0] ?? null;
+}
+
+/**
+ * The other analysts that are on, a short block each: its name, whether it
+ * already holds the stock, what it owns (`whatItOwns`), and each playbook it
+ * trades that the run's own analyst doesn't, in its one line. A playbook both
+ * trade is named only: it is never a reason to move the stock. A paused one is
+ * named in a closing line. Null when there are none.
+ *
+ * Before expert review F1 each carried its whole strategy and every playbook's
+ * Needs, 7,569 characters on every refresh of every holding, one of the three
+ * paused: "does this belong with another analyst" is a real question and a
+ * rare one, and what each owns and trades is enough to raise it.
  */
 export function otherAnalystsText(analysts: readonly OtherAnalyst[], own: { ticker?: string; setupIds?: readonly string[] | null } = {}): string | null {
   if (!analysts.length) return null;
   const ours = new Set(own.setupIds ?? []);
+  const holds = (a: OtherAnalyst) => (a.holds ? ` · already holds ${own.ticker ?? "this stock"}` : "");
   const block = (a: OtherAnalyst) => {
     const ids = (a.setupIds ?? []).filter(isNamedSetup);
     const setups = ids
       .filter((id) => !ours.has(id))
       .map((id) => getSetup(id, a.setupOverrides ?? undefined))
       .filter((s): s is Setup => s != null);
-    const shared = ids.filter((id) => ours.has(id));
-    const playbooks = setups.map((s) => {
-      const [about, needs] = playbookChecks(s, "about");
-      return `- ${about}\n  ${needs}`;
-    });
+    const shared = ids.filter((id) => ours.has(id)).map((id) => getSetup(id)?.name ?? id);
+    const playbooks = setups.map((s) => `- ${playbookChecks(s, "about")[0]}`);
     if (shared.length) playbooks.push(`- Also yours: ${shared.join(", ")}`);
-    return [
-      `### ${a.name}${a.enabled === false ? " (paused)" : ""}${a.holds ? ` · already holds ${own.ticker ?? "this stock"}` : ""}`,
-      ...(a.analystPrompt?.trim() ? [a.analystPrompt.trim()] : []),
-      playbooks.length ? ["Playbooks:", ...playbooks].join("\n") : "Playbooks: none chosen",
-    ].join("\n\n");
+    const owns = whatItOwns(a.analystPrompt);
+    return [`### ${a.name}${holds(a)}`, ...(owns ? [owns] : []), playbooks.length ? ["Playbooks:", ...playbooks].join("\n") : "Playbooks: none chosen"].join("\n");
   };
-  return ["## The other analysts in this book", ...analysts.map(block)].join("\n\n");
+  const on = analysts.filter((a) => a.enabled !== false);
+  const paused = analysts.filter((a) => a.enabled === false);
+  return [
+    "## The other analysts in this book",
+    ...on.map(block),
+    ...(paused.length ? [`Paused by the owner: ${paused.map((a) => `${a.name}${holds(a)}`).join("; ")}.`] : []),
+  ].join("\n\n");
 }
 
 export const otherAnalysts: Fact = {

@@ -29,7 +29,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The gap day's low, at least 1 ATR under the buy.
+- Sell if below {sellPrice}. The gap day's low, at least a normal day's move (1 ATR) under the buy.
 - Review if below {gapDayMid} · only on the close. The gap day's middle, on the holding.
 
 **Triggers at the fill:**

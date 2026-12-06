@@ -40,7 +40,7 @@ const fx = raw as unknown as {
   removedBuy: Listed;
 };
 
-const HEADER = "Activity on $ABT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.";
+const HEADER = "Activity on $ABT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.";
 /** As the app wrote it then; since Dec 4 (expert review 1.2-3) a % move reads "down 6%". */
 const REMOVED_BUY = "Buy if below 6% from the close 5 days ago";
 const inTodaysWords = (s: string) => s.replace(/\bbelow (\d+(?:\.\d+)?)% from/g, "down $1% from").replace(/\babove (\d+(?:\.\d+)?)% from/g, "up $1% from");

@@ -102,7 +102,7 @@ describe("the Overview's cut, and the agent's read of the same feed", () => {
   it("the agent reads the same feed as one list: the last 3 reviews, newest first; no fire, no proposal step", () => {
     const text = activityRead({ ticker: "GEV", feed })!;
     const lines = text.split("\n");
-    expect(lines[0]).toBe("Activity on $GEV in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.");
+    expect(lines[0]).toBe("Activity on $GEV in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.");
     expect(lines[1]).toBe("  Review by its analyst, Oct 29, 9:45 AM at $881.14: GE Vernova is around $883 on Oct. 29 after reporting a strong quarter [id cmvtljbyt000u07jtwe1op938]");
     expect(lines.slice(1, -1).every((l) => l.startsWith("  Review by "))).toBe(true);
     expect(lines.at(-1)).toBe('Full history: get_theses(tickers: ["GEV"], include_history: true)');
@@ -178,7 +178,7 @@ describe("a declined or expired proposal shows the price then", () => {
 
   it("the agent reads the price on a decline it is sent; a lapse with no words is not sent", () => {
     expect(activityRead({ ticker: "PLTR", feed: activityFeed({ updates: [lapse, ...pltrDay], orders: [pltr] }) }) ?? "").not.toContain("Expired");
-    expect(activityRead({ ticker: "ASML", feed: activityFeed({ updates: [decline], orders: [asml] }) })!.split("\n")[1]).toBe("  Declined sell 5 shares by you, Oct 8, 12:59 PM at $1782.07: (your comment)");
+    expect(activityRead({ ticker: "ASML", feed: activityFeed({ updates: [decline], orders: [asml] }) })!.split("\n")[1]).toBe("  Declined sell 5 shares by the owner, Oct 8, 12:59 PM at $1782.07: (your comment)");
   });
 
   it("the timeline draws the move from the previous priced row: $195.22 → $187.07", () => {

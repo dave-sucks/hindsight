@@ -30,7 +30,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The flag's low, at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.
+- Sell if below {sellPrice}. The flag's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the flag's last tight days is the run's to name.
 - Review if below {flagHigh} · only on the close. A close back inside the flag is a failed flag: sell it before the floor.
 
 **Triggers at the fill:**

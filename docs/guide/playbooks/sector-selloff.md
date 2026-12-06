@@ -31,7 +31,7 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. Under the higher low, the low the stock held as the selling ended, at least 1 ATR under the buy and never wider than the analyst's stop.
+- Sell if below {sellPrice}. Under the higher low, the low the stock held as the selling ended, at least a normal day's move (1 ATR) under the buy and never wider than the analyst's stop.
 
 **Triggers at the fill:**
 

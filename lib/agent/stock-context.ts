@@ -161,6 +161,9 @@ const NEWS_IMPACTS: ReadonlySet<string> = new Set(["medium", "high"]);
 const WHEN = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 type Read = { kind: Kind; what: string; who: string; verdict: string | null; note: string };
+/** To an agent "you" is the agent: the owner's lines name the owner (expert review F1). The screen keeps "you" (`writerOnScreen`). */
+const OWNER = "the owner";
+const ownerNamed = (who: string | null) => (who == null || who === "you" ? OWNER : who);
 type SharedNote = { author?: string; impact?: string | null; effect?: string | null };
 
 /** The line as an agent reads it, or null when the filter leaves it out. */
@@ -171,17 +174,17 @@ function readOf(i: FeedItem): Read | null {
   if (i.type === "PROPOSAL_REJECTED") {
     const tu = asTimelineUpdate(i);
     const words = proposalUserMessage(tu) ?? (i.id.startsWith("order:") ? note : null);
-    return words ? { kind: "decline", what: ["Declined", proposalSideQty(tu)].filter(Boolean).join(" "), who: "you", verdict: null, note: oneLine(words) } : null;
+    return words ? { kind: "decline", what: ["Declined", proposalSideQty(tu)].filter(Boolean).join(" "), who: OWNER, verdict: null, note: oneLine(words) } : null;
   }
   if (i.type.startsWith("PROPOSAL_") && !i.runId) return null;
   if (!note) return null;
   if (i.type === "SHARED_NOTE") {
     const n = ((i.fieldChanges as { sharedNote?: { to?: SharedNote } } | null)?.sharedNote?.to ?? {}) as SharedNote;
-    if (n.author !== "MARKET_REVIEWER") return { kind: "note", what: "Note", who: writerOf(i) ?? "you", verdict: null, note };
+    if (n.author !== "MARKET_REVIEWER") return { kind: "note", what: "Note", who: ownerNamed(writerOf(i)), verdict: null, note };
     if (!NEWS_IMPACTS.has(n.impact ?? "")) return null;
     return { kind: "news", what: "News", who: writerOf(i) ?? "the Market Reviewer", verdict: [n.impact ? `${n.impact} impact` : null, n.effect].filter(Boolean).join(", ") || null, note };
   }
-  if (i.type === "NOTE") return { kind: "note", what: "Note", who: writerOf(i) ?? "you", verdict: null, note };
+  if (i.type === "NOTE") return { kind: "note", what: "Note", who: ownerNamed(writerOf(i)), verdict: null, note };
   // A review: a run's line with a note. An edit saved with no note, the owner's edit and the app's own lines carry no run or no note.
   if (!i.runId || isNotelessEdit(i.fieldChanges)) return null;
   return { kind: "review", what: "Review", who: writerOf(i) ?? "an agent", verdict: i.verdict ? i.verdict.toLowerCase() : null, note };
@@ -235,7 +238,7 @@ export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Dat
   if (lines.length === 0) return null;
   const T = args.ticker.toUpperCase();
   return [
-    `Activity on $${T} in the last ${READ_DAYS} days, newest first: the last ${READ.review} reviews, ${READ.news} news notes and ${READ.note} of your notes, and your last decline. Your notes whole; of the rest, the newest ${FULL} in full and the older by their first sentence.`,
+    `Activity on $${T} in the last ${READ_DAYS} days, newest first: the last ${READ.review} reviews, ${READ.news} news notes and ${READ.note} of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest ${FULL} in full and the older by their first sentence.`,
     ...lines,
     cut
       ? `A line in full: get_theses(tickers: ["${T}"], note_ids: ["<its id>"]). The raw log: include_history: true.`

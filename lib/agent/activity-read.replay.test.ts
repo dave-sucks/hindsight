@@ -33,7 +33,7 @@ describe("IOT's Activity as every agent reads it", () => {
   const list = body(text);
 
   it("is one list between a line that says the rule and the way to the rest", () => {
-    expect(text.split("\n")[0]).toBe("Activity on $IOT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of your notes, and your last decline. Your notes whole; of the rest, the newest 2 in full and the older by their first sentence.");
+    expect(text.split("\n")[0]).toBe("Activity on $IOT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.");
     expect(text.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["IOT"], note_ids: ["<its id>"]). The raw log: include_history: true.');
   });
 
@@ -41,12 +41,12 @@ describe("IOT's Activity as every agent reads it", () => {
     expect(list.map((l) => l.slice(0, l.indexOf(": ")))).toEqual([
       "  Review by its analyst, Nov 18, 8:01 AM at $39.27",
       "  Review by its analyst, Nov 17, 9:30 AM at $40.58",
-      "  Declined sell 300 shares by you, Nov 16, 9:18 PM at $40.85",
+      "  Declined sell 300 shares by the owner, Nov 16, 9:18 PM at $40.85",
       "  Review by the Writer, Nov 15, 9:08 PM at $41.36",
     ]);
     expect(list[0]).toMatch(/: weaker\. Samsara is still slipping ahead of its Dec\. 3 earnings report, .* before the report\. \[id cmwm4qsop000c08lb6ixxsdzj\]$/);
     expect(list[1]).toContain(": weaker. Samsara is slipping again to about $40.6");
-    expect(list[2]).toBe(`  Declined sell 300 shares by you, Nov 16, 9:18 PM at $40.85: ${DECLINE}`);
+    expect(list[2]).toBe(`  Declined sell 300 shares by the owner, Nov 16, 9:18 PM at $40.85: ${DECLINE}`);
     // The Writer's refresh carried no verdict, so none is said.
     expect(list[3]).toContain("at $41.36: Samsara is at $41.36, about 3% below the $42.70 stop");
   });
@@ -100,7 +100,7 @@ describe("the filter, on lines added to IOT's", () => {
   });
 
   it("the owner's note is a line; a trigger edit, by the owner or an agent, and a fire are not", () => {
-    expect(list).toContain("  Note by you, Nov 19, 7:20 AM at $38.90: Sell before the report if it is still under $40.");
+    expect(list).toContain("  Note by the owner, Nov 19, 7:20 AM at $38.90: Sell before the report if it is still under $40.");
     expect(text).not.toContain("You changed this trigger");
     expect(text).not.toContain("A level to look again at");
     expect(text).not.toContain("price $39.10");
@@ -115,7 +115,7 @@ describe("every kind has a number", () => {
   const list = body(iot([...["m4", "m3", "m2", "m1"].map((id, k) => noteLine(mine(id, `2026-11-19T12:1${4 - k}:00Z`), "IOT")), olderDecline]));
 
   it("the owner's newest 3 notes, and only the last decline", () => {
-    expect(list.filter((l) => l.startsWith("  Note by you")).map((l) => l.slice(l.indexOf(": ") + 2))).toEqual(["Mine m4.", "Mine m3.", "Mine m2."]);
+    expect(list.filter((l) => l.startsWith("  Note by the owner")).map((l) => l.slice(l.indexOf(": ") + 2))).toEqual(["Mine m4.", "Mine m3.", "Mine m2."]);
     expect(list.filter((l) => l.startsWith("  Declined"))).toHaveLength(1);
     expect(list.join("\n")).not.toContain("Not yet.");
     // 3 reviews + 3 news + 3 notes + 1 decline is the most any stock can carry.

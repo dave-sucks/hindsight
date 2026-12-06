@@ -16,7 +16,7 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
@@ -116,6 +116,24 @@ export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: s
 }
 
 /**
+ * What a buy on each of the analyst's playbooks looks like, a line each: its
+ * buy trigger and what confirms a buy. After the buy reads them to say which
+ * playbook the buy it is planning for actually was (g-csco-wrong-playbook):
+ * to tell a breakout from a drift a trader needs what each buy looks like,
+ * not how each is watched (expert review F1-29; it read every playbook in
+ * full, 11,487 characters). What each playbook is, is a line of the analyst.
+ */
+export function playbookBuysBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null): string {
+  if (!setups.length) return "";
+  const one = (s: Setup) => {
+    const buys = playbooks ? playbooks(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER").map(templateSentence) : [];
+    const confirm = playbookChecks(s, "decision")[0];
+    return `- ${playbookTitle(s)}: ${buys.length ? buys.join("; ") : "no buy trigger of its own"}. ${confirm}.`;
+  };
+  return `## What a buy on each of your playbooks looks like\n${setups.map(one).join("\n")}`;
+}
+
+/**
  * The analyst's playbooks as a stock we hold reads them (g-holding-none):
  * each one's words, its own rules, what failure looks like, its lines for a
  * holding by reference, and this analyst's record on it. What a buy needs and
@@ -123,22 +141,23 @@ export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: s
  * a trade, and a stock that is down fails every buy's checklist (MU, NVDA and
  * CSCO on Dec 4 were filed under no playbook, MU because "it fails the Trend
  * Template", with only the buy's side of each playbook in front of them).
+ * `own` is the playbook the stock is on: its own block follows this one in
+ * full, marked against the stock, so here it is its name and its record
+ * (expert review F1-28: the Holding refresh read it in three places).
  */
-export function holdingPlaybooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null, record: Record<string, string> | null = null): string {
+export function holdingPlaybooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null, record: Record<string, string> | null = null, own: string | null = null): string {
   if (!setups.length) return "";
   const lines = (s: Setup): string[] => {
     if (!playbooks) return ["The playbook couldn't be read: write no trigger from it."];
     const mine = playbookRefs(playbooks(s.id)).filter((r) => r.template.writtenOn !== "WATCH");
     return mine.length ? ["Its lines for a stock we hold:", ...mine.map(refLine), ...keysLine(mine)] : ["Its lines for a stock we hold: none."];
   };
+  const recordLine = (s: Setup) => (record ? [record[s.id] ?? NO_RECORD_LINE] : []);
   const one = (s: Setup) =>
-    [
-      `${s.id} — ${s.name}: ${s.summary}`,
-      ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : []),
-      `Failure looks like: ${s.failureSigns.join("; ")}`,
-      ...lines(s),
-      ...(record ? [record[s.id] ?? NO_RECORD_LINE] : []),
-    ].join("\n  ");
+    (s.id === own
+      ? [`${playbookTitle(s)}: the playbook the stock is on, in full below.`, ...recordLine(s)]
+      : [`${playbookTitle(s)}: ${s.summary}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : []), `Failure looks like: ${s.failureSigns.join("; ")}`, ...lines(s), ...recordLine(s)]
+    ).join("\n  ");
   return `## Your playbooks, as a stock we hold reads them\n${setups.map(one).join("\n\n")}`;
 }
 
@@ -165,11 +184,13 @@ export function onStockBySlot(triggers: unknown): LineOnStock {
 }
 
 /**
- * The stock's playbook, one block (expert review 2.5-1): what it is, what it
- * needs and its own rules, then its lines for where the stock is (a holding's
- * or a watch's), each by its reference and marked on the stock, with the
- * stock's own line, or not on it (`onStockBySlot`; a replay whose recording
- * kept only sentences hands its own match). What confirms a buy and what
+ * The stock's playbook, one block (expert review 2.5-1): what it is, what a
+ * buy needs (on a watch; a holding's buy is made) and its own rules, then its
+ * lines for where the stock is (a holding's or a watch's), each by its
+ * reference and marked on the stock, or not on it (`onStockBySlot`; a replay
+ * whose recording kept only sentences hands its own match). The stock's own
+ * line is said only where it reads differently from the playbook's (a priced
+ * key): the same sentence twice told the run nothing (expert review F1-28). What confirms a buy and what
  * failure looks like are on the stock's row. A stock with no playbook says
  * so in one line (2.5-2).
  */
@@ -177,14 +198,15 @@ export function stockPlaybookText(stock: PlaybookStock, setup: Setup | null, tem
   const T = stock.ticker.toUpperCase();
   if (!setup) return `$${T} has no playbook.`;
   const on: WrittenOn[] = stock.held ? ["PROPOSAL", "FILL"] : ["WATCH"];
-  const head = [`## $${T}'s playbook`, ...playbookChecks(setup, "about")];
+  const head = [`## $${T}'s playbook`, ...playbookChecks(setup, stock.held ? "held" : "about")];
   if (templates == null) return [...head, "The playbook couldn't be read: write no trigger from it."].join("\n");
   const mine = playbookRefs(templates).filter((r) => on.includes(r.template.writtenOn));
   const whose = stock.held ? "a stock we hold" : "a stock we watch";
   if (!mine.length) return [...head, `Its lines for ${whose}: none.`].join("\n");
   const line = (r: { ref: string; template: Template }) => {
     const there = onStock(r.template);
-    return `${refLine(r)}${/[.!?]$/.test(r.template.rationale ?? "") ? "" : "."} ${there ? `On the stock: ${there}.` : "Not on it."}`;
+    const same = there != null && there === sentenceOf(r.template as unknown as Trigger);
+    return `${refLine(r)}${/[.!?]$/.test(r.template.rationale ?? "") ? "" : "."} ${there ? (same ? "On the stock." : `On the stock: ${there}.`) : "Not on it."}`;
   };
   return [...head, `Its lines for ${whose}, each marked on the stock or not:`, ...mine.map(line), ...keysLine(mine)].join("\n");
 }

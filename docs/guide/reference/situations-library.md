@@ -54,7 +54,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 |---|---|---|
 | `company` | What the company sells, to whom and how it makes money | the read names the stock (by ticker or id) or asks for the research; one analyst's list leaves it off |
 | `analyst` | The analyst that covers it | the read covers more than one analyst |
-| `situations` | Each situation it is in: its code, then its tag (the decision on the table, then why) | it is in one |
+| `situations` | Each situation it is in, as its tag: the decision on the table, then why | it is in one |
 | `watched` | When we started watching it, the price then, and the move since | it is watched |
 | `position` | The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is | it is held |
 | `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |

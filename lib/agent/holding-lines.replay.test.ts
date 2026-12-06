@@ -36,23 +36,29 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
 
   it("MU's analyst: each playbook's lines for a holding, its rules and its failure, and nothing a buy needs", () => {
     const text = holdingPlaybooksText(TECH_LEADERS, templates, null)!;
-    expect(text.startsWith("## Your playbooks, as a stock we hold reads them\nBASE_BREAKOUT — Base breakout: ")).toBe(true);
-    for (const s of TECH_LEADERS) expect(text).toContain(`${s.id} — ${s.name}: `);
+    expect(text.startsWith("## Your playbooks, as a stock we hold reads them\nBase breakout (BASE_BREAKOUT): ")).toBe(true);
+    for (const s of TECH_LEADERS) expect(text).toContain(`${s.name} (${s.id}): `);
     expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(4);
     expect(text).toContain("  - H1 · ");
     expect(text).toContain("Failure looks like: Closes back under the pivot");
     expect(text).toContain("Its rules: Adds on strength only");
     // What MU was judged on at 7:02 PM, gone from what a holding reads.
     expect(text).not.toContain("Needs:");
-    expect(text).not.toContain("Trend Template passes");
+    expect(text).not.toContain("A long uptrend: the price above its rising");
     expect(text).not.toContain("Confirm a buy by:");
     expect(text).not.toContain("watch triggers");
     expect(text).not.toMatch(/- W\d ·/);
   });
 
+  it("the stock's own playbook is named and left to its own block, which follows in full (expert review F1-28)", () => {
+    const text = holdingPlaybooksText(TECH_LEADERS, templates, { BASE_BREAKOUT: "Our record: 3 closed trades." }, "BASE_BREAKOUT")!;
+    expect(text).toContain("Base breakout (BASE_BREAKOUT): the playbook the stock is on, in full below.\n  Our record: 3 closed trades.");
+    expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(3);
+  });
+
   it("the Writer's block is as it was: what a buy needs and the watch triggers", () => {
     const text = analystPlaybooksText(TECH_LEADERS, templates, null)!;
-    expect(text).toContain("Needs: Trend Template passes");
+    expect(text).toContain("Needs: A long uptrend: the price above");
     expect(text).toContain("The playbook's watch triggers:");
   });
 

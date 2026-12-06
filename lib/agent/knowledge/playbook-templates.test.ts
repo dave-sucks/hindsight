@@ -11,8 +11,8 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { readFileSync } from "fs";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template, type WrittenOn } from "./playbook-templates";
-import { fillValue, holdingLineOps, holdingLinesOff, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema } from "./playbooks";
-import { PLACEHOLDERS, SETUPS, templatePlaceholders, type Placeholder } from "./setups";
+import { fillValue, holdingLineOps, holdingLinesOff, playbookBuysBlock, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
+import { PLACEHOLDERS, SETUPS, playbookTitle, templatePlaceholders, type Placeholder } from "./setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
@@ -245,5 +245,34 @@ describe("the gap keys read the newest gap up (review 0.3, change 2)", () => {
   });
   it("has no number when every gap is down", () => {
     expect(fillValue("{gapDayMid}", { chart: { swings: {}, range: {}, gaps: [chart.gaps[0]] } as unknown as PriceStructure, buy: null, sale: null })).toBeUndefined();
+  });
+});
+
+describe("what a buy on each playbook looks like, for the run that matches a fill to its playbook (expert review F1-29)", () => {
+  const templates = (id: string) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES] ?? [];
+  const block = playbookBuysBlock(SETUPS, templates);
+  const lines = block.split("\n");
+
+  it("is one line a playbook: its name, its own buy triggers as sentences, and what confirms a buy", () => {
+    expect(lines[0]).toBe("## What a buy on each of your playbooks looks like");
+    expect(lines.slice(1)).toHaveLength(SETUPS.length);
+    for (const [i, s] of SETUPS.entries()) {
+      const line = lines[i + 1];
+      expect(line.startsWith(`- ${playbookTitle(s)}: `)).toBe(true);
+      const buys = templates(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER");
+      for (const t of buys) expect(line).toContain(templateSentence(t));
+      if (!buys.length) expect(line).toContain("no buy trigger of its own");
+      expect(line).toContain("Confirm a buy by: ");
+    }
+  });
+
+  it("carries none of the rest of a playbook: no rules, no failure signs, no sell or review line, no record", () => {
+    expect(block).not.toMatch(/Its rules:|Failure looks like:|Needs:|Our record|Sell if|Review every|Stop watching/);
+    // A third of the watch playbooks it replaced on that run.
+    expect(block.length).toBeLessThan(4000);
+  });
+
+  it("an analyst with no playbooks gets no block", () => {
+    expect(playbookBuysBlock([], templates)).toBe("");
   });
 });

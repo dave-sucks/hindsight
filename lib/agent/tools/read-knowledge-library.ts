@@ -35,15 +35,15 @@ import {
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
 import { WRITTEN_ON, type Template } from "@/lib/agent/knowledge/playbook-templates";
-import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
+import { SITUATIONS, situationNamed } from "@/lib/agent/situations";
 import { situationText, skillIndex } from "@/lib/agent/situation-skills";
 
 const schema = z.object({
   topic: z.enum(["archetype", "setup", "source", "signal", "situation", "podcast-format"]).describe(
-    "Which catalog to query: 'archetype' for trading styles, 'setup' for the playbooks (buy patterns), 'source' for research sources, 'signal' for signal types, 'situation' for a situation by the code on a stock's row, 'podcast-format' for podcast structural formats.",
+    "Which catalog to query: 'archetype' for trading styles, 'setup' for the playbooks (buy patterns), 'source' for research sources, 'signal' for signal types, 'situation' for a situation by its name on the stock's row, 'podcast-format' for podcast structural formats.",
   ),
   id: z.string().optional().describe(
-    "The entry ID (e.g. 'EARNINGS_DRIFT', 'BASE_BREAKOUT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
+    "The entry ID (e.g. 'PEAD', 'BASE_BREAKOUT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
   ),
 });
 
@@ -67,7 +67,7 @@ export const readKnowledgeLibrary = defineTool({
       ? whole.extend({
           topic: z
             .enum(["setup", "situation", "archetype", "source"])
-            .describe("'setup': a playbook. 'situation': a situation, by the code on a stock's row. 'archetype': a trading style. 'source': a research source."),
+            .describe("'setup': a playbook. 'situation': a situation, by its name on the stock's row. 'archetype': a trading style. 'source': a research source."),
           id: z.string().optional().describe("The entry's id from the list (BASE_BREAKOUT, SEC_EDGAR). Leave it out for the list."),
         })
       : whole,
@@ -98,7 +98,8 @@ export const readKnowledgeLibrary = defineTool({
         : "Looking at the signal types we track";
     }
     if (args.topic === "situation") {
-      return args.id && args.id in SITUATIONS ? `Reading what "${SITUATIONS[args.id as SituationCode].name}" asks` : "Looking at the situations";
+      const code = situationNamed(args.id);
+      return code ? `Reading what "${SITUATIONS[code].name}" asks` : "Looking at the situations";
     }
     if (args.topic === "podcast-format") {
       return args.id
@@ -213,7 +214,8 @@ export const readKnowledgeLibrary = defineTool({
 
     if (topic === "situation") {
       const index = skillIndex();
-      const entry = index.find((x) => x.id === id);
+      const code = situationNamed(id);
+      const entry = index.find((x) => x.id === code);
       if (!entry) {
         return {
           summary: id ? `Unknown situation: ${id}` : `${index.length} situations: ${index.map((x) => x.name).join(", ")}`,

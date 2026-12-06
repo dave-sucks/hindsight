@@ -844,7 +844,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     const result = await makeTool(makeCtx({ runMode: "PRINCIPAL_CHAT", tradeSize: undefined, maxPositionTotal: undefined })).execute({ ...baseArgs, notional: 6000 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toContain("Sized by you: $6,000.");
+    expect((result.data.sizing as string[]).join(" ")).toContain("Sized by the owner: $6,000.");
   });
 
   it("inside a run, a half buy is half the analyst's trade size", async () => {
@@ -864,7 +864,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     ).execute({ ...baseArgs, notional: 9000 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/^The position: 300 shares, \$9,000\..* Sized by you: \$9,000\./);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/^The position: 300 shares, \$9,000\..* Sized by the owner: \$9,000\./);
   });
 
   it("in the principal chat, a number below the trade size is honored as named — not refused", async () => {
@@ -875,7 +875,7 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     ).execute({ ...baseArgs, notional: 3566 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by you: \$3,566\./);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by the owner: \$3,566\./);
   });
 
   it("in the principal chat, a number above the trade size is honored with the line — not refused", async () => {
@@ -886,6 +886,6 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
     ).execute({ ...baseArgs, notional: 9000 });
 
     expect(result.data.status).toBe("PROPOSED");
-    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by you: \$9,000, above the analyst's trade size \(\$6,000\)\./);
+    expect((result.data.sizing as string[]).join(" ")).toMatch(/Sized by the owner: \$9,000, above the analyst's trade size \(\$6,000\)\./);
   });
 });
