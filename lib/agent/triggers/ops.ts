@@ -76,7 +76,7 @@ import {
   type Condition,
 } from "./condition";
 import { valueRange } from "./condition/range";
-import { resolveTriggerId, shortIds } from "./short-id";
+import { idsStartedBy, resolveTriggerId, shortIds } from "./short-id";
 import { applyTriggerDefaults } from "./defaults";
 import { defaultNote } from "./note";
 import { validateEnterTriggerRequired } from "./enter-guard";
@@ -288,14 +288,9 @@ export function raisedNote(his: string, from: number, to: number, reason: string
  * screen read a reference the same way.
  */
 export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
-  // The stock's own triggers first: a short id that starts one of them names it, then the rules it inherits.
-  const own = input.stored.map((t) => t.id);
-  const above = (input.inherited ?? []).map((t) => t.id);
-  const full = (ref: string) => {
-    const id = resolveTriggerId(ref, own);
-    return id !== ref || own.includes(ref) ? id : resolveTriggerId(ref, above);
-  };
-  const ops = input.ops.map((o) => (o.op === "edit" || o.op === "remove" || o.op === "replace" ? { ...o, id: full(o.id) } : o));
+  // Over the stock's triggers and the rules it inherits together: a prefix that starts one of each is refused with both named.
+  const known = [...input.stored, ...(input.inherited ?? [])].map((t) => t.id);
+  const ops = input.ops.map((o) => (o.op === "edit" || o.op === "remove" || o.op === "replace" ? { ...o, id: resolveTriggerId(o.id, known) } : o));
   return applyResolvedOps({ ...input, ops });
 }
 
@@ -407,6 +402,12 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   // An id that isn't the stock's: an inherited rule is the owner's to change (the stock's own trigger of that
   // kind beats it); any other lists the stock's ids, so the next call names a real one.
   const notStored = (id: string): string => {
+    // A short id that now starts two triggers (a look-alike arrived since it was shown): both named, and the longer id asked for.
+    const alike = [...stored, ...inherited.filter((t) => !stored.some((s) => s.id === t.id))].filter((t) => idsStartedBy(id, [t.id]).length);
+    if (alike.length > 1) {
+      const named = alike.map((t) => `${short(t.id)} ("${describeTrigger(t)}"${stored.includes(t) ? "" : ", inherited"})`);
+      return `${id} starts ${alike.length} of this stock's triggers: ${named.join(" and ")}. Send the longer id of the one you mean.`;
+    }
     const above = inherited.find((t) => t.id === id);
     if (above) {
       const whose = above.level === "ANALYST" ? "the analyst's" : "the account's";

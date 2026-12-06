@@ -194,13 +194,12 @@ export function notApplied(results: TriggerOpResult[], error: string): TriggerOp
   return results.map((r) => (r.ok ? { ...r, ok: false, reason } : r));
 }
 
-/** The call with each trigger it names by its stock's full id: a short id (short-id.ts) resolved against the stored triggers. Pure. */
+/** The call with each trigger it names by its full id: a short id (short-id.ts) resolved among `ids`, the stock's triggers and the rules it inherits. Pure. */
 export function withFullTriggerIds<A extends Pick<UpdateArgs, "edit_triggers" | "remove_trigger_ids" | "playbook_off_ids" | "trigger_id">, E extends { removeReasons?: Record<string, string> }>(
   args: A,
   extra: E,
-  stored: Trigger[],
+  ids: string[],
 ): { args: A; extra: E } {
-  const ids = stored.map((t) => t.id);
   const full = (ref: string) => resolveTriggerId(ref, ids);
   return {
     args: {
@@ -262,31 +261,29 @@ const isManagerRun = (ctx: { runMode?: string }) => ctx.runMode === "PORTFOLIO_M
  * id, nearly all the morning run's, and every clock review was.) A lookup
  * that fails links nothing, as before.
  */
+type LadderRow = { id: string; triggers: unknown; triggerState: unknown; status: string; researchRun: { agentConfigId: string | null } | null };
+
+/** The stock's triggers with the rules it inherits from its analyst and the account, as the trigger check reads them. */
+async function stockLadder(existing: LadderRow): Promise<Trigger[]> {
+  const analystId = existing.researchRun?.agentConfigId ?? null;
+  const sources = analystId ? (await loadLevelSources([analystId])).get(analystId) : undefined;
+  return resolveThesisLadder(
+    { triggers: existing.triggers, triggerState: existing.triggerState, status: existing.status },
+    sources,
+    `thesis=${existing.id}`,
+  ) as Trigger[];
+}
+
 async function ruleAnswered(
-  existing: {
-    id: string; triggers: unknown; triggerState: unknown; status: string;
-    lastReviewedAt: Date | null; createdAt: Date; researchRun: { agentConfigId: string | null } | null;
-  },
+  existing: LadderRow & { lastReviewedAt: Date | null; createdAt: Date },
   ctx: { runMode?: string },
   named: string | undefined,
   terminal: boolean,
 ): Promise<{ triggerId?: string; triggerAction?: string; triggerCondition?: unknown }> {
   let resolved: Trigger[] | null = null;
-  const ladder = async (): Promise<Trigger[]> => {
-    if (resolved) return resolved;
-    const analystId = existing.researchRun?.agentConfigId ?? null;
-    const sources = analystId ? (await loadLevelSources([analystId])).get(analystId) : undefined;
-    resolved = resolveThesisLadder(
-      { triggers: existing.triggers, triggerState: existing.triggerState, status: existing.status },
-      sources,
-      `thesis=${existing.id}`,
-    ) as Trigger[];
-    return resolved;
-  };
+  const ladder = async (): Promise<Trigger[]> => (resolved ??= await stockLadder(existing));
   let id = named;
   try {
-    // A short id (short-id.ts) names a trigger on the stock or a rule it inherits.
-    if (id) id = resolveTriggerId(id, (await ladder()).map((t) => t.id));
     if (!id && isMorningRun(ctx) && !terminal) {
       const rows = await prisma.thesisUpdate.findMany({
         where: { thesisId: existing.id },
@@ -518,9 +515,15 @@ export async function saveThesis(
   }
   // The Master Chat edits for the thesis's own analyst, under its rules (analyst-scope.ts).
   ctx = await forTheStock(ctx, analystOf(existing, ctx.analystId));
-  // A trigger named by its short id (short-id.ts) is the stock's full id from here on: the owner's-edit check and a
-  // removal's reason match it. applyTriggerOps resolves the inherited rules' the same way.
-  ({ args, extra } = withFullTriggerIds(args, extra, parseTriggersResilient(existing.triggers).triggers as Trigger[]));
+  // A trigger named by its short id (short-id.ts) is its full id from here on: the owner's-edit check, a removal's
+  // reason, the fired trigger's price and the Activity row all match it. Read over the stock's triggers and the rules
+  // it inherits together, as applyTriggerOps reads them; the rules are loaded only when a reference isn't a full id.
+  {
+    const own = (parseTriggersResilient(existing.triggers).triggers as Trigger[]).map((t) => t.id);
+    const refs = [...(args.edit_triggers ?? []).map((e) => e.id), ...(args.remove_trigger_ids ?? []), ...(args.playbook_off_ids ?? []), ...(args.trigger_id ? [args.trigger_id] : [])];
+    const ids = refs.every((r) => own.includes(r)) ? own : [...new Set([...own, ...(await stockLadder(existing).catch(() => [])).map((t) => t.id)])];
+    ({ args, extra } = withFullTriggerIds(args, extra, ids));
+  }
   // A save is a patch: what equals the stored row is dropped before any
   // rule reads it (dropUnchanged). A field that can't be applied is
   // refused by itself, named in `refused_fields` with the one thing to
