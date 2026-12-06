@@ -103,12 +103,12 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
   const stored = condition.transform((c) => toStored(c as AgentCondition));
   // Two or more conditions that must all hold. "Either one" is two triggers.
   const group = z.object({
-    match: z.literal("all").describe("Every condition must hold. For either one, write two triggers."),
+    match: z.literal("all"),
     conditions: z.array(stored).min(2).max(8),
   });
   return z
     .union([stored, group], { error: (iss) => explain(iss.input) })
-    .describe("One condition, or { match: \"all\", conditions } for two or more that must all hold.")
+    .describe("One condition, or { match: \"all\", conditions } for two or more that must all hold. For either one, write two triggers.")
     .superRefine((w, ctx) => {
       const refused = refusalOf(keys ? keysAsOne(w) : w);
       if (refused) ctx.addIssue({ code: "custom", message: refused });
@@ -131,7 +131,8 @@ function fittingVariables(m: MeasureDef) {
  */
 function measureBranch(m: MeasureDef, keys = false, noTypedPrices = false) {
   // The branch's fields say what the measure takes; its sentence (`m.shape`) is for a refusal, not repeated here.
-  const shape: Record<string, z.ZodTypeAny> = { watch: z.literal(m.id) };
+  // A measure with no buttons says what it watches, and what its number is, on `watch` (the catalog's `watches`).
+  const shape: Record<string, z.ZodTypeAny> = { watch: m.watches ? z.literal(m.id).describe(m.watches) : z.literal(m.id) };
   // What each direction fires on, in the catalog's words (PANW 11-19: "below" written for a break above its old high).
   if (m.buttons) shape.is = z.enum(m.buttons.map((b) => b.is) as [Direction, ...Direction[]]).describe(directionWords(m)!);
   const fitting = fittingVariables(m);
@@ -190,7 +191,7 @@ function toStored({ value, variable, settings, ...base }: AgentCondition): Condi
 /** The actions a stock's trigger can take: what an agent's tool is shown. */
 /** What each On fire choice does, for whoever writes one: the add's field and the edit's say the same. */
 const FIRE_MODE_WORDS =
-  "NEXT_MORNING (Flag for Review): the next morning review looks; a review gets this when none is chosen. ASK_NOW (Send to Agent): an agent looks right away (a sharp drop, a broken level, a milestone); everything else gets this when none is chosen. DO_IT (Auto-sell): the sale goes in at this line with no agent deciding. Only the owner makes a buy, add or trim automatic.";
+  "Who acts when it fires. Leave it out for the usual: a review waits for the next morning review (NEXT_MORNING, Flag for Review), anything else goes to an agent right away (ASK_NOW, Send to Agent). ASK_NOW on a review that can't wait: a sharp drop, a broken level, a milestone. DO_IT (Auto-sell): the sale goes in at this line with no agent deciding. Only the owner makes a buy, add or trim automatic.";
 
 export const triggerActionSchema = z.enum(["REVIEW", "EXIT", "ENTER", "ADD", "TRIM", "STOP_WATCHING"]);
 
@@ -224,7 +225,7 @@ export const triggerSchema = z.object({
     .string()
     .min(1)
     .describe(
-      "What this trigger protects or waits for, in one sentence: the note the owner reads. Its action and its fire mode say what happens when it fires. e.g. 'A close under the 50-day average on heavy volume breaks the pullback.'",
+      "What this trigger protects or waits for, in one sentence: the note the owner reads. Its action and its fire mode say what happens when it fires, never this note.",
     ),
   lastFiredAt: z.string().datetime().optional(),
   falseAtCloseAt: z.string().datetime().optional().describe("Evaluator-stamped: when a close last found it false after it fired. Do not set."),
@@ -319,8 +320,9 @@ export const editTriggerOpSchema = z.looseObject({
   id: z.string().describe("The trigger's id, as shown on the thesis."),
   condition: predicateInputSchema().optional().describe(EDIT_CONDITION),
   value: z.number().optional().describe("The new number, in the trigger's own unit (a price, a %, a count of days)."),
-  action: triggerActionSchema.optional().describe(TRIGGER_ACTION_WORDS),
-  fire_mode: z.enum(FIRE_MODES).optional().describe(FIRE_MODE_WORDS),
+  // Said once, on a trigger that is added: every tool with an edit carries an add beside it.
+  action: triggerActionSchema.optional().describe("What it does instead: the choices mean what they do on a trigger you add (`action`)."),
+  fire_mode: z.enum(FIRE_MODES).optional().describe("Who acts when it fires, instead: the choices mean what they do on a trigger you add (`fireMode`)."),
   rationale: z.string().optional().describe("Your reason, needed when the number changes: a new number gets a new reason."),
   close: z.boolean().optional().describe("A typed price, an average or a % move: true fires only on the 16:20 close pass; false = intraday."),
 });

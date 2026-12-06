@@ -118,6 +118,23 @@ describe("the condition a model writes", () => {
     expect(Object.keys(price.properties)).toEqual(["watch", "is", "value", "settings"]);
   });
 
+  // Expert review F1-2: volume, a gap, strength, a higher low, insider buys and a repeat took a bare number, and nothing
+  // said whether 1.5 was 1.5 times normal volume, 1.5% or 1.5 points. Every measure now says what it fires on.
+  it("says what every measure fires on: its directions, or what it watches with its unit", () => {
+    for (const opts of [{}, { keys: true }, { keys: true, noTypedPrices: true }]) {
+      const json = zodSchema(predicateInputSchema(opts) as never).jsonSchema as { definitions: { Condition: { anyOf: Array<{ properties: Record<string, { const?: string; description?: string }> }> } } };
+      for (const arm of json.definitions.Condition.anyOf) {
+        const m = MEASURES[arm.properties.watch.const as keyof typeof MEASURES];
+        expect({ watch: m.id, said: Boolean(arm.properties.is?.description ?? arm.properties.watch.description) }).toEqual({ watch: m.id, said: true });
+        expect({ watch: m.id, words: arm.properties.watch.description }).toEqual({ watch: m.id, words: m.watches });
+      }
+      const said = (id: string) => json.definitions.Condition.anyOf.find((a) => a.properties.watch.const === id)!.properties.watch.description;
+      expect(said("volume")).toBe("Today's volume so far is that many times its normal volume by this time of day, or more (2 = twice normal).");
+      expect(said("gap")).toBe("It opened that % or more above yesterday's close.");
+      expect(said("strength")).toContain("percentage points");
+    }
+  });
+
   // Expert review F1-1: the note measure's branch asked for a `value` from an empty list, so no agent could write the trigger its guide says it can.
   it("the Market Reviewer's high note takes nothing more than its name, for every caller", () => {
     for (const opts of [{}, { keys: true }, { keys: true, noTypedPrices: true }]) {

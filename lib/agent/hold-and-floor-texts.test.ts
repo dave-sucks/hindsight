@@ -35,7 +35,7 @@ it("the trigger run stops watching a stock we watch (the owner's call, 2026-11-1
 it("edit_triggers names the owner's stop setting as Settings names it, the same for every run", () => {
   for (const runMode of ["MORNING_PLAN", "INTRADAY_TACTICAL", "PRINCIPAL_CHAT", "PORTFOLIO_MANAGER"]) {
     expect(tool(runMode).description).toContain(
-      "Lowering or removing a floor on a stock we hold follows the owner's setting \"Agents can only tighten a stop or a Stop watching line\": with it on, the edit is refused.",
+      "Lowering or removing a holding's floor is refused while the owner's setting \"Agents can only tighten a stop or a Stop watching line\" is on.",
     );
   }
   expect(situationText("SALE_FIRED", true)).not.toMatch(/come down|re-draw/);

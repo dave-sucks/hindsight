@@ -22,13 +22,13 @@ export const SEARCH_REPLY_TOKENS = 4096;
 
 export const webSearch = defineTool({
   description:
-    "Search the web for real-time information via Perplexity Sonar: breaking news, recent developments, or niche topics.",
+    "Searches the web for what is happening now: breaking news, recent developments, or a niche topic.",
   schema: z.object({
-    query: z.string().describe("Search query — be specific and financial-context-aware"),
+    query: z.string().describe("What to search for: name the company or ticker and what you want to know about it."),
     recency: z
       .enum(["hour", "day", "week", "month"])
       .optional()
-      .describe("How recent results should be (default: day)"),
+      .describe("How recent the results should be. Default: day."),
     ticker: z
       .string()
       .optional()

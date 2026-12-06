@@ -55,44 +55,41 @@ function toOptionId(label: string, i: number): string {
 const optionSchema = z.object({
   label: z
     .string()
-    .describe("Short quick-reply label (≤ 40 chars)."),
+    .describe("The answer's label, 40 characters at most."),
   description: z
     .string()
     .optional()
-    .describe("Optional one-line subtext explaining the choice."),
+    .describe("One line under the label, saying what the choice means."),
 });
 
 const stepSchema = z.object({
   title: z
     .string()
     .describe(
-      "The step's question text. Complete sentence ending in '?'. Self-contained.",
+      "The step's question: a complete sentence ending in '?' that stands alone.",
     ),
   description: z
     .string()
     .optional()
-    .describe("Optional one-line helper text under the question."),
+    .describe("A line of help under the question."),
   options: z
     .array(optionSchema)
     .min(2)
     .max(5)
-    .describe("2-5 plausible answers for this step."),
+    .describe("The step's 2 to 5 answers."),
   selectionMode: z
     .enum(["single", "multi"])
     .optional()
     .describe(
-      "'single' (default) picks one; 'multi' lets the user pick several.",
+      "'single' (the default) picks one answer; 'multi' picks several.",
     ),
 });
 
 export const askQuestion = defineTool({
   description:
-    "Ask the user a structured question (or a short flow of related questions) with quick-reply options. Use this WHENEVER you need discrete user input to make a decision — never list options in prose.\n\n" +
-    "TWO MODES:\n" +
-    "1. Single question — provide `question` + `options`. Renders as a clean card with no step label.\n" +
-    "2. Multi-step flow — provide `steps[]` (2-5 questions). Renders as ONE card with progress bar; user answers each step in sequence and the agent gets all answers back at once. Use this for any session needing ≥2 inputs (e.g. tone + sources + cadence, direction + hold + sectors).\n\n" +
-    "Prefer the multi-step form for related groups of questions — it's faster for the user, the agent gets a complete answer set, and the UX is one card instead of N separate ones.\n\n" +
-    "After this tool call your turn ENDS. Do not narrate further. The user answers via the UI and you pick up from there.",
+    "Asks the owner a question as a card with quick-reply options. Use it whenever you need them to choose: never list options in prose. " +
+    "One question is `question` and `options`. Two to five related questions are `steps`: one card, answered in order, and all the answers come back together. " +
+    "Your turn ends with this call: write nothing after it. The owner answers on the card and you go on from there.",
   schema: z
     .object({
       // Mode 1 fields (single question)
@@ -100,25 +97,25 @@ export const askQuestion = defineTool({
         .string()
         .optional()
         .describe(
-          "Single-question mode. Complete sentence ending in '?'. Use this OR `steps`, not both — if both are provided, `steps` wins.",
+          "The one question: a complete sentence ending in '?'. With `steps`, it is ignored.",
         ),
       description: z
         .string()
         .optional()
-        .describe("Optional helper text under a single question."),
+        .describe("A line of help under the one question."),
       options: z
         .array(optionSchema)
         .min(2)
         .max(5)
         .optional()
         .describe(
-          "Single-question mode: 2-5 options. Use this OR `steps`, not both — if both are provided, `steps` wins.",
+          "The one question's 2 to 5 answers.",
         ),
       selectionMode: z
         .enum(["single", "multi"])
         .optional()
         .describe(
-          "Single-question mode: 'single' (default) picks one; 'multi' picks several.",
+          "For the one question: 'single' (the default) picks one answer; 'multi' picks several.",
         ),
       // Mode 2 field (multi-step flow)
       steps: z
@@ -127,13 +124,13 @@ export const askQuestion = defineTool({
         .max(5)
         .optional()
         .describe(
-          "Multi-step flow mode: 2-5 related questions rendered as one card. PREFER this when you have ≥2 related questions for the user — it's a single card with progress bar. When provided, `question`/`options` are ignored.",
+          "2 to 5 related questions as one card.",
         ),
       purpose: z
         .string()
         .optional()
         .describe(
-          "Short internal tag for telemetry — e.g. 'direction_bias', 'segment_design'. Not shown to the user.",
+          "A short tag for our logs, e.g. 'direction_bias'. The owner doesn't see it.",
         ),
     })
     .refine(

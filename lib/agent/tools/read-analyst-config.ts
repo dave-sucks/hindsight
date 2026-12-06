@@ -13,7 +13,7 @@ import { prisma } from "@/lib/prisma";
 
 export const readAnalystConfig = defineTool({
   description:
-    "Reads one analyst's settings in full: its strategy, its universe (sectors and market cap), its watchlist, the stocks it won't trade, and its trade size and the most it holds in one stock. By its id, or by its name. Use it when the owner asks what an analyst does, or before you suggest a change to one.",
+    "Reads one analyst's settings in full: its strategy, its universe (sectors and market cap), the stocks it watches, the stocks it won't trade, and its trade size and the most it holds in one stock. By its id, or by its name. Use it when the owner asks what an analyst does, or before you suggest a change to one.",
   schema: z.object({
     analyst_id: z.string().optional().describe("The analyst's id (list_analysts)."),
     analyst_name: z

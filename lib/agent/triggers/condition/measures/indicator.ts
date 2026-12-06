@@ -16,6 +16,7 @@ export const volume: MeasureDef = {
   label: "Volume",
   // "on 2× normal volume or more"
   word: "On",
+  watches: "Today's volume so far is that many times its normal volume by this time of day, or more (2 = twice normal).",
   value: { suffix: "× normal volume or more", placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
   // Heavy volume is a sign something happened: its look is news.
   wakes: () => "NEWS",
@@ -30,6 +31,7 @@ export const strength: MeasureDef = {
   type: "indicator",
   label: "vs. S&P",
   word: "Ahead of the S&P by",
+  watches: "Its return minus the S&P's over the window is that many percentage points or more (a negative number: no more than that far behind).",
   // "ahead of the S&P by 5 points or more over 3 months"; behind it is legal: "no more than 5 points behind the S&P over 3 months".
   says: (c) => {
     const n = c.value ?? 0;
@@ -64,6 +66,7 @@ export const gap: MeasureDef = {
   label: "Gap up",
   // "gapped up 8% or more"
   word: "Gapped up",
+  watches: "It opened that % or more above yesterday's close.",
   value: { suffix: "% or more", placeholder: "4", range: { what: "A gap", unit: "%", over: 0, max: 100 } },
   rises: () => true,
   wakes: () => "NEWS",
@@ -106,6 +109,7 @@ export const higherLow: MeasureDef = {
   label: "Higher low",
   // "holding a higher low 3% or more above the 60-day low"
   word: "Holding a higher low",
+  watches: `Its newest swing low since the ${FLUSH_LOOKBACK}-day low sits that % or more above that low.`,
   value: {
     suffix: `% or more above the ${FLUSH_LOOKBACK}-day low`,
     placeholder: "3",
@@ -130,7 +134,7 @@ export const groupFund: MeasureDef = {
   label: "Group's fund",
   buttons: [
     { is: "above", label: "Above", means: "the stock's group fund (its GICS industry's, else its sector's) is above the average" },
-    { is: "below", label: "Below", means: "the stock's group fund is below the average" },
+    { is: "below", label: "Below", means: "it is below the average" },
   ],
   value: { none: true, placeholder: "Choose an average" },
   variables: {

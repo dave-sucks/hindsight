@@ -64,6 +64,7 @@ export const repeat: MeasureDef = {
   type: "schedule",
   label: "Repeat",
   word: "Every",
+  watches: "A review clock: a look every that many days, counted from the last review.",
   value: { suffix: "days", placeholder: "30", range: { what: "A repeat", unit: " days", integer: true, min: 1, max: 365 } },
   actions: ["REVIEW"],
   timed: true,
@@ -79,9 +80,9 @@ export const fromDate: MeasureDef = {
   type: "schedule",
   label: "From a date",
   buttons: [
-    { is: "after", label: "After", means: "that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days" },
-    { is: "before", label: "Before", means: "the event date is that many days away or fewer (a window before it); with until, and more than until days away" },
-    { is: "on", label: "On", means: "the day in settings.date (YYYY-MM-DD, New York) has come: a look on a named day; for an investor day or a conference, name the day after it, once it has said something; no value and no variable" },
+    { is: "after", label: "After", means: "that many days have passed since the date in variable (from the buy: trading days, the buy's day being 0); with until after the buy, and no more than until trading days" },
+    { is: "before", label: "Before", means: "the event date is that many days away or fewer; with until, and more than until days away" },
+    { is: "on", label: "On", means: "the day in settings.date has come (New York), with no value and no variable; for an investor day or a conference, name the day after it" },
   ],
   value: {
     suffix: "days",

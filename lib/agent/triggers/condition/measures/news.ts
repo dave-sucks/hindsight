@@ -8,6 +8,7 @@ export const note: MeasureDef = {
   type: "news",
   label: "News note",
   word: "On",
+  watches: "The Market Reviewer writes a high-impact news note on the stock. It takes nothing more.",
   value: { none: true, placeholder: "a high note from the Market Reviewer" },
   actions: ["REVIEW"],
   says: () => "the Market Reviewer writes a high note on it",

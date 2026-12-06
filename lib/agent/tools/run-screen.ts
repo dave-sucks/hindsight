@@ -59,14 +59,14 @@ export const runScreenTool = defineTool({
     "`\"MA_PULLBACK\"`: an uptrend beating the S&P over 3 months, within 3% of its rising 20- or 50-day on light volume. " +
     "`\"BASE_BREAKOUT\"`: a long uptrend (the price over its rising 150- and 200-day averages, near its 52-week high), a tight base under a clear pivot. " +
     "`\"MOMENTUM_FLAG\"`: already up 30%+ over a month or a quarter, still in an uptrend, wide daily range, resting on a rising average — the leader that has been climbing for weeks rather than the stock that moved today. " +
-    "The pool is the earnings calendar (the playbooks that buy after a report) or today's movers (the chart playbooks), minus the stocks we already hold or watch; `scope: \"book\"` screens your own watchlist and holdings instead. " +
+    "The pool is the earnings calendar (the playbooks that buy after a report) or today's movers (the chart playbooks), minus the stocks we already hold or watch; `scope: \"book\"` screens the stocks we hold or watch instead. " +
     "Each candidate row carries its `screenRow`: put its numbers in dispatch_thesis_research's brief. Every stock that failed is listed with the reason.",
   schema: z.object({
     setup: z.enum(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK", "BASE_BREAKOUT", "MOMENTUM_FLAG"]),
     scope: z
       .enum(["universe", "book"])
       .optional()
-      .describe("'universe' (the default): the pool minus the stocks we already hold or watch. 'book': your watchlist and holdings only (a pullback on a stock we already watch)."),
+      .describe("'universe' (the default): the pool minus the stocks we already hold or watch. 'book': only the stocks we hold or watch (a pullback on a stock we already watch)."),
     days: z.number().int().min(1).max(10).optional().describe("The playbooks that buy after a report: how many days back to look for reports. Default 3."),
   }),
   ui: "tool-ui" as const,

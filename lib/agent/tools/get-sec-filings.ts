@@ -93,7 +93,7 @@ export const getSecFilings = defineTool({
       .enum(["company", "coverage", "universe", "all"])
       .optional()
       .describe(
-        "'company' = the symbol(s) given (the default when a symbol is given). 'coverage' = your holdings + watches (the default otherwise). 'universe' = the whole market minus your coverage. 'all' = the whole market.",
+        "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
       ),
     forms: z
       .array(z.string().min(1).max(20))
