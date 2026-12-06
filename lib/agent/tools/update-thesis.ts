@@ -79,6 +79,7 @@ import {
 import { isYourEdit } from "@/components/agent/sheets/thesis-timeline-utils";
 import { claimNamesOldLevel } from "@/lib/agent/tools/claim-names-level";
 import { ruleOnTheLine } from "@/lib/agent/thesis-updates";
+import { ANALYST_STOPPED_WATCHING, withdrawWaitingBuys } from "@/lib/proposals/watch-ends";
 import { openFires } from "@/lib/agent/stock-context";
 import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
 import { reviewDue } from "@/lib/agent/needs-action";
@@ -1525,6 +1526,17 @@ export async function saveThesis(
       });
     } else {
       throw updErr;
+    }
+  }
+
+  // A buy waiting for approval goes with the watch (lib/proposals/watch-ends.ts); stop_watching cancelled a working one before the save.
+  if (args.change_status === "ARCHIVED" && patch.status === "RETIRED") {
+    // The watch has ended by now: a withdraw that fails is logged, never a crash of the landed save.
+    const now = new Date();
+    try {
+      await prisma.$transaction((tx) => withdrawWaitingBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, now));
+    } catch (err) {
+      console.error(`[update_thesis] ${existing.ticker}'s waiting buy could not be withdrawn with the watch: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 

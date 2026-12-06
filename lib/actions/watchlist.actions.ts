@@ -7,6 +7,8 @@ import { revalidatePath } from "next/cache";
 import { getAccountId } from "@/lib/auth/account";
 import { mintWatch } from "@/lib/thesis/mint-watch";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { requireEditor } from "@/lib/auth/editor";
+import { YOU_REMOVED_THE_WATCH, cancelWorkingBuys, withdrawWaitingBuys } from "@/lib/proposals/watch-ends";
 import { reviewCadenceTrigger } from "@/lib/agent/triggers/defaults";
 import { startWriterRun } from "@/lib/agent/thesis-writer-dispatch";
 import { HELD_OR_WATCHED } from "@/lib/agent/watchlist-symbols";
@@ -415,20 +417,19 @@ export async function addWatchlistItem(
 }
 
 /**
- * Remove a stock from an analyst's watchlist. Sets the underlying Thesis
- * to `status='ARCHIVED'` (not INVALIDATED — INVALIDATED implies the view
- * was disproven by evidence; agent/user walk-away is ARCHIVED).
+ * Remove a stock from an analyst's watchlist: its thesis retires as dropped
+ * (not INVALIDATED, which says evidence disproved the view), and its buys go
+ * with it (lib/proposals/watch-ends.ts). A buy that filled first keeps the
+ * stock, a holding now, and comes back refused in words.
  */
 export async function removeWatchlistItem(
   analystId: string,
   symbol: string,
   /** Your reason, when you gave one. */
   removeReason?: string,
-): Promise<void> {
-  const userId = await getCurrentUserId();
-  if (!userId) throw new Error("Not authenticated");
-  const accountId = await getAccountId(userId);
-  if (!accountId) throw new Error("No account");
+): Promise<{ refused: string } | void> {
+  // Owners and editors only: a working buy is cancelled with the watch, and only they move money (lib/auth/editor.ts).
+  const { accountId } = await requireEditor();
 
   const upper = symbol.toUpperCase();
 
@@ -444,16 +445,26 @@ export async function removeWatchlistItem(
   });
   if (!target) return;
 
-  await prisma.thesis.update({
-    where: { id: target.id },
-    data: {
-      // P1-24 B3: walk-away removal retires with reason DROPPED.
-      status: "RETIRED",
-      retiredReason: "DROPPED",
-      closedAt: new Date(),
-      closeReason: removeReason ?? "Removed manually",
-    },
+  // Its buys go with the watch (lib/proposals/watch-ends.ts): a working one is cancelled at the broker first, and
+  // one that filled first keeps the stock, a holding now; a waiting one is withdrawn with the watch.
+  const working = await cancelWorkingBuys(target.id, YOU_REMOVED_THE_WATCH);
+  if ("refused" in working) return { refused: working.refused };
+  const now = new Date();
+  const ended = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.thesis.updateMany({
+      where: { id: target.id, status: "WATCHING" },
+      data: {
+        // P1-24 B3: walk-away removal retires with reason DROPPED.
+        status: "RETIRED",
+        retiredReason: "DROPPED",
+        closedAt: now,
+        closeReason: removeReason ?? "Removed manually",
+      },
+    });
+    if (count > 0) await withdrawWaitingBuys(tx, target.id, YOU_REMOVED_THE_WATCH, now);
+    return count > 0;
   });
+  if (!ended) return;
 
   await writeThesisUpdate({
     thesisId: target.id,

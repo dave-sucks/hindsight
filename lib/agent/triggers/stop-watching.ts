@@ -5,9 +5,12 @@
  * action, on a stock we only watch. When it fires, on the timing it saved
  * (`settings.close`: only on the close), the thesis retires as dropped:
  * status RETIRED, reason DROPPED, one Activity line naming the trigger. No
- * run starts and nothing waits for approval: no money moves, and a buy still
- * waiting for approval is withdrawn with it. It never sells: a holding's sale
- * is a "Sell if" line (EXIT), written at the fill from the approved price.
+ * run starts and nothing waits for approval. Its buys go with it
+ * (lib/proposals/watch-ends.ts): one waiting for approval is withdrawn, one
+ * working at the broker is cancelled there first, and one that filled first
+ * keeps the watch, since the stock is a holding now. It never sells: a
+ * holding's sale is a "Sell if" line (EXIT), written at the fill from the
+ * approved price.
  *
  * It replaced setting "the plan" down (removing the buy, floor and target and
  * leaving the stock on watch): a stock has its triggers and nothing else, so a
@@ -17,33 +20,33 @@
 import { prisma } from "@/lib/prisma";
 import { sentenceOf } from "./condition";
 import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { cancelWorkingBuys, withdrawWaitingBuys } from "@/lib/proposals/watch-ends";
 import type { Trigger } from "./types";
 
 /**
  * Retire a WATCHING thesis because one of its Stop watching lines fired. Anything not
  * WATCHING (a holding, a promoted row, one already retired) is left alone and
- * comes back `retired: false`, so the caller writes the fire down instead.
+ * comes back `retired: false`, so the caller writes the fire down instead. So is a
+ * watch whose working buy could not be cancelled (`kept` says why, for the log).
  */
 export async function stopWatching(args: {
   thesisId: string;
   trigger: Pick<Trigger, "id" | "action" | "predicate">;
   priceAtTime?: number | null;
-}): Promise<{ retired: boolean }> {
+}): Promise<{ retired: boolean; kept?: string }> {
   const thesis = await prisma.thesis.findUnique({ where: { id: args.thesisId }, select: { id: true, status: true } });
   if (thesis?.status !== "WATCHING") return { retired: false };
   const line = sentenceOf(args.trigger);
+  // A buy working at the broker is cancelled before the watch ends; one that filled first keeps it.
+  const working = await cancelWorkingBuys(thesis.id, line);
+  if ("refused" in working) return { retired: false, kept: working.refused };
   const now = new Date();
   const count = await prisma.$transaction(async (tx) => {
     const { count: n } = await tx.thesis.updateMany({
       where: { id: thesis.id, status: "WATCHING" },
       data: { status: "RETIRED", retiredReason: "DROPPED", closedAt: now, closeReason: line },
     });
-    // A buy waiting for approval goes with the watch: nothing is left to buy on (withdrawn, its staged position cancelled).
-    const waiting = n > 0 ? await tx.order.findMany({ where: { thesisId: thesis.id, intent: "OPEN", status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true } }) : [];
-    for (const o of waiting) {
-      await tx.order.updateMany({ where: { id: o.id, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: line } });
-      await tx.position.updateMany({ where: { id: o.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: now, closeReason: "MANUAL" } });
-    }
+    if (n > 0) await withdrawWaitingBuys(tx, thesis.id, line, now);
     return n;
   });
   if (count === 0) return { retired: false };

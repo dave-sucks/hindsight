@@ -182,12 +182,12 @@ describe("Cancel takes unfilled orders off and never drops a holding", () => {
     expect([wrote("order.update"), wrote("position.update")]).toEqual([[], []]);
   });
 
-  it("a buy that part-filled before the cancel landed is kept as a fill, never dropped as cancelled", async () => {
+  // Left waiting for the order sync, which records a fill the one way (the stock onto Holding, its floor written).
+  it("a buy that part-filled before the cancel landed is kept as a fill for the order sync, never dropped as cancelled", async () => {
     position(0, [{ ...ADD, intent: "OPEN" }]);
     mockPartFill = true;
     expect(await said(cancelTrade("pos_ceg"))).toMatch(/Cancel raced an Alpaca fill/);
-    expect(wrote("position.update")).toEqual([]);
-    expect(wrote("order.update")).toEqual([expect.objectContaining({ status: "FILLED", filledQty: 2 })]);
+    expect([wrote("order.update"), wrote("position.update")]).toEqual([[], []]);
   });
 });
 

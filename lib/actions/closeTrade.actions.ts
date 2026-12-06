@@ -676,15 +676,22 @@ export async function closeOpenPosition(
  *     view of that order. We never trust the cancel call's return; we trust
  *     getOrder. Alpaca's cancel is async — it can race a fill.
  *   - If any order actually FILLED on Alpaca (the cancel lost the race),
- *     adopt the fill into our DB and refuse to cancel the Position. Throw
- *     so the caller knows the position is real now.
+ *     refuse to cancel the Position and leave the order PENDING: the order
+ *     sync (reconcile-orders, every 5 minutes) records the fill the one way
+ *     fills are recorded, the stock moved onto Holding and its floor written.
+ *     Marking it FILLED here skipped all of that and hid it from the sync.
+ *     Throw so the caller knows the position is real now.
  *   - If we couldn't determine an order's terminal state (5xx/network),
  *     log CRITICAL-SYNC-UNCERTAIN and refuse to cancel the Position. The
  *     reconcile cron will resolve it next pass.
  *   - Only mark Position CANCELLED when *every* pending order is confirmed
  *     terminal (canceled/expired/rejected) on Alpaca's side.
  */
-export async function cancelPosition(positionId: string): Promise<{ refused: string } | void> {
+export async function cancelPosition(
+  positionId: string,
+  /** Who cancels, and the words on the row: your Cancel button, or a watch that ended (lib/proposals/watch-ends.ts). */
+  by: { source: string; words: string } = { source: "user", words: "Position cancelled manually." },
+): Promise<{ refused: string } | void> {
   const position = await prisma.position.findUniqueOrThrow({
     where: { id: positionId },
   });
@@ -778,32 +785,12 @@ export async function cancelPosition(positionId: string): Promise<{ refused: str
   }
 
   if (filledRaces.length > 0) {
-    // The cancel lost a race — Alpaca filled while we were trying to cancel.
-    // Adopt the fills into our DB so the Position reflects reality, then
-    // refuse to cancel.
-    for (const race of filledRaces) {
-      const ap = race.finalAlpaca!;
-      const fillPrice = ap.filled_avg_price ? parseFloat(ap.filled_avg_price) : null;
-      const fillQty = ap.filled_qty ? parseFloat(ap.filled_qty) : null;
-      if (fillPrice == null || fillQty == null) continue;
-      await prisma.order.update({
-        where: { id: race.orderId },
-        data: {
-          status: "FILLED",
-          alpacaOrderId: race.alpacaOrderId,
-          filledPrice: fillPrice,
-          filledQty: fillQty,
-          quantity: fillQty,
-          filledAt: ap.filled_at ? new Date(ap.filled_at) : new Date(),
-          alpacaConfirmedAt: new Date(),
-        },
-      });
-    }
+    // The cancel lost a race: the broker filled first. The order stays PENDING for the order sync to record.
     console.error(
-      `CRITICAL-SYNC-RECOVERED [cancelPosition] ${filledRaces.length} order(s) filled while cancelling position ${positionId}; adopted fills, refusing to cancel.`,
+      `CRITICAL-SYNC-RECOVERED [cancelPosition] ${filledRaces.length} order(s) filled while cancelling position ${positionId}; left for the order sync to record, refusing to cancel.`,
     );
     throw new Error(
-      `Cancel raced an Alpaca fill. ${filledRaces.length} order(s) filled and have been adopted into the DB. Position remains OPEN.`,
+      `Cancel raced an Alpaca fill. ${filledRaces.length} order(s) filled before the cancel landed: the shares are bought, and the order sync records the fill within 5 minutes. Position remains OPEN.`,
     );
   }
 
@@ -836,7 +823,7 @@ export async function cancelPosition(positionId: string): Promise<{ refused: str
         status: "CANCELLED",
         closedAt: new Date(),
         closeReason: "MANUAL",
-        closeSource: "user",
+        closeSource: by.source,
         realizedPnl: 0,
       },
     });
@@ -845,7 +832,7 @@ export async function cancelPosition(positionId: string): Promise<{ refused: str
       data: {
         positionId,
         eventType: "CLOSED",
-        description: `Position cancelled manually. ${confirmations.length} pending order(s) confirmed cancelled on Alpaca.`,
+        description: `${by.words} ${confirmations.length} pending order(s) confirmed cancelled on Alpaca.`,
         priceAt: position.avgCost,
         pnlAt: 0,
       },
