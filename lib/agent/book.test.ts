@@ -21,7 +21,7 @@ describe("the book, and what each case rests on (expert review 2.5-5)", () => {
     );
   });
 
-  it("sends a holding's KPIs whole and a watch's without the sentence on when each is read (expert review F1-32)", () => {
+  it("sends a holding's KPIs whole and a watch's without a closing sentence that says only when it is read (expert review F1-32)", () => {
     const kpis = ["Services growth: on track at 10% or more; wrong under 8% for two quarters in a row. Read at each quarterly report.", "Share count: on track falling about 2% a year."];
     const text = casesText([
       { ticker: "AAPL", status: "WATCHING", analyst: "Secular Compounder", belief: "Services keep paying.", kpis },
@@ -42,20 +42,44 @@ describe("the book, and what each case rests on (expert review 2.5-5)", () => {
     );
   });
 
-  it("takes off only a last sentence that opens with Read, whole; anything else is sent as written", () => {
-    // The usual shape, with and without its full stop.
+  it("takes off only a last sentence that opens with Read and says nothing but the timing; anything else is sent as written", () => {
+    // The usual shape: a bare timing sentence, with and without its full stop.
     expect(withoutWhenRead("Gross margin: on track at 25% or better; wrong below 24% in any quarter. Read at each report.")).toBe("Gross margin: on track at 25% or better; wrong below 24% in any quarter.");
-    expect(withoutWhenRead("Orders (they were $1.36 billion on Sept. 30) Read at the fourth-quarter report, early 2027")).toBe("Orders (they were $1.36 billion on Sept. 30)");
+    expect(withoutWhenRead("Orders (they were $1.36 billion on Sept. 30) Read at the fourth-quarter report")).toBe("Orders (they were $1.36 billion on Sept. 30)");
+    expect(withoutWhenRead("Share count: wrong on any offering. Read in each 10-Q and any offering filing.")).toBe("Share count: wrong on any offering.");
+    expect(withoutWhenRead("Ruling: wrong if the patent falls. Read when the court rules.")).toBe("Ruling: wrong if the patent falls.");
     // The readings come after it: nothing is cut, so no reading is lost.
     const readFirst = "Guidance: read at the Q1 report. Read at each report. On track above $2.04B; broken below $2.00B.";
     expect(withoutWhenRead(readFirst)).toBe(readFirst);
-    // A dated event keeps its date ("Feb." reads as a sentence end, so the tail is not one sentence).
-    const dated = "FDA decision: on track with approval; wrong with a rejection letter. Read on Feb. 4, 2027.";
-    expect(withoutWhenRead(dated)).toBe(dated);
     // Said another way, or all there is.
     expect(withoutWhenRead("Fuel recovery: wrong below 15%. Watch at each report.")).toBe("Fuel recovery: wrong below 15%. Watch at each report.");
     expect(withoutWhenRead("Read at each report.")).toBe("Read at each report.");
     expect(withoutWhenRead("")).toBe("");
+  });
+
+  it("keeps a closing Read sentence that carries a reading, a reason or a date", () => {
+    const kept = (closing: string) => {
+      const kpi = `The measure: on track at 10% or more; wrong under 8%. ${closing}`;
+      expect(withoutWhenRead(kpi)).toBe(kpi);
+    };
+    // A reading in brackets (the expected reading is no news).
+    kept("Read on the decision and on any 8-K before it (Praxis has said it gives no regulatory updates until the date, so no news is the expected reading).");
+    // From when it is judged, and why.
+    kept("Read at each report, judged from the first quarter of 2027, since the company's own forecast already makes the fourth quarter of 2026 weak.");
+    // A second clause with what is expected.
+    kept("Read at the Zscaler vote and each filing on the deal; closing is expected August 2027 to January 2028.");
+    // A date: the month in full or short, a year, a fiscal year, a day in figures.
+    kept("Read on March 15, 2027.");
+    kept("Read on Feb. 4, 2027.");
+    kept("Read at the Q3 FY2027 report on December 3, 2026.");
+    kept("Read at the December 9 report and the one in March.");
+    kept("Read at the fourth-quarter report, early 2027.");
+    kept("Read at the fourth-quarter report in late January.");
+    kept("Read on 12/9.");
+    // One of the words alone.
+    kept("Read at each report since the spin-off.");
+    kept("Read at the next report, so one quarter is enough.");
+    kept("Read when the expected ruling comes.");
   });
 
   it("writes a saved day's cases as they are sent today: the same text casesText writes now, and a text with no Watching list untouched", () => {
