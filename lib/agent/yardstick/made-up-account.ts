@@ -7,7 +7,8 @@
  * kept nowhere, so the real ones can't be worked back. What a grade reads
  * stays: which stocks are held, each one's share of the account, how much is
  * cash, every price, percent and trigger level. An owner's own words on a
- * decline are left out unless the line already paraphrases them.
+ * decline are left out unless the line already paraphrases them, and whoever
+ * answered a card is "owner", never a user id.
  *
  * `caseToWrite` is the one way the cutter writes a case
  * (scripts/hero-case-from-run.ts); `madeUpAccount` is the rewrite.
@@ -87,11 +88,16 @@ const OTHERS_SHARES = /insider|director|officer|\bCEO\b|\bCFO\b|\bCOO\b|chief|ho
 const ACCOUNT_PROSE = /Portfolio digest|deposit-adjusted P&L|The portfolio closed today/;
 const PRICE_BEFORE = /(?:\bat|\bto|\bnear|\baround|\babout|\bbelow|\babove|\bfrom|\bunder|\bover|\btarget) (?:about |roughly |around )?$/;
 
+/** What stands where an owner's own words were. */
+const LEFT_OUT = "(the owner's words, left out of a committed case)";
+/** Already not the owner's own words: a paraphrase, or left out. */
+const NOT_THE_WORDS = /paraphrased|left out of a committed case/i;
+
 function madeUpLine(line: string, f: number, prose: boolean): string {
   let s = line;
   // An owner's own words on a decline: the paraphrase stays, the words don't.
   // They end at the line's end, or where text written inside a string ends (a written "\n" or "\"").
-  s = s.replace(/(Declined [^\n]{0,60}? by (?:you|the owner), [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M(?: at \$[\d,.]+)?: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/, "$1(the owner's words, left out of a committed case)");
+  s = s.replace(/(Declined [^\n]{0,60}? by (?:you|the owner), [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M(?: at \$[\d,.]+)?: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/, `$1${LEFT_OUT}`);
   // Share counts, in one pass so none is scaled twice: "from 359 to 300 shares", "359→300 shares", "31 shares", "14 sh".
   const line0 = s;
   s = s.replace(
@@ -140,8 +146,13 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   m(new RegExp(String.raw`, [+−-]\$(${AMOUNT})${AMOUNT_END}(?= \([+−-]?[\d.]+%\)|, |[.;]|$)`, "gm"));
   // The tool row's chip: "Prior coverage: 2 prior trades +$1,240 net".
   m(new RegExp(String.raw`prior trades? [+−-]\$(${AMOUNT}) net`, "g"));
+  // A sale's result (sold-review.ts): "Sold Nov 30 at $250.00 for −$300 (−1.2%)". The price before it is not in the match.
+  m(new RegExp(String.raw`(?<=\bSold [^;\n]{0,40}? for )[+−-]\$(${AMOUNT})${AMOUNT_END}`, "g"));
+  // What the floors risk, and a holding with none (portfolio-risk.ts): "would lose 5.0% ($6,000)", "MU, about $20,000 held".
+  m(new RegExp(String.raw`would lose [\d.]+% \(\$(${AMOUNT})\)`, "g"));
+  m(new RegExp(String.raw`\babout \$(${AMOUNT}) held\b`, "g"));
   m(new RegExp(String.raw`Trade size \$(${AMOUNT}); most in one stock \$(${AMOUNT})`, "g"));
-  s = s.replace(new RegExp(String.raw`(largest: )((?:[A-Z][A-Z.]{0,5} \$${AMOUNT}(?:, )?)+)`, "g"), (_all, head: string, list: string) =>
+  s = s.replace(new RegExp(String.raw`((?:largest|Biggest): )((?:[A-Z][A-Z.]{0,5} \$${AMOUNT}(?:, )?)+)`, "g"), (_all, head: string, list: string) =>
     head + list.replace(new RegExp(String.raw`\$(${AMOUNT})`, "g"), (_x, v: string) => `$${money(v, f)}`));
   return s;
 }
@@ -163,6 +174,10 @@ function madeUpText(text: string, f: number, prose: boolean, path: string[]): st
 }
 
 // ── The walk ───────────────────────────────────────────────────────────────
+
+/** Who answered a card: a case says "owner", never the owner's user id. */
+const ANSWERED_BY = new Set(["rejectedBy", "approvedBy"]);
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A JSON object written as a string (a fact, a row): read, made up and written back in its own layout, or left alone when nothing in it changed. */
 function madeUpJsonString(text: string, f: number, path: string[]): string | null {
@@ -186,10 +201,21 @@ function walk(o: unknown, f: number, path: string[]): unknown {
   }
   if (o && typeof o === "object") {
     const out: Record<string, unknown> = {};
+    // An owner's decline as Activity keeps it (PROPOSAL_REJECTED, lib/proposals/execute.ts): the reason is the owner's own words.
+    const declined = (o as Record<string, unknown>).type === "PROPOSAL_REJECTED";
     for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
       if (typeof v === "number") {
         const kind = accountNumber(path, k);
         out[k] = kind === "shares" ? shares(v, f) : kind === "dollars" ? dollars(v, f) : v;
+      } else if (typeof v === "string" && v && ((declined && k === "rationale") || (k === "userMessage" && path.includes("proposal")))) {
+        out[k] = NOT_THE_WORDS.test(v) ? walk(v, f, [...path, k]) : LEFT_OUT;
+      } else if (typeof v === "string" && declined && k === "summary") {
+        // "Rejected CLOSE proposal on KEYS — "the first 80 characters of the words"": kept only where it quotes a paraphrase.
+        const reason = (o as Record<string, unknown>).rationale;
+        const paraphrase = typeof reason === "string" && NOT_THE_WORDS.test(reason) ? reason : null;
+        out[k] = walk(v.replace(/ — "([\s\S]*)"$/, (said: string, quoted: string) => (paraphrase?.startsWith(quoted) ? said : ` — ${LEFT_OUT}`)), f, [...path, k]);
+      } else if (typeof v === "string" && ANSWERED_BY.has(k) && USER_ID.test(v)) {
+        out[k] = "owner";
       } else out[k] = walk(v, f, [...path, k]);
     }
     return out;

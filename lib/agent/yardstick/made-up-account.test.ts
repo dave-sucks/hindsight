@@ -109,6 +109,45 @@ describe("the account's text", () => {
     expect(madeUpAccount("  Declined sell 30 shares by you, Nov 3, 9:52 AM: not at a loss.", F))
       .toBe("  Declined sell 15 shares by you, Nov 3, 9:52 AM: (the owner's words, left out of a committed case)");
   });
+
+  it("scales a sale's result, what the floors risk and a holding with no floor", () => {
+    expect(madeUpAccount("Sold Nov 30 at $250.00 for −$3,000 (−1.2%); you sold it. Since: the stock +3.6% from the sale price.", F))
+      .toBe("Sold Nov 30 at $250.00 for −$1,500 (−1.2%); you sold it. Since: the stock +3.6% from the sale price.");
+    // The price before the result is never the figure scaled, even when it starts with the same digits.
+    expect(madeUpAccount("Sold yesterday at $30.12 for +$30 (+0.4%) on a manual.", F)).toBe("Sold yesterday at $30.12 for +$15 (+0.4%) on a manual.");
+    expect(madeUpAccount("If every floor hit now, the account would lose 5.0% ($6,000). Biggest: MU $1,400, CEG $800, PLTR $500. No working floor: MU, about $20,000 held, its $700.00 floor passed; nothing sells it.", F))
+      .toBe("If every floor hit now, the account would lose 5.0% ($3,000). Biggest: MU $700, CEG $400, PLTR $250. No working floor: MU, about $10,000 held, its $700.00 floor passed; nothing sells it.");
+  });
+});
+
+describe("an owner's decline in a stock's Activity", () => {
+  const row = (said: string, by = "0f0e0d0c-1111-4222-8333-444455556666") => ({
+    type: "PROPOSAL_REJECTED",
+    summary: `Rejected CLOSE proposal on MU — "${said.slice(0, 80)}"`,
+    rationale: said,
+    fieldChanges: { proposal: { to: { status: "REJECTED", quantity: 30, rejectedBy: by, userMessage: said } } },
+  });
+
+  it("leaves out the owner's own words, in the title, the reason and the order's record, and says owner for the user id", () => {
+    const out = madeUpAccount(row("I just don't know what to do with this one."), F);
+    expect(out.summary).toBe("Rejected CLOSE proposal on MU — (the owner's words, left out of a committed case)");
+    expect(out.rationale).toBe("(the owner's words, left out of a committed case)");
+    expect(out.fieldChanges.proposal.to.userMessage).toBe("(the owner's words, left out of a committed case)");
+    expect(out.fieldChanges.proposal.to.rejectedBy).toBe("owner");
+    expect(JSON.stringify(out)).not.toMatch(/don't know|0f0e0d0c/);
+  });
+
+  it("keeps a paraphrase, and a decline with no words", () => {
+    const said = "Declined: the owner will not sell at a loss. (The owner's words, paraphrased.)";
+    expect(madeUpAccount(row(said, "owner"), F)).toEqual({ ...row(said, "owner"), fieldChanges: { proposal: { to: { status: "REJECTED", quantity: 15, rejectedBy: "owner", userMessage: said } } } });
+    const silent = { type: "PROPOSAL_REJECTED", summary: "Rejected CLOSE proposal on MU", rationale: null };
+    expect(madeUpAccount(silent, F)).toEqual(silent);
+  });
+
+  it("touches no other row's reason, and no other message", () => {
+    const other = { type: "REVIEW", summary: "Reviewed MU", rationale: "Still a hold.", userMessage: "Refresh MU." };
+    expect(madeUpAccount(other, F)).toEqual(other);
+  });
 });
 
 describe("the account's numbers", () => {
@@ -170,4 +209,68 @@ describe("the committed cases", () => {
     if (c.accountFigures) expect(c.accountFigures).toBe(MADE_UP);
     else expect(madeUpAccount(c, F)).toEqual(c);
   });
+
+  // The chip on a recorded get_stock_data result ("2 prior trades +$150 net") is the sum of the trades the same
+  // result lists. A chip left as the run saw it, beside trades that were scaled, breaks the sum: nine did, until
+  // the scaler read the chip.
+  it.each(names)("%s: a chip's net is the sum of the trades listed beside it", (file) => {
+    for (const { chip, trades, where } of chipsOf(JSON.parse(readFileSync(`${dir}/${file}`, "utf8")))) {
+      const sum = trades.reduce((n, t) => n + t, 0);
+      // Each figure was rounded to the dollar after it was scaled.
+      expect({ where, chip, off: Math.abs(chip - sum) <= trades.length + 1 }).toEqual({ where, chip, off: true });
+    }
+  });
+
+  it("the check reads both ways the history has been written, and fails a chip left unscaled", () => {
+    const result = (chip: string, history: string) => ({ output: { value: { summary: `[Our history with $MU] ${history} MU is $700.`, data: { tickers: [{ ticker: "MU", summary: `Prior coverage: ${chip}. Micron.` }] } } } });
+    const old = "WE HAVE TRADED THIS BEFORE — 2 closed positions: bought 2026-10-01 @ $600.00, sold 2026-10-14 @ $640.00 (held 13d) → +$200 (+6.7%), exit STOP; bought 2026-09-14 @ $650.00, sold 2026-09-25 @ $637.00 (held 11d) → −$50 (-2%), exit STOP. LAST THESIS (th_1): HOLDING LONG.";
+    const now = "We traded it before, 2 closed positions: bought Oct 1, 2026 at $600.00 and sold Oct 14, 2026 at $640.00, 13 days later, +$200 (+6.7%), its floor sold it; bought Sep 14, 2026 at $650.00 and sold Sep 25, 2026 at $637.00, 11 days later, −$50 (-2%), its floor sold it. Our thesis on it is a holding: long.";
+    for (const history of [old, now]) {
+      expect(chipsOf(result("held now, 2 prior trades +$150 net", history))).toEqual([{ where: ".output.value", chip: 150, trades: [200, -50] }]);
+      // The chip as the run saw it, beside trades scaled by 0.5.
+      const [left] = chipsOf(result("held now, 2 prior trades +$300 net", history));
+      expect(Math.abs(left.chip - 150) <= left.trades.length + 1).toBe(false);
+    }
+    expect(chipsOf(result("1 prior trade −$25 net, last thesis RETIRED (SOLD)", "WE HAVE TRADED THIS BEFORE — 1 closed position: bought 2026-11-23 @ $700.00, sold 2026-11-30 @ $695.00 (held 7d) → −$25 (-0.7%), exit MANUAL."))[0]).toEqual({ where: ".output.value", chip: -25, trades: [-25] });
+  });
+
+  // An owner's decline reaches a case as its Activity row. The words are the owner's own.
+  it.each(names)("%s: a decline carries a paraphrase or nothing, and no user id", (file) => {
+    const raw = readFileSync(`${dir}/${file}`, "utf8");
+    expect(raw).not.toMatch(/"(?:rejectedBy|approvedBy)": "[0-9a-f]{8}-[0-9a-f]{4}-/);
+    const walk = (x: unknown): void => {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (!x || typeof x !== "object") return;
+      const o = x as { type?: unknown; summary?: unknown; rationale?: unknown; fieldChanges?: { proposal?: { to?: { userMessage?: unknown } } } };
+      if (o.type === "PROPOSAL_REJECTED") {
+        const said = [o.rationale, o.fieldChanges?.proposal?.to?.userMessage].filter((s): s is string => typeof s === "string" && s !== "");
+        for (const s of said) expect(s).toMatch(/paraphrased|left out of a committed case/i);
+        const quoted = /— "([\s\S]*)"$/.exec(String(o.summary ?? ""))?.[1];
+        if (quoted != null) expect(said.some((s) => s.startsWith(quoted))).toBe(true);
+      }
+      Object.values(o).forEach(walk);
+    };
+    walk(JSON.parse(raw));
+  });
 });
+
+/** Each recorded result that carries the prior-coverage chip: its net, and the results of the trades the same result's history lists. */
+function chipsOf(c: unknown): Array<{ where: string; chip: number; trades: number[] }> {
+  const signed = (sign: string, amount: string) => (sign === "+" ? 1 : -1) * Number(amount.replace(/,/g, ""));
+  const out: Array<{ where: string; chip: number; trades: number[] }> = [];
+  const walk = (x: unknown, where: string): void => {
+    if (Array.isArray(x)) return x.forEach((y, i) => walk(y, `${where}[${i}]`));
+    if (!x || typeof x !== "object") return;
+    const o = x as { summary?: unknown; data?: { tickers?: Array<{ summary?: unknown }> } };
+    const chip = /prior trades? ([+−-])\$([\d,]+(?:\.\d+)?) net/.exec(String(o.data?.tickers?.[0]?.summary ?? ""));
+    const history = /(?:WE HAVE TRADED THIS BEFORE|We traded it before)[\s\S]*/.exec(String(o.summary ?? ""))?.[0];
+    if (chip && history) {
+      // The trades end with their sentence: "…, exit STOP. LAST THESIS…", "…, its floor sold it. Our thesis…".
+      const listed = history.split(/\. (?=[A-Z])/)[0];
+      out.push({ where, chip: signed(chip[1], chip[2]), trades: [...listed.matchAll(/([+−-])\$([\d,]+(?:\.\d+)?)/g)].map((m) => signed(m[1], m[2])) });
+    }
+    for (const [k, v] of Object.entries(o)) walk(v, `${where}.${k}`);
+  };
+  walk(c, "");
+  return out;
+}

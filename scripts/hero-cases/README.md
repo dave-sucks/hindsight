@@ -55,9 +55,13 @@ and kept nowhere. What a grade reads stays: which stocks are held, each
 one's share of the account, how much is cash, and every price, percent and
 trigger level. A company's own numbers (its billions, an insider's shares)
 stay as they were. A decline's own words are left out unless the line
-already paraphrases them. The case gets `"accountFigures"` (the mark), and
-`made-up-account.test.ts` fails on a committed case that has neither the
-mark nor nothing to make up.
+already paraphrases them, in the row's text and in the decline's Activity
+row alike, and whoever answered a card is `"owner"`, never a user id. The
+case gets `"accountFigures"` (the mark), and `made-up-account.test.ts`
+fails on a committed case that has neither the mark nor nothing to make up,
+that carries a prior-coverage chip whose net is not the sum of the trades
+listed beside it (a figure the scaler missed), or a decline in the owner's
+own words.
 
 So an `expect` that names an account figure names the made-up one (in
 `docu-chat`, the dollars at risk). A `local-*` case keeps the live account
