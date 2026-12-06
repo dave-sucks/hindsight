@@ -191,12 +191,12 @@ export function stockTableNote(table: StockTable): string {
   const soFar = progress && progress.minutes < progress.total ? progress : null;
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move. ${
+    `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. ${
       soFar
         ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
         : `Prices${at ? ` as of ${at}` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
     }`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch and Held count from the day we started watching or bought.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Held: days since we bought.`,
   ].join(" ");
 }
 

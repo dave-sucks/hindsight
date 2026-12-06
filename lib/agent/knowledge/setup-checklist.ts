@@ -1,8 +1,8 @@
 /**
  * setup-checklist.ts — the compact playbook block a thesis row carries into
  * every run (DAV-253): what a review checks, from the playbook the stock was
- * written on (on a stock we hold, what failure looks like: what confirms a buy
- * is the buy's, and it is made; expert review F1-28), and, on a stock we don't hold, the playbook's "Sell if below",
+ * written on (on a stock we hold, what confirms a buy or an add and what failure
+ * looks like), and, on a stock we don't hold, the playbook's "Sell if below",
  * the one trigger that comes with the buy the run names (the run after the
  * fill puts on the rest).
  */
@@ -33,7 +33,7 @@ export function setupChecklist(
     id: s.id,
     name: s.name,
     failureSigns: s.failureSigns,
-    lines: [...playbookChecks(s, "decision").slice(opts.held ? 1 : 0), ...(opts.held || opts.templates === undefined ? [] : playbookTriggerText(opts.templates && opts.templates.filter(isTheSale), "PROPOSAL"))],
+    lines: [...playbookChecks(s, opts.held ? "holding" : "decision"), ...(opts.held || opts.templates === undefined ? [] : playbookTriggerText(opts.templates && opts.templates.filter(isTheSale), "PROPOSAL"))],
   };
 }
 

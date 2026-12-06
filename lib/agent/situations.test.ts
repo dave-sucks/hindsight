@@ -424,3 +424,17 @@ describe("a situation as an agent reads it named (expert review F1-22)", () => {
     }
   });
 });
+
+describe("the situation an agent names (expert review F1-22)", () => {
+  it("is found by its name as a row says it, in any case, or by its code", () => {
+    const { SITUATIONS, situationNamed, situationSaid } = jest.requireActual("./situations") as typeof import("./situations");
+    for (const code of Object.keys(SITUATIONS) as Array<keyof typeof SITUATIONS>) {
+      expect(situationNamed(situationSaid(code))).toBe(code);
+      expect(situationNamed(SITUATIONS[code].name.toUpperCase())).toBe(code);
+      expect(situationNamed(code)).toBe(code);
+    }
+    expect(situationNamed("  review ")).toBe("REVIEW_DUE");
+    expect(situationNamed("no such thing")).toBeNull();
+    expect(situationNamed(undefined)).toBeNull();
+  });
+});

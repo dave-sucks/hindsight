@@ -39,6 +39,7 @@ jest.mock("@/lib/proposals/fill-chart", () => ({ loadFillChart: mockLoadFillChar
 import { updateThesis } from "./update-thesis";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
+import { getSetup } from "@/lib/agent/knowledge/setups";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 /** CSCO's holding lines from the gap playbook, as the fill and After the buy wrote them; one look of the owner's. */
@@ -112,25 +113,38 @@ describe("a holding switched to the playbook it fits", () => {
 
     const lines = activity();
     expect(lines).toContain("Playbook now Base breakout, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off; 4 lines of Base breakout's went on. The floor stays: Sell if below $74.40.");
+
+    // The reply gives the new playbook as a stock we hold reads it: After the buy read it only as a buy line
+    // (second review of expert review F1-29). Its rules, then its lines for a holding, each marked on the stock.
+    const playbook = String(result.data.playbook);
+    const breakout = getSetup("BASE_BREAKOUT")!;
+    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.summary}`, `Its rules: ${breakout.rules!.join("; ")}`]);
+    expect(playbook).toContain("Its lines for a stock we hold");
+    expect(playbook).toMatch(/- H\d · .*On the stock/);
+    expect(playbook).not.toContain("Needs:");
   });
 
   it("naming NONE takes the old playbook's holding lines off and puts nothing on; the floor stays", async () => {
     mockThesisFindUnique.mockResolvedValueOnce(cscoRow());
-    await tool().execute({ thesis_id: "t_csco", rationale: "No playbook of mine fits it now.", setup_id: "NONE" });
+    const result = await tool().execute({ thesis_id: "t_csco", rationale: "No playbook of mine fits it now.", setup_id: "NONE" });
     const next = saved().triggers!;
     expect(next.map((t) => t.id)).toEqual(["floor", "owners"]);
     expect(activity()).toContain("No playbook now, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
+    // No playbook, no block.
+    expect(result.data).not.toHaveProperty("playbook");
   });
 
   it("the same playbook again changes no trigger", async () => {
     mockThesisFindUnique.mockResolvedValueOnce(cscoRow());
-    await tool().execute({ thesis_id: "t_csco", rationale: "Still the gap.", setup_id: "EPISODIC_PIVOT" });
+    const result = await tool().execute({ thesis_id: "t_csco", rationale: "Still the gap.", setup_id: "EPISODIC_PIVOT" });
     expect(mockThesisUpdate.mock.calls[0]?.[0].data.triggers).toBeUndefined();
+    expect(result.data).not.toHaveProperty("playbook");
   });
 
   it("a watch naming another playbook takes no holding lines off: the Writer's save writes a watch's", async () => {
     mockThesisFindUnique.mockResolvedValueOnce(cscoRow({ status: "WATCHING" }));
-    await tool().execute({ thesis_id: "t_csco", rationale: "A base now.", setup_id: "BASE_BREAKOUT" });
+    const result = await tool().execute({ thesis_id: "t_csco", rationale: "A base now.", setup_id: "BASE_BREAKOUT" });
     expect(mockThesisUpdate.mock.calls[0]?.[0].data.triggers).toBeUndefined();
+    expect(result.data).not.toHaveProperty("playbook");
   });
 });

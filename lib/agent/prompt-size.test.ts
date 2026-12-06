@@ -252,7 +252,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −70, expert review F1-1: edit_triggers' news-note measure takes no value (its branch said `value` of an empty list, which no agent could write).
   // 2026-12-06: expert review F1, −832 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern.
   // 2026-12-06: +78, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
-  "research-run": 32_566,
+  // 2026-12-06: +106, second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
+  "research-run": 32_672,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -307,7 +308,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −70, expert review F1-1: edit_triggers' news-note measure takes no value (its branch said `value` of an empty list, which no agent could write).
   // 2026-12-06: expert review F1, −746 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern.
   // 2026-12-06: +78, the same, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
-  tactical: 31_955,
+  // 2026-12-06: +106, the same, second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
+  tactical: 32_061,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -375,7 +377,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −1,060, expert review F1 (the facts that read wrong): list_proposals says a card waits the owner's days then expires; get_market_context no longer says the reading sizes buys; get_theses names why a stock was retired as it is now; read_knowledge_library drops the deleted signal and podcast topics from chat; six chat tools say what they do in today's words.
   // 2026-12-06: expert review F1, −2,222 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a look ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern; ask_question says its two forms once; get_market_context leaves chat, whose every message carries the market numbers.
   // 2026-12-06: +78, the same, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
-  principal: 45_591,
+  // 2026-12-06: +108, the same, and a situation is looked up by its name on the row (+2): second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
+  principal: 45_699,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

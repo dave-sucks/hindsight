@@ -28,10 +28,11 @@ export interface OtherAnalyst {
 
 /**
  * What an analyst owns, in its own words: its strategy's "What counts" paragraph (the second of the seven parts
- * every strategy is written in, lib/agent/modes.ts), else its first paragraph.
+ * every strategy is written in, lib/agent/modes.ts), else its first paragraph. A part starts after a blank line or
+ * at a bold heading on its own line: Tech Leaders' strategy has its parts one line break apart, and read whole.
  */
 export function whatItOwns(strategy: string | null | undefined): string | null {
-  const paragraphs = (strategy ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const paragraphs = (strategy ?? "").split(/\n\s*\n|\n(?=\*\*[A-Z])/).map((p) => p.trim()).filter(Boolean);
   return paragraphs.find((p) => /^\*\*What counts\.?\*\*/.test(p)) ?? paragraphs[0] ?? null;
 }
 
@@ -57,7 +58,7 @@ export function otherAnalystsText(analysts: readonly OtherAnalyst[], own: { tick
       .filter((id) => !ours.has(id))
       .map((id) => getSetup(id, a.setupOverrides ?? undefined))
       .filter((s): s is Setup => s != null);
-    const shared = ids.filter((id) => ours.has(id));
+    const shared = ids.filter((id) => ours.has(id)).map((id) => getSetup(id)?.name ?? id);
     const playbooks = setups.map((s) => `- ${playbookChecks(s, "about")[0]}`);
     if (shared.length) playbooks.push(`- Also yours: ${shared.join(", ")}`);
     const owns = whatItOwns(a.analystPrompt);

@@ -661,7 +661,6 @@ export function setupsForAnalyst(setupIds: readonly string[] | null | undefined,
 
 // ── Lookups ───────────────────────────────────────────────────────────────
 
-/** The catalog entry, with an account's playbook numbers laid over it when given (DAV-273). */
 /**
  * A playbook as an agent reads it named: its name, then its id, the word a tool's setup_id takes
  * ("Base breakout (BASE_BREAKOUT)"). Name first: led by the id, agents wrote the id into the notes the
@@ -669,6 +668,7 @@ export function setupsForAnalyst(setupIds: readonly string[] | null | undefined,
  */
 export const playbookTitle = (s: Pick<Setup, "id" | "name">): string => `${s.name} (${s.id})`;
 
+/** The catalog entry, with an account's playbook numbers laid over it when given (DAV-273). */
 export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefined {
   const s = SETUPS.find((x) => x.id === id.toUpperCase());
   return s && overrides ? applySetupOverride(s, overrides[s.id]) : s;

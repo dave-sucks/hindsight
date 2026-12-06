@@ -46,8 +46,9 @@ import {
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { actionProblem, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
-import { isNamedSetup } from "@/lib/agent/knowledge/setups";
-import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine } from "@/lib/agent/knowledge/playbooks";
+import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
+import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
+import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import {
@@ -516,6 +517,8 @@ export async function saveThesis(
   const claimNotes: string[] = [];
   // A holding's playbook switch, in one line for the reply and the stock's Activity.
   let switchNote: string | null = null;
+  // The new playbook as a stock we hold reads it, on a switch (below): the reply's `playbook`.
+  let switchedTo: string | null = null;
   let stillPromoted = false;
 
   // The verdict and the line it answers go on this call's audit row; a wrong word or id comes back by name.
@@ -1153,6 +1156,11 @@ export async function saveThesis(
       { op: "kept", id: "", text: switchNote },
       ...notWritten,
     );
+    // The run that switched read this playbook only as a buy, or as one of a list: the reply gives it as the stock's
+    // own, the block a run on the stock opens with (its rules: how it adds, how its floor moves, what it does at a
+    // report; then its lines for a holding, each marked on the stock or not). The same for every caller.
+    const setup = named ? getSetup(named, await loadSetupOverrides(ctx.accountId)) : null;
+    if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates);
   }
 
   // Status transitions get extra paperwork.
@@ -1559,6 +1567,7 @@ export async function saveThesis(
       ...refusedData,
       ...kpiData,
       ...(means.length ? { what_this_means: means } : {}),
+      ...(switchedTo ? { playbook: switchedTo } : {}),
       // Post-update thesis snapshot for the chat renderer. Merges the
       // pre-update record with the patch we just applied — no extra DB
       // read. Drives the "Wrote / edited theses" carousel.

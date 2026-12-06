@@ -124,6 +124,10 @@ describe("the snapshot's text", () => {
     // The other analyst reads the mirror of it, and a read for no analyst (the chat, the Portfolio Manager, the digest) is whole.
     expect(snapshotText(STANDIN_SNAPSHOT, "Analyst Two")).toContain("- AAA: 31.3% of the account · day +4.2% · since bought +25.0% · Analyst One");
     expect(snapshotText(STANDIN_SNAPSHOT, null)).toBe(text);
+    // A stock two analysts hold names both: each reads it in full.
+    const shared = { ...STANDIN_SNAPSHOT, holdings: STANDIN_SNAPSHOT.holdings.map((h) => (h.ticker === "BBB" ? { ...h, analyst: "Analyst Two, Analyst One" } : h)) };
+    for (const who of ["Analyst One", "Analyst Two"]) expect(snapshotText(shared, who)).toContain("- BBB: 50 shares at $300.00 = $15,000 (18.8%)");
+    expect(snapshotText(shared, "Analyst Three")).toContain("- BBB: 18.8% of the account · day −3.2% · since bought −25.0% · Analyst Two, Analyst One");
   });
 
   it("a stock traded that day gives the stock's move and what the shares made, labelled", () => {

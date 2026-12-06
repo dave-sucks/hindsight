@@ -127,8 +127,10 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
     expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730, 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
-    // A holding: its triggers are on the stock and its buy is made, so only what failure looks like (expert review F1-28).
-    expect(row.playbook_checks).toEqual(playbookChecks(getSetup("PEAD")!, "decision").slice(1));
+    // A holding: its triggers are on the stock. What confirms a buy stays, worded for an add too: the playbooks' adds lean on it.
+    expect(row.playbook_checks).toEqual(playbookChecks(getSetup("PEAD")!, "holding"));
+    expect((row.playbook_checks as string[])[0]).toMatch(/^Confirm a buy or an add by: /);
+    expect((row.playbook_checks as string[])[1]).toMatch(/^Failure looks like: /);
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
     shortRow(row, saved, ["position", "kpis"], []);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId}]`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · fired 10-08 13:31 ET/);

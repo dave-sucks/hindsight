@@ -135,7 +135,7 @@ The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITU
 `soldReview` (`lib/agent/sold-review.ts`): the sale's day, price and result, who sold it (`soldByWords`, from the closing order's `closeSource`) and `sinceSaleLine` from the 6:30 snapshots of the stock and SPY. The 6:30 job keeps a stock sold in the last two weeks among its tickers so those closes exist.
 
 #### Sent by
-`get_theses`, on the morning run's own list only, once per read, only for the situations on it and under each one's name; a trigger run gets its stock's through the `situations` context item. Every other read carries the names on the row. `read_knowledge_library` (topic `situation`) lists the skills and returns one.
+`get_theses`, on the morning run's own list only, once per read, only for the situations on it and under each one's name; a trigger run gets its stock's through the `situations` context item. Every other read carries the names on the row. `read_knowledge_library` (topic `situation`) lists the skills and returns one, by its name on the stock's row or by its code.
 
 #### Counted by
 `lib/performance/agent-work.ts` reads each morning run's codes back from its saved thread (the first `get_theses` result), and `lib/performance/facts.ts` makes each listed stock one row for the Agent work tab (`components/performance/AgentWorkTab.tsx`); a code saved before the 2026-11-15 merge, or under a fired situation's name before 2026-12-02, counts as the one it is now (`MERGED_CODE`), and a trigger run's situation is its trigger's action's.

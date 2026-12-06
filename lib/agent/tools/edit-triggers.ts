@@ -77,7 +77,7 @@ const schema = z.object({
     .optional()
     .describe(
       "The playbook the stock is traded on. On a watch, NONE when none fits. On a stock we hold, the playbook that manages the trade we're in; NONE only when none can and your note says how it is managed until it is sold or moved. Send it alone, before the triggers you fit to it. " +
-        "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays.",
+        "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays. The reply gives the new playbook: its rules and its lines for a holding, each marked on the stock or not.",
     ),
 });
 

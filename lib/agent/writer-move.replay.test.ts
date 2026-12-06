@@ -60,6 +60,13 @@ describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads th
     expect(m.whatItOwns("**The edge.** An edge.\n\n**What counts.** Leaders of a new cycle.\n\n**What it skips.** Laggards.")).toBe("**What counts.** Leaders of a new cycle.");
     expect(m.whatItOwns("I buy the drift after a clean beat.\n\nMore.")).toBe("I buy the drift after a clean beat.");
     expect(m.whatItOwns(null)).toBeNull();
+    // Tech Leaders' strategy as it is saved: its parts one line break apart, each under a bold heading. It read whole (1,697 characters).
+    const lines = "**The edge.** Leaders of a new technology cycle as they break out.\n**What counts.** A company whose sales are speeding up on a new product.\n**What it skips.** Laggards and turnarounds.\n**Entry.** The breakout from a base.";
+    expect(m.whatItOwns(lines)).toBe("**What counts.** A company whose sales are speeding up on a new product.");
+    // With no What counts part, the first part and no more.
+    expect(m.whatItOwns("**The edge.** Leaders of a new cycle.\n**Entry.** The breakout.")).toBe("**The edge.** Leaders of a new cycle.");
+    // A bold word inside a paragraph starts no part.
+    expect(m.whatItOwns("**What counts.** Leaders,\nand **only** leaders.\n\nMore.")).toBe("**What counts.** Leaders,\nand **only** leaders.");
   });
 
   it("a playbook it trades too is named only (never a reason to move); an analyst holding the stock says so (review of #1251)", async () => {
@@ -68,7 +75,7 @@ describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads th
     expect(text).toContain("### Tech Leaders\n");
     expect(text).not.toContain("(EPISODIC_PIVOT):");
     expect(text).not.toContain("(MA_PULLBACK):");
-    expect(text).toContain("- Also yours: EPISODIC_PIVOT, MA_PULLBACK");
+    expect(text).toContain("- Also yours: Episodic pivot / earnings gap, Pullback to a rising moving average");
     expect(text).toContain("- Momentum-leader flag (MOMENTUM_FLAG): ");
   });
 

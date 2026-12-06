@@ -61,3 +61,15 @@ it("a same-day hold no longer throws away the watchlist", () => {
   });
   expect(cfg.watchlist).toEqual([{ symbol: "NVDA", reason: "named by the owner" }]);
 });
+
+it("a situation is read by its name on the stock's row, in any case, or by its code", async () => {
+  const { situationText } = jest.requireActual<typeof import("@/lib/agent/situation-skills")>("@/lib/agent/situation-skills");
+  const byName = await read({ topic: "situation", id: "Possible sell" });
+  expect(byName.content).toBe(situationText("SALE_FIRED", null));
+  expect((await read({ topic: "situation", id: "possible sell" })).content).toBe(byName.content);
+  expect((await read({ topic: "situation", id: "SALE_FIRED" })).content).toBe(byName.content);
+  // A name it doesn't know gets the list.
+  const unknown = await read({ topic: "situation", id: "Nothing like it" });
+  expect(unknown.content).toBeUndefined();
+  expect(unknown.index?.length).toBeGreaterThan(5);
+});

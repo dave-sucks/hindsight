@@ -358,7 +358,8 @@ export function industryLines(s: Pick<PortfolioSnapshot, "holdings" | "value">):
  * managers sees the firm's exposure and their own book, not their neighbor's order tickets.
  */
 export function snapshotText(s: PortfolioSnapshot, forAnalyst?: string | null): string {
-  const others = (analyst: string | null | undefined) => !!forAnalyst && !!analyst && analyst !== forAnalyst;
+  // A stock two analysts hold names both ("A, B"): it is each one's own.
+  const others = (analyst: string | null | undefined) => !!forAnalyst && !!analyst && !analyst.split(", ").includes(forAnalyst);
   const out: string[] = [`The account, ${snapshotWhen(s)}`];
   out.push(`Value ${usd(s.value, true)} · cash ${usd(s.cash, true)} (${ratio(s.cash, s.value).toFixed(1)}% of the account)`);
   const dayName = s.live ? "today" : dayLabel(s.day);

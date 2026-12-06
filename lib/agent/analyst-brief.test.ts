@@ -222,6 +222,11 @@ describe("playbookChecks", () => {
     expect(playbookChecks(pullback, "about")).toEqual(all.slice(0, 3));
     expect(decision).toEqual(all.slice(3));
     expect(decision[0]).toMatch(/^Confirm a buy by: /);
+    // A held stock's row: the same two lines, the first worded for an add too.
+    const holding = playbookChecks(pullback, "holding");
+    expect(holding).toHaveLength(2);
+    expect(holding[0]).toBe(decision[0].replace("Confirm a buy by: ", "Confirm a buy or an add by: "));
+    expect(holding[1]).toBe(decision[1]);
     expect(decision.at(-1)).toMatch(/^Failure looks like: /);
   });
   it("carries the confirmation and the failure signs the trigger run reads, and no trigger rule in words", () => {
