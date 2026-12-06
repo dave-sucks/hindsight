@@ -41,7 +41,7 @@ describe("accountStandingRules — the trail on every holding and a look on a bi
       "Review if down 4% from yesterday's close and on 2× normal volume or more",
       "Review if down 5% from what we paid",
       "Review if down 10% from the close 5 days ago and down 10% from the high since we bought",
-      "Review if up 10% from what we paid · at the high since we bought and below what we paid",
+      "Review if it has been up 10% from what we paid and is now below what we paid",
     ]);
     // No add on a one-day spike: an add is a playbook's line on the stock.
     expect(rules.some((t) => t.action === "ADD")).toBe(false);

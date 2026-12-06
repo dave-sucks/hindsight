@@ -52,7 +52,7 @@ describe("the account's text", () => {
   it("scales the holding, its floor, its waiting trades and its closed trades as the row says them", () => {
     const row = [
       "31 sh at $600.00 → $700.00 (+16.7%), worth $21,700, 20.0% of the account; bought Oct 15",
-      "$700.00, set by you Dec 3, was $804: 2.3% below the price; at it the position keeps $640 of gain, 0.6% of the account",
+      "$700.00, set by the owner Dec 3, was $804: 2.3% below the price; at it the position keeps $640 of gain, 0.6% of the account",
       "$148.00: the price 6.2% under it; at it the position loses $2,318 from cost, 2.2% of the account",
       "$NVDA: No working floor. All $4,580 of the 33 shares is at risk, 4.3% of the $106,000 account. Structure below the $138.81 price: 20-day low $124.50.",
       "At the $148.00 floor, 33 shares bought at an average $218.23 lose $2,318 — 2.2% of the $106,000 account.",
@@ -64,7 +64,7 @@ describe("the account's text", () => {
     ].join("\n");
     expect(madeUpAccount(row, F)).toBe([
       "16 sh at $600.00 → $700.00 (+16.7%), worth $10,850, 20.0% of the account; bought Oct 15",
-      "$700.00, set by you Dec 3, was $804: 2.3% below the price; at it the position keeps $320 of gain, 0.6% of the account",
+      "$700.00, set by the owner Dec 3, was $804: 2.3% below the price; at it the position keeps $320 of gain, 0.6% of the account",
       "$148.00: the price 6.2% under it; at it the position loses $1,159 from cost, 2.2% of the account",
       "$NVDA: No working floor. All $2,290 of the 17 shares is at risk, 4.3% of the $53,000 account. Structure below the $138.81 price: 20-day low $124.50.",
       "At the $148.00 floor, 17 shares bought at an average $218.23 lose $1,159 — 2.2% of the $53,000 account.",

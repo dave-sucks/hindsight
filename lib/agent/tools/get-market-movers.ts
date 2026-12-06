@@ -27,13 +27,11 @@ const MOVER_PATHS: Record<"gainers" | "losers" | "active", { label: string }> = 
 
 export const getMarketMovers = defineTool({
   description:
-    "Pull today's market movers (Alpaca screener) — gainers, losers, or most actives. " +
+    "Today's biggest movers in the market: gainers, losers or the most traded. " +
     "Every row also carries what the stock has done over 5 sessions, a month and six months, so a one-day pop reads " +
-    "differently from a name that has been climbing (the momentum-leader screen is the top names by 1-, 3- and 6-month return). " +
-    "Three scopes: `scope: \"all\"` returns the full firehose; `scope: \"universe\"` returns " +
-    "movers that are NOT already in your coverage (active/watching theses ∪ watchlist ∪ open " +
-    "positions) — the discovery set; `scope: \"coverage\"` returns ONLY movers among your " +
-    "watchlist + open-position tickers — the 'what's moving on my book' set. Default is `all`.",
+    "differently from a stock that has been climbing (the momentum-leader screen is the top stocks by 1-, 3- and 6-month return). " +
+    "Three scopes: `scope: \"all\"` is every mover; `scope: \"universe\"` is the movers we don't hold or watch " +
+    "(where new stocks come from); `scope: \"coverage\"` is only the movers among the stocks we hold or watch. Default is `all`.",
   schema: z.object({
     type: z
       .enum(["gainers", "losers", "active"])
@@ -42,7 +40,7 @@ export const getMarketMovers = defineTool({
       .enum(["universe", "coverage", "all"])
       .optional()
       .describe(
-        "'all' = full firm top-list (default). 'universe' = full top-list MINUS tickers you already cover (the discovery set). 'coverage' = top-list intersected with your watchlist + open positions (the 'my book' set).",
+        "'all' (the default): every mover. 'universe': the ones we don't hold or watch. 'coverage': only the stocks we hold or watch.",
       ),
   }),
   ui: "tool-ui" as const,

@@ -16,12 +16,12 @@ import type { ToolUIItem } from "@/lib/agent/tool-result";
 
 export const listAnalysts = defineTool({
   description:
-    "List every analyst owned by the user with quick stats: enabled flag, archetype/holdDurations, open positions, watchlist size, active theses, last run timestamp. Use this before talking about a specific analyst — names + IDs come from here.",
+    "Lists every analyst on the account: its id, whether it is on, how long it holds, how many stocks it holds and watches, and when it last ran. Call it before you talk about one analyst: names and ids come from here.",
   schema: z.object({
     enabled_only: z
       .boolean()
       .optional()
-      .describe("If true, only return analysts with enabled=true."),
+      .describe("true: only the analysts that are on."),
   }),
   ui: "tool-ui" as const,
   groupId: "Reading",

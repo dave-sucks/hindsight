@@ -75,7 +75,7 @@ const schema = z.object({
     .array(z.enum(STATUS_VALUES))
     .optional()
     .describe(
-      "Filter by status. Default = the live coverage book (HOLDING + WATCHING + PROMOTED). Pass explicitly to include RETIRED/PASSED for historical lookups (RETIRED = terminal, carries retiredReason SOLD/INVALIDATED/REPLACED/DROPPED; PASSED = researched-and-declined names).",
+      "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). Pass RETIRED or PASSED to look back: RETIRED is a stock we no longer follow, with why (sold, replaced or dropped); PASSED is one we researched and declined.",
     ),
   tickers: z
     .array(z.string())
@@ -106,7 +106,7 @@ const schema = z.object({
     .min(1)
     .max(50)
     .optional()
-    .describe("Max ThesisUpdate rows per thesis when include_history is true. Default 5."),
+    .describe("With include_history: how many Activity entries a stock, newest first. Default 5."),
   limit: z
     .number()
     .int()

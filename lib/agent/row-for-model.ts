@@ -149,11 +149,11 @@ function researchLine(row: Row): string {
 
 type TriggerLine = { id?: string; says?: string; rationale?: string; lastFiredAt?: string; setBy?: string; level?: string; ownerSetAt?: string; was?: string };
 
-/** Who set the trigger. The owner's says when and what it was before ("set by you Nov 12, was $850"), where the stock's Activity still shows the change. */
+/** Who set the trigger. The owner's says when and what it was before ("set by the owner Nov 12, was $850"; to an agent "you" is the agent), where the stock's Activity still shows the change. */
 function whoSet(t: TriggerLine): string | null {
   const at = date(t.ownerSetAt);
   switch (t.setBy) {
-    case "PRINCIPAL": return at ? `set by you ${at.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" })}${t.was ? `, was ${t.was}` : ""}` : "set by hand";
+    case "PRINCIPAL": return at ? `set by the owner ${at.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" })}${t.was ? `, was ${t.was}` : ""}` : "set by hand";
     case "DEFAULT": return "a default rule";
     default: return null;
   }

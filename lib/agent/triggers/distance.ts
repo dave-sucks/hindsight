@@ -7,7 +7,7 @@
  * The words for a line on a book row are here too. Pure: no DB, no vendor.
  */
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
-import { conditionSentence, conditionsOf, shapeOf, type Condition, type When } from "./condition";
+import { conditionSentence, conditionText, conditionsOf, shapeOf, type Condition, type When } from "./condition";
 import type { FiredLine } from "@/lib/proposals/staged";
 import type { EvaluationContext } from "./evaluate";
 import { trailFireLevel } from "./trail";
@@ -127,6 +127,8 @@ export interface LineState {
   toLinePct: number;
   /** On a single line it holds on: how far the price is past it, in % of the line, signed; null otherwise. */
   pastPct: number | null;
+  /** Which condition this line is, in its own words, when its trigger has two or more priced conditions. */
+  of?: string;
 }
 
 const MOVE_SESSIONS: Readonly<Partial<Record<string, number>>> = { close_5d: 5, close_20d: 20 };
@@ -192,11 +194,18 @@ export function lineState(c: Condition, ctx: LineContext): LineState | null {
   return single(price, c.is === "above" ? base * (1 + c.value / 100) : base * (1 - c.value / 100), c.is, true);
 }
 
-/** Every priced condition of a trigger: one, or each one inside an "and" that has a price line. */
+/**
+ * Every priced condition of a trigger: one, or each one inside an "and" that has a price line. With two or more,
+ * each says which condition it is (`of`), so a reader never has to guess which distance belongs to which.
+ */
 export function lineStates(w: When, ctx: LineContext): LineState[] {
-  return conditionsOf(w)
-    .map((c) => lineState(c, ctx))
-    .filter((l): l is LineState => l != null);
+  const priced = conditionsOf(w).flatMap((c) => {
+    const l = lineState(c, ctx);
+    return l ? [{ c, l }] : [];
+  });
+  if (priced.length < 2) return priced.map(({ l }) => l);
+  // The condition's own words without its settings: "above the 50-day average", "up 1% from what we paid".
+  return priced.map(({ c, l }) => ({ ...l, of: conditionText({ ...c, settings: undefined }) }));
 }
 
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -221,9 +230,13 @@ function stateDistance(l: LineState): string {
   return `met now, the price ${Math.abs(l.pastPct).toFixed(1)}% ${l.pastPct < 0 ? "under" : "over"} it`;
 }
 
-/** On a trigger's sentence: "today $98.82–$102.86, 8.8% under the price"; a typed price says only the distance. */
+/**
+ * On a trigger's sentence: "today $98.82–$102.86, 8.8% under the price"; a typed price says only the distance.
+ * One of several priced conditions names itself first: "above the 50-day average: today $862.36, 18.6% above the price".
+ */
 export function lineWords(l: LineState): string {
-  return l.typed ? stateDistance(l) : `today ${lineDollars(l)}, ${stateDistance(l)}`;
+  const words = l.typed ? stateDistance(l) : `today ${lineDollars(l)}, ${stateDistance(l)}`;
+  return l.of ? `${l.of}: ${words}` : words;
 }
 
 /** A table cell: "$102.86 · -8.8%", "$351.64 · met", "$804.00 · price 7.7% under it". */

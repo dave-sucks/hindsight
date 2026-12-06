@@ -35,7 +35,7 @@ const SECTOR_COUNT = Object.keys(SECTORS).length;
 
 export const getMarketContext = defineTool({
   description:
-    "Get current market conditions: the S&P 500 and the Nasdaq 100 (SPY, QQQ), VIXY's move today (an ETF of VIX futures — its price is not the VIX level, and no plan we have serves the VIX index), sector ETF performance, and the market regime (SPY against its 50- and 200-day averages, as of the last close — the same regime that sizes every buy). A quick snapshot for market orientation. No plan we hold has an economic calendar: Fed, jobs and inflation dates come from the web search.",
+    "Get current market conditions: the S&P 500 and the Nasdaq 100 (SPY, QQQ), VIXY's move today (an ETF of VIX futures — its price is not the VIX level, and no plan we have serves the VIX index), the sector funds' moves, and the one-word market reading (the S&P against its 50- and 200-day averages, as of the last close). A quick look at the market. No plan we hold has an economic calendar: Fed, jobs and inflation dates come from the web search.",
   schema: z.object({}),
   ui: "tool-ui" as const,
   groupId: "Researching",

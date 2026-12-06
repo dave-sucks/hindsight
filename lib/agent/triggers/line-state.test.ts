@@ -105,4 +105,16 @@ describe("a trigger's line on a book row", () => {
     expect(windowOpens(buy, new Date("2027-02-15T12:00:00Z"))).toBe("2027-01-16");
     expect(windowOpens({ watch: "price", is: "above", value: 1 }, new Date())).toBeNull();
   });
+
+  // Expert review F1 (change 12): two distances on one trigger read "today $A, …; today $B, …" with nothing saying which was which.
+  it("names each condition when a trigger has two priced ones, and stays plain with one", () => {
+    const add = { match: "all" as const, conditions: [{ watch: "price" as const, is: "above" as const, variable: "sma50" as const }, { watch: "move" as const, is: "above" as const, value: 1, variable: "entry" as const }] };
+    const words = lineStates(add, ctxAt(112.79)).map(lineWords);
+    expect(words).toHaveLength(2);
+    expect(words[0]).toMatch(/^above the 50-day average: today \$/);
+    expect(words[1]).toMatch(/^up 1% from what we paid: today \$/);
+    const one = lineStates({ watch: "price", is: "above", variable: "sma50" }, ctxAt(112.79));
+    expect(one[0].of).toBeUndefined();
+    expect(lineWords(one[0])).toMatch(/^today \$/);
+  });
 });

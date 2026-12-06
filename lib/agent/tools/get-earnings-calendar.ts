@@ -28,9 +28,9 @@ export const getEarningsCalendar = defineTool({
   description:
     "The earnings calendar, forward or back. `window: \"upcoming\"` (default): who reports in the next N days. " +
     "`window: \"reported\"`: who reported in the LAST N days, with EPS and revenue actual vs estimate and the surprise %, " +
-    "real companies first, then the biggest surprise — use this for earnings-driven discovery (\"find names off this week's reports\"). " +
-    "Three scopes: `scope: \"all\"` = the full firm calendar; `scope: \"universe\"` = names NOT already in your coverage " +
-    "(the discovery set); `scope: \"coverage\"` = ONLY watchlist + open-position names (your book). Default is `coverage`. " +
+    "real companies first, then the biggest surprise: use this to find new stocks off this week's reports. " +
+    "Three scopes: `scope: \"all\"` is every company reporting; `scope: \"universe\"` is the ones we don't hold or watch " +
+    "(where new stocks come from); `scope: \"coverage\"` is only the stocks we hold or watch. Default is `coverage`. " +
     "For one ticker's past reports and how it moved on each, use get_earnings_data instead.",
   schema: z.object({
     days: z
@@ -48,7 +48,7 @@ export const getEarningsCalendar = defineTool({
       .enum(["universe", "coverage", "all"])
       .optional()
       .describe(
-        "'all' = full firm calendar. 'universe' = full calendar MINUS tickers you already cover (the discovery set). 'coverage' = calendar intersected with watchlist + open positions (the 'my book' set). Defaults to 'coverage'.",
+        "'all': every company reporting. 'universe': the ones we don't hold or watch. 'coverage' (the default): only the stocks we hold or watch.",
       ),
   }),
   ui: "tool-ui" as const,

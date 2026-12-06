@@ -38,20 +38,39 @@ import { WRITTEN_ON, type Template } from "@/lib/agent/knowledge/playbook-templa
 import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
 import { situationText, skillIndex } from "@/lib/agent/situation-skills";
 
-export const readKnowledgeLibrary = defineTool({
-  description:
+const schema = z.object({
+  topic: z.enum(["archetype", "setup", "source", "signal", "situation", "podcast-format"]).describe(
+    "Which catalog to query: 'archetype' for trading styles, 'setup' for the playbooks (buy patterns), 'source' for research sources, 'signal' for signal types, 'situation' for a situation by the code on a stock's row, 'podcast-format' for podcast structural formats.",
+  ),
+  id: z.string().optional().describe(
+    "The entry ID (e.g. 'EARNINGS_DRIFT', 'BASE_BREAKOUT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
+  ),
+});
+
+const LIBRARY_DESCRIPTION =
     "Read an entry from the Hindsight knowledge library — curated strategy archetypes (trading), the playbooks (buy patterns: what must be true, how a buy is confirmed, and the triggers each one writes), vetted research sources, the signal-type taxonomy, the situations (what an analyst finds out, what can follow and what done looks like when a stock is in one; read it before you act on a stock's situation), AND podcast format archetypes (craft library for the podcast builder/editor). " +
     "Call with {topic:'archetype'|'setup'|'source'|'signal'|'situation'|'podcast-format'} and optionally an id. Without an id you get the index; with an id you get the full entry. " +
     "Trading builders/editors: use this BEFORE suggest_config to ground in a real archetype. " +
-    "Podcast builders/editors: use this with topic:'podcast-format' BEFORE suggest_podcast_config to pick a structural format (Daily News Brief, Weekly Roundup, Interview Show, Essay & Analysis, Recap & Reaction, Daily Tracker, Explainer Deep Dive) and adapt it to the user's pitch.",
-  schema: z.object({
-    topic: z.enum(["archetype", "setup", "source", "signal", "situation", "podcast-format"]).describe(
-      "Which catalog to query: 'archetype' for trading styles, 'setup' for the playbooks (buy patterns), 'source' for research sources, 'signal' for signal types, 'situation' for a situation by the code on a stock's row, 'podcast-format' for podcast structural formats.",
-    ),
-    id: z.string().optional().describe(
-      "The entry ID (e.g. 'EARNINGS_DRIFT', 'BASE_BREAKOUT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
-    ),
-  }),
+    "Podcast builders/editors: use this with topic:'podcast-format' BEFORE suggest_podcast_config to pick a structural format (Daily News Brief, Weekly Roundup, Interview Show, Essay & Analysis, Recap & Reaction, Daily Tracker, Explainer Deep Dive) and adapt it to the user's pitch.";
+
+export const readKnowledgeLibrary = defineTool({
+  description: LIBRARY_DESCRIPTION,
+  // The chat reads what it can use on a stock or an analyst: the signal types belonged to the news pipeline that was
+  // deleted, and the podcast formats are the podcast builder's (expert review F1). The builders' text is unchanged.
+  descriptionFor: (ctx) =>
+    ctx.runMode === "PRINCIPAL_CHAT"
+      ? "Reads an entry from the library: a playbook (what a buy needs, how it is confirmed, its rules and the triggers it writes), a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry."
+      : LIBRARY_DESCRIPTION,
+  schema,
+  schemaFor: (ctx, whole) =>
+    ctx.runMode === "PRINCIPAL_CHAT"
+      ? whole.extend({
+          topic: z
+            .enum(["setup", "situation", "archetype", "source"])
+            .describe("'setup': a playbook. 'situation': a situation, by the code on a stock's row. 'archetype': a trading style. 'source': a research source."),
+          id: z.string().optional().describe("The entry's id from the list (BASE_BREAKOUT, SEC_EDGAR). Leave it out for the list."),
+        })
+      : whole,
   ui: "tool-ui" as const,
   groupId: "Knowledge",
 

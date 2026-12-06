@@ -608,7 +608,7 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   the principal is exempt. After the owner says No to a stop's sale, the stop
   stays as it is and fires again like any trigger (the owner, Dec 4; the
   1.11-7 exception that let an agent move it under today's price is gone).
-- A trigger the owner set (`source: "PRINCIPAL"`, "set by you") is his, the
+- A trigger the owner set (`source: "PRINCIPAL"`, "set by the owner" on the row an agent reads) is his, the
   same for every trigger he set (`ownersReason`, ops.ts, Dec 5): an agent may
   only tighten his stop on a held stock, by moving its price, while
   `agentsOnlyRaiseStops` is on, and the stop stays his (`hisRaise`: source kept,

@@ -118,6 +118,17 @@ describe("the condition a model writes", () => {
     expect(Object.keys(price.properties)).toEqual(["watch", "is", "value", "settings"]);
   });
 
+  // Expert review F1-1: the note measure's branch asked for a `value` from an empty list, so no agent could write the trigger its guide says it can.
+  it("the Market Reviewer's high note takes nothing more than its name, for every caller", () => {
+    for (const opts of [{}, { keys: true }, { keys: true, noTypedPrices: true }]) {
+      const schema = predicateInputSchema(opts);
+      expect(schema.parse({ watch: "note" })).toEqual({ watch: "note" });
+      const json = zodSchema(schema as never).jsonSchema as { definitions: { Condition: { anyOf: Array<{ properties: Record<string, { const?: string }> }> } } };
+      const note = json.definitions.Condition.anyOf.find((a) => a.properties.watch.const === "note")!;
+      expect(Object.keys(note.properties)).not.toContain("value");
+    }
+  });
+
   // PANW 2026-11-19: After the buy wrote "Add if below $406.88" for a break back through its old high,
   // because `is` said nothing. Every direction is described, by every caller's schema, in the catalog's words.
   it("says what each direction of `is` fires on, from the catalog", () => {
