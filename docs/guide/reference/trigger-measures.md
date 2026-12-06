@@ -67,7 +67,7 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 `watch: "move"` · is: `below` / `near` / `above` · value: more than 0% and under 100% · actions: buy, add, trim, sell, stop watching, review · reads: the live quote
 
-`is`: below fires once the price is down that % or more from the line in variable (a drop from a recent close or what we paid; from the high since we bought, the trail); near fires once the price is within that % of the line (near an average, or just under the 52-week high); above fires once the price is up that % or more from the line (a run from a recent close, a gain from what we paid).
+`is`: below fires once the price is down that % or more from the line in variable (from the high since we bought: a trail); near fires once the price is within that % of the line (an average, the 52-week high); above fires once the price is up that % or more from the line.
 
 **Variables** (the number is measured from it):
 
@@ -127,6 +127,8 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "volume"` · value: more than 0× and up to 50× · actions: buy, add, trim, sell, stop watching, review · reads: snapshot, volume
 
+`watch`: Today's volume so far is that many times its normal volume by this time of day, or more (2 = twice normal).
+
 **Examples:**
 
 - "Review if on 2× normal volume or more". Twice the normal volume means someone knows something. Look before it moves.
@@ -138,6 +140,8 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 ### vs. S&P
 
 `watch: "strength"` · value: from -100 to 500 points · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
+
+`watch`: Its return minus the S&P's over the window is that many percentage points or more (a negative number: no more than that far behind).
 
 **Settings:**
 
@@ -154,6 +158,8 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 ### Gap up
 
 `watch: "gap"` · value: more than 0% and up to 100% · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
+
+`watch`: It opened that % or more above yesterday's close.
 
 **Examples:**
 
@@ -186,6 +192,8 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "higher_low"` · value: from 0% to 50% · actions: buy, add, review · reads: snapshot
 
+`watch`: Its newest swing low since the 60-day low sits that % or more above that low.
+
 **Examples:**
 
 - "Review if holding a higher low 3% or more above the 60-day low". A leader knocked down with its group has dipped again and held above the low: the selling may be done, so look at it again.
@@ -198,7 +206,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "fund"` · is: `above` / `below` · no number · actions: buy, add, review · reads: snapshot, fund
 
-`is`: above fires once the stock's group fund (its GICS industry's, else its sector's) is above the average; below fires once the stock's group fund is below the average.
+`is`: above fires once the stock's group fund (its GICS industry's, else its sector's) is above the average; below fires once it is below the average.
 
 **Variables** (stands in for the number):
 
@@ -249,6 +257,8 @@ What the company tells the SEC, and what its insiders buy. Read live from SEC ED
 ### SEC filing
 
 `watch: "filing"` · no number · actions: review · reads: filings
+
+`watch`: The company files this with the SEC: tier:MATERIAL is anything material, tier:RED a red flag, or one 8-K item or form by its code.
 
 **Variables** (stands in for the number):
 
@@ -309,6 +319,8 @@ What the company tells the SEC, and what its insiders buy. Read live from SEC ED
 
 `watch: "insiders"` · value: a whole number from 1 to 10 insiders · actions: review · reads: snapshot
 
+`watch`: That many insiders or more bought in the look-back (settings.days, 30 unless said), each person or fund counted once.
+
 **Settings:**
 
 - `days`: Look-back, a whole number from 1 to 90 days, default 30
@@ -329,6 +341,8 @@ A high note from the Market Reviewer on the stock. Read right after the Market R
 
 `watch: "note"` · no number · actions: review · reads: notes
 
+`watch`: The Market Reviewer writes a high-impact news note on the stock. It takes nothing more.
+
 **Examples:**
 
 - "Review if the Market Reviewer writes a high note on it". Something happened to the company that could change what we do today.
@@ -345,6 +359,8 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 `watch: "repeat"` · value: a whole number from 1 to 365 days · actions: review · a clock, stands alone
 
+`watch`: A review clock: a look every that many days, counted from the last review.
+
 **Examples:**
 
 - "Review every 30 days". The review clock: re-underwrite a quiet holding once a month.
@@ -357,7 +373,7 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 `watch: "from_date"` · is: `after` / `before` / `on` · value: a whole number from 0 to 260 days · actions: trim, sell, stop watching, review · a clock, stands alone
 
-`is`: after fires once that many days have passed since the date in variable (since the buy: trading days, the day of the buy being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer (a window before it); with until, and more than until days away; on fires once the day in settings.date (YYYY-MM-DD, New York) has come: a look on a named day; for an investor day or a conference, name the day after it, once it has said something; no value and no variable.
+`is`: after fires once that many days have passed since the date in variable (from the buy: trading days, the buy's day being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer; with until, and more than until days away; on fires once the day in settings.date has come (New York), with no value and no variable; for an investor day or a conference, name the day after it.
 
 **Variables** (the number is measured from it):
 

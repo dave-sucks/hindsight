@@ -95,6 +95,12 @@ export interface MeasureDef {
   buttons?: readonly { is: Direction; label: string; means: string }[];
   /** One choice: the form's first place holds it alone ("Above", "Every", "Files"). */
   word?: string;
+  /**
+   * For a measure with no buttons to say it (`means`): what it watches and what its number is, in one line
+   * ("today's volume as a multiple of normal"). The agents' tools describe `watch` with it (expert review F1-2:
+   * six measures took a bare number, and nothing said whether 1.5 was a multiple, a % or points).
+   */
+  watches?: string;
   value: ValueDef;
   variables?: VariablesDef;
   settings?: readonly SettingDef[];

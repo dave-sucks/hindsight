@@ -62,12 +62,12 @@ export function endingLine(run: { status: string; startedAt?: Date | null; endRe
 
 export const waitForThesisRefresh = defineTool({
   description:
-    "Wait for, or check on, a stock you sent to the Writer. Pass the childRunId dispatch_thesis_research returned. With timeout_seconds: 0 it answers at once: COMPLETE, STILL_WORKING with the Writer's last step, or FAILED with how the run ended and why, the words its run page shows. With a longer timeout it checks every 2s until the run ends, or the timeout. After a refresh it returns what the Writer left: the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
+    "Waits for, or checks on, a stock you sent to the Writer. It answers when the Writer finishes or the wait runs out: COMPLETE, with what the Writer left (the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is); STILL_WORKING, with the Writer's last step; or FAILED, with how the run ended and why. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
   schema: z.object({
     child_run_id: z
       .string()
       .describe(
-        "The childRunId returned by dispatch_thesis_research. Must be a ResearchRun(mode='THESIS_WRITER') row.",
+        "The Writer's run id, as dispatch_thesis_research returned it (childRunId).",
       ),
     timeout_seconds: z
       .number()
@@ -82,7 +82,7 @@ export const waitForThesisRefresh = defineTool({
       .max(480)
       .optional()
       .describe(
-        "Max wait. 0 = check the status now and return. Default 300s (covers the writer's typical 3-4 minutes, with headroom). Caps at 480s — the worker's own worst-case budget — to keep the parent agent's wall-time bounded.",
+        "How long to wait, in seconds. 0 checks now and returns. Default 300: the Writer usually takes 3 to 4 minutes.",
       ),
   }),
   ui: "tool-ui" as const,

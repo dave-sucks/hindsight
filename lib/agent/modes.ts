@@ -311,7 +311,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_portfolio_context",
       "read_knowledge_library",
       // ── Live market data ───────────────────────────────────────────
-      "get_market_context",
+      // get_market_context is not on it: the market numbers on each message carry the same numbers (expert review F1,
+      // as on the trigger run since 2026-11-18 and the morning run since review 5.3-6). get_portfolio_context stays:
+      // open risk, buying power, each holding's fall from its high and its thesis id are in no message.
       "get_stock_data",
       "get_earnings_data",
       "get_earnings_calendar",

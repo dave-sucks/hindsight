@@ -40,22 +40,21 @@ function describe(e: CatalystEvent): string {
 
 export const getCatalystCalendar = defineTool({
   description:
-    "Dated FDA decisions, taken from the filings the companies themselves made — the PDUFA date a sponsor announced in its own 8-K, with the sentence it wrote and a link to the document. " +
-    "Defaults to decisions landing in the next 70 days; pass `days` for a different horizon, or `from`/`to` for a specific stretch (\"the catalysts in June\"). " +
-    "`scope: \"universe\"` (default) is names you don't already cover — the discovery set; `\"coverage\"` is your watchlist and holdings; `\"all\"` is both. " +
+    "Dated FDA decisions, taken from the companies' own filings: the decision date a sponsor announced in its 8-K, with the sentence it wrote and a link to the document. " +
+    "Defaults to decisions landing in the next 70 days; pass `days` for another horizon, or `from`/`to` for a stretch (\"the catalysts in June\"). " +
     "It leaves out what no filing dated: advisory committee meetings, and trial readouts a company gave only a season for.",
   schema: z.object({
     scope: z
       .enum(["universe", "coverage", "all"])
       .optional()
-      .describe("'universe' (default) = names you don't cover. 'coverage' = your watchlist + holdings. 'all' = everything."),
+      .describe("'universe' (the default): the stocks we don't hold or watch. 'coverage': only the stocks we hold or watch. 'all': both."),
     days: z
       .number()
       .int()
       .min(1)
       .max(365)
       .optional()
-      .describe("Decisions landing within this many days. Default 70 — the setup's tradeable window."),
+      .describe("Decisions landing within this many days. Default 70."),
     from: z.string().optional().describe("Start of an explicit range, YYYY-MM-DD. Overrides `days`."),
     to: z.string().optional().describe("End of an explicit range, YYYY-MM-DD."),
     announced_within_days: z
@@ -64,7 +63,7 @@ export const getCatalystCalendar = defineTool({
       .min(7)
       .max(365)
       .optional()
-      .describe("How far back to look for the announcement. Default 120 — a decision is usually announced months ahead."),
+      .describe("How far back to look for the announcement. Default 120: a decision is usually announced months ahead."),
   }),
   ui: "tool-ui" as const,
   groupId: "Researching",

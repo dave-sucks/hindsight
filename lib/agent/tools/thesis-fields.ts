@@ -74,7 +74,11 @@ export function thesisFields() {
         "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it. NONE: no playbook fits; say why in the rationale. " +
           "On a stock we hold, naming a playbook writes its triggers written at the fill, one Activity line each.",
       ),
-    catalyst_date: z.string().datetime().describe(`${EVENT_DAY} (ISO timestamp). ${EVENT_WINDOW}`),
+    // Checked as an ISO timestamp by a refine: `.datetime()` printed a 400-character pattern into every request (expert review F1).
+    catalyst_date: z
+      .string()
+      .refine((v) => z.string().datetime().safeParse(v).success, { message: "An ISO timestamp, like 2027-03-15T00:00:00Z." })
+      .describe(`${EVENT_DAY} (an ISO timestamp, like 2027-03-15T00:00:00Z). ${EVENT_WINDOW}`),
     catalyst_day: z.string().describe(`${EVENT_DAY} (YYYY-MM-DD). ${EVENT_WINDOW}`),
     core_belief: z
       .string()
@@ -116,7 +120,7 @@ export function thesisFields() {
     outlook: z
       .enum(OUTLOOKS)
       .describe(
-        "What you expect of the stock from here: BULLISH, NEUTRAL or BEARISH. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion.",
+        "What you expect of the stock from here. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion.",
       ),
     opinion: z
       .string()
@@ -127,8 +131,8 @@ export function thesisFields() {
     conviction: z
       .enum(["HIGH", "MEDIUM", "LOW"])
       .describe(
-        "How confident you are in the belief as written, whichever way it points. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. " +
-          "It is not how bullish you are and not whether to buy today: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale.",
+        "How confident you are in the belief as written, by \"The company line, the opinion and conviction\": HIGH with a NEUTRAL outlook is a real view. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. " +
+          "Comes with conviction_rationale.",
       ),
     conviction_rationale: z.string().describe("Why you are this confident, in a few plain sentences: the evidence for the belief. A move in the price or the chart is not evidence; what the price already reflects can be part of the belief."),
     live_price: z
@@ -144,8 +148,8 @@ export function thesisFields() {
     verdict: z
       .string()
       .describe(
-        "What the evidence since the last look did to the belief as written, not to the stock: evidence that backs a bearish belief is STRONGER. STRONGER: it supports the belief more than before. UNCHANGED: nothing bore on it. WEAKER: it goes against the belief, not fatally. " +
-          "BROKEN: the belief no longer holds. A KPI that missed is BROKEN only when the business no longer does what the belief says. A move in the price alone is UNCHANGED. BROKEN comes with the rewritten opinion.",
+        "Your verdict on the belief as written, by How a look ends. STRONGER: the evidence since the last look supports it more than before. UNCHANGED: nothing bore on it, a move in the price alone included. WEAKER: it goes against the belief, not fatally. " +
+          "BROKEN: the belief no longer holds; it comes with the rewritten opinion.",
       ),
     answers_update_id: z
       .string()

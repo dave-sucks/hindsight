@@ -73,9 +73,9 @@ export const move: MeasureDef = {
   type: "price",
   label: "% Move",
   buttons: [
-    { is: "below", label: "Down", means: "the price is down that % or more from the line in variable (a drop from a recent close or what we paid; from the high since we bought, the trail)" },
-    { is: "near", label: "Within", means: "the price is within that % of the line (near an average, or just under the 52-week high)" },
-    { is: "above", label: "Up", means: "the price is up that % or more from the line (a run from a recent close, a gain from what we paid)" },
+    { is: "below", label: "Down", means: "the price is down that % or more from the line in variable (from the high since we bought: a trail)" },
+    { is: "near", label: "Within", means: "the price is within that % of the line (an average, the 52-week high)" },
+    { is: "above", label: "Up", means: "the price is up that % or more from the line" },
   ],
   value: {
     suffix: "%",

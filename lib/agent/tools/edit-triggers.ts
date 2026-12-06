@@ -302,10 +302,11 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
 
 export const editTriggers = defineTool({
   description:
-    "Adds, edits or removes a stock's triggers, one at a time by id; each edit comes back in `trigger_ops`, accepted or refused with the reason, and a refused one leaves the rest in place. " +
-    "The reply ends with the stock's price and each of its triggers' distance from it, says which are already true, and says when a watched stock has no buy left or a held stock has no working floor. " +
-    "Lowering or removing a floor on a stock we hold follows the owner's setting \"Agents can only tighten a stop or a Stop watching line\": with it on, the edit is refused. If you think a floor is wrong then, keep it and give the price you'd suggest in your note. " +
-    "A trigger the owner set is theirs: you may only tighten their stop, while that setting is on, and it stays theirs; any other change to it is refused, so say it in your note.",
+    "Adds, changes or removes a stock's triggers. The reply says which changes were made and which were refused and why (a refused one leaves the rest in place), " +
+    "then lists every trigger on the stock against today's price: how far away each is, which are already true, and whether a watch has no buy left or a holding has no working floor. " +
+    "Lowering or removing a holding's floor is refused while the owner's setting \"Agents can only tighten a stop or a Stop watching line\" is on. " +
+    "A trigger the owner set is theirs: any change to it is refused except tightening their stop while that setting is on, and it stays theirs. " +
+    "When a change is refused, keep the trigger and say what you'd change in your note.",
   schema,
   // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run, the chat
   // and After the buy, which files the holding under the playbook its buy was; the Writer names it in its save, and a trigger run asks the Writer (dispatch_thesis_research).
