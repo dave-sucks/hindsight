@@ -63,6 +63,29 @@ export function form4Transactions(xml: string): Form4Summary[] {
   return txns;
 }
 
+/**
+ * One person's fills on one day, one side, as one line: their shares and dollars summed, the price their
+ * average, and how many fills (expert review F2-5: Nvidia, Dec 4, one officer's sale read as ten lines, ten
+ * sellers to a reader). A line already netted keeps its count. In the order given. Pure.
+ */
+export function insiderDays<T extends { date: string; insider: string; side: string; shares: number; value: number; avgPrice: number; count?: number }>(
+  txns: T[],
+): (T & { count: number })[] {
+  const byKey = new Map<string, T & { count: number }>();
+  for (const t of txns) {
+    const key = `${t.date}|${t.insider}|${t.side}`;
+    const had = byKey.get(key);
+    if (!had) {
+      byKey.set(key, { ...t, count: t.count ?? 1 });
+      continue;
+    }
+    const shares = had.shares + t.shares;
+    const value = had.value + t.value;
+    byKey.set(key, { ...had, shares, value, avgPrice: shares > 0 ? value / shares : had.avgPrice, count: had.count + (t.count ?? 1) });
+  }
+  return [...byKey.values()];
+}
+
 /** One filing's purchases and sales; null when it couldn't be read. */
 async function readForm4(cik: string, accession: string, primaryDocument: string): Promise<Form4Summary[] | null> {
   try {
@@ -161,10 +184,8 @@ export async function loadInsiderActivity(ticker: string, days = 90) {
       netValue,
       totalTxns,
       topInsiders,
-      recentTxns: recentTxns
-        .slice()
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .slice(0, 25),
+      // Each person's day netted first, then the newest 25 kept: a day the cut straddled read short (NVDA, 27 fills).
+      recentTxns: insiderDays(recentTxns.slice().sort((a, b) => b.date.localeCompare(a.date))).slice(0, 25),
     };
   } catch (err) {
     console.warn(`[insider] ${T}: ${err instanceof Error ? err.message : "SEC error"}`);

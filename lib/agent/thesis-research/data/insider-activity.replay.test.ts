@@ -50,11 +50,30 @@ describe("the insider loader reads MP's Form 4s", () => {
     const out = await run("MP");
     expect(out).not.toBeNull();
     const txns = out!.recentTxns;
-    // Eight purchase lines, Nov 10 to 17, 98,603 shares; the Oct 13 tax withholding and the Sep 30 grant are not among them.
-    expect(txns).toHaveLength(8);
+    // Eight purchases, Nov 10 to 17, 98,603 shares, as six person-days (two people bought twice on Nov 10); the Oct 13 tax withholding and the Sep 30 grant are not among them.
+    expect(txns).toHaveLength(6);
+    expect(txns.reduce((n, t) => n + t.count, 0)).toBe(8);
     expect(txns.every((t) => t.side === "BUY" && t.date >= "2026-11-10" && t.date <= "2026-11-17")).toBe(true);
     expect(txns.reduce((n, t) => n + t.shares, 0)).toBe(98603);
     expect(out!.netDirection).toBe("BUYING");
+  });
+
+  it("nets each person's day before it keeps the newest 25: a day the cut straddled read short (NVDA, 27 fills)", async () => {
+    const bought = Object.values(xml).find((x) => /<transactionCode>P<\/transactionCode>/.test(x))!;
+    const block = bought.match(/<nonDerivativeTransaction>[\s\S]*?<\/nonDerivativeTransaction>/)![0];
+    const onDay = (day: string, n: number) =>
+      bought.replace(/<nonDerivativeTable>[\s\S]*<\/nonDerivativeTable>/, `<nonDerivativeTable>${Array(n).fill(block.replace(/(<transactionDate>\s*<value>)[^<]+/, `$1${day}`)).join("")}</nonDerivativeTable>`);
+    // Two filings by one person: 24 fills on Nov 20 and 3 on Nov 19. Cut at 25 fills, Nov 19 read 1 of its 3.
+    const filings: Record<string, string> = { "a-1": onDay("2026-11-20", 24), "a-2": onDay("2026-11-19", 3) };
+    const recent = { form: ["4", "4"], filingDate: ["2026-11-20", "2026-11-19"], accessionNumber: ["a-1", "a-2"], primaryDocument: ["f.xml", "f.xml"] };
+    global.fetch = jest.fn(async (url: string) => {
+      const u = String(url);
+      const text = (body: string) => ({ ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) });
+      if (u.includes("/submissions/")) return text(JSON.stringify({ filings: { recent } }));
+      return text(u.includes("/a1/") ? filings["a-1"] : filings["a-2"]);
+    }) as never;
+    const out = await run("MP");
+    expect(out!.recentTxns.map((t) => [t.date, t.count])).toEqual([["2026-11-20", 24], ["2026-11-19", 3]]);
   });
 
   it("reads a grant as nothing, and a purchase as a buy at its price", () => {

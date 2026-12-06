@@ -99,16 +99,22 @@ describe("formatTickerHistory", () => {
         researchUpdatedAt: new Date("2026-08-04"),
       },
     })!;
-    expect(out).toContain("WE HAVE TRADED THIS BEFORE — 2 closed positions");
+    expect(out).toContain("We traded it before, 2 closed positions");
     expect(out).toContain("+$966 (+24.1%)");
     // "when we bought and when we sold" has to be answerable inline.
-    expect(out).toContain("bought 2026-06-17 @ $53.36");
-    expect(out).toContain("sold 2026-07-16 @ $66.24 (held 29d)");
+    expect(out).toContain("bought Jun 17, 2026 at $53.36");
+    expect(out).toContain("sold Jul 16, 2026 at $66.24, 29 days later");
     // And the deep detail has to be one named call away, not a guess.
     expect(out).toContain('get_theses(tickers: ["XENE"]');
     expect(out).toContain("include_history: true");
     expect(out).toContain("−$586 (-8.5%)");
-    expect(out).toContain("RETIRED (SOLD) LONG");
+    expect(out).toContain("Our last thesis on it was retired (sold): long, conviction high");
+    // Plain sentences (expert review F2-5): no capitals; the thesis id rides in the sentence that points at it, which the tools take.
+    expect(out).not.toMatch(/WE |LAST THESIS/);
+    expect(out).toContain("The full prior thesis (th_1), with its opinion");
+    // Who sold it, in the app's words: the floor's sale says so, and a sale the record calls MANUAL says nothing (an agent's own is saved so).
+    expect(out).toContain("+$966 (+24.1%), its floor sold it.");
+    expect(out).not.toMatch(/by hand|profit line/);
     // The record only (expert review 2.4): the belief is on the stock's row, and no orders.
     expect(out).not.toContain("XENE reaches $80–$100");
     expect(out).not.toMatch(/Judge this name/);
@@ -129,7 +135,7 @@ describe("formatTickerHistory", () => {
         researchUpdatedAt: null,
       },
     })!;
-    expect(out).toContain("LAST THESIS (th_2): PASSED");
+    expect(out).toContain("Our last thesis on it was passed on.");
     expect(out).not.toContain("Say what is different now");
   });
 
@@ -153,10 +159,10 @@ describe("formatTickerHistory", () => {
           closeReason: "STOP",
         },
       ],
-      otherSeatCoverage: ["Secular Compounder (HOLDING)"],
+      otherSeatCoverage: ["Secular Compounder (a holding)"],
     })!;
-    expect(out).toContain("OTHER SEATS HAVE TRADED IT: Momentum Breakout 2026-04-09 −$675");
-    expect(out).toContain("ANOTHER SEAT ON THIS ACCOUNT COVERS IT: Secular Compounder (HOLDING)");
+    expect(out).toContain("Other analysts have traded it: Momentum Breakout, closed Apr 9, 2026, −$675");
+    expect(out).toContain("Another analyst on this account covers it: Secular Compounder (a holding).");
     // Their results as facts; the reading is the analyst's.
     expect(out).not.toContain("evidence rather than a verdict");
     // Must not claim "we researched it without trading it" when other desks
@@ -165,13 +171,27 @@ describe("formatTickerHistory", () => {
     expect(out).not.toContain("This seat has never traded it");
   });
 
+  it("says a thesis still open in the present, an agent's sale as the analyst's, and one day as a day", () => {
+    const out = formatTickerHistory({
+      ...noHistory,
+      ticker: "MU",
+      trades: [
+        { analystName: null, openedAt: new Date("2026-11-02"), closedAt: new Date("2026-11-03"), heldDays: 1, entryPrice: 100, exitPrice: 95, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
+      ],
+      thesis: { id: "th_mu", status: "PROMOTED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: null, catalystDate: null, researchUpdatedAt: null },
+    })!;
+    expect(out).toContain("1 day later, −$250 (-5%), the analyst sold it.");
+    expect(out).toContain("Our thesis on it is promoted to live: long, conviction high.");
+    expect(out).toContain("The full thesis (th_mu)");
+  });
+
   it("says plainly when we hold it right now", () => {
     const out = formatTickerHistory({
       ...noHistory,
       ticker: "SRRK",
       openPosition: { quantity: 93, avgCost: 53.895, openedAt: new Date("2026-08-13") },
     })!;
-    expect(out).toContain("WE HOLD IT NOW: 93 sh @ $53.90 since 2026-08-13");
+    expect(out).toContain("We hold 93 shares at $53.90, bought Aug 13, 2026.");
   });
 });
 
@@ -190,7 +210,7 @@ describe("formatTickerHistoryShort", () => {
       thesis: { id: "t", status: "RETIRED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: "SOLD", catalystDate: null, researchUpdatedAt: null },
     });
     expect(out).toBe(
-      "Prior coverage: 2 prior trades +$380 net, 1 on another desk, last thesis RETIRED (SOLD).",
+      "Prior coverage: 2 prior trades +$380 net, 1 by another analyst, last thesis retired (sold).",
     );
     expect(out!.length).toBeLessThan(120);
   });

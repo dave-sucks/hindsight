@@ -12,7 +12,7 @@
  * relative strength) is printed with its dollar value.
  */
 
-import { formatDataBlock } from "./format-data-block";
+import { formatDataBlock, insiderDays } from "./format-data-block";
 import { computePriceStructure, type DailyBar } from "@/lib/market-data/price-structure";
 
 const DAY0 = Date.UTC(2025, 0, 1);
@@ -138,5 +138,33 @@ describe("formatDataBlock — the valuation at today's price (blind test 2026-11
   });
   it("prints no P/E of Finnhub's in the snapshot", () => {
     expect(out).not.toMatch(/P\/E/);
+  });
+});
+
+describe("formatDataBlock — what reads wrong left out (expert review F2-5)", () => {
+  it("leaves out the event section when the filings never speak of the FDA, says none dated when they do, and keeps a failed lookup", () => {
+    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: undefined })).not.toMatch(/Event date on file|FDA/);
+    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: null })).toContain("## Event date on file\n\nNone dated: the company's filings of the last ~13 months speak of the FDA, and none gives a dated decision.");
+    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: { failed: true } })).toContain("## Event date on file\n\nUnavailable");
+  });
+
+  it("reads one person's fills on one day as one line: Nvidia, Dec 4, one officer's sale was ten lines", () => {
+    const fill = (shares: number, price: number) => ({ date: "2026-12-04", insider: "Jane Roe", role: "CFO", side: "SELL" as const, shares, avgPrice: price, value: shares * price });
+    const days = insiderDays([...Array.from({ length: 10 }, (_, i) => fill(1_000, 180 + i)), { ...fill(500, 170), date: "2026-12-03" }]);
+    expect(days).toHaveLength(2);
+    expect(days[0]).toMatchObject({ shares: 10_000, count: 10, value: 1_845_000 });
+    expect(days[0].avgPrice).toBeCloseTo(184.5);
+    const block = formatDataBlock({
+      ...inputs(chart),
+      insider: { windowDays: 90, netDirection: "SELLING", netValue: -1_930_000, totalTxns: 11, topInsiders: [], recentTxns: [...Array.from({ length: 10 }, (_, i) => fill(1_000, 180 + i)), { ...fill(500, 170), date: "2026-12-03" }] },
+    });
+    expect(block).toContain("2026-12-04 — Jane Roe (CFO): SELL 10,000 shares in 10 trades @ $184.50 average = $1.8M");
+    expect(block.match(/Jane Roe \(CFO\): SELL/g)).toHaveLength(2);
+  });
+
+  it("keeps one person's buy and sale on the same day as two lines", () => {
+    const fill = (side: "BUY" | "SELL", shares: number, price: number) => ({ date: "2026-12-04", insider: "Jane Roe", role: "CFO", side, shares, avgPrice: price, value: shares * price });
+    const days = insiderDays([fill("SELL", 1_000, 180), fill("BUY", 200, 178), fill("SELL", 1_000, 182)]);
+    expect(days.map((d) => [d.side, d.shares, d.count])).toEqual([["SELL", 2_000, 2], ["BUY", 200, 1]]);
   });
 });
