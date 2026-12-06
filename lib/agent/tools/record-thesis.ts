@@ -20,7 +20,7 @@ import { typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { actionProblem, POSITION_ON_A_WATCH, readsThePosition, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeProblem } from "@/lib/agent/triggers/fire-mode";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { ANALYST_PASSED, cancelWorkingBuys, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
+import { ANALYST_PASSED, WatchKept, cancelWorkingBuys, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { randomUUID } from "node:crypto";
 import { validateThesisBelief } from "@/lib/agent/thesis-belief";
@@ -861,6 +861,8 @@ export const recordThesis = defineTool({
         ? (await prisma.thesis.findUnique({ where: { id: resolvedParentId }, select: { status: true } }))?.status ?? null
         : null;
       const parentDone = ["PASSED", "RETIRED"].includes(parentStatus ?? "");
+      // A watch kept by a buy approved as it was ending (lib/proposals/watch-ends.ts): the reply says so.
+      let watchKept: string | null = null;
       if (resolvedParentId && !parentDone) {
         try {
           if (args.direction === "PASS") {
@@ -918,7 +920,8 @@ export const recordThesis = defineTool({
             });
           }
         } catch (parentErr) {
-          console.warn(`[tool] record_thesis: parent thesis update skipped:`, parentErr);
+          if (parentErr instanceof WatchKept) watchKept = parentErr.message;
+          else console.warn(`[tool] record_thesis: parent thesis update skipped:`, parentErr);
         }
       }
 
@@ -978,10 +981,12 @@ export const recordThesis = defineTool({
         summary:
           `Thesis recorded: ${args.direction} ${args.ticker} (${effectiveStatus.toLowerCase()}` +
           `)` +
-          (provenanceNudge ? ` — ${provenanceNudge}` : ""),
+          (provenanceNudge ? ` — ${provenanceNudge}` : "") +
+          (watchKept ? ` The watch it replaces stays: ${watchKept}` : ""),
         data: {
           thesis_id: thesis.id,
           status: effectiveStatus,
+          ...(watchKept ? { watch_kept: watchKept } : {}),
           ...(provenanceNudge ? { provenance_nudge: provenanceNudge } : {}),
           // P1-35 Half B: when this ticker was sold by this analyst in the
           // last 14 days, the exit context rides along (and the new row was

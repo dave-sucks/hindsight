@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { getAccountId } from "@/lib/auth/account";
 import { mintWatch } from "@/lib/thesis/mint-watch";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { requireEditor } from "@/lib/auth/editor";
+import { editorOrWhy } from "@/lib/auth/editor";
 import {
   WatchKept,
   YOU_REMOVED_THE_WATCH,
@@ -435,7 +435,10 @@ export async function removeWatchlistItem(
   removeReason?: string,
 ): Promise<{ refused: string } | void> {
   // Owners and editors only: a working buy is cancelled with the watch, and only they move money (lib/auth/editor.ts).
-  const { accountId } = await requireEditor();
+  // A view-only member is told so in words (a thrown message is hidden from the screen outside dev).
+  const who = await editorOrWhy();
+  if (who.error !== undefined) return { refused: who.error };
+  const { accountId } = who;
 
   const upper = symbol.toUpperCase();
 

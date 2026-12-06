@@ -162,6 +162,12 @@ describe("a Stop watching line that fires takes the watch's buys with it", () =>
     expect(rowOf(store, "order", "order_working")).toMatchObject({ status: "PENDING" });
   });
 
+  it("a buy placed with no card moments ago (no send stamp yet) counts from when it was made: the watch stays", async () => {
+    const { out, store } = await lineFires({ reads: [CANCELLED] }, seed({ working: { alpacaOrderId: null, alpacaSubmittedAt: null, createdAt: new Date() } }));
+    expect(out.kept).toMatch(/the cancel could not be confirmed, so the watch stays/);
+    expect(rowOf(store, "order", "order_working")).toMatchObject({ status: "PENDING" });
+  });
+
   it("an order sent an hour ago that the broker never received is closed off, and the watch ends", async () => {
     const { out, store } = await lineFires({ reads: [CANCELLED] }, seed({ working: { alpacaOrderId: null } }));
     expect(out).toEqual({ retired: true });
@@ -249,10 +255,7 @@ describe("your Remove on the watchlist takes the watch's buys with it", () => {
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => ({ keyId: "PKTEST", secretKey: "s" }) }));
       jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: jest.fn() } }));
       jest.doMock("@/lib/auth/editor", () => ({
-        requireEditor: async () => {
-          if (!editor) throw new Error("View-only members can't do this.");
-          return { userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID };
-        },
+        editorOrWhy: async () => (editor ? { userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID } : { error: "View-only members can't do this." }),
       }));
       jest.doMock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
       jest.doMock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -278,7 +281,7 @@ describe("your Remove on the watchlist takes the watch's buys with it", () => {
 
   it("a view-only member is refused, and nothing is cancelled or retired", async () => {
     const { out, cancels, store } = await remove({ reads: [CANCELLED] }, false);
-    expect(out).toEqual({ threw: "View-only members can't do this." });
+    expect(out).toEqual({ refused: "View-only members can't do this." });
     expect(cancels).toEqual([]);
     expect(rowOf(store, "thesis", "thesis_angx")).toMatchObject({ status: "WATCHING" });
   });

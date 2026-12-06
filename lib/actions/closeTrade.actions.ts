@@ -722,7 +722,7 @@ export async function cancelPosition(
 
   const pendingOrders = await prisma.order.findMany({
     where: { positionId, status: "PENDING" },
-    select: { id: true, alpacaOrderId: true, idempotencyKey: true, intent: true, side: true, quantity: true, alpacaSubmittedAt: true },
+    select: { id: true, alpacaOrderId: true, idempotencyKey: true, intent: true, side: true, quantity: true, alpacaSubmittedAt: true, createdAt: true },
   });
 
   // Issue cancel requests, then confirm Alpaca's actual state.
@@ -740,8 +740,10 @@ export async function cancelPosition(
       if (found) alpacaId = found.id;
     }
 
-    // Sent in the last two minutes and not yet at the broker: the send may still land, so nothing is guessed.
-    if (!alpacaId && order.alpacaSubmittedAt && Date.now() - order.alpacaSubmittedAt.getTime() < SEND_IN_FLIGHT_MS) {
+    // Sent in the last two minutes and not yet at the broker: the send may still land, so nothing is guessed. A buy
+    // placed with no card is created PENDING and stamped only when its send returns: its creation is when it left.
+    const sentAt = order.alpacaSubmittedAt ?? order.createdAt;
+    if (!alpacaId && sentAt && Date.now() - sentAt.getTime() < SEND_IN_FLIGHT_MS) {
       throw new Error(`Order ${order.id} was sent moments ago and the broker hasn't confirmed it yet. Position not cancelled — try again in a minute.`);
     }
 
