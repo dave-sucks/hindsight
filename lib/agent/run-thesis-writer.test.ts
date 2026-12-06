@@ -566,7 +566,7 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     const held = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
     expect(held.parts.map((p) => p.id).at(-1)).toBe("other_analysts");
     expect(held.message.trimEnd().endsWith(otherAnalystsText(others)!)).toBe(true);
-    expect(held.message).toContain("## The other analysts in this book\n\n### Tech Leaders\n\n**The edge.** The leaders of a new technology cycle.\n\nPlaybooks:\n- BASE_BREAKOUT — ");
+    expect(held.message).toContain("## The other analysts in this book\n\n### Tech Leaders\n**The edge.** The leaders of a new technology cycle.\nPlaybooks:\n- BASE_BREAKOUT — ");
     expect(held.instructions).toContain("After the save, propose the move with propose_move");
     const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING"), otherAnalysts: others }, { dataBlock: "DATA" });
     expect(watch.parts.map((p) => p.id)).not.toContain("other_analysts");

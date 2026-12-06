@@ -146,7 +146,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   other_analysts: {
     title: "The other analysts",
-    about: "The other analysts trading the same book (paper or live), each with its strategy in its own words and each playbook it trades with what it needs, a paused one marked: where a stock we hold belongs when none of its own analyst's playbooks fits.",
+    about: "The other analysts trading the same book (paper or live) that are on, each with what it owns in its own words and each playbook it trades in a line, a paused one named: where a stock we hold belongs when none of its own analyst's playbooks fits.",
     source: "lib/agent/context/other-analysts.ts (otherAnalystsText)",
   },
   reviewer_last: {
