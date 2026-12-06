@@ -142,8 +142,9 @@ describe("formatDataBlock — the valuation at today's price (blind test 2026-11
 });
 
 describe("formatDataBlock — what reads wrong left out (expert review F2-5)", () => {
-  it("leaves out the event section when the company has no dated event on file, and keeps a failed lookup", () => {
-    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: null })).not.toMatch(/Event date on file|FDA/);
+  it("leaves out the event section when the filings never speak of the FDA, says none dated when they do, and keeps a failed lookup", () => {
+    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: undefined })).not.toMatch(/Event date on file|FDA/);
+    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: null })).toContain("## Event date on file\n\nNone dated: the company's filings of the last ~13 months speak of the FDA, and none gives a dated decision.");
     expect(formatDataBlock({ ...inputs(chart), catalystOnFile: { failed: true } })).toContain("## Event date on file\n\nUnavailable");
   });
 
@@ -159,5 +160,11 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
     });
     expect(block).toContain("2026-12-04 — Jane Roe (CFO): SELL 10,000 shares in 10 trades @ $184.50 average = $1.8M");
     expect(block.match(/Jane Roe \(CFO\): SELL/g)).toHaveLength(2);
+  });
+
+  it("keeps one person's buy and sale on the same day as two lines", () => {
+    const fill = (side: "BUY" | "SELL", shares: number, price: number) => ({ date: "2026-12-04", insider: "Jane Roe", role: "CFO", side, shares, avgPrice: price, value: shares * price });
+    const days = insiderDays([fill("SELL", 1_000, 180), fill("BUY", 200, 178), fill("SELL", 1_000, 182)]);
+    expect(days.map((d) => [d.side, d.shares, d.count])).toEqual([["SELL", 2_000, 2], ["BUY", 200, 1]]);
   });
 });

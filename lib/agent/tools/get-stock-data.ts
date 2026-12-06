@@ -83,6 +83,16 @@ export const getStockData = defineTool({
 
   progressLabel: (args) => `Pulling $${args.ticker.toUpperCase()}'s snapshot`,
 
+  // Our history leads the summary; `data.priorCoverage` is for the Writer's data block (pull-data.ts), so the model reads it once.
+  forModel: (result) => {
+    if (!result.ok) return result;
+    const data = result.data as Record<string, unknown> | undefined;
+    if (!data || !("priorCoverage" in data)) return result;
+    const { priorCoverage: _said, ...rest } = data;
+    void _said;
+    return { ...result, data: rest };
+  },
+
   execute: async ({ ticker, include_technicals }, ctx) => {
     const doTechnicals = include_technicals !== false;
 

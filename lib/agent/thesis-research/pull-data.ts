@@ -188,8 +188,12 @@ export async function pullThesisData(
     filingsRes.status === "fulfilled"
       ? unwrap<DataBlockInputs["filings"]>(filingsRes.value)
       : null;
+  // A dated event, else "none dated" where the filings matched the FDA phrases, else nothing: a company that never
+  // speaks of the FDA gets no FDA line (expert review F2-5).
   const catalystOnFile =
-    catalystRes.status === "fulfilled" && !catalystRes.value.error ? pickCatalystOnFile(catalystRes.value.events) : null;
+    catalystRes.status === "fulfilled" && !catalystRes.value.error
+      ? (pickCatalystOnFile(catalystRes.value.events) ?? (catalystRes.value.matched > 0 ? null : undefined))
+      : null;
   const catalystLookupFailed =
     catalystRes.status === "rejected" || (catalystRes.status === "fulfilled" && !!catalystRes.value.error);
 
@@ -296,7 +300,7 @@ export async function pullThesisData(
     companyName: sd?.company?.name ?? null,
     exchange: sd?.company?.exchange ?? null,
     pulledAt: pulledAt.toISOString(),
-    catalystOnFile,
+    catalystOnFile: catalystOnFile ?? null,
     gics: classification.gics,
   };
 }

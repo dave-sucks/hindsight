@@ -6,6 +6,8 @@
  * thrown error.
  */
 
+import { soldByWords } from "@/lib/agent/sold-review";
+
 export function returnPctOf(p: {
   direction: string | null;
   avgCost: number | null;
@@ -49,6 +51,8 @@ export interface TickerTrade {
   returnPct: number | null;
   outcome: string | null;
   closeReason: string | null;
+  /** Who sent the sale: "user", "agent" or "price_monitor" (Position.closeSource). */
+  closeSource?: string | null;
 }
 
 export interface TickerHistory {
@@ -140,6 +144,7 @@ export async function getTickerHistory(args: {
           realizedPnl: true,
           outcome: true,
           closeReason: true,
+          closeSource: true,
           openedAt: true,
           closedAt: true,
           analystId: true,
@@ -164,6 +169,7 @@ export async function getTickerHistory(args: {
               realizedPnl: true,
               outcome: true,
               closeReason: true,
+              closeSource: true,
               openedAt: true,
               closedAt: true,
               analystId: true,
@@ -203,7 +209,7 @@ export async function getTickerHistory(args: {
       analystName:
         c.analystId === args.analystId
           ? null
-          : (nameById.get(c.analystId) ?? "another seat"),
+          : (nameById.get(c.analystId) ?? "another analyst"),
       openedAt: c.openedAt,
       closedAt: c.closedAt,
       heldDays: heldDaysOf(c.openedAt, c.closedAt),
@@ -213,6 +219,7 @@ export async function getTickerHistory(args: {
       returnPct: returnPctOf(c),
       outcome: c.outcome,
       closeReason: c.closeReason,
+      closeSource: c.closeSource,
     });
 
     return {
@@ -306,10 +313,11 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
       .map((t) => {
         const bought = `bought ${fmtDay(t.openedAt)}${t.entryPrice != null ? ` at $${t.entryPrice.toFixed(2)}` : ""}`;
         const sold = `sold ${fmtDay(t.closedAt)}${t.exitPrice != null ? ` at $${t.exitPrice.toFixed(2)}` : ""}`;
-        const held = t.heldDays != null ? `, ${t.heldDays} days later` : "";
+        const held = t.heldDays != null ? `, ${t.heldDays} day${t.heldDays === 1 ? "" : "s"} later` : "";
         const pnl = t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "result unknown";
         const ret = t.returnPct != null ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)` : "";
-        const how = closedHow(t.closeReason);
+        // Who or what sold it, in the app's words (sold-review.ts); nothing when the record doesn't say.
+        const how = soldByWords(t.closeReason, t.closeSource);
         return `${bought} and ${sold}${held}, ${pnl}${ret}${how ? `, ${how}` : ""}`;
       })
       .join("; ");
@@ -324,11 +332,13 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
       t.researchUpdatedAt ? `researched ${fmtDay(t.researchUpdatedAt)}` : null,
       t.catalystDate ? `its event date ${fmtDay(t.catalystDate)}` : null,
     ].filter(Boolean);
-    parts.push(`Our last thesis on it was ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
-    // Only for a reader that has get_theses (the Writer has not).
+    // A thesis still open is ours now; a passed or retired one was the last.
+    const open = LIVE.has(String(t.status));
+    parts.push(`${open ? "Our thesis on it is" : "Our last thesis on it was"} ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
+    // Only for a reader that has get_theses (the Writer has not). Its id is what watch_again, write_note and edit_triggers take.
     if (opts.lookup !== false) {
       parts.push(
-        `The full prior thesis, with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"], status: ["${t.status}"], include_history: true).`,
+        `The full ${open ? "" : "prior "}thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"], status: ["${t.status}"], include_history: true).`,
       );
     }
   }
@@ -359,16 +369,12 @@ function fmtDay(d: Date | null): string {
   return d ? d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : "on a day not recorded";
 }
 
-/** How a closed position ended, in the app's words (Position.closeReason). */
-function closedHow(reason: string | null | undefined): string | null {
-  if (!reason) return null;
-  const said: Record<string, string> = { TARGET: "sold at its profit line", STOP: "sold at its floor", TIME: "sold on its time limit", MANUAL: "sold by hand" };
-  return said[reason] ?? `closed (${reason.toLowerCase().replace(/_/g, " ")})`;
-}
+/** The statuses of a thesis still open. */
+const LIVE = new Set(["WATCHING", "HOLDING", "PROMOTED"]);
 
 /** A thesis's status as a sentence says it: "retired (dropped)", "passed on". */
 export function statusWords(status: string, retiredReason?: string | null): string {
-  const said: Record<string, string> = { HOLDING: "held", WATCHING: "a watch", PASSED: "passed on", RETIRED: "retired", PROMOTED: "moved to a holding" };
+  const said: Record<string, string> = { HOLDING: "a holding", WATCHING: "a watch", PASSED: "passed on", RETIRED: "retired", PROMOTED: "promoted to live" };
   const word = said[status] ?? status.toLowerCase();
   return status === "RETIRED" && retiredReason ? `${word} (${retiredReason.toLowerCase().replace(/_/g, " ")})` : word;
 }
@@ -394,21 +400,12 @@ export function formatTickerHistoryShort(h: TickerHistory): string | null {
   }
 
   if (h.otherSeatTrades.length) {
-    bits.push(
-      h.otherSeatTrades.length === 1
-        ? "1 on another desk"
-        : `${h.otherSeatTrades.length} on other desks`,
-    );
+    bits.push(`${h.otherSeatTrades.length} by another analyst`);
   }
 
   if (h.thesis && !h.openPosition) {
-    bits.push(
-      `last thesis ${
-        h.thesis.status === "RETIRED" && h.thesis.retiredReason
-          ? `RETIRED (${h.thesis.retiredReason})`
-          : h.thesis.status
-      }`,
-    );
+    const status = String(h.thesis.status);
+    bits.push(`${LIVE.has(status) ? "thesis" : "last thesis"} ${statusWords(status, h.thesis.retiredReason)}`);
   }
 
   return bits.length ? `Prior coverage: ${bits.join(", ")}.` : null;

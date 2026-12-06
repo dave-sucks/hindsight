@@ -109,8 +109,12 @@ describe("formatTickerHistory", () => {
     expect(out).toContain("include_history: true");
     expect(out).toContain("−$586 (-8.5%)");
     expect(out).toContain("Our last thesis on it was retired (sold): long, conviction high");
-    // Plain sentences (expert review F2-5): no capitals, no thesis id.
-    expect(out).not.toMatch(/WE |LAST THESIS|th_1/);
+    // Plain sentences (expert review F2-5): no capitals; the thesis id rides in the sentence that points at it, which the tools take.
+    expect(out).not.toMatch(/WE |LAST THESIS/);
+    expect(out).toContain("The full prior thesis (th_1), with its opinion");
+    // Who sold it, in the app's words: the floor's sale says so, and a sale the record calls MANUAL says nothing (an agent's own is saved so).
+    expect(out).toContain("+$966 (+24.1%), its floor sold it.");
+    expect(out).not.toMatch(/by hand|profit line/);
     // The record only (expert review 2.4): the belief is on the stock's row, and no orders.
     expect(out).not.toContain("XENE reaches $80–$100");
     expect(out).not.toMatch(/Judge this name/);
@@ -155,16 +159,30 @@ describe("formatTickerHistory", () => {
           closeReason: "STOP",
         },
       ],
-      otherSeatCoverage: ["Secular Compounder (held)"],
+      otherSeatCoverage: ["Secular Compounder (a holding)"],
     })!;
     expect(out).toContain("Other analysts have traded it: Momentum Breakout, closed Apr 9, 2026, −$675");
-    expect(out).toContain("Another analyst on this account covers it: Secular Compounder (held).");
+    expect(out).toContain("Another analyst on this account covers it: Secular Compounder (a holding).");
     // Their results as facts; the reading is the analyst's.
     expect(out).not.toContain("evidence rather than a verdict");
     // Must not claim "we researched it without trading it" when other desks
     // demonstrably traded it — that reads as a contradiction.
     expect(out).not.toContain("without trading it");
     expect(out).not.toContain("This seat has never traded it");
+  });
+
+  it("says a thesis still open in the present, an agent's sale as the analyst's, and one day as a day", () => {
+    const out = formatTickerHistory({
+      ...noHistory,
+      ticker: "MU",
+      trades: [
+        { analystName: null, openedAt: new Date("2026-11-02"), closedAt: new Date("2026-11-03"), heldDays: 1, entryPrice: 100, exitPrice: 95, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
+      ],
+      thesis: { id: "th_mu", status: "PROMOTED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: null, catalystDate: null, researchUpdatedAt: null },
+    })!;
+    expect(out).toContain("1 day later, −$250 (-5%), the analyst sold it.");
+    expect(out).toContain("Our thesis on it is promoted to live: long, conviction high.");
+    expect(out).toContain("The full thesis (th_mu)");
   });
 
   it("says plainly when we hold it right now", () => {
@@ -192,7 +210,7 @@ describe("formatTickerHistoryShort", () => {
       thesis: { id: "t", status: "RETIRED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: "SOLD", catalystDate: null, researchUpdatedAt: null },
     });
     expect(out).toBe(
-      "Prior coverage: 2 prior trades +$380 net, 1 on another desk, last thesis RETIRED (SOLD).",
+      "Prior coverage: 2 prior trades +$380 net, 1 by another analyst, last thesis retired (sold).",
     );
     expect(out!.length).toBeLessThan(120);
   });

@@ -76,6 +76,21 @@ describe("the account's text", () => {
     ].join("\n"));
   });
 
+  it("scales our history with the stock as its sentences say it (expert review F2-5)", () => {
+    const history = [
+      "We hold 93 shares at $318.81, bought Jul 20, 2026.",
+      "We traded it before, 2 closed positions: bought Jul 20, 2026 at $318.81 and sold Aug 31, 2026 at $339.69, 42 days later, +$418 (+6.6%), its floor sold it; bought Mar 2, 2026 at $90.00 and sold Mar 3, 2026 at $88.00, 1 day later, −$1,250, the analyst sold it.",
+      "Other analysts have traded it: PEAD Specialist, closed Oct 14, 2026, −$675 (−5.1%); Catalyst Event PM, closed Jul 17, 2026, +$2,290.",
+      "Prior coverage: 2 prior trades −$832 net, 1 by another analyst.",
+    ].join("\n");
+    expect(madeUpAccount(history, F)).toBe([
+      "We hold 47 shares at $318.81, bought Jul 20, 2026.",
+      "We traded it before, 2 closed positions: bought Jul 20, 2026 at $318.81 and sold Aug 31, 2026 at $339.69, 42 days later, +$209 (+6.6%), its floor sold it; bought Mar 2, 2026 at $90.00 and sold Mar 3, 2026 at $88.00, 1 day later, −$625, the analyst sold it.",
+      "Other analysts have traded it: PEAD Specialist, closed Oct 14, 2026, −$338 (−5.1%); Catalyst Event PM, closed Jul 17, 2026, +$1,145.",
+      "Prior coverage: 2 prior trades −$416 net, 1 by another analyst.",
+    ].join("\n"));
+  });
+
   it("in a digest of the account, scales every amount but a price", () => {
     const digest = "### Portfolio digest\nThe account was up 2.7%, or $2,814, and finished at $106,813.96, with the P&L to $5,007.58. Samsara is weak after a price-target cut to $41. An officer sold $4.9 million. Cash is $39,807.56.";
     expect(madeUpAccount({ portfolio_digest: digest }, F).portfolio_digest).toBe(

@@ -136,6 +136,10 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   m(new RegExp(String.raw`in one stock is \$(${AMOUNT})`, "g"));
   // A closed trade's result (context-bundle.ts): "2026-10-14 +$443 (+3.8%)", "(held 12d) → −$2,290 (-14.3%)".
   m(new RegExp(String.raw`(?:\d{4}-\d{2}-\d{2}|→) [+−-]\$(${AMOUNT})`, "g"));
+  // The same in sentences (expert review F2-5): "42 days later, +$418 (+6.6%), its floor sold it."; "PEAD Specialist, closed Aug 31, 2026, −$675 (−5.1%)."
+  m(new RegExp(String.raw`, [+−-]\$(${AMOUNT})${AMOUNT_END}(?= \([+−-]?[\d.]+%\)|, |[.;]|$)`, "gm"));
+  // The tool row's chip: "Prior coverage: 2 prior trades +$1,240 net".
+  m(new RegExp(String.raw`prior trades? [+−-]\$(${AMOUNT}) net`, "g"));
   m(new RegExp(String.raw`Trade size \$(${AMOUNT}); most in one stock \$(${AMOUNT})`, "g"));
   s = s.replace(new RegExp(String.raw`(largest: )((?:[A-Z][A-Z.]{0,5} \$${AMOUNT}(?:, )?)+)`, "g"), (_all, head: string, list: string) =>
     head + list.replace(new RegExp(String.raw`\$(${AMOUNT})`, "g"), (_x, v: string) => `$${money(v, f)}`));

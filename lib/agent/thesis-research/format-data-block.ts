@@ -14,6 +14,7 @@ import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/marke
 import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus";
 import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
 import type { StockGics } from "@/lib/universe/stock-gics";
+import { insiderDays } from "@/lib/agent/thesis-research/data/insider-activity";
 
 interface StockDataInput {
   ticker: string;
@@ -122,6 +123,8 @@ interface InsiderInput {
     shares: number;
     avgPrice: number;
     value: number;
+    /** How many fills the line sums (insiderDays); absent on a case saved before, one fill each. */
+    count?: number;
   }[];
 }
 
@@ -212,8 +215,9 @@ const CATALYST_KIND_LABEL: Record<string, string> = {
 };
 
 function buildEventOnFile(c: DataBlockInputs["catalystOnFile"]): string | null {
-  // No event on file is left out, as every other empty fact is (expert review F2-5: a chip stock read "no dated FDA decision").
-  if (c == null) return null;
+  // Said only where the company's filings speak of the FDA (pull-data.ts): a chip stock read "no dated FDA decision" (expert review F2-5).
+  if (c === undefined) return null;
+  if (c === null) return "None dated: the company's filings of the last ~13 months speak of the FDA, and none gives a dated decision.";
   if ("failed" in c) return "Unavailable: EDGAR could not be read for this pull — no event date on file to cite.";
   const when =
     c.daysAway == null ? "" : c.daysAway < 0 ? ` (${-c.daysAway} days ago)` : c.daysAway === 0 ? " (today)" : ` (in ${c.daysAway} days)`;
@@ -625,26 +629,8 @@ function insiderDollars(n: number): string {
   return fmtDollar(n, { compact: true });
 }
 
-/**
- * One person's fills on one day, one side, as one line: their shares and dollars summed, the price their
- * average (expert review F2-5: Nvidia, Dec 4, one officer's sale read as ten lines, ten sellers to a reader).
- * Newest day first, in the order the feed gave. Pure.
- */
-export function insiderDays(txns: InsiderInput["recentTxns"]): (InsiderInput["recentTxns"][number] & { count: number })[] {
-  const byKey = new Map<string, InsiderInput["recentTxns"][number] & { count: number }>();
-  for (const t of txns) {
-    const key = `${t.date}|${t.insider}|${t.side}`;
-    const had = byKey.get(key);
-    if (!had) {
-      byKey.set(key, { ...t, count: 1 });
-      continue;
-    }
-    const shares = had.shares + t.shares;
-    const value = had.value + t.value;
-    byKey.set(key, { ...had, shares, value, avgPrice: shares > 0 ? value / shares : had.avgPrice, count: had.count + 1 });
-  }
-  return [...byKey.values()];
-}
+// One person's fills on one day are netted where they are read (data/insider-activity.ts), before the newest are kept.
+export { insiderDays };
 
 function buildInsider(i: InsiderInput | null): string {
   if (!i) return "(insider activity unavailable)";

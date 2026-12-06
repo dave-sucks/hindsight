@@ -90,7 +90,7 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     expect(crashed).toBe(false);
     const history = String(result.data?.priorCoverage);
     expect(history).toContain("bought Jul 20, 2026 at $318.81 and sold Aug 31, 2026 at $339.69, 42 days later");
-    expect(history).toContain("(+6.6%), sold at its floor");
+    expect(history).toContain("(+6.6%), its floor sold it");
     expect(history).toContain("Our last thesis on it was retired (dropped): long, conviction low, researched Oct 7, 2026");
     // The record only (expert review 2.4): no belief and no orders.
     expect(history).not.toContain("What we believed");
