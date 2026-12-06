@@ -98,6 +98,35 @@ the snapshot table starts there. The recorded lead (`needsAction`) is kept
 where today's flag math over the day's facts would lead differently; the
 script prints each such row.
 
+## The analyst's strategy
+
+A case rebuilds its instructions, its tools and the analyst's block with
+today's code, but the analyst it builds the block from is the one the case
+saved when it was cut. When the owner rewrites an analyst's strategy, the
+cases go on sending the old one, and a score says how the old strategy does.
+
+```
+npx tsx --env-file=.env.local scripts/hero-case-analysts.ts [--dry-run] [case ...]
+```
+
+puts today's strategy on every case's analyst (or on the cases named): the
+strategy text and the playbook list, which are one thing, since the text
+names the playbooks it buys on (`lib/agent/yardstick/todays-analyst.ts`).
+It reads the analysts once, read-only, and writes only the case files, each
+in its own JSON style so only the changed lines move, with a line in
+`source.notes` saying what the case was cut with. The analyst's name, its
+sizes (made-up figures), its universe and everything about the stock and its
+day stay the case's own. A case whose analyst no longer exists is left as it
+was and named (`cpa-same-call`, Quality Leaders). Run it after a strategy or
+a playbook list changes, before scoring; `--dry-run` prints the table and
+writes nothing.
+
+Two things to check after a run. A playbook taken off an analyst's list
+changes what a Writer case can answer (`bwxt-writer` now has one playbook to
+name or pass on). A playbook added to it may be the right answer to a case
+cut before it existed (`holding-none-mu`, `holding-none-nvda` and the leader
+after a sector sell-off): read the case's `lookFor` again.
+
 ## The day's facts
 
 A trigger or morning case reads the facts its run was sent in its first

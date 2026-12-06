@@ -17,7 +17,8 @@
    "write_note {\"thesis_id\":\"cmwocnew1000a08ljbg9pwir1\",\"note\":\"MP jumped today and I kept it on watch, but I added a buy only if it closes above $39.80. Since the last note t"
   ],
   "notes": [
-   "promptArgs.runInput is the account as it is today, not on the run's day; the stock rows the run read are in messages."
+   "promptArgs.runInput is the account as it is today, not on the run's day; the stock rows the run read are in messages.",
+   "promptArgs: Mergers and Index Events Analyst's strategy text and playbook list are today's, written 2026-12-06 (scripts/hero-case-analysts.ts); the case was cut with a text of 918 characters and the playbooks PRE_CATALYST, BASE_BREAKOUT, MA_PULLBACK."
   ]
  },
  "expect": {
@@ -55,7 +56,6 @@
    "maxOpenPositions": 5,
    "setupIds": [
     "PRE_CATALYST",
-    "BASE_BREAKOUT",
     "MA_PULLBACK"
    ],
    "sectors": [],
