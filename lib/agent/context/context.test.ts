@@ -121,7 +121,7 @@ describe("reads through the run's own tools", () => {
     const [stock, situations] = await withDb({}, async ({ FACTS }) => Promise.all([FACTS.the_stock.thesis!(run as never), FACTS.situations.thesis!(run as never)]));
     expect(reads).toBe(1);
     expect(stock).toContain("## $NVDA, its row (get_theses)");
-    expect(situations).toContain("## Its situations\nThe situations $NVDA is in (SALE_FIRED)");
+    expect(situations).toContain("## Its situations\nThe situations $NVDA is in, and what each asks:\n\nPossible sell\n");
   });
 });
 

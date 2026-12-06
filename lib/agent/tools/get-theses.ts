@@ -43,7 +43,7 @@ import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { guidanceCodes, listsTheStock, situationLabels, situationsFor, situationsTap, type SituationCode } from "@/lib/agent/situations";
+import { guidanceCodes, listsTheStock, situationLabels, situationSaid, situationsFor, situationsTap, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { runNoteLine } from "@/lib/agent/shared-notes";
 import { loadStockFacts, type StockFacts } from "@/lib/agent/stock-facts";
@@ -183,7 +183,8 @@ export const getTheses = defineTool({
       ...result,
       data: {
         ...restOfRead,
-        ...(Object.keys(guidance).length > 0 ? { guidance } : {}),
+        // By the situation's name, the words a row's tag opens with: the model reads no code (expert review F1-22).
+        ...(Object.keys(guidance).length > 0 ? { guidance: Object.fromEntries(Object.entries(guidance).map(([code, text]) => [situationSaid(code as SituationCode), text])) } : {}),
         ...(inherited.length > 0 ? { inherited } : {}),
         theses,
         ...(stocks ? { stocks: stockTableLines(stocks as StockTable) } : {}),

@@ -18,7 +18,7 @@
  * renders the brief for the chat.
  */
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup, playbookTitle, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
@@ -110,7 +110,7 @@ export function playbookChecks(setup: Setup, cut: "all" | "decision" | "about" |
   const confirm = setup.entry.confirmation.length ? setup.entry.confirmation.join("; ") : "the level holding";
   const chase = setup.entry.chaseLimitPct != null ? `; not more than ${setup.entry.chaseLimitPct}% past the buy trigger's price` : "";
   return [
-    ...(cut === "decision" ? [] : [`${setup.id} — ${setup.name}: ${setup.summary}`, ...(cut === "held" ? [] : [`Needs: ${setup.preconditions.join("; ")}`]), ...(setup.rules?.length ? [`Its rules: ${setup.rules.join("; ")}`] : [])]),
+    ...(cut === "decision" ? [] : [`${playbookTitle(setup)}: ${setup.summary}`, ...(cut === "held" ? [] : [`Needs: ${setup.preconditions.join("; ")}`]), ...(setup.rules?.length ? [`Its rules: ${setup.rules.join("; ")}`] : [])]),
     ...(cut === "about" || cut === "held" ? [] : [`Confirm a buy by: ${confirm}${chase}`, `Failure looks like: ${setup.failureSigns.join("; ")}`]),
   ];
 }

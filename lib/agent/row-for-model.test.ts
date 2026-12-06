@@ -93,7 +93,7 @@ describe("the short row", () => {
 
   it("writes each line with its units", () => {
     expect(row.stock).toBe("IOT · held · long · Post-earnings drift · outlook not rated yet · conviction HIGH");
-    expect(row.situations).toEqual(["SALE_FIRED: possible sell", "REVIEW_DUE: review"]);
+    expect(row.situations).toEqual(["Possible sell", "Review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
     expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; waits for the owner: 1 trading day left, until Thu, Oct 8, 10:40 AM ET");
@@ -111,7 +111,7 @@ describe("the short row", () => {
     expect(row.belief).toBe("IOT drifts to $47 within 60 days.");
     expect(row.kpis).toEqual(["ARR customers grow 38%", "Revisions continue up", "Q3 ARR under $120M"]);
     expect(row.conviction_rationale).toBe("All four signals clean.");
-    expect(row.setup).toBe("PEAD, Post-earnings drift. Failure looks like: The gap-day low breaks; Revisions don't follow.");
+    expect(row.setup).toBe("Post-earnings drift. Failure looks like: The gap-day low breaks; Revisions don't follow.");
     expect(row.chart).toBe("as of the 2026-10-07 close: 20d $39.70 · 50d $39.47 · 200d $33.68 · RSI 56 (14-day, from the closes and the live price) · 20d range $36.40–$44.21 · 52w high $47.47, the price 14.7% under it · ATR $1.99 (4.9% of the price) · vs the S&P 1M -0.6% / 3M +6.1% · 20d avg volume 5.7M · 5d +2.1% · 20d +6.4%");
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     expect(row.catalyst).toBe("2026-10-29");
@@ -219,16 +219,16 @@ describe("what nothing rewrites any more", () => {
 });
 
 describe("the playbook on a row", () => {
-  const withLines = () => ({ ...held(), ...research, setup: { ...(held().setup as Row), lines: ["PEAD — Post-earnings drift: a summary.", "Needs: a beat.", "Manage: After +10%: 3 ATR under the high."] } });
+  const withLines = () => ({ ...held(), ...research, setup: { ...(held().setup as Row), lines: ["Post-earnings drift (PEAD): a summary.", "Needs: a beat.", "Manage: After +10%: 3 ATR under the high."] } });
   it("is its checks when it has them, in place of its one line, for every reader", () => {
     const row = rowForModel(withLines()) as Row;
-    expect(row.playbook_checks).toEqual(["PEAD — Post-earnings drift: a summary.", "Needs: a beat.", "Manage: After +10%: 3 ATR under the high."]);
+    expect(row.playbook_checks).toEqual(["Post-earnings drift (PEAD): a summary.", "Needs: a beat.", "Manage: After +10%: 3 ATR under the high."]);
     expect(row).not.toHaveProperty("setup");
     for (const k of ["history", "bear_case", ...FROZEN]) expect([k, k in row]).toEqual([k, false]);
   });
   it("is its one line when it has no checks to list", () => {
     const row = rowForModel(held()) as Row;
-    expect(row.setup).toBe("PEAD, Post-earnings drift. Failure looks like: The gap-day low breaks; Revisions don't follow.");
+    expect(row.setup).toBe("Post-earnings drift. Failure looks like: The gap-day low breaks; Revisions don't follow.");
     expect(row).not.toHaveProperty("playbook_checks");
   });
 });

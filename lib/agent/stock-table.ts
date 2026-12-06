@@ -6,6 +6,7 @@
  * (components/domain/stock-table.tsx). Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
+import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
@@ -82,7 +83,8 @@ const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateStrin
 const STOCK: StockColumn = { key: "ticker", label: "Stock", kind: "text" };
 const ANALYST: StockColumn = { key: "analyst", label: "Analyst", kind: "text" };
 const SITUATION: StockColumn = { key: "situations", label: "Situation", kind: "text" };
-const PLAYBOOK: StockColumn = { key: "playbook", label: "Playbook", kind: "text", cell: (r) => r.playbook ?? "none" };
+/** The playbook by its name, as the stock's own row says it; "none" for a stock with no playbook. */
+const PLAYBOOK: StockColumn = { key: "playbook", label: "Playbook", kind: "text", cell: (r) => (r.playbook && isNamedSetup(r.playbook) ? (getSetup(r.playbook)?.name ?? r.playbook) : "none") };
 const INDUSTRY: StockColumn = { key: "industry", label: "Industry", kind: "text", cell: (r) => r.industry ?? "not classified" };
 const PRICE: StockColumn = { key: "price", label: "Price", kind: "money" };
 const DAY: StockColumn = { key: "dayPct", label: "Day", kind: "pct" };
@@ -187,14 +189,14 @@ export function stockTableNote(table: StockTable): string {
   const at = sessionStamp(table.asOf);
   const progress = table.asOf && at ? sessionProgress(new Date(table.asOf)) : null;
   const soFar = progress && progress.minutes < progress.total ? progress : null;
+  // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Every stock we hold and watch, one line each, in two groups with their own columns: Held, then Watching (a stock just moved from paper trading to real money is in Watching). Each group is sorted by the day's move, biggest rise first.`,
-    soFar
-      ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
-      : `Prices${at ? ` as of ${at}` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock.`,
-    `Buy and Floor: the price where that trigger acts today, and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met" means the price has already reached it. Buy is the nearest buy trigger; "none" means the watch has no buy trigger.`,
-    `Since watch: how much the stock has moved since we started watching it, and how many days ago that was. Held: days since we bought. Weight: the holding's share of the account. Off high since buy: how far the price is under its highest since we bought.`,
+    `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move. ${
+      soFar
+        ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
+        : `Prices${at ? ` as of ${at}` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
+    }`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch and Held count from the day we started watching or bought.`,
   ].join(" ");
 }
 

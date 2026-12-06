@@ -50,7 +50,7 @@ describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads th
     expect(text).not.toContain("### Catalyst Event PM");
     expect(text.trimEnd().endsWith("Paused by the owner: Catalyst Event PM.")).toBe(true);
     expect(text).toContain("### Secular Compounder · already holds CSCO\n");
-    expect(text).toMatch(/### Tech Leaders\n[^\n]+\nPlaybooks:\n- BASE_BREAKOUT — Base breakout: [^\n]+\n- MOMENTUM_FLAG — /);
+    expect(text).toMatch(/### Tech Leaders\n[^\n]+\nPlaybooks:\n- Base breakout \(BASE_BREAKOUT\): [^\n]+\n- Momentum-leader flag \(MOMENTUM_FLAG\): /);
     // Each playbook is its one line: what it is and how it is bought; what a buy needs is left to that analyst's own runs.
     expect(text).not.toContain("Needs: ");
   });
@@ -66,10 +66,10 @@ describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads th
     const text = (await read())!;
     expect(text).toContain("### Secular Compounder · already holds CSCO");
     expect(text).toContain("### Tech Leaders\n");
-    expect(text).not.toContain("- EPISODIC_PIVOT —");
-    expect(text).not.toContain("- MA_PULLBACK —");
+    expect(text).not.toContain("(EPISODIC_PIVOT):");
+    expect(text).not.toContain("(MA_PULLBACK):");
     expect(text).toContain("- Also yours: EPISODIC_PIVOT, MA_PULLBACK");
-    expect(text).toContain("- MOMENTUM_FLAG —");
+    expect(text).toContain("- Momentum-leader flag (MOMENTUM_FLAG): ");
   });
 
   it("not its own analyst, and not the paper book's", async () => {

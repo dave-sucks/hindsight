@@ -24,7 +24,7 @@
  */
 import { holdingPlaybooksBlock, playbookBuysBlock, playbooksBlock, stockPlaybookText, type LineOnStock, type PlaybookStock } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
-import { getSetup, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
+import { getSetup, playbookTitle, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
 import type { ContextRun, Fact } from "./fact";
 import { analystOf, thesisOf } from "./rows";
 
@@ -51,7 +51,7 @@ export function thePlaybookText(stock: PlaybookStock, setup: Setup | null, templ
 /** Each playbook's Needs and rules, a block each, under one heading. */
 export function playbookRulesText(setups: readonly Setup[]): string | null {
   if (!setups.length) return null;
-  return (setups.length === 1 ? "## The playbook's rules\n" : "## Your playbooks' rules\n") + setups.map((s) => [`${s.id} — ${s.name}`, `Needs: ${s.preconditions.join("; ")}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : [])].join("\n")).join("\n\n");
+  return (setups.length === 1 ? "## The playbook's rules\n" : "## Your playbooks' rules\n") + setups.map((s) => [playbookTitle(s), `Needs: ${s.preconditions.join("; ")}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : [])].join("\n")).join("\n\n");
 }
 
 const templatesOf = async (accountId: string) => (await import("@/lib/agent/knowledge/load-playbook")).loadPlaybooks(accountId);

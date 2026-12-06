@@ -16,7 +16,7 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
@@ -128,7 +128,7 @@ export function playbookBuysBlock(setups: readonly Setup[], playbooks: ((setupId
   const one = (s: Setup) => {
     const buys = playbooks ? playbooks(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER").map(templateSentence) : [];
     const confirm = playbookChecks(s, "decision")[0];
-    return `- ${s.id} — ${s.name}: ${buys.length ? buys.join("; ") : "no buy trigger of its own"}. ${confirm}.`;
+    return `- ${playbookTitle(s)}: ${buys.length ? buys.join("; ") : "no buy trigger of its own"}. ${confirm}.`;
   };
   return `## What a buy on each of your playbooks looks like\n${setups.map(one).join("\n")}`;
 }
@@ -155,8 +155,8 @@ export function holdingPlaybooksBlock(setups: readonly Setup[], playbooks: ((set
   const recordLine = (s: Setup) => (record ? [record[s.id] ?? NO_RECORD_LINE] : []);
   const one = (s: Setup) =>
     (s.id === own
-      ? [`${s.id} — ${s.name}: the playbook the stock is on, in full below.`, ...recordLine(s)]
-      : [`${s.id} — ${s.name}: ${s.summary}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : []), `Failure looks like: ${s.failureSigns.join("; ")}`, ...lines(s), ...recordLine(s)]
+      ? [`${playbookTitle(s)}: the playbook the stock is on, in full below.`, ...recordLine(s)]
+      : [`${playbookTitle(s)}: ${s.summary}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : []), `Failure looks like: ${s.failureSigns.join("; ")}`, ...lines(s), ...recordLine(s)]
     ).join("\n  ");
   return `## Your playbooks, as a stock we hold reads them\n${setups.map(one).join("\n\n")}`;
 }

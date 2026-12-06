@@ -18,6 +18,7 @@
  */
 import { replayTool, thesisRow, thesisUpdateRow, positionRow } from "@/lib/replay";
 import { situationText } from "@/lib/agent/situation-skills";
+import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 
 const snapshot = { text: "Nuclear baseload under long contracts; a clean uptrend, score 8.", citations: [] };
 const bull = { bullets: [{ text: "Hyperscaler power deals reprice the fleet." }] };
@@ -116,7 +117,7 @@ describe("get_theses — the read", () => {
     expect(full).toEqual(["SYK"]);
     expect(lines.map((l) => l.split(" | ")[0]).sort()).toEqual(["CEG", "SYK"]);
     expect((model.stocks as string[])[1]).toMatch(/^Held \(\d+\)$/);
-    expect(lines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| not classified \| — \| \S+ \| \$280\.00 \| /);
+    expect(lines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| not classified \| — \| [^|]+ \| \$280\.00 \| /);
     expect(model.quiet_theses).toBeUndefined();
   });
 
@@ -131,22 +132,23 @@ describe("get_theses — the read", () => {
 
   it("the morning run's own list carries what each situation asks: its skill, the part for a stock we watch", async () => {
     const { model, screenRow } = await read({});
+    // Keyed by the situation's name, the words its tag on the row opens with: the model reads no code.
     const sent = Object.keys(model.guidance as Record<string, string>);
-    expect(sent).toContain("REVIEW_DUE");
-    for (const code of sent) expect(screenRow.situations).toContain(code);
-    expect(sent).toHaveLength((screenRow.situations as string[]).length);
-    expect((model.guidance as Record<string, string>).REVIEW_DUE).toBe(situationText("REVIEW_DUE", false));
+    expect(sent).toContain("Review");
+    expect(sent).toEqual((screenRow.situations as SituationCode[]).map(situationSaid));
+    expect((model.guidance as Record<string, string>).Review).toBe(situationText("REVIEW_DUE", false));
+    expect(JSON.stringify(model)).not.toMatch(/REVIEW_DUE|BUY_FIRED/);
   });
 
   it("every other reader gets the situation's name on the row and no text: a read by ticker, the chat, a trigger run's own read", async () => {
     const byTicker = await read({ tickers: ["SYK"] });
     expect(byTicker.model.guidance).toBeUndefined();
-    expect(byTicker.modelRow.situations).toEqual(["BUY_FIRED: Possible buy · below $340", "REVIEW_DUE: Review · every 30 days, 10 days overdue"]);
+    expect(byTicker.modelRow.situations).toEqual(["Possible buy · below $340", "Review · every 30 days, 10 days overdue"]);
     const list = await read({});
     for (const runMode of ["PRINCIPAL_CHAT", "INTRADAY_TACTICAL", "DISCOVERY"]) {
       const data = list.as(runMode);
       expect([runMode, data.guidance]).toEqual([runMode, undefined]);
-      expect(JSON.stringify(data.theses)).toContain("REVIEW_DUE: Review · every 30 days, 10 days overdue");
+      expect(JSON.stringify(data.theses)).toContain("Review · every 30 days, 10 days overdue");
     }
   });
 

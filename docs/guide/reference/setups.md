@@ -10,11 +10,11 @@ Each playbook carries its own buy condition.
 
 `BASE_BREAKOUT` · playbook D1 · research stale after 30 days
 
-A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
+A stock in a long uptrend that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
 
 **Before it applies:**
 
-- Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P
 - A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
 - The next report at least 10 trading days away
 - The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market
@@ -31,7 +31,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The base's low, at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.
+- Sell if below {sellPrice}. The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.
 - Review if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
 - Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
 
@@ -79,7 +79,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The flag's low, at least 1 ATR under the buy. A tighter floor under the flag's last tight days is the run's to name.
+- Sell if below {sellPrice}. The flag's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the flag's last tight days is the run's to name.
 - Review if below {flagHigh} · only on the close. A close back inside the flag is a failed flag: sell it before the floor.
 
 **Triggers at the fill:**
@@ -127,7 +127,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The gap day's low, at least 1 ATR under the buy.
+- Sell if below {sellPrice}. The gap day's low, at least a normal day's move (1 ATR) under the buy.
 - Review if below {gapDayMid} · only on the close. The gap day's middle, on the holding.
 
 **Triggers at the fill:**
@@ -177,7 +177,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The report day's low, at least 1 ATR under the buy.
+- Sell if below {sellPrice}. The report day's low, at least a normal day's move (1 ATR) under the buy.
 
 **Triggers at the fill:**
 
@@ -207,10 +207,10 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Before it applies:**
 
-- Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P
 - Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
 - The first or second pullback to the average since the stock broke out
-- The pullback comes on below-average volume (healthy), not above (distribution)
+- The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling
 
 **A buy is confirmed by:**
 
@@ -225,7 +225,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower.
+- Sell if below {sellPrice}. A normal day's move (1 ATR) under the average bought, or under the buy if that is lower.
 - Trim 50% if above {priorHigh}. The prior high the pullback came from.
 
 **Triggers at the fill:**
@@ -275,7 +275,7 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The last swing low that day, at least 1 ATR under the buy.
+- Sell if below {sellPrice}. The last swing low that day, at least a normal day's move (1 ATR) under the buy.
 
 **Triggers at the fill:**
 
@@ -371,7 +371,7 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. Under the higher low, the low the stock held as the selling ended, at least 1 ATR under the buy and never wider than the analyst's stop.
+- Sell if below {sellPrice}. Under the higher low, the low the stock held as the selling ended, at least a normal day's move (1 ATR) under the buy and never wider than the analyst's stop.
 
 **Triggers at the fill:**
 

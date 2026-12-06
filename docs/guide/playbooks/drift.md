@@ -31,7 +31,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The report day's low, at least 1 ATR under the buy.
+- Sell if below {sellPrice}. The report day's low, at least a normal day's move (1 ATR) under the buy.
 
 **Triggers at the fill:**
 

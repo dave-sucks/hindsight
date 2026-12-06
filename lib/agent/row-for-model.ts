@@ -16,7 +16,7 @@
  * The screen's source citations (`[STRUCTURED:…]`, `[WEB:…]`) are stripped
  * from every text here. Pure: a saved row or a recorded one builds the same way.
  */
-import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
+import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
@@ -455,7 +455,7 @@ const catalystDateMissing = (row: Row) => row.setupId === "PRE_CATALYST" && date
 function setupLine(row: Row): string | null {
   const s = obj(row.setup) as { id?: string; name?: string; failureSigns?: string[] } | null;
   if (!s) return null;
-  const parts = [[s.id, s.name].filter(Boolean).join(", ") + "."];
+  const parts = [`${s.name ?? s.id ?? ""}.`];
   if (s.failureSigns?.length) parts.push(`Failure looks like: ${s.failureSigns.join("; ")}.`);
   return parts.join(" ");
 }
@@ -531,7 +531,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "company", what: "What the company sells, to whom and how it makes money", when: "the read names the stock (by ticker or id) or asks for the research; one analyst's list leaves it off", offList: true, read: (r) => text(r.company) },
   { key: "id", what: "The thesis id a note or a trade names", when: ALWAYS, read: (r) => r.id },
   { key: "analyst", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
-  { key: "situations", what: "Each situation it is in: its code, then its tag (the decision on the table, then why)", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => { const said = str(obj(r.situationText)?.[c]) ?? SITUATIONS[c]?.name; return said ? `${c}: ${said}` : c; }) },
+  { key: "situations", what: "Each situation it is in, as its tag: the decision on the table, then why", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => str(obj(r.situationText)?.[c]) ?? situationSaid(c)) },
   { key: "price", what: "The price, the day's move and when it printed", when: ALWAYS, read: (r) => priceLine(r) },
   { key: "watched", what: "When we started watching it, the price then, and the move since", when: "it is watched", read: (r) => watchedLine(r, livePrice(r)) },
   { key: "position", what: "The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },

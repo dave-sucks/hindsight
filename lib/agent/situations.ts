@@ -126,6 +126,15 @@ export const SITUATIONS: Record<SituationCode, { name: string; skill: string }> 
   SOLD_ONE_REVIEW: { name: "just sold", skill: "just-sold.md" },
 };
 
+/**
+ * A situation as an agent reads it named: its name with a capital, the words its tag opens with ("Possible sell").
+ * Never its code: an agent that read "SALE_FIRED" wrote it into the notes the owner reads (expert review F1-22).
+ */
+export const situationSaid = (code: SituationCode): string => {
+  const name = SITUATIONS[code]?.name ?? String(code);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
 /** Situations the trigger run can't answer, so the morning run does: a sold stock is put back on watch, and the trigger run can't change a stock's status. */
 const NOT_FOR_THE_TRIGGER_RUN: ReadonlySet<SituationCode> = new Set(["SOLD_ONE_REVIEW"]);
 

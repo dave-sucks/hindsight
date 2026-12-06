@@ -110,6 +110,22 @@ describe("the snapshot's text", () => {
     ]);
   });
 
+  it("read for one analyst (its morning run), another analyst's holding and waiting trade are a short line each; its own stay whole (expert review F1-27)", () => {
+    const mine = snapshotText(STANDIN_SNAPSHOT, "Analyst One").split("\n");
+    const all = text.split("\n");
+    // The account's own lines, the sectors and the day's trades are the same for every reader.
+    expect(mine.slice(0, 4)).toEqual(all.slice(0, 4));
+    expect(mine[4]).toBe("Holdings (2), largest first; another analyst's in brief:");
+    expect(mine[5]).toBe(all[5]);
+    expect(mine[6]).toBe("- BBB: 18.8% of the account · day −3.2% · since bought −25.0% · Analyst Two");
+    // What waits on another analyst's stock is still said, with whose it is: its reason is that analyst's.
+    expect(mine.find((l) => l.startsWith("- BBB: sell"))).toBe("- BBB: sell 50 sh · Analyst Two");
+    expect(mine.find((l) => l.startsWith("- CCC: buy"))).toBe(all.find((l) => l.startsWith("- CCC: buy")));
+    // The other analyst reads the mirror of it, and a read for no analyst (the chat, the Portfolio Manager, the digest) is whole.
+    expect(snapshotText(STANDIN_SNAPSHOT, "Analyst Two")).toContain("- AAA: 31.3% of the account · day +4.2% · since bought +25.0% · Analyst One");
+    expect(snapshotText(STANDIN_SNAPSHOT, null)).toBe(text);
+  });
+
   it("a stock traded that day gives the stock's move and what the shares made, labelled", () => {
     const s = buildSnapshot({ ...STANDIN_INPUTS, trades: [fill("BUY", "AAA", 50, 245, 240)], holdings: [{ ...STANDIN_INPUTS.holdings[0], shares: 150 }, STANDIN_INPUTS.holdings[1]] });
     expect(snapshotText(s)).toContain("day the stock +4.2%, these shares +$1,250 with that day's buys and sales");

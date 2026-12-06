@@ -47,7 +47,8 @@ describe("the row", () => {
     // A playbook with no checks to list is its one line.
     const bare = rowForModel(mu({ setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation", failureSigns: ["Guidance cut"] } }));
     expect("playbook_checks" in bare).toBe(false);
-    expect(bare.setup).toBe("COMPOUNDER_ACCUMULATION, Compounder accumulation. Failure looks like: Guidance cut.");
+    // The playbook by its name: the row carries no id (expert review F1-22).
+    expect(bare.setup).toBe("Compounder accumulation. Failure looks like: Guidance cut.");
   });
 
   it("every field says what it is and when it is included, once", () => {

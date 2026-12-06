@@ -12,10 +12,10 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Before it applies:**
 
-- Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P
 - Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
 - The first or second pullback to the average since the stock broke out
-- The pullback comes on below-average volume (healthy), not above (distribution)
+- The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling
 
 **A buy is confirmed by:**
 
@@ -30,7 +30,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. 1 ATR under the average bought, or under the buy if that is lower.
+- Sell if below {sellPrice}. A normal day's move (1 ATR) under the average bought, or under the buy if that is lower.
 - Trim 50% if above {priorHigh}. The prior high the pullback came from.
 
 **Triggers at the fill:**

@@ -8,11 +8,11 @@ Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); 
 
 `BASE_BREAKOUT` · playbook D1 · research stale after 30 days
 
-A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
+A stock in a long uptrend that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
 
 **Before it applies:**
 
-- Trend Template passes (price above a rising 150- and 200-day, the 50-day above both, within 25% of the 52-week high, 30%+ off the low, beating SPY)
+- A long uptrend: the price above its rising 150- and 200-day averages, the 50-day above both, within 25% of the 52-week high, 30% or more off the 52-week low, and beating the S&P
 - A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
 - The next report at least 10 trading days away
 - The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market
@@ -29,7 +29,7 @@ A Stage 2 stock that has moved sideways for 4+ weeks in a tightening range under
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The base's low, at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name.
+- Sell if below {sellPrice}. The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.
 - Review if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
 - Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
 

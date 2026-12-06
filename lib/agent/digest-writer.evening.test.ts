@@ -80,7 +80,7 @@ describe("the evening summary on Mon, Nov 23", () => {
     expect(message).toContain(`- NVDA: sell 10 sh; proposed 30 times since Mon, Sep 14 · PEAD Specialist. Its reason: "${NVDA_REASON}"`);
     expect(message).toContain(`- PLTR: sell 20 sh; proposed 16 times since Fri, Oct 23 · Secular Compounder. Its reason: "${PLTR_REASON}"`);
     expect(message).toContain(`- IOT: sell 100 sh; proposed 17 times since Fri, Oct 16 · PEAD Specialist. Its reason: "${IOT_REASON}"`);
-    expect(message.endsWith(`\n\n## The Portfolio Manager's last write-up\nWritten Mon, Nov 23:\n\n${WRITEUP}`)).toBe(true);
+    expect(message.endsWith(`\n\n## What the Portfolio Manager wrote today\n${WRITEUP}`)).toBe(true);
     // The write-up is the live book's: the paper book had its own that afternoon.
     expect(asked).toEqual([expect.objectContaining({ where: { type: "portfolio_writeup", createdAt: { lte: new Date("2026-11-24T01:00:00.000Z") }, run: { accountId: "account_live", environment: "LIVE", mode: "PORTFOLIO_MANAGER" } } })]);
   });
@@ -90,16 +90,22 @@ describe("the evening summary on Mon, Nov 23", () => {
     const system = sent[0].messages[0].content!;
     expect(system).toContain("For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it.");
     expect(system).not.toMatch(/would you approve|your own view, in plain words/);
-    expect(system).toContain("When the Portfolio Manager's last write-up was written today: what it did and the top of its ranking, in a sentence or two. An older one the owner has already read, so say nothing of the Portfolio Manager.");
+    expect(system).toContain("On a day the Portfolio Manager wrote, you are also given what it wrote.");
+    expect(system).toContain("When you are given what the Portfolio Manager wrote today: what it did and the top of its ranking, in a sentence or two.");
+    // No rule about a write-up it is not sent (expert review F1-33).
+    expect(system).not.toMatch(/An older one|say nothing of the Portfolio Manager/);
     expect(system).toContain("never suggest what to do with it");
     expect(sent[0].tools?.map((t) => t.function.name)).toEqual(["web_search"]);
   });
 
-  it("on an evening the Portfolio Manager didn't run, its last write-up comes with its day, and the instructions say to leave an older one out (expert review 2.5-11)", async () => {
+  it("on an evening the Portfolio Manager didn't run, it is sent nothing of it: an older write-up the owner has read is left out, not sent with a rule to ignore it (expert review F1-33)", async () => {
     // Its last was Thursday's, Nov 19.
     writeup = { message: WRITEUP, createdAt: new Date("2026-11-19T15:34:00.000Z") };
     await writeDigestNarrative(EVENING, null, BOOK);
-    expect(sent[0].messages[1].content).toContain("## The Portfolio Manager's last write-up\nWritten Thu, Nov 19:\n\n");
+    const message = sent[0].messages[1].content!;
+    expect(message).not.toMatch(/Portfolio Manager/);
+    expect(message).not.toContain(WRITEUP);
+    expect(message.trimEnd().endsWith(`Its reason: "${IOT_REASON}"`)).toBe(true);
   });
 
   it("a write-up from later that night is not this run's: the read asks for one written before the run", async () => {

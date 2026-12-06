@@ -9,6 +9,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 
 import { readFileSync } from "fs";
+import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { getTheses, ROW_FACTS } from "@/lib/agent/tools/get-theses";
 
 const CASES = ["pbh-two-flags", "mu-earnings-review"];
@@ -75,7 +76,8 @@ describe.each(CASES)("the saved case %s", (name) => {
         if (!full) expect(JSON.stringify(row).length).toBeLessThan(JSON.stringify(recorded).length);
       }
       for (const line of (model.quiet_theses as string[]) ?? []) expect(line).toMatch(/^[A-Z.]+ · (held|watch|promoted) · /);
-      const codes = new Set(read.output.data.theses.flatMap((r) => r.situations as string[]));
+      // The guidance is keyed by each situation's name, the words its tag on the row opens with.
+      const codes = new Set(read.output.data.theses.flatMap((r) => (r.situations as SituationCode[]).map(situationSaid)));
       const named = ((read.input as { tickers?: string[]; ids?: string[] } | undefined)?.tickers?.length ?? 0) + ((read.input as { ids?: string[] } | undefined)?.ids?.length ?? 0) > 0;
       const sent = Object.keys((model.guidance ?? {}) as Record<string, string>);
       expect(sent.every((c) => codes.has(c))).toBe(true);

@@ -103,7 +103,7 @@ describe("buildWriterResearchPrompt — status branching", () => {
     it("is the Writer's, and its own text carries no promotion paragraph: the stock's situation does (g-promotion-skill)", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("PROMOTED") }).id).toBe("writer");
       expect(writerSent({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") })).not.toContain("paper position");
-      expect(prompt).toContain("PROMOTED_AWAITING — promoted to live");
+      expect(prompt).toContain("\n\nPromoted to live\n");
       expect(prompt).toContain(promoted.PROMOTED_AWAITING!);
     });
 
@@ -416,9 +416,9 @@ describe("buildWriterResearchPrompt — setup first (DAV-249)", () => {
   it("lists the analyst's playbooks with their words and their watch triggers", () => {
     expect(prompt).toContain("## Your playbooks: the ones you write a stock's triggers from");
     expect(prompt).not.toContain("YOUR SETUPS");
-    expect(prompt).toMatch(/^PEAD — /m);
-    expect(prompt).toMatch(/^MA_PULLBACK — /m);
-    expect(prompt).not.toMatch(/^BASE_BREAKOUT — /m);
+    expect(prompt).toMatch(/^Post-earnings drift \(PEAD\): /m);
+    expect(prompt).toMatch(/^Pullback to a rising moving average \(MA_PULLBACK\): /m);
+    expect(prompt).not.toMatch(/^Base breakout \(BASE_BREAKOUT\): /m);
   });
 
   it("a buy true today fires as written: no rule moves it off today's price", () => {
@@ -508,7 +508,7 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
   });
 
   it("a pre-catalyst mint is shown its buys to write now, and no parked review", () => {
-    const block = catalyst.slice(catalyst.indexOf("PRE_CATALYST — "), catalyst.indexOf("BASE_BREAKOUT — "));
+    const block = catalyst.slice(catalyst.indexOf("Pre-catalyst run-up (PDUFA and dated binaries) (PRE_CATALYST): "), catalyst.indexOf("Base breakout (BASE_BREAKOUT): "));
     // Review 0.3: before an event buys only at a new high, never near the 50-day.
     expect(block).not.toContain("Buy if within 2% of the 50-day average");
     // Review 1.8: one buy, the live 20-day high, in its window; one look when the window opens.
@@ -547,8 +547,11 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
     // The analyst's playbooks as a stock we hold reads them (2.5-2, g-holding-none), then its own, marked.
     expect(r.instructions).toContain("## Your playbooks, as a stock we hold reads them\n");
-    expect(r.instructions).toContain("\nBASE_BREAKOUT — ");
-    expect(r.instructions).toContain("## $NVDA's playbook\nMA_PULLBACK — ");
+    expect(r.instructions).toContain("\nBase breakout (BASE_BREAKOUT): ");
+    // Its own playbook is named there and read in full in its own block, without what a buy needs (expert review F1-28).
+    expect(r.instructions).toContain("Pullback to a rising moving average (MA_PULLBACK): the playbook the stock is on, in full below.");
+    expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
+    expect(r.instructions.slice(r.instructions.indexOf("## $NVDA's playbook"))).not.toContain("Needs: ");
     expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
     // The returns are a section of the stock's data (2.5-4).
     expect(r.message).toContain("DATA\n\nTHE RETURNS");
@@ -566,7 +569,7 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     const held = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
     expect(held.parts.map((p) => p.id).at(-1)).toBe("other_analysts");
     expect(held.message.trimEnd().endsWith(otherAnalystsText(others)!)).toBe(true);
-    expect(held.message).toContain("## The other analysts in this book\n\n### Tech Leaders\n**The edge.** The leaders of a new technology cycle.\nPlaybooks:\n- BASE_BREAKOUT — ");
+    expect(held.message).toContain("## The other analysts in this book\n\n### Tech Leaders\n**The edge.** The leaders of a new technology cycle.\nPlaybooks:\n- Base breakout (BASE_BREAKOUT): ");
     expect(held.instructions).toContain("After the save, propose the move with propose_move");
     const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING"), otherAnalysts: others }, { dataBlock: "DATA" });
     expect(watch.parts.map((p) => p.id)).not.toContain("other_analysts");
