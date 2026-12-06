@@ -71,17 +71,17 @@
      {
       "type": "function",
       "name": "web_search",
-      "description": "Search the web for real-time information via Perplexity Sonar: breaking news, recent developments, or niche topics.",
+      "description": "Searches the web for what is happening now: breaking news, recent developments, or a niche topic.",
       "parameters": {
        "$schema": "http://json-schema.org/draft-07/schema#",
        "type": "object",
        "properties": {
         "query": {
          "type": "string",
-         "description": "Search query — be specific and financial-context-aware"
+         "description": "What to search for: name the company or ticker and what you want to know about it."
         },
         "recency": {
-         "description": "How recent results should be (default: day)",
+         "description": "How recent the results should be. Default: day.",
          "type": "string",
          "enum": [
           "hour",
@@ -123,7 +123,7 @@
          }
         },
         "scope": {
-         "description": "'company' = the symbol(s) given (the default when a symbol is given). 'coverage' = your holdings + watches (the default otherwise). 'universe' = the whole market minus your coverage. 'all' = the whole market.",
+         "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
          "type": "string",
          "enum": [
           "company",
@@ -483,17 +483,17 @@
       {
        "type": "function",
        "name": "web_search",
-       "description": "Search the web for real-time information via Perplexity Sonar: breaking news, recent developments, or niche topics.",
+       "description": "Searches the web for what is happening now: breaking news, recent developments, or a niche topic.",
        "parameters": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
          "query": {
           "type": "string",
-          "description": "Search query — be specific and financial-context-aware"
+          "description": "What to search for: name the company or ticker and what you want to know about it."
          },
          "recency": {
-          "description": "How recent results should be (default: day)",
+          "description": "How recent the results should be. Default: day.",
           "type": "string",
           "enum": [
            "hour",
@@ -535,7 +535,7 @@
           }
          },
          "scope": {
-          "description": "'company' = the symbol(s) given (the default when a symbol is given). 'coverage' = your holdings + watches (the default otherwise). 'universe' = the whole market minus your coverage. 'all' = the whole market.",
+          "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
           "type": "string",
           "enum": [
            "company",

@@ -257,7 +257,7 @@
            "NEUTRAL",
            "BEARISH"
           ],
-          "description": "What you expect of the stock from here: BULLISH, NEUTRAL or BEARISH. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
+          "description": "What you expect of the stock from here. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
          },
          "opinion": {
           "type": "string",
@@ -313,7 +313,7 @@
            "MEDIUM",
            "LOW"
           ],
-          "description": "How confident you are in the belief as written, whichever way it points. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. It is not how bullish you are and not whether to buy today: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale."
+          "description": "How confident you are in the belief as written, by \"The company line, the opinion and conviction\": HIGH with a NEUTRAL outlook is a real view. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. Comes with conviction_rationale."
          },
          "conviction_rationale": {
           "type": "string",
@@ -373,7 +373,7 @@
           }
          },
          "scope": {
-          "description": "'company' = the symbol(s) given (the default when a symbol is given). 'coverage' = your holdings + watches (the default otherwise). 'universe' = the whole market minus your coverage. 'all' = the whole market.",
+          "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
           "type": "string",
           "enum": [
            "company",
@@ -710,7 +710,7 @@
             "NEUTRAL",
             "BEARISH"
            ],
-           "description": "What you expect of the stock from here: BULLISH, NEUTRAL or BEARISH. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
+           "description": "What you expect of the stock from here. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
           },
           "opinion": {
            "type": "string",
@@ -766,7 +766,7 @@
             "MEDIUM",
             "LOW"
            ],
-           "description": "How confident you are in the belief as written, whichever way it points. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. It is not how bullish you are and not whether to buy today: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale."
+           "description": "How confident you are in the belief as written, by \"The company line, the opinion and conviction\": HIGH with a NEUTRAL outlook is a real view. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. Comes with conviction_rationale."
           },
           "conviction_rationale": {
            "type": "string",
@@ -826,7 +826,7 @@
            }
           },
           "scope": {
-           "description": "'company' = the symbol(s) given (the default when a symbol is given). 'coverage' = your holdings + watches (the default otherwise). 'universe' = the whole market minus your coverage. 'all' = the whole market.",
+           "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
            "type": "string",
            "enum": [
             "company",
@@ -1237,7 +1237,7 @@
            "NEUTRAL",
            "BEARISH"
           ],
-          "description": "What you expect of the stock from here: BULLISH, NEUTRAL or BEARISH. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
+          "description": "What you expect of the stock from here. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
          },
          "opinion": {
           "type": "string",
@@ -1293,7 +1293,7 @@
            "MEDIUM",
            "LOW"
           ],
-          "description": "How confident you are in the belief as written, whichever way it points. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. It is not how bullish you are and not whether to buy today: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale."
+          "description": "How confident you are in the belief as written, by \"The company line, the opinion and conviction\": HIGH with a NEUTRAL outlook is a real view. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. Comes with conviction_rationale."
          },
          "conviction_rationale": {
           "type": "string",
@@ -1353,7 +1353,7 @@
           }
          },
          "scope": {
-          "description": "'company' = the symbol(s) given (the default when a symbol is given). 'coverage' = your holdings + watches (the default otherwise). 'universe' = the whole market minus your coverage. 'all' = the whole market.",
+          "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
           "type": "string",
           "enum": [
            "company",
@@ -1691,7 +1691,7 @@
             "NEUTRAL",
             "BEARISH"
            ],
-           "description": "What you expect of the stock from here: BULLISH, NEUTRAL or BEARISH. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
+           "description": "What you expect of the stock from here. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion."
           },
           "opinion": {
            "type": "string",
@@ -1747,7 +1747,7 @@
             "MEDIUM",
             "LOW"
            ],
-           "description": "How confident you are in the belief as written, whichever way it points. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. It is not how bullish you are and not whether to buy today: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale."
+           "description": "How confident you are in the belief as written, by \"The company line, the opinion and conviction\": HIGH with a NEUTRAL outlook is a real view. HIGH: the evidence clearly supports it and nothing against it is unanswered. MEDIUM: reasoned and plausible, but untested, or the evidence is mixed. LOW: thin or contested, a KPI has missed or is in doubt. Comes with conviction_rationale."
           },
           "conviction_rationale": {
            "type": "string",
@@ -1807,7 +1807,7 @@
            }
           },
           "scope": {
-           "description": "'company' = the symbol(s) given (the default when a symbol is given). 'coverage' = your holdings + watches (the default otherwise). 'universe' = the whole market minus your coverage. 'all' = the whole market.",
+           "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
            "type": "string",
            "enum": [
             "company",
