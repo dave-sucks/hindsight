@@ -876,7 +876,7 @@ function accountRequestOf(c: HeroCase, now: Date) {
   const p = c.promptArgs as { environment?: "PAPER" | "LIVE"; message?: string; stocks?: string[] };
   const input = { now, environment: p.environment ?? "LIVE", message: p.message || null, ...(p.stocks ? { stocks: p.stocks } : {}) };
   const facts = { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) };
-  // The Market Reviewer's saved cases were sent every watch's KPIs whole: today's list leaves out when each is read (expert review F1-32).
+  // The Market Reviewer's saved cases were sent every watch's KPIs whole: today's list leaves out a closing sentence that says only when a KPI is read (expert review F1-32).
   if (record === MARKET_REVIEWER && facts.the_cases != null) facts.the_cases = casesAsSentToday(facts.the_cases);
   return { record, input, ...accountRequest(record, sentFactsToday(facts), input) };
 }
