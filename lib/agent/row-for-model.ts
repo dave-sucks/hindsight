@@ -21,7 +21,7 @@ import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
-import { expectedByWords, expectedToWords, getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS } from "@/lib/agent/knowledge/setups";
+import { expectedByWords, expectedToWords, getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS, NO_SETUP_FITS } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
 import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
@@ -436,9 +436,10 @@ function priceLine(row: Row): string | null {
   return `${money(current)}${dp != null ? `, ${pct(dp)} today` : ""}${at ? ` (${etStamp(at)})` : ""}`;
 }
 
-/** The playbook by name, or that the stock has none. */
+/** The playbook by name, or that the stock has none: never filed, or filed under none because none fits (the tools' "NONE"), in words. */
 function playbookName(row: Row): string {
   const id = str(row.setupId);
+  if (id === NO_SETUP_FITS) return "no playbook fits";
   return id ? (getSetup(id)?.name ?? id) : "no playbook";
 }
 
