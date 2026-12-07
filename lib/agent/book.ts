@@ -5,13 +5,15 @@
  * hinges on (expert review 2.5-5). A holding's KPIs are sent whole; a
  * watch's without a closing sentence that says only when it is read (expert
  * review F1-32: the desk knows its positions cold and the watchlist in
- * brief, and the week's reports are their own fact, this_week). One read of
+ * brief, and the week's reports are their own fact, this_week). A watch says how it moved on the price's
+ * session, from the live quote, as a holding does in the portfolio (gap g-reviewer-watch-moves: PANW up 10%
+ * on Nov 30 and Dec 3 drew no note in 16 runs, since nothing told the reviewer it moved). One read of
  * its context,
  * "the_cases" (lib/agent/engine/parts.ts). Buy prices are the traders' business, not
  * the news desk's: the agents that trade read the stock table or their own
  * stocks (the_book).
  */
-import { firstSentence } from "@/lib/portfolio/snapshot";
+import { firstSentence, signedPct } from "@/lib/portfolio/snapshot";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
 
 export interface CaseRow {
@@ -21,7 +23,18 @@ export interface CaseRow {
   analyst: string | null;
   belief: string | null;
   kpis: string[];
+  /** A watch's move on its price's session (the live quote's `dp`), and that session's day ("Mon, Nov 30"). */
+  move?: WatchMove | null;
 }
+
+/** A watch's move on one session: its % against the close before, and the session's day ("Mon, Nov 30"). */
+export interface WatchMove {
+  pct: number;
+  on: string;
+}
+
+/** " · +10.2% on Mon, Nov 30": a watch's move as its row says it, right after the ticker. */
+const movedOn = (m: WatchMove) => ` · ${signedPct(m.pct)} on ${m.on}`;
 
 /**
  * What makes a closing "Read …" sentence more than its timing, so it is kept: a second clause or an aside
@@ -55,8 +68,10 @@ export function casesText(rows: CaseRow[]): string {
   }
   const all = [...one.values()].sort((a, b) => a.ticker.localeCompare(b.ticker));
   const clean = (xs: string[]) => xs.map((x) => stripCitationTags(x).trim()).filter(Boolean);
+  // A holding's move is in the portfolio; a watch's is here, or nowhere.
+  const moved = (r: CaseRow) => (r.status === "WATCHING" && r.move ? movedOn(r.move) : "");
   const stock = (r: CaseRow) => [
-    `- ${r.ticker.toUpperCase()}${r.analyst ? ` · ${r.analyst}` : ""} · ${firstSentence(stripCitationTags(r.belief ?? "")) ?? "no belief written"}`,
+    `- ${r.ticker.toUpperCase()}${moved(r)}${r.analyst ? ` · ${r.analyst}` : ""} · ${firstSentence(stripCitationTags(r.belief ?? "")) ?? "no belief written"}`,
     ...clean(r.kpis).map((x) => `  - ${r.status === "WATCHING" ? withoutWhenRead(x) : x}`),
   ];
   const list = (title: string, rs: CaseRow[]) => [`${title} (${rs.length}):`, ...(rs.length ? rs.flatMap(stock) : ["- none"])].join("\n");
@@ -68,9 +83,10 @@ export function casesText(rows: CaseRow[]): string {
  * under "Watching (n):" is cut as `withoutWhenRead` cuts it; the holdings and every other line stand. For
  * the replay of a saved day (scripts/hero-case.ts), whose text was sent whole. A day before expert review
  * 2.5-5 listed the stocks first and every stock's KPIs after, under the ticker alone: the first list says
- * which are watched.
+ * which are watched. A watch's row takes its move (`moves`, by ticker: the case's, as of its moment) when it
+ * has none.
  */
-export function casesAsSentToday(text: string): string {
+export function casesAsSentToday(text: string, moves: Readonly<Record<string, WatchMove>> = {}): string {
   const held = new Set<string>();
   const watched = new Set<string>();
   let list: "Holding" | "Watching" | null = null;
@@ -85,10 +101,26 @@ export function casesAsSentToday(text: string): string {
       if (named) {
         stock = named[1];
         if (list) (list === "Holding" ? held : watched).add(stock);
+        const move = list === "Watching" && !/^- [A-Z.]+ · [+−]\d+\.\d% on /.test(line) ? moves[stock] : undefined;
+        return move ? line.replace(/^- [A-Z.]+/, (t) => `${t}${movedOn(move)}`) : line;
       }
       return line.startsWith("  - ") && stock != null && watched.has(stock) && !held.has(stock) ? withoutWhenRead(line) : line;
     })
     .join("\n");
+}
+
+/** The tickers a cases text lists under "Watching (n):". */
+export function watchedIn(text: string): string[] {
+  const out: string[] = [];
+  let watching = false;
+  for (const line of text.split("\n")) {
+    const head = /^(Holding|Watching) \(\d+\):$/.exec(line);
+    if (head) watching = head[1] === "Watching";
+    else if (line.startsWith("## ")) watching = false;
+    const named = watching ? /^- ([A-Z][A-Z.]{0,6})(?: · |$)/.exec(line) : null;
+    if (named) out.push(named[1]);
+  }
+  return out;
 }
 
 /** The cases of one account's book (paper or live). Null when it can't be read. */
@@ -103,6 +135,7 @@ export async function loadCases(args: { accountId: string; environment: "PAPER" 
     })
     .catch(() => null);
   if (!theses) return null;
+  const moves = await watchMoves(args, theses.filter((t) => t.status === "WATCHING").map((t) => t.ticker));
   return casesText(
     theses.map((t) => ({
       ticker: t.ticker,
@@ -110,6 +143,34 @@ export async function loadCases(args: { accountId: string; environment: "PAPER" 
       analyst: t.researchRun?.agentConfig?.name ?? null,
       belief: t.coreBelief,
       kpis: t.kpis ?? [],
+      move: moves.get(t.ticker.toUpperCase()) ?? null,
     })),
   );
+}
+
+/** "Mon, Nov 30": the Eastern day of a moment (a quote's print, a bar's session). */
+export const sessionDay = (unixSeconds: number) =>
+  new Date(unixSeconds * 1000).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" });
+
+/**
+ * Each watch's move on its price's session, from the one place the live price comes from (live-quote.ts), as the
+ * portfolio's holdings read it: the tape in the session, the last close outside it, against the close before. A
+ * watch with no quote, or none with a prior close, has no move; the list is sent without it.
+ */
+async function watchMoves(args: { accountId: string; environment: "PAPER" | "LIVE" }, tickers: string[]): Promise<Map<string, WatchMove>> {
+  const out = new Map<string, WatchMove>();
+  if (tickers.length === 0) return out;
+  try {
+    const [{ getOwnerUserId }, { resolveAlpacaCredentials }, { getLiveQuotes }] = await Promise.all([import("@/lib/auth/account"), import("@/lib/actions/api-keys.actions"), import("@/lib/market-data/live-quote")]);
+    const userId = await getOwnerUserId(args.accountId);
+    const creds = userId ? ((await resolveAlpacaCredentials(userId, args.environment).catch(() => null)) ?? undefined) : undefined;
+    const quotes = await getLiveQuotes([...new Set(tickers.map((t) => t.toUpperCase()))], { caller: "other", creds });
+    for (const [ticker, r] of Object.entries(quotes)) {
+      const q = r.quote;
+      if (q && typeof q.dp === "number" && Number.isFinite(q.dp) && q.t > 0) out.set(ticker.toUpperCase(), { pct: q.dp, on: sessionDay(q.t) });
+    }
+  } catch (err) {
+    console.warn(`[book] the watches' moves couldn't be read: ${err instanceof Error ? err.message : err}`);
+  }
+  return out;
 }
