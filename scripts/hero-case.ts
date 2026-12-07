@@ -759,7 +759,13 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       // A call the schema refuses is refused in production too: it never counts toward a pass.
       const turnCalls: Call[] = result.toolCalls
         .filter((t) => !(t as { invalid?: boolean }).invalid && !handBacks.has((t as { toolCallId: string }).toolCallId))
-        .map((t) => ({ toolName: t.toolName, input: { ...(t.input as object), ...(fills[t.toolName]?.() ?? {}) } }));
+        .map((t) => ({ toolName: t.toolName, input: { ...(t.input as object), ...(fills[t.toolName]?.() ?? {}) } }))
+        // A run's note names its stock by ticker and code finds the thesis (thesisOfTicker): the case's book stands in for it.
+        .map((t) => {
+          const a = t.input as Record<string, unknown>;
+          const id = t.toolName === "write_note" && !a.thesis_id && typeof a.ticker === "string" ? theses[a.ticker.trim().toUpperCase()] : undefined;
+          return id ? { ...t, input: { ...a, thesis_id: id } } : t;
+        });
       const refusals = new Map<string, string>();
       for (const t of result.toolCalls as Array<{ toolCallId: string; toolName: string; invalid?: boolean; error?: unknown; input?: unknown }>) {
         if (!t.invalid) continue;

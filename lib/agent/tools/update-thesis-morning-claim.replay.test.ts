@@ -41,7 +41,7 @@ describe("MNKD 07-27: the newest morning call that sent the claim", () => {
   it("the claim and the horizon reach no tool; the note lands, the typed trigger call is refused by its schema; the stored claim and horizon are the writer's still", async () => {
     const { received, save, toolErrors } = await sentVerbatim();
     for (const f of [...THE_CLAIM, ...GONE_BEFORE]) expect([f, f in entry.call, f in received]).toEqual([f, true, false]);
-    expect(received).toMatchObject({ thesis_id: entry.call.thesis_id, note: entry.call.rationale });
+    expect(received).toMatchObject({ ticker: "MNKD", note: entry.call.rationale });
     expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
     expect(save.crashed).toBe(false);
     expect(save.refused).toBe(false);
