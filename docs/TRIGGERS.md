@@ -51,8 +51,10 @@ agents' tools and the trigger check all read this one shape.
 The agents spell it the way the form's input works. A price's one input is
 `value`: a dollar number or a line (`sma50`, `low20`). A filing's `value` is
 which filing. `variable` is only what a % move or a day count is measured
-from. So a model can't send a price and a line together. A field the measure
-doesn't take is dropped, the same as a setting it doesn't take, and the schema
+from. So a model can't send a price and a line together. A line or a setting
+the measure doesn't take is dropped, and so is "above" on a measure with no
+direction (it reads its number or more); any other direction, or a number on a
+measure that takes none, is refused with the fix. The schema
 maps the result onto the stored shape. The condition is defined once per tool.
 
 **One catalog entry per measure, no switches** (`lib/agent/triggers/condition/catalog.ts`

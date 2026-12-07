@@ -90,8 +90,18 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
       if (said) return said;
     }
     const field = issue.path.join(".") || "condition";
-    const missing = issue.path.length === 1 && (input as Record<string, unknown>)[String(issue.path[0])] == null;
-    return `For ${w}, \`${field}\` is ${missing ? "missing" : "wrong"}: ${issue.message}. ${MEASURES[w as Watch].shape}`;
+    const sent = (input as Record<string, unknown>)[String(issue.path[0])];
+    const missing = issue.path.length === 1 && sent == null;
+    const m = MEASURES[w as Watch];
+    // A line or a number the measure can't read: what it takes instead, by name (the second read of #1319).
+    const own = lineIds(m);
+    const linesSaid = own.length ? ` Its lines: ${own.join(", ")}.` : "";
+    if (!missing && field === "value" && m.variables?.mode === "replace" && m.id !== "filing") {
+      if (typeof sent === "number" && noTypedPrices) return `For ${w}, a run never types a price: write a chart key ({swingLow}, {pivot}, …) or a line in \`value\`, and code writes today's number.${linesSaid}`;
+      if (typeof sent === "string") return `For ${w}, "${sent}" is neither a line nor a chart key${keys ? " (a chart key is in braces: {swingLow})" : ""}.${linesSaid}`;
+    }
+    if (!missing && field === "variable" && typeof sent === "string") return `For ${w}, "${sent}" isn't a line it reads.${linesSaid}`;
+    return `For ${w}, \`${field}\` is ${missing ? "missing" : "wrong"}: ${issue.message}. ${m.takes ?? m.shape}`;
   };
   const branches = Object.values(byWatch) as unknown as [z.ZodObject, z.ZodObject, ...z.ZodObject[]];
   // `anyOf`, not `oneOf`, wherever the branches are a union: with them as a discriminated union (`oneOf`), DOCU's
@@ -109,7 +119,8 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
     const takes = new Set(Object.keys(byWatch[c.watch as Watch].shape));
     const stray = (["is", "value"] as const).find((f) => (c as Record<string, unknown>)[f] != null && !takes.has(f));
     if (stray) {
-      ctx.addIssue({ code: "custom", message: `${c.watch} takes no \`${stray}\`: ${m.takes ?? m.shape}` });
+      const why = stray === "is" ? ` (it reads its number or more, so "${c.is}" can't be said)` : "";
+      ctx.addIssue({ code: "custom", message: `${c.watch} takes no \`${stray}\`${why}; leave it out. It takes: ${m.takes ?? m.shape}` });
       return z.NEVER;
     }
     return toStored(read.data as AgentCondition);
@@ -143,12 +154,10 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
 function conditionForm(keys: boolean, noTypedPrices: boolean) {
   const ids = STOCK_MEASURES.map((m) => m.id) as [Watch, ...Watch[]];
   const dirs = [...new Set(STOCK_MEASURES.flatMap((m) => (m.buttons ?? []).map((b) => b.is)))] as [Direction, ...Direction[]];
-  // The lines a price, a move, a trend or a fund reads: every variable but a filing and a date count's anchors (its own line names those).
-  const dates = new Set<string>(DATE_VARIABLES.map((v) => v.id));
-  const lines = [...new Set(STOCK_MEASURES.flatMap((m) => (m.variables?.options ?? []).filter((o) => !o.id.includes(":") && !dates.has(o.id)).map((o) => o.id)))];
-  const named = (id: string) => {
-    const v = variableDef(id as VariableId);
-    return v.position ? `${id} (${v.words})` : id;
+  // Each measure's own lines, the ones it can read (fittingVariables), where its line doesn't already name them all.
+  const linesOf = (m: MeasureDef) => {
+    const own = lineIds(m);
+    return own.length && own.some((id) => !(m.takes ?? "").includes(id)) ? ` Lines: ${own.map(named).join(", ")}.` : "";
   };
   // Every setting any measure takes, once by its key; each measure's line says which are its own.
   const settings: Record<string, z.ZodTypeAny> = {};
@@ -166,7 +175,7 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
   }
   if (settings.close) settings.close = z.boolean().optional().describe("true: waits for the day's close (read at 4:20 PM ET).");
   const price = noTypedPrices ? "a line or a chart key, never a typed price" : keys ? "a $ price, a line or a chart key" : "a $ price or a line";
-  const perMeasure = STOCK_MEASURES.map((m) => `- ${m.id}: ${m.takes ?? m.shape}`).join("\n");
+  const perMeasure = STOCK_MEASURES.map((m) => `- ${m.id}: ${m.takes ?? m.shape}${linesOf(m)}`).join("\n");
   return z
     .preprocess(
       withoutStrays,
@@ -180,16 +189,17 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
     )
     .describe(
       `One condition. What each measure takes, and in what unit (a field it doesn't list, leave out):\n${perMeasure}\n` +
-        `A price's value is ${price}. The lines: ${lines.map(named).join(", ")}.`,
+        `A price's value is ${price}.`,
     )
     .meta({ id: "Condition" });
 }
 
 /**
  * What a measure can't read, dropped before the form checks it: a setting it doesn't take, and a `variable`
- * beside a measure with none. DOCU's trigger runs (2026-09-28) filled every field of every condition, a line
- * beside a typed price and another measure's settings, and refusing them saved nothing in 6 of 8 runs. A stray
- * `is` or `value` is refused after (it would change what the trigger means). Pure.
+ * beside a measure with none, and "above" on a measure with no direction (it reads its number or more). DOCU's
+ * trigger runs (2026-09-28) filled every field of every condition, a line beside a typed price and another
+ * measure's settings, and refusing them saved nothing in 6 of 8 runs. Any other stray `is`, and a stray `value`,
+ * is refused after (it would change what the trigger means). Pure.
  */
 function withoutStrays(x: unknown): unknown {
   if (!x || typeof x !== "object" || Array.isArray(x)) return x;
@@ -197,6 +207,9 @@ function withoutStrays(x: unknown): unknown {
   const m = typeof c.watch === "string" ? MEASURES[c.watch as Watch] : undefined;
   if (!m) return x;
   const out: Record<string, unknown> = { ...(x as Record<string, unknown>) };
+  // A measure with no direction reads its number or more: "above" says what it already means (volume 2 = twice or
+  // more), so it is dropped; any other direction would change it, and is refused after (the second read of #1319).
+  if (!m.buttons && out.is === "above") delete out.is;
   // A line or a filing a price, a trend, a fund or a filing reads in `value`, sent in `variable` alone: it is the value.
   if (m.variables?.mode === "replace" && out.value == null && typeof out.variable === "string") out.value = out.variable;
   if (m.variables?.mode !== "from") delete out.variable;
@@ -207,6 +220,17 @@ function withoutStrays(x: unknown): unknown {
     else delete out.settings;
   }
   return out;
+}
+
+/** A line as the form names it: its id, and for one read from our position, what it is ("entry (what we paid)"). */
+function named(id: string): string {
+  const v = variableDef(id as VariableId);
+  return v.position ? `${id} (${v.words})` : id;
+}
+
+/** The lines a measure reads (not a filing's kinds): its fitting variables' ids. */
+function lineIds(m: MeasureDef): string[] {
+  return m.id === "filing" ? [] : fittingVariables(m).map((o) => o.id);
 }
 
 /** The variables a measure can read with one of its buttons: the ones the form's {x} menu offers. */
@@ -444,6 +468,21 @@ export function withToolNames(x: unknown): unknown {
   return o;
 }
 
+/**
+ * An edit in the tool's words: the old names, and the old `price` (a chart key or, in chat, a number) read as
+ * `value`; a number sent as text ("320") is the number. Before, `price: 320` on an edit changed nothing and
+ * said "wording updated" (the second read of #1319). Pure.
+ */
+function editWithToolNames(x: unknown): unknown {
+  const o = withToolNames(x);
+  if (!o || typeof o !== "object" || Array.isArray(o)) return o;
+  const e = { ...(o as Record<string, unknown>) };
+  if (e.price !== undefined && e.value === undefined) e.value = e.price;
+  delete e.price;
+  if (typeof e.value === "string" && /^\s*\$?-?\d+(\.\d+)?\s*$/.test(e.value)) e.value = Number(e.value.replace(/[$\s]/g, ""));
+  return e;
+}
+
 type ConditionSchema = ReturnType<typeof predicateInputSchema>;
 
 /**
@@ -499,7 +538,11 @@ export type TriggerEdit = {
  */
 export function triggerEditSchema(condition: ConditionSchema, opts: { keys?: boolean; typedPrices?: boolean } = {}) {
   const typed = opts.typedPrices !== false;
-  const number = opts.keys ? z.union([z.number(), z.string().regex(CHART_KEY)]) : z.number();
+  const notANumber = (input: unknown) =>
+    `\`value\` takes a new number${opts.keys ? " or a chart key ({swingLow})" : ""}; ${JSON.stringify(input)} is neither. To put the trigger on a line (sma50), send a new \`condition\`.`;
+  const number = opts.keys
+    ? z.union([z.number(), z.string().regex(CHART_KEY, { error: (iss) => notANumber(iss.input) })], { error: (iss) => notANumber(iss.input) })
+    : z.number({ error: (iss) => notANumber(iss.input) });
   const unit = opts.keys
     ? typed
       ? "a price as a number or a chart key ({swingLow}), which code prices from today's chart; a % or a multiple, or a count of days, as a number"
@@ -507,7 +550,7 @@ export function triggerEditSchema(condition: ConditionSchema, opts: { keys?: boo
     : "in the trigger's own unit: a price, a %, a multiple or a count of days";
   return z
     .preprocess(
-      withToolNames,
+      editWithToolNames,
       z.looseObject({
         id: z.string().describe("The trigger's id, as shown on the thesis."),
         condition: condition.optional().describe(EDIT_CONDITION),

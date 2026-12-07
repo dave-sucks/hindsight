@@ -268,7 +268,7 @@ export function priceEditsWith(edits: Edit[], p: Pick<AddPricing, "at">, stored:
       continue;
     }
     if (typedPrice != null) {
-      refuse(e.id, "A price is a chart key: send it in `price` ({swingLow}), or remove the trigger and add one on a line.");
+      refuse(e.id, "A price is a chart key: send it in `value` ({swingLow}), or send a new `condition` on a line (sma50).");
       continue;
     }
     out.push(e);

@@ -94,7 +94,7 @@ describe("a wrong condition comes back naming the fix", () => {
 
   it("a value on a measure that takes none", async () => {
     const { refused } = await call({ add: [{ condition: { watch: "note", value: 3 }, action: "REVIEW", reason: "A high note." }] });
-    expect(refused).toContain("note takes no `value`: the Market Reviewer's high-impact news note on the stock; nothing more.");
+    expect(refused).toContain("note takes no `value`; leave it out. It takes: the Market Reviewer's high-impact news note on the stock; nothing more.");
   });
 
   it("an unknown chart key, with the keys there are, and nothing saved", async () => {
@@ -132,6 +132,32 @@ describe("adding and changing share their names, and the old names still read", 
     const { r } = await call({ edit: [{ id: "buy1", value: 320, reason: "Lower." }] });
     const [op] = ops(r!);
     expect(op.ok).toBe(false);
-    expect(op.reason).toContain("A price is a chart key");
+    expect(op.reason).toContain("A price is a chart key: send it in `value`");
+  });
+
+  // The second read of #1319: the old `price: 320` changed nothing and said "wording updated".
+  it("the old `price` with a typed number is read as `value`, and refused with the same fix", async () => {
+    const { r } = await call({ edit: [{ id: "buy1", price: 320, reason: "Lower." }] });
+    const [op] = ops(r!);
+    expect(op.ok).toBe(false);
+    expect(op.reason).toContain("A price is a chart key: send it in `value`");
+    expect(stored(r!).find((t) => t.id === "buy1")!.rationale).not.toBe("Lower.");
+  });
+
+  it("an edit's value that is neither a number nor a chart key says to send a new condition", async () => {
+    const { refused } = await call({ edit: [{ id: "buy1", value: "sma50", reason: "The 50-day." }] });
+    expect(refused).toContain('`value` takes a new number or a chart key ({swingLow}); "sma50" is neither. To put the trigger on a line (sma50), send a new `condition`.');
+  });
+
+  it("a harmless above on volume, beside a good add, lands both", async () => {
+    const { refused, r } = await call({
+      add: [
+        { condition: { watch: "volume", is: "above", value: 2 }, action: "REVIEW", reason: "Heavy volume." },
+        { condition: { watch: "gap", value: 4 }, action: "REVIEW", reason: "A gap up." },
+      ],
+    });
+    expect(refused).toBeNull();
+    expect(ops(r!).map((o) => o.ok)).toEqual([true, true]);
+    expect(stored(r!).map((t) => t.predicate)).toEqual(expect.arrayContaining([{ watch: "volume", value: 2 }, { watch: "gap", value: 4 }]));
   });
 });

@@ -265,7 +265,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −523, expert review F1's second read: edit_triggers no longer says the owner's stop setting (a line among the analyst's rules, F1-21); place_trade's floor field loses its rule on where a stop sits (buying.md says it); write_note's conviction no longer defines HIGH, MEDIUM and LOW (conviction.md does, F1-17).
   // 2026-12-06: +16, second review of the same: edit_triggers says when an agent may raise the owner's stop by the setting's own meaning (while the owner's setting keeps floors from going down).
   // 2026-12-06: −4,499, expert review F2-1 and F2-2: edit_triggers' condition is one form with one line per measure, where it had a branch for each of 14; adding and changing share their names (condition, action, fire_mode, reason) and an edit one `value`; each action and fire mode is said once, as a definition.
-  "research-run": 27_666,
+  "research-run": 27_715,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -324,7 +324,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −523, expert review F1's second read: edit_triggers no longer says the owner's stop setting (a line among the analyst's rules, F1-21); place_trade's floor field loses its rule on where a stop sits (buying.md says it); write_note's conviction no longer defines HIGH, MEDIUM and LOW (conviction.md does, F1-17).
   // 2026-12-06: +16, second review of the same: edit_triggers says when an agent may raise the owner's stop by the setting's own meaning (while the owner's setting keeps floors from going down).
   // 2026-12-06: −4,499, expert review F2-1 and F2-2: edit_triggers' condition is one form with one line per measure, where it had a branch for each of 14; adding and changing share their names (condition, action, fire_mode, reason) and an edit one `value`; each action and fire mode is said once, as a definition.
-  tactical: 27_055,
+  tactical: 27_104,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -396,7 +396,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −523, the same: edit_triggers no longer says the owner's stop setting (a line among the analyst's rules, F1-21); place_trade's floor field loses its rule on where a stop sits (buying.md says it); set_conviction's conviction no longer defines HIGH, MEDIUM and LOW (conviction.md does, F1-17).
   // 2026-12-06: +16, second review of the same: edit_triggers says when an agent may raise the owner's stop by the setting's own meaning (while the owner's setting keeps floors from going down).
   // 2026-12-06: −4,154, expert review F2-1 and F2-2: edit_triggers' condition is one form with one line per measure, where it had a branch for each of 14; adding and changing share their names (condition, action, fire_mode, reason) and an edit one `value`; each action and fire mode is said once, as a definition.
-  principal: 41_038,
+  principal: 41_087,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

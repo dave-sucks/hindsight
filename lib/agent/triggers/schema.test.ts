@@ -127,6 +127,15 @@ describe("the condition a model writes", () => {
     expect(said({ keys: true, noTypedPrices: true })).toContain("A price's value is a line or a chart key, never a typed price.");
   });
 
+  it("names each measure's own lines, and no line no measure reads", () => {
+    const said = formOf({ keys: true }).definitions.Condition.description;
+    expect(said).not.toContain("The lines:");
+    expect(said).toContain("- move: ");
+    expect(said.split("\n").find((l) => l.startsWith("- move: "))).toContain("Lines: prev_close");
+    expect(said.split("\n").find((l) => l.startsWith("- price: "))).toContain("Lines: entry (what we paid), sma20");
+    expect(said).not.toMatch(/low20|low52/);
+  });
+
   it("stays under 3,400 characters, where the branches were 7,031", () => {
     for (const opts of OPTS) expect(JSON.stringify(formOf(opts).definitions).length).toBeLessThan(3_400);
   });
@@ -147,11 +156,34 @@ describe("the condition a model writes", () => {
       expect(said).toContain('"peak"');
     });
     it("a value on a measure that takes none", () => {
-      expect(refusal({ watch: "note", value: 3 })).toBe("note takes no `value`: " + MEASURES.note.takes);
+      expect(refusal({ watch: "note", value: 3 })).toBe("note takes no `value`; leave it out. It takes: " + MEASURES.note.takes);
       expect(refusal({ match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "note", value: 3 }] })).toContain("note takes no `value`");
     });
     it("a direction on a measure that has none: below on volume read as above before", () => {
-      expect(refusal({ watch: "volume", is: "below", value: 0.5 })).toBe("volume takes no `is`: " + MEASURES.volume.takes);
+      expect(refusal({ watch: "volume", is: "below", value: 0.5 })).toBe(
+        'volume takes no `is` (it reads its number or more, so "below" can\'t be said); leave it out. It takes: ' + MEASURES.volume.takes,
+      );
+    });
+    // The second read of #1319: "above" on a measure with no direction says what it means, and saved on main.
+    it("above on a measure with no direction is dropped, alone and in a group", () => {
+      const read = (c: object) => predicateInputSchema({ keys: true }).parse(c);
+      for (const watch of ["volume", "gap", "strength", "higher_low", "insiders"]) expect(read({ watch, is: "above", value: 2 })).toEqual({ watch, value: 2 });
+      expect(read({ match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", is: "above", value: 1.5 }] })).toEqual({
+        match: "all",
+        conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", value: 1.5 }],
+      });
+    });
+    it("a run that types a price is told to write a chart key or a line", () => {
+      const r = predicateInputSchema({ keys: true, noTypedPrices: true }).safeParse({ watch: "price", is: "below", value: 320 });
+      const said = r.success ? "" : r.error.issues.map((i) => i.message).join(" ");
+      expect(said).toContain("a run never types a price: write a chart key");
+      expect(said).toContain("Its lines: entry, sma20");
+    });
+    it("a line the measure can't read comes back with its own lines", () => {
+      expect(refusal({ watch: "move", is: "below", value: 5, variable: "sma100" })).toBe(
+        'For move, "sma100" isn\'t a line it reads. Its lines: prev_close, close_5d, close_20d, entry, peak, sma20, sma50, sma150, sma200, high52.',
+      );
+      expect(refusal({ watch: "price", is: "below", value: "sma100" })).toContain('For price, "sma100" is neither a line nor a chart key');
     });
     it("an old kind, with the list of measures", () => {
       expect(refusal({ kind: "PRICE_BELOW", value: 3 })).toContain("watch one of: price, move");

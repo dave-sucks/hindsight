@@ -123,10 +123,10 @@ describe("review of #1252", () => {
     expect(addProblem(ON_DEC_7, "THESIS")).toBeNull();
   });
 
-  it("an edit that sends a number to a named day is told to send the predicate with the new date", () => {
+  it("an edit that sends a number to a named day is told to send a new condition with the new date", () => {
     const out = applyTriggerOps({ stored: [look], ops: [{ op: "edit", id: look.id, value: 14, rationale: "Moved." }], direction: "LONG", status: "HOLDING", actor: "AGENT", mintId: () => "x" });
     expect(out.results[0].ok).toBe(false);
-    expect(out.results[0].reason).toContain("send `predicate` with the new date");
+    expect(out.results[0].reason).toContain("send a new `condition` with the new date");
   });
 
   it("a day that has passed is saved, and the reply says it fires at the next check", () => {
