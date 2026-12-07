@@ -22,6 +22,7 @@
 import { z } from "zod";
 import { zodSchema, type Schema } from "ai";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
+import { closestGicsSubIndustries, gicsSubIndustryNamed } from "@/lib/universe/gics";
 
 /** The fields the writer shares with record_thesis and update_thesis, defined once. */
 const W = thesisFields();
@@ -161,7 +162,13 @@ export function validateThesisDecision(
 
   // ── Where the company sits in GICS (expert review 1.14-8): the owner's pick is theirs ──
   // One left out keeps what is saved; the quarterly sweep fills a stock still empty.
-  if (opts.ownerSubIndustry && d.sub_industry && d.sub_industry !== opts.ownerSubIndustry) {
+  // The name is matched in any case and punctuation and saved as S&P and MSCI write it; one not on the list comes back with the closest (F2-4).
+  if (d.sub_industry !== undefined) {
+    const named = gicsSubIndustryNamed(d.sub_industry);
+    if (named) d.sub_industry = named;
+    else errors.push(`sub_industry: "${d.sub_industry}" isn't a GICS sub-industry. The closest: ${closestGicsSubIndustries(d.sub_industry).map((n) => `"${n}"`).join(", ")}. Send one as S&P and MSCI write it.`);
+  }
+  if (opts.ownerSubIndustry && d.sub_industry && gicsSubIndustryNamed(d.sub_industry) && d.sub_industry !== opts.ownerSubIndustry) {
     errors.push(`sub_industry: the owner set this stock's sub-industry to "${opts.ownerSubIndustry}", and the save keeps theirs; send "${opts.ownerSubIndustry}".`);
   }
 
