@@ -672,7 +672,7 @@ const SETTLED = ["filled", "canceled", "cancelled", "expired", "rejected"];
 const CANCEL_REREADS = 3;
 const CANCEL_REREAD_MS = 300;
 /** How long after an approval's send an order with no broker id may still be landing. */
-const SEND_IN_FLIGHT_MS = 2 * 60_000;
+export const SEND_IN_FLIGHT_MS = 2 * 60_000;
 
 /**
  * Cancel a Position whose orders are still PENDING — used when the user

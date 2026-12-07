@@ -35,6 +35,7 @@ import {
   type AlpacaOrder,
 } from "@/lib/alpaca";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
+import { SEND_IN_FLIGHT_MS } from "@/lib/actions/closeTrade.actions";
 import {
   cancelOrphanedSellProposals,
   lockPositionRow,
@@ -60,6 +61,9 @@ interface PendingOrderRow {
   quantity: number;
   alpacaOrderId: string | null;
   idempotencyKey: string | null;
+  /** When the send left: an approval's stamp, or the row's creation for a buy placed with no card (a string once through a step). */
+  alpacaSubmittedAt?: Date | string | null;
+  createdAt?: Date | string | null;
   intent: string | null;
   closeReason: string | null;
   closeSource: string | null;
@@ -68,6 +72,12 @@ interface PendingOrderRow {
   /** The triggers a proposal answered: a filled trim or add takes them off the stock (lib/agent/triggers/filled). */
   thesisId?: string | null;
   triggerIds?: string[];
+}
+
+/** Sent in the last two minutes (an approval's stamp, or the row's creation for a buy with no card): its send may still land. */
+function stillLanding(order: Pick<PendingOrderRow, "alpacaSubmittedAt" | "createdAt">, now: Date): boolean {
+  const sentAt = order.alpacaSubmittedAt ?? order.createdAt;
+  return !!sentAt && now.getTime() - new Date(sentAt).getTime() < SEND_IN_FLIGHT_MS;
 }
 
 export const reconcileOrders = inngest.createFunction(
@@ -99,6 +109,8 @@ export const reconcileOrders = inngest.createFunction(
           quantity: true,
           alpacaOrderId: true,
           idempotencyKey: true,
+          alpacaSubmittedAt: true,
+          createdAt: true,
           intent: true,
           closeReason: true,
           closeSource: true,
@@ -150,6 +162,12 @@ export const reconcileOrders = inngest.createFunction(
               // DB-first commit landed but Alpaca call result was lost.
               // Ask Alpaca: do you have anything with this client_order_id?
               alpacaOrder = await getOrderByClientOrderId(order.idempotencyKey, creds);
+              // Sent in the last two minutes and not at the broker yet: the send may still land, so it is not taken as
+              // never sent (the same grace cancelPosition gives, SEND_IN_FLIGHT_MS). The next pass reads it again.
+              if (!alpacaOrder && stillLanding(order, new Date())) {
+                stillPending++;
+                return;
+              }
               if (!alpacaOrder) {
                 // Alpaca has no record — the submit never landed. Safe to mark REJECTED.
                 console.error(
@@ -695,4 +713,4 @@ async function markOrderRejectedAndCancelPosition(
 
 // Re-export for tests that exercise the fill application directly, without
 // standing up Inngest (same pattern as trigger-evaluator's __test__).
-export const __test__ = { applyFillByIntent, applyFill, maybeEvaluateClosedPosition };
+export const __test__ = { applyFillByIntent, applyFill, maybeEvaluateClosedPosition, stillLanding };
