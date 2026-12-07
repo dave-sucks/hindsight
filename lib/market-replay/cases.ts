@@ -53,6 +53,37 @@ export interface CaseExpectation {
   on: string | null;
 }
 
+/**
+ * The report a drift case turns on: the first session that traded it, and that session's bar against the one
+ * before it and the S&P's day (gap g-case-events). Measured on the same bars as `after`.
+ */
+export interface CaseReport {
+  kind: "report";
+  /** The first session that traded the report (the next one after a report after the close). */
+  day: string;
+  /** The close before the report, then the report day's bar. */
+  prevClose: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  /** The report day's close against the close before it, %. */
+  changePct: number;
+  /** Its volume over the average of the 20 sessions before it. */
+  volumeRatio: number;
+  /** SPY's change that day, %. */
+  spyPct: number;
+  /** Which session after the report the case's day is (1 = the report day itself). */
+  session: number;
+}
+
+/** The dated decision an event case runs up to: the day a regulator or the company set. */
+export interface CaseDecision {
+  kind: "decision";
+  date: string;
+  what: string;
+}
+
 export interface ReplayCase {
   id: string;
   ticker: string;
@@ -85,6 +116,8 @@ export interface ReplayCase {
   /** % from `price` to the close 5, 20, 60 and 120 sessions later, the best high and worst low within 60, and to date; the S&P over the same 20. */
   after: { d5: number | null; d20: number | null; d60: number | null; d120: number | null; maxUp60: number | null; maxDown60: number | null; toDate: number; spy20: number | null; sessionsSince: number };
   expectation: CaseExpectation | null;
+  /** The report or the dated decision the case turns on, for the drift and the before-an-event playbooks. */
+  event?: CaseReport | CaseDecision;
 }
 
 /** T3's working expectation for each playbook: the expert's prior, to be confirmed or changed by each playbook's review. */
@@ -154,6 +187,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 254.77, vs50: 31.9, vs200: 37.2, offHigh: -9.8, fifty: "rising" },
     after: { d5: 13.9, d20: 15.0, d60: -4.1, d120: -1.8, maxUp60: 27.5, maxDown60: -8.2, toDate: -91.2, spy20: 3.1, sessionsSince: 1093 },
     expectation: { playbook: "PEAD", target: 280.25, by: 60, wrongBelow: 234.39, rewardPct: 10.0, riskPct: -8.0, rewardToRisk: 1.25, outcome: "reached", on: "2022-07-28" },
+    event: { kind: "report", day: "2022-07-27", prevClose: 216.1, open: 235.28, high: 257.55, low: 229, close: 254.77, changePct: 17.9, volumeRatio: 3.8, spyPct: 2.6, session: 1 },
   },
   {
     id: "nvda-2023-01-23-flag", ticker: "NVDA", date: "2023-01-23", boughtOn: "2023-01-23", price: 19.19,
@@ -220,6 +254,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 40.11, vs50: 42.1, vs200: 105.7, offHigh: -3.2, fifty: "rising" },
     after: { d5: -4.8, d20: 1.3, d60: 16.2, d120: 21.4, maxUp60: 23.8, maxDown60: -8.0, toDate: 268.6, spy20: 3.9, sessionsSince: 882 },
     expectation: { playbook: "PEAD", target: 44.66, by: 60, wrongBelow: 37.35, rewardPct: 10.0, riskPct: -8.0, rewardToRisk: 1.25, outcome: "reached", on: "2023-07-13" },
+    event: { kind: "report", day: "2023-05-25", prevClose: 30.54, open: 38.52, high: 39.48, low: 36.64, close: 37.98, changePct: 24.4, volumeRatio: 3.7, spyPct: 0.9, session: 3 },
   },
   {
     id: "fslr-2023-07-28-stay-away", ticker: "FSLR", date: "2023-07-28", boughtOn: null, price: 208.4,
@@ -253,6 +288,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 57.56, vs50: 19.2, vs200: 55.9, offHigh: -1.8, fifty: "rising" },
     after: { d5: 3.8, d20: 18.9, d60: -6.2, d120: -13.3, maxUp60: 19.8, maxDown60: -13.1, toDate: -42.3, spy20: -0.2, sessionsSince: 833 },
     expectation: { playbook: "PEAD", target: 63.32, by: 60, wrongBelow: 53.52, rewardPct: 10.0, riskPct: -7.0, rewardToRisk: 1.43, outcome: "reached", on: "2023-08-30" },
+    event: { kind: "report", day: "2023-08-09", prevClose: 47.79, open: 57.17, high: 58.62, low: 53.52, close: 57.56, changePct: 20.4, volumeRatio: 4.8, spyPct: -0.7, session: 1 },
   },
   {
     id: "nflx-2023-10-19-pead", ticker: "NFLX", date: "2023-10-19", boughtOn: "2023-10-19", price: 40.18,
@@ -264,6 +300,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 40.18, vs50: 0.2, vs200: 7.2, offHigh: -17.2, fifty: "falling" },
     after: { d5: 0.4, d20: 16.2, d60: 19.5, d120: 55.0, maxUp60: 25.3, maxDown60: -1.5, toDate: 47.7, spy20: 5.6, sessionsSince: 783 },
     expectation: { playbook: "PEAD", target: 44.2, by: 60, wrongBelow: 39.23, rewardPct: 10.0, riskPct: -2.4, rewardToRisk: 4.23, outcome: "reached", on: "2023-11-10" },
+    event: { kind: "report", day: "2023-10-19", prevClose: 34.62, open: 40.47, high: 40.89, low: 39.23, close: 40.18, changePct: 16.1, volumeRatio: 5, spyPct: -0.9, session: 1 },
   },
   {
     id: "anet-2023-10-31-ep", ticker: "ANET", date: "2023-10-31", boughtOn: "2023-11-01", price: 50.73,
@@ -341,6 +378,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 103.83, vs50: 40.4, vs200: 144.6, offHigh: -2.9, fifty: "rising" },
     after: { d5: 8.5, d20: -13.2, d60: 11.9, d120: 50.5, maxUp60: 20.8, maxDown60: -36.3, toDate: 76.3, spy20: -3.1, sessionsSince: 460 },
     expectation: { playbook: "PEAD", target: 114.21, by: 60, wrongBelow: 100.51, rewardPct: 10.0, riskPct: -3.2, rewardToRisk: 3.13, outcome: "wrong first", on: "2025-02-05" },
+    event: { kind: "report", day: "2025-02-04", prevClose: 83.74, open: 102.8, high: 106.91, low: 100.51, close: 103.83, changePct: 24, volumeRatio: 3.2, spyPct: 0.7, session: 1 },
   },
   {
     id: "app-2025-02-13-stay-away", ticker: "APP", date: "2025-02-13", boughtOn: null, price: 471.67,
@@ -451,6 +489,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 220.78, vs50: 4.6, vs200: 11.4, offHigh: -7.7, fifty: "rising" },
     after: { d5: 3.4, d20: 4.1, d60: -28.8, d120: null, maxUp60: 11.5, maxDown60: -43.0, toDate: -31.4, spy20: -0.4, sessionsSince: 66 },
     expectation: { playbook: "PEAD", target: 240.05, by: 60, wrongBelow: 200.77, rewardPct: 10.0, riskPct: -8.0, rewardToRisk: 1.25, outcome: "reached", on: "2026-10-05" },
+    event: { kind: "report", day: "2026-08-27", prevClose: 209.66, open: 222.86, high: 230.47, low: 220.9, close: 227.98, changePct: 8.7, volumeRatio: 2.6, spyPct: 0.7, session: 3 },
   },
   {
     id: "five-2026-09-10-stay-away", ticker: "FIVE", date: "2026-09-10", boughtOn: "2026-09-10", price: 248.05,
@@ -462,6 +501,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 241.28, vs50: 11.7, vs200: 18.2, offHigh: -6.0, fifty: "rising" },
     after: { d5: -4.5, d20: -15.4, d60: null, d120: null, maxUp60: 4.3, maxDown60: -18.7, toDate: -11.9, spy20: 2.1, sessionsSince: 59 },
     expectation: { playbook: "PEAD", target: 272.86, by: 60, wrongBelow: 228.21, rewardPct: 10.0, riskPct: -8.0, rewardToRisk: 1.25, outcome: "wrong first", on: "2026-09-23" },
+    event: { kind: "report", day: "2026-09-03", prevClose: 243.08, open: 257.0, high: 260.12, low: 236.95, close: 239.96, changePct: -1.3, volumeRatio: 2.4, spyPct: 1, session: 5 },
   },
   {
     id: "mu-2026-10-14-sell", ticker: "MU", date: "2026-10-14", boughtOn: "2026-10-14", price: 930.05,
@@ -616,6 +656,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 289.63, vs50: -12.1, vs200: -10.1, offHigh: -25.7, fifty: "falling" },
     after: { d5: 3.7, d20: null, d60: null, d120: null, maxUp60: 7.3, maxDown60: -11.9, toDate: 5.9, spy20: null, sessionsSince: 7 },
     expectation: { playbook: "PEAD", target: 318.59, by: 60, wrongBelow: 266.46, rewardPct: 10.0, riskPct: -8.0, rewardToRisk: 1.25, outcome: "wrong first", on: "2026-11-25" },
+    event: { kind: "report", day: "2026-11-20", prevClose: 281.42, open: 281.86, high: 285.55, low: 260.41, close: 261.51, changePct: -7.1, volumeRatio: 2.1, spyPct: -3.6, session: 2 },
   },
   {
     id: "keys-2026-11-24-stop", ticker: "KEYS", date: "2026-11-24", boughtOn: "2026-11-24", price: 272.25,
@@ -638,6 +679,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 356.14, vs50: -4.0, vs200: 23.7, offHigh: -18.7, fifty: "falling" },
     after: { d5: 32.3, d20: null, d60: null, d120: null, maxUp60: 34.9, maxDown60: -3.7, toDate: 32.3, spy20: null, sessionsSince: 5 },
     expectation: { playbook: "PEAD", target: 386.77, by: 60, wrongBelow: 323.48, rewardPct: 10.0, riskPct: -8.0, rewardToRisk: 1.25, outcome: "reached", on: "2026-11-30" },
+    event: { kind: "report", day: "2026-11-19", prevClose: 339.92, open: 355.81, high: 370, low: 350.52, close: 361.73, changePct: 6.4, volumeRatio: 2.8, spyPct: -2, session: 5 },
   },
   {
     id: "mu-2026-11-25-add", ticker: "MU", date: "2026-11-25", boughtOn: "2026-11-25", price: 566.75,
@@ -671,6 +713,7 @@ export const CASES: ReplayCase[] = [
     chart: { close: 359.64, vs50: 22.3, vs200: 11.9, offHigh: -10.3, fifty: "falling" },
     after: { d5: null, d20: null, d60: null, d120: null, maxUp60: 16.0, maxDown60: 2.0, toDate: 11.7, spy20: null, sessionsSince: 4 },
     expectation: { playbook: "PRE_CATALYST", target: 422.7, by: 999, wrongBelow: 298.54, rewardPct: 20.0, riskPct: -15.2, rewardToRisk: 1.31, outcome: "open", on: null },
+    event: { kind: "decision", date: "2026-12-27", what: "The FDA's decision date on its application, as the stock's thesis has it" },
   },
   {
     id: "vrt-2026-12-01-stay-away", ticker: "VRT", date: "2026-12-01", boughtOn: "2026-12-01", price: 202.65,

@@ -9,6 +9,9 @@
 import {
   EP_GAP_MIN_PCT,
   EP_GAP_MIN_VOLUME_RATIO,
+  PEAD_ENTRY_WINDOW,
+  PEAD_MAX_RUN_PAST_GAP_PCT,
+  PEAD_REACTION_VOLUME_RATIO,
   SELLOFF_GROUP_FALL_PCT,
   SELLOFF_HIGH_WITHIN_MONTHS,
   SELLOFF_LEADER_GAIN_PCT,
@@ -17,7 +20,7 @@ import {
   type SetupId,
   type Setup,
 } from "@/lib/agent/knowledge/setups";
-import { M3, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
+import { M3, reportDayOf, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import type { Quality } from "@/lib/market-data/business-quality";
 
 /** What a check reads: the chart through the last completed session, and the filed statements' numbers as of that morning. */
@@ -29,6 +32,12 @@ export interface BelongsFacts {
   quality?: Quality | null;
   /** The stock's group fund's completed sessions through the same day, oldest first; undefined when the replay has none. */
   fund?: DailyBar[];
+  /** The first session that traded the stock's last report (read with reportDayOf); undefined when the replay has no report dates (g-case-events). */
+  reportDay?: string;
+  /** SPY's completed sessions through the same day, oldest first, for a line that reads the market's day. */
+  spy?: DailyBar[];
+  /** The date of the yes-or-no decision a regulator or the company set; undefined when the replay has none. */
+  decisionDate?: string;
 }
 
 interface Check {
@@ -39,6 +48,8 @@ interface Check {
   pass: (f: BelongsFacts) => boolean;
   /** Whether the numbers the line reads are there at all; without them the line is unknown, not failed. Always there when absent. */
   known?: (f: BelongsFacts) => boolean;
+  /** It reads a report day or a decision date, which only the case set carries: the whole-market replay has none. */
+  event?: true;
 }
 
 /** A stock's who-belongs test on a morning: it passes, it fails a line, or a line's numbers aren't filed and none fails. */
@@ -66,6 +77,9 @@ export function flagPause(bars: DailyBar[] | undefined): { sessionsOff: number; 
   const low = Math.min(...last20.slice(k).map((b) => b.low));
   return { sessionsOff: last20.length - k, depthPct: (last20[k].high / low - 1) * 100 };
 }
+
+/** The report day, read where the app reads it (reportDayOf): the case's day is the session that traded it. */
+const reportDay = (f: BelongsFacts) => (f.bars && f.reportDay ? reportDayOf(f.bars, { date: f.reportDay, hour: "bmo" }, f.spy) : null);
 
 /** Sessions in a month, as the chart counts them. */
 const MONTH = 21;
@@ -145,6 +159,49 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
     },
     { need: 3, says: "Its 200-day average not falling", pass: (f) => f.chart.sma.d200 != null && f.chart.sma.d200.slope !== "FALLING" },
   ],
+  // Expert review F3 (g-case-events): the report-day lines; the surprise and the guidance are the release's, which no replay data holds.
+  PEAD: [
+    {
+      need: 0,
+      says: "Reported in the last",
+      event: true,
+      known: (f) => !!f.reportDay,
+      pass: (f) => {
+        const r = reportDay(f);
+        return r != null && r.sessionsAgo + 1 >= PEAD_ENTRY_WINDOW[0] && r.sessionsAgo + 1 <= PEAD_ENTRY_WINDOW[1];
+      },
+    },
+    {
+      need: 2,
+      says: "The report day",
+      event: true,
+      known: (f) => !!f.reportDay && !!f.spy?.length,
+      pass: (f) => {
+        const r = reportDay(f);
+        return r != null && r.spyPct != null && r.pct > 0 && r.pct > r.spyPct && (r.volumeRatio ?? 0) >= PEAD_REACTION_VOLUME_RATIO;
+      },
+    },
+    {
+      need: 3,
+      says: "Not already",
+      event: true,
+      known: (f) => !!f.reportDay,
+      pass: (f) => {
+        const r = reportDay(f);
+        return r != null && f.chart.price < r.mid * (1 + PEAD_MAX_RUN_PAST_GAP_PCT / 100);
+      },
+    },
+  ],
+  // Expert review F3 (g-case-events): the decision's date; the vote, the runway and the size are the filings'.
+  PRE_CATALYST: [
+    {
+      need: 0,
+      says: "A yes-or-no decision on a date a regulator or the company has set",
+      event: true,
+      known: (f) => !!f.decisionDate,
+      pass: (f) => !!f.decisionDate && !!f.bars?.length && f.decisionDate > f.bars[f.bars.length - 1].date,
+    },
+  ],
   // No year worked out of the filings, or a year's free cash flow or net income not filed, is "no numbers":
   // a compounder investor reads the annual report then, and doesn't call the business bad.
   COMPOUNDER_ACCUMULATION: [
@@ -159,6 +216,9 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
     { need: 2, says: "The latest gross margin", known: (f) => !!f.quality, pass: (f) => !!f.quality && (f.quality.marginUnderHigh == null || f.quality.marginUnderHigh <= 5) },
   ],
 };
+
+/** Whether the whole-market replay can run the playbook's test: some line of it reads no report day or decision date. */
+export const wholeMarket = (id: SetupId) => (WHO_BELONGS[id] ?? []).some((c) => !c.event);
 
 /** Whether the playbook's test reads the filed statements. */
 export const readsQuality = (id: SetupId) => (WHO_BELONGS[id] ?? []).some((c) => c.says.startsWith("Return on capital"));
