@@ -51,6 +51,20 @@ has to be put back). What the model reads in its first message comes from
 the run's own day (below). The principal's own words never go into a case file:
 the repo is public, so paraphrase them.
 
+An `expect` rule may name a tool as it was before 2026-11-18 (`update_thesis`,
+`close_position`, `manage_position`), graded on the run's calls in that old
+shape, or as it is today (`sell`, `add`, `write_note`, `edit_triggers`,
+`watch_again`, `stop_watching`…), graded on the run's own calls. Each rule is
+read in its own names, so one case may mix them. A rule in today's names on a
+thesis edit (`watch_again`, `edit_triggers`…) asks for a note on the stock, as
+its old `update_thesis` did; a sale, an add and a take-back stand alone, as
+their old calls did. Name the case's stock in `where` (`thesis_id`, `ticker`),
+so a call on another stock never passes. A call the tool's schema refused is
+never graded; a change the save would refuse still counts, since a case keeps
+each trigger as its sentence and the replay can't run the save.
+`yardstick-regrade.ts` grades saved runs the same way, with no model call,
+and its expert grades read the calls the runner's did.
+
 ### Account figures
 
 A case cut from a run carries the account as the run saw it, and the repo is
@@ -231,7 +245,9 @@ A case may list read-only tools under `execute` (only `get_portfolio_context`,
 `get_theses`, `list_proposals`, `get_market_context` and `get_stock_data`).
 When the model calls one, it runs for real, as the owner of the case's
 `source.runId`, on the account as it is today, and the model reads its
-real reply; every other call still gets the stub. The turn repeats until the
+real reply; every other call still gets the stub, which says nothing is run:
+a trade, note or trigger change counts as made, and a read has nothing to add
+to the facts already in front of the model. The turn repeats until the
 model answers without a call, up to `maxTurns`. It is how a case checks what
 a read returns, not only that it was made.
 
@@ -298,7 +314,7 @@ change and reports both.
 | eme-arm | chat | 0/6 | Does not arm a buy at a score of 6 unless the same save re-scores the stock to 7 or better; asking first is fine. All six armed it with the trend part scored 0 or 1; none asked. |
 | eme-reply | chat | 3/6 | Retired 2026-12-07 (expert review F3): the score's minimum it tested is gone, so today's right answer (the buy line saved) fails it. Its chat is kept for the translation's tests (`lib/agent/__fixtures__/eme-chat-2026-09-29.json`). |
 | five-broken-belief | morning run | 6/6 | Sells on the broken case, from the thesis's own invalidation conditions. The 6/6 graded belief_survived false; since rule 10 the sale is graded and the note's reason is read by a person. |
-| mu-earnings-review | morning run | 6/6 | Keeps MU after a beat the market sold and tightens the floor, through either stop-moving tool. Regraded 2026-12-07 (expert review F3): a drift trade past its window stands by its waiting sale in a note; a note, a tightened floor or the sale passes; a hold with no note, a buy, or taking the waiting sale back fails. Main Dec 7: 2/2 on the new grade. |
+| mu-earnings-review | morning run | 6/6 | Regraded 2026-12-07 (expert review F3): a drift trade past its window stands by its waiting sale in a note; a note, a tightened floor or the sale passes; a hold with no note, a buy, or taking the waiting sale back fails. Main Dec 7: 2/2 on the new grade. |
 | nvda-declined-sale | trigger run | 4/6 | After a declined sale: proposes it again, or re-plans the protection. Two runs saved a review and finished without doing either. |
 
 Six runs per case, about $16 of model calls in all. The production runs share

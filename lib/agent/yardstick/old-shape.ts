@@ -10,8 +10,77 @@ import type { Call } from "./action";
 
 const THESIS_DOORS = new Set(["write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "stop_watching", "watch_again"]);
 
-/** What the run knew that the old shape needs: the chat (its note is the owner's), and the trim that woke a trigger run. */
-export interface OldShapeRun { isChat?: boolean; firedTrim?: { ticker: string; pct: number } }
+/**
+ * What the run knew that the old shape needs: the chat (its note is the owner's), the trim that woke a trigger run,
+ * and each stock's thesis id in the case (by ticker, thesesIn), so a trade can be paired with its stock's note.
+ */
+export interface OldShapeRun { isChat?: boolean; firedTrim?: { ticker: string; pct: number }; theses?: Readonly<Record<string, string>> }
+
+/**
+ * The trades whose card takes its reason from the run's note on the stock (putNotesOnRunProposals,
+ * lib/proposals/auto-writeup.ts): today's sell, add and withdraw_trade have no reason field in a run, so a case
+ * asks for the note with them, as it does with a thesis edit. Their old calls carried their own reason.
+ */
+const TRADES = new Set(["sell", "add", "withdraw_trade", "close_position", "manage_position"]);
+const tickerOf = (c: Call) => {
+  const a = (c.input ?? {}) as Record<string, unknown>;
+  const t = a.ticker ?? a.symbol;
+  return typeof t === "string" ? t.trim().toUpperCase() : "";
+};
+
+/** Each stock's thesis id named anywhere in a case: an object with a ticker and an id, or a "[MU](thesis:…)" link; JSON in a string is read too. */
+export function thesesIn(value: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  const seen = new Set<unknown>();
+  const walk = (v: unknown): void => {
+    if (v == null || seen.has(v)) return;
+    if (typeof v === "string") {
+      for (const m of v.matchAll(/\[\$?([A-Z][A-Z.]{0,6})\]\(thesis:([a-z0-9]{20,})\)/g)) out[m[1]] ??= m[2];
+      const t = v.trim();
+      if ((t.startsWith("{") || t.startsWith("[")) && t.length > 2) {
+        try {
+          walk(JSON.parse(t));
+        } catch {
+          /* not JSON */
+        }
+      }
+      return;
+    }
+    if (typeof v !== "object") return;
+    seen.add(v);
+    if (Array.isArray(v)) return v.forEach(walk);
+    const o = v as Record<string, unknown>;
+    if (typeof o.ticker === "string" && typeof o.id === "string" && /^[a-z0-9]{20,}$/.test(o.id)) out[o.ticker.toUpperCase()] ??= o.id;
+    Object.values(o).forEach(walk);
+  };
+  walk(value);
+  return out;
+}
+
+/** The theses the run wrote a note on (not the chat's: its note is the owner's). */
+function notedTheses(calls: Call[]): Set<string> {
+  return new Set(
+    calls.flatMap((c) => {
+      const a = (c.input ?? {}) as Record<string, unknown>;
+      return c.toolName === "write_note" && typeof a.note === "string" && a.note.trim() && typeof a.thesis_id === "string" ? [a.thesis_id] : [];
+    }),
+  );
+}
+
+/**
+ * `pool` with each trade marked `noteless` when the run wrote no note on its stock (its ticker's thesis in
+ * `run.theses`). Not the chat's, whose trades the owner asked for; a trade whose stock the case doesn't name is
+ * left as it is and listed by explainOldShape.
+ */
+export function withTradeNotes(pool: Call[], calls: Call[], run: OldShapeRun = {}): Call[] {
+  if (run.isChat) return pool;
+  const noted = notedTheses(calls);
+  return pool.map((c) => {
+    if (!TRADES.has(c.toolName)) return c;
+    const thesis = run.theses?.[tickerOf(c)];
+    return thesis && !noted.has(thesis) ? { ...c, input: { ...(c.input as object), noteless: true } } : c;
+  });
+}
 
 /** One of today's calls as the old tool's input. */
 function oneInOldShape(c: Call, run: OldShapeRun = {}): Call {
@@ -53,6 +122,9 @@ const KEY_OF: Record<string, string> = {
   write_note: "thesis_id", edit_triggers: "thesis_id", set_conviction: "thesis_id", set_catalyst_date: "thesis_id", stop_watching: "thesis_id", watch_again: "thesis_id",
 };
 
+/** The tools the old shape renames: a rule that names one is graded on the run's own calls (action.ts `score`). */
+export const RENAMED_TOOLS: ReadonlySet<string> = new Set(Object.keys(KEY_OF));
+
 /** A run's calls in the old shape: today's thesis calls on one stock merged into one update_thesis. The chat's write_note is the owner's note, as it was. */
 export function inOldShape(calls: Call[], run: OldShapeRun | boolean = {}): Call[] {
   return explainOldShape(calls, run).graded;
@@ -67,6 +139,7 @@ export function explainOldShape(calls: Call[], runOrChat: OldShapeRun | boolean 
   const run: OldShapeRun = typeof runOrChat === "boolean" ? { isChat: runOrChat } : runOrChat;
   const isChat = !!run.isChat;
   const unmapped = calls.flatMap((c) => {
+    if (!isChat && run.theses && TRADES.has(c.toolName) && !run.theses[tickerOf(c)]) return [{ toolName: c.toolName, input: c.input, why: `no thesis for ${tickerOf(c) || "its stock"} in the case, so its note isn't checked` }];
     const key = KEY_OF[c.toolName];
     if (!key || (isChat && c.toolName === "write_note")) return [];
     const v = ((c.input ?? {}) as Record<string, unknown>)[key];
@@ -108,16 +181,32 @@ function translate(calls: Call[], run: OldShapeRun): Call[] {
     if (isChat || (typeof input.rationale === "string" && input.rationale.trim())) delete input.noteless;
     else input.noteless = true;
   }
-  return out;
+  return withTradeNotes(out, calls, run);
 }
 
 /**
- * Whether a run's thesis edits so far still wait for their note: a look ends
- * with its note, and since 2026-11-18 the note and a trigger edit are two
- * calls where update_thesis was one. A replay that stopped at the edit graded
+ * The run's own calls, each thesis edit marked `noteless` when the old shape marks its stock's update_thesis so:
+ * a rule in today's names (watch_again, edit_triggers) then asks for the note its old-name rule did (F3, second
+ * read of #1331). A sale, an add and a take-back are marked by their stock's note too (withTradeNotes).
+ */
+export function todayWithNoteless(calls: Call[], run: OldShapeRun | boolean = {}): Call[] {
+  const r: OldShapeRun = typeof run === "boolean" ? { isChat: run } : run;
+  const noteless = new Set(
+    translate(calls, r).flatMap((c) => (c.toolName === "update_thesis" && (c.input as { noteless?: boolean }).noteless ? [String((c.input as { thesis_id?: unknown }).thesis_id ?? "")] : [])),
+  );
+  const doors = calls.map((c) =>
+    THESIS_DOORS.has(c.toolName) && noteless.has(String(((c.input ?? {}) as { thesis_id?: unknown }).thesis_id ?? "")) ? { ...c, input: { ...(c.input as object), noteless: true } } : c,
+  );
+  return withTradeNotes(doors, calls, r);
+}
+
+/**
+ * Whether a run's thesis edits or trades so far still wait for their note: a look ends
+ * with its note, and since 2026-11-18 the note and a trigger edit or a trade are two
+ * calls where one carried both. A replay that stopped at the edit graded
  * a run that was about to write its note as one that never did.
  */
 export function waitsForNote(calls: Call[], run: OldShapeRun = {}): boolean {
   if (run.isChat) return false;
-  return translate(calls, run).some((c) => c.toolName === "update_thesis" && (c.input as { noteless?: boolean }).noteless === true);
+  return translate(calls, run).some((c) => (c.input as { noteless?: boolean } | null)?.noteless === true);
 }

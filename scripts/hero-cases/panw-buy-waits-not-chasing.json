@@ -22,7 +22,10 @@
  "expect": {
   "call": [
    {
-    "tool": "withdraw_trade"
+    "tool": "withdraw_trade",
+    "where": {
+     "ticker": "PANW"
+    }
    }
   ],
   "never": [

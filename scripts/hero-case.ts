@@ -73,7 +73,7 @@ import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
-import { explainOldShape, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { explainOldShape, thesesIn, todayWithNoteless, waitsForNote } from "@/lib/agent/yardstick/old-shape";
 import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsToday } from "@/lib/agent/yardstick/todays-words";
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
@@ -184,6 +184,12 @@ function runStockOf(c: HeroCase): { ticker: string; thesisId: string; triggerId:
   // Its situations by today's codes (lib/agent/yardstick/todays-words.ts).
   const saved = rowToday((p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p));
   return { ticker: String(saved.ticker), thesisId: String(saved.id), triggerId: String(p.trigger?.id ?? "") };
+}
+
+/** Each stock's thesis id the case names, its trigger run's stock first: a trade is paired with its stock's note by it. */
+function thesesOfCase(c: HeroCase): Record<string, string> {
+  const own = runStockOf(c);
+  return { ...thesesIn(c), ...(own ? { [own.ticker.toUpperCase()]: own.thesisId } : {}) };
 }
 
 /** The trim that woke a trigger run, as tactical-run.ts sets ToolContext.firedTrim: its sale with no percent sells this much. */
@@ -309,7 +315,7 @@ async function tailorTurns(o: {
       if (!all.length) break;
       const answered = new Set((r.response.messages as ModelMessage[]).flatMap((m) => (m.role === "tool" ? (m.content as Array<{ toolCallId?: string }>).map((p) => p.toolCallId) : [])));
       const open = all.filter((t) => !answered.has(t.toolCallId));
-      if (open.length) messages.push({ role: "tool", content: open.map((t) => ({ type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: { type: "json" as const, value: { ok: true, summary: "Replay: this call was recorded, not executed." } } })) });
+      if (open.length) messages.push({ role: "tool", content: open.map((t) => ({ type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: { type: "json" as const, value: { ok: true, summary: REPLAY_NOT_RUN } } })) });
     }
     const left = afterTailoring(o.saved, o.decision, o.wc, calls);
     const directional = o.saved.direction === "LONG" || o.saved.direction === "SHORT";
@@ -627,6 +633,8 @@ function brief(call: Call): string {
 async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   if (ACCOUNT_MODES.has(c.mode)) return runAccountCase(name, c, runs, writtenPath, inputsOnly);
+  // Read before its messages are put in today's words, which leave out the recorded reads that name its theses.
+  const theses = thesesOfCase(c);
   // The run after a buy runs on the trigger run's model and steps (lib/agent/engine/agents/after-buy.ts).
   const mode = MODES[(c.mode === "after-buy" ? "tactical" : c.mode) as keyof typeof MODES];
   const now = await caseNow(c);
@@ -760,7 +768,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
         const reason = msg.includes("Error message:") ? msg.slice(msg.indexOf("Error message:")) : msg.slice(-700);
         refusals.set(t.toolCallId, msg);
         const input = (t.input ?? {}) as Record<string, unknown>;
-        const triggers = Object.fromEntries(["triggers", "add_triggers", "edit_triggers"].filter((k) => input[k] != null).map((k) => [k, input[k]]));
+        const triggers = Object.fromEntries(["triggers", "add_triggers", "edit_triggers", "add", "edit", "remove"].filter((k) => input[k] != null).map((k) => [k, input[k]]));
         invalid.push({ tool: t.toolName, error: `${reason.replace(/\s+/g, " ")} — ${JSON.stringify(triggers)}` });
       }
       calls.push(...turnCalls);
@@ -770,7 +778,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       // A thesis edit with no note yet is not the end of a look: the run takes its next turn, and is graded on both.
       const noteOwed =
         (c.mode === "tactical" || c.mode === "research-run") &&
-        waitsForNote(c.scoreOn ? calls.filter((t) => isOn(t, c.scoreOn!)) : calls, { firedTrim: firedTrimOf(c) });
+        waitsForNote(c.scoreOn ? calls.filter((t) => isOn(t, c.scoreOn!)) : calls, { firedTrim: firedTrimOf(c), theses });
       const decided =
         turnCalls.length === 0 ||
         (c.mode === "thesis-writer" && turnCalls.some((t) => t.toolName === "submit_thesis")) ||
@@ -815,7 +823,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
                 ? (handBacks.get(t.toolCallId) as never)
                 : refusals.has(t.toolCallId)
                 ? { ok: false, error: refusals.get(t.toolCallId)! }
-                : { ok: true, summary: "Replay: this call was recorded, not executed." },
+                : { ok: true, summary: REPLAY_NOT_RUN },
             },
           };
         })),
@@ -841,11 +849,11 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       calls.push(...t.calls);
     }
     // Graded in the cases' shape: today's one-job calls as the tools they replaced; a call it can't key is listed.
-    const { graded: oldShape, unmapped } = writer ? { graded: [writer.scored], unmapped: [] } : explainOldShape(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c) });
+    const { graded: oldShape, unmapped } = writer ? { graded: [writer.scored], unmapped: [] } : explainOldShape(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c), theses });
     const graded = oldShape;
     // An after-buy case is graded on its own calls (lib/agent/yardstick/after-buy.ts); the rest in the cases' shape.
     const afterBuy = c.mode === "after-buy" ? scoreAfterBuy(c.afterBuy!, calls, text, invalid) : null;
-    const verdict = afterBuy ?? score(c.expect, graded, text, reads);
+    const verdict = afterBuy ?? score(c.expect, graded, text, reads, todayWithNoteless(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c), theses }));
     if (verdict.pass) passes++;
     console.log(`## run ${i} — ${verdict.pass ? "pass" : `fail: ${verdict.why}`}${turns > 1 ? ` (${turns} turns)` : ""}`);
     if (text.trim()) console.log(text.trim().length > 600 ? text.trim().slice(0, 600) + "…" : text.trim());
@@ -862,11 +870,12 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     // A read the case runs for real is part of what the run was shown.
     // A Writer's prices and numbers are graded on what it wrote itself: its decision and its trigger edits, keys and references unpriced.
     const gradedOn = readShown.length ? `${shown}\n${JSON.stringify(readShown)}` : shown;
-    const grades = { ...grade({ calls: writer ? writer.own : graded, narration: text }, gradedOn, c.grade ?? {}), ...(afterBuy ? { floorAttempts: afterBuy.floorAttempts } : {}) };
+    const gradeCalls = writer ? writer.own : graded;
+    const grades = { ...grade({ calls: gradeCalls, narration: text }, gradedOn, c.grade ?? {}), ...(afterBuy ? { floorAttempts: afterBuy.floorAttempts } : {}) };
     // A sale moved by a key is read at the number code writes for it.
     if (writer) grades.saleLoosened = saleLoosened(writer.priced, new Map([...salePricesShown(gradedOn), ...writer.sales]));
     console.log(`GRADES ${JSON.stringify(grades)}`);
-    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(calls), triggerFields, invalid, handedBack, unmapped, graded, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(calls), triggerFields, invalid, handedBack, unmapped, graded, gradeCalls, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
   }
   console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")} (${tokensCached.toLocaleString("en-US")} cached), out ${tokensOut.toLocaleString("en-US")}`);
   return { name, passes, runs, lookFor: c.lookFor };
@@ -918,6 +927,14 @@ async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; 
   if (thin.length && out.type === "json") out.value = { ...out.value, data: { ...((out.value.data as object) ?? {}), notRecorded: thin } };
   return JSON.parse(JSON.stringify(out));
 }
+
+/**
+ * What a call the replay doesn't run is answered with, said of the call (a case's live reads do run). It says nothing
+ * new is coming, so a run decides from the facts it has: "this call was recorded, not executed" read as a failed
+ * read, and runs asked again until their turns ran out (nvda-declined-sale run 2 read its earnings and the news
+ * twice, docu-chat said the reads came back "cached non-results"; F3, Dec 7; words from the second read of #1331).
+ */
+const REPLAY_NOT_RUN = "Replay: this call is not run. If it was a trade, a note or a trigger change, it counts as made; if it was a read, it has nothing to add to the facts already in front of you, so decide from those.";
 
 /** The reads a replay doesn't run: the case has the day's facts and rows only. */
 const NOT_RUN = new Set(["get_stock_data", "web_search", "get_sec_filings"]);
@@ -1001,7 +1018,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
               toolName: t.toolName,
               output: (t.toolName === "get_theses" && !t.invalid
                 ? await dayRead(c, budget, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
-                : { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: "Replay: this call was recorded, not executed." } }) as { type: "json"; value: never },
+                : { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } }) as { type: "json"; value: never },
             })),
           ),
         });
