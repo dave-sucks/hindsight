@@ -82,41 +82,66 @@ export function feedHeadlines(raw: unknown, since: Date, now: Date): Headline[] 
 
 /** A company's legal ending, left off its name: "Salesforce, Inc." is Salesforce. */
 const LEGAL = /[,.]?\s+(?:inc|incorporated|corp|corporation|co|company|companies|plc|n\.?v|b\.?v|s\.?a|ag|ltd|limited|holdings?|group|and)\.?$/i;
-/** Words a title uses for something other than a company: a name whose first word is one of these is matched whole only. */
-const COMMON = new Set(["general", "american", "united", "international", "national", "global", "first", "angel", "nasdaq", "dow", "new", "advanced", "applied", "digital"]);
+/**
+ * Words a title uses for something other than a company: a name whose first word is one of these is matched whole
+ * only, such a word is never a name's short word ("Materials" in "Applied Materials Is Up 31%" is not MP Materials),
+ * and a name that is one of them alone ("Nasdaq") is matched only in its own stock's feed.
+ */
+const COMMON = new Set(["general", "american", "united", "international", "national", "global", "first", "angel", "nasdaq", "dow", "new", "advanced", "applied", "digital", "materials"]);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * How a title names one of our stocks: its company name without the legal ending ("Palo Alto Networks"), its
- * first word of four letters or more ("Palo", "Lilly" for Eli Lilly, "Vernova" for GE Vernova) unless the name
- * starts with a common word ("General Dynamics", "Nasdaq"), or its ticker as a word in capitals ("PANW"; one of
- * one or two letters only as "(MU)", "$MU" or "NYSE:MU", since "MA" and "V" are also words).
+ * How a title names one of our stocks, with `ownFeed` true for a story from that stock's own feed:
+ * - its company name without the legal ending ("Palo Alto Networks"), or its first word of four letters or more
+ *   ("Palo", "Lilly" for Eli Lilly, "Vernova" for GE Vernova), unless the name starts with a common word ("General
+ *   Dynamics") or that word is one ("MP Materials");
+ * - a name written as the company writes it, capital first ("Visa", not "student visa"; "Workday", not "a
+ *   four-hour workday"), in any case after that ("PALO ALTO");
+ * - a name that is itself a common word ("Nasdaq") only in its own feed, so its own stories count and an index's
+ *   don't;
+ * - its ticker as a word in capitals ("PANW"; one of one or two letters only as "(MU)", "$MU", "NYSE:MU", "MU Stock"
+ *   or "MU Shares", since "MA" and "V" are also words).
+ * Known misses, left as is: a story that names a company only by its people or products ("Jensen Huang" for
+ * Nvidia, ELAHERE for AbbVie); a passing mention ("Outruns Visa & AmEx"), which does name it; and another company
+ * that shares a word with one of ours, capital and all ("Constellation Brands" for Constellation Energy, "Lilly
+ * Pulitzer", "Palo Alto" the city).
  */
-export function namesIt(ticker: string, companyName: string | null): (title: string) => boolean {
+export function namesIt(ticker: string, companyName: string | null): (title: string, ownFeed?: boolean) => boolean {
   const t = ticker.toUpperCase();
   let name = (companyName ?? "").trim().replace(/^the\s+/i, "");
   for (let i = 0; i < 3 && LEGAL.test(name); i++) name = name.replace(LEGAL, "").trim();
   const words = name.split(/\s+/).filter(Boolean);
+  const common = (w: string | undefined) => COMMON.has((w ?? "").toLowerCase().replace(/\W/g, ""));
   const short = words.find((w) => w.replace(/\W/g, "").length >= 4);
-  const commonStart = COMMON.has((words[0] ?? "").toLowerCase());
-  // A name that is only a common word ("Nasdaq") is read by its ticker alone.
-  const names = [words.length === 1 && commonStart ? null : name, short && !commonStart ? short : null].filter((x): x is string => !!x && x.length >= 3);
-  const byName = names.length ? new RegExp(`(?<![\\w-])(?:${names.map(escape).join("|")})(?![\\w-])`, "i") : null;
-  const byTicker = t.length >= 3 ? new RegExp(`(?<![\\w-])\\$?${escape(t)}(?![\\w-])`) : new RegExp(`(?:\\(${escape(t)}\\)|\\$${escape(t)}(?![\\w-])|:${escape(t)}(?![\\w-]))`);
-  return (title) => byTicker.test(title) || (byName?.test(title) ?? false);
+  const ordinary = words.length === 1 && common(words[0]);
+  const names = [name, short && !common(words[0]) && !common(short) ? short : null].filter((x): x is string => !!x && x.length >= 3);
+  const byName = names.map((n) => ({ re: new RegExp(`(?<![\\w-])${escape(n)}(?![\\w-])`, "gi"), first: n[0] }));
+  // Capital first, unless the company writes its name lower-case first ("eBay").
+  const written = (m: string, first: string) => m[0] === first || m[0] !== m[0].toLowerCase();
+  const T = escape(t);
+  const byTicker =
+    t.length >= 3
+      ? new RegExp(`(?<![\\w-])\\$?${T}(?![\\w-])`)
+      : new RegExp(`\\(${T}\\)|\\$${T}(?![\\w-])|:${T}(?![\\w-])|(?<![\\w$:(-])${T} (?:Stock|Shares)(?![\\w-])`);
+  return (title, ownFeed = false) =>
+    byTicker.test(title) || ((!ordinary || ownFeed) && byName.some(({ re, first }) => [...title.matchAll(re)].some((m) => written(m[0], first))));
 }
 
 /**
- * Each of our stocks' headlines from every feed read: the stories whose title names it (namesIt), newest first,
- * one per title, at most HEADLINES_A_STOCK. A stock whose own feed was read and that no title names has none.
+ * Each of our stocks' headlines from every feed read: the stories whose title names it (namesIt, told which came in
+ * its own feed), newest first, one per title, at most HEADLINES_A_STOCK. A stock whose own feed was read and that
+ * no title names has none.
  */
 export function fileHeadlines(feeds: ReadonlyMap<string, Headline[]>, names: ReadonlyMap<string, string | null>, book: string[]): Map<string, Headline[]> {
-  const pool = [...feeds.values()].flat().sort((a, b) => b.at.getTime() - a.at.getTime());
+  const pool = [...feeds].flatMap(([feed, hs]) => hs.map((h) => ({ h, feed }))).sort((a, b) => b.h.at.getTime() - a.h.at.getTime());
   const out = new Map<string, Headline[]>();
   for (const ticker of book) {
     const named = namesIt(ticker, names.get(ticker) ?? null);
     const seen = new Set<string>();
-    const mine = pool.filter((h) => named(h.title) && !seen.has(h.title.toLowerCase()) && !!seen.add(h.title.toLowerCase())).slice(0, HEADLINES_A_STOCK);
+    const mine = pool
+      .filter(({ h, feed }) => named(h.title, feed === ticker) && !seen.has(h.title.toLowerCase()) && !!seen.add(h.title.toLowerCase()))
+      .map(({ h }) => h)
+      .slice(0, HEADLINES_A_STOCK);
     if (feeds.has(ticker) || mine.length) out.set(ticker, mine);
   }
   return out;

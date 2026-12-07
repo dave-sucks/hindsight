@@ -25,6 +25,15 @@ const NAMES = new Map<string, string>([
   ["V", "Visa Inc."],
   ["TRV", "The Travelers Companies, Inc."],
   ["AXGN", "AxoGen, Inc."],
+  ["MP", "MP Materials Corp"],
+  ["MU", "Micron Technology, Inc."],
+  ["WDAY", "Workday, Inc."],
+  ["ESTC", "Elastic N.V."],
+  ["HROW", "Harrow, Inc."],
+  ["AAPL", "Apple Inc."],
+  ["CEG", "Constellation Energy Corp"],
+  ["CSCO", "Cisco Systems, Inc."],
+  ["NVDA", "NVIDIA Corporation"],
 ]);
 
 describe("a headline is filed under each of our stocks its title names (gap g-reviewer-headlines)", () => {
@@ -92,5 +101,53 @@ describe("a headline is filed under each of our stocks its title names (gap g-re
     ["PANW", "Cathie Wood Trims $PANW", true],
   ])("%s: '%s' names it: %s", (ticker, title, named) => {
     expect(namesIt(ticker, NAMES.get(ticker) ?? null)(title)).toBe(named);
+  });
+
+  // Fable's titles (second read of #1335): each lands where it should, own feed or another's.
+  it.each([
+    // An ordinary word is never a name's short word: Applied Materials is not MP Materials.
+    ["MP", "Applied Materials Is Up 31% in a Year: Is It Still a Buy?", false, false],
+    ["MP", "Raw materials prices climb", false, false],
+    ["MP", "MP Materials Wins Pentagon Magnet Deal", false, true],
+    // A name counts written capital first.
+    ["V", "New student visa rules hit colleges", false, false],
+    ["V", "Visa Completes Acquisition of BioCatch", false, true],
+    ["TRV", "Holiday travelers face delays", false, false],
+    ["WDAY", "The four-hour workday is coming", false, false],
+    ["WDAY", "Workday Beats on Subscription Revenue", false, true],
+    ["WDAY", "WORKDAY CUTS GUIDANCE", false, true],
+    ["ESTC", "Why demand proves elastic", false, false],
+    ["ESTC", "Elastic Jumps After Earnings", false, true],
+    // A name that is an ordinary word counts in its own feed only.
+    ["NDAQ", "Nasdaq Prices $1 Billion of Senior Notes", true, true],
+    ["NDAQ", "Nasdaq Prices $1 Billion of Senior Notes", false, false],
+    ["NDAQ", "Nasdaq 100 Rises as Bloom Energy Soars 17%", false, false],
+    ["NDAQ", "NDAQ Hits a Record", false, true],
+    // A short ticker directly before "Stock" or "Shares".
+    ["MU", "MU Stock Upgraded By Goldman Sachs", false, true],
+    ["MU", "MU Shares Slide After Guidance", false, true],
+    ["MU", "Micron (MU) Beats", false, true],
+    ["MU", "MU Governor Signs Budget", false, false],
+    ["MA", "MA Stock Hits a High", false, true],
+    // Known misses, left as is: capital-first shared words, people, passing mentions.
+    ["HROW", "Harrow Council Approves Budget", false, true],
+    ["AAPL", "Big Apple Rents Climb", false, true],
+    ["CEG", "Constellation Brands Cuts Its Outlook", false, true],
+    ["CSCO", "Nvidia Soars, Mirroring Cisco in 2000", false, true],
+    ["NVDA", "Jensen Huang Says Demand Is Insane", false, false],
+  ])("%s: '%s' (own feed: %s) names it: %s", (ticker, title, ownFeed, named) => {
+    expect(namesIt(ticker, NAMES.get(ticker) ?? null)(title, ownFeed)).toBe(named);
+  });
+
+  it("an ordinary-word name files its own feed's story, and not the same name in another's feed", () => {
+    const feeds = new Map<string, Headline[]>([
+      ["NDAQ", [h("Nasdaq Prices $1 Billion of Senior Notes", "07:00")]],
+      ["MU", [h("Nasdaq 100 Rises as Micron Soars", "08:00"), h("MU Stock Upgraded By Goldman Sachs", "07:30")]],
+      ["MP", [h("Applied Materials Is Up 31% in a Year: Is It Still a Buy?", "06:00")]],
+    ]);
+    const filed = fileHeadlines(feeds, NAMES, ["MP", "MU", "NDAQ"]);
+    expect(titles(filed, "NDAQ")).toEqual(["Nasdaq Prices $1 Billion of Senior Notes"]);
+    expect(titles(filed, "MU")).toEqual(["Nasdaq 100 Rises as Micron Soars", "MU Stock Upgraded By Goldman Sachs"]);
+    expect(titles(filed, "MP")).toEqual([]);
   });
 });
