@@ -168,6 +168,7 @@ describe("a footnote that says the sale was not the plan's", () => {
   const marks = (text: string, box = "1") =>
     form4Transactions(sold.replace(PLAN_NOTE, text).replace(/<aff10b5One>\s*1\s*<\/aff10b5One>/, `<aff10b5One>${box}</aff10b5One>`)).map((r) => !!r.planned);
 
+  // Every denial read across #1325's five reads, each a sale the owner chose with the box ticked or not.
   it.each([
     "None of the shares were sold under a Rule 10b5-1 trading plan.",
     "The reporting person has no Rule 10b5-1 trading plan in effect.",
@@ -176,12 +177,6 @@ describe("a footnote that says the sale was not the plan's", () => {
     "The sale was made other than pursuant to a Rule 10b5-1 trading plan.",
     "The reporting person terminated the Rule 10b5-1 trading plan on September 1, 2026.",
     "The sale was made without a trading plan.",
-  ])("'%s' reads as a sale the owner chose, box or no box", (text) => {
-    expect(marks(text, "0").some(Boolean)).toBe(false);
-    expect(marks(text, "1").some(Boolean)).toBe(false);
-  });
-
-  it.each([
     "This was a discretionary sale by the reporting person.",
     "The reporting person adopted a Rule 10b5-1 trading plan on March 2, 2026. The sales reported on this form were not made pursuant to that plan.",
     "The reporting person has a Rule 10b5-1 trading plan. This sale was made outside of it.",
@@ -191,27 +186,83 @@ describe("a footnote that says the sale was not the plan's", () => {
     "The sale was made in an open-market transaction rather than under the reporting person's Rule 10b5-1 trading plan.",
     "The sale was unrelated to the reporting person's Rule 10b5-1 trading plan.",
     "The shares were not sold by Smith Capital Partners, L.P. pursuant to a Rule 10b5-1 trading plan.",
-  ])("read whole, '%s' is a sale the owner chose, box or no box", (text) => {
+    "The sales reported were not made pursuant to a Rule 10b5-1 trading plan.",
+    "The reporting person's Rule 10b5-1 trading plan was terminated on September 1, 2026.",
+    "The reporting person's Rule 10b5-1 trading plan was terminated on September 1, 2026; these sales were discretionary.",
+    // The fifth read: two that had read as planned with the box ticked, then the plan named loosely.
+    "This was not a non-discretionary sale.",
+    "The plan was not modified; this sale was not made under it.",
+    "The sales were not made pursuant to the Plan.",
+    "The sales were not made pursuant to a Rule 10b-5-1 plan.",
+    "The sales were not made pursuant to a pre-arranged plan under Rule 10b5\u20111.",
+    // Then the denials no word list had caught.
+    "The sale was made before the adoption of the reporting person's Rule 10b5-1 trading plan.",
+    "The sale was neither pre-arranged nor made pursuant to a Rule 10b5-1 trading plan.",
+    "The reporting person has never adopted a Rule 10b5-1 trading plan.",
+    "This sale wasn't made pursuant to a Rule 10b5-1 trading plan.",
+    "The sale was made at the reporting person's discretion; the Rule 10b5-1 trading plan covers other shares.",
+    "The sale was made separately from the reporting person's Rule 10b5-1 trading plan.",
+    "The sale was made independently of the reporting person's Rule 10b5-1 trading plan.",
+    "The reporting person's Rule 10b5-1 trading plan ended on August 1, 2026.",
+    "The reporting person cancelled the Rule 10b5-1 trading plan on September 1, 2026.",
+    "The reporting person revoked the Rule 10b5-1 trading plan on September 1, 2026.",
+    "The sale was made after the Rule 10b5-1 trading plan was completed.",
+    "This sale is excluded from the reporting person's Rule 10b5-1 trading plan.",
+    "The reporting person's Rule 10b5-1 trading plan does not cover these shares.",
+    "The reporting person's Rule 10b5-1 trading plan provides for non-discretionary sales. This sale is separate from it.",
+    "A non-discretionary sale under the Rule 10b5-1 trading plan was cancelled; this sale was made in its place.",
+    "The shares were not sold under the plan and this was a discretionary sale.",
+    "This was not a non-discretionary sale under the reporting person's Rule 10b5-1 trading plan.",
+    "No. 2 of the reporting person's sales was not made pursuant to a 10b5-1 plan.",
+    "The other sales on this form were non-discretionary sales under a Rule 10b5-1 trading plan. This one was a discretionary sale.",
+    "The sale was not non-discretionary; the reporting person chose to sell outside the Rule 10b5-1 trading plan.",
+  ])("'%s' is a sale the owner chose, box or no box", (text) => {
     expect(marks(text, "0").some(Boolean)).toBe(false);
     expect(marks(text, "1").some(Boolean)).toBe(false);
   });
 
-  it("a 'non-discretionary' sale under a plan is the plan's", () => {
-    expect(marks("Sold pursuant to a Rule 10b5-1 trading plan and was non-discretionary.", "0").every(Boolean)).toBe(true);
+  it.each([
+    "Includes shares sold pursuant to a 10b5-1 plan adopted on July 6, 2026.",
+    "The sale was effected pursuant to a Rule 10b5-1 trading plan adopted by the reporting person on March 2, 2026.",
+    "Sold pursuant to a Rule 10b5-1 trading plan and was non-discretionary.",
+    "Sold pursuant to a Rule 10b5-1 trading plan adopted on March 2, 2026. The price is a weighted average; the reporting person undertakes to provide full information on request.",
+    "Sold in accordance with a trading plan intended to satisfy Rule 10b5\u20111(c).",
+  ])("'%s' is the plan's, box or no box", (text) => {
+    expect(marks(text, "0").every(Boolean)).toBe(true);
+    expect(marks(text, "1").every(Boolean)).toBe(true);
   });
 
   it.each([
     "Sold pursuant to a Rule 10b5-1 trading plan that was not modified after its adoption on May 1, 2026.",
     "Sold under the reporting person's Rule 10b5-1 trading plan No. 2, adopted on May 1, 2026.",
     "Shares sold to cover taxes under a Rule 10b5-1 instruction; the sale does not represent a discretionary trade by the reporting person.",
-  ])("an accepted miss on the safe side: '%s' reads as chosen", (text) => {
+    "The sale was made under a trading plan that is intended to satisfy Rule 10b5-1(c); the reporting person did not exercise any discretion over the trade.",
+    "Sold pursuant to a Rule 10b5-1 trading plan adopted on March 2, 2026. The reporting person disclaims beneficial ownership except to the extent of her pecuniary interest, and this report shall not be deemed an admission of ownership.",
+  ])("a known miss on the safe side: '%s' reads as chosen", (text) => {
     expect(marks(text, "0").some(Boolean)).toBe(false);
   });
 
-  it("a sale 'not made pursuant to' a plan, or after the plan 'was terminated', is not marked, box or no box", () => {
-    expect(marks("The sales reported were not made pursuant to a Rule 10b5-1 trading plan.", "0").some(Boolean)).toBe(false);
-    expect(marks("The reporting person's Rule 10b5-1 trading plan was terminated on September 1, 2026; these sales were discretionary.", "0").some(Boolean)).toBe(false);
-    expect(marks("The sales reported were not made pursuant to a Rule 10b5-1 trading plan.").some(Boolean)).toBe(false);
+  it.each([
+    "All sales on this form except this one were made under a Rule 10b5-1 trading plan.",
+    "This transaction was a voluntary open-market sale, in addition to sales under the reporting person's Rule 10b5-1 trading plan.",
+  ])("a known miss the other way, 'except' and 'in addition to' being no negation: '%s' reads as the plan's", (text) => {
+    expect(marks(text, "0").every(Boolean)).toBe(true);
+  });
+
+  it("a footnote that mentions no plan leaves it to the box; a company's equity plan is no trading plan", () => {
+    for (const text of ["The price is a weighted average; the shares were sold in multiple trades at prices from $498.00 to $502.50.", "The shares sold were acquired under the 2019 Equity Incentive Plan.", "Shares acquired under the Employee Stock Purchase Plan."]) {
+      expect(marks(text, "0").some(Boolean)).toBe(false);
+      expect(marks(text, "1").every(Boolean)).toBe(true);
+    }
+  });
+
+  it("on a row that cites a plan footnote and one that says it was chosen, the chosen one wins", () => {
+    const both = sold
+      .replace("</footnotes>", '<footnote id="F99">This sale was not made under the plan.</footnote></footnotes>')
+      .replace(/(<nonDerivativeTransaction>[\s\S]*?)(<footnoteId id="F1"\/>)/, '$1$2<footnoteId id="F99"/>');
+    const rows = form4Transactions(both);
+    expect(rows[0].planned).toBeUndefined();
+    expect(rows.slice(1).every((r) => r.planned)).toBe(true);
   });
 
   it("a pre-arranged trading plan with no rule named is still a plan", () => {
