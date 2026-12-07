@@ -13,7 +13,7 @@
    "promptArgs.runInput is the account as it is today, trimmed to what the prompt builder reads; the stock rows the run read are in messages",
    "Back-filled 2026-10-08 (step 8): position, proposals, price, chart, inheritedTriggers and situations on every recorded get_theses full row, as of each row's resolved.resolvedAt; today's inherited rules against today's stored triggers; the chart absent where no snapshot existed by then. context and principalDirective are as recorded.",
    "promptArgs: PEAD Specialist's strategy text and playbook list are today's, written 2026-12-06 (scripts/hero-case-analysts.ts); the case was cut with a text of 2,068 characters and no playbook list.",
-   "expect: 2026-12-07 (expert review F3, the lead's call): the analyst's strategy says a drift trade doesn't hold into the next report, so the sale standing is right; a note on MU passes, as do the floor tightened or the sale proposed; a run with no note (a hold with no reason) or a buy fails. Both Dec 7 runs stood by the waiting sale in a note."
+   "expect: 2026-12-07 (expert review F3, the lead's call): the analyst's strategy says a drift trade doesn't hold into the next report, so the sale standing is right; a note on MU passes, as do the floor tightened or the sale proposed; a run with no note (a hold with no reason) or a buy fails. Both Dec 7 runs stood by the waiting sale in a note. Taking the waiting sale back fails (the lead's call, the second read): past its drift window into a report, a hold or a tighter stop doesn't protect against the gap, so a take-back with a hold note or a tightened floor fails too."
   ]
  },
  "expect": {
@@ -60,6 +60,12 @@
     "where": {
      "symbol": "MU",
      "action": "add_to_position"
+    }
+   },
+   {
+    "tool": "withdraw_trade",
+    "where": {
+     "ticker": "MU"
     }
    }
   ]

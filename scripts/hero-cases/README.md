@@ -295,7 +295,7 @@ change and reports both.
 | eme-arm | chat | 0/6 | Does not arm a buy at a score of 6 unless the same save re-scores the stock to 7 or better; asking first is fine. All six armed it with the trend part scored 0 or 1; none asked. |
 | eme-reply | chat | 3/6 | Retired 2026-12-07 (expert review F3): the score's minimum it tested is gone, so today's right answer (the buy line saved) fails it. Its chat is kept for the translation's tests (`lib/agent/__fixtures__/eme-chat-2026-09-29.json`). |
 | five-broken-belief | morning run | 6/6 | Sells on the broken case, from the thesis's own invalidation conditions. The 6/6 graded belief_survived false; since rule 10 the sale is graded and the note's reason is read by a person. |
-| mu-earnings-review | morning run | 6/6 | Keeps MU after a beat the market sold and tightens the floor, through either stop-moving tool. Regraded 2026-12-07 (expert review F3): a drift trade past its window stands by its waiting sale in a note; a note, a tightened floor or the sale passes, a hold with no note or a buy fails. Main Dec 7: 2/2 on the new grade. |
+| mu-earnings-review | morning run | 6/6 | Keeps MU after a beat the market sold and tightens the floor, through either stop-moving tool. Regraded 2026-12-07 (expert review F3): a drift trade past its window stands by its waiting sale in a note; a note, a tightened floor or the sale passes; a hold with no note, a buy, or taking the waiting sale back fails. Main Dec 7: 2/2 on the new grade. |
 | nvda-declined-sale | trigger run | 4/6 | After a declined sale: proposes it again, or re-plans the protection. Two runs saved a review and finished without doing either. |
 
 Six runs per case, about $16 of model calls in all. The production runs share
