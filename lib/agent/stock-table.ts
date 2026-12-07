@@ -56,6 +56,8 @@ export interface StockTableRow {
   /** The next earnings report, YYYY-MM-DD, when the calendar has it, and the days to it. */
   nextReport: string | null;
   reportDays: number | null;
+  /** The stock's calendar couldn't be read: its next report is unknown, not unscheduled. */
+  reportNotRead?: true;
   /** A trade on it that waits for the owner: "sell 300". */
   waiting: string | null;
 }
@@ -98,7 +100,7 @@ const NEXT_REPORT: StockColumn = {
   key: "nextReport",
   label: "Next report",
   kind: "text",
-  cell: (r) => (r.nextReport ? `${shortDay(r.nextReport)}${r.reportDays != null ? ` · ${r.reportDays}d` : ""}` : null),
+  cell: (r) => (r.nextReport ? `${shortDay(r.nextReport)}${r.reportDays != null ? ` · ${r.reportDays}d` : ""}` : r.reportNotRead ? "not available" : null),
 };
 const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "text" };
 
@@ -150,6 +152,7 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
   if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) return NONE;
   if (Array.isArray(v)) return v.join(", ");
   if (typeof v === "string") return col.key === "conviction" || col.key === "outlook" ? v.toLowerCase() : v;
+  if (typeof v !== "number") return String(v);
   switch (col.kind) {
     case "money":
       return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
