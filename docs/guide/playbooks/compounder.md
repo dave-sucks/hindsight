@@ -48,10 +48,10 @@ A great business held for years, bought in two equal halves while it is in a lon
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
 - Buys in two halves: the first buy is half, and its add on strength is the second half, where its add trigger says
-- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never below the analyst's stop
+- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor
 - Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
 - Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
-- In a market flush that breaks the floor, it sells the first bounce at the broken floor or the 20-day average, whichever is nearer
+- In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock that day
 - After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
 
 ## Why
@@ -91,6 +91,7 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 
 - **Dec 3, 2026 (expert review 1.0a-8).** The quality numbers no longer tell the Writer a filing is missing when the company files full statements: where there is no operating income line they use income before tax plus interest expense, and where a number is missing they name it. LLY, on this playbook since Dec 1, now gets its test (23.1% average return, 17.9% lowest, from income before tax alone).
 - **Dec 3, 2026 (expert review 1.0a-4, 1.0a-5, g-pullback-rising).** The "back above the 50-day" buy comes off: it was true at once on any stock already above both averages, so it bought the day a watch was written and on gaps (CRWD at the open of a +12% day after its report, Dec 3). The breakout buy pays at most 5% over the base. The pullback buy needs the 50-day rising, read by a new measure (an average's direction, the snapshot's slope over 20 sessions): on 99 quality names from September to December the old line fired about 7 times a stock as prices wobbled across it, and CRWD's 50-day was falling. The add needs the stock within 10% of its 52-week high, so it can never be true on the same day as the 15% give-back from the high (MU, Dec 1: the sale fired at 9:30 and the add at 3:35). A stock keeps its old lines until the Writer's next look at it.
+- **Dec 7, 2026 (expert review F3).** Two rules say what to do in the app's words. An add on weakness never comes while the stock trades under its floor (it said "the analyst's stop", which reads as the width setting). A flush that breaks the floor puts a Sell if above at the broken floor or the 20-day average on the stock that day, instead of holding with no price. MU on Nov 24, 19% under its floor after a market-wide flush: one replay held with only a note, the other proposed buying half.
 
 ## Open questions
 

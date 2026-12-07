@@ -66,7 +66,7 @@ export function thesisFields() {
     direction: z
       .enum(["LONG", "SHORT", "PASS"])
       .describe("LONG, SHORT, or PASS: a stock you researched and won't trade. A view you would look again at is LONG or SHORT with no buy and a review, not a PASS."),
-    setup_id: z.enum(SETUP_IDS).describe("The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it."),
+    setup_id: z.enum(SETUP_IDS).describe("The playbook the triggers are written on: naming one puts its buy lines on the stock, so name one only when the stock meets its Needs today. The trigger run confirms a buy by it and results are grouped by it."),
     setup_id_or_none: z
       .enum([...SETUP_IDS, NO_SETUP_FITS])
       .describe(

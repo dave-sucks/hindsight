@@ -61,7 +61,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-06: +88, expert review F1-23: a playbook's text in plain words ("a long uptrend" spelled out where the book's name for it stood, a normal day's move beside ATR).
   // 2026-12-06: −9,113, expert review F1's second read (each rule said once): How you write at a third of the length and Reading a stock as three habits (F1-18, F1-19); one home each for the verdict, conviction, the outlook and the opinion (F1-17); what holds every time where the list of tools stood, and the work list with no field names (F1-20); who may lower a floor is a line among the analyst's rules (F1-21).
   // 2026-12-06: +449, second review of the same: How you write keeps three lessons, a sentence each (a refused trade, the reason is the case and not the run's log, nothing that didn't happen is a reason; +317); the opinion is sent whole (+54); the Floors line says the owner's floor can be raised and stays theirs, and names a watch's Stop watching line (+78).
-  daily: 19_864,
+  // 2026-12-07: +147, expert review F3: How you write's note paragraph says one thought a sentence (a sentence that needs a semicolon is two) and 60 to 90 words in all, since 0 of 16 replay notes fit (+83); the compounder's add on weakness never under its floor, and its flush sale a Sell if above put on the stock that day (+64).
+  daily: 20_011,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -108,7 +109,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-06: −9,848, the same rules; the trigger run's own text loses its list of tools and its copy of what a fired trigger is, and the sale and buy skills theirs (F1-19, F1-20).
   // 2026-12-06: +449, second review of the same: the three lessons back in How you write, the opinion sent whole, the Floors line.
   // 2026-12-06: −12, expert review F2-3: the sample's triggers by their short ids.
-  tactical: 11_317,
+  // 2026-12-07: +83, expert review F3: How you write's note paragraph says one thought a sentence (a sentence that needs a semicolon is two) and 60 to 90 words in all, since 0 of 16 replay notes fit.
+  tactical: 11_400,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -146,7 +148,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-05: +398, gap g-day-only-buy-lines: a buy on a report goes on a line the report day drew, not a % move from yesterday's close.
   // 2026-12-06: −8,668, the same rules; the research rules' list of what to save is the fields' (F1-7), sizing leaves them (F1-8), and the buy after a report is its two playbooks' own rule (F1-35).
   // 2026-12-06: +449, second review of the same: the earnings-trigger rule stays in the research rules, which the Holding refresh reads too (+242), and the Writer's own text says a report look only where the account has none (−188); the three lessons back in How you write (+317); the Floors line (+78).
-  writer: 13_788,
+  // 2026-12-07: +83, expert review F3: How you write's note paragraph says one thought a sentence (a sentence that needs a semicolon is two) and 60 to 90 words in all, since 0 of 16 replay notes fit.
+  writer: 13_871,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -174,7 +177,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-05: +57, expert review 1.14-6: the snapshot gives the industry and sector shares; half the money in stocks that fall together.
   // 2026-12-06: −5,458, the same rules; the paragraph on a fired sale keeps what is the chat's (F1-19), and call formats and limits are their tools' words.
   // 2026-12-06: +395, second review of the same: the three lessons back in How you write (+317) and the Floors line (+78).
-  chat: 15_125,
+  // 2026-12-07: +83, expert review F3: How you write's note paragraph says one thought a sentence (a sentence that needs a semicolon is two) and 60 to 90 words in all, since 0 of 16 replay notes fit.
+  chat: 15_208,
 };
 
 /**

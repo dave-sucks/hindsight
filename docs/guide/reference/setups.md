@@ -340,10 +340,10 @@ A great business held for years, bought in two equal halves while it is in a lon
 **Its rules** (how it adds, a report, the floor, a flush, after a sale):
 
 - Buys in two halves: the first buy is half, and its add on strength is the second half, where its add trigger says
-- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never below the analyst's stop
+- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor
 - Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
 - Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
-- In a market flush that breaks the floor, it sells the first bounce at the broken floor or the 20-day average, whichever is nearer
+- In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock that day
 - After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
 
 ## Leader after a sector sell-off
