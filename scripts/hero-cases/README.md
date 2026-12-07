@@ -178,6 +178,17 @@ fact is written doesn't reach those 8 cases. To score such a change, build
 and score with `--rebuilt-facts`, which writes every fact with today's code
 from the case's inputs.
 
+## The recorded turns
+
+A case's turns before its decision are sent as recorded, with two things put
+in today's words at replay (`lib/agent/yardstick/todays-words.ts`, expert
+review F3): a recorded call to `update_thesis` (gone since 2026-11-18, on
+another stock earlier in the run) reads as the note it carried, `write_note`
+with its rationale, beside its recorded result; and a recorded row's situation
+that today's catalog no longer has (`PLAN_PROBLEM`, `NO_SETUP_NAMED`, …) is
+left out, so the row builder names the rest. Analysts' own words in old notes
+stay as written: they are what a run of today reads in a stock's Activity too.
+
 ## A case that runs a read
 
 A case may list read-only tools under `execute` (only `get_portfolio_context`,

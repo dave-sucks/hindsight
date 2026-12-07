@@ -74,6 +74,7 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
 import { explainOldShape, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { inTodaysWords } from "@/lib/agent/yardstick/todays-words";
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
 import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerInOldShape, writerOwnCalls, type WriterReplayCase } from "@/lib/agent/yardstick/writer-replay";
@@ -617,6 +618,8 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   if (facts) console.log(`${name}: ${facts}`);
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];
+  // The recorded turns in today's words: a call to a tool that is gone reads as the note it carried, a retired situation is left out (lib/agent/yardstick/todays-words.ts).
+  c.messages = inTodaysWords(c.messages);
   // A chat's analyst book rides on its newest message.
   const book = c.mode === "principal" ? chatBookOf(c) : null;
   const lastUser = c.messages.map((m) => m.role).lastIndexOf("user");
