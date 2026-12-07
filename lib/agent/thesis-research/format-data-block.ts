@@ -113,6 +113,8 @@ interface InsiderInput {
   windowDays: number;
   netDirection: "BUYING" | "SELLING" | "MIXED" | "FLAT";
   netValue: number;
+  /** The part of the net made on plans set in advance (10b5-1); absent on a case saved before. */
+  plannedValue?: number;
   totalTxns: number;
   topInsiders: { name: string; role: string; netValue: number; netShares: number; txnCount: number }[];
   recentTxns: {
@@ -125,6 +127,8 @@ interface InsiderInput {
     value: number;
     /** How many fills the line sums (insiderDays); absent on a case saved before, one fill each. */
     count?: number;
+    /** Made under a trading plan set in advance (10b5-1); absent on a case saved before. */
+    planned?: true;
   }[];
 }
 
@@ -636,13 +640,10 @@ function buildInsider(i: InsiderInput | null): string {
   if (!i) return "(insider activity unavailable)";
   if (i.totalTxns === 0) return `No Form 4 transactions in the last ${i.windowDays} days.`;
   const lines: string[] = [];
-  const valueStr =
-    Math.abs(i.netValue) >= 1e6
-      ? `$${(Math.abs(i.netValue) / 1e6).toFixed(2)}M`
-      : `$${Math.round(Math.abs(i.netValue) / 1e3)}K`;
-  lines.push(
-    `Net direction: ${i.netDirection} (${i.netValue >= 0 ? "+" : "-"}${valueStr} across ${i.totalTxns} transaction(s), ${i.windowDays}d)`,
-  );
+  const money = (v: number) => `${v >= 0 ? "+" : "-"}${Math.abs(v) >= 1e6 ? `$${(Math.abs(v) / 1e6).toFixed(2)}M` : `$${Math.round(Math.abs(v) / 1e3)}K`}`;
+  // The planned part as its own figure, by its side; left out when it rounds to nothing.
+  const planned = i.plannedValue && Math.round(Math.abs(i.plannedValue) / 1e3) > 0 ? `; ${i.plannedValue < 0 ? "sales" : "buys"} on plans set in advance: ${money(i.plannedValue)}` : "";
+  lines.push(`Net direction: ${i.netDirection} (${money(i.netValue)} across ${i.totalTxns} transaction(s), ${i.windowDays}d${planned})`);
   lines.push("");
   lines.push(`Top insiders by net value:`);
   for (const ins of i.topInsiders.slice(0, 5)) {
@@ -659,7 +660,7 @@ function buildInsider(i: InsiderInput | null): string {
     for (const t of days.slice(0, 10)) {
       const fills = t.count > 1 ? ` in ${t.count} trades` : "";
       lines.push(
-        `  ${t.date} — ${t.insider} (${t.role}): ${t.side} ${t.shares.toLocaleString()} shares${fills} @ $${t.avgPrice.toFixed(2)}${t.count > 1 ? " average" : ""} = ${insiderDollars(t.value)}`,
+        `  ${t.date} — ${t.insider} (${t.role}): ${t.side} ${t.shares.toLocaleString()} shares${fills} @ $${t.avgPrice.toFixed(2)}${t.count > 1 ? " average" : ""} = ${insiderDollars(t.value)}${t.planned ? ", on a plan set in advance" : ""}`,
       );
     }
   }
