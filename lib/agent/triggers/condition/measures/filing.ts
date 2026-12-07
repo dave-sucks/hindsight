@@ -16,7 +16,6 @@ export const filing: MeasureDef = {
   type: "filing",
   label: "SEC filing",
   word: "Files",
-  watches: "The company files this with the SEC: tier:MATERIAL is anything material, tier:RED a red flag, or one 8-K item or form by its code.",
   value: { none: true, placeholder: "Choose a filing" },
   variables: { mode: "replace", options: FILING_VARIABLES, title: "Choose a filing", required: "Choose a filing." },
   actions: ["REVIEW"],
@@ -25,6 +24,7 @@ export const filing: MeasureDef = {
   wakes: () => "FILING",
   fresh: () => ({ watch: "filing", variable: "tier:MATERIAL" }),
   fits: (c) => event(c.variable) != null,
+  takes: 'value: the filing, by 8-K item ("item 5.02") or form ("form S-3"), or "anything material" or "a red flag".',
   shape: "Choose a filing: a tier, an 8-K item or a form.",
   rule: (c) => eventProblem(c),
 };
@@ -54,7 +54,6 @@ export const insiders: MeasureDef = {
   type: "filing",
   label: "Insider buying",
   word: "At least",
-  watches: "That many insiders or more bought in the look-back (settings.days, 30 unless said), each person or fund counted once.",
   why: (_c, words) => `at least ${words.replace(" · in ", " in ")}`,
   value: { suffix: "insiders buying", placeholder: "3", range: { what: "Insider buying", unit: " insiders", integer: true, min: 1, max: 10 } },
   settings: [
@@ -73,5 +72,6 @@ export const insiders: MeasureDef = {
   actions: ["REVIEW"],
   fresh: () => ({ watch: "insiders" }),
   fits: (c) => c.value != null,
+  takes: "value: how many insiders bought in settings.days, 30 or 90 (30 unless said), each person or fund once.",
   shape: "Insider buying takes a number: how many insiders, each person or fund once however many filings it makes.",
 };

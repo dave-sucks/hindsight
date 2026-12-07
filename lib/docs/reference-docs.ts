@@ -32,8 +32,8 @@ function measureSection(m: MeasureDef): string[] {
   // What each direction fires on: the words the agents' tools describe `is` with.
   const means = directionWords(m);
   if (means) out.push(`\`is\`: ${means}`, "");
-  // A measure with no buttons: what it watches and what its number is, the words the agents' tools describe `watch` with.
-  if (m.watches) out.push(`\`watch\`: ${m.watches}`, "");
+  // What it takes, in the line the agents' condition form gives it.
+  if (m.takes) out.push(`Takes: ${m.takes}`, "");
 
   if (m.variables) {
     const how = m.variables.mode === "replace" ? "stands in for the number" : "the number is measured from it";

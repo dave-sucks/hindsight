@@ -8,7 +8,6 @@ export const note: MeasureDef = {
   type: "news",
   label: "News note",
   word: "On",
-  watches: "The Market Reviewer writes a high-impact news note on the stock. It takes nothing more.",
   value: { none: true, placeholder: "a high note from the Market Reviewer" },
   actions: ["REVIEW"],
   says: () => "the Market Reviewer writes a high note on it",
@@ -16,5 +15,6 @@ export const note: MeasureDef = {
   wakes: () => "NEWS",
   fresh: () => ({ watch: "note" }),
   fits: () => true,
+  takes: "the Market Reviewer's high-impact news note on the stock; nothing more.",
   shape: "A news note takes nothing more: it is the Market Reviewer's high note on the stock.",
 };

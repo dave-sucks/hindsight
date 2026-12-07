@@ -599,12 +599,15 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   agent's reason, and every refusal an add gets. A number goes inside it, never
   beside it, and a condition that makes it a kind the stock already has is
   refused with that trigger's id.
-- An edit names the trigger's `value` in its own unit (a price, a %, a count
-  of days) and, if it changes, its `variable`. An agent's value edit needs a
-  `rationale` — the sentence moves with the number (the principal's edits get
-  the number substituted). A model that still sends the old `level` / `pct` /
-  `days` has it read as the value, and the edit is refused when the trigger
-  holds a different kind of number, as before.
+- An edit names the trigger's new `value` in its own unit (a price, a %, a
+  count of days; on an agent run a price is a chart key) and, if it changes, its
+  `variable`. An agent's value edit needs a `reason` — the sentence moves with
+  the number (the principal's edits get the number substituted). Adding and
+  changing share their names (`condition`, `action`, `fire_mode`, `reason`,
+  expert review F2-2), read onto the stored ones. A model that still sends the
+  old `predicate`, `rationale`, `fireMode`, `price`, `level`, `pct` or `days`
+  has it read as the new, and the edit is refused when the trigger holds a
+  different kind of number, as before.
 - On a held stock an agent may only tighten a protective sell level (§ the
   ratchet, DAV-185), and on a watch only tighten a Stop watching line, while
   the owner's "Agents can only tighten a stop or a Stop watching line" is on

@@ -23,7 +23,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
-import { CHART_KEY, EDIT_CONDITION, editTriggerOpSchema, isChartKey, predicateInputSchema, triggerInputSchema, triggerPredicateSchema, triggersInputArraySchema } from "@/lib/agent/triggers/schema";
+import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, templateSentence, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
@@ -42,26 +42,46 @@ import { triggersNowFor, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 
-/** One of the stock's playbook triggers, by its reference as the playbook lists it. */
-const playbookTrigger = z.object({
-  playbook_trigger: z.string().describe("A trigger of the stock's playbook by its reference as the playbook lists it (W1, H2). Code prices it from today's chart."),
-  rationale: z.string().optional().describe("Your note on it, when the playbook's reason isn't the one you'd give."),
-});
+/** One of the stock's playbook triggers, by its reference as the playbook lists it; `reason`, as on any add (an old `rationale` reads). */
+const playbookTrigger = z
+  .preprocess(
+    withToolNames,
+    z.object({
+      playbook_trigger: z.string().describe("A trigger of the stock's playbook by its reference as the playbook lists it (W1, H2). Code prices it from today's chart."),
+      reason: z.string().optional().describe("Your note on it, when the playbook's reason isn't the one you'd give."),
+    }),
+  )
+  .transform(({ reason, ...rest }) => ({ ...rest, ...(reason !== undefined ? { rationale: reason } : {}) }));
 
 /** A trigger of the agent's own: a price or a move may be a chart key, whose number code writes. */
-const ownTrigger = triggerInputSchema.omit({ playbook: true }).extend({ predicate: predicateInputSchema({ keys: true }) });
+const ownTrigger = triggerAddSchema(predicateInputSchema({ keys: true }));
+
+/**
+ * One add: a playbook trigger by its reference, or one of the agent's own. A refusal is the one of the kind it
+ * is ("condition: note takes no `value`: …"), never the union's "Invalid input" (expert review F2-1).
+ */
+function addItem<T extends z.ZodTypeAny>(own: T) {
+  return z.union([playbookTrigger, own], {
+    error: (iss) => {
+      const tries = (iss as { errors?: Array<Array<{ path: PropertyKey[]; message: string }>> }).errors ?? [];
+      const input = iss.input as Record<string, unknown> | null;
+      const first = tries[input && typeof input === "object" && "playbook_trigger" in input ? 0 : 1]?.[0];
+      return first ? `${first.path.length ? `${first.path.map(String).join(".")}: ` : ""}${first.message}` : undefined;
+    },
+  });
+}
 
 const schema = z.object({
   thesis_id: z.string().describe("The stock's thesis id."),
   add: z
-    .array(z.union([playbookTrigger, ownTrigger]))
+    .array(addItem(ownTrigger))
     .max(20)
     .optional()
     .describe(
       `${TRIGGER_EDITS.add} Each is one of the stock's playbook triggers by its reference, or one of your own with its reason, ` +
         `where a price may be a chart key code fills with today's number: ${Object.keys(PLACEHOLDERS).join(", ")}.`,
     ),
-  edit: z.array(editTriggerOpSchema).optional().describe(TRIGGER_EDITS.edit),
+  edit: z.array(triggerEditSchema(predicateInputSchema({ keys: true }), { keys: true })).optional().describe(TRIGGER_EDITS.edit),
   // Each op is an object with its reason, so a later field (a playbook reference, a key's value) is an addition, not a rename.
   remove: z
     .array(
@@ -83,29 +103,20 @@ const schema = z.object({
 });
 
 /** Every agent run prices from the chart: a price is a key or a line, never a typed number; any other number stays one. */
-const writerOwnTrigger = triggerInputSchema.omit({ playbook: true }).extend({ predicate: predicateInputSchema({ keys: true, noTypedPrices: true }) });
-// No field takes a typed price: a price moves to a key; a % or a multiple, or a day count, names its unit (the save checks it, ops.ts).
-// Loose, as the shared edit is: a typed number an agent sends anyway reaches priceEditsWith, which refuses it on a
-// price trigger with the fix, instead of the schema dropping it and the edit coming back as a wording change.
-const { value: _typedValue, ...editShape } = editTriggerOpSchema.shape;
-void _typedValue;
-const writerEdit = z.looseObject({
-  ...editShape,
-  price: z.string().regex(CHART_KEY).optional().describe("A price trigger's new price, as a chart key ({swingLow}): code writes today's number. To put a price on a line (the 50-day average), remove it and add one."),
-  pct: z.number().optional().describe("The new number when the trigger's is a % or a multiple (a move, 1.5× volume): never a price."),
-  days: z.number().optional().describe("The new number when the trigger counts days."),
-  condition: predicateInputSchema({ keys: true, noTypedPrices: true }).optional().describe(`${EDIT_CONDITION} A price is a chart key or a line.`),
-});
+const writerOwnTrigger = triggerAddSchema(predicateInputSchema({ keys: true, noTypedPrices: true }));
+// A price's new number is a key; a % or a multiple, or a day count, a number (the save checks the unit, ops.ts).
+// A typed number an agent sends on a price anyway reaches priceEditsWith, which refuses it with the fix.
+const writerEdit = triggerEditSchema(predicateInputSchema({ keys: true, noTypedPrices: true }), { keys: true, typedPrices: false });
 const keyedSchema = schema.extend({
   add: z
-    .array(z.union([playbookTrigger, writerOwnTrigger]))
+    .array(addItem(writerOwnTrigger))
     .max(20)
     .optional()
     .describe(
       `${TRIGGER_EDITS.add} Each is one of the stock's playbook triggers by its reference, or one of your own with its reason, ` +
         `where a price is a line (the 50-day average) or a chart key code fills with today's number: ${Object.keys(PLACEHOLDERS).join(", ")}. Never a typed price.`,
     ),
-  edit: z.array(writerEdit).optional().describe(`${TRIGGER_EDITS.edit} A price moves to a chart key, in \`price\`.`),
+  edit: z.array(writerEdit).optional().describe(TRIGGER_EDITS.edit),
 });
 /** A run with its stock (a trigger run, the Writer): the stock and its playbook are the run's. */
 const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
@@ -161,10 +172,17 @@ export function tradeNowWarnings(stored: Trigger[], landed: ReadonlySet<string>,
 }
 
 /** The chat's: its own triggers as #1050 sent them. It writes triggers from the owner's words, so it takes no playbook reference and no chart key. */
-const chatSchema = schema.extend({ add: triggersInputArraySchema.optional().describe(TRIGGER_EDITS.add) });
+const chatSchema = schema.extend({
+  add: z
+    .array(triggerAddSchema(predicateInputSchema(), { playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. When the stock is bought those come off with the buy; a trigger you write yourself stays. Leave it out on any other trigger.") }))
+    .max(20)
+    .optional()
+    .describe(TRIGGER_EDITS.add),
+  edit: z.array(editTriggerOpSchema).optional().describe(TRIGGER_EDITS.edit),
+});
 
 export type Add = z.infer<typeof schema>["add"] extends Array<infer A> | undefined ? A : never;
-export type Edit = z.infer<typeof writerEdit>;
+export type Edit = TriggerEdit;
 type Ref = z.infer<typeof playbookTrigger>;
 const isRef = (a: Add): a is Ref => typeof (a as Ref).playbook_trigger === "string";
 

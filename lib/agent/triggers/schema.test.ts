@@ -8,7 +8,8 @@
  */
 
 import { zodSchema } from "ai";
-import { MEASURES, directionWords, waitsForClose } from "./condition";
+import { MEASURES, waitsForClose } from "./condition";
+import { STOCK_MEASURES } from "./condition/catalog";
 import { parseTriggersResilient, predicateInputSchema, triggerActionSchema, triggerPredicateSchema, triggersArraySchema } from "./schema";
 
 const good = {
@@ -85,81 +86,87 @@ describe("the condition a model writes", () => {
     expect(schema.parse({ watch: "price", is: "above", value: 183, settings: { close: true } })).toEqual({ watch: "price", is: "above", value: 183, settings: { close: true } });
   });
 
-  it("defines each measure once, not once per level of nesting", () => {
-    const json = JSON.stringify(zodSchema(predicateInputSchema() as never).jsonSchema);
+  // Expert review F2-1: one form for every measure, with one line each from the catalog, where the model had
+  // a branch per measure (7,031 characters of definitions on every trigger run).
+  type Form = { definitions: { Condition: { description: string; properties: Record<string, { enum?: string[]; properties?: Record<string, unknown> }> } } };
+  const formOf = (opts: object) => zodSchema(predicateInputSchema(opts) as never).jsonSchema as unknown as Form;
+  const OPTS = [{}, { keys: true }, { keys: true, noTypedPrices: true }];
+
+  it("is one form, defined once, with every field any measure takes", () => {
+    const json = JSON.stringify(formOf({}));
     expect(json.split('"Condition":{').length - 1).toBe(1);
-    for (const watch of ["price", "move", "volume", "strength", "gap", "report", "filing", "insiders", "repeat", "from_date"]) {
-      expect({ watch, branches: json.split(`"const":"${watch}"`).length - 1 }).toEqual({ watch, branches: 1 });
-    }
+    const form = formOf({}).definitions.Condition;
+    expect(Object.keys(form.properties)).toEqual(["watch", "is", "value", "variable", "settings"]);
+    expect(form.properties.watch.enum).toEqual(STOCK_MEASURES.map((m) => m.id));
+    expect(Object.keys(form.properties.settings.properties ?? {}).sort()).toEqual(["at", "close", "date", "days", "until", "window"]);
   });
 
-  it("offers each measure only its own fields", () => {
-    const json = zodSchema(predicateInputSchema() as never).jsonSchema as { definitions: { Condition: { oneOf?: unknown[]; anyOf?: unknown[] } } };
-    const arms = (json.definitions.Condition.oneOf ?? json.definitions.Condition.anyOf ?? []) as Array<{ properties: Record<string, { properties?: Record<string, unknown> }> }>;
-    const fields = Object.fromEntries(arms.map((a) => [(a.properties.watch as { const?: string }).const, Object.keys(a.properties.settings?.properties ?? {})]));
-    expect(fields).toEqual({
-      note: [],
-      price: ["close"],
-      move: ["close", "at"],
-      volume: [],
-      strength: ["window"],
-      gap: [],
-      report: [],
-      trend: [],
-      higher_low: [],
-      fund: ["close"],
-      filing: [],
-      insiders: ["days"],
-      repeat: [],
-      from_date: ["until", "date"],
-    });
-    // A price reads a line in `value` and has no `variable`; a move has one.
-    const price = arms.find((a) => (a.properties.watch as { const?: string }).const === "price")!;
-    expect(Object.keys(price.properties)).toEqual(["watch", "is", "value", "settings"]);
-  });
-
-  // Expert review F1-2: volume, a gap, strength, a higher low, insider buys and a repeat took a bare number, and nothing
-  // said whether 1.5 was 1.5 times normal volume, 1.5% or 1.5 points. Every measure now says what it fires on.
-  it("says what every measure fires on: its directions, or what it watches with its unit", () => {
-    for (const opts of [{}, { keys: true }, { keys: true, noTypedPrices: true }]) {
-      const json = zodSchema(predicateInputSchema(opts) as never).jsonSchema as { definitions: { Condition: { anyOf: Array<{ properties: Record<string, { const?: string; description?: string }> }> } } };
-      for (const arm of json.definitions.Condition.anyOf) {
-        const m = MEASURES[arm.properties.watch.const as keyof typeof MEASURES];
-        expect({ watch: m.id, said: Boolean(arm.properties.is?.description ?? arm.properties.watch.description) }).toEqual({ watch: m.id, said: true });
-        expect({ watch: m.id, words: arm.properties.watch.description }).toEqual({ watch: m.id, words: m.watches });
+  it("gives every measure one line, from the catalog, for every caller", () => {
+    for (const opts of OPTS) {
+      const said = formOf(opts).definitions.Condition.description;
+      for (const m of STOCK_MEASURES) {
+        expect({ watch: m.id, takes: Boolean(m.takes) }).toEqual({ watch: m.id, takes: true });
+        expect(said).toContain(`- ${m.id}: ${m.takes}`);
       }
-      const said = (id: string) => json.definitions.Condition.anyOf.find((a) => a.properties.watch.const === id)!.properties.watch.description;
-      expect(said("volume")).toBe("Today's volume so far is that many times its normal volume by this time of day, or more (2 = twice normal).");
-      expect(said("gap")).toBe("It opened that % or more above yesterday's close.");
-      expect(said("strength")).toContain("percentage points");
     }
+  });
+
+  // PANW 2026-11-19: After the buy wrote "Add if below $406.88" for a break back through its old high, because
+  // `is` said nothing. Each measure's line names every direction it takes and every setting it reads.
+  it("names, in each measure's line, every direction and setting it takes", () => {
+    for (const m of STOCK_MEASURES) {
+      for (const b of m.buttons ?? []) expect({ watch: m.id, is: b.is, named: m.takes!.includes(b.is) }).toEqual({ watch: m.id, is: b.is, named: true });
+      for (const d of m.settings ?? []) expect({ watch: m.id, setting: d.key, named: m.takes!.includes(`settings.${d.key}`) }).toEqual({ watch: m.id, setting: d.key, named: true });
+    }
+  });
+
+  it("says a price's value as each caller takes it", () => {
+    const said = (opts: object) => formOf(opts).definitions.Condition.description;
+    expect(said({})).toContain("A price's value is a $ price or a line.");
+    expect(said({ keys: true })).toContain("A price's value is a $ price, a line or a chart key.");
+    expect(said({ keys: true, noTypedPrices: true })).toContain("A price's value is a line or a chart key, never a typed price.");
+  });
+
+  it("stays under 3,400 characters, where the branches were 7,031", () => {
+    for (const opts of OPTS) expect(JSON.stringify(formOf(opts).definitions).length).toBeLessThan(3_400);
   });
 
   // Expert review F1-1: the note measure's branch asked for a `value` from an empty list, so no agent could write the trigger its guide says it can.
   it("the Market Reviewer's high note takes nothing more than its name, for every caller", () => {
-    for (const opts of [{}, { keys: true }, { keys: true, noTypedPrices: true }]) {
-      const schema = predicateInputSchema(opts);
-      expect(schema.parse({ watch: "note" })).toEqual({ watch: "note" });
-      const json = zodSchema(schema as never).jsonSchema as { definitions: { Condition: { anyOf: Array<{ properties: Record<string, { const?: string }> }> } } };
-      const note = json.definitions.Condition.anyOf.find((a) => a.properties.watch.const === "note")!;
-      expect(Object.keys(note.properties)).not.toContain("value");
-    }
+    for (const opts of OPTS) expect(predicateInputSchema(opts).parse({ watch: "note" })).toEqual({ watch: "note" });
   });
 
-  // PANW 2026-11-19: After the buy wrote "Add if below $406.88" for a break back through its old high,
-  // because `is` said nothing. Every direction is described, by every caller's schema, in the catalog's words.
-  it("says what each direction of `is` fires on, from the catalog", () => {
-    for (const opts of [{}, { keys: true }, { keys: true, noTypedPrices: true }]) {
-      const json = zodSchema(predicateInputSchema(opts) as never).jsonSchema as { definitions: { Condition: { anyOf: Array<{ properties: Record<string, { const?: string; description?: string }> }> } } };
-      for (const arm of json.definitions.Condition.anyOf) {
-        const m = MEASURES[arm.properties.watch.const as keyof typeof MEASURES];
-        expect({ watch: m.id, is: arm.properties.is?.description }).toEqual({ watch: m.id, is: directionWords(m) ?? undefined });
-      }
-      const price = json.definitions.Condition.anyOf.find((a) => a.properties.watch.const === "price")!;
-      expect(price.properties.is.description).toBe(
-        "below fires once the price is below the value (a pullback); above fires once the price is above the value (a breakout, adding on strength).",
-      );
-    }
+  describe("a wrong condition comes back naming the fix", () => {
+    const refusal = (c: unknown) => {
+      const r = predicateInputSchema({ keys: true }).safeParse(c);
+      return r.success ? null : r.error.issues.map((i) => i.message).join(" ");
+    };
+    it("a move with nothing it is measured from", () => {
+      const said = refusal({ watch: "move", is: "below", value: 8 });
+      expect(said).toContain("For move, `variable` is missing");
+      expect(said).toContain('"peak"');
+    });
+    it("a value on a measure that takes none", () => {
+      expect(refusal({ watch: "note", value: 3 })).toBe("note takes no `value`: " + MEASURES.note.takes);
+      expect(refusal({ match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "note", value: 3 }] })).toContain("note takes no `value`");
+    });
+    it("a direction on a measure that has none: below on volume read as above before", () => {
+      expect(refusal({ watch: "volume", is: "below", value: 0.5 })).toBe("volume takes no `is`: " + MEASURES.volume.takes);
+    });
+    it("an old kind, with the list of measures", () => {
+      expect(refusal({ kind: "PRICE_BELOW", value: 3 })).toContain("watch one of: price, move");
+    });
+  });
+
+  it("reads a line or a filing by its name, any case", () => {
+    const read = (c: object) => predicateInputSchema({ keys: true }).parse(c);
+    expect(read({ watch: "filing", value: "item 5.02" })).toEqual({ watch: "filing", variable: "item:5.02" });
+    expect(read({ watch: "filing", value: "form S-3" })).toEqual({ watch: "filing", variable: "form:S-3" });
+    expect(read({ watch: "filing", value: "anything material" })).toEqual({ watch: "filing", variable: "tier:MATERIAL" });
+    expect(read({ watch: "filing", value: "a red flag" })).toEqual({ watch: "filing", variable: "tier:RED" });
+    expect(read({ watch: "filing", value: "tier:RED" })).toEqual({ watch: "filing", variable: "tier:RED" });
+    expect(read({ watch: "price", is: "below", value: "SMA50" })).toEqual({ watch: "price", is: "below", variable: "sma50" });
+    expect(read({ watch: "move", is: "below", value: 8, variable: "Peak" })).toEqual({ watch: "move", is: "below", value: 8, variable: "peak" });
   });
 });
 

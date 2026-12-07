@@ -64,13 +64,13 @@ export const repeat: MeasureDef = {
   type: "schedule",
   label: "Repeat",
   word: "Every",
-  watches: "A review clock: a look every that many calendar days, counted from the last review (or from when the stock was written).",
   value: { suffix: "days", placeholder: "30", range: { what: "A repeat", unit: " days", integer: true, min: 1, max: 365 } },
   actions: ["REVIEW"],
   timed: true,
   clock: true,
   fresh: () => ({ watch: "repeat" }),
   fits: (c) => c.value != null,
+  takes: "value: a review every that many calendar days, from the last review.",
   shape: "A repeat takes a number of days.",
   // Counted from the last review.
 };
@@ -147,6 +147,7 @@ export const fromDate: MeasureDef = {
     c.is === "on"
       ? namedDayOf(c) != null && c.value == null && c.variable == null && c.settings?.until == null && withinTwoYears(namedDayOf(c)!)
       : c.settings?.date == null && c.value != null && (c.is === "after" || c.is === "before") && (c.variable === "event" || (c.variable === "buy" && c.is === "after")),
+  takes: 'is after: value days since variable "buy" (trading days, its day 0) or "event"; before: value days or fewer to the event; settings.until shuts the window. on: the day in settings.date (YYYY-MM-DD), nothing more.',
   shape:
     "A date count runs after the buy, or before or after the event date, with no date; or on a named day within two years: { is: \"on\", settings: { date: \"YYYY-MM-DD\" } }, with no value, no variable and no until.",
   check: (c) => {
