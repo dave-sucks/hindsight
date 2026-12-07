@@ -187,6 +187,26 @@ describe("sub_industry: taken by its name, as S&P and MSCI write it (expert revi
   it("refuses a name not on the list with the closest names", () => {
     const v = validateThesisDecision({ ...base, sub_industry: "Semiconductor Equipment" }, { mode: "mint" });
     expect(v.ok).toBe(false);
-    expect(v.errors[0]).toMatch(/^sub_industry: "Semiconductor Equipment" isn't a GICS sub-industry\. The closest: "Semiconductor Materials & Equipment"/);
+    expect(v.errors[0]).toMatch(/^sub_industry: "Semiconductor Equipment" isn't a GICS sub-industry\. Closest by spelling, which may not be right: "Semiconductor Materials & Equipment"/);
+  });
+  it("a name GICS retired comes back with every name by sector, so the right one is in the refusal (the second read)", () => {
+    for (const [sent, right] of [["Railroads", "Rail Transportation"], ["Trucking", "Cargo Ground Transportation"], ["Internet & Direct Marketing Retail", "Broadline Retail"], ["Department Stores", "Broadline Retail"]]) {
+      const v = validateThesisDecision({ ...base, sub_industry: sent }, { mode: "mint" });
+      expect(v.ok).toBe(false);
+      expect(v.errors[0]).toContain(right);
+      expect(v.errors[0]).toContain("\nIndustrials: ");
+    }
+  });
+  it("a blank name is left out, as one not sent", () => {
+    for (const sent of ["", " "]) {
+      const v = validateThesisDecision({ ...base, sub_industry: sent }, { mode: "mint" });
+      expect(v.ok).toBe(true);
+      expect(v.decision).not.toHaveProperty("sub_industry");
+    }
+  });
+  it("with the owner's pick set, a name not on the list comes back with theirs", () => {
+    const v = validateThesisDecision({ ...base, sub_industry: "Railroads" }, { mode: "refresh", ownerSubIndustry: "Rail Transportation" });
+    expect(v.ok).toBe(false);
+    expect(v.errors).toEqual([expect.stringContaining('send "Rail Transportation" or leave it out')]);
   });
 });

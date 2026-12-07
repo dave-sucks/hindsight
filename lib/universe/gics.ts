@@ -575,7 +575,7 @@ export const GICS_INDUSTRIES_BY_SECTOR: Record<GicsSector, readonly string[]> = 
   GICS_SECTOR_NODES.map((s) => [s.name, GICS_INDUSTRY_NODES.filter((i) => i.code.startsWith(s.code)).map((i) => i.name)]),
 ) as unknown as Record<GicsSector, readonly string[]>;
 
-/** The 163 sub-industry names (each is unique), for a closed list an agent picks from by name. */
+/** The 163 sub-industry names (each is unique), in code order. An agent names one in words; the save matches it (gicsSubIndustryNamed). */
 export const GICS_SUB_INDUSTRY_NAMES = GICS_SUB_INDUSTRY_NODES.map((n) => n.name) as [string, ...string[]];
 
 /** A name as matched: any case, "&" read as "and", every space and punctuation mark dropped. */
@@ -593,13 +593,18 @@ export function gicsCodeOfName(name: string | null | undefined): GicsSubIndustry
   return n ? (n.code as GicsSubIndustryCode) : null;
 }
 
+/** Every sub-industry name under its sector, one line per sector: what a refusal gives when no name matched (expert review F2-4, the second read). */
+export function gicsSubIndustriesBySectorText(): string {
+  return GICS_SECTOR_NODES.map((s) => `${s.name}: ${GICS_SUB_INDUSTRY_NODES.filter((n) => n.code.startsWith(s.code)).map((n) => n.name).join("; ")}.`).join("\n");
+}
+
 /** Letter pairs of a name's key, for how alike two names are. */
 function pairs(s: string): string[] {
   const k = nameKey(s);
   return Array.from({ length: Math.max(0, k.length - 1) }, (_, i) => k.slice(i, i + 2));
 }
 
-/** The sub-industries whose names read most like `name` (shared letter pairs), the closest first, for a refusal that gives the right ones. */
+/** The sub-industries whose names are spelled most like `name` (shared letter pairs), the closest first. By spelling only: a name GICS retired ("Railroads") may share none with the right one. */
 export function closestGicsSubIndustries(name: string, n = 3): string[] {
   const mine = pairs(name);
   const score = (other: string) => {
