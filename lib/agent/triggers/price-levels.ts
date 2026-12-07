@@ -24,15 +24,16 @@
  */
 
 import { isLevel, levelOf, sentenceOf, shapeOf, type Condition } from "./condition";
+import { isCloseSaleLine } from "./condition/slot";
 import type { Trigger, TriggerAction } from "./types";
 
 // ── Shape ──────────────────────────────────────────────────────────────
 
 /**
- * The slots the one-per-slot rule keeps: a buy, the line under the price (the floor), a sale under the price that
- * waits for the day's close, an upside rule. A stock we hold may keep a floor and a sale on the close side by side:
- * the floor is the price it must never trade under, the close sale the level a failed setup closes back under
- * (a breakout's pivot, a flag's high).
+ * The slots the one-per-slot rule keeps: a buy, the line under the price (the floor, intraday or on the close),
+ * the sale on the close, an upside rule. A stock we hold may keep a floor and a sale on the close side by side:
+ * the floor is the price it must never trade under, the sale on the close the playbook's failure line, the level
+ * a failed setup closes back under (a breakout's pivot, a flag's high; `isCloseSaleLine`).
  */
 export type LevelSlot = "ENTRY" | "FLOOR" | "CLOSE_SALE" | "TARGET";
 
@@ -77,7 +78,7 @@ export function priceLines(triggers: readonly Pick<Trigger, "id" | "action" | "p
 /**
  * Which slot an absolute price trigger occupies, if any: the buy (ENTER), the
  * floor (a downside EXIT on a holding, STOP_WATCHING on a watch), the sale on
- * the close (a downside EXIT that waits for the day's close) or the upside
+ * the close (the playbook's failure line, `isCloseSaleLine`) or the upside
  * rule (an upside EXIT or REVIEW). One trigger per slot is the rule every
  * write path keeps.
  */
@@ -85,7 +86,7 @@ export function levelSlotOf(t: Trigger, direction: string | null): LevelSlot | n
   const level = typedLevel(t, direction);
   if (!level) return null;
   if (t.action === "ENTER") return "ENTRY";
-  if (level.side === "DOWNSIDE" && t.action === "EXIT" && level.close) return "CLOSE_SALE";
+  if (level.side === "DOWNSIDE" && isCloseSaleLine(t)) return "CLOSE_SALE";
   if (level.side === "DOWNSIDE") return t.action === "EXIT" || t.action === "STOP_WATCHING" ? "FLOOR" : null;
   return t.action === "EXIT" || t.action === "REVIEW" ? "TARGET" : null;
 }

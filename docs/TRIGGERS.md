@@ -592,9 +592,12 @@ Rules run per op on the resulting list; a refused op is returned by id with
 the reason and the rest of the call lands (`data.trigger_ops` on the tool):
 
 - One trigger per bucket, one per plan slot: adding a second buy trigger,
-  target, floor or review cadence **edits the one that is there**. A sale at
-  a price that waits for the close (`CLOSE_SALE`, `levelSlotOf`) is its own
-  slot beside the floor (expert review F2-6): a holding may keep one of each.
+  target, floor or review cadence **edits the one that is there**. A
+  playbook's failure line, a sale at a price on the close marked as a
+  holding's playbook line (`CLOSE_SALE`, `isCloseSaleLine`), is its own slot
+  beside the floor (expert review F2-6): a holding may keep one of each. A
+  floor on the close is still the floor. An edit that changes a trigger's
+  kind into one the stock holds is refused, as an add's `collision`.
 - An edited trigger keeps its id. A change to its condition or action starts it
   fresh (its fire state cleared, so a true one fires at the next check); a
   change to its mode or note keeps it.

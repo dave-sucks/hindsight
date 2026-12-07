@@ -44,7 +44,7 @@
  * run this gate.
  */
 
-import { triggerSlot } from "./condition/slot";
+import { isCloseSaleLine, triggerSlot } from "./condition/slot";
 import { conditionsOf, loosens, sentenceOf, shapeOf } from "./condition";
 import { protectiveExitCloseReason } from "./types";
 import { FIRE_MODE_SPEED, fireModeLabel, fireModeOf } from "./fire-mode";
@@ -184,15 +184,16 @@ const NEXT_MOVE = "If you'd set it elsewhere, keep it and give the price you'd s
 export function describeRatchetViolation(v: RatchetViolation, at: { price?: number | null } = {}): string {
   const rung = describeProtectiveRung(v.before);
   const numbers = floorNumbers(v.before, at.price);
+  const kind = isCloseSaleLine(v.before) ? "a sale on the close" : "a floor";
   switch (v.reason) {
     case "REMOVED":
-      return `"${rung}" stays: only the owner removes a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
+      return `"${rung}" stays: only the owner removes ${kind} on a stock we own.${numbers} ${NEXT_MOVE}`;
     case "LOWERED": {
       const to = v.after ? describeProtectiveRung(v.after) : "a weaker level";
-      return `"${rung}" stays, not "${to}": only the owner lowers a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
+      return `"${rung}" stays, not "${to}": only the owner lowers ${kind} on a stock we own.${numbers} ${NEXT_MOVE}`;
     }
     case "FIREMODE_DEMOTED":
-      return `"${rung}" stays ${fireModeLabel(fireModeOf(v.before), "EXIT")}, not ${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}: only the owner makes a floor on a stock we own act later when it fires.${numbers} ${NEXT_MOVE}`;
+      return `"${rung}" stays ${fireModeLabel(fireModeOf(v.before), "EXIT")}, not ${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}: only the owner makes ${kind} on a stock we own act later when it fires.${numbers} ${NEXT_MOVE}`;
   }
 }
 

@@ -53,7 +53,7 @@ import { namedDayOf } from "./condition/measures/schedule";
 import type { ResolvedTrigger } from "./levels";
 import type { Trigger, TriggerAction } from "./types";
 import { defaultFireMode, fireModeOf, fireModeProblem, fireModeWords, onFireMeans, trimPctOf, type FireMode } from "./fire-mode";
-import { triggerSlot } from "./condition/slot";
+import { isCloseSaleLine, triggerSlot } from "./condition/slot";
 import { samePredicate } from "./condition/stored";
 import {
   actionProblem,
@@ -547,7 +547,13 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const watchProblem = onAWatch(predicate);
     if (watchProblem) return refuse("edit", op.id, `Edit ${name}`, watchProblem);
     let rationale = op.rationale?.trim() || target.rationale;
-    const slot = levelSlotOf({ ...target, predicate, action }, direction);
+    // An edit never turns the floor into another kind: a floor set to wait for the close is still the floor, so it
+    // drops a playbook's mark that would read it as the sale on the close (the second read of #1320).
+    const staysFloor = levelSlotOf(target, direction) === "FLOOR" && isCloseSaleLine({ ...target, predicate, action });
+    const { playbook: _mark, ...unmarked } = target;
+    void _mark;
+    const asIs: Trigger = staysFloor ? (unmarked as Trigger) : target;
+    const slot = levelSlotOf({ ...asIs, predicate, action }, direction);
     const level = levelOf(predicate);
     if (!op.rationale?.trim() && wanted && current && wanted.value !== current.value) {
       rationale =
@@ -559,7 +565,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     }
     if (hisRaise) rationale = raisedNote(target.rationale, current!.value, wanted!.value, op.rationale, addedTriggerRationale(action, predicate));
     const edited: Trigger = {
-      ...target,
+      ...asIs,
       predicate,
       action,
       rationale,
@@ -604,8 +610,11 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     }
     if (closeNotApplied) parts.push(notOnClose);
     const text = parts.join("; ");
-    // A new condition that moves it to another kind of trigger takes that kind's place only when the stock has none.
-    const clash = swaps ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
+    // An edit that moves it to another kind of trigger (a new condition, a new action, the close setting) takes that
+    // kind's place only when the stock has none: one per kind, on an edit as on an add (the second read of #1320: the
+    // sale on the close set to sell during the day, beside the floor).
+    const movesKind = swaps || triggerSlot(edited) !== triggerSlot(target) || levelSlotOf(edited, direction) !== levelSlotOf(target, direction);
+    const clash = movesKind ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
     if (clash) return refuse("edit", op.id, text, `This stock already has "${describeTrigger(clash)}" (${short(clash.id)}). Edit that one instead, or remove it first.`);
 
     const blocked = ratchetReason(next) ?? (changed ? capReason(next, op.id) : null);

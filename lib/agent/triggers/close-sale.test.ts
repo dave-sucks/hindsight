@@ -15,6 +15,8 @@ import { triggerSlot } from "./condition/slot";
 import { protectiveRatchetViolations } from "./ratchet";
 import { sentenceOf } from "./condition";
 import { autoStopOps } from "@/lib/trading/auto-stop";
+import { computeLadderHealth } from "@/lib/agent/ladder-health";
+import { holdingLineOps, onStockBySlot, playbookSwitchLine, pricedTemplate } from "@/lib/agent/knowledge/playbooks";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import type { Trigger } from "./types";
 
@@ -98,5 +100,75 @@ describe("the playbooks' failure lines (expert review F2-6)", () => {
 
   it("the gap day's middle stays a look", () => {
     expect(line("EPISODIC_PIVOT", "{gapDayMid}")).toMatchObject({ action: "REVIEW", fireMode: "ASK_NOW" });
+  });
+});
+
+// The second read of #1320 (Fable): the sale on the close is a role, the playbook's failure line, not the close flag.
+describe("the floor stays the floor; the sale on the close is the playbook's failure line", () => {
+  it("the owner's or an agent's stop on the close is the floor, and Stop when buying leaves his alone", () => {
+    const his: Trigger = { ...floor, id: "his", source: "PRINCIPAL", predicate: { watch: "price", is: "below", value: 100, settings: { close: true } } };
+    expect(levelSlotOf(his, "LONG")).toBe("FLOOR");
+    expect(levelSlotOf({ ...his, source: "AGENT" }, "LONG")).toBe("FLOOR");
+    expect(autoStopOps({ triggers: [his], direction: "LONG", buyPrice: 106, setting: { on: true, pct: 8 } })).toEqual([]);
+  });
+
+  it("the ladder's floor is the floor, not the sale on the close above it", () => {
+    const health = computeLadderHealth({ direction: "LONG", avgCost: 106, currentPrice: 107, triggers: [floor, closeSale], now: new Date("2026-12-07T15:00:00Z") });
+    expect(health?.floor?.triggerId).toBe("floor");
+    expect(health?.floor?.price).toBe(97.52);
+  });
+
+  it("an edit that makes the sale on the close sell during the day, beside the floor, is refused with the floor named", () => {
+    const r = held([floor, closeSale], [{ op: "edit", id: "pivot", close: false }]);
+    expect(r.results[0]).toMatchObject({ ok: false, reason: expect.stringContaining('already has "Sell if below $97.52"') });
+    expect(r.triggers.find((t) => t.id === "pivot")).toEqual(closeSale);
+  });
+
+  it("the owner sets a playbook-marked floor to wait for the close: it stays the floor, beside the sale on the close", () => {
+    const marked: Trigger = { ...floor, playbook: "PROPOSAL" };
+    const r = held([marked, closeSale], [{ op: "edit", id: "floor", close: true }], "PRINCIPAL");
+    expect(r.results[0].ok).toBe(true);
+    const after = r.triggers.find((t) => t.id === "floor")!;
+    expect(levelSlotOf(after, "LONG")).toBe("FLOOR");
+    expect(sentenceOf(after)).toBe("Sell if below $97.52 · only on the close");
+    expect(r.triggers.find((t) => t.id === "pivot")).toEqual(closeSale);
+  });
+
+  it("the playbook's floor, priced, carries no playbook mark", () => {
+    const sellLine = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.find((t) => t.action === "EXIT" && JSON.stringify(t.predicate).includes("{sellPrice}"))!;
+    const priced = pricedTemplate(sellLine, { chart: null, buy: 106, sale: 97.52 });
+    expect("trigger" in priced && priced.trigger.playbook).toBeFalsy();
+  });
+});
+
+describe("CSCO's pivot look counts as the breakout's line (the second read of #1320)", () => {
+  // CSCO on Dec 4: bought over a $105.42 pivot; its look at a close under the pivot was written before the line became a sale.
+  const look: Trigger = { id: "look", action: "REVIEW", fireMode: "ASK_NOW", source: "DEFAULT", playbook: "PROPOSAL", predicate: { watch: "price", is: "below", value: 105.42, settings: { close: true } }, rationale: "A close back under the pivot." };
+  const cscoFloor: Trigger = { id: "floor", action: "EXIT", fireMode: "DO_IT", source: "AGENT", predicate: { watch: "price", is: "below", value: 101.98 }, rationale: "Under the base." };
+  const chart = { price: 107, base: { pivot: 105.42, low: 99 }, gaps: [], reportDay: null, range: { high20: 108, low20: 99, high52w: 108, low52w: 60 }, swings: { lastHigh: null, lastLow: null } };
+  const pivotLine = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.find((t) => JSON.stringify(t.predicate).includes("{pivot}") && t.writtenOn === "PROPOSAL")!;
+
+  it("After the buy and a switch don't write the sale beside it", () => {
+    const { ops, notWritten } = holdingLineOps(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, [cscoFloor, look], { chart: chart as never, buy: 106, sale: 101.98 });
+    expect(ops.some((o) => o.op === "add" && o.trigger.action === "EXIT")).toBe(false);
+    expect(notWritten.map((n) => n.text)).toContain("Kept Review if below $105.42 · only on the close; the playbook's Sell if below $105.42 · only on the close not written");
+  });
+
+  it("the playbook block marks it on the stock", () => {
+    expect(onStockBySlot([cscoFloor, look])(pivotLine)).toBe("Review if below $105.42 · only on the close");
+  });
+
+  it("a look at a price above is no match for a trim's line", () => {
+    const owners: Trigger = { id: "owners", action: "REVIEW", source: "PRINCIPAL", playbook: "FILL", predicate: { watch: "price", is: "above", value: 95 }, rationale: "Mine." };
+    const trim = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.find((t) => t.action === "TRIM")!;
+    expect(onStockBySlot([owners])(trim)).toBeNull();
+  });
+});
+
+describe("a playbook switch that can't take a sale off says which stayed (the second read of #1320)", () => {
+  it("names the sale and that the owner removes it", () => {
+    expect(playbookSwitchLine({ from: "BASE_BREAKOUT", to: "MA_PULLBACK", off: 1, on: 3, floor: "Sell if below $97.52", stayed: ["Sell if below $105 · only on the close"] })).toContain(
+      'Still on it from the old playbook, yours to remove: "Sell if below $105 · only on the close".',
+    );
   });
 });
