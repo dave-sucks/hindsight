@@ -16,12 +16,12 @@ export const volume: MeasureDef = {
   label: "Volume",
   // "on 2× normal volume or more"
   word: "On",
-  watches: "Today's volume so far is that many times its normal volume by this time of day, or more (2 = twice normal).",
   value: { suffix: "× normal volume or more", placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
   // Heavy volume is a sign something happened: its look is news.
   wakes: () => "NEWS",
   fresh: () => ({ watch: "volume" }),
   fits: (c) => c.value != null,
+  takes: "value: today's volume so far as a multiple of normal by this time of day, or more (2 = twice).",
   shape: "Volume takes a number: how many times normal volume.",
 };
 
@@ -31,7 +31,6 @@ export const strength: MeasureDef = {
   type: "indicator",
   label: "vs. S&P",
   word: "Ahead of the S&P by",
-  watches: "Its return minus the S&P's over the window is that many percentage points or more (a negative number: no more than that far behind).",
   // "ahead of the S&P by 5 points or more over 3 months"; behind it is legal: "no more than 5 points behind the S&P over 3 months".
   says: (c) => {
     const n = c.value ?? 0;
@@ -56,6 +55,7 @@ export const strength: MeasureDef = {
   rises: (c) => ((c.value ?? 0) >= 0 ? true : null),
   fresh: () => ({ watch: "strength", settings: { window: "3M" } }),
   fits: (c) => c.value != null && ["1M", "3M", "6M"].includes(window(c)),
+  takes: "value: its return minus the S&P's, in percentage points, over settings.window 1M, 3M or 6M (negative: no further behind than that).",
   shape: "Strength vs the S&P takes a number and a window of 1M, 3M or 6M.",
 };
 
@@ -66,12 +66,12 @@ export const gap: MeasureDef = {
   label: "Gap up",
   // "gapped up 8% or more"
   word: "Gapped up",
-  watches: "It opened that % or more above yesterday's close.",
   value: { suffix: "% or more", placeholder: "4", range: { what: "A gap", unit: "%", over: 0, max: 100 } },
   rises: () => true,
   wakes: () => "NEWS",
   fresh: () => ({ watch: "gap" }),
   fits: (c) => c.value != null,
+  takes: "value: the % it opened above yesterday's close, or more.",
   shape: "A gap takes a number: the % gap up.",
 };
 
@@ -99,6 +99,7 @@ export const trend: MeasureDef = {
   why: (c, words) => `${words} ${c.is === "below" ? "falling" : "rising"}`,
   fresh: () => ({ watch: "trend", is: "above", variable: "sma50" }),
   fits: (c) => (c.is === "above" || c.is === "below") && (TREND_AVERAGES as readonly string[]).includes(c.variable ?? ""),
+  takes: "is above (rising) or below (falling): the average in value, sma50 or sma200, against 20 sessions ago.",
   shape: "An average's direction is rising (above) or falling (below), of the 50-day or the 200-day average.",
 };
 
@@ -109,7 +110,6 @@ export const higherLow: MeasureDef = {
   label: "Higher low",
   // "holding a higher low 3% or more above the 60-day low"
   word: "Holding a higher low",
-  watches: `Its newest swing low since the ${FLUSH_LOOKBACK}-day low sits that % or more above that low, while the price stays above it.`,
   value: {
     suffix: `% or more above the ${FLUSH_LOOKBACK}-day low`,
     placeholder: "3",
@@ -120,6 +120,7 @@ export const higherLow: MeasureDef = {
   rises: () => true,
   fresh: () => ({ watch: "higher_low", value: 3 }),
   fits: (c) => c.value != null,
+  takes: `value: the % its newest swing low since the ${FLUSH_LOOKBACK}-day low sits above that low, the price still above it.`,
   shape: `A higher low takes a number: how far, in %, the newest swing low since the ${FLUSH_LOOKBACK}-day low sits above that low.`,
 };
 
@@ -162,5 +163,6 @@ export const groupFund: MeasureDef = {
   actions: ["ENTER", "ADD", "REVIEW"],
   fresh: () => ({ watch: "fund", is: "above", variable: "sma20" }),
   fits: (c) => (c.is === "above" || c.is === "below") && (FUND_AVERAGES as readonly string[]).includes(c.variable ?? ""),
+  takes: "is above or below: its group's fund (its GICS industry's, else its sector's) against the average in value, sma20, sma50 or sma200. settings.close.",
   shape: "A group's fund is above or below its own 20-, 50- or 200-day average; it can wait for the close.",
 };

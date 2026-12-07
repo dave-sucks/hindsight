@@ -116,7 +116,7 @@ describe("applyTriggerOps — edits", () => {
   it("an agent's level edit without a rationale is refused, by id", () => {
     const out = watch([{ op: "edit", id: "buy", value: 190 }]);
     expect(out.results[0]).toMatchObject({ op: "edit", id: "buy", ok: false, text: "Buy $183 → $190" });
-    expect(out.results[0].reason).toMatch(/rationale/);
+    expect(out.results[0].reason).toMatch(/Resend this edit with `reason`/);
     expect(out.triggers).toEqual([buy, target, stopLine, clock]);
   });
 

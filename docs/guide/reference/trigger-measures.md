@@ -20,6 +20,8 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 `is`: below fires once the price is below the value (a pullback); above fires once the price is above the value (a breakout, adding on strength).
 
+Takes: is below (a pullback to it) or above (a break through it) the price in value; never below a Street target. settings.close.
+
 **Variables** (stands in for the number):
 
 - `prev_close`: Yesterday's close
@@ -68,6 +70,8 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 `watch: "move"` · is: `below` / `near` / `above` · value: more than 0% and under 100% · actions: buy, add, trim, sell, stop watching, review · reads: the live quote
 
 `is`: below fires once the price is down that % or more from the line in variable (from the high since we bought: a trail); near fires once the price is within that % of the line (an average, the 52-week high); above fires once the price is up that % or more from the line.
+
+Takes: is below, near (within) or above by value %, from the line in variable (peak, the high since we bought: a trail). settings.close; settings.at "peak" reads our best gain since the buy.
 
 **Variables** (the number is measured from it):
 
@@ -127,7 +131,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "volume"` · value: more than 0× and up to 50× · actions: buy, add, trim, sell, stop watching, review · reads: snapshot, volume
 
-`watch`: Today's volume so far is that many times its normal volume by this time of day, or more (2 = twice normal).
+Takes: value: today's volume so far as a multiple of normal by this time of day, or more (2 = twice).
 
 **Examples:**
 
@@ -141,7 +145,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "strength"` · value: from -100 to 500 points · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
 
-`watch`: Its return minus the S&P's over the window is that many percentage points or more (a negative number: no more than that far behind).
+Takes: value: its return minus the S&P's, in percentage points, over settings.window 1M, 3M or 6M (negative: no further behind than that).
 
 **Settings:**
 
@@ -159,7 +163,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "gap"` · value: more than 0% and up to 100% · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
 
-`watch`: It opened that % or more above yesterday's close.
+Takes: value: the % it opened above yesterday's close, or more.
 
 **Examples:**
 
@@ -174,6 +178,8 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 `watch: "trend"` · is: `above` / `below` · no number · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
 
 `is`: above fires once the average is more than 0.5% higher than 20 sessions ago; below fires once the average is more than 0.5% lower than 20 sessions ago.
+
+Takes: is above (rising) or below (falling): the average in value, sma50 or sma200, against 20 sessions ago.
 
 **Variables** (stands in for the number):
 
@@ -192,7 +198,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "higher_low"` · value: from 0% to 50% · actions: buy, add, review · reads: snapshot
 
-`watch`: Its newest swing low since the 60-day low sits that % or more above that low, while the price stays above it.
+Takes: value: the % its newest swing low since the 60-day low sits above that low, the price still above it.
 
 **Examples:**
 
@@ -207,6 +213,8 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 `watch: "fund"` · is: `above` / `below` · no number · actions: buy, add, review · reads: snapshot, fund
 
 `is`: above fires once the stock's group fund (its GICS industry's, else its sector's) is above the average; below fires once it is below the average.
+
+Takes: is above or below: its group's fund (its GICS industry's, else its sector's) against the average in value, sma20, sma50 or sma200. settings.close.
 
 **Variables** (stands in for the number):
 
@@ -236,6 +244,8 @@ Before a report, and in the days after the first session that traded it. Read fr
 
 `is`: before fires once the next report is that many days away or fewer (a heads-up); after fires once the last report's first trading day was that many trading days ago or fewer (0: that day itself: the report day for a report before the open, the next session for one after the close).
 
+Takes: is before: the next report is value days away or fewer (1 to 14); after: its first trading day was value trading days ago or fewer (0 to 5; 0 is that day).
+
 **Examples:**
 
 - "Review if within 3 days before earnings". Three days out: decide whether to hold through the print.
@@ -258,7 +268,7 @@ What the company tells the SEC, and what its insiders buy. Read live from SEC ED
 
 `watch: "filing"` · no number · actions: review · reads: filings
 
-`watch`: The company files this with the SEC: tier:MATERIAL is anything material, tier:RED a red flag, or one 8-K item or form by its code.
+Takes: value: the filing, by 8-K item ("item 5.02") or form ("form S-3"), or "anything material" or "a red flag".
 
 **Variables** (stands in for the number):
 
@@ -319,7 +329,7 @@ What the company tells the SEC, and what its insiders buy. Read live from SEC ED
 
 `watch: "insiders"` · value: a whole number from 1 to 10 insiders · actions: review · reads: snapshot
 
-`watch`: That many insiders or more bought in the look-back (settings.days, 30 unless said), each person or fund counted once.
+Takes: value: how many insiders bought in settings.days, 30 or 90 (30 unless said), each person or fund once.
 
 **Settings:**
 
@@ -341,7 +351,7 @@ A high note from the Market Reviewer on the stock. Read right after the Market R
 
 `watch: "note"` · no number · actions: review · reads: notes
 
-`watch`: The Market Reviewer writes a high-impact news note on the stock. It takes nothing more.
+Takes: the Market Reviewer's high-impact news note on the stock; nothing more.
 
 **Examples:**
 
@@ -359,7 +369,7 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 `watch: "repeat"` · value: a whole number from 1 to 365 days · actions: review · a clock, stands alone
 
-`watch`: A review clock: a look every that many calendar days, counted from the last review (or from when the stock was written).
+Takes: value: a review every that many calendar days, from the last review.
 
 **Examples:**
 
@@ -374,6 +384,8 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 `watch: "from_date"` · is: `after` / `before` / `on` · value: a whole number from 0 to 260 days · actions: trim, sell, stop watching, review · a clock, stands alone
 
 `is`: after fires once that many days have passed since the date in variable (from the buy: trading days, the buy's day being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer; with until, and more than until days away; on fires once the day in settings.date has come (New York), with no value and no variable; for an investor day or a conference, name the day after it.
+
+Takes: is after: value days since variable "buy" (trading days, its day 0) or "event"; before: value days or fewer to the event; settings.until shuts the window. on: the day in settings.date (YYYY-MM-DD), nothing more.
 
 **Variables** (the number is measured from it):
 

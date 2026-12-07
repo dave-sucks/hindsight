@@ -475,14 +475,14 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
       return refuse("edit", op.id, `Edit ${name}`, "Send the number inside the new condition, not beside it.");
     }
     if (swaps && actor === "AGENT" && !op.rationale?.trim() && !samePredicate(tw, op.predicate!)) {
-      return refuse("edit", op.id, `${sentenceOf(target)} → ${sentenceOf({ ...target, predicate: op.predicate! })}`, "A new condition needs its reason. Resend this edit with `rationale`.");
+      return refuse("edit", op.id, `${sentenceOf(target)} → ${sentenceOf({ ...target, predicate: op.predicate! })}`, "A new condition needs its reason. Resend this edit with `reason`.");
     }
     if (op.value !== undefined && group && !subject && own.length > 1) {
       return refuse("edit", op.id, `Edit ${name}`, `This trigger has ${own.length} numbers and an edit can't tell which one moves — it is ${conditionSentence(tw)}. Remove it and add the trigger you mean.`);
     }
     if (wanted) {
       if (subject && namedDayOf(subject)) {
-        return refuse("edit", op.id, `Edit ${name}`, `A named day has no number to change. To move the day, send \`predicate\` with the new date: { watch: "from_date", is: "on", settings: { date: "YYYY-MM-DD" } }.`);
+        return refuse("edit", op.id, `Edit ${name}`, `A named day has no number to change. To move the day, send a new \`condition\` with the new date: { watch: "from_date", is: "on", settings: { date: "YYYY-MM-DD" } }.`);
       }
       if (!current || (op.unit && op.unit !== current.field)) {
         const what = op.unit ? `no editable \`${op.unit}\`` : "no number to change";
@@ -502,7 +502,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
           "edit",
           op.id,
           `${name} ${fmtValue(wanted.field, current.value)} → ${fmtValue(wanted.field, wanted.value)}`,
-          "A level change needs a rationale — the sentence moves with the number. Resend this edit with `rationale`.",
+          "A level change needs its reason: the sentence moves with the number. Resend this edit with `reason`.",
           { to: wanted.value },
         );
       }

@@ -65,6 +65,7 @@ export const price: MeasureDef = {
     if (c.settings?.close === true) return false;
     return ((c.variable === "high20" || c.variable === "high52" || STREET.has(c.variable)) && c.is === "above");
   },
+  takes: "is below (a pullback to it) or above (a break through it) the price in value; never below a Street target. settings.close.",
   shape: "A price is above or below a typed price, an average or what we paid, or above a high or one of the Street's targets (never below the Street: it is evidence, not a floor); only a typed price or an average can wait for the close.",
 };
 
@@ -166,6 +167,7 @@ export const move: MeasureDef = {
     if (c.is !== "above" && c.is !== "below") return false;
     return MOVE_WINDOW[c.variable] != null || c.variable === "entry" || (c.variable === "peak" && c.is === "below");
   },
+  takes: 'is below, near (within) or above by value %, from the line in variable (peak, the high since we bought: a trail). settings.close; settings.at "peak" reads our best gain since the buy.',
   shape: "A % move is within an average or the 52-week high, up or down from a recent close or what we paid, or down from the high since we bought; any of them can wait for the close. Read at the high since we bought, it is only a gain up from what we paid: our best gain since the buy.",
 };
 

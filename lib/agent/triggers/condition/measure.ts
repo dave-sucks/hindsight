@@ -96,11 +96,12 @@ export interface MeasureDef {
   /** One choice: the form's first place holds it alone ("Above", "Every", "Files"). */
   word?: string;
   /**
-   * For a measure with no buttons to say it (`means`): what it watches and what its number is, in one line
-   * ("today's volume as a multiple of normal"). The agents' tools describe `watch` with it (expert review F1-2:
-   * six measures took a bare number, and nothing said whether 1.5 was a multiple, a % or points).
+   * What it takes, in one line: what each field holds and in what unit ("value: today's volume so far as a
+   * multiple of normal…"). The agents' one condition form lists it, one line per measure (expert review F2-1;
+   * F1-2: six measures took a bare number, and nothing said whether 1.5 was a multiple, a % or points). Every
+   * measure a stock's trigger can use has one; the account's market measures, which no agent writes, don't.
    */
-  watches?: string;
+  takes?: string;
   value: ValueDef;
   variables?: VariablesDef;
   settings?: readonly SettingDef[];

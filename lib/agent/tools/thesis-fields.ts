@@ -37,7 +37,7 @@ const sectionBullets = z
 export const TRIGGER_EDITS = {
   ladder: "The new thesis's triggers: its buy, its floor and anything else it should act on, one trigger each. A watch gets nothing it is not given here.",
   add: "Triggers to add. A stock has one buy at a price, one floor, one upside line and one review schedule: adding one of a kind it already has changes the one it has.",
-  edit: "Triggers to edit, by the id shown on the thesis: the number, the action, the fire mode or the wording. A number change needs a rationale.",
+  edit: "Changes, each by the trigger's id with only what changes: a new number, whether it waits for the close, what it does, who acts, a reason, or a whole new condition. A new number or condition needs a reason.",
   remove: "Triggers to remove, by id.",
 } as const;
 

@@ -43,5 +43,6 @@ export const report: MeasureDef = {
   wakes: (c) => (c.is === "before" ? "REPORT_AHEAD" : "REPORT"),
   fresh: () => ({ watch: "report", is: "before" }),
   fits: (c) => c.value != null && (c.is === "before" || c.is === "after"),
+  takes: "is before: the next report is value days away or fewer (1 to 14); after: its first trading day was value trading days ago or fewer (0 to 5; 0 is that day).",
   shape: "Earnings is before or after the report, a number of days.",
 };

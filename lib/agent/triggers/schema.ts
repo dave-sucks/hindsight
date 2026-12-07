@@ -13,6 +13,7 @@ import type { Condition, Direction, SettingDef, VariableId, Watch, When } from "
 import { directionWords, type MeasureDef } from "./condition/measure";
 import { MEASURES, STOCK_MEASURES, declaredOnly, settingDefs } from "./condition/catalog";
 import { notACondition, refusalOf } from "./condition/valid";
+import { DATE_VARIABLES, variableDef } from "./condition/variables";
 import { settingRefusal } from "./condition/range";
 import { FIRE_MODES, isFireMode } from "./fire-mode";
 
@@ -32,15 +33,16 @@ export const triggerPredicateSchema = z.unknown().transform((p, ctx): When => {
 });
 
 /**
- * The condition as the model writes it: one branch per measure, keyed on
- * `watch`, holding only the fields that measure takes (its buttons, its
- * value, what it is measured from, its own settings), so a model has nothing
- * to fill that the measure doesn't read. It is the form's fields: a price's
- * one input takes a dollar number or a line (the 50-day average), and a
- * filing's is which filing. A number's range is not written here: the save
- * holds each value and setting to the catalog's range (./condition/range) and
- * a refusal names the number. A field a branch doesn't list is dropped. The condition
- * is defined once per tool (`Condition`); `toStored` maps it onto the stored
+ * The condition as the model writes it: one form for every measure (expert
+ * review F2-1), `{ watch, is?, value?, variable?, settings? }`, with one line
+ * per measure from the catalog (`takes`) saying what that measure takes and in
+ * what unit. Behind the form each measure's own branch checks it, holding only
+ * the fields that measure reads: a price's one input takes a dollar number or a
+ * line, a filing's is which filing. A direction or a value the measure doesn't
+ * take is refused, naming it; a setting or a line it doesn't take is dropped. A number's range
+ * is not written here: the save holds each value and setting to the catalog's
+ * range (./condition/range) and a refusal names the number. The form is
+ * defined once per tool (`Condition`); `toStored` maps it onto the stored
  * shape. An old kind is refused with the list of measures.
  */
 export function predicateInputSchema(opts: { keys?: boolean; noTypedPrices?: boolean } = {}) {
@@ -87,27 +89,58 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
       const said = def ? settingRefusal(def, (input as { settings?: Record<string, unknown> }).settings?.[key]) : null;
       if (said) return said;
     }
-    // The choice written as storage keeps it (`variable`) where the measure reads it from `value`. (The Writer's
-    // refusals of 11-10 and 11-13 were not a model writing this: its own parse had already converted the call.)
-    const sent = input as { value?: unknown; variable?: unknown };
-    if (issue.path[0] === "value" && sent.value == null && typeof sent.variable === "string" && choiceInValue(MEASURES[w as Watch])) {
-      return `For ${w}, ${JSON.stringify(sent.variable)} goes in \`value\`, not \`variable\`. ${MEASURES[w as Watch].shape}`;
-    }
     const field = issue.path.join(".") || "condition";
-    return `For ${w}, \`${field}\` is wrong: ${issue.message}. ${MEASURES[w as Watch].shape}`;
+    const sent = (input as Record<string, unknown>)[String(issue.path[0])];
+    const missing = issue.path.length === 1 && sent == null;
+    const m = MEASURES[w as Watch];
+    // A line or a number the measure can't read: what it takes instead, by name (the second read of #1319).
+    const own = lineIds(m);
+    const linesSaid = own.length ? ` Its lines: ${own.join(", ")}.` : "";
+    if (!missing && field === "value" && m.variables?.mode === "replace" && m.id !== "filing") {
+      if (typeof sent === "number" && noTypedPrices) return `For ${w}, a run never types a price: write a chart key ({swingLow}, {pivot}, …) or a line in \`value\`, and code writes today's number.${linesSaid}`;
+      if (typeof sent === "string") return `For ${w}, "${sent}" is neither a line nor a chart key${keys ? " (a chart key is in braces: {swingLow})" : ""}.${linesSaid}`;
+    }
+    if (!missing && field === "variable" && typeof sent === "string") return `For ${w}, "${sent}" isn't a line it reads.${linesSaid}`;
+    return `For ${w}, \`${field}\` is ${missing ? "missing" : "wrong"}: ${issue.message}. ${m.takes ?? m.shape}`;
   };
   const branches = Object.values(byWatch) as unknown as [z.ZodObject, z.ZodObject, ...z.ZodObject[]];
-  // `anyOf`, not `oneOf`: with the same branches as a discriminated union (`oneOf`), DOCU's trigger
-  // run stopped writing triggers at all (0 of 8 re-priced, 3 bought into the dip); as `anyOf`, 8 of 8.
-  const condition = z.union(branches, { error: (iss) => explain(iss.input) }).meta({ id: "Condition" });
-  const stored = condition.transform((c) => toStored(c as AgentCondition));
-  // Two or more conditions that must all hold. "Either one" is two triggers.
-  const group = z.object({
-    match: z.literal("all"),
-    conditions: z.array(stored).min(2).max(8),
+  // `anyOf`, not `oneOf`, wherever the branches are a union: with them as a discriminated union (`oneOf`), DOCU's
+  // trigger run stopped writing triggers at all (0 of 8 re-priced, 3 bought into the dip); as `anyOf`, 8 of 8. The
+  // model now sees one form (F2-1), and the branches check it.
+  const check = z.union(branches);
+  const stored = conditionForm(keys, noTypedPrices).transform((sent, ctx): Condition => {
+    const c = withChoicesNamed(sent);
+    const read = check.safeParse(c);
+    if (!read.success) {
+      ctx.addIssue({ code: "custom", message: explain(c) });
+      return z.NEVER;
+    }
+    const m = MEASURES[c.watch as Watch];
+    const takes = new Set(Object.keys(byWatch[c.watch as Watch].shape));
+    const stray = (["is", "value"] as const).find((f) => (c as Record<string, unknown>)[f] != null && !takes.has(f));
+    if (stray) {
+      const why = stray === "is" ? ` (it reads its number or more, so "${c.is}" can't be said)` : "";
+      ctx.addIssue({ code: "custom", message: `${c.watch} takes no \`${stray}\`${why}; leave it out. It takes: ${m.takes ?? m.shape}` });
+      return z.NEVER;
+    }
+    return toStored(read.data as AgentCondition);
   });
+  // Two or more conditions that must all hold. "Either one" is two triggers.
+  const group = z
+    .object({
+      match: z.literal("all"),
+      conditions: z.array(stored).min(2).max(8),
+    })
+    .meta({ id: "AllOf" });
   return z
-    .union([stored, group], { error: (iss) => explain(iss.input) })
+    // A single condition's own refusal (the check behind the form) is the one said; else what's wrong, explained.
+    .union([stored, group], {
+      error: (iss) => {
+        const tries = (iss as { errors?: Array<Array<{ code: string; message: string }>> }).errors ?? [];
+        const own = tries[(iss.input as { match?: unknown } | null)?.match === "all" ? 1 : 0]?.find((e) => e.code === "custom");
+        return own?.message ?? explain(iss.input);
+      },
+    })
     .describe("One condition, or { match: \"all\", conditions } for two or more that must all hold. For either one, write two triggers.")
     .superRefine((w, ctx) => {
       const refused = refusalOf(keys ? keysAsOne(w) : w);
@@ -115,6 +148,89 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
     })
     // A setting the measure doesn't take is dropped, never stored.
     .transform((w) => declaredOnly(w as When));
+}
+
+/** The one form a model fills for any measure (F2-1): every field any measure takes, and one line per measure. */
+function conditionForm(keys: boolean, noTypedPrices: boolean) {
+  const ids = STOCK_MEASURES.map((m) => m.id) as [Watch, ...Watch[]];
+  const dirs = [...new Set(STOCK_MEASURES.flatMap((m) => (m.buttons ?? []).map((b) => b.is)))] as [Direction, ...Direction[]];
+  // Each measure's own lines, the ones it can read (fittingVariables), where its line doesn't already name them all.
+  const linesOf = (m: MeasureDef) => {
+    const own = lineIds(m);
+    return own.length && own.some((id) => !(m.takes ?? "").includes(id)) ? ` Lines: ${own.map(named).join(", ")}.` : "";
+  };
+  // Every setting any measure takes, once by its key; each measure's line says which are its own.
+  const settings: Record<string, z.ZodTypeAny> = {};
+  for (const d of STOCK_MEASURES.flatMap((m) => m.settings ?? [])) {
+    if (settings[d.key]) continue;
+    const sample = d.options?.[0]?.value ?? d.default;
+    settings[d.key] = (d.date
+      ? z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+      : d.options
+        ? typeof sample === "boolean"
+          ? z.boolean()
+          : z.literal(d.options.map((o) => o.value) as [string | number, ...(string | number)[]])
+        : z.number()
+    ).optional();
+  }
+  if (settings.close) settings.close = z.boolean().optional().describe("true: waits for the day's close (read at 4:20 PM ET).");
+  const price = noTypedPrices ? "a line or a chart key, never a typed price" : keys ? "a $ price, a line or a chart key" : "a $ price or a line";
+  const perMeasure = STOCK_MEASURES.map((m) => `- ${m.id}: ${m.takes ?? m.shape}${linesOf(m)}`).join("\n");
+  return z
+    .preprocess(
+      withoutStrays,
+      z.object({
+        watch: z.enum(ids),
+        is: z.enum(dirs).optional(),
+        value: z.union([z.number(), z.string()]).optional(),
+        variable: z.string().optional(),
+        settings: z.object(settings).optional(),
+      }),
+    )
+    .describe(
+      `One condition. What each measure takes, and in what unit (a field it doesn't list, leave out):\n${perMeasure}\n` +
+        `A price's value is ${price}.`,
+    )
+    .meta({ id: "Condition" });
+}
+
+/**
+ * What a measure can't read, dropped before the form checks it: a setting it doesn't take, and a `variable`
+ * beside a measure with none, and "above" on a measure with no direction (it reads its number or more). DOCU's
+ * trigger runs (2026-09-28) filled every field of every condition, a line beside a typed price and another
+ * measure's settings, and refusing them saved nothing in 6 of 8 runs. Any other stray `is`, and a stray `value`,
+ * is refused after (it would change what the trigger means). Pure.
+ */
+function withoutStrays(x: unknown): unknown {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return x;
+  const c = x as { watch?: unknown; variable?: unknown; settings?: unknown };
+  const m = typeof c.watch === "string" ? MEASURES[c.watch as Watch] : undefined;
+  if (!m) return x;
+  const out: Record<string, unknown> = { ...(x as Record<string, unknown>) };
+  // A measure with no direction reads its number or more: "above" says what it already means (volume 2 = twice or
+  // more), so it is dropped; any other direction would change it, and is refused after (the second read of #1319).
+  if (!m.buttons && out.is === "above") delete out.is;
+  // A line or a filing a price, a trend, a fund or a filing reads in `value`, sent in `variable` alone: it is the value.
+  if (m.variables?.mode === "replace" && out.value == null && typeof out.variable === "string") out.value = out.variable;
+  if (m.variables?.mode !== "from") delete out.variable;
+  if (c.settings && typeof c.settings === "object") {
+    const keys = new Set((m.settings ?? []).map((d) => d.key));
+    const kept = Object.fromEntries(Object.entries(c.settings as Record<string, unknown>).filter(([k]) => keys.has(k)));
+    if (Object.keys(kept).length) out.settings = kept;
+    else delete out.settings;
+  }
+  return out;
+}
+
+/** A line as the form names it: its id, and for one read from our position, what it is ("entry (what we paid)"). */
+function named(id: string): string {
+  const v = variableDef(id as VariableId);
+  return v.position ? `${id} (${v.words})` : id;
+}
+
+/** The lines a measure reads (not a filing's kinds): its fitting variables' ids. */
+function lineIds(m: MeasureDef): string[] {
+  return m.id === "filing" ? [] : fittingVariables(m).map((o) => o.id);
 }
 
 /** The variables a measure can read with one of its buttons: the ones the form's {x} menu offers. */
@@ -130,9 +246,8 @@ function fittingVariables(m: MeasureDef) {
  * sentence naming the number (./condition/range).
  */
 function measureBranch(m: MeasureDef, keys = false, noTypedPrices = false) {
-  // The branch's fields say what the measure takes; its sentence (`m.shape`) is for a refusal, not repeated here.
-  // A measure with no buttons says what it watches, and what its number is, on `watch` (the catalog's `watches`).
-  const shape: Record<string, z.ZodTypeAny> = { watch: m.watches ? z.literal(m.id).describe(m.watches) : z.literal(m.id) };
+  // The branch checks what the one form sent (F2-1): the model reads the measure's line (`m.takes`), never the branch.
+  const shape: Record<string, z.ZodTypeAny> = { watch: z.literal(m.id) };
   // What each direction fires on, in the catalog's words (PANW 11-19: "below" written for a break above its old high).
   if (m.buttons) shape.is = z.enum(m.buttons.map((b) => b.is) as [Direction, ...Direction[]]).describe(directionWords(m)!);
   const fitting = fittingVariables(m);
@@ -173,6 +288,31 @@ function measureBranch(m: MeasureDef, keys = false, noTypedPrices = false) {
   return z.object(shape);
 }
 
+/** A name as a model may spell it: any case, no spaces or punctuation but the decimal point ("item 5.02", "SMA50"). */
+const choiceKey = (s: string): string => s.toLowerCase().replace(/[^a-z0-9.]/g, "");
+
+/**
+ * A choice (a line, a filing) named as a person would ("item 5.02", "form S-3", "anything material", "SMA50"):
+ * the catalog's id it names, by the id, the code after its colon, its label or its chip. Null when none.
+ */
+function choiceNamed(m: MeasureDef, sent: string): VariableId | null {
+  const k = choiceKey(sent);
+  const hit = (m.variables?.options ?? []).find((o) =>
+    [o.id, o.id.split(":")[1] ?? "", o.label, variableDef(o.id).chip].some((n) => n && choiceKey(n) === k),
+  );
+  return hit ? hit.id : null;
+}
+
+/** The form with each choice it names written as the catalog's id; anything else as it was sent. */
+function withChoicesNamed<C extends { watch: string; value?: unknown; variable?: unknown }>(c: C): C {
+  const m = MEASURES[c.watch as Watch];
+  if (!m) return c;
+  const out = { ...c };
+  if (typeof c.value === "string" && !isChartKey(c.value) && choiceInValue(m)) out.value = choiceNamed(m, c.value) ?? c.value;
+  if (typeof c.variable === "string" && m.variables?.mode === "from") out.variable = choiceNamed(m, c.variable) ?? c.variable;
+  return out;
+}
+
 /** A measure whose choice (a filing, a line) the model writes in `value` and storage keeps in `variable`. */
 function choiceInValue(m: MeasureDef | undefined): boolean {
   return !!m && (m.value.none === true || m.variables?.mode === "replace");
@@ -188,8 +328,7 @@ function toStored({ value, variable, settings, ...base }: AgentCondition): Condi
   return { ...rest, ...(value != null ? { value } : {}), ...(mode === "from" && variable != null ? { variable } : {}) } as Condition;
 }
 
-/** The actions a stock's trigger can take: what an agent's tool is shown. */
-/** What each On fire choice does, for whoever writes one: the add's field and the edit's say the same. */
+/** What each On fire choice does, for whoever writes one: said once, in the tool's `FireMode` definition. */
 const FIRE_MODE_WORDS =
   "Who acts when it fires. Leave it out for the usual: a review waits for the next morning review (NEXT_MORNING, Flag for Review), anything else goes to an agent right away (ASK_NOW, Send to Agent). ASK_NOW on a review that can't wait: a sharp drop, a broken level, a milestone. DO_IT (Auto-sell): the sale goes in at this line with no agent deciding. Only the owner makes a buy, add or trim automatic.";
 
@@ -306,26 +445,131 @@ export const triggersInputArraySchema = z
     "Structured triggers attached to this thesis. Each is a (predicate, action, rationale) tuple the router evaluates deterministically. Capped at 20 per thesis to keep the matching loop bounded.",
   );
 
-/**
- * One edit to an existing trigger, by id. The ONE shape for every caller that
- * edits a trigger — update_thesis and the thesis writer's submit_thesis both
- * use it. Two hand-written copies drifted on 2026-09-11 (the writer's `action`
- * was a free string, update_thesis's the enum) and a PRAX refresh passed the
- * writer's check, then failed at save with no retry (DAV-257).
- */
 /** An edit's new condition (g-edit-condition): the add's shape, replacing the old one whole. */
 export const EDIT_CONDITION = "A new condition, replacing the old one whole: to add volume to a buy, send the buy's condition and the volume together.";
 
-export const editTriggerOpSchema = z.looseObject({
-  id: z.string().describe("The trigger's id, as shown on the thesis."),
-  condition: predicateInputSchema().optional().describe(EDIT_CONDITION),
-  value: z.number().optional().describe("The new number, in the trigger's own unit (a price, a %, a count of days)."),
-  // Said once, on a trigger that is added: every tool with an edit carries an add beside it.
-  action: triggerActionSchema.optional().describe("What it does instead: the choices mean what they do on a trigger you add (`action`)."),
-  fire_mode: z.enum(FIRE_MODES).optional().describe("Who acts when it fires, instead: the choices mean what they do on a trigger you add (`fireMode`)."),
-  rationale: z.string().optional().describe("Your reason, needed when the number changes: a new number gets a new reason."),
-  close: z.boolean().optional().describe("A typed price, an average or a % move: true fires only on the 16:20 close pass; false = intraday."),
-});
+/** Each action, said once: the tool's `Action` definition, which an add and an edit both name. */
+export const actionField = triggerActionSchema.meta({ id: "Action", description: TRIGGER_ACTION_WORDS });
+/** Each On fire choice, said once: the tool's `FireMode` definition. */
+export const fireModeField = z.enum(FIRE_MODES).meta({ id: "FireMode", description: FIRE_MODE_WORDS });
+
+/**
+ * The names a trigger's fields had before adding and changing shared theirs (expert review F2-2), read as the
+ * new ones: a model that still sends them is understood. Pure.
+ */
+const OLD_NAMES: Readonly<Record<string, string>> = { predicate: "condition", rationale: "reason", fireMode: "fire_mode" };
+export function withToolNames(x: unknown): unknown {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return x;
+  const o: Record<string, unknown> = { ...(x as Record<string, unknown>) };
+  for (const [old, now] of Object.entries(OLD_NAMES)) {
+    if (o[old] !== undefined && o[now] === undefined) o[now] = o[old];
+    delete o[old];
+  }
+  return o;
+}
+
+/**
+ * An edit in the tool's words: the old names, and the old `price` (a chart key or, in chat, a number) read as
+ * `value`; a number sent as text ("320") is the number. Before, `price: 320` on an edit changed nothing and
+ * said "wording updated" (the second read of #1319). Pure.
+ */
+function editWithToolNames(x: unknown): unknown {
+  const o = withToolNames(x);
+  if (!o || typeof o !== "object" || Array.isArray(o)) return o;
+  const e = { ...(o as Record<string, unknown>) };
+  if (e.price !== undefined && e.value === undefined) e.value = e.price;
+  delete e.price;
+  if (typeof e.value === "string" && /^\s*\$?-?\d+(\.\d+)?\s*$/.test(e.value)) e.value = Number(e.value.replace(/[$\s]/g, ""));
+  return e;
+}
+
+type ConditionSchema = ReturnType<typeof predicateInputSchema>;
+
+/**
+ * A trigger an agent adds, in the tool's words (expert review F2-2): its condition, what it does, who acts and
+ * why. Read onto the stored names (`predicate`, `rationale`, `fireMode`) for the save.
+ */
+export function triggerAddSchema<E extends z.ZodRawShape>(condition: ConditionSchema, extra?: E) {
+  return z
+    .preprocess(
+      withToolNames,
+      z.object({
+        condition,
+        action: actionField,
+        fire_mode: fireModeField.optional(),
+        reason: z.string().min(1).describe("Why, in one sentence: the note the owner reads. What happens when it fires is its action and fire mode, never this note."),
+        ...((extra ?? {}) as E),
+      }),
+    )
+    .transform((t) => {
+      const { condition: predicate, fire_mode, reason, ...rest } = t as Record<string, unknown> & { condition: When; fire_mode?: string; reason: string };
+      return { ...rest, predicate, rationale: reason, ...(fire_mode ? { fireMode: fire_mode as (typeof FIRE_MODES)[number] } : {}) } as {
+        predicate: When;
+        action: z.infer<typeof triggerActionSchema>;
+        rationale: string;
+        fireMode?: (typeof FIRE_MODES)[number];
+      } & { [K in keyof E]?: z.infer<E[K]> };
+    });
+}
+
+/** What the save reads from an edit: the stored names, a chart key in `price`, an old unit's name kept as the unit it promised. */
+export type TriggerEdit = {
+  id: string;
+  condition?: When;
+  value?: number;
+  price?: string;
+  level?: number;
+  pct?: number;
+  days?: number;
+  close?: boolean;
+  action?: z.infer<typeof triggerActionSchema>;
+  fire_mode?: (typeof FIRE_MODES)[number];
+  rationale?: string;
+};
+
+/**
+ * One change to a trigger, by id: the ONE shape for every caller that edits a trigger (expert review F2-2). It
+ * sends the id and only what changes: a new number, whether it waits for the close, what it does, who acts, a
+ * reason, or a whole new condition, under the names an add uses. With `keys`, a price's new number is a chart
+ * key that code prices; `typedPrices` false says a price never takes a typed number (the save refuses one with
+ * the fix). An old name (`rationale`, `fireMode`, `level`, `pct`, `days`, `price`) still reads. Two hand-written
+ * copies drifted on 2026-09-11 (the writer's `action` was a free string, update_thesis's the enum) and a PRAX
+ * refresh passed the writer's check, then failed at save with no retry (DAV-257).
+ */
+export function triggerEditSchema(condition: ConditionSchema, opts: { keys?: boolean; typedPrices?: boolean } = {}) {
+  const typed = opts.typedPrices !== false;
+  const notANumber = (input: unknown) =>
+    `\`value\` takes a new number${opts.keys ? " or a chart key ({swingLow})" : ""}; ${JSON.stringify(input)} is neither. To put the trigger on a line (sma50), send a new \`condition\`.`;
+  const number = opts.keys
+    ? z.union([z.number(), z.string().regex(CHART_KEY, { error: (iss) => notANumber(iss.input) })], { error: (iss) => notANumber(iss.input) })
+    : z.number({ error: (iss) => notANumber(iss.input) });
+  const unit = opts.keys
+    ? typed
+      ? "a price as a number or a chart key ({swingLow}), which code prices from today's chart; a % or a multiple, or a count of days, as a number"
+      : "a price as a chart key ({swingLow}), which code prices from today's chart, never a typed number; a % or a multiple, or a count of days, as a number"
+    : "in the trigger's own unit: a price, a %, a multiple or a count of days";
+  return z
+    .preprocess(
+      editWithToolNames,
+      z.looseObject({
+        id: z.string().describe("The trigger's id, as shown on the thesis."),
+        condition: condition.optional().describe(EDIT_CONDITION),
+        value: number.optional().describe(`A new number: ${unit}. To put a price on a line (the 50-day average), send a new condition.`),
+        close: z.boolean().optional().describe("true: it waits for the day's close (read at 4:20 PM ET); false: it fires during the day."),
+        action: actionField.optional(),
+        fire_mode: fireModeField.optional(),
+        reason: z.string().optional().describe("Your reason, needed when the number or the condition changes."),
+      }),
+    )
+    .transform(({ reason, value, ...rest }): TriggerEdit => ({
+      ...(rest as Omit<TriggerEdit, "value" | "rationale">),
+      ...(isChartKey(value) ? { price: value } : typeof value === "number" ? { value } : {}),
+      ...(reason !== undefined ? { rationale: reason } : {}),
+    }));
+}
+
+/** The chat's and update_thesis's edit: a typed number, no chart key. */
+export const editTriggerOpSchema = triggerEditSchema(predicateInputSchema());
 
 /**
  * An edit's number. A model that still sends the old `level` / `pct` / `days`
