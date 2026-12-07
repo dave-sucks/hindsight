@@ -43,6 +43,7 @@ const RUN_NOTE =
 const schema = z.object({
   thesis_id: z.string().optional().describe("The stock's thesis id."),
   ticker: z.string().optional().describe("The stock's ticker."),
+  analyst: z.string().optional().describe("Whose stock, by the analyst's name, when more than one analyst holds or watches it."),
   // A run's note has no length cap, as update_thesis's rationale had none; the chat's keeps main's (below).
   note: z.string().min(10).describe(RUN_NOTE),
   verdict: F.verdict.optional(),
@@ -75,12 +76,13 @@ const isLook = (ctx: { runMode?: string; afterAutoTrade?: boolean }) => (ctx.run
 const isChat = (ctx: { runMode?: string }) => ctx.runMode === "PRINCIPAL_CHAT";
 
 /** Each caller's fields: a run's note has a thesis; a trigger run's thesis and trigger are code's; the Portfolio Manager's note has no verdict. */
-function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?: boolean }) {
+function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?: boolean; analystId?: string | null }) {
   if (isChat(ctx)) return schema.pick(THE_CHATS).extend({ note: z.string().min(10).max(Math.max(NOTE_CHARS, SHARED_NOTE_CHARS)).describe("The note, in the owner's words.") });
   // A run names the stock by its ticker; code finds its thesis (thesisOfTicker). A quiet watch is a row of the
   // morning book with no id, and a note sent to an id from memory was lost (ACN, Dec 7, 2026).
   const ticker = z.string().describe("The stock's ticker.");
-  if (!isLook(ctx)) return schema.pick(A_RUNS).extend({ ticker });
+  // A run across the account (the Portfolio Manager) names whose stock when two analysts have it, as withdraw_trade does.
+  if (!isLook(ctx)) return schema.pick(ctx.analystId ? A_RUNS : { ...A_RUNS, analyst: true }).extend({ ticker });
   // A look ends with its verdict: a note sent without one comes back with what to send (reviewProblem), not a schema error.
   const look = schema.pick(A_LOOKS).extend({ ticker });
   return ctx.runStock ? look.omit({ ticker: true, trigger_id: true }) : look;
@@ -91,21 +93,29 @@ function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?:
  * Portfolio Manager), the account's one open thesis on it. Its id, or the reason there is none, in words that say
  * what to do instead.
  */
-export async function thesisOfTicker(ticker: string, ctx: { userId: string; analystId?: string | null }): Promise<{ id: string } | { refused: string }> {
+export async function thesisOfTicker(
+  ticker: string,
+  ctx: { userId: string; accountId?: string | null; analystId?: string | null },
+  analyst?: string,
+): Promise<{ id: string } | { refused: string }> {
   const T = ticker.trim().toUpperCase();
   const open = await prisma.thesis.findMany({
-    where: { userId: ctx.userId, ticker: T, status: { in: [...LIVE] } },
+    // The run's account, never only its owner: a note can't land on another account's thesis.
+    where: { userId: ctx.userId, ...(ctx.accountId ? { accountId: ctx.accountId } : {}), ticker: T, status: { in: [...LIVE] } },
     orderBy: { createdAt: "desc" },
     select: { id: true, status: true, researchRun: { select: { agentConfigId: true, agentConfig: { select: { name: true } } } } },
   });
   const mine = ctx.analystId ? open.find((t) => t.researchRun?.agentConfigId === ctx.analystId) : undefined;
   if (mine) return { id: mine.id };
-  if (!ctx.analystId && open.length === 1) return { id: open[0].id };
   if (!open.length) return { refused: `${T} has no thesis we hold or watch, so there is nothing to note on. To start one, send it to research (dispatch_thesis_research); to pass, pass_on_stock.` };
-  const whose = [...new Set(open.map((t) => t.researchRun?.agentConfig?.name ?? "another analyst"))].join(" and ");
-  return ctx.analystId
-    ? { refused: `${T} is ${whose}'s stock, not this analyst's, so the note isn't written. Its analyst's runs note it; to hand it over, say so in your closing lines.` }
-    : { refused: `${T} is on ${open.length} analysts' books (${whose}), so the note isn't written on one of them. Say which in your closing lines.` };
+  const nameOf = (t: (typeof open)[number]) => t.researchRun?.agentConfig?.name ?? "another analyst";
+  const whose = [...new Set(open.map(nameOf))].join(" and ");
+  if (ctx.analystId) return { refused: `${T} is ${whose}'s stock, not this analyst's, so the note isn't written. Its analyst's runs note it; to hand it over, say so in your closing lines.` };
+  const named = analyst?.trim().toLowerCase();
+  const theirs = named ? open.filter((t) => nameOf(t).toLowerCase() === named) : open;
+  if (theirs.length === 1) return { id: theirs[0].id };
+  if (named && !theirs.length) return { refused: `${analyst!.trim()} has no open thesis on ${T}; ${whose} ${open.length > 1 ? "have" : "has"}. Name one of them (analyst).` };
+  return { refused: `${T} is on ${open.length} analysts' books (${whose}), so the note isn't written. Name whose (analyst).` };
 }
 
 export const writeNoteTool = defineTool({
@@ -132,7 +142,7 @@ export const writeNoteTool = defineTool({
       let thesisId = args.thesis_id;
       if (!thesisId) {
         if (!args.ticker?.trim()) return { summary: "Name the stock's ticker. Nothing written.", data: { ok: false, error: "no_thesis" }, sources: [] };
-        const found = await thesisOfTicker(args.ticker, ctx);
+        const found = await thesisOfTicker(args.ticker, ctx, args.analyst);
         if ("refused" in found) return { summary: `Nothing written. ${found.refused}`, data: { ok: false, error: "no_thesis", fix: found.refused }, sources: [] };
         thesisId = found.id;
       }

@@ -52,4 +52,37 @@ describe("write_note in a run: the stock by its ticker", () => {
     const r = await replayTool("write-note", "writeNoteTool", { seed: { thesis: [oldPass, acn()] }, ctx: { runMode: "PORTFOLIO_MANAGER", analystId: null }, args: { ticker: "ACN", note: NOTE } });
     expect(noted(r.db)[0]).toMatchObject({ thesisId: WATCH });
   });
+
+  describe("CRWD held by two analysts, noted by the Portfolio Manager (Fable's read of #1348)", () => {
+    const pm = { runMode: "PORTFOLIO_MANAGER", analystId: null };
+    const crwd = (id: string, analystId: string, name: string) => {
+      const t = thesisRow({ id, ticker: "CRWD", status: "HOLDING", direction: "LONG", analystId });
+      (t.researchRun as { agentConfig: { name: string } }).agentConfig.name = name;
+      return t;
+    };
+    const both = () => [crwd("t-crwd-tech", "a-tech", "Tech Leaders"), crwd("t-crwd-pead", PEAD, "PEAD Specialist")];
+    const pmNote = (args: Record<string, unknown>) => replayTool("write-note", "writeNoteTool", { seed: { thesis: both() }, ctx: pm, args: { ticker: "CRWD", note: "Two analysts own CrowdStrike; together it is 9% of the book.", ...args } });
+
+    it("with no analyst named, it is refused naming both", async () => {
+      const r = await pmNote({});
+      expect(r.result.summary).toBe("Nothing written. CRWD is on 2 analysts' books (Tech Leaders and PEAD Specialist), so the note isn't written. Name whose (analyst).");
+      expect(noted(r.db)).toEqual([]);
+    });
+
+    it("naming one, in any case, writes it on that analyst's thesis", async () => {
+      const r = await pmNote({ analyst: "pead specialist" });
+      expect(noted(r.db).map((u) => u.thesisId)).toEqual(["t-crwd-pead"]);
+    });
+
+    it("naming an analyst who doesn't have it is refused with the two who do", async () => {
+      const r = await pmNote({ analyst: "Secular Compounder" });
+      expect(r.result.summary).toBe("Nothing written. Secular Compounder has no open thesis on CRWD; Tech Leaders and PEAD Specialist have. Name one of them (analyst).");
+    });
+  });
+
+  it("a thesis on another account is never found, even under the same owner", async () => {
+    const r = await replayTool("write-note", "writeNoteTool", { seed: { thesis: [acn({ accountId: "another-account" })] }, ctx: morning, args: { ticker: "ACN", note: NOTE, verdict: "UNCHANGED" } });
+    expect(String(r.result.summary)).toContain("ACN has no thesis we hold or watch");
+    expect(noted(r.db)).toEqual([]);
+  });
 });
