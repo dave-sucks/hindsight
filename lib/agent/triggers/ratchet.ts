@@ -45,7 +45,7 @@
  */
 
 import { isCloseSaleLine, triggerSlot } from "./condition/slot";
-import { conditionsOf, loosens, sentenceOf, shapeOf } from "./condition";
+import { conditionsOf, isGroup, loosens, sentenceOf, shapeOf } from "./condition";
 import { protectiveExitCloseReason } from "./types";
 import { FIRE_MODE_SPEED, fireModeLabel, fireModeOf } from "./fire-mode";
 import { distanceWords } from "./distance";
@@ -135,11 +135,12 @@ export function protectiveRatchetViolations(args: {
 
   for (const [bucket, prev] of beforeEff) {
     if (!isProtectiveStop(prev, args.direction)) continue;
-    // The same rule at a new value, else the same stop edited into another slot: a sale at a price moved between
-    // intraday and the close (price-levels.ts, CLOSE_SALE) keeps its id.
+    // The same rule at a new value, else the same stop moved between intraday and the close (a slot of its own,
+    // price-levels.ts, CLOSE_SALE): its id, and the same rule (measure, direction, line). Another rule under the
+    // same id is a removal (the second read of #1320: the floor rewritten as "down 40% from the high").
     const next =
       afterEff.get(bucket) ??
-      args.after.find((t) => isWellFormed(t) && t.id === prev.id && isProtectiveStop(t, args.direction));
+      args.after.find((t) => isWellFormed(t) && t.id === prev.id && isProtectiveStop(t, args.direction) && sameRule(prev.predicate, t.predicate));
     if (!next) {
       out.push({ bucket, reason: "REMOVED", before: prev });
       continue;
@@ -153,6 +154,14 @@ export function protectiveRatchetViolations(args: {
     }
   }
   return out;
+}
+
+/** Two conditions on the same rule: one measure, one direction, one line, whatever the number or the close setting. */
+function sameRule(a: unknown, b: unknown): boolean {
+  const x = shapeOf(a);
+  const y = shapeOf(b);
+  if (!x || !y || isGroup(x) || isGroup(y)) return false;
+  return x.watch === y.watch && x.is === y.is && (x.variable ?? null) === (y.variable ?? null);
 }
 
 /** Plain-language name for a protective rung, for refusal messages: "Sell if below $65". */

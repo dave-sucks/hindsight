@@ -172,3 +172,28 @@ describe("a playbook switch that can't take a sale off says which stayed (the se
     );
   });
 });
+
+// The second read of #1320 (Fable): the ratchet pairs a stop with itself by id only across intraday and the close.
+describe("an agent can't swap a stop for another rule under the same id", () => {
+  const rewrites: Array<[string, Trigger, object]> = [
+    ["the floor → down 40% from the high", floor, { watch: "move", is: "below", value: 40, variable: "peak" }],
+    ["the floor → down 8% from yesterday's close", floor, { watch: "move", is: "below", value: 8, variable: "prev_close" }],
+    ["the floor → down 5% from what we paid", floor, { watch: "move", is: "below", value: 5, variable: "entry" }],
+    ["the sale on the close → down 40% from the high", closeSale, { watch: "move", is: "below", value: 40, variable: "peak" }],
+  ];
+  it.each(rewrites)("%s is refused as a removal", (_name, target, predicate) => {
+    const r = held([floor, closeSale], [{ op: "edit", id: target.id, predicate: predicate as never, rationale: "Another rule." }]);
+    expect(r.results[0].ok).toBe(false);
+    expect(r.triggers.find((t) => t.id === target.id)).toEqual(target);
+  });
+
+  it("two steps can't take the sale on the close off: moving it intraday beside the floor is refused, and removing it is", () => {
+    const step1 = held([floor, closeSale], [{ op: "edit", id: "pivot", close: false }]);
+    expect(step1.results[0].ok).toBe(false);
+    const step2 = held(step1.triggers, [{ op: "remove", id: "pivot" }]);
+    expect(step2.results[0].ok).toBe(false);
+    // Stored first or second, the floor stays too.
+    expect(held([closeSale, floor], [{ op: "edit", id: "pivot", close: false }]).results[0].ok).toBe(false);
+    expect(held([closeSale, floor], [{ op: "remove", id: "floor" }]).results[0].ok).toBe(false);
+  });
+});
