@@ -49,7 +49,7 @@ what it is measured from or what stands in for it (the `{x}` button), and
 agents' tools and the trigger check all read this one shape.
 
 The agents spell it the way the form's input works. A price's one input is
-`value`: a dollar number or a line (`sma50`, `low20`). A filing's `value` is
+`value`: a dollar number or a line (`sma50`, `sma200`). A filing's `value` is
 which filing. `variable` is only what a % move or a day count is measured
 from. So a model can't send a price and a line together. A line or a setting
 the measure doesn't take is dropped, and so is "above" on a measure with no

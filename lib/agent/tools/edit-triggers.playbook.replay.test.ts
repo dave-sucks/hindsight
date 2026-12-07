@@ -154,7 +154,7 @@ describe("the Writer and the Holding refresh price from the chart: a price is a 
     expect(ops(typed)[0].reason).toMatch(/^A price is a chart key/);
     expect(triggerSentences(stored(typed))).toEqual(["Sell if below $1000"]);
     const r = await writerEdit([{ id: "floor", pct: 1050, rationale: "A typed price." }]);
-    expect(ops(r)[0].reason).toMatch(/^This trigger has no editable `pct`/);
+    expect(ops(r)[0].reason).toMatch(/^This trigger's number isn't a %/);
     expect(triggerSentences(stored(r))).toEqual(["Sell if below $1000"]);
   });
 });

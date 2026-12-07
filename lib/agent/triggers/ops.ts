@@ -487,8 +487,11 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
         return refuse("edit", op.id, `Edit ${name}`, `A named day has no number to change. To move the day, send a new \`condition\` with the new date: { watch: "from_date", is: "on", settings: { date: "YYYY-MM-DD" } }.`);
       }
       if (!current || (op.unit && op.unit !== current.field)) {
-        const what = op.unit ? `no editable \`${op.unit}\`` : "no number to change";
-        return refuse("edit", op.id, `Edit ${name}`, `This trigger has ${what} — it is ${conditionSentence(child ?? target.predicate)}.`);
+        if (op.unit) {
+          const said = { level: "a price", pct: "a %", days: "a count of days" }[op.unit];
+          return refuse("edit", op.id, `Edit ${name}`, `This trigger's number isn't ${said}: it is ${conditionSentence(child ?? target.predicate)}. Send its new number in \`value\`, in its own unit.`);
+        }
+        return refuse("edit", op.id, `Edit ${name}`, `This trigger has no number to change — it is ${conditionSentence(child ?? target.predicate)}.`);
       }
       if (!(wanted.value > 0) || !Number.isFinite(wanted.value)) {
         return refuse("edit", op.id, `Edit ${name}`, "The number must be positive.");
