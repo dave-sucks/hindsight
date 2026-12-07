@@ -110,6 +110,8 @@ export interface SettingDef {
   words?: (v: SettingValue, s: Settings) => string;
   /** A day, written YYYY-MM-DD (a named day's date), not a number. */
   date?: boolean;
+  /** What its choices mean, in the agents' form (the owner reads the labels). */
+  means?: string;
 }
 
 export interface Condition {

@@ -8,7 +8,7 @@
  */
 
 import { MEASURES, STOCK_MEASURES } from "./catalog";
-import { conditionRefusal } from "./range";
+import { fieldRefusal } from "./range";
 import type { Condition, When } from "./types";
 import { isGroup } from "./types";
 
@@ -39,7 +39,7 @@ export function whenValid(w: unknown): w is When {
 /** Why the save refuses a condition, in its measure's words with the number, or null when it doesn't. */
 export function refusalOf(w: unknown): string | null {
   if (!isShape(w)) return notACondition(w);
-  if (!isGroup(w)) return conditionRefusal(w);
+  if (!isGroup(w)) return fieldRefusal(w);
   const cs = w.conditions;
   if (cs.length < 1 || cs.length > 8) return `A trigger takes 1 to 8 conditions; this has ${cs.length}.`;
   for (const c of cs) {

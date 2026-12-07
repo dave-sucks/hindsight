@@ -136,8 +136,9 @@ describe("the condition a model writes", () => {
     expect(said).not.toMatch(/low20|low52/);
   });
 
-  it("stays under 3,400 characters, where the branches were 7,031", () => {
-    for (const opts of OPTS) expect(JSON.stringify(formOf(opts).definitions).length).toBeLessThan(3_400);
+  // 2026-12-07, expert review F3 (g-trail-refused): +about 280, `variable` and `settings.at` say what they hold.
+  it("stays under 3,700 characters, where the branches were 7,031", () => {
+    for (const opts of OPTS) expect(JSON.stringify(formOf(opts).definitions).length).toBeLessThan(3_700);
   });
 
   // Expert review F1-1: the note measure's branch asked for a `value` from an empty list, so no agent could write the trigger its guide says it can.

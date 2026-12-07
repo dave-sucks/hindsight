@@ -89,10 +89,13 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
       const said = def ? settingRefusal(def, (input as { settings?: Record<string, unknown> }).settings?.[key]) : null;
       if (said) return said;
     }
+    const m = MEASURES[w as Watch];
+    // A shape no number saves, by the field it was sent in, before what is missing (F3: a trail sent with settings.at and no variable).
+    const why = m.misfit?.(input as Condition);
+    if (why) return `${why} ${m.takes ?? m.shape}`;
     const field = issue.path.join(".") || "condition";
     const sent = (input as Record<string, unknown>)[String(issue.path[0])];
     const missing = issue.path.length === 1 && sent == null;
-    const m = MEASURES[w as Watch];
     // A line or a number the measure can't read: what it takes instead, by name (the second read of #1319).
     const own = lineIds(m);
     const linesSaid = own.length ? ` Its lines: ${own.join(", ")}.` : "";
@@ -172,9 +175,11 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
           : z.literal(d.options.map((o) => o.value) as [string | number, ...(string | number)[]])
         : z.number()
     ).optional();
+    if (d.means) settings[d.key] = settings[d.key].describe(d.means);
   }
   if (settings.close) settings.close = z.boolean().optional().describe("true: waits for the day's close (read at 4:20 PM ET).");
   const price = noTypedPrices ? "a line or a chart key, never a typed price" : keys ? "a $ price, a line or a chart key" : "a $ price or a line";
+  const fromLines = [...new Set(STOCK_MEASURES.filter((m) => m.variables?.mode === "from").flatMap(lineIds))].join(", ");
   const perMeasure = STOCK_MEASURES.map((m) => `- ${m.id}: ${m.takes ?? m.shape}${linesOf(m)}`).join("\n");
   return z
     .preprocess(
@@ -183,7 +188,7 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
         watch: z.enum(ids),
         is: z.enum(dirs).optional(),
         value: z.union([z.number(), z.string()]).optional(),
-        variable: z.string().optional(),
+        variable: z.string().optional().describe(`The line a % or a count is measured from: ${fromLines}.`),
         settings: z.object(settings).optional(),
       }),
     )
