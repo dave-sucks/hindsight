@@ -242,10 +242,39 @@ describe("a footnote that says the sale was not the plan's", () => {
     expect(marks(text, "0").some(Boolean)).toBe(false);
   });
 
+  // Fable's sixth read: a denial that names the plan as "adopted under Rule 10b5-1", negated by a word now on the list.
+  it.each([
+    "These shares were excluded from the trading plan the reporting person adopted under Rule 10b5-1.",
+    "This sale was made apart from the plan the reporting person adopted under Rule 10b5-1.",
+    "The reporting person's plan adopted under Rule 10b5-1 had lapsed at the time of this sale.",
+    "The reporting person's plan adopted under Rule 10b5-1 was withdrawn on September 1, 2026.",
+    "The reporting person's plan adopted pursuant to Rule 10b5-1 was suspended at the time of this sale.",
+    "The reporting person's plan adopted pursuant to Rule 10b5-1 had been completed at the time of this sale.",
+    "This sale exceeded the shares covered under the reporting person's Rule 10b5-1 trading plan.",
+    "This sale was made after the term of the plan adopted under Rule 10b5-1.",
+  ])("'%s' is a sale the owner chose, with the box ticked", (text) => {
+    expect(marks(text, "1").some(Boolean)).toBe(false);
+  });
+
+  it("a company-plan note with a negation on a planned sale's row reads it as chosen, a known miss on the safe side", () => {
+    const withNote = sold
+      .replace("</footnotes>", '<footnote id="F99">Represents RSUs granted under the Company\'s 2020 Plan that have not yet vested.</footnote></footnotes>')
+      .replace(/(<nonDerivativeTransaction>[\s\S]*?)(<footnoteId id="F1"\/>)/, '$1$2<footnoteId id="F99"/>');
+    const rows = form4Transactions(withNote);
+    expect(rows[0].planned).toBeUndefined();
+    expect(rows.slice(1).every((r) => r.planned)).toBe(true);
+  });
+
+  it("'a pre-arranged plan' with no rule named is left to the box, a known miss on the safe side", () => {
+    const text = "Sold pursuant to a pre-arranged plan adopted on March 2, 2026.";
+    expect(marks(text, "0").some(Boolean)).toBe(false);
+    expect(marks(text, "1").every(Boolean)).toBe(true);
+  });
+
   it.each([
     "All sales on this form except this one were made under a Rule 10b5-1 trading plan.",
     "This transaction was a voluntary open-market sale, in addition to sales under the reporting person's Rule 10b5-1 trading plan.",
-  ])("a known miss the other way, 'except' and 'in addition to' being no negation: '%s' reads as the plan's", (text) => {
+  ])("a known miss the other way, a negating word off the list ('except', 'in addition to'): '%s' reads as the plan's", (text) => {
     expect(marks(text, "0").every(Boolean)).toBe(true);
   });
 
