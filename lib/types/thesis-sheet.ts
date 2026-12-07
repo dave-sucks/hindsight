@@ -289,6 +289,8 @@ export interface StockGicsChip {
 // The sheet fires both in parallel: the dossier paints, this refines the price
 // header, position PnL, and the resolved "Status" cell whenever Finnhub lands.
 export interface QuoteResponse {
+  /** The line under the playbook's name: what its buy expects and how far along it is, or what it would expect at the watch's buy line (lib/thesis/playbook-expects.ts). Null on a playbook that expects nothing. */
+  expects?: string | null;
   currentPrice: number | null;
   dayChange: number | null;
   dayChangePct: number | null;

@@ -33,7 +33,7 @@ import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
 import { BUY_FACTS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel } from "@/lib/agent/row-for-model";
-import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
+import { watchExpectationAtLine, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
@@ -589,9 +589,16 @@ export const getTheses = defineTool({
         .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.expectation)
         .map(async (t) => {
           const setup = getSetup(t.setupId!, setupOverrides)!;
-          const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
-          if (buy == null || !(buy > 0)) return void watchExpect.set(t.id, "no buy");
-          const e = watchExpectation({ setup, buy, chart: await chartOf(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, widestPct: await widestOf(t.researchRun?.agentConfigId), event: t.catalystDate ? new Date(t.catalystDate) : null });
+          const e = await watchExpectationAtLine({
+            setup,
+            ladder: load.ladders.get(t.id) ?? [],
+            x: lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null),
+            price: resolverPriceMap[t.ticker] ?? null,
+            chart: () => chartOf(t.ticker),
+            templates: playbookOf ? playbookOf(setup.id) : null,
+            widestPct: () => widestOf(t.researchRun?.agentConfigId),
+            event: t.catalystDate ? new Date(t.catalystDate) : null,
+          });
           if (e) watchExpect.set(t.id, e);
         }),
     );

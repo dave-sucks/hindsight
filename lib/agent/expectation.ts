@@ -12,7 +12,7 @@
  */
 import { buyAverageOf, fillValue, playbookFloor } from "@/lib/agent/knowledge/playbooks";
 import type { Setup } from "@/lib/agent/knowledge/setups";
-import { tradingDaysBetween } from "@/lib/market-hours";
+import { addTradingDays, tradingDaysBetween } from "@/lib/market-hours";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { edgeOf, lineStates, type LineContext } from "@/lib/agent/triggers/distance";
@@ -72,6 +72,47 @@ export function watchExpectation(p: { setup: Setup; buy: number; chart: PriceStr
   const atr = p.chart?.atr14?.dollars ?? null;
   const floor = playbookFloor({ setup: p.setup, entry: p.buy, chart: p.chart, atr: atr != null ? cents(atr) : null, buyAverage: buyAverageOf(p.templates), widestPct: p.widestPct });
   return priceExpectation({ setup: p.setup, from: p.buy, floor: "price" in floor ? floor.price : null, chart: p.chart, event: p.event, at: p.at });
+}
+
+/**
+ * A watch's expectation as its row prices it: bought at its buy line
+ * (buyLine), with the floor that buy would get (watchExpectation); "no buy"
+ * with no buy line to price it from. get_theses and the stock sheet both call it.
+ */
+export async function watchExpectationAtLine(p: {
+  setup: Setup;
+  ladder: Trigger[];
+  x: LineContext;
+  price: number | null;
+  /** Read only when there is a buy line. */
+  chart: () => Promise<PriceStructure | null>;
+  templates: Template[] | null;
+  /** The analyst's widest stop; read only when there is a buy line. */
+  widestPct: () => Promise<number>;
+  event?: Date | null;
+}): Promise<Expectation | "no buy" | null> {
+  const buy = buyLine(p.ladder, p.x, p.price);
+  if (buy == null || !(buy > 0)) return "no buy";
+  return watchExpectation({ setup: p.setup, buy, chart: await p.chart(), templates: p.templates, widestPct: await p.widestPct(), event: p.event });
+}
+
+/**
+ * How far along a holding's expectation is, at `price` on `now`: its gain on
+ * what was paid, its share of the move to the target (rounded), the trading
+ * days used, and its deadline as a day (the event's, or the buy's day plus
+ * its trading days). Numbers only; the agents' row and the stock sheet both read them.
+ */
+export function expectationProgress(
+  e: Pick<Expectation, "to" | "tradingDays" | "by">,
+  p: { paid: number; opened: Date | null; price: number | null; now: Date },
+): { gainPct: number | null; sharePct: number | null; used: number | null; deadline: Date | null } {
+  const priced = p.price != null && p.paid > 0;
+  return {
+    gainPct: priced ? ((p.price! - p.paid) / p.paid) * 100 : null,
+    sharePct: priced && e.to != null && e.to > p.paid ? Math.round(((p.price! - p.paid) / (e.to - p.paid)) * 100) : null,
+    used: p.opened ? tradingDaysBetween(p.opened, p.now) : null,
+    deadline: e.by ? new Date(`${e.by}T12:00:00Z`) : p.opened ? addTradingDays(p.opened, e.tradingDays) : null,
+  };
 }
 
 /** Narrow a saved Order.expectation; null when it isn't one. */

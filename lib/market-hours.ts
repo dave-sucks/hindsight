@@ -345,3 +345,14 @@ export function tradingDaysBetween(from: Date, to: Date): number {
   }
   return n;
 }
+
+/** The session `n` trading days after `from`'s ET day: tradingDaysBetween's inverse, a deadline counted in trading days as a day. */
+export function addTradingDays(from: Date, n: number): Date {
+  const DAY = 86_400_000;
+  let d = new Date(from.getTime());
+  for (let left = n, i = 0; left > 0 && i < 800; i++) {
+    d = new Date(d.getTime() + DAY);
+    if (isTradingDay(d)) left--;
+  }
+  return d;
+}
