@@ -36,7 +36,7 @@ export function whenSlot(w: When): string {
 }
 
 /** The structural minimum a slot reads: a stored trigger (`playbook`) or a playbook's template (`writtenOn`). */
-type Slotted = { predicate: unknown; action: TriggerAction; playbook?: string | null; writtenOn?: string };
+type Slotted = { predicate: unknown; action: TriggerAction; playbook?: string | null; writtenOn?: string; source?: string };
 
 /** Which playbook lines a trigger came from: a holding's (PROPOSAL, FILL), a watch's, or none. */
 const stampOf = (t: Slotted): string | null | undefined => t.playbook ?? t.writtenOn;
@@ -58,10 +58,11 @@ export function isCloseSaleLine(t: Slotted): boolean {
  * A playbook's line for a holding at a price on the close, as the stock carries it, whatever its action: the line
  * it watches. CSCO's "Review if below $105.42 · only on the close", written when the breakout's pivot
  * line was a look, is that line on the stock, so the sale is not written again beside it. Null for a trigger no
- * holding's playbook line wrote. Pure.
+ * holding's playbook line wrote, and for one the owner set (his look at $70.20 is his, not the breakout's line on
+ * the stock: the third read of #1320). Pure.
  */
 export function playbookLineKey(t: Slotted): string | null {
-  if (!forAHolding(t)) return null;
+  if (!forAHolding(t) || t.source === "PRINCIPAL") return null;
   const w = shapeOf(t.predicate);
   if (!w || isGroup(w) || !measureOf(w).level?.(w) || w.settings?.close !== true) return null;
   return `${whenSlot(w)}:close`;

@@ -89,6 +89,7 @@ import {
   rationaleFor,
   withBasisOf,
   type LevelSlot,
+  type SettableSlot,
 } from "./price-levels";
 import {
   describeRatchetViolation,
@@ -135,7 +136,7 @@ export type TriggerOp =
    */
   | {
       op: "level";
-      slot: LevelSlot;
+      slot: SettableSlot;
       price: number;
       /** Becomes the trigger's sentence. */
       rationale?: string;
@@ -752,7 +753,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   };
 
   const doLevel = (
-    slot: LevelSlot,
+    slot: SettableSlot,
     price: number,
     extra: { rationale?: string; basis?: "intraday" | "close" } = {},
   ) => {

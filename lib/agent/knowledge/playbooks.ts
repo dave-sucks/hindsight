@@ -251,7 +251,7 @@ export function playbookSwitchLine(s: { from: string | null | undefined; to: str
   const lines = (n: number) => `${n} line${n === 1 ? "" : "s"}`;
   const head = to ? `Playbook now ${to}${from ? `, was ${from}` : ""}` : `No playbook now${from ? `, was ${from}` : ""}`;
   const moved = [s.off ? `${lines(s.off)} of the old playbook's came off` : null, s.on ? `${lines(s.on)} of ${to}'s went on` : null].filter(Boolean).join("; ");
-  const stayed = s.stayed?.length ? ` Still on it from the old playbook, yours to remove: ${s.stayed.map((x) => `"${x}"`).join(", ")}.` : "";
+  const stayed = s.stayed?.length ? ` Still on it from the old playbook, and only the owner can remove it: ${s.stayed.map((x) => `"${x}"`).join(", ")}.` : "";
   return `${head}${moved ? `: ${moved}` : ""}. ${s.floor ? `The floor stays: ${s.floor}.` : "The stock has no floor."}${stayed}`;
 }
 

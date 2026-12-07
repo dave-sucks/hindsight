@@ -42,6 +42,9 @@ const isLong = (d: string | null | undefined) => d !== "SHORT";
 /** A sale at a price under the stock: the floor, or the sale on the close. Both are stops (the widest-stop cap, the owner's stop an agent may only tighten). */
 export const isSaleSlot = (slot: LevelSlot | null): boolean => slot === "FLOOR" || slot === "CLOSE_SALE";
 
+/** The slots code sets by a price (the `level` op): a buy, the floor, a target. The sale on the close is a playbook's line, written from its template. */
+export type SettableSlot = Exclude<LevelSlot, "CLOSE_SALE">;
+
 /** A typed price level's number and side of the trade, or null when the trigger isn't one. */
 function typedLevel(t: Pick<Trigger, "predicate">, direction: string | null) {
   const w = shapeOf(t.predicate);
@@ -144,14 +147,14 @@ export function withBasisOf(prior: unknown, next: Condition): Condition {
  * on the winning side. The live price never picks it: a level whose side was
  * written keeps it (ops.ts).
  */
-export function predicateFor(slot: LevelSlot, price: number, direction: string | null): Condition {
+export function predicateFor(slot: SettableSlot, price: number, direction: string | null): Condition {
   const long = isLong(direction);
-  const sale = slot === "FLOOR" || slot === "CLOSE_SALE";
+  const sale = slot === "FLOOR";
   const wantsAbove = sale ? !long : long;
   const sided: Condition = wantsAbove
     ? { watch: "price", is: "above", value: price }
     : { watch: "price", is: "below", value: price };
-  return slot === "CLOSE_SALE" ? { ...sided, settings: { close: true } } : sided;
+  return sided;
 }
 
 export function rationaleFor(

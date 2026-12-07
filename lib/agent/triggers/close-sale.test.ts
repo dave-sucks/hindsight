@@ -158,6 +158,14 @@ describe("CSCO's pivot look counts as the breakout's line (the second read of #1
     expect(onStockBySlot([cscoFloor, look])(pivotLine)).toBe("Review if below $105.42 · only on the close");
   });
 
+  // The third read of #1320: the owner's look on the close is his, never the breakout's line.
+  it("the owner's own look on the close is no stand-in: the sale is written and the block says it's not on the stock", () => {
+    const his: Trigger = { ...look, id: "his", source: "PRINCIPAL", predicate: { watch: "price", is: "below", value: 70.2, settings: { close: true } } };
+    expect(onStockBySlot([cscoFloor, his])(pivotLine)).toBeNull();
+    const { ops } = holdingLineOps(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, [cscoFloor, his], { chart: chart as never, buy: 106, sale: 101.98 });
+    expect(ops.some((o) => o.op === "add" && sentenceOf(o.trigger) === "Sell if below $105.42 · only on the close")).toBe(true);
+  });
+
   it("a look at a price above is no match for a trim's line", () => {
     const owners: Trigger = { id: "owners", action: "REVIEW", source: "PRINCIPAL", playbook: "FILL", predicate: { watch: "price", is: "above", value: 95 }, rationale: "Mine." };
     const trim = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.find((t) => t.action === "TRIM")!;
@@ -168,7 +176,7 @@ describe("CSCO's pivot look counts as the breakout's line (the second read of #1
 describe("a playbook switch that can't take a sale off says which stayed (the second read of #1320)", () => {
   it("names the sale and that the owner removes it", () => {
     expect(playbookSwitchLine({ from: "BASE_BREAKOUT", to: "MA_PULLBACK", off: 1, on: 3, floor: "Sell if below $97.52", stayed: ["Sell if below $105 · only on the close"] })).toContain(
-      'Still on it from the old playbook, yours to remove: "Sell if below $105 · only on the close".',
+      'Still on it from the old playbook, and only the owner can remove it: "Sell if below $105 · only on the close".',
     );
   });
 });
@@ -195,5 +203,13 @@ describe("an agent can't swap a stop for another rule under the same id", () => 
     // Stored first or second, the floor stays too.
     expect(held([closeSale, floor], [{ op: "edit", id: "pivot", close: false }]).results[0].ok).toBe(false);
     expect(held([closeSale, floor], [{ op: "remove", id: "floor" }]).results[0].ok).toBe(false);
+  });
+});
+
+describe("code sets a buy, a floor or a target by its price; the sale on the close is a playbook's line (the third read of #1320)", () => {
+  it("the level op doesn't offer CLOSE_SALE", () => {
+    // @ts-expect-error CLOSE_SALE is no slot a level op sets
+    const op: Parameters<typeof applyTriggerOps>[0]["ops"][number] = { op: "level", slot: "CLOSE_SALE", price: 100 };
+    void op;
   });
 });
