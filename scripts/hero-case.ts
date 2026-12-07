@@ -211,7 +211,7 @@ function describedTools(c: HeroCase): ToolSet {
   }
   if (c.mode === "thesis-writer") {
     // The tools its record names, its save among them. Its web search is left off: the note is written from the recorded data block.
-    const submit = makeSubmitThesisTool({ ticker: String(c.promptArgs.ticker), held: writerArgs(c).existingThesis?.status === "HOLDING" } as never);
+    const submit = makeSubmitThesisTool({ ticker: String(c.promptArgs.ticker), held: writerArgs(c).existingThesis?.status === "HOLDING", setupIds: writerArgs(c).analyst.setupIds ?? [] } as never);
     const reads = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode: "THESIS_WRITER", runEnvironment: "PAPER", ...c.toolCtx } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
     const named = (name: string) => (name === "submit_thesis" ? { description: submit.description, inputSchema: submit.inputSchema, toModelOutput: undefined } : reads[name]);
     return Object.fromEntries(
