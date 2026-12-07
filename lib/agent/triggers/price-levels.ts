@@ -28,10 +28,18 @@ import type { Trigger, TriggerAction } from "./types";
 
 // ── Shape ──────────────────────────────────────────────────────────────
 
-/** The slots the one-per-slot rule keeps: a buy, the line under the price, an upside rule. */
-export type LevelSlot = "ENTRY" | "FLOOR" | "TARGET";
+/**
+ * The slots the one-per-slot rule keeps: a buy, the line under the price (the floor), a sale under the price that
+ * waits for the day's close, an upside rule. A stock we hold may keep a floor and a sale on the close side by side:
+ * the floor is the price it must never trade under, the close sale the level a failed setup closes back under
+ * (a breakout's pivot, a flag's high).
+ */
+export type LevelSlot = "ENTRY" | "FLOOR" | "CLOSE_SALE" | "TARGET";
 
 const isLong = (d: string | null | undefined) => d !== "SHORT";
+
+/** A sale at a price under the stock: the floor, or the sale on the close. Both are stops (the widest-stop cap, the owner's stop an agent may only tighten). */
+export const isSaleSlot = (slot: LevelSlot | null): boolean => slot === "FLOOR" || slot === "CLOSE_SALE";
 
 /** A typed price level's number and side of the trade, or null when the trigger isn't one. */
 function typedLevel(t: Pick<Trigger, "predicate">, direction: string | null) {
@@ -68,14 +76,16 @@ export function priceLines(triggers: readonly Pick<Trigger, "id" | "action" | "p
 
 /**
  * Which slot an absolute price trigger occupies, if any: the buy (ENTER), the
- * floor (a downside EXIT on a holding, STOP_WATCHING on a watch) or the
- * upside rule (an upside EXIT or REVIEW). One
- * trigger per slot is the rule every write path keeps.
+ * floor (a downside EXIT on a holding, STOP_WATCHING on a watch), the sale on
+ * the close (a downside EXIT that waits for the day's close) or the upside
+ * rule (an upside EXIT or REVIEW). One trigger per slot is the rule every
+ * write path keeps.
  */
 export function levelSlotOf(t: Trigger, direction: string | null): LevelSlot | null {
   const level = typedLevel(t, direction);
   if (!level) return null;
   if (t.action === "ENTER") return "ENTRY";
+  if (level.side === "DOWNSIDE" && t.action === "EXIT" && level.close) return "CLOSE_SALE";
   if (level.side === "DOWNSIDE") return t.action === "EXIT" || t.action === "STOP_WATCHING" ? "FLOOR" : null;
   return t.action === "EXIT" || t.action === "REVIEW" ? "TARGET" : null;
 }
@@ -135,10 +145,12 @@ export function withBasisOf(prior: unknown, next: Condition): Condition {
  */
 export function predicateFor(slot: LevelSlot, price: number, direction: string | null): Condition {
   const long = isLong(direction);
-  const wantsAbove = slot === "FLOOR" ? !long : long;
-  return wantsAbove
+  const sale = slot === "FLOOR" || slot === "CLOSE_SALE";
+  const wantsAbove = sale ? !long : long;
+  const sided: Condition = wantsAbove
     ? { watch: "price", is: "above", value: price }
     : { watch: "price", is: "below", value: price };
+  return slot === "CLOSE_SALE" ? { ...sided, settings: { close: true } } : sided;
 }
 
 export function rationaleFor(
@@ -172,12 +184,17 @@ export function rationaleFor(
       ? `I sell at ${p}: below it, the reason I own this is wrong.`
       : `I cover at ${p}: above it, the reason I'm short is wrong.`;
   }
+  if (slot === "CLOSE_SALE") {
+    return long
+      ? `I sell on a close under ${p}: the setup has failed.`
+      : `I cover on a close over ${p}: the setup has failed.`;
+  }
   return `At ${p}: when it gets there, I take profit, trim, or let it run.`;
 }
 
 /** Every note `rationaleFor` writes; a level set with no note of its own carries one (note.ts). */
 export const levelNotes = (): string[] =>
-  (["ENTRY", "FLOOR", "TARGET"] as const).flatMap((slot) =>
+  (["ENTRY", "FLOOR", "CLOSE_SALE", "TARGET"] as const).flatMap((slot) =>
     ["LONG", "SHORT"].flatMap((d) => [true, false].flatMap((held) => [true, false].map((above) => rationaleFor(slot, 1, d, held, above)))),
   );
 

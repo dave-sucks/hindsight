@@ -135,7 +135,11 @@ export function protectiveRatchetViolations(args: {
 
   for (const [bucket, prev] of beforeEff) {
     if (!isProtectiveStop(prev, args.direction)) continue;
-    const next = afterEff.get(bucket);
+    // The same rule at a new value, else the same stop edited into another slot: a sale at a price moved between
+    // intraday and the close (price-levels.ts, CLOSE_SALE) keeps its id.
+    const next =
+      afterEff.get(bucket) ??
+      args.after.find((t) => isWellFormed(t) && t.id === prev.id && isProtectiveStop(t, args.direction));
     if (!next) {
       out.push({ bucket, reason: "REMOVED", before: prev });
       continue;

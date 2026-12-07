@@ -37,12 +37,16 @@ export function whenSlot(w: When): string {
 
 /**
  * `(slot, action)` for a trigger. A buy on a typed price is one slot whichever
- * way it's set: the price you'd start at. A removed condition is its own slot.
+ * way it's set: the price you'd start at. A sale at a typed price that waits for
+ * the day's close is a slot of its own, beside the floor that sells intraday: a
+ * failed breakout's close under the pivot and the floor under the base are two
+ * rules (price-levels.ts, CLOSE_SALE). A removed condition is its own slot.
  * Takes the structural minimum so a loosely typed client-side rule can use it.
  */
 export function triggerSlot(t: { predicate: unknown; action: TriggerAction }): string {
   const w = shapeOf(t.predicate);
   if (!w) return `retired:${JSON.stringify(t.predicate)}::${t.action}`;
   if (t.action === "ENTER" && !isGroup(w) && measureOf(w).level?.(w)) return `${w.watch}:enter::ENTER`;
+  if (t.action === "EXIT" && !isGroup(w) && measureOf(w).level?.(w) && w.settings?.close === true) return `${whenSlot(w)}:close::EXIT`;
   return `${whenSlot(w)}::${t.action}`;
 }

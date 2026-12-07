@@ -63,7 +63,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 | On a holding | How the level is picked | From |
 |---|---|---|
 | Sell if below $S | S: the base's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name (review 1.3) | Proposal |
-| Review if below $P on the close (Send to Agent) | P: the pivot. A close back under it is a failed breakout: sell it before the floor. A look, as the episodic pivot's gap middle: a stock holds one floor (review 1.3) | Proposal |
+| Sell if below $P on the close (Send to Agent) | P: the pivot. A close back under it is a failed breakout: sell it before the floor. A sale on the close, beside the floor (review F2-6; a look in review 1.3) | Proposal |
 | Trim 33% if above $E | E: 20% above the pivot, what the buy expects. A stock there within 3 weeks of the buy is a leader to hold 8 weeks (review 1.3) | Proposal |
 | Review 20 sessions after the buy | No progress in 10–20 sessions is a failed breakout | Template |
 | Review every 7 days | | Kept |
@@ -160,7 +160,7 @@ The buy comes in two equal halves: the first sized so a sale at the floor costs 
 
 - **Momentum-leader flag** (`MOMENTUM_FLAG`), on the Tech Leaders analyst (expert review 1.9a):
   - *Watch:* Buy if above $F and on 1.5× normal volume or more and below $C (F: the flag's high; C: 5% above it) · Review every 7 days · Stop watching if below $L on the close (L: the flag's low).
-  - *With the buy:* Sell if below $S (S: the flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy) · Review if below $F on the close, sent to the agent at once (a close back inside the flag is a failed flag).
+  - *With the buy:* Sell if below $S (S: the flag's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy) · Sell if below $F on the close, sent to the agent at once (a close back inside the flag is a failed flag; a sale on the close beside the floor, review F2-6).
   - *At the fill:* Review 20 sessions after the buy (gone nowhere in a month has failed) · Add if above the 20-day high and on 1.5× normal volume or more, 10 sessions or more after the buy and up 1% from what we paid (half again; the floor stays) · Review every 7 days.
   - No trim: most flags fail small and a few run for months. What a buy expects: +20% from the buy within 30 trading days.
 - The oversold bounce, near the 52-week high, estimate revisions, sector rotation (expert review 1.9c–f) and insider cluster buying (1.9b) were deleted. No playbook is only a screen: each carries its own buy. Insider buying stays in each stock's research, and any trigger can watch it (the `insiders` measure).

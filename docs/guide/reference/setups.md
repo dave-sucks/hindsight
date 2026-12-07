@@ -32,7 +32,7 @@ A stock in a long uptrend that has moved sideways for 4+ weeks in a tightening r
 **Triggers with the buy:**
 
 - Sell if below {sellPrice}. The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.
-- Review if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
+- Sell if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
 - Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
 
 **Triggers at the fill:**
@@ -80,7 +80,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 **Triggers with the buy:**
 
 - Sell if below {sellPrice}. The flag's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the flag's last tight days is the run's to name.
-- Review if below {flagHigh} · only on the close. A close back inside the flag is a failed flag: sell it before the floor.
+- Sell if below {flagHigh} · only on the close. A close back inside the flag is a failed flag: sell it before the floor.
 
 **Triggers at the fill:**
 

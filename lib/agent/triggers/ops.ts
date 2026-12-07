@@ -81,6 +81,7 @@ import { applyTriggerDefaults } from "./defaults";
 import { defaultNote } from "./note";
 import { validateEnterTriggerRequired } from "./enter-guard";
 import {
+  isSaleSlot,
   levelSlotOf,
   typedPriceOf,
   moveNumberInText,
@@ -199,6 +200,7 @@ export interface ApplyTriggerOpsOutput {
 const SLOT_LABEL: Record<LevelSlot, string> = {
   ENTRY: "Buy",
   FLOOR: "Stop",
+  CLOSE_SALE: "Sale on the close",
   TARGET: "Upside",
 };
 
@@ -371,7 +373,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   };
 
   /** The owner's stop: a sale at a price on a stock we hold, the kind an agent may tighten. */
-  const isHisStop = (t: Trigger): boolean => held && t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR";
+  const isHisStop = (t: Trigger): boolean => held && t.action === "EXIT" && isSaleSlot(levelSlotOf(t, direction));
 
   /**
    * A trigger the owner set is his setting, the same for every agent and every trigger he set: an agent may only
@@ -576,7 +578,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     if (reread) parts.push(`${sentenceOf(target)} → ${sentenceOf(edited)}`);
     if (!reread && wanted && current && wanted.value !== current.value) {
       let line = `${name} ${fmtValue(wanted.field, current.value)} → ${fmtValue(wanted.field, wanted.value)}`;
-      if (held && target.action === "EXIT" && levelSlotOf(target, direction) === "FLOOR") {
+      if (held && target.action === "EXIT" && isSaleSlot(levelSlotOf(target, direction))) {
         const long = direction !== "SHORT";
         line += (long ? wanted.value > current.value : wanted.value < current.value)
           ? " (tightened)"
@@ -768,7 +770,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const predicate: Condition = extra.basis === "close" ? { ...sided, settings: { close: true } } : sided;
     const directional = direction === "LONG" || direction === "SHORT";
     const action: TriggerAction =
-      slot === "ENTRY" ? (directional ? "ENTER" : "REVIEW") : slot === "FLOOR" ? "EXIT" : "REVIEW";
+      slot === "ENTRY" ? (directional ? "ENTER" : "REVIEW") : isSaleSlot(slot) ? "EXIT" : "REVIEW";
     const id = mintId();
     const text = `${SLOT_LABEL[slot]} set: ${money(price)}`;
     const fresh: Trigger = {
