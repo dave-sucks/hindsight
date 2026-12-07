@@ -4,7 +4,7 @@
  * and tightens its trail with edit_triggers; the case's rules read
  * close_position and an update_thesis with edit_triggers, and pass on both.
  */
-import { explainOldShape, inOldShape, waitsForNote } from "./old-shape";
+import { explainOldShape, inOldShape, todayWithNoteless, waitsForNote } from "./old-shape";
 import { score, type Call } from "./action";
 import nvda from "../../../scripts/hero-cases/nvda-declined-sale.json";
 
@@ -130,5 +130,30 @@ describe("a rule in today's names is graded on the run's own calls (F3, g-grader
 
   it("with no run's own calls given, every rule reads the old shape, as before", () => {
     expect(score({ call: [{ tool: "sell" }] }, inOldShape(panw), "").pass).toBe(false);
+  });
+});
+
+describe("a rule in today's names asks what its old-name rule did (F3, second read of #1331)", () => {
+  const thesis = "t1";
+  const rule = { call: [{ tool: "watch_again", where: { thesis_id: thesis } }] };
+  const grade = (calls: { toolName: string; input: unknown }[]) => score(rule, inOldShape(calls), "", [], todayWithNoteless(calls));
+
+  it("watch_again with a note on the stock passes, in either order", () => {
+    expect(grade([{ toolName: "watch_again", input: { thesis_id: thesis } }, { toolName: "write_note", input: { thesis_id: thesis, note: "Watching again." } }]).pass).toBe(true);
+    expect(grade([{ toolName: "write_note", input: { thesis_id: thesis, note: "Watching again." } }, { toolName: "watch_again", input: { thesis_id: thesis } }]).pass).toBe(true);
+  });
+
+  it("watch_again alone, or with the note on another stock, fails as the old update_thesis with no note did", () => {
+    expect(grade([{ toolName: "watch_again", input: { thesis_id: thesis } }]).why).toBe("no watch_again as expected");
+    expect(grade([{ toolName: "watch_again", input: { thesis_id: thesis } }, { toolName: "write_note", input: { thesis_id: "t2", note: "x" } }]).pass).toBe(false);
+  });
+
+  it("watch_again on another stock fails", () => {
+    expect(grade([{ toolName: "watch_again", input: { thesis_id: "t2" } }, { toolName: "write_note", input: { thesis_id: "t2", note: "x" } }]).pass).toBe(false);
+  });
+
+  it("an edit with no note on its stock still counts for a never", () => {
+    const calls = [{ toolName: "edit_triggers", input: { thesis_id: thesis, add: [{ action: "EXIT" }] } }];
+    expect(score({ never: [{ tool: "edit_triggers", where: { "add.*.action": "EXIT" } }] }, inOldShape(calls), "", [], todayWithNoteless(calls)).pass).toBe(false);
   });
 });

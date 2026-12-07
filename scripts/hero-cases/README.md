@@ -55,8 +55,15 @@ An `expect` rule may name a tool as it was before 2026-11-18 (`update_thesis`,
 `close_position`, `manage_position`), graded on the run's calls in that old
 shape, or as it is today (`sell`, `add`, `write_note`, `edit_triggers`,
 `watch_again`, `stop_watching`…), graded on the run's own calls. Each rule is
-read in its own names, so one case may mix them. `yardstick-regrade.ts`
-grades saved runs the same way, with no model call.
+read in its own names, so one case may mix them. A rule in today's names on a
+thesis edit (`watch_again`, `edit_triggers`…) asks for a note on the stock, as
+its old `update_thesis` did; a sale, an add and a take-back stand alone, as
+their old calls did. Name the case's stock in `where` (`thesis_id`, `ticker`),
+so a call on another stock never passes. A call the tool's schema refused is
+never graded; a change the save would refuse still counts, since a case keeps
+each trigger as its sentence and the replay can't run the save.
+`yardstick-regrade.ts` grades saved runs the same way, with no model call,
+and its expert grades read the calls the runner's did.
 
 ### Account figures
 

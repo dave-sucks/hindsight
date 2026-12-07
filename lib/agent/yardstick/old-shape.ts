@@ -115,6 +115,21 @@ function translate(calls: Call[], run: OldShapeRun): Call[] {
 }
 
 /**
+ * The run's own calls, each thesis edit marked `noteless` when the old shape marks its stock's update_thesis so:
+ * a rule in today's names (watch_again, edit_triggers) then asks for the note its old-name rule did (F3, second
+ * read of #1331). A sale, an add and a take-back stand alone, as their old calls did.
+ */
+export function todayWithNoteless(calls: Call[], run: OldShapeRun | boolean = {}): Call[] {
+  const r: OldShapeRun = typeof run === "boolean" ? { isChat: run } : run;
+  const noteless = new Set(
+    translate(calls, r).flatMap((c) => (c.toolName === "update_thesis" && (c.input as { noteless?: boolean }).noteless ? [String((c.input as { thesis_id?: unknown }).thesis_id ?? "")] : [])),
+  );
+  return calls.map((c) =>
+    THESIS_DOORS.has(c.toolName) && noteless.has(String(((c.input ?? {}) as { thesis_id?: unknown }).thesis_id ?? "")) ? { ...c, input: { ...(c.input as object), noteless: true } } : c,
+  );
+}
+
+/**
  * Whether a run's thesis edits so far still wait for their note: a look ends
  * with its note, and since 2026-11-18 the note and a trigger edit are two
  * calls where update_thesis was one. A replay that stopped at the edit graded

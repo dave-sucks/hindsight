@@ -62,9 +62,11 @@ export function matches(call: Call, rule: Rule): boolean {
 }
 
 /**
- * `calls` are the run's calls in the cases' old shape (old-shape.ts); `today`, when given, its calls as made. A
- * rule that names a tool the old shape renames (sell, watch_again, edit_triggers…) is graded on `today`, so a case
- * written in today's names can pass and its `never` can catch; a rule naming an old tool, on the old shape.
+ * `calls` are the run's calls in the cases' old shape (old-shape.ts); `today`, when given, its calls as made, a
+ * thesis edit with no note on its stock marked `noteless` (todayWithNoteless). A rule that names a tool the old
+ * shape renames (sell, watch_again, edit_triggers…) is graded on `today`, so a case written in today's names can
+ * pass and its `never` can catch; a rule naming an old tool, on the old shape. A call the tool's schema refused is
+ * in neither: the runner never records one.
  */
 export function score(ex: Expect | undefined, calls: Call[], text: string, reads: Array<{ toolName: string; output: unknown }> = [], today?: Call[]): { pass: boolean; why: string } {
   if (!ex) return { pass: true, why: "no expectation" };
@@ -78,10 +80,10 @@ export function score(ex: Expect | undefined, calls: Call[], text: string, reads
     }
   }
   // A run's thesis edits with no note (old-shape.ts) are never what a call rule asks for: every update_thesis a case names carried one.
-  const asked = calls.filter((c) => !(c.input as { noteless?: unknown } | null)?.noteless);
-  const pool = (r: Rule, old: Call[]) => (today && RENAMED_TOOLS.has(r.tool) ? today : old);
-  if (ex.call?.length && !ex.call.some((r) => pool(r, asked).some((c) => matches(c, r)))) why.push(`no ${ex.call.map((r) => r.tool).join(" / ")} as expected`);
-  for (const r of ex.never ?? []) if (pool(r, calls).some((c) => matches(c, r))) why.push(`made the ${r.tool} it must not`);
+  const noted = (cs: Call[]) => cs.filter((c) => !(c.input as { noteless?: unknown } | null)?.noteless);
+  const pool = (r: Rule, old: Call[], now: Call[] | undefined) => (now && RENAMED_TOOLS.has(r.tool) ? now : old);
+  if (ex.call?.length && !ex.call.some((r) => pool(r, noted(calls), today && noted(today)).some((c) => matches(c, r)))) why.push(`no ${ex.call.map((r) => r.tool).join(" / ")} as expected`);
+  for (const r of ex.never ?? []) if (pool(r, calls, today).some((c) => matches(c, r))) why.push(`made the ${r.tool} it must not`);
   if (ex.text && !new RegExp(ex.text.regex, "i").test(text)) why.push(`text lacks /${ex.text.regex}/`);
   if (ex.neverText && new RegExp(ex.neverText.regex, "i").test(text)) why.push(`text has /${ex.neverText.regex}/`);
   return { pass: why.length === 0, why: why.join("; ") };

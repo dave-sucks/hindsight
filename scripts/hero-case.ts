@@ -73,7 +73,7 @@ import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
-import { explainOldShape, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { explainOldShape, todayWithNoteless, waitsForNote } from "@/lib/agent/yardstick/old-shape";
 import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsToday } from "@/lib/agent/yardstick/todays-words";
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
@@ -845,7 +845,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     const graded = oldShape;
     // An after-buy case is graded on its own calls (lib/agent/yardstick/after-buy.ts); the rest in the cases' shape.
     const afterBuy = c.mode === "after-buy" ? scoreAfterBuy(c.afterBuy!, calls, text, invalid) : null;
-    const verdict = afterBuy ?? score(c.expect, graded, text, reads, calls);
+    const verdict = afterBuy ?? score(c.expect, graded, text, reads, todayWithNoteless(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c) }));
     if (verdict.pass) passes++;
     console.log(`## run ${i} — ${verdict.pass ? "pass" : `fail: ${verdict.why}`}${turns > 1 ? ` (${turns} turns)` : ""}`);
     if (text.trim()) console.log(text.trim().length > 600 ? text.trim().slice(0, 600) + "…" : text.trim());
@@ -862,11 +862,12 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     // A read the case runs for real is part of what the run was shown.
     // A Writer's prices and numbers are graded on what it wrote itself: its decision and its trigger edits, keys and references unpriced.
     const gradedOn = readShown.length ? `${shown}\n${JSON.stringify(readShown)}` : shown;
-    const grades = { ...grade({ calls: writer ? writer.own : graded, narration: text }, gradedOn, c.grade ?? {}), ...(afterBuy ? { floorAttempts: afterBuy.floorAttempts } : {}) };
+    const gradeCalls = writer ? writer.own : graded;
+    const grades = { ...grade({ calls: gradeCalls, narration: text }, gradedOn, c.grade ?? {}), ...(afterBuy ? { floorAttempts: afterBuy.floorAttempts } : {}) };
     // A sale moved by a key is read at the number code writes for it.
     if (writer) grades.saleLoosened = saleLoosened(writer.priced, new Map([...salePricesShown(gradedOn), ...writer.sales]));
     console.log(`GRADES ${JSON.stringify(grades)}`);
-    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(calls), triggerFields, invalid, handedBack, unmapped, graded, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(calls), triggerFields, invalid, handedBack, unmapped, graded, gradeCalls, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
   }
   console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")} (${tokensCached.toLocaleString("en-US")} cached), out ${tokensOut.toLocaleString("en-US")}`);
   return { name, passes, runs, lookFor: c.lookFor };
@@ -920,12 +921,12 @@ async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; 
 }
 
 /**
- * What a call the replay doesn't run is answered with. It says nothing new is coming, so a run decides from the
- * facts it has: "this call was recorded, not executed" read as a failed read, and runs asked again until their turns
- * ran out (nvda-declined-sale run 2 read its earnings and the news twice, docu-chat said the reads came back
- * "cached non-results"; F3, Dec 7).
+ * What a call the replay doesn't run is answered with, said of the call (a case's live reads do run). It says nothing
+ * new is coming, so a run decides from the facts it has: "this call was recorded, not executed" read as a failed
+ * read, and runs asked again until their turns ran out (nvda-declined-sale run 2 read its earnings and the news
+ * twice, docu-chat said the reads came back "cached non-results"; F3, Dec 7; words from the second read of #1331).
  */
-const REPLAY_NOT_RUN = "Replay: nothing is run here. A trade, a note or a trigger change counts as made; a read has nothing to add to the facts already in front of you, so decide from those.";
+const REPLAY_NOT_RUN = "Replay: this call is not run. If it was a trade, a note or a trigger change, it counts as made; if it was a read, it has nothing to add to the facts already in front of you, so decide from those.";
 
 /** The reads a replay doesn't run: the case has the day's facts and rows only. */
 const NOT_RUN = new Set(["get_stock_data", "web_search", "get_sec_filings"]);
