@@ -38,6 +38,8 @@ function mockFetch() {
     ({ ok, status, headers: new Headers(), json: async () => body, text: async () => JSON.stringify(body) }) as unknown as Response;
   const fn = jest.fn(async (url: unknown, init: unknown) => {
     const u = String(url);
+    // The day's splits (lib/market-data/live-quote): none, and not counted with the quote calls.
+    if (u.includes("/v1/corporate-actions")) return reply({ corporate_actions: {}, next_page_token: null });
     calls.push({ url: u, init: (init ?? {}) as FetchArgs["init"] });
     const alpaca = u.includes("data.alpaca.markets");
     if (alpaca ? down.alpaca : down.finnhub) throw new Error("network down");

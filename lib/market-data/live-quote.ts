@@ -150,7 +150,10 @@ async function fromFinnhub(symbol: string, caller: QuoteCaller, why: string): Pr
  * Unanswered, the prior close stays as Alpaca gave it, and the log says so.
  */
 const SPLITS_KEPT_MS = 10 * 60_000;
-const splitsSeen = new Map<string, { at: number; splits: Record<string, AlpacaSplit[]> }>();
+/** A read that failed is remembered a minute, so a splits endpoint that is down holds up one quote a minute, not every one. */
+const SPLITS_FAILED_KEPT_MS = 60_000;
+/** The read itself is kept, so quotes asked together share one call. */
+const splitsSeen = new Map<string, { at: number; keepMs: number; splits: Promise<Record<string, AlpacaSplit[]>> }>();
 async function splitsFor(
   snaps: Record<string, AlpacaSnapshot>,
   now: Date,
@@ -162,15 +165,18 @@ async function splitsFor(
   const end = etDate(now);
   const key = `${start}..${end}`;
   const kept = splitsSeen.get(key);
-  if (kept && now.getTime() - kept.at < SPLITS_KEPT_MS) return kept.splits;
-  try {
-    const splits = await getSplits(start, end, opts);
-    splitsSeen.set(key, { at: now.getTime(), splits });
-    return splits;
-  } catch (err) {
+  if (kept && now.getTime() - kept.at < kept.keepMs) return kept.splits;
+  const entry = { at: now.getTime(), keepMs: SPLITS_KEPT_MS, splits: Promise.resolve({} as Record<string, AlpacaSplit[]>) };
+  // Started inside the promise: a getSplits that throws at once (a test's module double) is a failed read, never a failed quote.
+  entry.splits = Promise.resolve()
+    .then(() => getSplits(start, end, opts))
+    .catch((err) => {
+    entry.keepMs = SPLITS_FAILED_KEPT_MS;
     console.warn(`[live-quote] Alpaca's splits did not answer (${key}): a split day's change reads against the old shares: ${err instanceof Error ? err.message : String(err)}`);
     return {};
-  }
+  });
+  splitsSeen.set(key, entry);
+  return entry.splits;
 }
 
 /**

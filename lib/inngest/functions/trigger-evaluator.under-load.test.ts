@@ -79,6 +79,8 @@ function vendors(opts: { alpacaLeft?: number } = {}) {
     }) as unknown as Response;
   (global as unknown as { fetch: unknown }).fetch = jest.fn(async (url: unknown) => {
     const u = new URL(String(url));
+    // The day's splits (lib/market-data/live-quote): none, and not counted with the quote calls.
+    if (u.pathname.includes("/v1/corporate-actions")) return reply(200, { corporate_actions: {}, next_page_token: null }, "alpaca");
     const vendor = u.host.includes("alpaca") ? "alpaca" : "finnhub";
     if (left[vendor] <= 0) {
       refused[vendor] += 1;

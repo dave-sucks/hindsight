@@ -367,4 +367,33 @@ describe("a split day: the prior close in today's shares (tracker split-day-move
     const out = await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT });
     expect([out.SMMT.quote?.c, out.SMMT.quote?.pc]).toEqual([51, 100]);
   });
+
+  it("quotes asked together share one splits call", async () => {
+    const v = vendors({ alpaca: "up", finnhub: "up" }, { ...PROBED, SMMT: snap(100, 51) }, [split(1, 2)]);
+    const { getLiveQuotes } = await load();
+    const outs = await Promise.all([1, 2, 3].map(() => getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT })));
+    expect(v.splitCalls).toHaveLength(1);
+    expect(outs.map((o) => o.SMMT.quote?.pc)).toEqual([50, 50, 50]);
+  });
+
+  it("a failed splits read is remembered a minute, then asked again", async () => {
+    vendors({ alpaca: "up", finnhub: "up" }, { ...PROBED, SMMT: snap(100, 51) }, [split(1, 2)]);
+    const { getLiveQuotes } = await load();
+    const g = global as unknown as { fetch: jest.Mock };
+    const inner = g.fetch.getMockImplementation()!;
+    let splitAsks = 0;
+    let splitsUp = false;
+    g.fetch.mockImplementation(async (url: unknown, init: unknown) => {
+      if (!String(url).includes("corporate-actions")) return inner(url, init);
+      splitAsks++;
+      return splitsUp ? inner(url, init) : Promise.reject(new Error("connect ETIMEDOUT"));
+    });
+    await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT });
+    await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: new Date(PROBE_AT.getTime() + 30_000) });
+    expect(splitAsks).toBe(1);
+    splitsUp = true;
+    const later = await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: new Date(PROBE_AT.getTime() + 61_000) });
+    expect(splitAsks).toBe(2);
+    expect(later.SMMT.quote?.pc).toBe(50);
+  });
 });
