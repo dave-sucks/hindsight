@@ -198,7 +198,12 @@ on its day, are put in today's words at replay
 - A recorded call to a tool that still exists takes only the arguments
   today's takes in that run, by today's names: an old buy is `size: "full"`
   with its stop as `sell_if_below` and the rationale's sentence naming the
-  stop as `sell_reason`; a trigger is `condition`, `reason`, `fire_mode`.
+  stop as `sell_reason`; a trigger is `condition`, `reason`, `fire_mode`; a
+  research ask's `reason` is its `brief`. A Writer's view sent with its
+  reviews keeps its review on the next report as its `look_again` (today's
+  save has no triggers), and the save's refusal of a PASS with reviews is
+  today's refusal of a PASS with a look-again. sndk-writer-pass-sent-back's
+  grade asks for that look-again (2026-12-07).
 - A recorded `get_portfolio_context` reply keeps the fields today's has, and
   its open-risk and market lines are written by today's code from the
   recorded numbers (no cap, no size advice).

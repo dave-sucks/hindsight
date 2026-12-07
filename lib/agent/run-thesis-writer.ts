@@ -75,6 +75,7 @@ import {
 } from "@/lib/agent/thesis-research/pull-data";
 import { parseCitations, withoutCitationMarkers } from "@/lib/agent/thesis-research/parse-sections";
 import {
+  FIX_THESE_FIELDS,
   lookAgainTrigger,
   notWrittenTrigger,
   submitThesisInput,
@@ -1343,7 +1344,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: v.errors,
-          instruction: "Fix these fields and save again; your research note stands as written.",
+          instruction: FIX_THESE_FIELDS,
         };
       }
       const saved = await opts.check(v.decision!);
