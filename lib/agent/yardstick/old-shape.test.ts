@@ -195,6 +195,17 @@ describe("a sale, an add and a take-back ask for a note on their stock, as their
     expect(explainOldShape([odd], run).unmapped.map((u) => u.why)).toEqual(["no thesis for ZZZ in the case, so its note isn't checked"]);
   });
 
+  it("a buy the same: its card takes its reason from the run's note (F3, second read of #1331)", () => {
+    const buy = { toolName: "place_trade", input: { ticker: "PANW", thesis_id: "t-panw", size: "full" } };
+    expect(grade({ call: [{ tool: "place_trade", where: { ticker: "PANW" } }] }, [buy]).pass).toBe(false);
+    expect(grade({ call: [{ tool: "place_trade", where: { ticker: "PANW" } }] }, [buy, note("t-panw")]).pass).toBe(true);
+    expect(grade({ call: [{ tool: "place_trade" }] }, [buy, note("t-mu")]).pass).toBe(false);
+    expect(grade({ never: [{ tool: "place_trade" }] }, [buy, note("t-panw")]).pass).toBe(false);
+    expect(grade({ call: [{ tool: "place_trade" }] }, [buy], { ...run, isChat: true }).pass).toBe(true);
+    expect(waitsForNote([buy], run)).toBe(true);
+    expect(waitsForNote([buy, note("t-panw")], run)).toBe(false);
+  });
+
   it("a sale with no note yet keeps the look going", () => {
     expect(waitsForNote([sell], run)).toBe(true);
     expect(waitsForNote([sell, note("t-mu")], run)).toBe(false);

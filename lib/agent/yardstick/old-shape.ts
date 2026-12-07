@@ -18,10 +18,10 @@ export interface OldShapeRun { isChat?: boolean; firedTrim?: { ticker: string; p
 
 /**
  * The trades whose card takes its reason from the run's note on the stock (putNotesOnRunProposals,
- * lib/proposals/auto-writeup.ts): today's sell, add and withdraw_trade have no reason field in a run, so a case
- * asks for the note with them, as it does with a thesis edit. Their old calls carried their own reason.
+ * lib/proposals/auto-writeup.ts): today's place_trade, sell, add and withdraw_trade have no reason field in a run,
+ * so a case asks for the note with them, as it does with a thesis edit. Their old calls carried their own reason.
  */
-const TRADES = new Set(["sell", "add", "withdraw_trade", "close_position", "manage_position"]);
+const TRADES = new Set(["place_trade", "sell", "add", "withdraw_trade", "close_position", "manage_position"]);
 const tickerOf = (c: Call) => {
   const a = (c.input ?? {}) as Record<string, unknown>;
   const t = a.ticker ?? a.symbol;

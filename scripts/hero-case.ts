@@ -775,10 +775,9 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       text += (text ? "\n" : "") + result.text;
       // Done when the model answers without a call, or (with scoreOn) decides on the stock.
       // A Writer is done once it calls its save, as its run ends there.
-      // A thesis edit with no note yet is not the end of a look: the run takes its next turn, and is graded on both.
-      const noteOwed =
-        (c.mode === "tactical" || c.mode === "research-run") &&
-        waitsForNote(c.scoreOn ? calls.filter((t) => isOn(t, c.scoreOn!)) : calls, { firedTrim: firedTrimOf(c), theses });
+      // A thesis edit or a trade with no note yet is not the end of a look: the run takes its next turn, and is graded on both.
+      // Every call is read: a note names its thesis, not its ticker, so a case scored on a ticker would never see it.
+      const noteOwed = (c.mode === "tactical" || c.mode === "research-run") && waitsForNote(calls, { firedTrim: firedTrimOf(c), theses });
       const decided =
         turnCalls.length === 0 ||
         (c.mode === "thesis-writer" && turnCalls.some((t) => t.toolName === "submit_thesis")) ||
