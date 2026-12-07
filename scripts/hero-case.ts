@@ -62,7 +62,7 @@ import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
 import { thePlaybookText } from "@/lib/agent/context/playbooks";
-import { validateThesisDecision } from "@/lib/agent/thesis-research/decision";
+import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
@@ -741,7 +741,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
           if (t.invalid || t.toolName !== "submit_thesis") continue;
           const v = validateThesisDecision(t.input as never, { mode: w.mode, existingStatus: w.existingThesis?.status ?? null, currentPrice: null });
           if (v.ok) continue;
-          handBacks.set(t.toolCallId, { accepted: false, errors: v.errors, instruction: "Fix these fields and save again; your research note stands as written." });
+          handBacks.set(t.toolCallId, { accepted: false, errors: v.errors, instruction: FIX_THESE_FIELDS });
           handedBack.push({ errors: v.errors });
         }
       }
