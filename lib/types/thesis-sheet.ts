@@ -362,6 +362,8 @@ export interface ResearchBulletSection {
 export interface EarningsResponse {
   /** Next scheduled report. `epsActual` is null. */
   next: EarningsCalendarEntry | null;
+  /** The calendar didn't load: no `next` then reads "not available", never "no next report". */
+  calendarFailed?: boolean;
   /** Most recent report, with revenue — when the calendar still carries it. */
   latest: EarningsCalendarEntry | null;
   /** EPS history, newest first. */
