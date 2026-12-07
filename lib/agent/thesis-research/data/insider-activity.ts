@@ -104,10 +104,13 @@ const TRADING_PLAN = /10b|trading plan/i;
 const ON_A_PLAN = /\b(?:pursuant to|under|in accordance with)\b[^.;]{0,80}?(?:10b|trading plan)/i;
 /**
  * Any negation, once "non-discretionary" is taken out: no, none, not, n't, never, neither, nor, without, outside,
- * other than, expir-, terminat-, prior to, before, rather than, instead of, unrelated, separate-, independent-,
- * ended, cancel-, revok-, discretion-, exclud-, apart from, laps-, withdr-, suspend-, complet-, exceed-, after the term.
+ * other than, expir-, terminat-, prior to, before, rather than, instead of, unrelated, separately, separate from,
+ * independent-, ended, cancel-, revok-, discretion-, excluded from, apart from, lapsed, withdr-, suspend-, completed,
+ * exceed- the shares (or the number of shares), after the term. Some are whole words on purpose, since a plan
+ * footnote's ordinary boilerplate uses the wider stem: "each separate price", "excludes brokerage commissions", "the
+ * lapse of restrictions", "upon completion of the vesting", "the market price exceeded the limit price".
  */
-const NEGATION = /\b(?:no|none|not|never|neither|nor|without|outside|other than|expir\w*|terminat\w*|prior to|before|rather than|instead of|unrelated|separate\w*|independent\w*|ended|cancel\w*|revok\w*|discretion\w*|exclud\w*|apart from|laps\w*|withdr\w*|suspend\w*|complet\w*|exceed\w*|after the term)\b|n['\u2019]t\b/i;
+const NEGATION = /\b(?:no|none|not|never|neither|nor|without|outside|other than|expir\w*|terminat\w*|prior to|before|rather than|instead of|unrelated|separately|separate from|independent\w*|ended|cancel\w*|revok\w*|discretion\w*|excluded from|apart from|lapsed|withdr\w*|suspend\w*|completed|exceed\w* the (?:number of )?shares|after the term)\b|n['\u2019]t\b/i;
 /**
  * What a footnote says of a plan, read whole. "plan": it says the trade was made pursuant to, under or in
  * accordance with a trading plan by its own name, and has no negation. "not": any other footnote that mentions
@@ -118,7 +121,8 @@ const NEGATION = /\b(?:no|none|not|never|neither|nor|without|outside|other than|
  *
  * Accepted misses, a planned sale read as chosen (the safe side): a plan's own "No. 2" or "not modified", a
  * sell-to-cover that "does not represent a discretionary trade", "did not exercise any discretion", a plan
- * footnote that carries boilerplate with "not" ("shall not be deemed an admission"), a period between
+ * footnote that carries boilerplate with "not" ("shall not be deemed an admission") or says the shares came from
+ * options "scheduled to expire" (an exercise the same day), a period between
  * "pursuant to" and the plan's name ("pursuant to Smith Capital Partners, L.P.'s Rule 10b5-1 trading plan"), the
  * plan named in one sentence and "made pursuant to it" in the next, a plan named more than 80 characters after
  * "pursuant to", "effected through a Rule 10b5-1 trading plan", a company-plan note with a negation cited on a
