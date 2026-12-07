@@ -955,7 +955,7 @@ function rowFacts(
     // The holding's floor (the tightest protective sale, ladder-health) and the account it is weighed against.
     floorId: t.status === "HOLDING" ? floorTriggerId : null,
     equity: t.status === "HOLDING" ? load.equity : null,
-    // The analyst's most in one stock: the position line says how far a holding is over it, as the owner's size.
+    // The analyst's most in one stock: the position line says how far a holding is over it, as a plain fact.
     mostInOne: t.status === "HOLDING" ? (load.mostInOne.get(t.id) ?? null) : null,
     // When the watch began and the price then (its first saved price).
     watchedSince: t.status !== "HOLDING" && watchStart ? { at: watchStart.at.toISOString(), price: watchStart.price } : null,

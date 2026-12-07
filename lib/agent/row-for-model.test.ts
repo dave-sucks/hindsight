@@ -271,10 +271,10 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     expect(rowForModel({ ...priced(), floorId: null }) as Row).toHaveProperty("floor", "None: no sale trigger protects this holding.");
   });
 
-  // MU, Dec 6: over Tech Leaders' most in one stock, bought before the setting. The owner keeps his size (g-over-most-in-one).
-  it("says how far a holding is over its analyst's most in one stock, as the owner's size; inside it, nothing", () => {
+  // MU, Dec 6: over Tech Leaders' most in one stock. The setting limits new buys and adds, not what the book holds (g-over-most-in-one).
+  it("says how far a holding is over its analyst's most in one stock, neutrally; inside it, nothing", () => {
     expect((rowForModel({ ...priced(), mostInOne: 10_000 }) as Row).position).toBe(
-      "300 sh at $39.06 → $40.51 (+3.7%), worth $12,153, 10.1% of the account; $2,153 over this analyst's $10,000 most in one stock, the owner's size; the setting limits only an agent's own buys and adds; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it",
+      "300 sh at $39.06 → $40.51 (+3.7%), worth $12,153, 10.1% of the account; $2,153 over this analyst's $10,000 most in one stock, which limits new buys and adds, not a holding's size; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it",
     );
     expect((rowForModel({ ...priced(), mostInOne: 16_000 }) as Row).position).not.toContain("most in one stock");
   });

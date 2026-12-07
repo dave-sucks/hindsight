@@ -46,7 +46,7 @@ export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity", "watchedSince
  * row leaves those lines off.
  */
 export const BUY_FACTS = ["expectation", "waitingElsewhere", "firstSale"] as const;
-/** The holding's analyst's most in one stock (expert review F4): the position line says how far over it the owner's size is. A recorded case read before it has none, and its line leaves it off. */
+/** The holding's analyst's most in one stock (expert review F4): the position line says how far over it the holding is. A recorded case read before it has none, and its line leaves it off. */
 export const SIZE_FACTS = ["mostInOne"] as const;
 
 type Row = Record<string, unknown>;
@@ -266,10 +266,10 @@ function positionLine(row: Row, price: number | null): string | null {
   if (price != null) {
     const worth = qty * price;
     parts[0] += ` → ${money(price)} (${pct(((price - avg) / avg) * 100)}), worth ${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""}`;
-    // Over the analyst's most in one stock: the owner's size (bought before the setting, or by hand). The setting limits
-    // only an agent's own buys and adds; the size is a fact the agent weighs, never a limit it enforces (F4, g-over-most-in-one).
+    // Over the analyst's most in one stock, however it got there (a rise, a buy before the setting, the owner's hand). The
+    // setting limits new buys and adds, not a holding's size; the size is a fact the agent weighs (F4, g-over-most-in-one).
     const most = num(row.mostInOne);
-    if (most != null && worth > most) parts.push(`${money0(worth - most)} over this analyst's ${money0(most)} most in one stock, the owner's size; the setting limits only an agent's own buys and adds`);
+    if (most != null && worth > most) parts.push(`${money0(worth - most)} over this analyst's ${money0(most)} most in one stock, which limits new buys and adds, not a holding's size`);
   }
   if (opened) {
     const n = daysSince(opened, readAt(row));
