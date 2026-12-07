@@ -8,7 +8,7 @@
 import { readFileSync, readdirSync } from "fs";
 import type { ModelMessage } from "ai";
 import { SITUATIONS } from "@/lib/agent/situations";
-import { getThesesDataToday, inTodaysWords, sentFactsToday } from "@/lib/agent/yardstick/todays-words";
+import { getThesesDataToday, inTodaysWords, sentFactsToday, tagToday } from "@/lib/agent/yardstick/todays-words";
 
 type Part = { type: string; toolName?: string; toolCallId?: string; input?: Record<string, unknown>; output?: { value?: Record<string, unknown> & { data?: Record<string, unknown> } } };
 type Case = { mode?: string; messages?: ModelMessage[]; sentFacts?: Record<string, string> };
@@ -44,20 +44,30 @@ describe("a saved case's recorded turns, in today's words", () => {
     }
   });
 
-  it("CEG's run: BWXT's changes are trigger edits and a note, GD's refused change is gone, VST is a note", () => {
-    const before = partsOf(caseOf("ceg-plan-stands").messages ?? []);
-    const after = partsOf(today("ceg-plan-stands"));
+  it("CEG's run, as the replay hands it on (its book read moved into the first message): BWXT's and GD's edits that landed, GD's refused change gone, VST a note", () => {
+    const recorded = caseOf("ceg-plan-stands").messages ?? [];
+    const before = partsOf(recorded);
+    // As scripts/hero-case.ts's bookReadOf does: the whole-book read leaves the conversation for the first message.
+    const read = before.find((p) => p.type === "tool-call" && p.toolName === "get_theses" && !((p.input?.tickers as unknown[] | undefined)?.length || (p.input?.ids as unknown[] | undefined)?.length))!;
+    const moved = recorded.map((m) => (Array.isArray(m.content) ? ({ ...m, content: (m.content as Part[]).filter((p) => p.toolCallId !== read.toolCallId) } as ModelMessage) : m));
+    expect(calls(partsOf(inTodaysWords(moved)), "edit_triggers")).toEqual([]);
+    const after = partsOf(inTodaysWords(moved, { recorded }));
     const edits = calls(after, "edit_triggers");
     expect(edits.map((c) => c.input!.thesis_id)).toEqual(["cmqb2ksrb000m04l6ifhce815", "cmqb2k3mz000a04l69hca1w1s"]);
-    // BWXT: the buy to $148, the floor and the review line to $133, each by its short id with a reason.
+    // BWXT: the buy to $148 and the review line to $133, each by its short id with a reason. Its "Sell if below $138" is a
+    // watch's stop, which today's tools neither make nor move: that edit is left out.
     const bwxt = edits[0].input!.edit as Array<{ id: string; value?: number; reason: string }>;
-    expect(bwxt.map((e) => e.value)).toEqual([148, 133, 133]);
+    expect(bwxt.map((e) => e.value)).toEqual([148, 133]);
+    expect((edits[1].input!.edit as Array<{ value?: number }>).map((e) => e.value)).toEqual([315]);
+    // Each landed trigger's reply says it as saved, as edit_triggers' does.
+    for (const r of results(after, "edit_triggers")) for (const o of r.output!.value!.data!.trigger_ops as Array<{ saved?: string }>) expect(o.saved).toMatch(/ · when it fires: .+ — /);
     for (const e of bwxt) {
       expect(e.id.length).toBeLessThan(36);
       expect(e.reason.length).toBeGreaterThan(10);
     }
     const said = results(after, "edit_triggers")[0].output!.value!.summary as string;
     expect(said).toMatch(/^Updated BWXT: Buy if above \$162\.91 → Buy if above \$148/);
+    expect(said).not.toMatch(/Sell if/);
     // GD's second change was refused, so it did nothing: no call, no reply.
     const gdRefused = before.find((p) => p.type === "tool-call" && p.toolName === "update_thesis" && Array.isArray(p.input?.add_triggers))!;
     expect(after.some((p) => String(p.toolCallId).startsWith(String(gdRefused.toolCallId)))).toBe(false);
@@ -73,10 +83,29 @@ describe("a saved case's recorded turns, in today's words", () => {
   });
 
   it("EME's chat: the buy is an add, the note gets the chat's reply, and the watch's stop and target are not written", () => {
-    const after = partsOf(today("eme-reply"));
+    const eme = JSON.parse(readFileSync("lib/agent/__fixtures__/eme-chat-2026-09-29.json", "utf8")) as { messages: ModelMessage[] };
+    const after = partsOf(inTodaysWords(eme.messages, { chat: true }));
     const add = calls(after, "edit_triggers")[0].input!.add as Array<{ condition: unknown; action: string }>;
     expect(add).toEqual([expect.objectContaining({ action: "ENTER", condition: { watch: "price", is: "above", value: 807.42, settings: { close: true } } })]);
     expect(results(after, "write_note")[0].output!.value!.summary).toBe("Note written on $EME.");
+  });
+
+  it("a call to a tool that still exists takes today's arguments only", () => {
+    const keysOf = (t: string) =>
+      ({ place_trade: ["ticker", "size", "sell_if_below", "sell_reason", "thesis_id"], sell: ["percent"], edit_triggers: ["thesis_id", "add", "edit", "remove", "setup_id"] } as Record<string, string[]>)[t] ?? null;
+    const wst = calls(partsOf(inTodaysWords(caseOf("wst-buy-level-arrives").messages ?? [], { keysOf })), "place_trade")[0].input!;
+    expect(wst).toEqual({ ticker: "CEG", size: "full", sell_if_below: 220, sell_reason: expect.stringMatching(/my stop is \$220/), thesis_id: "cmqb2ku1a000q04l6jtquuqr6" });
+    expect(calls(partsOf(inTodaysWords(caseOf("mu-sale-then-note").messages ?? [], { keysOf })), "sell")[0].input).toEqual({ percent: 100 });
+    const mp = calls(partsOf(inTodaysWords(caseOf("mp-buy-line-then-note").messages ?? [], { keysOf })), "edit_triggers")[0].input!;
+    expect(mp.add).toEqual([{ condition: { watch: "price", is: "above", settings: { close: true }, value: 39.8 }, action: "ENTER", reason: expect.stringMatching(/^If MP can close/), fire_mode: "ASK_NOW" }]);
+    expect(mp.setup_id).toBe("PRE_CATALYST");
+  });
+
+  it("an old tag is today's: the decision, then the why", () => {
+    expect(tagToday("SALE_FIRED", "sale signal: Sell if below $804")).toBe("Possible sell · below $804");
+    expect(tagToday("REVIEW_DUE", "review due: Review if below 7% from yesterday's close")).toBe("Review · below 7% from yesterday's close");
+    expect(tagToday("SALE_FIRED", "sale signal")).toBe("Possible sell");
+    expect(tagToday("SALE_FIRED", "Possible sell · below $236")).toBe("Possible sell · below $236");
   });
 
   it("keeps a renamed situation by its new code: MU's EARNINGS is today's report", () => {
@@ -108,6 +137,18 @@ describe("the book in a saved case's first message, in today's words", () => {
         walk(parsed);
       }
     }
+  });
+
+  it.each(CASES.filter((n) => caseOf(n).sentFacts))("%s: no situation code is left anywhere in the facts it was sent, in any layout", (name) => {
+    const codes = [...Object.keys(SITUATIONS), "PROTECTIVE_SALE", "BUY_ARRIVES", "ADD_OR_WINNER", "EARNINGS", "PLAN_PROBLEM", "NO_SETUP_NAMED", "QUIET_WATCH_WOKE", "STALE_RESEARCH", "YOUR_WORD_UNANSWERED"];
+    const left = new RegExp(`"(${codes.join("|")})(": | \\(|: |")`);
+    for (const text of Object.values(sentFactsToday(caseOf(name).sentFacts!))) if (typeof text === "string") expect(text).not.toMatch(left);
+  });
+
+  it("MU's flush: the stock's row shows the review and the sale as today's tags", () => {
+    const stock = sentFactsToday(caseOf("mu-flush-declined-sale").sentFacts!).the_stock;
+    expect(stock).toContain('"Review · below 7% from yesterday\'s close"');
+    expect(stock).toContain('"Possible sell · below $804"');
   });
 
   it("KEYS's book: NVDA's possible sell by its tag, the sold stock as just sold, the guidance by name", () => {

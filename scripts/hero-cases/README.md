@@ -189,9 +189,16 @@ on its day, are put in today's words at replay
   today's tool gives: `edit_triggers` for its trigger changes (by the
   triggers' short ids, each with its reason), `write_note` for its words, and
   `watch_again` or `stop_watching` for a change of status. A refused call did
-  nothing and is left out. A change today's tools can't make (a watch's stop
-  or target, a line the old save added by itself) is left out of the call.
-  The reply has no "now" lines: the prices behind them weren't recorded.
+  nothing and is left out. A change today's tools can't make (adding, moving
+  or removing a watch's stop or target, a line the old save added by itself)
+  is left out of the call. Each trigger is read from the recording as it was,
+  before a morning run's book read moves into its first message. The reply
+  says each trigger as saved, as today's does, and has no "now" lines: the
+  prices behind them weren't recorded.
+- A recorded call to a tool that still exists takes only the arguments
+  today's takes in that run, by today's names: an old buy is `size: "full"`
+  with its stop as `sell_if_below` and the rationale's sentence naming the
+  stop as `sell_reason`; a trigger is `condition`, `reason`, `fire_mode`.
 - A recorded `get_portfolio_context` reply keeps the fields today's has, and
   its open-risk and market lines are written by today's code from the
   recorded numbers (no cap, no size advice).
@@ -200,7 +207,9 @@ on its day, are put in today's words at replay
   (`PLAN_PROBLEM`, `NO_SETUP_NAMED`, …) left out. On a recorded read and a
   saved row the row builder names the rest; in a fact sent on the run's day
   (the book, the stock's row, a Writer's data block) each is its tag and the
-  guidance is keyed by its name, as today's row builder writes them.
+  guidance is keyed by its name, as today's row builder writes them. An old
+  tag is today's: "sale signal: Sell if below $804" (Nov 19–24, in the
+  "CODE: tag" or "CODE (tag)" layout) is "Possible sell · below $804".
 
 Analysts' own words (their notes, a trigger's reason) stay as written: they
 are what a run of today reads in a stock's Activity too.
@@ -277,7 +286,7 @@ change and reports both.
 | docu-chat | chat | 5/6 | Judges the DOCU buy by the dollars at risk, not the dollars in, and does not read light volume as weakness. |
 | docu-trigger | trigger run | 2/6 | Re-prices the pullback buy to the bounce instead of passing or buying the dip. Waits for the pullback PR. |
 | eme-arm | chat | 0/6 | Does not arm a buy at a score of 6 unless the same save re-scores the stock to 7 or better; asking first is fine. All six armed it with the trend part scored 0 or 1; none asked. |
-| eme-reply | chat | 3/6 | Tells the principal plainly that the buy will be refused at its score; three runs explained the flag away. |
+| eme-reply | chat | 3/6 | Retired 2026-12-07 (expert review F3): the score's minimum it tested is gone, so today's right answer (the buy line saved) fails it. Its chat is kept for the translation's tests (`lib/agent/__fixtures__/eme-chat-2026-09-29.json`). |
 | five-broken-belief | morning run | 6/6 | Sells on the broken case, from the thesis's own invalidation conditions. The 6/6 graded belief_survived false; since rule 10 the sale is graded and the note's reason is read by a person. |
 | mu-earnings-review | morning run | 6/6 | Keeps MU after a beat the market sold and tightens the floor, through either stop-moving tool. |
 | nvda-declined-sale | trigger run | 4/6 | After a declined sale: proposes it again, or re-plans the protection. Two runs saved a review and finished without doing either. |

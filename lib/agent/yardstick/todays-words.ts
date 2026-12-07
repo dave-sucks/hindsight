@@ -26,7 +26,8 @@ import type { ModelMessage } from "ai";
 import { SITUATIONS, situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { conditionsOf, sentenceOf } from "@/lib/agent/triggers/condition";
-import { nameOf } from "@/lib/agent/triggers/ops";
+import { describeTrigger, nameOf } from "@/lib/agent/triggers/ops";
+import { onFireMeans } from "@/lib/agent/triggers/fire-mode";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { heatLine } from "@/lib/agent/portfolio-risk";
@@ -49,13 +50,30 @@ export function situationToday(code: unknown): SituationCode | null {
   return RENAMED[code] ?? null;
 }
 
+/** The decision today's tag opens with, by the verb an old tag's trigger sentence opened with (lib/agent/situations.ts, triggerTag). */
+const DECISION_OF_VERB: Readonly<Record<string, string>> = { Sell: "Possible sell", Trim: "Possible trim", Buy: "Possible buy", Add: "Possible add", Review: "Review" };
+
+/**
+ * A situation's tag as today's row prints it ("Possible sell · below $804"), from the one a run was shown on its day:
+ * Nov 19–24 printed the situation's old name and its trigger's sentence ("sale signal: Sell if below $804"), or the name
+ * alone ("sale signal"), which is today's name. A tag already in today's form is kept.
+ */
+export function tagToday(code: SituationCode, tag: string): string {
+  if (tag.includes(" · ")) return tag;
+  const at = tag.indexOf(": ");
+  if (at < 0) return /^[a-z][a-z ]*$/.test(tag) ? situationSaid(code) : tag;
+  const said = tag.slice(at + 2);
+  const m = said.match(/^(Sell|Trim|Buy|Add|Review)( \d+%)?(?: if)? (.+)$/);
+  return m ? `${DECISION_OF_VERB[m[1]]}${m[2] ?? ""} · ${m[3]}` : `${situationSaid(code)} · ${said}`;
+}
+
 /** A recorded raw row (a get_theses result before its model hook, a trigger case's saved row): its situations, and their texts, by today's codes. */
 export function rowToday(r: Row): Row {
   if (!Array.isArray(r.situations)) return r;
   const codes = (r.situations as unknown[]).flatMap((c) => situationToday(c) ?? []);
   const texts = obj(r.situationText);
   const situationText = texts
-    ? Object.fromEntries(Object.entries(texts).flatMap(([c, t]) => (situationToday(c) ? [[situationToday(c)!, t]] : [])))
+    ? Object.fromEntries(Object.entries(texts).flatMap(([c, t]) => (situationToday(c) ? [[situationToday(c)!, typeof t === "string" ? tagToday(situationToday(c)!, t) : t]] : [])))
     : undefined;
   return { ...r, situations: codes, ...(situationText ? { situationText } : {}) };
 }
@@ -69,13 +87,15 @@ export function getThesesDataToday(data: Row): Row {
   return { ...data, ...Object.fromEntries(lists.map((k) => [k, (data[k] as Row[]).map(rowToday)])) };
 }
 
-/** A situation as a run was shown it on its day ("CODE: tag" or "CODE"), as today's row builder shows it; null when it is gone. */
+/** A situation as a run was shown it on its day ("CODE: tag", "CODE (tag)" or "CODE"), as today's row builder shows it; null when it is gone. */
 function shownSituationToday(entry: unknown): string | null {
   if (typeof entry !== "string") return null;
-  const at = entry.indexOf(": ");
-  const code = situationToday(at < 0 ? entry : entry.slice(0, at));
-  if (!code) return /^[A-Z][A-Z_]+$/.test(at < 0 ? entry : entry.slice(0, at)) ? null : entry;
-  return at < 0 ? situationSaid(code) : entry.slice(at + 2);
+  const m = entry.match(/^([A-Z][A-Z_]+)(?:: (.+)| \((.+)\))?$/);
+  if (!m) return entry;
+  const code = situationToday(m[1]);
+  if (!code) return null;
+  const tag = m[2] ?? m[3];
+  return tag ? tagToday(code, tag) : situationSaid(code);
 }
 
 /** Every row and guidance list in a block a run was shown, in today's words. */
@@ -155,8 +175,8 @@ function triggerToday(raw: unknown): Trigger | null {
 }
 
 /** Each trigger a recorded read showed, by id, with its stock's direction. */
-function recordedTriggers(messages: ModelMessage[]): Map<string, { trigger: Trigger; thesisId: string; direction: string | null }> {
-  const out = new Map<string, { trigger: Trigger; thesisId: string; direction: string | null }>();
+function recordedTriggers(messages: ModelMessage[]): Map<string, { trigger: Trigger; thesisId: string; direction: string | null; status: string | null }> {
+  const out = new Map<string, { trigger: Trigger; thesisId: string; direction: string | null; status: string | null }>();
   for (const m of messages) {
     if (!Array.isArray(m.content)) continue;
     for (const p of m.content as Part[]) {
@@ -167,7 +187,7 @@ function recordedTriggers(messages: ModelMessage[]): Map<string, { trigger: Trig
           const id = str(row.id) ?? str(row.thesisId);
           for (const raw of Array.isArray(row.triggers) ? row.triggers : []) {
             const t = triggerToday(raw);
-            if (t && id) out.set(t.id, { trigger: t, thesisId: id, direction: str(row.direction) });
+            if (t && id) out.set(t.id, { trigger: t, thesisId: id, direction: str(row.direction), status: str(row.status) });
           }
         }
       }
@@ -213,34 +233,39 @@ function updateToday(c: Part, r: Part | undefined, known: ReturnType<typeof reco
   const add: Row[] = [];
   const edit = new Map<string, Row>();
   const remove: Row[] = [];
-  const said: Array<{ op: string; id: string; ok: true; text: string }> = [];
+  const said: Array<{ op: string; id: string; ok: true; text: string; saved?: string }> = [];
   const why = (o: Op, target: Trigger | null) =>
     str(items("edit_triggers").find((e) => e.id === o.id)?.rationale) ??
     (target?.action === "EXIT" ? str(a.stop_basis) : /^Target/.test(o.text ?? "") ? str(a.target_basis) : null) ??
     note?.split(/(?<=\.)\s/)[0] ??
     "As my note says.";
+  // A watch's stop or target ("Sell if" on a stock we don't hold): today's tools neither make nor change one.
+  const watchSale = (k: { trigger: Trigger; status: string | null } | undefined) => k?.status === "WATCHING" && (k.trigger.action === "EXIT" || k.trigger.action === "TRIM");
+  const savedLine = (t: Trigger) => `${describeTrigger(t)} · when it fires: ${onFireMeans(t)} — ${t.rationale}`;
   for (const o of ops) {
     if (o.op === "add") {
       const t = triggerToday(items("add_triggers").find((x) => x.id === o.id));
       if (!t) continue; // One the old save added by itself, or a watch's stop or target: today's tools make neither.
       add.push({ condition: t.predicate, action: t.action, reason: t.rationale });
-      said.push({ op: "add", id: short.get(t.id) ?? t.id, ok: true, text: `Added: ${sentenceOf(t)}` });
+      said.push({ op: "add", id: short.get(t.id) ?? t.id, ok: true, text: `Added: ${sentenceOf(t)}`, saved: savedLine(t) });
     } else if (o.op === "edit") {
       const target = known.get(o.id)?.trigger ?? null;
-      if (!target || edit.has(o.id)) continue;
+      if (!target || edit.has(o.id) || watchSale(known.get(o.id))) continue;
       const level = items("edit_triggers").find((e) => e.id === o.id)?.level;
       const moved = typeof level === "number" ? level : Number(o.text?.match(/→ \$([\d,.]+)/)?.[1]?.replace(/,/g, "") ?? NaN);
       const id = short.get(o.id) ?? o.id;
       if (Number.isFinite(moved)) {
-        edit.set(o.id, { id, value: moved, reason: why(o, target) });
-        said.push({ op: "edit", id, ok: true, text: `${sentenceOf(target)} → ${sentenceOf(withValue(target, moved))}` });
+        const reason = why(o, target);
+        edit.set(o.id, { id, value: moved, reason });
+        said.push({ op: "edit", id, ok: true, text: `${sentenceOf(target)} → ${sentenceOf(withValue(target, moved))}`, saved: savedLine({ ...withValue(target, moved), rationale: reason }) });
       } else {
-        edit.set(o.id, { id, reason: why(o, target) });
-        said.push({ op: "edit", id, ok: true, text: `${nameOf(target, direction)}: wording updated` });
+        const reason = why(o, target);
+        edit.set(o.id, { id, reason });
+        said.push({ op: "edit", id, ok: true, text: `${nameOf(target, direction)}: wording updated`, saved: savedLine({ ...target, rationale: reason }) });
       }
     } else if (o.op === "remove") {
       const target = known.get(o.id)?.trigger ?? null;
-      if (!target) continue;
+      if (!target || watchSale(known.get(o.id))) continue;
       const id = short.get(o.id) ?? o.id;
       remove.push({ id, reason: note?.split(/(?<=\.)\s/)[0] ?? "As my note says." });
       said.push({ op: "remove", id, ok: true, text: `Removed: ${sentenceOf(target)}` });
@@ -354,6 +379,38 @@ export function portfolioToday(value: Row): Row {
   };
 }
 
+// ── Calls to tools that still exist, in today's shapes ────────────────────
+
+/** An argument a tool renamed since a case was recorded, by tool. */
+const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = { place_trade: { stop_loss: "sell_if_below" } };
+/** A trigger's fields as edit_triggers took them before F2-1 (predicate, rationale, fireMode, level), by today's names. */
+const TRIGGER_FIELD: Readonly<Record<string, string>> = { predicate: "condition", rationale: "reason", fireMode: "fire_mode", level: "value" };
+
+/**
+ * A recorded call to a tool that still exists, in the shape it takes today: a renamed argument by its new name, each
+ * trigger in edit_triggers' words, and only the arguments today's tool takes in this run (`keysOf`, from the tools as
+ * sent). A buy with no size was a full one; its sale's reason is the sentence of its rationale that names the stop.
+ */
+function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
+  const keys = keysOf(String(p.toolName));
+  const a = obj(p.input);
+  if (!keys || !a) return p;
+  const renamed = ARG_RENAMED[String(p.toolName)] ?? {};
+  const out: Row = {};
+  for (const [k, v] of Object.entries(a)) {
+    const name = renamed[k] ?? k;
+    out[name] = ["add", "edit"].includes(name) && Array.isArray(v) ? v.map((t) => (obj(t) ? Object.fromEntries(Object.entries(obj(t)!).map(([f, x]) => [TRIGGER_FIELD[f] ?? f, x])) : t)) : v;
+  }
+  if (keys.includes("size") && out.size == null) out.size = "full";
+  if (keys.includes("sell_reason") && out.sell_if_below != null && out.sell_reason == null) {
+    const said = str(a.entry_rationale)?.split(/(?<=\.)\s/).find((x) => /\bstop\b/i.test(x));
+    if (said) out.sell_reason = said;
+    else delete out.sell_if_below;
+  }
+  const input = Object.fromEntries(Object.entries(out).filter(([k]) => keys.includes(k)));
+  return JSON.stringify(input) === JSON.stringify(a) ? p : { ...p, input };
+}
+
 // ── The conversation ────────────────────────────────────────────────────
 
 /** One recorded result in today's words. */
@@ -367,10 +424,13 @@ function resultToday(p: Part): Part {
 
 /**
  * The recorded conversation in today's words; a message with nothing to change is returned as it was. A chat's
- * note gets the chat's reply (`chat`).
+ * note gets the chat's reply (`chat`). The stocks' triggers are read from the recording as it was (`recorded`): a
+ * morning run's book read has moved into its first message by now (scripts/hero-case.ts, bookReadOf). A call to a
+ * tool that still exists takes only what today's takes (`keysOf`, the arguments of each tool as sent).
  */
-export function inTodaysWords(messages: ModelMessage[], opts: { chat?: boolean } = {}): ModelMessage[] {
-  const known = recordedTriggers(messages);
+export function inTodaysWords(messages: ModelMessage[], opts: { chat?: boolean; recorded?: ModelMessage[]; keysOf?: (tool: string) => string[] | null } = {}): ModelMessage[] {
+  const known = recordedTriggers(opts.recorded ?? messages);
+  const keysOf = opts.keysOf ?? (() => null);
   const results = new Map<string, Part>();
   for (const m of messages) if (Array.isArray(m.content)) for (const p of m.content as Part[]) if (p.type === "tool-result" && p.toolName === "update_thesis") results.set(String(p.toolCallId), p);
   const translated = new Map<string, Translated>();
@@ -381,7 +441,7 @@ export function inTodaysWords(messages: ModelMessage[], opts: { chat?: boolean }
       continue;
     }
     const content = (m.content as Part[]).flatMap((p) => {
-      if (p.toolName !== "update_thesis") return [p.type === "tool-result" ? resultToday(p) : p];
+      if (p.toolName !== "update_thesis") return [p.type === "tool-result" ? resultToday(p) : p.type === "tool-call" ? callToday(p, keysOf) : p];
       const id = String(p.toolCallId);
       if (p.type === "tool-call") {
         const t = updateToday(p, results.get(id), known, opts.chat === true);

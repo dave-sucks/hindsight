@@ -540,6 +540,16 @@ function systemFor(c: HeroCase, now: Date): string {
  * call and its result), since the run now starts with it in its first
  * message. Null when the recording has none.
  */
+/** Each tool's arguments as the model is sent them in this run (its JSON schema's properties). */
+async function toolArgs(tools: ToolSet): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (const [n, t] of Object.entries(tools)) {
+    const schema = (await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema) as { properties?: Record<string, unknown> };
+    out.set(n, Object.keys(schema.properties ?? {}));
+  }
+  return out;
+}
+
 function bookReadOf(c: HeroCase, now: Date): string | null {
   type Part = { type: string; toolName?: string; toolCallId?: string; output?: { value?: unknown } };
   const parts = (m: ModelMessage) => (Array.isArray(m.content) ? (m.content as Part[]) : []);
@@ -620,12 +630,15 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   // The stock's returns, a section of its data (expert review 2.5-4), from the statements filed by the case's day: the Writer's and After the buy's.
   const qualityOf = c.mode === "thesis-writer" ? String(c.promptArgs.ticker) : c.mode === "after-buy" ? (c.promptArgs as unknown as AfterBuyArgs).facts.ticker : null;
   const quality = qualityOf ? await qualityText(qualityOf, now) : null;
+  // The recording as it was: a morning run's book read moves into its first message below (bookReadOf), and its triggers are what the recorded edits name.
+  const recorded = c.messages;
   const { system, first, facts } = requestFor(c, now, quality, rebuiltFacts);
   if (facts) console.log(`${name}: ${facts}`);
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];
   // The recorded turns in today's words: a call to a tool that is gone is what it did in today's tools, a renamed situation has its new code and a retired one is left out (lib/agent/yardstick/todays-words.ts).
-  c.messages = inTodaysWords(c.messages, { chat: c.mode === "principal" });
+  const argsOf = await toolArgs(describedTools(c));
+  c.messages = inTodaysWords(c.messages, { chat: c.mode === "principal", recorded, keysOf: (t) => argsOf.get(t) ?? null });
   // A chat's analyst book rides on its newest message.
   const book = c.mode === "principal" ? chatBookOf(c) : null;
   const lastUser = c.messages.map((m) => m.role).lastIndexOf("user");
