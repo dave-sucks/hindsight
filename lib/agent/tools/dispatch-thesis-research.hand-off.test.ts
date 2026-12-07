@@ -26,6 +26,9 @@ const BRIEF =
 const LINK = "https://x.com/example_author/status/1";
 
 describe("dispatch_thesis_research — the hand-off to the writer", () => {
+  // The first replay imports the tool's whole module graph (the writer, the run engine, the tools): about 1 s
+  // alone, 1.6 s with a cold transform cache, and past jest's 5 s when a full run loads every worker. The
+  // second replay of the same graph takes ~100 ms. So this one waits longer; nothing in the replay itself is slow.
   it("the brief and the link ride on the writer's run", async () => {
     const { db } = await replayTool("dispatch-thesis-research", "dispatchThesisResearch", {
       seed: { agentConfig: [agentConfigRow()], researchRun: [parentRun] },
@@ -37,7 +40,7 @@ describe("dispatch_thesis_research — the hand-off to the writer", () => {
     expect(params.mode).toBe("mint");
     expect(params.reason.startsWith(BRIEF)).toBe(true);
     expect(params.ideaSource).toEqual({ url: LINK });
-  });
+  }, 30_000);
 
   it("a send with no link has no idea source", async () => {
     const { db } = await replayTool("dispatch-thesis-research", "dispatchThesisResearch", {
