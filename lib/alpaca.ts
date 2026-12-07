@@ -344,13 +344,14 @@ function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
 async function marketDataGet<T>(
   path: string,
   params: Record<string, string>,
-  opts: { creds?: AlpacaCredentials; caller?: QuoteCaller; label: string },
+  opts: { creds?: AlpacaCredentials; caller?: QuoteCaller; label: string; base?: string },
 ): Promise<T> {
   const keyId = opts.creds?.keyId || process.env.ALPACA_API_KEY;
   const secretKey = opts.creds?.secretKey || process.env.ALPACA_API_SECRET;
   if (!keyId || !secretKey) throw new Error(`Alpaca ${opts.label}: no credentials`);
   const bucket = `alpaca:${keyId}`;
-  const url = `${MARKET_DATA_URL}${path}?${new URLSearchParams({ ...params, feed: MARKET_DATA_FEED })}`;
+  // Corporate actions take no feed (Alpaca refuses an unexpected parameter).
+  const url = opts.base ? `${opts.base}${path}?${new URLSearchParams(params)}` : `${MARKET_DATA_URL}${path}?${new URLSearchParams({ ...params, feed: MARKET_DATA_FEED })}`;
   return withAllowance(bucket, opts.caller ?? "other", async () => {
     const res = await fetch(url, {
       headers: { "APCA-API-KEY-ID": keyId, "APCA-API-SECRET-KEY": secretKey },
@@ -382,6 +383,42 @@ export interface AlpacaSnapshot {
   latestTrade?: { p?: number; t?: string };
   dailyBar?: AlpacaSnapshotBar;
   prevDailyBar?: AlpacaSnapshotBar;
+}
+
+/** A split, as Alpaca's corporate actions give it: `old_rate` shares became `new_rate` on `ex_date` (YYYY-MM-DD). */
+export interface AlpacaSplit {
+  ex_date: string;
+  old_rate: number;
+  new_rate: number;
+}
+
+/**
+ * Every split (forward and reverse) with an ex-date from `start` to `end`, the whole market, by symbol.
+ * A snapshot's prior daily bar is not split-adjusted, so lib/market-data/live-quote reads these to compare
+ * a split day's price with the prior close in today's shares.
+ */
+export async function getSplits(
+  start: string,
+  end: string,
+  opts: { creds?: AlpacaCredentials; caller?: QuoteCaller } = {},
+): Promise<Record<string, AlpacaSplit[]>> {
+  type Row = AlpacaSplit & { symbol: string };
+  const out: Record<string, AlpacaSplit[]> = {};
+  let page: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const body = await marketDataGet<{ corporate_actions?: { forward_splits?: Row[]; reverse_splits?: Row[] }; next_page_token?: string | null }>(
+      "/corporate-actions",
+      { types: "forward_split,reverse_split", start, end, limit: "1000", ...(page ? { page_token: page } : {}) },
+      { ...opts, label: `getSplits(${start}..${end})`, base: "https://data.alpaca.markets/v1" },
+    );
+    for (const r of [...(body.corporate_actions?.forward_splits ?? []), ...(body.corporate_actions?.reverse_splits ?? [])]) {
+      if (!(r.old_rate > 0 && r.new_rate > 0)) continue;
+      (out[r.symbol.toUpperCase()] ??= []).push({ ex_date: r.ex_date, old_rate: r.old_rate, new_rate: r.new_rate });
+    }
+    page = body.next_page_token ?? undefined;
+    if (!page) break;
+  }
+  return out;
 }
 
 /**

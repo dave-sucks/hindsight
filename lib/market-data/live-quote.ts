@@ -21,9 +21,14 @@
  * close, stamped at its bell, which is what every reader of this quote has
  * always been given. Whether the 8 AM run should see a pre-market print is a
  * trading decision, not a vendor swap.
+ *
+ * The prior close on a split day. A snapshot's prior daily bar is in the old
+ * shares, so a 2-for-1 read as −50% and a 1-for-10 as +900%. Alpaca's
+ * corporate actions give the split, and the prior close is put in today's
+ * shares (× old rate / new rate) before the change is worked out.
  */
 
-import { getSnapshots, type AlpacaCredentials, type AlpacaSnapshot, type AlpacaSnapshotBar } from "@/lib/alpaca";
+import { getSnapshots, getSplits, type AlpacaCredentials, type AlpacaSnapshot, type AlpacaSnapshotBar, type AlpacaSplit } from "@/lib/alpaca";
 import { finnhub } from "@/lib/agent/research-helpers";
 import { isMarketOpen, sessionCloseAt } from "@/lib/market-hours";
 import type { QuoteCaller } from "@/lib/market-data/quote-budget";
@@ -58,8 +63,14 @@ type DatedBar = AlpacaSnapshotBar & { t: string; c: number };
 const etDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const positive = (n: unknown): number | null => (typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null);
 
-function priced(c: number, at: Date, session: DatedBar | undefined, prior: DatedBar | undefined): Omit<LiveQuote, "source"> {
-  const pc = positive(prior?.c);
+/** How many of today's shares one share was, across the splits from after `prior` to `session` (both YYYY-MM-DD). */
+export function splitFactor(splits: readonly AlpacaSplit[], prior: string | undefined, session: string): number {
+  return splits.filter((x) => (!prior || x.ex_date > prior) && x.ex_date <= session).reduce((f, x) => (f * x.old_rate) / x.new_rate, 1);
+}
+
+function priced(c: number, at: Date, session: DatedBar | undefined, prior: DatedBar | undefined, factor = 1): Omit<LiveQuote, "source"> {
+  const raw = positive(prior?.c);
+  const pc = raw != null ? Math.round(raw * factor * 10_000) / 10_000 : null;
   return {
     c,
     t: Math.floor(at.getTime() / 1000),
@@ -80,7 +91,7 @@ function priced(c: number, at: Date, session: DatedBar | undefined, prior: Dated
  * in: before the open `dailyBar` is still the prior session's, and
  * `prevDailyBar` the one before that.
  */
-export function quoteFromSnapshot(snap: AlpacaSnapshot | undefined, now: Date): Omit<LiveQuote, "source"> | null {
+export function quoteFromSnapshot(snap: AlpacaSnapshot | undefined, now: Date, splits: readonly AlpacaSplit[] = []): Omit<LiveQuote, "source"> | null {
   if (!snap) return null;
   const bars = [snap.prevDailyBar, snap.dailyBar]
     .filter((b): b is DatedBar => !!b && typeof b.t === "string" && positive(b.c) != null)
@@ -93,7 +104,8 @@ export function quoteFromSnapshot(snap: AlpacaSnapshot | undefined, now: Date): 
   const tradeAt = snap.latestTrade?.t ? new Date(snap.latestTrade.t) : null;
   if (tradePrice != null && tradeAt && Number.isFinite(tradeAt.getTime()) && isMarketOpen(tradeAt)) {
     const date = etDate(tradeAt);
-    return priced(tradePrice, tradeAt, on(date), before(date));
+    const prior = before(date);
+    return priced(tradePrice, tradeAt, on(date), prior, splitFactor(splits, prior && dateOf(prior), date));
   }
 
   const today = etDate(now);
@@ -101,7 +113,8 @@ export function quoteFromSnapshot(snap: AlpacaSnapshot | undefined, now: Date): 
     .filter((b) => dateOf(b) < today || (dateOf(b) === today && now.getTime() >= sessionCloseAt(today).getTime()))
     .at(-1);
   if (!finished) return null;
-  return priced(finished.c, sessionCloseAt(dateOf(finished)), finished, before(dateOf(finished)));
+  const prior = before(dateOf(finished));
+  return priced(finished.c, sessionCloseAt(dateOf(finished)), finished, prior, splitFactor(splits, prior && dateOf(prior), dateOf(finished)));
 }
 
 async function fromFinnhub(symbol: string, caller: QuoteCaller, why: string): Promise<LiveQuoteResult> {
@@ -132,6 +145,46 @@ async function fromFinnhub(symbol: string, caller: QuoteCaller, why: string): Pr
 }
 
 /**
+ * The day's splits: every forward and reverse split with an ex-date in the last two weeks, the whole market in one
+ * call, read once a day on this instance (a map keyed by the Eastern date, so it can't outlive the day; quotes asked
+ * together share the read in flight). A quote never waits on it more than SPLITS_WAIT_MS: a slow or failed read
+ * serves the prior close as Alpaca gave it, a failure is asked again after a minute, and the log says so.
+ */
+const SPLITS_WAIT_MS = 1_500;
+const SPLITS_RETRY_MS = 60_000;
+const SPLITS_DAYS = 14;
+type Splits = Record<string, AlpacaSplit[]>;
+let splitsToday: { day: string; read: Promise<Splits | null>; failedAt: number | null; got: Splits | null } | null = null;
+
+function readSplits(day: string, now: Date, opts: { caller: QuoteCaller; creds?: AlpacaCredentials }) {
+  const start = etDate(new Date(now.getTime() - SPLITS_DAYS * 86_400_000));
+  const entry = { day, read: Promise.resolve(null as Splits | null), failedAt: null as number | null, got: null as Splits | null };
+  // Started inside the promise: a getSplits that throws at once (a test's module double) is a failed read, never a failed quote.
+  entry.read = Promise.resolve()
+    .then(() => getSplits(start, day, opts))
+    .then((got) => (entry.got = got))
+    .catch((err) => {
+      entry.failedAt = now.getTime();
+      console.warn(`[live-quote] Alpaca's splits did not answer (${start}..${day}): a split day's change reads against the old shares: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    });
+  return entry;
+}
+
+async function splitsFor(now: Date, opts: { caller: QuoteCaller; creds?: AlpacaCredentials }): Promise<Splits> {
+  const day = etDate(now);
+  if (!splitsToday || splitsToday.day !== day || (splitsToday.failedAt != null && now.getTime() - splitsToday.failedAt >= SPLITS_RETRY_MS)) {
+    splitsToday = readSplits(day, now, opts);
+  }
+  const entry = splitsToday;
+  if (entry.got) return entry.got;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = await Promise.race([entry.read, new Promise<null>((done) => (timer = setTimeout(() => done(null), SPLITS_WAIT_MS)))]);
+  clearTimeout(timer);
+  return waited ?? {};
+}
+
+/**
  * Live quotes for many symbols: one Alpaca call, then Finnhub for whatever is
  * left. Never throws. `caller` decides who yields when a vendor's minute runs
  * low — the trigger check never does (lib/market-data/quote-budget).
@@ -159,8 +212,9 @@ export async function getLiveQuotes(
   let alpacaSaid: string | undefined;
   try {
     const snaps = await getSnapshots(wanted, { creds: opts.creds, caller: opts.caller });
+    const splits = await splitsFor(now, opts);
     for (const symbol of wanted) {
-      const q = quoteFromSnapshot(snaps[symbol], now);
+      const q = quoteFromSnapshot(snaps[symbol], now, splits[symbol]);
       if (q) out[symbol] = { quote: { ...q, source: "alpaca" } };
     }
   } catch (err) {

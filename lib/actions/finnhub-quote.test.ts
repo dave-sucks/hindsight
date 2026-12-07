@@ -32,12 +32,18 @@ async function loadFresh() {
 
 function mockFetch() {
   const calls: FetchArgs[] = [];
+  const splitCalls: string[] = [];
   let price = 100;
   const down = { alpaca: false, finnhub: false };
   const reply = (body: unknown, ok = true, status = 200) =>
     ({ ok, status, headers: new Headers(), json: async () => body, text: async () => JSON.stringify(body) }) as unknown as Response;
   const fn = jest.fn(async (url: unknown, init: unknown) => {
     const u = String(url);
+    // The day's splits (lib/market-data/live-quote): none. Counted apart: one a day, not one a quote.
+    if (u.includes("/v1/corporate-actions")) {
+      splitCalls.push(u);
+      return reply({ corporate_actions: {}, next_page_token: null });
+    }
     calls.push({ url: u, init: (init ?? {}) as FetchArgs["init"] });
     const alpaca = u.includes("data.alpaca.markets");
     if (alpaca ? down.alpaca : down.finnhub) throw new Error("network down");
@@ -60,6 +66,7 @@ function mockFetch() {
   (global as unknown as { fetch: unknown }).fetch = fn;
   return {
     calls,
+    splitCalls,
     to: (vendor: "alpaca" | "finnhub") => calls.filter((c) => c.url.includes(vendor === "alpaca" ? "data.alpaca.markets" : "finnhub.io")),
     setDown: (v: Partial<typeof down>) => Object.assign(down, v),
   };
@@ -151,6 +158,8 @@ test("does not collapse distinct symbols", async () => {
   const [spy, qqq, iwm] = await Promise.all([getStockQuote("SPY"), getStockQuote("QQQ"), getStockQuote("IWM")]);
   expect(f.calls).toHaveLength(3);
   expect(new Set([spy!.c, qqq!.c, iwm!.c]).size).toBe(3);
+  // Three quotes, one read of the day's splits.
+  expect(f.splitCalls).toHaveLength(1);
 });
 
 test("normalizes symbol case so one ticker is one cache entry", async () => {
