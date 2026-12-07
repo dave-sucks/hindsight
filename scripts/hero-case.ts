@@ -74,6 +74,7 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
 import { explainOldShape, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsToday } from "@/lib/agent/yardstick/todays-words";
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
 import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerInOldShape, writerOwnCalls, type WriterReplayCase } from "@/lib/agent/yardstick/writer-replay";
@@ -177,7 +178,8 @@ function runStockOf(c: HeroCase): { ticker: string; thesisId: string; triggerId:
   }
   if (c.mode !== "tactical") return null;
   const p = c.promptArgs as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const saved = (p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p);
+  // Its situations by today's codes (lib/agent/yardstick/todays-words.ts).
+  const saved = rowToday((p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p));
   return { ticker: String(saved.ticker), thesisId: String(saved.id), triggerId: String(p.trigger?.id ?? "") };
 }
 
@@ -370,7 +372,8 @@ async function caseNow(c: HeroCase): Promise<Date> {
 function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebuiltFacts = false): { system: string; first?: string; facts?: string } {
   if (c.mode === "thesis-writer") {
     // The stock's data as the run sent it; its returns from the statements filed by the case's day; the rest of the first message is today's.
-    const r = writerRequest(writerArgs(c), { dataBlock: dataBlockOf(c.messages[0]), quality }, now);
+    // Its data block as sent, each situation in it named as today's row builder names it.
+    const r = writerRequest(writerArgs(c), { dataBlock: sentFactToday(dataBlockOf(c.messages[0])), quality }, now);
     return { system: r.instructions, first: r.message };
   }
   if (c.mode === "research-run") {
@@ -392,7 +395,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
   }
   if (c.mode !== "tactical") return { system: systemFor(c, now) };
   const args = tacticalArgs(c);
-  const r = triggerRunRequest(args, { more: moreOf(factsOf(c.messages[0]) ?? "", args.autoTrade?.line ?? null) }, now);
+  const r = triggerRunRequest(args, { more: moreOf(sentFactToday(factsOf(c.messages[0]) ?? ""), args.autoTrade?.line ?? null) }, now);
   return dayFacts(c, r, recordFor(args), { now, environment: args.environment ?? "PAPER" }, rebuiltFacts);
 }
 
@@ -406,7 +409,8 @@ function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: 
   const cutOn = "the inputs the case saved when it was cut";
   if (rebuilt) return { system: built.instructions, first: built.message, facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
   if (!c.sentFacts) return { system: built.instructions, first: built.message, facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
-  const r = withDayFacts(built, record, input, c.sentFacts);
+  // The facts as sent, each situation in them named as today's row builder names it (lib/agent/yardstick/todays-words.ts).
+  const r = withDayFacts(built, record, input, sentFactsToday(c.sentFacts));
   const today = r.today.length ? `; ${r.today.join(", ")} today's code wrote from ${cutOn} (the run wasn't sent ${r.today.length === 1 ? "it" : "them"})` : "";
   return { system: r.request.instructions, first: r.request.message, facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
 }
@@ -470,7 +474,8 @@ function tacticalArgs(c: HeroCase): any {
   // The stock as the trigger run reads it: get_theses's saved row (a case
   // saved since step 10), or, for an older case, the row rebuilt from the
   // stock the old prompt was handed.
-  const saved = (p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p);
+  // Its situations by today's codes (lib/agent/yardstick/todays-words.ts).
+  const saved = rowToday((p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p));
   const stock = stockFromRead({ ok: true, data: { theses: [saved] } }, String(saved.id));
   return {
     analyst: { ...a, analystPrompt: (a.analystPrompt ?? a.mandate ?? null) as string | null },
@@ -535,6 +540,16 @@ function systemFor(c: HeroCase, now: Date): string {
  * call and its result), since the run now starts with it in its first
  * message. Null when the recording has none.
  */
+/** Each tool's arguments as the model is sent them in this run (its JSON schema's properties). */
+async function toolArgs(tools: ToolSet): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (const [n, t] of Object.entries(tools)) {
+    const schema = (await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema) as { properties?: Record<string, unknown> };
+    out.set(n, Object.keys(schema.properties ?? {}));
+  }
+  return out;
+}
+
 function bookReadOf(c: HeroCase, now: Date): string | null {
   type Part = { type: string; toolName?: string; toolCallId?: string; output?: { value?: unknown } };
   const parts = (m: ModelMessage) => (Array.isArray(m.content) ? (m.content as Part[]) : []);
@@ -546,8 +561,10 @@ function bookReadOf(c: HeroCase, now: Date): string | null {
   const call = parts(c.messages[at]).find(whole)!;
   const result = c.messages.slice(at + 1).flatMap(parts).find((p) => p.type === "tool-result" && p.toolCallId === call.toolCallId);
   c.messages = c.messages.map((m) => (Array.isArray(m.content) ? ({ ...m, content: parts(m).filter((p) => p.toolCallId !== call.toolCallId) } as ModelMessage) : m));
-  const raw = result?.output?.value;
-  if (!raw) return bookReadText(null);
+  const recorded = result?.output?.value as { data?: Record<string, unknown> } | undefined;
+  if (!recorded) return bookReadText(null);
+  // Its rows' situations by today's codes, as every other recorded read (lib/agent/yardstick/todays-words.ts).
+  const raw = recorded.data ? { ...recorded, data: getThesesDataToday(recorded.data) } : recorded;
   // As a live run's first message has it (lib/agent/context/the-book.ts): the read in the model's shape, built by today's get_theses.
   const shape = (describedTools(c).get_theses as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => { value?: unknown } } | undefined)?.toModelOutput;
   return bookReadText(((shape ? shape({ toolCallId: String(call.toolCallId), input: {}, output: raw }).value : raw) as { summary?: string; data?: unknown }) ?? null, now);
@@ -613,10 +630,15 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   // The stock's returns, a section of its data (expert review 2.5-4), from the statements filed by the case's day: the Writer's and After the buy's.
   const qualityOf = c.mode === "thesis-writer" ? String(c.promptArgs.ticker) : c.mode === "after-buy" ? (c.promptArgs as unknown as AfterBuyArgs).facts.ticker : null;
   const quality = qualityOf ? await qualityText(qualityOf, now) : null;
+  // The recording as it was: a morning run's book read moves into its first message below (bookReadOf), and its triggers are what the recorded edits name.
+  const recorded = c.messages;
   const { system, first, facts } = requestFor(c, now, quality, rebuiltFacts);
   if (facts) console.log(`${name}: ${facts}`);
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];
+  // The recorded turns in today's words: a call to a tool that is gone is what it did in today's tools, a renamed situation has its new code and a retired one is left out (lib/agent/yardstick/todays-words.ts).
+  const argsOf = await toolArgs(describedTools(c));
+  c.messages = inTodaysWords(c.messages, { chat: c.mode === "principal", recorded, keysOf: (t) => argsOf.get(t) ?? null });
   // A chat's analyst book rides on its newest message.
   const book = c.mode === "principal" ? chatBookOf(c) : null;
   const lastUser = c.messages.map((m) => m.role).lastIndexOf("user");
@@ -638,7 +660,6 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     const defs = await Promise.all(Object.entries(sent).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema, ...((t as { strict?: boolean }).strict != null ? { strict: (t as { strict?: boolean }).strict } : {}) })));
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(defs, null, 1));
   }
-  if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
   // A recorded tool result is what the model read on the day. Where a tool
   // now hands the model less than the screen (`forModel`), the replay reads
   // what today's model would read — the same as a live run.
@@ -661,6 +682,9 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       return { ...m, content } as typeof m;
     }),
   );
+  // What the model reads, after the hooks: its instructions and the conversation as sent (the check for words that are gone reads this).
+  if (writtenPath) writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system, messages: c.messages }, null, 1));
+  if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
   const model = mode.provider === "anthropic" ? anthropic(mode.model) : c.mode === "research-run" ? openai.chat(mode.model) : openai(mode.model);
 
   console.log(`\n# ${name} — ${mode.model}, ${runs} run${runs === 1 ? "" : "s"}, prompt ${system.length.toLocaleString("en-US")} characters, conversation ${JSON.stringify(c.messages).length.toLocaleString("en-US")}`);
@@ -850,7 +874,7 @@ function accountRequestOf(c: HeroCase, now: Date) {
   const record = c.mode === "portfolio-manager" ? PORTFOLIO_MANAGER : MARKET_REVIEWER;
   const p = c.promptArgs as { environment?: "PAPER" | "LIVE"; message?: string; stocks?: string[] };
   const input = { now, environment: p.environment ?? "LIVE", message: p.message || null, ...(p.stocks ? { stocks: p.stocks } : {}) };
-  return { record, input, ...accountRequest(record, { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) }, input) };
+  return { record, input, ...accountRequest(record, sentFactsToday({ ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) }), input) };
 }
 
 /** The Portfolio Manager's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */

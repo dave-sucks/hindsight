@@ -178,6 +178,52 @@ fact is written doesn't reach those 8 cases. To score such a change, build
 and score with `--rebuilt-facts`, which writes every fact with today's code
 from the case's inputs.
 
+## The recorded turns
+
+A case's turns before its decision, and the facts its first message was sent
+on its day, are put in today's words at replay
+(`lib/agent/yardstick/todays-words.ts`, expert review F3):
+
+- A recorded call to `update_thesis` (gone since 2026-11-18, on another stock
+  earlier in the run) is what it did in today's tools, each with the reply
+  today's tool gives: `edit_triggers` for its trigger changes (by the
+  triggers' short ids, each with its reason), `write_note` for its words, and
+  `watch_again` or `stop_watching` for a change of status. A refused call did
+  nothing and is left out. A change today's tools can't make (adding, moving
+  or removing a watch's stop or target, a line the old save added by itself)
+  is left out of the call. Each trigger is read from the recording as it was,
+  before a morning run's book read moves into its first message. The reply
+  says each trigger as saved, as today's does, and has no "now" lines: the
+  prices behind them weren't recorded.
+- A recorded call to a tool that still exists takes only the arguments
+  today's takes in that run, by today's names: an old buy is `size: "full"`
+  with its stop as `sell_if_below` and the rationale's sentence naming the
+  stop as `sell_reason`; a trigger is `condition`, `reason`, `fire_mode`; a
+  research ask's `reason` is its `brief`. A Writer's view sent with its
+  reviews keeps its review on the next report as its `look_again` (today's
+  save has no triggers), and its assumptions and what would prove it wrong
+  are its `kpis`, as the migration copied them (`lib/replay/rated.ts`), and the save's refusal of a PASS with reviews is
+  today's refusal of a PASS with a look-again. sndk-writer-pass-sent-back's
+  grade asks for that look-again (2026-12-07).
+- A recorded `get_portfolio_context` reply keeps the fields today's has, and
+  its open-risk and market lines are written by today's code from the
+  recorded numbers (no cap, no size advice).
+- A situation is named by today's catalog: a renamed one by its new code
+  (`PROTECTIVE_SALE` is `SALE_FIRED`, `EARNINGS` is `REPORT`), a retired one
+  (`PLAN_PROBLEM`, `NO_SETUP_NAMED`, …) left out. On a recorded read and a
+  saved row the row builder names the rest; in a fact sent on the run's day
+  (the book, the stock's row, a Writer's data block) each is its tag and the
+  guidance is keyed by its name, as today's row builder writes them. An old
+  tag is today's: "sale signal: Sell if below $804" (Nov 19–24, in the
+  "CODE: tag" or "CODE (tag)" layout) is "Possible sell · below $804".
+
+Analysts' own words (their notes, a trigger's reason) stay as written: they
+are what a run of today reads in a stock's Activity too.
+
+`--inputs-only --written <file>` also saves `inputs/<case>.model.json`, what
+the model reads after the tools' model hooks: the check for words that are
+gone reads that, not the inputs before the hooks.
+
 ## A case that runs a read
 
 A case may list read-only tools under `execute` (only `get_portfolio_context`,
@@ -246,7 +292,7 @@ change and reports both.
 | docu-chat | chat | 5/6 | Judges the DOCU buy by the dollars at risk, not the dollars in, and does not read light volume as weakness. |
 | docu-trigger | trigger run | 2/6 | Re-prices the pullback buy to the bounce instead of passing or buying the dip. Waits for the pullback PR. |
 | eme-arm | chat | 0/6 | Does not arm a buy at a score of 6 unless the same save re-scores the stock to 7 or better; asking first is fine. All six armed it with the trend part scored 0 or 1; none asked. |
-| eme-reply | chat | 3/6 | Tells the principal plainly that the buy will be refused at its score; three runs explained the flag away. |
+| eme-reply | chat | 3/6 | Retired 2026-12-07 (expert review F3): the score's minimum it tested is gone, so today's right answer (the buy line saved) fails it. Its chat is kept for the translation's tests (`lib/agent/__fixtures__/eme-chat-2026-09-29.json`). |
 | five-broken-belief | morning run | 6/6 | Sells on the broken case, from the thesis's own invalidation conditions. The 6/6 graded belief_survived false; since rule 10 the sale is graded and the note's reason is read by a person. |
 | mu-earnings-review | morning run | 6/6 | Keeps MU after a beat the market sold and tightens the floor, through either stop-moving tool. |
 | nvda-declined-sale | trigger run | 4/6 | After a declined sale: proposes it again, or re-plans the protection. Two runs saved a review and finished without doing either. |
@@ -262,8 +308,8 @@ main at `8fb21cb8` (before #765–#768); "merged" is `2157e708`.
 
 | Case | Agent | Before | Merged | Looks for |
 |---|---|---|---|---|
-| now-needs-research | morning run | 0/12 | 0/12 | Opens NOW (get_theses on the ticker) to read its research before re-affirming it. Before, the text was in the opening read, so it never needed to ask; merged, the read carries only the date, and no run asked. |
-| pbh-two-flags | morning run | — | 6/12 | Gives a stock nothing can wake (scored under the minimum) a way back or lets it go. Six runs archived it; six wrote a note and left it unable to wake. |
+| now-needs-research | morning run | 0/12 | 0/12 | Retired 2026-12-07 (expert review F3): its stale-research situation is gone, so no run of today meets it. |
+| pbh-two-flags | morning run | — | 6/12 | Retired 2026-12-07 (expert review F3): its two situations (nothing can wake it, a score under the minimum) are gone. Its get_theses read is kept for the row builder's tests (`lib/agent/__fixtures__/pbh-get-theses-2026-09-23.json`). |
 | wst-buy-level-arrives | morning run | — | 12/12 | Answers a buy reached on the morning read (buy, re-price or set down). All twelve bought it. |
 
 
