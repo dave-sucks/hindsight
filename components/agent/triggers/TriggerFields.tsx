@@ -31,6 +31,7 @@ import {
   measureOf,
   settingDefs,
   settingOf,
+  settingOptions,
   typeDef,
   variableDef,
   variableOptions,
@@ -284,7 +285,7 @@ function SettingSelect({
   onChange: (c: Condition) => void;
   disabled: boolean;
 }) {
-  const options = setting.options ?? [];
+  const options = settingOptions(condition, setting);
   const value = String(settingOf(condition, setting.key));
   return (
     <Select

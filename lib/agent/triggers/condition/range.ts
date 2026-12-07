@@ -81,15 +81,23 @@ export function settingRefusal(s: SettingDef, v: unknown): string | null {
 }
 
 /**
+ * The save's and the agents' refusal: what in the condition is wrong, by the field it was sent in and with the fix,
+ * before the measure's shape (expert review F3, g-trail-refused); else conditionRefusal. The owner's form says
+ * conditionRefusal, in its own words.
+ */
+export function fieldRefusal(c: Condition): string | null {
+  const m = measureOf(c);
+  const why = m.fits(c) ? null : m.misfit?.(c);
+  return why ? `${why} ${m.shape}` : conditionRefusal(c);
+}
+
+/**
  * Why the save refuses one condition, or null: it doesn't fit its measure,
  * its number or a setting is out of range, or a fact about the numbers fails.
  */
 export function conditionRefusal(c: Condition): string | null {
   const m = measureOf(c);
-  if (!m.fits(c)) {
-    const why = m.misfit?.(c);
-    return why ? `${why} ${m.shape}` : m.shape;
-  }
+  if (!m.fits(c)) return m.shape;
   const replaced = m.variables?.mode === "replace" && c.variable != null;
   const range = valueRange(c);
   const noNumber = m.value.none || (c.is != null && m.value.noneFor?.includes(c.is));

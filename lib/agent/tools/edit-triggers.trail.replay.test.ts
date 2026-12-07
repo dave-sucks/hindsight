@@ -94,8 +94,69 @@ describe("a % move that doesn't fit says which field and the fix, on an edit and
     for (const m of await refusal({ ...TRAIL, is: "near", variable: "entry" })) expect(m).toMatch(/`is: "near"` is within an average or the 52-week high; from `variable: "entry"`/);
   });
 
+  // Fable's read of #1330: two likely wrong shapes, and each fix saves as written.
+  it("'the high since we bought' sent as settings.at with no variable gets the field sentence first, not 'variable is missing'", async () => {
+    for (const m of await refusal({ watch: "move", is: "below", value: 10, settings: { at: "peak" } })) {
+      expect(m).toMatch(/`settings\.at: "peak"` reads our best gain since the buy/);
+      expect(m).not.toMatch(/is missing/);
+    }
+  });
+
+  it.each(["sma20", "sma50", "sma150", "sma200", "high52"])("down or up from %s says those lines take only near, and names the trail", async (line) => {
+    for (const is of ["below", "above"]) {
+      for (const m of await refusal({ watch: "move", is, value: 10, variable: line })) {
+        expect(m).toMatch(/^(condition: )?An average or the 52-week high takes only `is: "near"` \(within that % of it\); a fall from the high since we bought is `variable: "peak"` with `is: "below"`\./);
+      }
+    }
+  });
+
+  it.each(["high20", "low20", "street_avg"])("within %s names only what within takes, never above or below from it", async (line) => {
+    for (const m of await refusal({ watch: "move", is: "near", value: 3, variable: line })) {
+      expect(m).toMatch(/`is: "near"` is within an average \(sma20, sma50, sma150, sma200\) or the 52-week high \(high52\)\./);
+      expect(m).not.toMatch(/a move is `is: "above"`/);
+    }
+  });
+
+  it("within an average with no number says the number is missing, not that the line is wrong", async () => {
+    for (const m of await refusal({ watch: "move", is: "near", variable: "sma50" })) expect(m).not.toMatch(/`is: "near"` is within/);
+  });
+
+  it("the high since we bought with no direction never says 'undefined'", async () => {
+    for (const m of await refusal({ watch: "move", value: 10, variable: "peak" })) expect(m).not.toMatch(/undefined/);
+  });
+
+  it.each([
+    ["a trail off the high", { watch: "move", is: "below", value: 10, variable: "peak" }],
+    ["within the 50-day average", { watch: "move", is: "near", value: 3, variable: "sma50" }],
+    ["up from yesterday's close", { watch: "move", is: "above", value: 5, variable: "prev_close" }],
+    ["our best gain since the buy", { watch: "move", is: "above", value: 20, variable: "entry", settings: { at: "peak" } }],
+  ])("each fix a refusal names saves as written: %s", async (_name, condition) => {
+    const r = await run({ add: [{ action: "TRIM", condition, reason: "r", fireMode: "ASK_NOW" }] });
+    expect(r.crashed).toBe(false);
+    const triggers = r.db.store.thesis.find((t) => t.id === THESIS)!.triggers as Trigger[];
+    expect(triggers.find((t) => t.action === "TRIM")?.predicate ?? String(r.result.summary)).toEqual(condition);
+  });
+
   it("our best gain since the buy, read as written, is no refusal", async () => {
     const schema = await schemaOf();
     expect(schema.safeParse({ add: [{ action: "TRIM", condition: { watch: "move", is: "above", value: 20, variable: "entry", settings: { at: "peak" } }, reason: "r" }] }).success).toBe(true);
+  });
+});
+
+describe("the owner's form keeps its own words (F3)", () => {
+  it("a % move that doesn't fit shows the measure's plain sentence, no field names", () => {
+    const { conditionProblem } = jest.requireActual("@/lib/agent/triggers/condition") as typeof import("@/lib/agent/triggers/condition");
+    const p = conditionProblem({ watch: "move", is: "below", value: 10, variable: "prev_close", settings: { at: "peak" } } as never, { level: "THESIS", held: true } as never);
+    expect(p).toMatch(/^A % move is within an average/);
+    expect(p).not.toMatch(/`/);
+  });
+
+  it("down from yesterday's close isn't offered 'At the high since we bought'; up from what we paid is", () => {
+    const { settingOptions, settingDefs } = jest.requireActual("@/lib/agent/triggers/condition") as typeof import("@/lib/agent/triggers/condition");
+    const down = { watch: "move", is: "below", value: 10, variable: "prev_close" } as never;
+    const at = settingDefs(down).find((s) => s.key === "at")!;
+    expect(settingOptions(down, at).map((o) => o.value)).toEqual(["price"]);
+    const up = { watch: "move", is: "above", value: 20, variable: "entry" } as never;
+    expect(settingOptions(up, at).map((o) => o.value)).toEqual(["price", "peak"]);
   });
 });

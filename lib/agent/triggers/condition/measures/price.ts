@@ -130,6 +130,7 @@ export const move: MeasureDef = {
         { value: "price", label: "Today's price" },
         { value: "peak", label: "At the high since we bought" },
       ],
+      means: '"peak" reads our best gain since the buy, up from entry only, not a trail; a trail is variable "peak".',
     },
   ],
   // A % from our position is a line that moves with it: a give-back off the high, a gain or loss off what we paid.
@@ -169,16 +170,26 @@ export const move: MeasureDef = {
   },
   // What the condition sent wrong, by its field. "peak" names two things: the line a trail falls from (variable) and
   // when a gain is read (settings.at); an agent asking for "10% off the high since we bought" can send either (F3).
+  // Only a shape no number can save is named (the number has its own sentence), so a fix it names saves as written.
   misfit: (c) => {
     const sent = (k: string, v: unknown) => `\`${k}: ${JSON.stringify(v)}\``;
+    const trail = `a fall from the high since we bought is ${sent("variable", "peak")} with ${sent("is", "below")}`;
     if (atPeak(c)) {
-      return `${sent("settings.at", "peak")} reads our best gain since the buy, so it takes only ${sent("is", "above")} from ${sent("variable", "entry")}, not on the close; a fall from the high since we bought is ${sent("variable", "peak")} with ${sent("is", "below")} and no \`settings.at\`.`;
+      if (c.variable === "entry" && c.is === "above" && c.settings?.close !== true) return null;
+      return `${sent("settings.at", "peak")} reads our best gain since the buy, so it takes only ${sent("is", "above")} from ${sent("variable", "entry")}, not on the close; ${trail} and no \`settings.at\`.`;
     }
-    if (c.variable === "peak" && c.is !== "below") return `From the high since we bought (${sent("variable", "peak")}) a move is only down: ${sent("is", "below")}, not ${sent("is", c.is)}.`;
-    if (c.is === "near" && c.variable) return `${sent("is", "near")} is within an average or the 52-week high; from ${sent("variable", c.variable)} a move is ${sent("is", "above")} or ${sent("is", "below")}.`;
+    if (c.variable === "peak" && c.is != null && c.is !== "below") return `From the high since we bought (${sent("variable", "peak")}) a move is only down: ${sent("is", "below")}, not ${sent("is", c.is)}.`;
+    const line = c.variable != null && (SMA_PERIOD[c.variable] != null || c.variable === "high52");
+    if (line && (c.is === "above" || c.is === "below")) return `An average or the 52-week high takes only ${sent("is", "near")} (within that % of it); ${trail}.`;
+    if (c.is === "near" && c.variable != null && !line) {
+      const fromIt = MOVE_WINDOW[c.variable] != null || c.variable === "entry";
+      return fromIt
+        ? `${sent("is", "near")} is within an average or the 52-week high; from ${sent("variable", c.variable)} a move is ${sent("is", "above")} or ${sent("is", "below")}.`
+        : `${sent("is", "near")} is within an average (sma20, sma50, sma150, sma200) or the 52-week high (high52).`;
+    }
     return null;
   },
-  takes: 'is below, near (within) or above by value %, from the line in variable (peak, the high since we bought: a trail). settings.close; settings.at "peak" reads our best gain since the buy (up from entry only), not a trail.',
+  takes: 'is near (within) value % of an average or high52; below or above by value % from a recent close or entry; below from peak (the high since we bought: a trail). settings.close, settings.at.',
   shape: "A % move is within an average or the 52-week high, up or down from a recent close or what we paid, or down from the high since we bought; any of them can wait for the close. Read at the high since we bought, it is only a gain up from what we paid: our best gain since the buy.",
 };
 
