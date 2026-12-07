@@ -249,11 +249,48 @@ describe("a footnote that says the sale was not the plan's", () => {
     expect(marks(text, "0").every(Boolean)).toBe(true);
   });
 
-  it("a footnote that mentions no plan leaves it to the box; a company's equity plan is no trading plan", () => {
-    for (const text of ["The price is a weighted average; the shares were sold in multiple trades at prices from $498.00 to $502.50.", "The shares sold were acquired under the 2019 Equity Incentive Plan.", "Shares acquired under the Employee Stock Purchase Plan."]) {
-      expect(marks(text, "0").some(Boolean)).toBe(false);
-      expect(marks(text, "1").every(Boolean)).toBe(true);
-    }
+  // A company's own plan, named with no negation, is no trading plan: the box decides.
+  it.each([
+    "The price is a weighted average; the shares were sold in multiple trades at prices from $498.00 to $502.50.",
+    "The shares sold were acquired under the 2019 Equity Incentive Plan.",
+    "Shares acquired under the Employee Stock Purchase Plan.",
+    "The shares sold were issued on the vesting of RSUs granted under the Company's 2020 Plan.",
+    "The shares sold were acquired under the Plan.",
+    "The shares sold were granted under the 2021 Inducement Plan.",
+    "The shares sold vested under the Company's Long-Term Performance Plan.",
+    "The shares sold were issued pursuant to the Company's LTIP, a plan approved by shareholders.",
+    "The shares sold were received pursuant to the Agreement and Plan of Merger.",
+    "The shares sold were granted under the Directors' Plan.",
+    "The shares sold vested in accordance with the terms of the 2020 Plan.",
+    "The shares were sold under the issuer's sell-to-cover plan.",
+  ])("'%s' leaves it to the box", (text) => {
+    expect(marks(text, "0").some(Boolean)).toBe(false);
+    expect(marks(text, "1").every(Boolean)).toBe(true);
+  });
+
+  it.each([
+    "These sales were not made under the reporting person's stock sale plan.",
+    "These sales were not made under the reporting person's stock selling plan.",
+    "These sales were not made under the reporting person's share sales plan.",
+    "These sales were not made under the reporting person's stock 10b5-1 plan.",
+    "The shares were acquired under the Employee Stock Purchase Plan and were not sold under a trading plan.",
+  ])("a plan of any name with a negation, '%s', is a sale the owner chose, box or no box", (text) => {
+    expect(marks(text, "0").some(Boolean)).toBe(false);
+    expect(marks(text, "1").some(Boolean)).toBe(false);
+  });
+
+  it("shares from a company plan sold under a trading plan are the plan's", () => {
+    expect(marks("The shares were acquired under the 2019 Equity Incentive Plan and sold pursuant to a Rule 10b5-1 trading plan adopted on March 2, 2026.", "0").every(Boolean)).toBe(true);
+  });
+
+  it("a company-plan note on one row leaves the true plan rows planned, box or no box", () => {
+    const withCompanyNote = (xml: string) =>
+      xml
+        .replace("</footnotes>", '<footnote id="F99">The shares sold were acquired under the Company\'s 2020 Plan.</footnote></footnotes>')
+        .replace(/(<nonDerivativeTransaction>[\s\S]*?)(<footnoteId id="F1"\/>)/, '$1$2<footnoteId id="F99"/>');
+    expect(form4Transactions(withCompanyNote(sold)).every((r) => r.planned)).toBe(true);
+    const ticked = withCompanyNote(sold.replace(PLAN_NOTE, "Includes shares to be issued."));
+    expect(form4Transactions(ticked).every((r) => r.planned)).toBe(true);
   });
 
   it("on a row that cites a plan footnote and one that says it was chosen, the chosen one wins", () => {

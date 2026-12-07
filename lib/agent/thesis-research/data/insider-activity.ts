@@ -98,31 +98,35 @@ export function form4Transactions(xml: string): Form4Summary[] {
   return form4Rows(xml).flatMap((r) => (r.trade ? [r.trade] : []));
 }
 
-/** A company's own equity plan, where the shares came from (an incentive, stock purchase or 401(k) plan): no trading plan. */
-const EQUITY_PLAN = /\b(?:equity|incentive|stock|share|purchase|option|award|compensation|savings|retirement|deferred|benefit|reinvestment|omnibus|401\(k\)|ESPP)\s+(?:(?!trading\b)[\w-]+\s+)?plans?\b/gi;
-/** A trading plan, by any spelling of the rule ("10b5-1", "10b-5-1", a non-breaking hyphen) or the word. */
-const PLAN_NAMED = /\bplans?\b|10b/i;
-/** The trade said to be made on a plan: pursuant to, under or in accordance with one, in the same sentence. */
-const ON_A_PLAN = /\b(?:pursuant to|under|in accordance with)\b[^.;]{0,80}?(?:\bplans?\b|10b)/i;
-/** Any negation, once "non-discretionary" is taken out: with one, a footnote is no plan's own word. */
+/** A trading plan by its own name: the rule in any spelling ("10b5-1", "10b-5-1", a non-breaking hyphen) or "trading plan". */
+const TRADING_PLAN = /10b|trading plan/i;
+/** The trade said to be made on a trading plan: pursuant to, under or in accordance with one, in the same sentence. */
+const ON_A_PLAN = /\b(?:pursuant to|under|in accordance with)\b[^.;]{0,80}?(?:10b|trading plan)/i;
+/** Any negation, once "non-discretionary" is taken out. */
 const NEGATION = /\b(?:no|none|not|never|neither|nor|without|outside|other than|expir\w*|terminat\w*|prior to|before|rather than|instead of|unrelated|separate\w*|independent\w*|ended|cancel\w*|revok\w*|discretion\w*)\b|n['\u2019]t\b/i;
 /**
  * What a footnote says of a plan, read whole. "plan": it says the trade was made pursuant to, under or in
- * accordance with a plan, and has no negation. "not": any other footnote that mentions a plan, the rule or
- * discretion ("This was not a non-discretionary sale", "excluded from the plan", "after the plan was completed").
- * null: it mentions none of them, and the box decides.
+ * accordance with a trading plan by its own name, and has no negation. "not": any other footnote that mentions
+ * the rule, a trading plan or discretion ("This was not a non-discretionary sale", "excluded from the trading
+ * plan"), or that mentions any plan and has a negation ("not made under the reporting person's stock sale plan").
+ * null: anything else, a company's own plan with no negation included ("RSUs granted under the Company's 2020
+ * Plan"), and the box decides.
  *
  * Accepted misses, a planned sale read as chosen (the safe side): a plan's own "No. 2" or "not modified", a
- * sell-to-cover that "does not represent a discretionary trade", "did not exercise any discretion", and a plan
- * footnote that carries boilerplate with "not" ("shall not be deemed an admission"). Left out of the negations on
- * purpose: "except" and "in addition to", which a real plan footnote's boilerplate uses ("except to the extent of
- * his pecuniary interest"); so "all sales except this one were under a plan" and "in addition to sales under the
- * plan" read as the plan's, the one miss on the other side.
+ * sell-to-cover that "does not represent a discretionary trade", "did not exercise any discretion", a plan
+ * footnote that carries boilerplate with "not" ("shall not be deemed an admission"), a period between
+ * "pursuant to" and the plan's name ("pursuant to Smith Capital Partners, L.P.'s Rule 10b5-1 trading plan"), the
+ * plan named in one sentence and "made pursuant to it" in the next, a plan named more than 80 characters after
+ * "pursuant to", and "effected through a Rule 10b5-1 trading plan". Left out of the negations on purpose: "except"
+ * and "in addition to", which a real plan footnote's boilerplate uses ("except to the extent of his pecuniary
+ * interest"); so "all sales except this one were under a plan" and "in addition to sales under the plan" read as
+ * the plan's, the one miss on the other side.
  */
 function planSaid(text: string): "plan" | "not" | null {
-  const t = text.replace(EQUITY_PLAN, " ");
-  if (!PLAN_NAMED.test(t) && !/discretion/i.test(t)) return null;
-  return ON_A_PLAN.test(t) && !NEGATION.test(t.replace(/\bnon-discretionary\b/gi, " ")) ? "plan" : "not";
+  const negated = NEGATION.test(text.replace(/\bnon-discretionary\b/gi, " "));
+  if (ON_A_PLAN.test(text) && !negated) return "plan";
+  if (TRADING_PLAN.test(text) || /discretion/i.test(text) || (/\bplans?\b/i.test(text) && negated)) return "not";
+  return null;
 }
 
 /** What a filing says of itself: its reporting owner, and for an amendment (4/A) the day the filing it corrects was filed. Pure. */
