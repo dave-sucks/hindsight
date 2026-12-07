@@ -107,3 +107,28 @@ describe("a thesis edit that still waits for its note", () => {
     expect(waitsForNote([edit], { isChat: true })).toBe(false);
   });
 });
+
+describe("a rule in today's names is graded on the run's own calls (F3, g-grader-old-names)", () => {
+  // keys-sold-in-the-fall and panw-floor-breaks-on-a-flush, Dec 7: both runs did what their case asks, and failed
+  // because the grade read only the old shape, where watch_again is update_thesis and sell is close_position.
+  const keys = [{ toolName: "watch_again", input: { thesis_id: "t1" } }, { toolName: "write_note", input: { thesis_id: "t1", note: "Watching again." } }];
+  const panw = [{ toolName: "sell", input: { ticker: "PANW", note: "The floor broke." } }];
+
+  it("watch_again and sell pass their cases", () => {
+    expect(score({ call: [{ tool: "watch_again" }] }, inOldShape(keys), "", [], keys)).toEqual({ pass: true, why: "" });
+    expect(score({ call: [{ tool: "sell" }], never: [{ tool: "edit_triggers", where: { "add.*.action": "EXIT" } }] }, inOldShape(panw), "", [], panw)).toEqual({ pass: true, why: "" });
+  });
+
+  it("a never in today's names catches", () => {
+    expect(score({ call: [{ tool: "withdraw_trade" }], never: [{ tool: "sell" }] }, inOldShape(panw), "", [], panw).why).toBe("no withdraw_trade as expected; made the sell it must not");
+  });
+
+  it("a rule in the old names is still graded on the old shape", () => {
+    expect(score({ call: [{ tool: "close_position", where: { ticker: "PANW" } }] }, inOldShape(panw), "", [], panw).pass).toBe(true);
+    expect(score({ call: [{ tool: "update_thesis", where: { change_status: "WATCHING" } }] }, inOldShape(keys), "", [], keys).pass).toBe(true);
+  });
+
+  it("with no run's own calls given, every rule reads the old shape, as before", () => {
+    expect(score({ call: [{ tool: "sell" }] }, inOldShape(panw), "").pass).toBe(false);
+  });
+});

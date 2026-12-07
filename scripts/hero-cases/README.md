@@ -51,6 +51,13 @@ has to be put back). What the model reads in its first message comes from
 the run's own day (below). The principal's own words never go into a case file:
 the repo is public, so paraphrase them.
 
+An `expect` rule may name a tool as it was before 2026-11-18 (`update_thesis`,
+`close_position`, `manage_position`), graded on the run's calls in that old
+shape, or as it is today (`sell`, `add`, `write_note`, `edit_triggers`,
+`watch_again`, `stop_watching`…), graded on the run's own calls. Each rule is
+read in its own names, so one case may mix them. `yardstick-regrade.ts`
+grades saved runs the same way, with no model call.
+
 ### Account figures
 
 A case cut from a run carries the account as the run saw it, and the repo is
@@ -231,7 +238,9 @@ A case may list read-only tools under `execute` (only `get_portfolio_context`,
 `get_theses`, `list_proposals`, `get_market_context` and `get_stock_data`).
 When the model calls one, it runs for real, as the owner of the case's
 `source.runId`, on the account as it is today, and the model reads its
-real reply; every other call still gets the stub. The turn repeats until the
+real reply; every other call still gets the stub, which says nothing is run:
+a trade, note or trigger change counts as made, and a read has nothing to add
+to the facts already in front of the model. The turn repeats until the
 model answers without a call, up to `maxTurns`. It is how a case checks what
 a read returns, not only that it was made.
 

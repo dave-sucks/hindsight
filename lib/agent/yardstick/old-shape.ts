@@ -53,6 +53,9 @@ const KEY_OF: Record<string, string> = {
   write_note: "thesis_id", edit_triggers: "thesis_id", set_conviction: "thesis_id", set_catalyst_date: "thesis_id", stop_watching: "thesis_id", watch_again: "thesis_id",
 };
 
+/** The tools the old shape renames: a rule that names one is graded on the run's own calls (action.ts `score`). */
+export const RENAMED_TOOLS: ReadonlySet<string> = new Set(Object.keys(KEY_OF));
+
 /** A run's calls in the old shape: today's thesis calls on one stock merged into one update_thesis. The chat's write_note is the owner's note, as it was. */
 export function inOldShape(calls: Call[], run: OldShapeRun | boolean = {}): Call[] {
   return explainOldShape(calls, run).graded;
