@@ -110,3 +110,15 @@ describe("PBH on 09-23, read through the builder", () => {
     for (const t of inherited) expect(JSON.stringify(named)).not.toContain(t.id);
   });
 });
+
+describe("KEYS on 11-25, a stock sold the day before, read through the builder", () => {
+  it("names the sold stock's situation in words, as a row does: the model reads no code", () => {
+    const read = recordedReads("keys-sold-in-the-fall").find((r) => Array.isArray((r.output.data as { sold_to_review?: unknown }).sold_to_review))!;
+    const recorded = (read.output.data as unknown as { sold_to_review: Array<{ ticker: string; situations: SituationCode[] }> }).sold_to_review;
+    expect(recorded.flatMap((x) => x.situations)).toContain("SOLD_ONE_REVIEW");
+    const sold = forModel(read).sold_to_review as Array<{ ticker: string; situations: string[] }>;
+    expect(sold.map((x) => x.ticker)).toEqual(recorded.map((x) => x.ticker));
+    expect(sold.flatMap((x) => x.situations)).toEqual(recorded.flatMap((x) => x.situations).map(situationSaid));
+    expect(JSON.stringify(sold)).not.toMatch(/\b[A-Z]+_[A-Z_]+\b/);
+  });
+});
