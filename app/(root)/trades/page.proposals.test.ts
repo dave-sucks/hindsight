@@ -4,7 +4,7 @@
  * an AWAITING_APPROVAL order) under Open, with an entry, a P&L, a quantity and
  * a value, and its Closed tab held 35 buys that never filled (CANCELLED, their
  * orders EXPIRED or WITHDRAWN), counted in "of 58 trades". The rows below are
- * those shapes, run through the page and getDashboardData with the database
+ * those shapes, run through the page and its row loader with the database
  * standing in (stand-in quantities and prices).
  */
 type Row = Record<string, unknown> & { status: string; environment: string };
