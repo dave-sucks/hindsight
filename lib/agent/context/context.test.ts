@@ -275,17 +275,18 @@ describe("this_week and headlines on the account: every stock it holds and watch
     expect(text).not.toMatch(/ORCL|TSLA|INTC/);
   });
 
-  it("headlines: each stock's news since the last close, at most 3, newest first; a stock with none is left out and one that can't be read is named", async () => {
+  it("headlines: each stock's news since the last close that names it, at most 3, newest first; a stock with none is left out and one that can't be read is named", async () => {
     // Wed Nov 18, 9:00 AM ET: the last close was Tue Nov 17 at 4:00 PM ET (21:00 UTC).
     const at = (iso: string) => Date.parse(iso) / 1000;
     const news: Record<string, unknown> = {
       AMD: [
-        { headline: "Before the close", source: "A", datetime: at("2026-11-17T20:00:00Z") },
-        { headline: "After the close", source: "B", datetime: at("2026-11-17T22:00:00Z") },
-        { headline: "Overnight", source: "C", datetime: at("2026-11-18T03:00:00Z") },
-        { headline: "overnight", source: "D", datetime: at("2026-11-18T02:00:00Z") },
-        { headline: "Pre-market", source: "E", datetime: at("2026-11-18T12:00:00Z") },
-        { headline: "Oldest after the close", source: "F", datetime: at("2026-11-17T21:30:00Z") },
+        { headline: "AMD before the close", source: "A", datetime: at("2026-11-17T20:00:00Z") },
+        { headline: "AMD after the close", source: "B", datetime: at("2026-11-17T22:00:00Z") },
+        { headline: "AMD overnight", source: "C", datetime: at("2026-11-18T03:00:00Z") },
+        { headline: "AMD Overnight", source: "D", datetime: at("2026-11-18T02:00:00Z") },
+        { headline: "AMD pre-market", source: "E", datetime: at("2026-11-18T12:00:00Z") },
+        { headline: "Top movers: chips lead", source: "G", datetime: at("2026-11-18T12:30:00Z") },
+        { headline: "AMD oldest after the close", source: "F", datetime: at("2026-11-17T21:30:00Z") },
       ],
       NVDA: [],
     };
@@ -302,8 +303,8 @@ describe("this_week and headlines on the account: every stock it holds and watch
     expect(text).toBe(
       [
         "## Headlines on our stocks since the last close",
-        "Company news since the close on Tue Nov 17 (4:00 PM ET), up to 3 a stock, newest first.",
-        "- AMD: Pre-market (E, Wed 7:00 AM) · Overnight (C, Tue 10:00 PM) · After the close (B, Tue 5:00 PM)",
+        "News since the close on Tue Nov 17 (4:00 PM ET) whose title names the company, up to 3 a stock, newest first.",
+        "- AMD: AMD pre-market (E, Wed 7:00 AM) · AMD overnight (C, Tue 10:00 PM) · AMD after the close (B, Tue 5:00 PM)",
         "1 stock more had none.",
         "The news on MSFT couldn't be read this run.",
       ].join("\n"),
@@ -353,7 +354,7 @@ describe("this_week and headlines on the account: every stock it holds and watch
   it("headlines: after a half day the news runs from its 1:00 PM close", async () => {
     // Mon Nov 30, 9:00 AM ET: the last session was Fri Nov 27, the half day after Thanksgiving.
     const text = await headlinesWith(jest.fn(async () => ({ data: [] })), new Date("2026-11-30T14:00:00Z"));
-    expect(text).toContain("Company news since the close on Fri Nov 27 (1:00 PM ET)");
+    expect(text).toContain("News since the close on Fri Nov 27 (1:00 PM ET)");
   });
 });
 

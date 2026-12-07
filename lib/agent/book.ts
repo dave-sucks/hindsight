@@ -102,7 +102,7 @@ export function casesAsSentToday(text: string, moves: Readonly<Record<string, Wa
       if (named) {
         stock = named[1];
         if (list) (list === "Holding" ? held : watched).add(stock);
-        const move = list === "Watching" && !/^- [A-Z.]+ · [+−]\d+\.\d% on /.test(line) ? moves[stock] : undefined;
+        const move = list === "Watching" && !/^- [A-Z.]+ · (?:[+−]\d+\.\d|0\.0)% on /.test(line) ? moves[stock] : undefined;
         return move ? line.replace(/^- [A-Z.]+/, (t) => `${t}${movedOn(move)}`) : line;
       }
       return line.startsWith("  - ") && stock != null && watched.has(stock) && !held.has(stock) ? withoutWhenRead(line) : line;

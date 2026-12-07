@@ -123,13 +123,20 @@ describe("a watch says how it moved (gap g-reviewer-watch-moves)", () => {
     ]);
   });
 
-  it("a saved day's watch takes its move at the replay, once; a holding and a watch with none stand", () => {
-    const saved = ["## The book, and what each case rests on", "Holding (1):", "- MU · Tech Leaders · Memory is short.", "Watching (2):", "- ADI · Analog recovers.", "- PANW · PEAD Specialist · Palo Alto replaces the stack."].join("\n");
-    const moves = { PANW: { pct: 10.24, on: "Mon, Nov 30" }, MU: { pct: 6, on: "Mon, Nov 30" } };
+  it("a saved day's watch takes its move at the replay, once, a flat one too; a holding and a watch with none stand", () => {
+    const saved = ["## The book, and what each case rests on", "Holding (1):", "- MU · Tech Leaders · Memory is short.", "Watching (3):", "- ADI · Analog recovers.", "- CRWD · Falcon keeps winning.", "- PANW · PEAD Specialist · Palo Alto replaces the stack."].join("\n");
+    const moves = { PANW: { pct: 10.24, on: "Mon, Nov 30" }, CRWD: { pct: 0.01, on: "Mon, Nov 30" }, MU: { pct: 6, on: "Mon, Nov 30" } };
     const today = casesAsSentToday(saved, moves);
-    expect(today.split("\n").slice(2)).toEqual(["- MU · Tech Leaders · Memory is short.", "Watching (2):", "- ADI · Analog recovers.", "- PANW · +10.2% on Mon, Nov 30 · PEAD Specialist · Palo Alto replaces the stack."]);
+    expect(today.split("\n").slice(2)).toEqual([
+      "- MU · Tech Leaders · Memory is short.",
+      "Watching (3):",
+      "- ADI · Analog recovers.",
+      "- CRWD · 0.0% on Mon, Nov 30 · Falcon keeps winning.",
+      "- PANW · +10.2% on Mon, Nov 30 · PEAD Specialist · Palo Alto replaces the stack.",
+    ]);
+    // A row that already says its move, flat or not, keeps it once (Fable's read of #1333).
     expect(casesAsSentToday(today, moves)).toBe(today);
-    expect(watchedIn(saved)).toEqual(["ADI", "PANW"]);
+    expect(watchedIn(saved)).toEqual(["ADI", "CRWD", "PANW"]);
   });
 });
 
