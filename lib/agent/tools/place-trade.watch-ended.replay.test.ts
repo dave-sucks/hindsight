@@ -15,7 +15,7 @@ const buy = (status: string) =>
           entryPrice: 398.7, stopLoss: 382.4, analystId: REPLAY_ANALYST_ID, triggers: planTriggers({ entry: 398.7, target: 431.5, stop: 382.4 }),
         }),
       ],
-      agentConfig: [agentConfigRow({ ...LIMITS, riskPct: 1 })],
+      agentConfig: [agentConfigRow({ ...LIMITS })],
       account: [accountRow({ requireApprovalBuysPaper: false, requireApprovalBuysLive: false })],
     },
     ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", ...LIMITS, maxOpenPositions: 10 },

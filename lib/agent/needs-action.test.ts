@@ -798,9 +798,12 @@ describe("no working floor (expert review 3.5-1)", () => {
     expect(list.map((f) => f.kind)).toEqual(["FLOOR_TOO_FAR"]);
   });
 
-  it("a floor still under the price, inside 1.5 times the risk per trade, is not flagged; at half the risk it is", () => {
-    const input = { thesis: heldNvda([{ ...EXIT_LONG, predicate: { watch: "price", is: "below", value: 175 } } as Trigger]), activity: [], latestQuote: { price: 180, changePct: 0 }, now, equity: 113_000 };
-    expect(computeNeedsAction(input)).toEqual([]);
-    expect(computeNeedsAction({ ...input, riskPct: 0.5 }).map((f) => f.kind)).toEqual(["FLOOR_TOO_FAR"]);
+  it("a floor inside the analyst's widest stop is not flagged; past it, an agent's floor is and the owner's is not", () => {
+    // $175 is 14.6% under the $205 we paid.
+    const agents = { ...EXIT_LONG, source: "AGENT", predicate: { watch: "price", is: "below", value: 175 } } as Trigger;
+    const at = (floorWidthPct: number, floor: Trigger) => ({ thesis: { ...heldNvda([floor]), floorWidthPct }, activity: [], latestQuote: { price: 180, changePct: 0 }, now, equity: 113_000 });
+    expect(computeNeedsAction(at(15, agents))).toEqual([]);
+    expect(computeNeedsAction(at(10, agents))).toMatchObject([{ kind: "FLOOR_TOO_FAR", noWorkingFloor: false, underCostPct: 14.6, widestStopPct: 10 }]);
+    expect(computeNeedsAction(at(10, { ...agents, source: "PRINCIPAL" } as Trigger))).toEqual([]);
   });
 });

@@ -55,7 +55,7 @@ const seed = () => ({
     }),
   ],
   // The Secular Compounder's limits on 2026-09-25.
-  agentConfig: [agentConfigRow({ tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 6, riskPct: 1 })],
+  agentConfig: [agentConfigRow({ tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 6 })],
   // Buys wait for the principal, so the replay stops at the proposal and
   // never reaches the broker.
   account: [accountRow({ requireApprovalBuysPaper: true, requireApprovalSellsPaper: true, requireApprovalBuysLive: true, requireApprovalSellsLive: true })],

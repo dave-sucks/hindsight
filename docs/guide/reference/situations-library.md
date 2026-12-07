@@ -23,7 +23,7 @@ This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill fil
 | **SEC filing** | A trigger | A Review trigger that watches the company's SEC filings fired. |
 | **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired. |
 | **Review** | A trigger | A “Review every N days” trigger came due, or a Review trigger on a price level, an average or another indicator fired. |
-| **Floor to fix** | A check in the code | A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); its floor would lose more than 1.5 times its analyst's risk per trade; or, once up by its playbook's floor width, its floor would give back more than that width. |
+| **Floor to fix** | A check in the code | A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); a floor the owner didn't set sits further under what we paid than its analyst's widest stop; or, once up by its playbook's floor width, its floor would give back more than that width. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |
 | **Promoted to live** | A check in the code | A paper analyst was promoted to live money, and its holdings need a decision. |
 
@@ -56,10 +56,10 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `analyst` | The analyst that covers it | the read covers more than one analyst |
 | `situations` | Each situation it is in, as its tag: the decision on the table, then why | it is in one |
 | `watched` | When we started watching it, the price then, and the move since | it is watched |
-| `position` | The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is | it is held |
+| `position` | The shares, what we paid, the gain, what it is worth and its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is | it is held |
 | `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
 | `expectation` | What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price | its playbook names an expectation |
-| `floor_risk` | How much of the account the floor would lose, over the 1.5 times the analyst's risk per trade a floor may risk, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and its floor risks too much, or no floor of its own can still sell |
+| `floor_risk` | How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell |
 | `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason | one waits |
 | `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor | one waits |
 | `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
@@ -289,7 +289,7 @@ No line touched: do nothing, and say why. Done: one note on what happened, whose
 
 `PROTECTION` · rank 9 of 11 · `floor-to-fix.md`
 
-**Raised by:** a check in the code. A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); its floor would lose more than 1.5 times its analyst's risk per trade; or, once up by its playbook's floor width, its floor would give back more than that width.
+**Raised by:** a check in the code. A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); a floor the owner didn't set sits further under what we paid than its analyst's widest stop; or, once up by its playbook's floor width, its floor would give back more than that width.
 
 **How it reads, in each place it shows:**
 
@@ -298,13 +298,13 @@ No line touched: do nothing, and say why. Done: one note on what happened, whose
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-The floor needs fixing. This holding has no working floor, or its floor would lose more than a floor may risk, or it locks in far less than the gain. The stock's line has the numbers.
+The floor needs fixing. This holding has no working floor, or a floor the owner didn't set sits further under what we paid than the analyst's widest stop, or it locks in far less than the gain. The stock's line has the numbers.
 
 1. What has carried the stock here, and is it still going? Look at its news, its results and its sector.
 2. What does the floor lock in, and what would it lose? A floor that fired with the price still past it sells nothing more.
 3. Where is real structure on the chart? The 20-day low, a swing low, the breakout price, an average.
 
-A stock we hold. A floor that fired and stayed passed is the plan saying sell: propose the sale. On a day the whole market flushes, do what the playbook's rules say: sell at the floor, or sell the first bounce where its rules name one, and say the floor you would set if it is kept. Otherwise set the floor just under that structure where the playbook's rules put it, or propose a trim to the size that floor allows. The playbook's line and rules set how much room it gets, inside the analyst's widest stop. When the floor is the owner's, move the size, not the floor. Leave both only for an event in the next few days that a tight floor would shake out, and name it. A round number is not structure, nor is the buy price by reflex. That the business is intact says whether to own the stock, not how much it can lose.
+A stock we hold. A floor that fired and stayed passed is the plan saying sell: propose the sale. On a day the whole market flushes, do what the playbook's rules say: sell at the floor, or sell the first bounce where its rules name one, and say the floor you would set if it is kept. Otherwise set the floor just under that structure, with the room the playbook's rules give it, inside the analyst's widest stop; when no floor under today's price fits, propose the sale. When the floor is the owner's, move the size, not the floor. Leave both only for an event in the next few days that a tight floor would shake out, and name it. A round number is not structure, nor is the buy price by reflex. That the business is intact says whether to own the stock, not how much it can lose.
 
 Done: one note on how the stock got here and what drives it now, with the new floor and what it locks in, the trim, the sale, or the event that holds it.
 ```
