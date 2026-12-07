@@ -216,16 +216,17 @@ export const readKnowledgeLibrary = defineTool({
       const index = skillIndex();
       const code = situationNamed(id);
       const entry = index.find((x) => x.id === code);
+      // By name only: the tool takes the name, and the model reads no code (expert review F3, second read of #1321).
       if (!entry) {
         return {
           summary: id ? `Unknown situation: ${id}` : `${index.length} situations: ${index.map((x) => x.name).join(", ")}`,
-          data: { topic: "situation" as const, mode: "index" as const, count: index.length, index },
+          data: { topic: "situation" as const, mode: "index" as const, count: index.length, index: index.map((x) => ({ name: x.name })) },
           sources: [],
         };
       }
       return {
         summary: `Loaded what "${entry.name}" asks`,
-        data: { topic: "situation" as const, mode: "entry" as const, found: true, entry, content: situationText(entry.id, null) },
+        data: { topic: "situation" as const, mode: "entry" as const, found: true, entry: { name: entry.name }, content: situationText(entry.id, null) },
         sources: [],
       };
     }
