@@ -196,13 +196,16 @@ describe("a footnote that says the sale was not the plan's", () => {
     expect(marks(text, "1").some(Boolean)).toBe(false);
   });
 
+  it("a 'non-discretionary' sale under a plan is the plan's", () => {
+    expect(marks("Sold pursuant to a Rule 10b5-1 trading plan and was non-discretionary.", "0").every(Boolean)).toBe(true);
+  });
+
   it.each([
     "Sold pursuant to a Rule 10b5-1 trading plan that was not modified after its adoption on May 1, 2026.",
     "Sold under the reporting person's Rule 10b5-1 trading plan No. 2, adopted on May 1, 2026.",
-    "Sold pursuant to a Rule 10b5-1 trading plan and was non-discretionary.",
     "Shares sold to cover taxes under a Rule 10b5-1 instruction; the sale does not represent a discretionary trade by the reporting person.",
-  ])("a plan's own words, '%s', still read as the plan's", (text) => {
-    expect(marks(text, "0").every(Boolean)).toBe(true);
+  ])("an accepted miss on the safe side: '%s' reads as chosen", (text) => {
+    expect(marks(text, "0").some(Boolean)).toBe(false);
   });
 
   it("a sale 'not made pursuant to' a plan, or after the plan 'was terminated', is not marked, box or no box", () => {

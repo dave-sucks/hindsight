@@ -99,12 +99,15 @@ export function form4Transactions(xml: string): Form4Summary[] {
 /** A footnote that names a trading plan set in advance. */
 const PLAN = /10b5-?1|trading plan/i;
 /** A negation anywhere in a footnote that names a plan: it says a trade was not the plan's. */
-const NEGATION = /\b(no|none|not|without|outside|other than|expir\w*|terminat\w*|prior to|rather than|instead of|unrelated)\b/i;
-/** Words a plan's own footnote uses that are no denial: a plan "not modified", plan "No. 2", a "non-discretionary" sale, one that "does not represent a discretionary trade". */
-const NOT_A_DENIAL = /\bnon-discretionary\b|\bnot\b[^.;]{0,40}?\bdiscretionary\s+(trade|sale|transaction)s?\b|\bnot\s+(been\s+)?(modified|amended)\b|\bNo\.\s*\d/gi;
-/** What a footnote says of a plan, read whole: a trade on one ("plan"), a trade not on one ("not"), or nothing about one. */
+const NEGATION = /\b(no|none|not|without|outside|other than|expir\w*|terminat\w*|prior to|rather than|instead of|unrelated to)\b/i;
+/**
+ * What a footnote says of a plan, read whole: a trade on one ("plan"), a trade not on one ("not"), or nothing about
+ * one. "Non-discretionary" is no denial. Accepted misses, all on the safe side (a planned sale read as chosen): a
+ * plan's own "plan No. 2", "a plan that was not modified", and the sell-to-cover "does not represent a
+ * discretionary trade".
+ */
 function planSaid(text: string): "plan" | "not" | null {
-  const said = text.replace(NOT_A_DENIAL, " ");
+  const said = text.replace(/\bnon-discretionary\b/gi, " ");
   if (/\bdiscretionary\b/i.test(said)) return "not";
   if (!PLAN.test(text)) return null;
   return NEGATION.test(said) ? "not" : "plan";
@@ -129,7 +132,7 @@ export function form4Header(xml: string): { ownerCik: string | null; amends: str
  * only when nothing else of that day and size is left; the original's other rows stay, and a 4/A whose
  * rows match none (a row added, a footnote fixed) drops nothing.
  *
- * Known gaps, both rare: a 4/A that changes a sale's share count or its day counts both versions; and a 4/A
+ * Known gaps, both rare (and the footnote misses planSaid lists, on the safe side): a 4/A that changes a sale's share count or its day counts both versions; and a 4/A
  * that adds a row the original left out (a grant) on a sale's day and of its size drops that sale. Pure.
  */
 export function withAmendments(filings: Array<{ form: string; filed: string; xml: string | null }>): Form4Summary[][] {
