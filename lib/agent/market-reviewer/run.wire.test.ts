@@ -54,7 +54,7 @@ jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib
 jest.mock("@/lib/agent/research-helpers", () => ({
   ...jest.requireActual("@/lib/agent/research-helpers"),
   finnhub: async (path: string) =>
-    path.startsWith("/company-news?symbol=MU") ? { data: [{ headline: "Memory maker raises its quarter's outlook", source: "Wire", datetime: Date.parse("2026-11-12T11:05:00Z") / 1000 }] } : { data: [] },
+    path.startsWith("/company-news?symbol=MU") ? { data: [{ headline: "Micron (MU) raises its quarter's outlook", source: "Wire", datetime: Date.parse("2026-11-12T11:05:00Z") / 1000 }] } : { data: [] },
 }));
 
 import { writeMarketReview } from "./run";
