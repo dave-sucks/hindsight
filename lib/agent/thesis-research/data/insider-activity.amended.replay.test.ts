@@ -34,8 +34,8 @@ afterAll(() => jest.useRealTimers());
 
 describe("an amended Form 4 replaces the filing it corrects", () => {
   it("reads what each filing says of itself", () => {
-    expect(form4Header(amendment)).toEqual({ ownerCik: "0001872303", amends: "2026-06-22", restatesTrades: true });
-    expect(form4Header(original)).toEqual({ ownerCik: "0001872303", amends: null, restatesTrades: true });
+    expect(form4Header(amendment)).toEqual({ ownerCik: "0001872303", amends: "2026-06-22" });
+    expect(form4Header(original)).toEqual({ ownerCik: "0001872303", amends: null });
   });
 
   it("the original alone reads a 402-share sale on Jun 17; with its amendment, nothing", () => {
@@ -127,6 +127,29 @@ describe("an amendment replaces the rows it restates, not the whole filing", () 
     expect(out.map((l) => l.length)).toEqual([2, 0, 2]);
   });
 
+  /** One row of the Oct 19 filing made another code, shares and day. */
+  const coded = (code: string, shares: number, date = "2026-10-15") =>
+    rowsOf(sold)[0]!
+      .replace(/<transactionCode>[^<]+</, `<transactionCode>${code}<`)
+      .replace(/(<transactionShares>\s*<value>)[^<]+/, `$1${shares}`)
+      .replace(/(<transactionDate>\s*<value>)[^<]+/, `$1${date}`);
+  const withRows = (rows: string[], amends?: string) =>
+    sold
+      .replace(/<nonDerivativeTable>[\s\S]*<\/nonDerivativeTable>/, `<nonDerivativeTable>${rows.join("")}</nonDerivativeTable>`)
+      .replace(/<documentType>[^<]+<\/documentType>/, amends ? `<documentType>4/A</documentType><dateOfOriginalSubmission>${amends}</dateOfOriginalSubmission>` : "$&");
+
+  it("a 4/A that restates an exercise, or shares withheld for tax, keeps the sale beside it of the same size", () => {
+    const exercise = withAmendments([{ form: "4/A", filed: "2026-10-21", xml: withRows([coded("M", 10_000)], "2026-10-19") }, { form: "4", filed: "2026-10-19", xml: withRows([coded("M", 10_000), coded("S", 10_000)]) }]);
+    expect(exercise[1]).toMatchObject([{ side: "SELL", shares: 10_000 }]);
+    const withheld = withAmendments([{ form: "4/A", filed: "2026-10-21", xml: withRows([coded("F", 750)], "2026-10-19") }, { form: "4", filed: "2026-10-19", xml: withRows([coded("F", 750), coded("S", 750)]) }]);
+    expect(withheld[1]).toMatchObject([{ side: "SELL", shares: 750 }]);
+  });
+
+  it("a 4/A that refiles a sale under another code drops the sale (CrowdStrike's grant, made up the same way)", () => {
+    const out = withAmendments([{ form: "4/A", filed: "2026-10-21", xml: withRows([coded("A", 402)], "2026-10-19") }, { form: "4", filed: "2026-10-19", xml: withRows([coded("S", 402), coded("A", 18, "2026-10-16")]) }]);
+    expect(out).toEqual([[], []]);
+  });
+
   it("a 4/A that couldn't be read, or names a day with no Form 4 of its owner, drops nothing", () => {
     expect(withAmendments([{ form: "4/A", filed: "2026-10-21", xml: null }, { form: "4", filed: "2026-10-19", xml: form([2, 3]) }])[1]).toHaveLength(2);
     expect(withAmendments([{ form: "4/A", filed: "2026-10-21", xml: form([2, 3], { amends: "2026-10-16" }) }, { form: "4", filed: "2026-10-19", xml: form([2, 3]) }]).map((l) => l.length)).toEqual([2, 2]);
@@ -137,6 +160,19 @@ describe("a footnote that says the sale was not the plan's", () => {
   const PLAN_NOTE = /Includes shares sold pursuant to a 10b5-1 plan adopted on [^<]+/;
   const marks = (text: string, box = "1") =>
     form4Transactions(sold.replace(PLAN_NOTE, text).replace(/<aff10b5One>\s*1\s*<\/aff10b5One>/, `<aff10b5One>${box}</aff10b5One>`)).map((r) => !!r.planned);
+
+  it.each([
+    "None of the shares were sold under a Rule 10b5-1 trading plan.",
+    "The reporting person has no Rule 10b5-1 trading plan in effect.",
+    "The sale was made outside of the reporting person's Rule 10b5-1 trading plan.",
+    "The reporting person's Rule 10b5-1 trading plan expired on August 1, 2026; this sale was made in an open trading window.",
+    "The sale was made other than pursuant to a Rule 10b5-1 trading plan.",
+    "The reporting person terminated the Rule 10b5-1 trading plan on September 1, 2026.",
+    "The sale was made without a trading plan.",
+  ])("'%s' reads as a sale the owner chose, box or no box", (text) => {
+    expect(marks(text, "0").some(Boolean)).toBe(false);
+    expect(marks(text, "1").some(Boolean)).toBe(false);
+  });
 
   it("a sale 'not made pursuant to' a plan, or after the plan 'was terminated', is not marked, box or no box", () => {
     expect(marks("The sales reported were not made pursuant to a Rule 10b5-1 trading plan.", "0").some(Boolean)).toBe(false);

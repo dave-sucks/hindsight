@@ -641,7 +641,8 @@ function buildInsider(i: InsiderInput | null): string {
   if (i.totalTxns === 0) return `No Form 4 transactions in the last ${i.windowDays} days.`;
   const lines: string[] = [];
   const money = (v: number) => `${v >= 0 ? "+" : "-"}${Math.abs(v) >= 1e6 ? `$${(Math.abs(v) / 1e6).toFixed(2)}M` : `$${Math.round(Math.abs(v) / 1e3)}K`}`;
-  const planned = i.plannedValue ? `; ${money(i.plannedValue)} of it on plans set in advance` : "";
+  // The planned part as its own figure, by its side; left out when it rounds to nothing.
+  const planned = i.plannedValue && Math.round(Math.abs(i.plannedValue) / 1e3) > 0 ? `; ${i.plannedValue < 0 ? "sales" : "buys"} on plans set in advance: ${money(i.plannedValue)}` : "";
   lines.push(`Net direction: ${i.netDirection} (${money(i.netValue)} across ${i.totalTxns} transaction(s), ${i.windowDays}d${planned})`);
   lines.push("");
   lines.push(`Top insiders by net value:`);

@@ -175,7 +175,9 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
   it("says on the net line how much of it was on plans set in advance (g-insider-planned-sale)", () => {
     const fill = { date: "2026-10-19", insider: "Flower Johanna", role: "Director", side: "SELL" as const, shares: 2_000, avgPrice: 230, value: 460_000 };
     const insider = { windowDays: 90, netDirection: "SELLING" as const, netValue: -460_000, totalTxns: 1, topInsiders: [], recentTxns: [fill] };
-    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -230_000 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d; -$230K of it on plans set in advance)");
+    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -230_000 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d; sales on plans set in advance: -$230K)");
+    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, netValue: 1_000_000, netDirection: "BUYING" as const, plannedValue: -3_000_000 } })).toContain("(+$1.00M across 1 transaction(s), 90d; sales on plans set in advance: -$3.00M)");
+    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -300 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)\n");
     expect(formatDataBlock({ ...inputs(chart), insider })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)");
   });
 
