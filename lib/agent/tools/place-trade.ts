@@ -50,6 +50,7 @@ import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { SHORT_CASH_LINE, cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 import { alreadyWaits } from "@/lib/proposals/one-card";
+import { watchEndedForBuy } from "@/lib/proposals/watch-ends";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
@@ -640,7 +641,10 @@ export const placeTrade = defineTool({
         price: answeredLine(ctx.firedTrigger, ticker, "BUY")?.price ?? args.entry_price,
       });
 
-      const { position, order } = await prisma.$transaction(async (tx: TransactionClient) => {
+      // A buy is written under its watch's lock, the lock the write that ends a watch takes (lib/proposals/watch-ends.ts):
+      // a watch that ended since this run read it has nothing left to buy on, so nothing is written or sent.
+      const written = await prisma.$transaction(async (tx: TransactionClient) => {
+        if (args.thesis_id && (await watchEndedForBuy(tx, args.thesis_id))) return null;
         const pos = await tx.position.create({
           data: {
             analystId,
@@ -737,6 +741,8 @@ export const placeTrade = defineTool({
 
         return { position: pos, order: ord };
       });
+      if (!written) return blocked(ticker, direction, "the watch ended", `${ticker} is no longer watched: its watch ended before the buy was written, so nothing was bought.`);
+      const { position, order } = written;
 
       // ── Trade-as-Proposal seam ────────────────────────────────────────────
       // The DB rows exist. If the Account requires approval for buys,
