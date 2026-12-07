@@ -86,7 +86,10 @@ export function settingRefusal(s: SettingDef, v: unknown): string | null {
  */
 export function conditionRefusal(c: Condition): string | null {
   const m = measureOf(c);
-  if (!m.fits(c)) return m.shape;
+  if (!m.fits(c)) {
+    const why = m.misfit?.(c);
+    return why ? `${why} ${m.shape}` : m.shape;
+  }
   const replaced = m.variables?.mode === "replace" && c.variable != null;
   const range = valueRange(c);
   const noNumber = m.value.none || (c.is != null && m.value.noneFor?.includes(c.is));

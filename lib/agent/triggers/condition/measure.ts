@@ -169,6 +169,11 @@ export interface MeasureDef {
   /** Said when a condition doesn't `fit`: what the measure takes. */
   shape: string;
   /**
+   * When a condition doesn't `fit`, what in it is wrong, by the field it was sent in and with the fix, in one
+   * sentence; null when no one field is to blame. Said before `shape` (expert review F3, g-trail-refused).
+   */
+  misfit?: (c: Condition) => string | null;
+  /**
    * A fact about the numbers beyond their ranges, in one sentence, or null
    * ("can't end on day 2 before it starts on day 3"). Every number's range is
    * data (`value.range`, a setting's `range`); this is the rest.

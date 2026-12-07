@@ -167,7 +167,18 @@ export const move: MeasureDef = {
     if (c.is !== "above" && c.is !== "below") return false;
     return MOVE_WINDOW[c.variable] != null || c.variable === "entry" || (c.variable === "peak" && c.is === "below");
   },
-  takes: 'is below, near (within) or above by value %, from the line in variable (peak, the high since we bought: a trail). settings.close; settings.at "peak" reads our best gain since the buy.',
+  // What the condition sent wrong, by its field. "peak" names two things: the line a trail falls from (variable) and
+  // when a gain is read (settings.at); an agent asking for "10% off the high since we bought" can send either (F3).
+  misfit: (c) => {
+    const sent = (k: string, v: unknown) => `\`${k}: ${JSON.stringify(v)}\``;
+    if (atPeak(c)) {
+      return `${sent("settings.at", "peak")} reads our best gain since the buy, so it takes only ${sent("is", "above")} from ${sent("variable", "entry")}, not on the close; a fall from the high since we bought is ${sent("variable", "peak")} with ${sent("is", "below")} and no \`settings.at\`.`;
+    }
+    if (c.variable === "peak" && c.is !== "below") return `From the high since we bought (${sent("variable", "peak")}) a move is only down: ${sent("is", "below")}, not ${sent("is", c.is)}.`;
+    if (c.is === "near" && c.variable) return `${sent("is", "near")} is within an average or the 52-week high; from ${sent("variable", c.variable)} a move is ${sent("is", "above")} or ${sent("is", "below")}.`;
+    return null;
+  },
+  takes: 'is below, near (within) or above by value %, from the line in variable (peak, the high since we bought: a trail). settings.close; settings.at "peak" reads our best gain since the buy (up from entry only), not a trail.',
   shape: "A % move is within an average or the 52-week high, up or down from a recent close or what we paid, or down from the high since we bought; any of them can wait for the close. Read at the high since we bought, it is only a gain up from what we paid: our best gain since the buy.",
 };
 
