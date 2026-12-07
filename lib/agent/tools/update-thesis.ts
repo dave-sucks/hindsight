@@ -48,6 +48,7 @@ import { actionProblem, readsThePosition, sentenceOf, shapeOf, type When } from 
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
 import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
+import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
@@ -1151,19 +1152,30 @@ export async function saveThesis(
   // a held stock's first playbook). After the agent's own ops, so a line it
   // just wrote is left alone. The old playbook's lines for a holding come off
   // as an agent's edit, so the owner's "Agents can only tighten a stop" keeps
-  // a protective one on, and the floor never moves (holdingLinesOff). The new
-  // playbook's go on as the fill writes them, priced from today's chart, our
-  // cost and the floor (holdingLineOps). One line on the stock's Activity
-  // says the switch (playbookNotes, on this save's row).
+  // a protective one on, and the floor never moves (holdingLinesOff). Its
+  // sale on the close (a breakout's pivot, a flag's high: the playbook's own
+  // failure line, isCloseSaleLine) comes off with the playbook, as the switch's
+  // edit, the way the new playbook's goes on, whatever that setting (the
+  // owner's yes on hub gap g-switch-close-sale, Dec 7). The new playbook's go
+  // on as the fill writes them, priced from today's chart, our cost and the
+  // floor (holdingLineOps). One line on the stock's Activity says the switch
+  // (playbookNotes, on this save's row).
   if (switchesHolding) {
     const direction = ("direction" in patch ? patch.direction : existing.direction) as string | null;
     const base = (patch.triggers ?? parseTriggersResilient(existing.triggers).triggers) as Trigger[];
     const named = isNamedSetup(args.setup_id) ? args.setup_id : null;
     const templates = named ? await loadPlaybook(ctx.accountId, named) : null;
     const offLines = holdingLinesOff(base, direction);
-    const off = offLines.length
-      ? applyTriggerOps({ stored: base, inherited: inheritedLadder, ops: offLines.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "AGENT", currentPrice: resolvedPriceAtTime, stopCap, agentsOnlyRaiseStops, mintId: () => randomUUID() })
+    const closeSalesOff = offLines.filter((t) => isCloseSaleLine(t));
+    const agentsOff = offLines.filter((t) => !isCloseSaleLine(t));
+    const sales = closeSalesOff.length
+      ? applyTriggerOps({ stored: base, inherited: inheritedLadder, ops: closeSalesOff.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "SYSTEM", mintId: () => randomUUID() })
       : null;
+    const afterSales = sales?.triggers ?? base;
+    const rest = agentsOff.length
+      ? applyTriggerOps({ stored: afterSales, inherited: inheritedLadder, ops: agentsOff.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "AGENT", currentPrice: resolvedPriceAtTime, stopCap, agentsOnlyRaiseStops, mintId: () => randomUUID() })
+      : null;
+    const off = sales || rest ? { triggers: rest?.triggers ?? afterSales, results: [...(sales?.results ?? []), ...(rest?.results ?? [])] } : null;
     const afterOff = off?.triggers ?? base;
     const floor = afterOff.find((t) => t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR");
     const analystId = existing.researchRun?.agentConfigId ?? ctx.analystId ?? null;
