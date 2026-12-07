@@ -200,7 +200,9 @@ export function EarningsCard({
   className?: string;
 }) {
   const scored = data.recent.filter((q) => q.actual != null || q.estimate != null).slice(0, 4);
-  if (!data.next && scored.length === 0) return null;
+  // A calendar that didn't load says so: its next report is not available, not "none".
+  const nextUnknown = !data.next && data.calendarFailed === true;
+  if (!data.next && !nextUnknown && scored.length === 0) return null;
 
   // Oldest → newest, then the upcoming quarter on the right.
   const columns: Column[] = scored
@@ -244,6 +246,8 @@ export function EarningsCard({
           <span className="font-medium">{reportWhen(next.reportDate, next.hour)}</span>
         </p>
       ) : null}
+
+      {nextUnknown ? <p className="text-sm text-muted-foreground">Next report: not available</p> : null}
 
       {columns.length > 0 ? <DotPlot columns={columns} /> : null}
 
