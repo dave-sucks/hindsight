@@ -227,7 +227,8 @@ describe("the 7:30 Market Reviewer", () => {
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
         "Watching (1):",
-        "- ASML · Secular Compounder · ASML compounds as High-NA EUV ramps.",
+        // A watch says its move on its price's session (gap g-reviewer-watch-moves); the stand-in closed flat.
+        "- ASML · 0.0% on Tue, Nov 10 · Secular Compounder · ASML compounds as High-NA EUV ramps.",
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
         "",

@@ -1,5 +1,5 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { casesAsSentToday, casesText, watchedIn, withoutWhenRead } from "./book";
+import { casesAsSentToday, casesText, lastSessionDay, watchedIn, withoutWhenRead } from "./book";
 
 describe("the book, and what each case rests on (expert review 2.5-5)", () => {
   it("lists each stock once, the held one, held then watched, with its analyst, its belief's first sentence and its KPIs; no buy lines", () => {
@@ -130,5 +130,23 @@ describe("a watch says how it moved (gap g-reviewer-watch-moves)", () => {
     expect(today.split("\n").slice(2)).toEqual(["- MU · Tech Leaders · Memory is short.", "Watching (2):", "- ADI · Analog recovers.", "- PANW · +10.2% on Mon, Nov 30 · PEAD Specialist · Palo Alto replaces the stack."]);
     expect(casesAsSentToday(today, moves)).toBe(today);
     expect(watchedIn(saved)).toEqual(["ADI", "PANW"]);
+  });
+});
+
+describe("a watch's move is from the last session, and a flat one reads 0.0% (the second read of #1333)", () => {
+  it.each([
+    ["9:00 Tue before the bell", "2026-12-01T14:00:00Z", "2026-11-30"],
+    ["10:00 Tue in the session", "2026-12-01T15:00:00Z", "2026-12-01"],
+    ["Saturday", "2026-12-05T15:00:00Z", "2026-12-04"],
+    ["9:00 the Monday after Thanksgiving week", "2026-11-30T14:00:00Z", "2026-11-27"],
+  ])("the last session at %s is %s", (_when, now, day) => {
+    expect(lastSessionDay(new Date(now))).toBe(day);
+  });
+
+  it("a move that rounds to zero is 0.0%, either side", () => {
+    const row = (pct: number) => casesText([{ ticker: "ADI", status: "WATCHING", analyst: null, belief: "Analog recovers.", kpis: [], move: { pct, on: "Mon, Nov 30" } }]).split("\n").find((l) => l.startsWith("- ADI"));
+    expect(row(0)).toBe("- ADI · 0.0% on Mon, Nov 30 · Analog recovers.");
+    expect(row(-0.04)).toBe("- ADI · 0.0% on Mon, Nov 30 · Analog recovers.");
+    expect(row(0.05)).toBe("- ADI · +0.1% on Mon, Nov 30 · Analog recovers.");
   });
 });

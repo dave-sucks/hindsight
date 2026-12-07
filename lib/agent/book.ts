@@ -14,6 +14,7 @@
  * stocks (the_book).
  */
 import { firstSentence, signedPct } from "@/lib/portfolio/snapshot";
+import { isTradingDay, sessionOpenAt } from "@/lib/market-hours";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
 
 export interface CaseRow {
@@ -33,8 +34,8 @@ export interface WatchMove {
   on: string;
 }
 
-/** " · +10.2% on Mon, Nov 30": a watch's move as its row says it, right after the ticker. */
-const movedOn = (m: WatchMove) => ` · ${signedPct(m.pct)} on ${m.on}`;
+/** " · +10.2% on Mon, Nov 30": a watch's move as its row says it, right after the ticker; one that rounds to nothing is "0.0%". */
+const movedOn = (m: WatchMove) => ` · ${Math.abs(m.pct) < 0.05 ? "0.0%" : signedPct(m.pct)} on ${m.on}`;
 
 /**
  * What makes a closing "Read …" sentence more than its timing, so it is kept: a second clause or an aside
@@ -152,22 +153,36 @@ export async function loadCases(args: { accountId: string; environment: "PAPER" 
 export const sessionDay = (unixSeconds: number) =>
   new Date(unixSeconds * 1000).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" });
 
+/** The Eastern day of the last session that has opened by `now` (YYYY-MM-DD): today once its bell has rung, else the trading day before. */
+export function lastSessionDay(now: Date): string {
+  const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const today = ymd(now);
+  if (isTradingDay(now) && now >= sessionOpenAt(today)) return today;
+  let cursor = new Date(new Date(`${today}T16:00:00Z`).getTime() - 86_400_000);
+  while (!isTradingDay(cursor)) cursor = new Date(cursor.getTime() - 86_400_000);
+  return ymd(cursor);
+}
+
 /**
  * Each watch's move on its price's session, from the one place the live price comes from (live-quote.ts), as the
  * portfolio's holdings read it: the tape in the session, the last close outside it, against the close before. A
- * watch with no quote, or none with a prior close, has no move; the list is sent without it.
+ * watch with no quote, none with a prior close, or a price from before the last session (a stock that hasn't traded
+ * since) has no move; the list is sent without it. Alpaca only (no Finnhub fallback, as the heatmap): the reviewer's
+ * loaders and the trigger check's fallback share Finnhub's 60 calls a minute, and a watch it can't price says nothing.
  */
-async function watchMoves(args: { accountId: string; environment: "PAPER" | "LIVE" }, tickers: string[]): Promise<Map<string, WatchMove>> {
+async function watchMoves(args: { accountId: string; environment: "PAPER" | "LIVE" }, tickers: string[], now = new Date()): Promise<Map<string, WatchMove>> {
   const out = new Map<string, WatchMove>();
   if (tickers.length === 0) return out;
   try {
     const [{ getOwnerUserId }, { resolveAlpacaCredentials }, { getLiveQuotes }] = await Promise.all([import("@/lib/auth/account"), import("@/lib/actions/api-keys.actions"), import("@/lib/market-data/live-quote")]);
     const userId = await getOwnerUserId(args.accountId);
     const creds = userId ? ((await resolveAlpacaCredentials(userId, args.environment).catch(() => null)) ?? undefined) : undefined;
-    const quotes = await getLiveQuotes([...new Set(tickers.map((t) => t.toUpperCase()))], { caller: "other", creds });
+    const quotes = await getLiveQuotes([...new Set(tickers.map((t) => t.toUpperCase()))], { caller: "other", creds, fallback: false });
+    const since = lastSessionDay(now);
+    const dayOf = (unixSeconds: number) => new Date(unixSeconds * 1000).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
     for (const [ticker, r] of Object.entries(quotes)) {
       const q = r.quote;
-      if (q && typeof q.dp === "number" && Number.isFinite(q.dp) && q.t > 0) out.set(ticker.toUpperCase(), { pct: q.dp, on: sessionDay(q.t) });
+      if (q && typeof q.dp === "number" && Number.isFinite(q.dp) && q.t > 0 && dayOf(q.t) >= since) out.set(ticker.toUpperCase(), { pct: q.dp, on: sessionDay(q.t) });
     }
   } catch (err) {
     console.warn(`[book] the watches' moves couldn't be read: ${err instanceof Error ? err.message : err}`);
