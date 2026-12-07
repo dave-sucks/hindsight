@@ -242,11 +242,93 @@ describe("a footnote that says the sale was not the plan's", () => {
     expect(marks(text, "0").some(Boolean)).toBe(false);
   });
 
+  // Fable's sixth read: a denial that names the plan as "adopted under Rule 10b5-1", negated by a word now on the list.
+  it.each([
+    "These shares were excluded from the trading plan the reporting person adopted under Rule 10b5-1.",
+    "This sale was made apart from the plan the reporting person adopted under Rule 10b5-1.",
+    "The reporting person's plan adopted under Rule 10b5-1 had lapsed at the time of this sale.",
+    "The reporting person's plan adopted under Rule 10b5-1 was withdrawn on September 1, 2026.",
+    "The reporting person's plan adopted pursuant to Rule 10b5-1 was suspended at the time of this sale.",
+    "The reporting person's plan adopted pursuant to Rule 10b5-1 had been completed at the time of this sale.",
+    "This sale exceeded the shares covered under the reporting person's Rule 10b5-1 trading plan.",
+    "This sale was made after the term of the plan adopted under Rule 10b5-1.",
+  ])("'%s' is a sale the owner chose, with the box ticked", (text) => {
+    expect(marks(text, "1").some(Boolean)).toBe(false);
+  });
+
+  it("a company-plan note with a negation on a planned sale's row reads it as chosen, a known miss on the safe side", () => {
+    const withNote = sold
+      .replace("</footnotes>", '<footnote id="F99">Represents RSUs granted under the Company\'s 2020 Plan that have not yet vested.</footnote></footnotes>')
+      .replace(/(<nonDerivativeTransaction>[\s\S]*?)(<footnoteId id="F1"\/>)/, '$1$2<footnoteId id="F99"/>');
+    const rows = form4Transactions(withNote);
+    expect(rows[0].planned).toBeUndefined();
+    expect(rows.slice(1).every((r) => r.planned)).toBe(true);
+  });
+
+  it("'a pre-arranged plan' with no rule named is left to the box, a known miss on the safe side", () => {
+    const text = "Sold pursuant to a pre-arranged plan adopted on March 2, 2026.";
+    expect(marks(text, "0").some(Boolean)).toBe(false);
+    expect(marks(text, "1").every(Boolean)).toBe(true);
+  });
+
   it.each([
     "All sales on this form except this one were made under a Rule 10b5-1 trading plan.",
     "This transaction was a voluntary open-market sale, in addition to sales under the reporting person's Rule 10b5-1 trading plan.",
-  ])("a known miss the other way, 'except' and 'in addition to' being no negation: '%s' reads as the plan's", (text) => {
+  ])("a known miss the other way, a negating word off the list ('except', 'in addition to'): '%s' reads as the plan's", (text) => {
     expect(marks(text, "0").every(Boolean)).toBe(true);
+  });
+
+  // Fable's plan wordings: each the plan's, box or no box.
+  it.each([
+    "Includes shares sold pursuant to a 10b5-1 plan adopted on July 6, 2026.",
+    "The sale was effected pursuant to a Rule 10b5-1 trading plan adopted by the reporting person on March 2, 2026.",
+    "Sold pursuant to a Rule 10b5-1 trading plan and was non-discretionary.",
+    "Sold under a pre-arranged trading plan adopted March 2, 2026.",
+    "Sold in accordance with a Rule 10b5-1 trading plan adopted March 2, 2026.",
+    "Sold pursuant to a Rule 10b5-1 trading plan adopted on March 2, 2026. The reporting person disclaims beneficial ownership except to the extent of her pecuniary interest.",
+    "Sold pursuant to a Rule 10b5-1 trading plan adopted on March 2, 2026. The price is a weighted average; the reporting person undertakes to provide full information on request.",
+    "The shares were sold by Smith Capital Partners, L.P. pursuant to a Rule 10b5-1 trading plan.",
+    "Sold pursuant to a written trading plan adopted by Jane Q. Doe on March 2, 2026.",
+    "Sold pursuant to a trading plan adopted on Mar. 2, 2026 under Rule 10b5-1.",
+    "Sold pursuant to a Rule 10b5-1 stock trading plan adopted on March 2, 2026.",
+    "Bought pursuant to a Rule 10b5-1 purchase plan adopted on March 2, 2026.",
+    "Sold pursuant to a Rule 10b5\u20111 trading plan adopted on March 2, 2026.",
+    "Sold pursuant to a Rule 10b-5-1 plan adopted on March 2, 2026.",
+    "Shares acquired under the Equity Incentive Plan were sold under a Rule 10b5-1 plan to cover taxes.",
+  ])("'%s' is the plan's, box or no box", (text) => {
+    expect(marks(text, "0").every(Boolean)).toBe(true);
+    expect(marks(text, "1").every(Boolean)).toBe(true);
+  });
+
+  // Fable's ordinary boilerplate, each beside a plan sentence in one footnote, before it and after it.
+  const PLAN_SAID = "The sales reported on this Form 4 were effected pursuant to a Rule 10b5-1 trading plan adopted by the reporting person on March 2, 2026.";
+  it.each([
+    ["weighted average, 'each separate price' (the SEC staff's wording)", "The price reported in Column 4 is a weighted average price. These shares were sold in multiple transactions at prices ranging from $498.00 to $502.50, inclusive. The reporting person undertakes to provide to the issuer, any security holder of the issuer, or the staff of the Securities and Exchange Commission, upon request, full information regarding the number of shares sold at each separate price within the range set forth in this footnote."],
+    ["weighted average, 'each price' (no 'separate')", "The price reported is a weighted average price. The shares were sold in multiple transactions at prices ranging from $498.00 to $502.50. The reporting person undertakes to provide, upon request, full information regarding the number of shares sold at each price within the range."],
+    ["CRWD's own price-range note", "This transaction was executed in multiple trades at prices ranging from $225.17 to $226.16. The price reported above reflects the weighted average sale price. The reporting person hereby undertakes to provide upon request to the SEC staff, the issuer or a security holder of the issuer full information regarding the number of shares and prices at which the transaction was effected."],
+    ["upon request, complete information", "The price reported is a weighted average price. The reporting person will provide, upon request, complete information regarding the number of shares sold at each price."],
+    ["the price exceeded the plan's limit", "The sales were made when the market price of the common stock exceeded the limit price set in the plan."],
+    ["prices not exceeding / in excess of", "The shares were sold at prices in excess of $200.00 per share, as the plan provides."],
+    ["disclaims beneficial ownership except to the extent of", "The reporting person disclaims beneficial ownership of these shares except to the extent of his pecuniary interest therein."],
+    ["to cover taxes on the lapse of restrictions", "The sales were made to cover tax withholding obligations arising upon the lapse of restrictions on restricted stock."],
+    ["upon completion of vesting", "The sales were made to satisfy tax obligations upon completion of the vesting of restricted stock units."],
+    ["after completion of the cooling-off period", "The plan was adopted during an open trading window, and the sales began following completion of the applicable cooling-off period."],
+    ["this sale completes the plan", "This transaction completes the sales contemplated by the plan."],
+    ["the plan's term (adopted, runs until)", "The plan was adopted on March 2, 2026 and provides for sales until March 1, 2027."],
+    ["excluding commissions", "The price reported excludes brokerage commissions and fees."],
+    ["held by a trust; a suspended or withdrawn word is not in it", "The shares are held by the Smith Family Trust, of which the reporting person is trustee."],
+    ["sell-to-cover is mandatory, issuer policy", "The sale was required by the issuer's equity incentive plan to cover tax withholding and was made automatically."],
+  ])("a plan footnote with boilerplate (%s) is still the plan's", (_name, boilerplate) => {
+    expect(marks(`${PLAN_SAID} ${boilerplate}`, "0").every(Boolean)).toBe(true);
+    expect(marks(`${boilerplate} ${PLAN_SAID}`, "0").every(Boolean)).toBe(true);
+  });
+
+  it.each([
+    ["disclaimer with 'shall not be deemed an admission' (already listed)", "The reporting person disclaims beneficial ownership of these shares except to the extent of his pecuniary interest therein, and this report shall not be deemed an admission that he is the beneficial owner of the shares."],
+    ["option exercise the same day", "The shares sold were acquired the same day upon the exercise of stock options that were scheduled to expire on June 1, 2027."],
+  ])("a known miss on the safe side: a plan footnote with boilerplate (%s) reads as chosen", (_name, boilerplate) => {
+    expect(marks(`${PLAN_SAID} ${boilerplate}`, "1").some(Boolean)).toBe(false);
+    expect(marks(`${boilerplate} ${PLAN_SAID}`, "1").some(Boolean)).toBe(false);
   });
 
   // A company's own plan, named with no negation, is no trading plan: the box decides.

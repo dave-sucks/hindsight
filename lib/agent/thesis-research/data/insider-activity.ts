@@ -102,8 +102,15 @@ export function form4Transactions(xml: string): Form4Summary[] {
 const TRADING_PLAN = /10b|trading plan/i;
 /** The trade said to be made on a trading plan: pursuant to, under or in accordance with one, in the same sentence. */
 const ON_A_PLAN = /\b(?:pursuant to|under|in accordance with)\b[^.;]{0,80}?(?:10b|trading plan)/i;
-/** Any negation, once "non-discretionary" is taken out. */
-const NEGATION = /\b(?:no|none|not|never|neither|nor|without|outside|other than|expir\w*|terminat\w*|prior to|before|rather than|instead of|unrelated|separate\w*|independent\w*|ended|cancel\w*|revok\w*|discretion\w*)\b|n['\u2019]t\b/i;
+/**
+ * Any negation, once "non-discretionary" is taken out: no, none, not, n't, never, neither, nor, without, outside,
+ * other than, expir-, terminat-, prior to, before, rather than, instead of, unrelated, separately, separate from,
+ * independent-, ended, cancel-, revok-, discretion-, excluded from, apart from, lapsed, withdr-, suspend-, completed,
+ * exceed- the shares (or the number of shares), after the term. Some are whole words on purpose, since a plan
+ * footnote's ordinary boilerplate uses the wider stem: "each separate price", "excludes brokerage commissions", "the
+ * lapse of restrictions", "upon completion of the vesting", "the market price exceeded the limit price".
+ */
+const NEGATION = /\b(?:no|none|not|never|neither|nor|without|outside|other than|expir\w*|terminat\w*|prior to|before|rather than|instead of|unrelated|separately|separate from|independent\w*|ended|cancel\w*|revok\w*|discretion\w*|excluded from|apart from|lapsed|withdr\w*|suspend\w*|completed|exceed\w* the (?:number of )?shares|after the term)\b|n['\u2019]t\b/i;
 /**
  * What a footnote says of a plan, read whole. "plan": it says the trade was made pursuant to, under or in
  * accordance with a trading plan by its own name, and has no negation. "not": any other footnote that mentions
@@ -114,13 +121,19 @@ const NEGATION = /\b(?:no|none|not|never|neither|nor|without|outside|other than|
  *
  * Accepted misses, a planned sale read as chosen (the safe side): a plan's own "No. 2" or "not modified", a
  * sell-to-cover that "does not represent a discretionary trade", "did not exercise any discretion", a plan
- * footnote that carries boilerplate with "not" ("shall not be deemed an admission"), a period between
+ * footnote that carries boilerplate with "not" ("shall not be deemed an admission") or says the shares came from
+ * options "scheduled to expire" (an exercise the same day), a period between
  * "pursuant to" and the plan's name ("pursuant to Smith Capital Partners, L.P.'s Rule 10b5-1 trading plan"), the
  * plan named in one sentence and "made pursuant to it" in the next, a plan named more than 80 characters after
- * "pursuant to", and "effected through a Rule 10b5-1 trading plan". Left out of the negations on purpose: "except"
- * and "in addition to", which a real plan footnote's boilerplate uses ("except to the extent of his pecuniary
- * interest"); so "all sales except this one were under a plan" and "in addition to sales under the plan" read as
- * the plan's, the one miss on the other side.
+ * "pursuant to", "effected through a Rule 10b5-1 trading plan", a company-plan note with a negation cited on a
+ * planned sale's row ("RSUs granted under the Company's 2020 Plan that have not yet vested": the row reads chosen,
+ * probably the most common real miss), and "pursuant to a pre-arranged plan adopted on…" with no rule named, which
+ * is left to the box.
+ *
+ * Misses on the other side, a chosen sale read as the plan's: a denial whose negating word is off the list above.
+ * The known ones are "except" and "in addition to", left off on purpose because a real plan footnote's boilerplate
+ * uses them ("except to the extent of his pecuniary interest"); so "all sales except this one were under a plan"
+ * and "in addition to sales under the plan" read as the plan's.
  */
 function planSaid(text: string): "plan" | "not" | null {
   const negated = NEGATION.test(text.replace(/\bnon-discretionary\b/gi, " "));
