@@ -162,6 +162,16 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
     expect(block.match(/Jane Roe \(CFO\): SELL/g)).toHaveLength(2);
   });
 
+  it("says a sale under a trading plan set in advance on its line, apart from one chosen that day (g-insider-planned-sale)", () => {
+    const fill = (shares: number, planned?: true) => ({ date: "2026-10-19", insider: "Flower Johanna", role: "Director", side: "SELL" as const, shares, avgPrice: 230, value: shares * 230, ...(planned ? { planned } : {}) });
+    const block = formatDataBlock({
+      ...inputs(chart),
+      insider: { windowDays: 90, netDirection: "SELLING", netValue: -460_000, totalTxns: 3, topInsiders: [], recentTxns: [fill(500, true), fill(500, true), fill(1_000)] },
+    });
+    expect(block).toContain("2026-10-19 — Flower Johanna (Director): SELL 1,000 shares in 2 trades @ $230.00 average = $230K, on a plan set in advance");
+    expect(block).toMatch(/Flower Johanna \(Director\): SELL 1,000 shares @ \$230\.00 = \$230K$/m);
+  });
+
   it("keeps one person's buy and sale on the same day as two lines", () => {
     const fill = (side: "BUY" | "SELL", shares: number, price: number) => ({ date: "2026-12-04", insider: "Jane Roe", role: "CFO", side, shares, avgPrice: price, value: shares * price });
     const days = insiderDays([fill("SELL", 1_000, 180), fill("BUY", 200, 178), fill("SELL", 1_000, 182)]);

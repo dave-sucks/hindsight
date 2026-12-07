@@ -34,19 +34,31 @@ interface Form4Summary {
   shares: number;
   avgPrice: number;
   value: number;
+  /** Made under a trading plan set in advance (Rule 10b5-1): the row's own footnote says so, or the form's box does with no footnote saying which. */
+  planned?: true;
 }
 
 /**
  * The open-market purchases (code P) and sales (code S) in one Form 4.
  * Every other code is left out: an award or grant (A), an option exercise
  * (M), a conversion (C), shares withheld for tax (F) and a gift (G) are not
- * an insider buying or selling with their own money. Pure.
+ * an insider buying or selling with their own money.
+ *
+ * A trade made under a 10b5-1 plan, set months ahead, is marked: a trader reads it
+ * as noise beside a sale the insider chose that day (gap g-insider-planned-sale).
+ * The plan is named in a footnote on the row ("pursuant to a 10b5-1 plan adopted
+ * on July 6, 2026"), and since 2023 in a box on the form; with the box ticked and
+ * no footnote naming the plan, every row is taken as the plan's. Pure.
  */
 export function form4Transactions(xml: string): Form4Summary[] {
   // The first reporting owner names the filing; its role is the Form 4's own words (lib/market-data/form4.ts).
   const first = form4Owners(xml)[0];
   const insider = first?.name ?? "Unknown insider";
   const role = first?.role ?? "Insider";
+  const planNotes = new Set(
+    [...xml.matchAll(/<footnote id="([^"]+)">([\s\S]*?)<\/footnote>/g)].filter((m) => PLAN.test(m[2])).map((m) => m[1]),
+  );
+  const boxTicked = /<aff10b5One>\s*(1|true)\s*<\/aff10b5One>/.test(xml);
 
   const txns: Form4Summary[] = [];
   for (const block of xml.match(/<nonDerivativeTransaction>[\s\S]*?<\/nonDerivativeTransaction>/g) ?? []) {
@@ -57,10 +69,37 @@ export function form4Transactions(xml: string): Form4Summary[] {
     const shares = parseFloat(block.match(/<transactionShares>\s*<value>([\d.]+)<\/value>/)?.[1] ?? "");
     const price = parseFloat(block.match(/<transactionPricePerShare>\s*<value>([\d.]+)<\/value>/)?.[1] ?? "");
     if (date && Number.isFinite(shares) && shares > 0 && Number.isFinite(price)) {
-      txns.push({ date: date.slice(0, 10), insider, role, side, shares, avgPrice: price, value: shares * price });
+      const notes = [...block.matchAll(/<footnoteId id="([^"]+)"/g)].map((m) => m[1]);
+      const planned = planNotes.size > 0 ? notes.some((n) => planNotes.has(n)) : boxTicked;
+      txns.push({ date: date.slice(0, 10), insider, role, side, shares, avgPrice: price, value: shares * price, ...(planned ? { planned: true as const } : {}) });
     }
   }
   return txns;
+}
+
+/** A footnote that names a trading plan set in advance. */
+const PLAN = /10b5-?1|trading plan/i;
+
+/** What a filing says of itself: its reporting owner, and for an amendment (4/A) the day the filing it corrects was filed and whether it restates the trades. Pure. */
+export function form4Header(xml: string): { ownerCik: string | null; amends: string | null; restatesTrades: boolean } {
+  return {
+    ownerCik: xml.match(/<rptOwnerCik>\s*([^<\s]+)\s*<\/rptOwnerCik>/)?.[1] ?? null,
+    amends: /<documentType>\s*4\/A\s*<\/documentType>/.test(xml) ? (xml.match(/<dateOfOriginalSubmission>\s*([\d-]{10})/)?.[1] ?? null) : null,
+    restatesTrades: /<(nonDerivativeTransaction|derivativeTransaction)>/.test(xml),
+  };
+}
+
+/**
+ * Each filing's trades, with every amendment in place of the filing it corrects (gap g-insider-amended-form4):
+ * a 4/A restates its owner's trades from the original, so summing both counted them twice, and an
+ * original's wrong code stayed counted (CrowdStrike, Oct 19, 2026: a director's grant first filed as an
+ * open-market sale). The original is the same owner's Form 4 filed on the day the 4/A names. A 4/A
+ * with no trades in it (a footnote fixed) replaces nothing. Pure.
+ */
+export function withAmendments(filings: Array<{ form: string; filed: string; xml: string | null }>): Form4Summary[][] {
+  const read = filings.map((f) => (f.xml ? { ...f, xml: f.xml, header: form4Header(f.xml) } : null));
+  const replaced = new Set(read.flatMap((a) => (a?.header.amends && a.header.restatesTrades ? [`${a.header.ownerCik}|${a.header.amends}`] : [])));
+  return read.map((f) => (!f || (f.form === "4" && replaced.has(`${f.header.ownerCik}|${f.filed}`)) ? [] : form4Transactions(f.xml)));
 }
 
 /**
@@ -68,12 +107,13 @@ export function form4Transactions(xml: string): Form4Summary[] {
  * average, and how many fills (expert review F2-5: Nvidia, Dec 4, one officer's sale read as ten lines, ten
  * sellers to a reader). A line already netted keeps its count. In the order given. Pure.
  */
-export function insiderDays<T extends { date: string; insider: string; side: string; shares: number; value: number; avgPrice: number; count?: number }>(
+export function insiderDays<T extends { date: string; insider: string; side: string; shares: number; value: number; avgPrice: number; count?: number; planned?: true }>(
   txns: T[],
 ): (T & { count: number })[] {
   const byKey = new Map<string, T & { count: number }>();
   for (const t of txns) {
-    const key = `${t.date}|${t.insider}|${t.side}`;
+    // A day's trades on a plan and the ones chosen that day are two lines: they read differently.
+    const key = `${t.date}|${t.insider}|${t.side}|${t.planned ? "plan" : ""}`;
     const had = byKey.get(key);
     if (!had) {
       byKey.set(key, { ...t, count: t.count ?? 1 });
@@ -86,8 +126,8 @@ export function insiderDays<T extends { date: string; insider: string; side: str
   return [...byKey.values()];
 }
 
-/** One filing's purchases and sales; null when it couldn't be read. */
-async function readForm4(cik: string, accession: string, primaryDocument: string): Promise<Form4Summary[] | null> {
+/** One filing's XML; null when it couldn't be read. */
+async function readForm4(cik: string, accession: string, primaryDocument: string): Promise<string | null> {
   try {
     const res = await fetch(form4XmlUrl(cik, accession, primaryDocument), {
       headers: { "User-Agent": SEC_USER_AGENT, Accept: "application/xml" },
@@ -95,7 +135,7 @@ async function readForm4(cik: string, accession: string, primaryDocument: string
     });
     if (!res.ok) return null;
     const xml = await res.text();
-    return xml.includes("<ownershipDocument") ? form4Transactions(xml) : null;
+    return xml.includes("<ownershipDocument") ? xml : null;
   } catch {
     return null;
   }
@@ -125,21 +165,21 @@ export async function loadInsiderActivity(ticker: string, days = 90) {
     const cutoff = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
 
     // Form 4 filings within the window. Cap at 20 to keep parse cost bounded.
-    const form4s: { date: string; accession: string; doc: string }[] = [];
+    const form4s: { form: string; date: string; accession: string; doc: string }[] = [];
     const MAX_FORM4_PARSE = 20;
     for (let i = 0; i < forms.length && form4s.length < MAX_FORM4_PARSE; i++) {
       if (forms[i] !== "4" && forms[i] !== "4/A") continue;
       if (dates[i] < cutoff) break; // filings are in desc order; once we're past the window, stop.
       if (!accs[i] || !docs[i]) continue;
-      form4s.push({ date: dates[i], accession: accs[i], doc: docs[i] });
+      form4s.push({ form: forms[i], date: dates[i], accession: accs[i], doc: docs[i] });
     }
 
-    const txnArrays = await Promise.all(form4s.map((f) => readForm4(cik, f.accession, f.doc)));
+    const xmls = await Promise.all(form4s.map((f) => readForm4(cik, f.accession, f.doc)));
     // Filings that couldn't be read are not "no transactions": with none read, the read failed.
-    if (form4s.length > 0 && txnArrays.every((t) => t == null)) {
+    if (form4s.length > 0 && xmls.every((x) => x == null)) {
       throw new Error(`none of its ${form4s.length} Form 4 filings could be read`);
     }
-    const recentTxns = txnArrays.flatMap((t) => t ?? []);
+    const recentTxns = withAmendments(form4s.map((f, i) => ({ form: f.form, filed: f.date, xml: xmls[i] }))).flat();
 
     // Rollups.
     const totalTxns = recentTxns.length;

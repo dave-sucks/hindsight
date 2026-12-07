@@ -125,6 +125,8 @@ interface InsiderInput {
     value: number;
     /** How many fills the line sums (insiderDays); absent on a case saved before, one fill each. */
     count?: number;
+    /** Made under a trading plan set in advance (10b5-1); absent on a case saved before. */
+    planned?: true;
   }[];
 }
 
@@ -659,7 +661,7 @@ function buildInsider(i: InsiderInput | null): string {
     for (const t of days.slice(0, 10)) {
       const fills = t.count > 1 ? ` in ${t.count} trades` : "";
       lines.push(
-        `  ${t.date} — ${t.insider} (${t.role}): ${t.side} ${t.shares.toLocaleString()} shares${fills} @ $${t.avgPrice.toFixed(2)}${t.count > 1 ? " average" : ""} = ${insiderDollars(t.value)}`,
+        `  ${t.date} — ${t.insider} (${t.role}): ${t.side} ${t.shares.toLocaleString()} shares${fills} @ $${t.avgPrice.toFixed(2)}${t.count > 1 ? " average" : ""} = ${insiderDollars(t.value)}${t.planned ? ", on a plan set in advance" : ""}`,
       );
     }
   }
