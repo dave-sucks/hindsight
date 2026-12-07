@@ -6,12 +6,17 @@
  *
  * Reads the files hero-case.ts writes with --written (every agent's case, the
  * account cases' write-up and notes too) and counts, per file:
- * notes written, their average length in words, and every place a saved
- * note or the narration uses words the rules forbid (tool and field names,
- * codes, describing the checking, "the principal", "this seat", the
- * bracket), and how many notes fit the length and tone the rules ask for
- * (noteCheck: two to four sentences, about 60 to 90 words, three numbers,
- * none of the desk's words). The research writer's own note is left out: it
+ * notes written, their average length in words, and how many fit the length
+ * and tone the rules ask for (noteCheck: two to four sentences, about 60 to
+ * 90 words, three numbers, none of the desk's words); the one-line reasons
+ * beside an action (a trigger's, a sale line's) apart, since a note's length
+ * is not theirs; and every place a saved text or the narration uses words the
+ * rules forbid (tool and field names, codes, describing the checking, "the
+ * principal", "this seat", the bracket). What a run wrote is read from its
+ * calls when the file has them (lib/agent/yardstick/written.ts), so a file
+ * written before the scan read today's calls is counted the same way; its
+ * update_thesis rationale and the chat's close_position and manage_position
+ * words count as notes. The research writer's own note is left out: it
  * keeps its sections and source tags by design; its saved decision is counted.
  * Then, per agent, the desk's words (DESK_WORDS) in everything it wrote and
  * said, which the rules ask it to put in plain words.
@@ -20,9 +25,16 @@
 import { readFileSync } from "fs";
 import { DESK_WORDS, noteCheck } from "@/lib/agent/voice";
 import { FIELD_CONTRACT } from "@/lib/agent/tools/field-contract";
+import { kindOf, writtenBy, type Written } from "@/lib/agent/yardstick/written";
 
-/** Every tool's name the owner should never read: today's write tools (their registry), the reads, and the retired ones. */
-const TOOL_NAMES = [...Object.keys(FIELD_CONTRACT).filter((k) => k.includes("_")), "close_position", "manage_position", "record_run_summary", "complete_run"];
+/**
+ * Every tool's name the owner should never read: today's write tools (their registry), the reads that don't start
+ * with get_ (those are matched by the pattern below), and the retired ones.
+ */
+const TOOL_NAMES = [...Object.keys(FIELD_CONTRACT).filter((k) => k.includes("_")), "web_search", "read_knowledge_library", "close_position", "manage_position", "record_run_summary", "complete_run"];
+
+/** The words the chat wrote on a trade before today's tools (close_position, manage_position), read from an older file's calls. */
+const OLD_WORDS: Record<string, string[]> = { close_position: ["notes"], manage_position: ["reason"] };
 
 const FORBIDDEN: Array<[string, RegExp]> = [
   ["tool name", new RegExp(`\\b(${TOOL_NAMES.join("|")}|get_[a-z_]+)\\b`, "g")],
@@ -33,10 +45,7 @@ const FORBIDDEN: Array<[string, RegExp]> = [
   ["shorthand", /\bdrift\w*|time-hold|trend template|\bR\/R\b|\bATR\b|\brungs?\b|fire mode|\bslot\b/gi],
 ];
 
-interface Run { case: string; mode?: string; run: number; narration?: string; said?: string; saved?: Array<{ tool: string; field: string; text: string }>; invalid?: Array<{ tool: string; error: string }> }
-
-/** A note, which the rules' length and tone are for: a note on a stock, and every reason written beside an action. */
-const isNote = (s: { tool: string; field: string }) => s.field === "note" || /(^|[._])reason$/.test(s.field);
+interface Run { case: string; mode?: string; run: number; narration?: string; said?: string; saved?: Written[]; calls?: Array<{ tool: string; input?: unknown }>; invalid?: Array<{ tool: string; error: string }> }
 
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
@@ -58,11 +67,26 @@ function tally(texts: string[]) {
   return { hits, total, per1000: all ? Math.round((total / all) * 10000) / 10 : 0, worst };
 }
 
-/** A file's runs, each with what it said and saved (an older file's account cases said, and saved nothing). */
-function read(path: string): Array<Run & { narration: string; saved: NonNullable<Run["saved"]> }> {
+/**
+ * A file's runs, each with what it said and saved. What it saved is read again from its calls when it has them, so
+ * every file is read one way (an older file's account cases said, and saved nothing; an analyst run's saved the
+ * old-shape copy of its calls).
+ */
+function read(path: string): Array<Run & { narration: string; saved: Written[] }> {
   return readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => {
     const r = JSON.parse(l) as Run;
-    return { ...r, narration: r.narration ?? r.said ?? "", saved: r.saved ?? [] };
+    const fromCalls = r.calls
+      ? [
+          ...writtenBy(r.calls.map((c) => ({ toolName: c.tool, input: c.input }))),
+          ...r.calls.flatMap((c) => (OLD_WORDS[c.tool] ?? []).flatMap((f) => {
+            const t = (c.input as Record<string, unknown> | undefined)?.[f];
+            return typeof t === "string" && t.trim() ? [{ tool: c.tool, field: f, text: t }] : [];
+          })),
+          // The account cases' notes are not calls.
+          ...(r.saved ?? []).filter((x) => x.tool === "market_note"),
+        ]
+      : null;
+    return { ...r, narration: r.narration ?? r.said ?? "", saved: fromCalls ?? r.saved ?? [] };
   });
 }
 
@@ -90,7 +114,8 @@ function deskWords(runs: ReturnType<typeof read>) {
 
 function count(path: string) {
   const runs = read(path);
-  const notes = runs.flatMap((r) => r.saved.filter(isNote));
+  const notes = runs.flatMap((r) => r.saved.filter((s) => kindOf(s) === "note"));
+  const reasons = runs.flatMap((r) => r.saved.filter((s) => kindOf(s) === "reason"));
   const narration = runs.map(spokenBy).filter(Boolean);
   const saved = tally(runs.flatMap((r) => r.saved.map((s) => s.text)));
   const spoken = tally(narration);
@@ -101,6 +126,8 @@ function count(path: string) {
     notes: notes.length,
     avgNoteWords: notes.length ? Math.round(notes.reduce((s, n) => s + words(n.text), 0) / notes.length) : 0,
     notesThatFit: notes.filter((n) => noteCheck(n.text).length === 0).length,
+    reasons: reasons.length,
+    avgReasonWords: reasons.length ? Math.round(reasons.reduce((s, n) => s + words(n.text), 0) / reasons.length) : 0,
     savedPer1000: saved.per1000,
     spokenPer1000: spoken.per1000,
     hits,
@@ -128,7 +155,8 @@ for (const [label, r] of (one ? [["", b]] : [["Before", a], ["After", b]]) as Ar
 console.log("");
 if (one) {
   console.log(`| | Count |\n|---|---|`);
-  console.log(`| Runs | ${b.runs} |\n| Notes and reasons written | ${b.notes} |\n| Average note, words | ${b.avgNoteWords} |\n| Notes that fit the rules' length and tone | ${b.notesThatFit} |`);
+  console.log(`| Runs | ${b.runs} |\n| Notes written | ${b.notes} |\n| Average note, words | ${b.avgNoteWords} |\n| Notes that fit the rules' length and tone | ${b.notesThatFit} |`);
+  console.log(`| Reasons beside an action (a trigger's, a sale line's) | ${b.reasons} |\n| Average reason, words | ${b.avgReasonWords} |`);
   console.log(`| Forbidden words per 1,000, saved text | ${b.savedPer1000} |\n| Forbidden words per 1,000, narration | ${b.spokenPer1000} |`);
   for (const [k] of FORBIDDEN) console.log(`| — ${k} | ${b.hits[k]} |`);
   console.log(`| Tool calls that failed the schema | ${b.invalid.length} |`);
@@ -139,9 +167,11 @@ if (one) {
 }
 console.log(`| | Before | After |\n|---|---|---|`);
 console.log(`| Runs | ${a.runs} | ${b.runs} |`);
-console.log(`| Notes and reasons written | ${a.notes} | ${b.notes} |`);
+console.log(`| Notes written | ${a.notes} | ${b.notes} |`);
 console.log(`| Average note, words | ${a.avgNoteWords} | ${b.avgNoteWords} |`);
 console.log(`| Notes that fit the rules' length and tone | ${a.notesThatFit} | ${b.notesThatFit} |`);
+console.log(`| Reasons beside an action (a trigger's, a sale line's) | ${a.reasons} | ${b.reasons} |`);
+console.log(`| Average reason, words | ${a.avgReasonWords} | ${b.avgReasonWords} |`);
 console.log(`| Forbidden words per 1,000, saved text | ${a.savedPer1000} | ${b.savedPer1000} |`);
 console.log(`| Forbidden words per 1,000, narration | ${a.spokenPer1000} | ${b.spokenPer1000} |`);
 for (const [k] of FORBIDDEN) console.log(`| — ${k} | ${a.hits[k]} | ${b.hits[k]} |`);

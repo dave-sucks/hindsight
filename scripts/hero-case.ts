@@ -58,7 +58,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
-import { FIELD_CONTRACT } from "@/lib/agent/tools/field-contract";
+import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
 import { thePlaybookText } from "@/lib/agent/context/playbooks";
@@ -604,33 +604,6 @@ function brief(call: Call): string {
   return `${call.toolName}(${shown.join(", ")})`;
 }
 
-/**
- * The fields whose text the owner reads, per tool: every TEXT field of the tools' own registry
- * (lib/agent/tools/field-contract.ts), and the chat's own note on a trade, so a renamed or new tool is scanned
- * without a list here to keep.
- */
-const SHOWN: Record<string, string[]> = Object.fromEntries(
-  Object.entries(FIELD_CONTRACT).map(([tool, fields]) => [tool, fields.filter((f) => (f.kind === "TEXT" || (f.principalOnly && /note|rationale/.test(f.field))) && f.field !== "about_date").map((f) => f.field)]),
-);
-
-/** The trigger lists a call carries; each item's note (rationale) and reason are written for the owner. */
-const TRIGGER_LISTS = ["add", "edit", "remove", "triggers", "add_triggers", "edit_triggers"];
-
-/** What one run wrote that the owner reads: the shown fields, each trigger's note and reason. */
-function writtenBy(calls: Call[]): Array<{ tool: string; field: string; text: string }> {
-  const out: Array<{ tool: string; field: string; text: string }> = [];
-  for (const c of calls) {
-    const a = (c.input ?? {}) as Record<string, unknown>;
-    for (const f of SHOWN[c.toolName] ?? []) if (typeof a[f] === "string" && a[f]) out.push({ tool: c.toolName, field: f, text: a[f] as string });
-    for (const f of TRIGGER_LISTS) {
-      for (const t of Array.isArray(a[f]) ? (a[f] as Array<Record<string, unknown>>) : []) {
-        for (const k of ["rationale", "reason"]) if (typeof t?.[k] === "string" && t[k]) out.push({ tool: c.toolName, field: `${f}.${k}`, text: t[k] as string });
-      }
-    }
-  }
-  return out;
-}
-
 async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   if (ACCOUNT_MODES.has(c.mode)) return runAccountCase(name, c, runs, writtenPath, inputsOnly);
@@ -866,7 +839,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     // A sale moved by a key is read at the number code writes for it.
     if (writer) grades.saleLoosened = saleLoosened(writer.priced, new Map([...salePricesShown(gradedOn), ...writer.sales]));
     console.log(`GRADES ${JSON.stringify(grades)}`);
-    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(graded), triggerFields, invalid, handedBack, unmapped, graded, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(calls), triggerFields, invalid, handedBack, unmapped, graded, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
   }
   console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")} (${tokensCached.toLocaleString("en-US")} cached), out ${tokensOut.toLocaleString("en-US")}`);
   return { name, passes, runs, lookFor: c.lookFor };
