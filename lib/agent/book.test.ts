@@ -1,5 +1,5 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { casesAsSentToday, casesText, withoutWhenRead } from "./book";
+import { casesAsSentToday, casesText, lastSessionDay, watchedIn, withoutWhenRead } from "./book";
 
 describe("the book, and what each case rests on (expert review 2.5-5)", () => {
   it("lists each stock once, the held one, held then watched, with its analyst, its belief's first sentence and its KPIs; no buy lines", () => {
@@ -101,5 +101,52 @@ describe("the book, and what each case rests on (expert review 2.5-5)", () => {
 
   it("says none when nothing is held or watched", () => {
     expect(casesText([])).toBe("## The book, and what each case rests on\nHolding (0):\n- none\nWatching (0):\n- none");
+  });
+});
+
+describe("a watch says how it moved (gap g-reviewer-watch-moves)", () => {
+  it("a watch's row gives its move on the price's session; a holding's move is the portfolio's, and a watch with none says nothing", () => {
+    const text = casesText([
+      { ticker: "PANW", status: "WATCHING", analyst: "PEAD Specialist", belief: "Palo Alto replaces the stack.", kpis: [], move: { pct: 10.24, on: "Mon, Nov 30" } },
+      { ticker: "CRWD", status: "WATCHING", analyst: "PEAD Specialist", belief: "Falcon keeps winning.", kpis: [], move: { pct: -1.04, on: "Mon, Nov 30" } },
+      { ticker: "ADI", status: "WATCHING", analyst: null, belief: "Analog recovers.", kpis: [], move: null },
+      { ticker: "MU", status: "HOLDING", analyst: "Tech Leaders", belief: "Memory is short.", kpis: [], move: { pct: 6, on: "Mon, Nov 30" } },
+    ]);
+    expect(text.split("\n")).toEqual([
+      "## The book, and what each case rests on",
+      "Holding (1):",
+      "- MU · Tech Leaders · Memory is short.",
+      "Watching (3):",
+      "- ADI · Analog recovers.",
+      "- CRWD · −1.0% on Mon, Nov 30 · PEAD Specialist · Falcon keeps winning.",
+      "- PANW · +10.2% on Mon, Nov 30 · PEAD Specialist · Palo Alto replaces the stack.",
+    ]);
+  });
+
+  it("a saved day's watch takes its move at the replay, once; a holding and a watch with none stand", () => {
+    const saved = ["## The book, and what each case rests on", "Holding (1):", "- MU · Tech Leaders · Memory is short.", "Watching (2):", "- ADI · Analog recovers.", "- PANW · PEAD Specialist · Palo Alto replaces the stack."].join("\n");
+    const moves = { PANW: { pct: 10.24, on: "Mon, Nov 30" }, MU: { pct: 6, on: "Mon, Nov 30" } };
+    const today = casesAsSentToday(saved, moves);
+    expect(today.split("\n").slice(2)).toEqual(["- MU · Tech Leaders · Memory is short.", "Watching (2):", "- ADI · Analog recovers.", "- PANW · +10.2% on Mon, Nov 30 · PEAD Specialist · Palo Alto replaces the stack."]);
+    expect(casesAsSentToday(today, moves)).toBe(today);
+    expect(watchedIn(saved)).toEqual(["ADI", "PANW"]);
+  });
+});
+
+describe("a watch's move is from the last session, and a flat one reads 0.0% (the second read of #1333)", () => {
+  it.each([
+    ["9:00 Tue before the bell", "2026-12-01T14:00:00Z", "2026-11-30"],
+    ["10:00 Tue in the session", "2026-12-01T15:00:00Z", "2026-12-01"],
+    ["Saturday", "2026-12-05T15:00:00Z", "2026-12-04"],
+    ["9:00 the Monday after Thanksgiving week", "2026-11-30T14:00:00Z", "2026-11-27"],
+  ])("the last session at %s is %s", (_when, now, day) => {
+    expect(lastSessionDay(new Date(now))).toBe(day);
+  });
+
+  it("a move that rounds to zero is 0.0%, either side", () => {
+    const row = (pct: number) => casesText([{ ticker: "ADI", status: "WATCHING", analyst: null, belief: "Analog recovers.", kpis: [], move: { pct, on: "Mon, Nov 30" } }]).split("\n").find((l) => l.startsWith("- ADI"));
+    expect(row(0)).toBe("- ADI · 0.0% on Mon, Nov 30 · Analog recovers.");
+    expect(row(-0.04)).toBe("- ADI · 0.0% on Mon, Nov 30 · Analog recovers.");
+    expect(row(0.05)).toBe("- ADI · +0.1% on Mon, Nov 30 · Analog recovers.");
   });
 });
