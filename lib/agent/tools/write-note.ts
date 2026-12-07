@@ -42,6 +42,7 @@ const RUN_NOTE =
 
 const schema = z.object({
   thesis_id: z.string().optional().describe("The stock's thesis id."),
+  ticker: z.string().optional().describe("The stock's ticker."),
   // A run's note has no length cap, as update_thesis's rationale had none; the chat's keeps main's (below).
   note: z.string().min(10).describe(RUN_NOTE),
   verdict: F.verdict.optional(),
@@ -65,9 +66,9 @@ const schema = z.object({
 
 const THE_CHATS = { thesis_id: true, note: true, tickers: true, analyst_id: true, whole_account: true, pinned_until: true, about_date: true } as const;
 /** A look by the stock's analyst: the note that ends a review, with its verdict and any change to conviction or outlook. */
-const A_LOOKS = { thesis_id: true, note: true, verdict: true, conviction: true, conviction_rationale: true, outlook: true, opinion: true, answers_update_id: true, trigger_id: true } as const;
+const A_LOOKS = { ticker: true, note: true, verdict: true, conviction: true, conviction_rationale: true, outlook: true, opinion: true, answers_update_id: true, trigger_id: true } as const;
 /** Every other run's note: the stock and the text. */
-const A_RUNS = { thesis_id: true, note: true } as const;
+const A_RUNS = { ticker: true, note: true } as const;
 /** The runs that review a thesis: the morning run and the trigger run. */
 /** The post-trade write-up shares the trigger run's mode and is not one: its trade is made, and its note is that trade's reason. */
 const isLook = (ctx: { runMode?: string; afterAutoTrade?: boolean }) => (ctx.runMode === "MORNING_PLAN" || ctx.runMode === "INTRADAY_TACTICAL") && !ctx.afterAutoTrade;
@@ -76,11 +77,35 @@ const isChat = (ctx: { runMode?: string }) => ctx.runMode === "PRINCIPAL_CHAT";
 /** Each caller's fields: a run's note has a thesis; a trigger run's thesis and trigger are code's; the Portfolio Manager's note has no verdict. */
 function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?: boolean }) {
   if (isChat(ctx)) return schema.pick(THE_CHATS).extend({ note: z.string().min(10).max(Math.max(NOTE_CHARS, SHARED_NOTE_CHARS)).describe("The note, in the owner's words.") });
-  const thesis_id = z.string().describe("The stock's thesis id.");
-  if (!isLook(ctx)) return schema.pick(A_RUNS).extend({ thesis_id });
+  // A run names the stock by its ticker; code finds its thesis (thesisOfTicker). A quiet watch is a row of the
+  // morning book with no id, and a note sent to an id from memory was lost (ACN, Dec 7, 2026).
+  const ticker = z.string().describe("The stock's ticker.");
+  if (!isLook(ctx)) return schema.pick(A_RUNS).extend({ ticker });
   // A look ends with its verdict: a note sent without one comes back with what to send (reviewProblem), not a schema error.
-  const look = schema.pick(A_LOOKS).extend({ thesis_id });
-  return ctx.runStock ? look.omit({ thesis_id: true, trigger_id: true }) : look;
+  const look = schema.pick(A_LOOKS).extend({ ticker });
+  return ctx.runStock ? look.omit({ ticker: true, trigger_id: true }) : look;
+}
+
+/**
+ * A run's stock by its ticker: the run's analyst's open thesis on it, or, for a run with no analyst of its own (the
+ * Portfolio Manager), the account's one open thesis on it. Its id, or the reason there is none, in words that say
+ * what to do instead.
+ */
+export async function thesisOfTicker(ticker: string, ctx: { userId: string; analystId?: string | null }): Promise<{ id: string } | { refused: string }> {
+  const T = ticker.trim().toUpperCase();
+  const open = await prisma.thesis.findMany({
+    where: { userId: ctx.userId, ticker: T, status: { in: [...LIVE] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, status: true, researchRun: { select: { agentConfigId: true, agentConfig: { select: { name: true } } } } },
+  });
+  const mine = ctx.analystId ? open.find((t) => t.researchRun?.agentConfigId === ctx.analystId) : undefined;
+  if (mine) return { id: mine.id };
+  if (!ctx.analystId && open.length === 1) return { id: open[0].id };
+  if (!open.length) return { refused: `${T} has no thesis we hold or watch, so there is nothing to note on. To start one, send it to research (dispatch_thesis_research); to pass, pass_on_stock.` };
+  const whose = [...new Set(open.map((t) => t.researchRun?.agentConfig?.name ?? "another analyst"))].join(" and ");
+  return ctx.analystId
+    ? { refused: `${T} is ${whose}'s stock, not this analyst's, so the note isn't written. Its analyst's runs note it; to hand it over, say so in your closing lines.` }
+    : { refused: `${T} is on ${open.length} analysts' books (${whose}), so the note isn't written on one of them. Say which in your closing lines.` };
 }
 
 export const writeNoteTool = defineTool({
@@ -103,9 +128,16 @@ export const writeNoteTool = defineTool({
 
   execute: async (args, ctx) => {
     if (!isChat(ctx)) {
-      if (!args.thesis_id) return { summary: "Name the stock's thesis_id. Nothing written.", data: { ok: false, error: "no_thesis" }, sources: [] };
+      // A trigger run's stock comes from the run (fromRun); every other run names its ticker.
+      let thesisId = args.thesis_id;
+      if (!thesisId) {
+        if (!args.ticker?.trim()) return { summary: "Name the stock's ticker. Nothing written.", data: { ok: false, error: "no_thesis" }, sources: [] };
+        const found = await thesisOfTicker(args.ticker, ctx);
+        if ("refused" in found) return { summary: `Nothing written. ${found.refused}`, data: { ok: false, error: "no_thesis", fix: found.refused }, sources: [] };
+        thesisId = found.id;
+      }
       if (isLook(ctx)) {
-        const row = await prisma.thesis.findFirst({ where: { id: args.thesis_id, userId: ctx.userId }, select: { ticker: true, direction: true, conviction: true, outlook: true } });
+        const row = await prisma.thesis.findFirst({ where: { id: thesisId, userId: ctx.userId }, select: { ticker: true, direction: true, conviction: true, outlook: true } });
         if (row) {
           const problem = reviewProblem({
             verdict: args.verdict,
@@ -122,7 +154,7 @@ export const writeNoteTool = defineTool({
       }
       const saved = await saveThesis(
         {
-          thesis_id: args.thesis_id,
+          thesis_id: thesisId,
           rationale: args.note,
           verdict: args.verdict,
           conviction: args.conviction,
@@ -135,7 +167,7 @@ export const writeNoteTool = defineTool({
         ctx,
         { noteAnswer: true },
       );
-      return { ...(await withTriggersNow(saved, args.thesis_id, ctx)), ui: "thesis-card" as const };
+      return { ...(await withTriggersNow(saved, thesisId, ctx)), ui: "thesis-card" as const };
     }
     const tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
 
