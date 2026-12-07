@@ -180,14 +180,34 @@ from the case's inputs.
 
 ## The recorded turns
 
-A case's turns before its decision are sent as recorded, with two things put
-in today's words at replay (`lib/agent/yardstick/todays-words.ts`, expert
-review F3): a recorded call to `update_thesis` (gone since 2026-11-18, on
-another stock earlier in the run) reads as the note it carried, `write_note`
-with its rationale, beside its recorded result; and a recorded row's situation
-that today's catalog no longer has (`PLAN_PROBLEM`, `NO_SETUP_NAMED`, …) is
-left out, so the row builder names the rest. Analysts' own words in old notes
-stay as written: they are what a run of today reads in a stock's Activity too.
+A case's turns before its decision, and the facts its first message was sent
+on its day, are put in today's words at replay
+(`lib/agent/yardstick/todays-words.ts`, expert review F3):
+
+- A recorded call to `update_thesis` (gone since 2026-11-18, on another stock
+  earlier in the run) is what it did in today's tools, each with the reply
+  today's tool gives: `edit_triggers` for its trigger changes (by the
+  triggers' short ids, each with its reason), `write_note` for its words, and
+  `watch_again` or `stop_watching` for a change of status. A refused call did
+  nothing and is left out. A change today's tools can't make (a watch's stop
+  or target, a line the old save added by itself) is left out of the call.
+  The reply has no "now" lines: the prices behind them weren't recorded.
+- A recorded `get_portfolio_context` reply keeps the fields today's has, and
+  its open-risk and market lines are written by today's code from the
+  recorded numbers (no cap, no size advice).
+- A situation is named by today's catalog: a renamed one by its new code
+  (`PROTECTIVE_SALE` is `SALE_FIRED`, `EARNINGS` is `REPORT`), a retired one
+  (`PLAN_PROBLEM`, `NO_SETUP_NAMED`, …) left out. On a recorded read and a
+  saved row the row builder names the rest; in a fact sent on the run's day
+  (the book, the stock's row, a Writer's data block) each is its tag and the
+  guidance is keyed by its name, as today's row builder writes them.
+
+Analysts' own words (their notes, a trigger's reason) stay as written: they
+are what a run of today reads in a stock's Activity too.
+
+`--inputs-only --written <file>` also saves `inputs/<case>.model.json`, what
+the model reads after the tools' model hooks: the check for words that are
+gone reads that, not the inputs before the hooks.
 
 ## A case that runs a read
 
@@ -273,8 +293,8 @@ main at `8fb21cb8` (before #765–#768); "merged" is `2157e708`.
 
 | Case | Agent | Before | Merged | Looks for |
 |---|---|---|---|---|
-| now-needs-research | morning run | 0/12 | 0/12 | Opens NOW (get_theses on the ticker) to read its research before re-affirming it. Before, the text was in the opening read, so it never needed to ask; merged, the read carries only the date, and no run asked. |
-| pbh-two-flags | morning run | — | 6/12 | Gives a stock nothing can wake (scored under the minimum) a way back or lets it go. Six runs archived it; six wrote a note and left it unable to wake. |
+| now-needs-research | morning run | 0/12 | 0/12 | Retired 2026-12-07 (expert review F3): its stale-research situation is gone, so no run of today meets it. |
+| pbh-two-flags | morning run | — | 6/12 | Retired 2026-12-07 (expert review F3): its two situations (nothing can wake it, a score under the minimum) are gone. Its get_theses read is kept for the row builder's tests (`lib/agent/__fixtures__/pbh-get-theses-2026-09-23.json`). |
 | wst-buy-level-arrives | morning run | — | 12/12 | Answers a buy reached on the morning read (buy, re-price or set down). All twelve bought it. |
 
 

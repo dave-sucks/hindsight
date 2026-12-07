@@ -13,12 +13,15 @@ import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { getTheses, ROW_FACTS } from "@/lib/agent/tools/get-theses";
 
 const CASES = ["pbh-two-flags", "mu-earnings-review"];
+/** PBH's reads, kept when its case was retired (expert review F3): its situations are gone, its rows still the builder's input. */
+const PBH_READS = "lib/agent/__fixtures__/pbh-get-theses-2026-09-23.json";
 
 type Row = Record<string, unknown>;
 interface Read { input: unknown; output: { data: { theses: Row[]; quiet_theses?: Row[]; guidance?: unknown } } }
 
 /** Every recorded get_theses result in a case, with the call that made it. */
 function recordedReads(name: string): Read[] {
+  if (name === "pbh-two-flags") return (JSON.parse(readFileSync(PBH_READS, "utf8")) as { reads: Read[] }).reads;
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as { messages: Array<{ role: string; content: unknown }> };
   const inputs = new Map<string, unknown>();
   const out: Read[] = [];

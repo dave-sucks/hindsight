@@ -208,7 +208,8 @@ const SLOT_LABEL: Record<LevelSlot, string> = {
 const money = (n: number) => `$${n % 1 === 0 ? n : n.toFixed(2)}`;
 
 /** "Buy", "Stop", "Stop watching", "Upside", "Review cadence", or the condition in words. */
-function nameOf(t: Trigger, direction: string | null): string {
+/** What an edit's line calls a trigger: Buy, Stop, Upside, Review cadence, or its sentence. */
+export function nameOf(t: Trigger, direction: string | null): string {
   const slot = levelSlotOf(t, direction);
   if (t.action === "STOP_WATCHING") return "Stop watching";
   if (slot) return SLOT_LABEL[slot];
