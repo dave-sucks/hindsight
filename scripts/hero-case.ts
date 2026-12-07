@@ -81,6 +81,7 @@ import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerI
 import { nothingCanFire, tailorMessage } from "@/lib/agent/run-thesis-writer";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
+import { casesAsSentToday } from "@/lib/agent/book";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
 import { managerPick } from "@/lib/agent/portfolio-manager/limits";
 import { modelFor } from "@/lib/agent/model";
@@ -874,7 +875,10 @@ function accountRequestOf(c: HeroCase, now: Date) {
   const record = c.mode === "portfolio-manager" ? PORTFOLIO_MANAGER : MARKET_REVIEWER;
   const p = c.promptArgs as { environment?: "PAPER" | "LIVE"; message?: string; stocks?: string[] };
   const input = { now, environment: p.environment ?? "LIVE", message: p.message || null, ...(p.stocks ? { stocks: p.stocks } : {}) };
-  return { record, input, ...accountRequest(record, sentFactsToday({ ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) }), input) };
+  const facts = { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) };
+  // The Market Reviewer's saved cases were sent every watch's KPIs whole: today's list leaves out a closing sentence that says only when a KPI is read (expert review F1-32).
+  if (record === MARKET_REVIEWER && facts.the_cases != null) facts.the_cases = casesAsSentToday(facts.the_cases);
+  return { record, input, ...accountRequest(record, sentFactsToday(facts), input) };
 }
 
 /** The Portfolio Manager's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */
