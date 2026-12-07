@@ -197,18 +197,22 @@
        "$schema": "http://json-schema.org/draft-07/schema#",
        "type": "object",
        "properties": {
-        "thesis_id": {
+        "ticker": {
          "type": "string",
-         "description": "The stock's thesis id."
+         "description": "The stock's ticker."
         },
         "note": {
          "type": "string",
          "minLength": 10,
          "description": "Your note, written by How you write: what happened to the company and the stock and why, and whether it touches why we own it. When this run proposed or placed a trade, the note is that trade's reason, written by \"A trade's reason\" in How you write."
+        },
+        "analyst": {
+         "description": "Whose stock, by the analyst's name, when more than one analyst holds or watches it.",
+         "type": "string"
         }
        },
        "required": [
-        "thesis_id",
+        "ticker",
         "note"
        ],
        "additionalProperties": false
@@ -609,18 +613,22 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
-         "thesis_id": {
+         "ticker": {
           "type": "string",
-          "description": "The stock's thesis id."
+          "description": "The stock's ticker."
          },
          "note": {
           "type": "string",
           "minLength": 10,
           "description": "Your note, written by How you write: what happened to the company and the stock and why, and whether it touches why we own it. When this run proposed or placed a trade, the note is that trade's reason, written by \"A trade's reason\" in How you write."
+         },
+         "analyst": {
+          "description": "Whose stock, by the analyst's name, when more than one analyst holds or watches it.",
+          "type": "string"
          }
         },
         "required": [
-         "thesis_id",
+         "ticker",
          "note"
         ],
         "additionalProperties": false

@@ -209,6 +209,8 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
   ],
   write_note: [
     f("thesis_id", "IDENTITY"),
+    f("ticker", "IDENTITY", { note: "A run's stock; code finds its thesis (thesisOfTicker): the analyst's open one, or refused with what to do instead." }),
+    f("analyst", "IDENTITY", { note: "A run across the account names whose stock when two analysts have it." }),
     f("note", "TEXT"),
     f("verdict", "JUDGED", { note: "STRONGER / UNCHANGED / WEAKER / BROKEN. A look's note without one, or one its conviction or outlook contradicts, comes back whole with what to send (lib/agent/thesis-review.ts)." }),
     f("conviction", "CHOSEN", { note: "Rises only on STRONGER, falls only on WEAKER or BROKEN." }),
