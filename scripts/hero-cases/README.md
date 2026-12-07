@@ -25,6 +25,14 @@ the reads a case names to run (below), which only read. Six
 runs per case, because one run of a model proves nothing. The script prints
 each run's calls and a pass/fail with the reason, then a table.
 
+With `--written out.jsonl`, every run's text the owner reads is kept: its
+narration, and each text field of the tools it called, as the tools' own field
+registry (`lib/agent/tools/field-contract.ts`) names them, with each trigger's
+note and reason; an account case keeps its write-up and its notes. Then
+`npx tsx scripts/voice-count.ts out.jsonl` (or `before.jsonl after.jsonl`)
+counts the voice: the desk's words per agent, the words the rules forbid, and
+how many notes fit the rules' length and tone.
+
 If the shell carries an `ANTHROPIC_BASE_URL` for some other purpose, run with
 `env -u ANTHROPIC_BASE_URL` so the chat and writer cases reach the API.
 

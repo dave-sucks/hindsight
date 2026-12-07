@@ -58,6 +58,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
+import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
 import { thePlaybookText } from "@/lib/agent/context/playbooks";
@@ -603,30 +604,6 @@ function brief(call: Call): string {
   return `${call.toolName}(${shown.join(", ")})`;
 }
 
-/** The fields whose text the owner reads (lib/agent/voice.ts), per tool. */
-const SHOWN: Record<string, string[]> = {
-  update_thesis: ["rationale"],
-  place_trade: ["entry_rationale"],
-  close_position: ["notes"],
-  manage_position: ["reason"],
-  submit_thesis: ["rationale"],
-};
-
-/** What one run wrote that the owner reads: the shown fields, each trigger's note. */
-function writtenBy(calls: Call[]): Array<{ tool: string; field: string; text: string }> {
-  const out: Array<{ tool: string; field: string; text: string }> = [];
-  for (const c of calls) {
-    const a = (c.input ?? {}) as Record<string, unknown>;
-    for (const f of SHOWN[c.toolName] ?? []) if (typeof a[f] === "string") out.push({ tool: c.toolName, field: f, text: a[f] as string });
-    for (const f of ["add_triggers", "edit_triggers", "triggers"]) {
-      for (const t of Array.isArray(a[f]) ? (a[f] as Array<Record<string, unknown>>) : []) {
-        if (typeof t?.rationale === "string") out.push({ tool: c.toolName, field: `${f}.rationale`, text: t.rationale });
-      }
-    }
-  }
-  return out;
-}
-
 async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   if (ACCOUNT_MODES.has(c.mode)) return runAccountCase(name, c, runs, writtenPath, inputsOnly);
@@ -862,7 +839,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     // A sale moved by a key is read at the number code writes for it.
     if (writer) grades.saleLoosened = saleLoosened(writer.priced, new Map([...salePricesShown(gradedOn), ...writer.sales]));
     console.log(`GRADES ${JSON.stringify(grades)}`);
-    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(graded), triggerFields, invalid, handedBack, unmapped, graded, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(calls), triggerFields, invalid, handedBack, unmapped, graded, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
   }
   console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")} (${tokensCached.toLocaleString("en-US")} cached), out ${tokensOut.toLocaleString("en-US")}`);
   return { name, passes, runs, lookFor: c.lookFor };
@@ -1034,7 +1011,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
     for (const call of calls) console.log(`CALL ${brief(call)}`);
     for (const bad of invalid) console.log(`INVALID ${bad.tool}: ${bad.error}`);
     console.log(`GRADES ${JSON.stringify(graded.seen)}`);
-    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, run: i, pass: graded.pass, broken: graded.broken, seen: graded.seen, said: said.trim(), notes: reply.notes ?? [], searches, invalid, calls: calls.map((x) => ({ tool: x.toolName, input: x.input })) }) + "\n");
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: graded.pass, broken: graded.broken, seen: graded.seen, said: said.trim(), notes: reply.notes ?? [], narration: said.trim(), saved: [...writtenBy(calls), ...(reply.notes ?? []).map((n) => ({ tool: "market_note", field: "text", text: n.text }))], searches, invalid, calls: calls.map((x) => ({ tool: x.toolName, input: x.input })) }) + "\n");
   }
   console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")}, out ${tokensOut.toLocaleString("en-US")}`);
   return { name, passes, runs, lookFor: c.lookFor };
