@@ -3,7 +3,6 @@
 import { prisma } from "@/lib/prisma";
 import { moveOf } from "@/lib/proposals/move-card";
 import { seedAnalystTriggers } from "@/lib/agent/triggers/seed-analyst";
-import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getLatestPricesWithMeta } from "@/lib/alpaca";
@@ -18,6 +17,7 @@ import { NEW_ANALYST_DEFAULTS, normalizeAnalystPatch, watchlistAdds, watchlistRe
 import {
   opinionSummary,
 } from "@/lib/agent/thesis-narrative";
+import { getSessionUser } from "@/lib/auth/session";
 
 // ── Shared types ──────────────────────────────────────────────────────────────
 
@@ -145,10 +145,7 @@ export interface AnalystDetail {
 // ── Helper ────────────────────────────────────────────────────────────────────
 
 async function getCurrentUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   return user?.id ?? null;
 }
 
@@ -897,10 +894,7 @@ export async function updateAnalystFromBuilder(
  * createdAt → updatedAt switch.
  */
 export async function getAnalystTheses(analystId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const userId = user?.id;
   if (!userId) return [];
   const accountId = await getAccountId(userId);

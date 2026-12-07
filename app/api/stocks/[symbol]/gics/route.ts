@@ -4,17 +4,14 @@
  * his; nothing an agent runs overwrites it.
  */
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { isGicsSubIndustry } from "@/lib/universe/gics";
 import { setOwnerGics, gicsChip } from "@/lib/universe/stock-gics";
+import { getSessionUser } from "@/lib/auth/session";
 
 export async function PUT(req: Request, { params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!(await getAccountId(user.id))) return NextResponse.json({ error: "No account" }, { status: 403 });
 

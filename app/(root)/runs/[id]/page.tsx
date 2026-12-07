@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { AgentChat } from "@/components/agent/AgentChat";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
@@ -10,6 +9,7 @@ import { loadRunRequests } from "@/lib/agent/run-requests";
 import { shownOn } from "@/lib/agent/book-card";
 import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { getSessionUser } from "@/lib/auth/session";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
@@ -20,10 +20,7 @@ export default async function RunPage({
 }) {
   const { id } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const userId = user?.id ?? "";
 
   const run = await prisma.researchRun.findFirst({

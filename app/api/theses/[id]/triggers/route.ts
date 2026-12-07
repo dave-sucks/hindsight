@@ -15,7 +15,6 @@
  */
 
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { isFireMode } from "@/lib/agent/triggers/fire-mode";
 import {
@@ -24,16 +23,14 @@ import {
   ThesisEditError,
   type TriggerAddInput,
 } from "@/lib/actions/thesis-edit";
+import { getSessionUser } from "@/lib/auth/session";
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const accountId = await getAccountId(user.id);

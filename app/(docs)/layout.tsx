@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { DocsSidebar } from "@/components/docs/docs-sidebar";
+import { getSessionUser } from "@/lib/auth/session";
 
 /**
  * Docs shell: replaces the app sidebar (from `(root)/layout.tsx`) for
@@ -10,10 +10,7 @@ import { DocsSidebar } from "@/components/docs/docs-sidebar";
  * shell; the way back to the app is the logo and the footer of DocsSidebar.
  */
 export default async function DocsLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) redirect("/sign-in");
   const accountId = await getAccountId(user.id);

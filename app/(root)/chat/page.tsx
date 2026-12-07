@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
 import { ChatPageClient } from "./ChatPageClient";
@@ -7,6 +6,7 @@ import { loadChatThread, listRecentChats } from "@/lib/actions/chat.actions";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { loadRunRequests } from "@/lib/agent/run-requests";
 import type { UIMessage } from "ai";
+import { getSessionUser } from "@/lib/auth/session";
 
 /**
  * Principal chat — operator co-pilot.
@@ -41,10 +41,7 @@ interface ChatPageProps {
 }
 
 export default async function ChatPage({ searchParams }: ChatPageProps) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const accountId = await getAccountId(user.id);

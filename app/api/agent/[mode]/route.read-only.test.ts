@@ -8,7 +8,7 @@
 const runRow = { environment: "LIVE", agentConfigId: null as string | null, mode: "PORTFOLIO_DIGEST" };
 const resolveCreds = jest.fn(async () => null);
 
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "user_owner" } } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "user_owner" }) }));
 jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "account_live", getUserRole: async () => "OWNER" }));
 jest.mock("@/lib/prisma", () => ({ prisma: { researchRun: { findFirst: async () => runRow } } }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: (...a: unknown[]) => resolveCreds(...(a as [])) }));

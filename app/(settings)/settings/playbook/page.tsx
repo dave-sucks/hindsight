@@ -1,9 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getAccountId } from "@/lib/auth/account";
 import { SettingsPageHeader, SettingsSection } from "@/components/settings/SettingsSection";
 import { PlaybookSetupsForm } from "@/components/settings/PlaybookSetupsForm";
 import { getPlaybookSettings } from "@/lib/actions/playbook-settings.actions";
+import { getSessionUser } from "@/lib/auth/session";
 
 /**
  * /settings/playbook — the setup catalog: each playbook's triggers (what it
@@ -12,10 +12,7 @@ import { getPlaybookSettings } from "@/lib/actions/playbook-settings.actions";
  * here changes what the next sale is held to.
  */
 export default async function PlaybookSettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
   const accountId = await getAccountId(user.id);
   if (!accountId) redirect("/settings");

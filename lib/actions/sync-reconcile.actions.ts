@@ -4,7 +4,6 @@
 // sync-heartbeat.ts; this file is the click-to-fix side.
 
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getOwnerUserId } from "@/lib/auth/account";
 import { requireEditor } from "@/lib/auth/editor";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
@@ -21,6 +20,7 @@ import {
   type SyncDiff,
   type TradingEnvironment,
 } from "@/lib/inngest/functions/sync-heartbeat";
+import { getSessionUser } from "@/lib/auth/session";
 
 const QTY_TOLERANCE = 0.0001;
 const ENVIRONMENTS: readonly TradingEnvironment[] = ["PAPER", "LIVE"];
@@ -29,8 +29,7 @@ const asEnvironment = (v: string): TradingEnvironment =>
   v === "LIVE" ? "LIVE" : "PAPER";
 
 async function resolveOwnerBase(): Promise<{ userId: string; accountId: string }> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) throw new Error("Not authenticated");
   const accountId = await getAccountId(user.id);
   if (!accountId) throw new Error("No account membership");

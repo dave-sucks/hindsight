@@ -225,14 +225,14 @@ describe("the chat", () => {
       { type: "message_stop" },
     ];
     const net = network(() => new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } }));
-    const mods = ["@/lib/prisma", "@/lib/supabase/server", "@/lib/auth/account", "@/lib/actions/api-keys.actions", "@vercel/functions", "@/lib/agent/tools", "@/lib/actions/environment.actions", "@/lib/portfolio/load-snapshot", "@/lib/market-data/load-market-numbers"];
+    const mods = ["@/lib/prisma", "@/lib/auth/session", "@/lib/auth/account", "@/lib/actions/api-keys.actions", "@vercel/functions", "@/lib/agent/tools", "@/lib/actions/environment.actions", "@/lib/portfolio/load-snapshot", "@/lib/market-data/load-market-numbers"];
     const user = (id: string, text: string) => ({ id, role: "user", parts: [{ type: "text", text }] });
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     const post = async (messages: unknown[]) =>
       jest.isolateModulesAsync(async () => {
         const pending: Promise<unknown>[] = [];
         jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-        jest.doMock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "user_1" } } }) } }) }));
+        jest.doMock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "user_1" }) }));
         jest.doMock("@/lib/auth/account", () => ({ getAccountId: async () => "acct_1", getUserRole: async () => "OWNER" }));
         jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
         jest.doMock("@vercel/functions", () => ({ waitUntil: (p: Promise<unknown>) => pending.push(p) }));

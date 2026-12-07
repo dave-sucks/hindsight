@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { AnalystEditClient } from "@/components/analysts/AnalystEditClient";
 import { getHeldOrWatchedSymbols, getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { getAccountId } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 type Params = { id: string };
 
@@ -17,10 +17,7 @@ export default async function AnalystEditPage({
   const { id } = await params;
   const { message } = await searchParams;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) return notFound();
   const accountId = await getAccountId(user.id);

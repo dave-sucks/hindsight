@@ -10,11 +10,11 @@
  */
 
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { MarketTabs } from "@/components/market/MarketTabs";
 import { marketTabFromParam } from "@/lib/market/tabs";
 import type { MoverKind } from "@/lib/market-data/movers";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function MarketPage({
   searchParams,
@@ -22,10 +22,7 @@ export default async function MarketPage({
   searchParams: Promise<{ tab?: string; kind?: string }>;
 }) {
   const { tab, kind } = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const accountId = user ? await getAccountId(user.id) : null;
 
   const analysts = accountId

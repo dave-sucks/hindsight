@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { sendEmail, getUserEmail } from "@/lib/email";
 import { teamInviteHtml } from "@/lib/emails/team-invite";
+import { getSessionUser } from "@/lib/auth/session";
 
 // POST /api/settings/team/invite
 // OWNER-only. Body: { email, role: "EDITOR" | "VIEWER" }.
@@ -18,10 +18,7 @@ const bodySchema = z.object({
 const INVITE_TTL_DAYS = 7;
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const accountId = await getAccountId(user.id);

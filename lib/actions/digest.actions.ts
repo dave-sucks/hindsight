@@ -13,9 +13,9 @@
  */
 
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import type { AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
+import { getSessionUser } from "@/lib/auth/session";
 
 export interface LatestDigest {
   id: string;
@@ -43,10 +43,7 @@ const IMPACT_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
 /** The signed-in user's account, or null with no user or no account. */
 async function currentAccountId(): Promise<string | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return null;
   return getAccountId(user.id);
 }

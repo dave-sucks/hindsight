@@ -9,13 +9,13 @@
  */
 
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { SuggestedPodcastConfig } from "@/lib/agent/tools/suggest-podcast-config";
 import type { TranscriptCardData } from "@/components/agent/sheets/TranscriptSheet";
 import { inngest } from "@/lib/inngest/client";
 import { estimateCost } from "@/lib/podcast/elevenlabs";
 import { getAccountId } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 // ── Shared types ────────────────────────────────────────────────────────────
 
@@ -77,10 +77,7 @@ export interface PodcastDetail {
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 async function requireUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) throw new Error("Unauthorized");
   return user;
 }

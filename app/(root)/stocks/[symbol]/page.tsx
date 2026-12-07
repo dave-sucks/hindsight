@@ -33,12 +33,12 @@ import { getEarningsForSymbol } from "@/lib/market-data/earnings-calendar";
 import { fillFacts } from "@/lib/stocks/stock-history";
 import { rangeBars, keyStats, companyFactRows, fundamentals } from "@/lib/stocks/stock-stats";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import type { EarningsResponse } from "@/lib/types/thesis-sheet";
 import { thesisToShow } from "@/lib/thesis-status";
 import { ExternalLink } from "lucide-react";
+import { getSessionUser } from "@/lib/auth/session";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -89,8 +89,7 @@ export default async function StockDetailPage({ params }: Props) {
   const { symbol } = await params;
   const upperSymbol = symbol.toUpperCase();
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const accountId = user ? await getAccountId(user.id) : null;
   // Paper and live inventories never mix: the page shows the environment the switcher is on.
   const environment = await getCurrentEnvironment();

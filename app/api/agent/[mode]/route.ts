@@ -14,7 +14,6 @@ import { cachedMessages, cachedSystem, cachedTools, historyForModel } from "@/li
 import { hideOldLookups, withFirstMessage, withNewestParts } from "@/lib/agent/old-lookups";
 import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { waitUntil } from "@vercel/functions";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -51,6 +50,7 @@ import {
   type EditorCurrentPodcast,
   type EditorCurrentSegment,
 } from "@/lib/podcast/editor-prompt";
+import { getSessionUser } from "@/lib/auth/session";
 
 // Vercel function timeout is set per-mode via route segment config.
 // For the dynamic catch-all, we use the research-run limit (longest).
@@ -103,8 +103,7 @@ export async function POST(
 
   // ── Auth ─────────────────────────────────────────────────────────────────
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const accountId = await getAccountId(user.id);

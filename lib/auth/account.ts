@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import type { MemberRole } from "@/lib/generated/prisma/enums";
 
@@ -12,8 +13,11 @@ import type { MemberRole } from "@/lib/generated/prisma/enums";
  *
  * Returns null only for users that somehow have no membership at all —
  * indicates a broken signup flow.
+ *
+ * Asked once per request per user: a page and the actions it renders all
+ * ask, and the answer can't change mid-request.
  */
-export async function getAccountId(userId: string): Promise<string | null> {
+export const getAccountId = cache(async (userId: string): Promise<string | null> => {
   const owner = await prisma.accountMembership.findFirst({
     where: { userId, role: "OWNER" },
     select: { accountId: true },
@@ -25,7 +29,7 @@ export async function getAccountId(userId: string): Promise<string | null> {
     select: { accountId: true },
   });
   return member?.accountId ?? null;
-}
+});
 
 /**
  * Returns the role the given user holds on the given account.
@@ -47,12 +51,12 @@ export async function getUserRole(
  * to pick an email to send the daily digest to, or an Alpaca credential
  * to authenticate trades against.
  */
-export async function getOwnerUserId(accountId: string): Promise<string | null> {
+export const getOwnerUserId = cache(async (accountId: string): Promise<string | null> => {
   const m = await prisma.accountMembership.findFirst({
     where: { accountId, role: "OWNER" },
     select: { userId: true },
   });
   return m?.userId ?? null;
-}
+});
 
 export type { MemberRole };

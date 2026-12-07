@@ -8,7 +8,6 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { SETUPS, SETUP_IDS, type SetupId } from "@/lib/agent/knowledge/setups";
@@ -22,6 +21,7 @@ import {
 } from "@/lib/agent/knowledge/setup-overrides";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
+import { getSessionUser } from "@/lib/auth/session";
 
 export interface PlaybookSetupView {
   id: SetupId;
@@ -52,10 +52,7 @@ export interface PlaybookSettings {
 }
 
 async function caller() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return null;
   const accountId = await getAccountId(user.id);
   if (!accountId) return null;

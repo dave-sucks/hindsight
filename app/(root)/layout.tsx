@@ -2,7 +2,6 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { MarketStatusPill } from "@/components/MarketPulseStrip";
 import SearchCommand from "@/components/SearchCommand";
 import { DynamicBreadcrumb } from "@/components/DynamicBreadcrumb";
-import { createClient } from "@/lib/supabase/server";
 import { searchStocks } from "@/lib/actions/finnhub.actions";
 import { redirect } from "next/navigation";
 import { isMarketOpen } from "@/lib/market-hours";
@@ -11,10 +10,10 @@ import { getApiKeyStatus } from "@/lib/actions/api-keys.actions";
 import { getAccountId } from "@/lib/auth/account";
 import { OnboardingShell } from "@/components/domain/onboarding-shell";
 import { getCurrentEnvironment, shouldExposeLiveEnv } from "@/lib/actions/environment.actions";
+import { getSessionUser } from "@/lib/auth/session";
 
 const Layout = async ({ children }: { children: React.ReactNode }) => {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (!user) redirect('/sign-in');
     const accountId = await getAccountId(user.id);

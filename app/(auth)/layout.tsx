@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import HindsightLogo from "@/components/HindsightLogo";
 import { AuthPreview } from "./auth-preview";
+import { getSessionUser } from "@/lib/auth/session";
 
 const Layout = async ({ children }: { children : React.ReactNode }) => {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSessionUser();
 
     if (user) redirect('/')
 

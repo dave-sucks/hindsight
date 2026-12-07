@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import { getAccountId } from '@/lib/auth/account';
 import {
   SidebarInset,
@@ -7,6 +6,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { SettingsSidebar } from '@/components/settings/SettingsSidebar';
+import { getSessionUser } from "@/lib/auth/session";
 
 /**
  * Settings shell — replaces the main app sidebar (from `(root)/layout.tsx`)
@@ -18,10 +18,7 @@ export default async function SettingsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) redirect('/sign-in');
   const accountId = await getAccountId(user.id);

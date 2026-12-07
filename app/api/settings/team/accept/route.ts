@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 
 // GET /api/settings/team/accept?token=xxx
 //
@@ -33,10 +33,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${origin}/sign-in?error=invite-expired`);
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   // No active session — bounce through sign-in. We pass the token back
   // via `next` so the callback returns here once auth completes.

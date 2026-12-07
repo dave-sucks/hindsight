@@ -17,7 +17,6 @@
  * beneath its own.
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { isFireMode } from "@/lib/agent/triggers/fire-mode";
 import { prisma } from "@/lib/prisma";
@@ -30,6 +29,7 @@ import {
 import { statusForEditError, ThesisEditError } from "@/lib/actions/thesis-edit";
 import type { TriggerAction } from "@/lib/agent/triggers/types";
 import type { When } from "@/lib/agent/triggers/condition";
+import { getSessionUser } from "@/lib/auth/session";
 
 /** "account" | "analyst" → the cascade level; "market" → the account's market triggers. Anything else is a 404. */
 function parseLevel(raw: string): WritableLevel | null {
@@ -40,10 +40,7 @@ function parseLevel(raw: string): WritableLevel | null {
 }
 
 async function authorize(level: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { error: new Response("Unauthorized", { status: 401 }) };
 
   const accountId = await getAccountId(user.id);
