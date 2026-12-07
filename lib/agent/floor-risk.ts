@@ -1,44 +1,34 @@
 /**
- * floor-risk.ts — what a holding loses if its floor is hit, against the
- * account (DAV-344, QB ruling — Dave delegated).
+ * floor-risk.ts — a holding's floor against the analyst's widest stop, and a
+ * holding with no floor left that can sell (DAV-344; expert review F4).
  *
- * A new buy is sized so the floor loses about 1% of the account
- * (`sizeByRisk`: equity × riskPct × conviction ÷ |entry − stop|). Nothing
- * checked it again after the buy. CEG, Secular Compounder: priced in June at
- * $250 with a $220 floor; bought 2026-08-13 at $280.33, 10% above the plan,
- * the floor left at June's $220 — 21.5% under the fill. An add on 09-14 took
- * it to 39 shares at $276.90. On 09-30 the floor would have lost $2,219,
- * 2.0% of a $113,065 account, and twenty review fires in two weeks were each
- * answered "hold, business intact" — not one moved the floor.
+ * Every stop an agent writes on a stock we hold sits inside the analyst's
+ * widest stop (the owner's "Stop when buying" %), measured from what we paid
+ * (lib/agent/triggers/stop-cap.ts). A stop can still end up past it after it
+ * was written: a buy that filled above its plan, an add that raised the
+ * average cost. CEG, Secular Compounder: priced in June at $250 with a $220
+ * floor, bought 2026-08-13 at $280.33, the floor left at June's $220, 21.5%
+ * under the fill, and twenty reviews answered "hold, business intact".
  *
- * The rule: a holding whose floor would lose more than 1.5 times the
- * analyst's risk per trade (`riskPct`, 1% -> 1.5%) is flagged, and the next
- * run answers it (expert review 3.5-5: it moves with the analyst's sizing,
- * never a second number of its own). So is a holding with no working floor:
- * none on its triggers, or every one fired with the price still past it
- * (3.5-1, NVDA Dec 1). Then all of it is at risk, and the line says so in
- * dollars. The flag states the numbers; how to answer it is the floor-to-fix
- * skill's (lib/agent/engine/skills/floor-to-fix.md). A flag, never a refusal:
- * nothing here sells or moves a level.
- *
- * Measured from what we paid (Position.avgCost x quantity), the way the buy
- * was sized, not from today's price. Every fill, the first buy or an add,
- * rewrites the cost and the share count, so the first read after a fill is
- * checked against that fill.
+ * The rule is that same limit, read every morning: a floor further under the
+ * average cost than the analyst's widest stop is flagged, with the price the
+ * limit puts it at. A floor the owner set is his, as stop-cap's rule says,
+ * and is never flagged (F4: in 30 days the old 1.5%-of-the-account check
+ * flagged only the owner's own CEG, GEV and NVDA floors). A holding with no
+ * working floor is flagged whoever set it (3.5-1, NVDA Dec 1): none on its
+ * triggers, or every one fired with the price still past it, and the line
+ * says in dollars what is at risk. The flag states the numbers; how to answer
+ * it is the floor-to-fix skill's (lib/agent/engine/skills/floor-to-fix.md).
+ * A flag, never a refusal: nothing here sells or moves a level.
  *
  * Pure. The floor is the tightest working protective exit the ladder holds
  * (ladder-health), inherited sell rules included.
  */
 
-/** A holding's floor may risk at most this many times the analyst's risk per trade. */
-export const FLOOR_RISK_MULTIPLE = 1.5;
-
-/** The risk per trade when the analyst's is unknown: the default setting. */
-export const DEFAULT_RISK_PCT = 1;
-
-/** The most of the account a floor may risk, %: 1.5 x the risk per trade. */
-export function floorRiskLimitPct(riskPct?: number | null): number {
-  return FLOOR_RISK_MULTIPLE * (riskPct != null && riskPct > 0 ? riskPct : DEFAULT_RISK_PCT);
+/** Whether the floor is the owner's: one he set on the stock, or a rule it inherits from his settings. Agents' and the buy's floors are not. */
+export function isOwnersFloor(t: { source?: string | null; level?: string | null } | null | undefined): boolean {
+  if (!t) return false;
+  return t.source === "PRINCIPAL" || (t.level != null && t.level !== "THESIS");
 }
 
 /** The chart numbers the flag names as places a floor could go. */
@@ -61,8 +51,10 @@ export interface FloorRisk {
   equity: number;
   /** lossAtFloor ÷ equity, percent, one decimal. */
   pctOfAccount: number;
-  /** The most a floor may risk, % of the account (floorRiskLimitPct). */
-  limitPct: number;
+  /** How far the floor sits under what we paid, %, one decimal. Null with no working floor. */
+  underCostPct: number | null;
+  /** The analyst's widest stop, % under what we paid. Null with no working floor. */
+  widestStopPct: number | null;
   /** Structure between the floor and the price, nearest the price first. */
   structureBelow: Array<{ label: string; price: number }>;
   /** The flag in one sentence, with the numbers. */
@@ -75,14 +67,14 @@ const usd0 = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 /** "Dec 3", Eastern. */
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 
-/** "1.5%", "1%", "0.75%". */
+/** "10%", "8.5%". */
 const pctWords = (n: number) => `${Number(n.toFixed(2))}%`;
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * The flag, or null when the floor's loss fits (or there is not enough to
- * measure: no position size, no equity, no price).
+ * The flag, or null when the floor sits inside the widest stop, is the
+ * owner's, or there is not enough to measure (no position size, no price).
  */
 export function floorTooFar(input: {
   ticker?: string;
@@ -91,28 +83,40 @@ export function floorTooFar(input: {
   quantity: number | null;
   /** The working floor (ladder-health's `workingFloor`); null when there is none. */
   floorPrice: number | null;
+  /** The working floor is the owner's (isOwnersFloor): never flagged for its distance. */
+  floorIsOwners?: boolean;
   /** The floors that fired with the price still past them (ladder-health's `spentFloors`). */
   spentFloors?: Array<{ price: number; firedAt: string }>;
+  /** The account's equity: the no-floor line's share of the account. */
   equity: number | null;
   currentPrice: number | null;
-  /** The analyst's risk per trade, %; the flag's line is 1.5 times it. */
-  riskPct?: number | null;
+  /** The analyst's widest stop, % under what we paid (its "Stop when buying" %, else the account's). None: no distance check. */
+  widestStopPct?: number | null;
   structure?: FloorStructure | null;
 }): FloorRisk | null {
-  const { avgCost, quantity, floorPrice, equity } = input;
+  const { avgCost, quantity, floorPrice } = input;
   if (avgCost == null || !(avgCost > 0) || quantity == null || !(quantity > 0)) return null;
-  if (equity == null || !(equity > 0)) return null;
+  const equity = input.equity != null && input.equity > 0 ? input.equity : null;
   const working = floorPrice != null && floorPrice > 0 ? floorPrice : null;
   const price = input.currentPrice != null && input.currentPrice > 0 ? input.currentPrice : null;
-  if (working == null && price == null) return null;
-
   const short = input.direction === "SHORT";
-  const limitPct = floorRiskLimitPct(input.riskPct);
-  const riskWords = pctWords(input.riskPct != null && input.riskPct > 0 ? input.riskPct : DEFAULT_RISK_PCT);
-  const lossAtFloor = working != null ? Math.max(0, short ? working - avgCost : avgCost - working) * quantity : quantity * price!;
-  const pct = (lossAtFloor / equity) * 100;
-  if (working != null && pct <= limitPct) return null;
-  const pctOfAccount = Math.round(pct * 10) / 10;
+  const widest = input.widestStopPct != null && input.widestStopPct > 0 ? input.widestStopPct : null;
+
+  let lowest: number | null = null;
+  let underCostPct: number | null = null;
+  if (working != null) {
+    // The same limit and the same measure as stop-cap: a long's floor no lower than
+    // the widest stop under what we paid. The owner's floor is his; a short's stop has no cap.
+    if (short || input.floorIsOwners || widest == null) return null;
+    lowest = cents(avgCost * (1 - widest / 100));
+    if (working >= lowest) return null;
+    underCostPct = Math.round(((avgCost - working) / avgCost) * 1000) / 10;
+  } else if (price == null || equity == null) {
+    return null;
+  }
+
+  const lossAtFloor = working != null ? Math.max(0, avgCost - working) * quantity : quantity * price!;
+  const pctOfAccount = equity != null ? Math.round((lossAtFloor / equity) * 1000) / 10 : 0;
 
   // Where a floor could go: structure between the floor (or nothing) and the
   // price, on the side the floor sits. The swing low is not in the daily
@@ -143,14 +147,17 @@ export function floorTooFar(input: {
       : "nothing on its triggers sells it";
     const line =
       `${who}No working floor: ${why}. All ${usd0(lossAtFloor)} of the ${quantity} shares is at risk, ` +
-      `${pctOfAccount.toFixed(1)}% of the ${usd0(equity)} account.` +
+      `${pctOfAccount.toFixed(1)}% of the ${usd0(equity!)} account.` +
       structureLine;
-    return { floorPrice: null, noWorkingFloor: true, avgCost: cents(avgCost), quantity, lossAtFloor: cents(lossAtFloor), equity, pctOfAccount, limitPct, structureBelow, line };
+    return { floorPrice: null, noWorkingFloor: true, avgCost: cents(avgCost), quantity, lossAtFloor: cents(lossAtFloor), equity: equity!, pctOfAccount, underCostPct: null, widestStopPct: null, structureBelow, line };
   }
 
+  // No stop under today's price fits inside the limit: the stop-cap refusal says the same.
+  const noneFits = price != null && lowest! >= price ? ` No floor under today's ${usd(price)} fits inside it.` : "";
   const line =
-    `${input.ticker ? `$${input.ticker}: at` : "At"} the ${usd(working)} floor, ${quantity} shares bought at an average ${usd(avgCost)} lose ${usd0(lossAtFloor)} — ` +
-    `${pctOfAccount.toFixed(1)}% of the ${usd0(equity)} account, over the ${pctWords(limitPct)} a floor may risk (1.5 times the ${riskWords} a buy risks).` +
+    `${input.ticker ? `$${input.ticker}: the` : "The"} ${usd(working)} floor is ${underCostPct!.toFixed(1)}% under the ${usd(avgCost)} we paid, ` +
+    `further than this analyst's widest stop of ${pctWords(widest!)} (${usd(lowest!)}).` +
+    noneFits +
     structureLine;
-  return { floorPrice: cents(working), noWorkingFloor: false, avgCost: cents(avgCost), quantity, lossAtFloor: cents(lossAtFloor), equity, pctOfAccount, limitPct, structureBelow, line };
+  return { floorPrice: cents(working), noWorkingFloor: false, avgCost: cents(avgCost), quantity, lossAtFloor: cents(lossAtFloor), equity: equity ?? 0, pctOfAccount, underCostPct, widestStopPct: widest, structureBelow, line };
 }

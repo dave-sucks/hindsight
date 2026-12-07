@@ -603,11 +603,6 @@ model AgentConfig {
   tradeSize              Float                @default(8000)
   maxOpenPositions       Int                  @default(5)
   minConfidence          Int                  @default(60)
-  // Was risk per trade, % of equity, which sized buys until Dec 4, 2026. It
-  // sizes nothing now and is not on the Settings screen; the floor-risk flag
-  // (lib/agent/floor-risk.ts, 1.5 times this) still reads it, kept as it was
-  // until that flag's own review (expert review gap g-floor-risk-flag).
-  riskPct                Float                @default(1)
   holdDurations          String[]             @default(["SWING"])
   directionBias          String               @default("LONG")
   // Per-analyst daily-run schedule (daily-run cost control). ISO weekdays,

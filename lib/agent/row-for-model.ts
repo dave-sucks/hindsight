@@ -46,6 +46,8 @@ export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity", "watchedSince
  * row leaves those lines off.
  */
 export const BUY_FACTS = ["expectation", "waitingElsewhere", "firstSale"] as const;
+/** The holding's analyst's most in one stock (expert review F4): the position line says how far over it the holding is. A recorded case read before it has none, and its line leaves it off. */
+export const SIZE_FACTS = ["mostInOne"] as const;
 
 type Row = Record<string, unknown>;
 
@@ -264,6 +266,10 @@ function positionLine(row: Row, price: number | null): string | null {
   if (price != null) {
     const worth = qty * price;
     parts[0] += ` → ${money(price)} (${pct(((price - avg) / avg) * 100)}), worth ${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""}`;
+    // Over the analyst's most in one stock, however it got there (a rise, a buy before the setting, the owner's hand). The
+    // setting limits new buys and adds, not a holding's size; the size is a fact the agent weighs (F4, g-over-most-in-one).
+    const most = num(row.mostInOne);
+    if (most != null && worth > most) parts.push(`${money0(worth - most)} over this analyst's ${money0(most)} most in one stock, which limits new buys and adds, not a holding's size`);
   }
   if (opened) {
     const n = daysSince(opened, readAt(row));
@@ -544,10 +550,10 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "situations", what: "Each situation it is in, as its tag: the decision on the table, then why", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => str(obj(r.situationText)?.[c]) ?? situationSaid(c)) },
   { key: "price", what: "The price, the day's move and when it printed", when: ALWAYS, read: (r) => priceLine(r) },
   { key: "watched", what: "When we started watching it, the price then, and the move since", when: "it is watched", read: (r) => watchedLine(r, livePrice(r)) },
-  { key: "position", what: "The shares, what we paid, the gain, what it is worth and its share of the account, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
+  { key: "position", what: "The shares, what we paid, the gain, what it is worth and its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
   { key: "floor", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "expectation", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
-  { key: "floor_risk", what: "How much of the account the floor would lose, over the 1.5 times the analyst's risk per trade a floor may risk, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and its floor risks too much, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
+  { key: "floor_risk", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
   { key: "triggers", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids, then the ones it inherits (on one analyst's list, an inherited rule that hasn't fired is said once above the rows)", when: ALWAYS, read: (r, a) => triggerLines(r, a) },
   { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r) => proposalLine(r) },
   { key: "waiting_elsewhere", what: "A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },

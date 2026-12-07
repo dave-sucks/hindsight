@@ -17,9 +17,9 @@ import { replayTool, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_
 import { autoTradeLine, doItCall } from "./do-it";
 import type { Trigger } from "./types";
 
-const SECULAR = { id: "cmmqxola3000004lbj7c11bfn", name: "Secular Compounder", tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 10, riskPct: 1 };
-const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", tradeSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 5, riskPct: 1 };
-const PEAD = { id: "cmnhxpjio000004jvox6kl6c7", name: "PEAD Specialist", tradeSize: 14000, maxPositionTotal: 28000, maxOpenPositions: 6, riskPct: 1 };
+const SECULAR = { id: "cmmqxola3000004lbj7c11bfn", name: "Secular Compounder", tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 10 };
+const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", tradeSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 5 };
+const PEAD = { id: "cmnhxpjio000004jvox6kl6c7", name: "PEAD Specialist", tradeSize: 14000, maxPositionTotal: 28000, maxOpenPositions: 6 };
 const APPROVALS = accountRow({ requireApprovalBuysLive: true, requireApprovalSellsLive: true, requireApprovalBuysPaper: true, requireApprovalSellsPaper: true });
 
 const TRV_BUY: Trigger = { id: "6e111cb3-34f8-4d89-a2f5-f7ceff7f8f4b", action: "ENTER", fireMode: "DO_IT", predicate: { watch: "price", is: "above", value: 398.7, settings: { close: true } }, rationale: "I buy when it breaks above $398.70."};

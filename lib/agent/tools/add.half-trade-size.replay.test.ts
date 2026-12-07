@@ -22,7 +22,7 @@ async function addAt(price: number, position: { quantity: number; avgCost: numbe
       thesis: [thesisRow({ id: "thesis_CEG", ticker: "CEG", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", setupId: "COMPOUNDER_ACCUMULATION", conviction: "HIGH", analystId: REPLAY_ANALYST_ID, triggers: [heldFloor(position.stopLoss)] })],
       position: [positionRow({ id: "position_CEG", symbol: "CEG", analystId: REPLAY_ANALYST_ID, thesisId: "thesis_CEG", ...position })],
       order: orders as Record<string, unknown>[],
-      agentConfig: [agentConfigRow({ tradeSize, maxPositionTotal: 20000, riskPct: 1 })],
+      agentConfig: [agentConfigRow({ tradeSize, maxPositionTotal: 20000 })],
       account: [accountRow({ requireApprovalBuysPaper: true, requireApprovalBuysLive: true, autoStopOnBuy: false })],
       ...(over.indicators ? { tickerIndicators: over.indicators as Record<string, unknown>[] } : {}),
     },

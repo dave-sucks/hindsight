@@ -24,7 +24,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { evaluateTrigger } from "@/lib/agent/triggers/evaluate";
 import { conditionSentence, levelOf, shapeOf } from "@/lib/agent/triggers/condition";
 import { computeLadderHealth, type LadderHealth } from "@/lib/agent/ladder-health";
-import { floorTooFar, type FloorRisk, type FloorStructure } from "@/lib/agent/floor-risk";
+import { floorTooFar, isOwnersFloor, type FloorRisk, type FloorStructure } from "@/lib/agent/floor-risk";
 
 // ── Public types ──────────────────────────────────────────────────────
 
@@ -102,13 +102,11 @@ export interface ResolverThesisInput {
   avgCost?: number | null;
   /** Paired open Position's share count — with avgCost, the loss at the floor (DAV-344). */
   quantity?: number | null;
-  /** The account's equity, for the floor-risk check. Absent ⇒ no check. */
+  /** The account's equity: the no-working-floor line's share of the account. */
   equity?: number | null;
   /** Chart numbers the floor-risk sentence names (20-day low, averages). */
   structure?: FloorStructure | null;
-  /** The analyst's risk per trade, %: a floor may risk 1.5 times it. */
-  riskPct?: number | null;
-  /** The analyst's widest stop, % (its stop-when-buying %, work-inputs.ts). */
+  /** The analyst's widest stop, % (its stop-when-buying %, work-inputs.ts): the floor check's limit. */
   floorWidthPct?: number | null;
   /**
    * Paired open Position's water mark (high LONG / low SHORT) — feeds the
@@ -298,10 +296,11 @@ export function buildResolvedEnvelope(args: {
           avgCost: thesis.avgCost ?? null,
           quantity: thesis.quantity ?? null,
           floorPrice: ladderHealth.workingFloor?.price ?? null,
+          floorIsOwners: isOwnersFloor(thesis.parsedTriggers.find((t) => t.id === ladderHealth.workingFloor?.triggerId)),
           spentFloors: ladderHealth.spentFloors,
           equity: thesis.equity ?? null,
           currentPrice,
-          riskPct: thesis.riskPct ?? null,
+          widestStopPct: thesis.floorWidthPct ?? null,
           structure: thesis.structure ?? null,
         })
       : null,

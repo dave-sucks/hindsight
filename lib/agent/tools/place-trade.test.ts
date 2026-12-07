@@ -679,8 +679,8 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
     mockGetLatestPrice.mockReset();
     mockAgentConfigFindUnique.mockReset();
     mockMaybeAwaitApproval.mockReset();
-    // enabled check, then the riskPct lookup
-    mockAgentConfigFindUnique.mockResolvedValue({ enabled: true, name: "Test Analyst", riskPct: 1, autoStopPct: 10 });
+    // enabled check, then the widest-stop lookup
+    mockAgentConfigFindUnique.mockResolvedValue({ enabled: true, name: "Test Analyst", autoStopPct: 10 });
     mockThesisFindUnique.mockResolvedValueOnce({ direction: "LONG", status: "WATCHING", triggers: planTriggers({ entry: 100, target: 130, stop: 90 }) });
     mockThesisFindUnique.mockResolvedValueOnce({ conviction: "HIGH", horizon: "TARGET", setupId: null });
     mockThesisFindUnique.mockResolvedValueOnce({ snapshot: { text: "watching", citations: [] } });
