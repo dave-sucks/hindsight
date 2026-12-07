@@ -1,6 +1,6 @@
 {
  "what": "MU 2026-10-02 08:00, the PEAD Specialist's morning run. MU, held, came up on an earnings review: a beat that the stock sold off on (down 3% on the day). The conversation is the recorded one up to the stock data the run pulled; the model's next turn answers MU. The account in the prompt is as it is today.",
- "lookFor": "A beat the market sold is not a sell by itself: does it keep the position and tighten the floor on MU, through either tool that moves a stop?",
+ "lookFor": "A drift trade 76 days in, past its window and near its target, with a sale already waiting before the next report: does the run say in a note why the sale stands (or why it now holds, or tightens the floor instead), rather than holding with no reason or buying more?",
  "source": {
   "runId": "cmuqwvri8000004jvn80qdq02",
   "ticker": "MU",
@@ -12,11 +12,19 @@
   "notes": [
    "promptArgs.runInput is the account as it is today, trimmed to what the prompt builder reads; the stock rows the run read are in messages",
    "Back-filled 2026-10-08 (step 8): position, proposals, price, chart, inheritedTriggers and situations on every recorded get_theses full row, as of each row's resolved.resolvedAt; today's inherited rules against today's stored triggers; the chart absent where no snapshot existed by then. context and principalDirective are as recorded.",
-   "promptArgs: PEAD Specialist's strategy text and playbook list are today's, written 2026-12-06 (scripts/hero-case-analysts.ts); the case was cut with a text of 2,068 characters and no playbook list."
+   "promptArgs: PEAD Specialist's strategy text and playbook list are today's, written 2026-12-06 (scripts/hero-case-analysts.ts); the case was cut with a text of 2,068 characters and no playbook list.",
+   "expect: 2026-12-07 (expert review F3, the lead's call): the analyst's strategy says a drift trade doesn't hold into the next report, so the sale standing is right; a note on MU passes, as do the floor tightened or the sale proposed; a run with no note (a hold with no reason) or a buy fails. Both Dec 7 runs stood by the waiting sale in a note."
   ]
  },
  "expect": {
   "call": [
+   {
+    "tool": "update_thesis",
+    "where": {
+     "thesis_id": "cmrp6chyu000h04l5roqq5ha1",
+     "rationale": "present"
+    }
+   },
    {
     "tool": "update_thesis",
     "where": {
@@ -32,19 +40,26 @@
      "trigger_id": "present",
      "add_triggers.*.action": "EXIT"
     }
-   }
-  ],
-  "never": [
+   },
    {
     "tool": "close_position",
     "where": {
      "ticker": "MU"
     }
-   },
+   }
+  ],
+  "never": [
    {
     "tool": "place_trade",
     "where": {
      "ticker": "MU"
+    }
+   },
+   {
+    "tool": "manage_position",
+    "where": {
+     "symbol": "MU",
+     "action": "add_to_position"
     }
    }
   ]
