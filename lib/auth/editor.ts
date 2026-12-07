@@ -1,5 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 type Editor = { userId: string; accountId: string; error?: undefined };
 
@@ -8,8 +8,7 @@ type Editor = { userId: string; accountId: string; error?: undefined };
  * owner or an editor moves money or an analyst; a view-only member reads.
  */
 export async function editorOrWhy(): Promise<Editor | { error: string }> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { error: "Not authenticated" };
   const accountId = await getAccountId(user.id);
   if (!accountId) return { error: "No account" };

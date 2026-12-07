@@ -27,13 +27,13 @@ import { isFile, type AgentRecord, type BuiltNewest, type BuiltRequest, type Con
 import { getAccountId } from "@/lib/auth/account";
 import { REQUEST_ROLE, byParts, viewOfRecord, type RequestRecord } from "@/lib/agent/run-requests";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
 import { situationText } from "@/lib/agent/situation-skills";
 import { createResearchTools } from "@/lib/agent/tools";
 import { AGENT_SAMPLES } from "./agent-samples";
 import type { FrameworkAgent, FrameworkData, FrameworkPart } from "./framework-content";
 import { SITUATION_ORIGIN, buildFrameworkRead } from "./read-grid";
+import { getSessionUser } from "@/lib/auth/session";
 
 type ToolDef = { description?: string; inputSchema: unknown };
 
@@ -293,10 +293,7 @@ async function latestRuns(accountId: string): Promise<Map<string, RunSizes>> {
 export async function loadFrameworkData(): Promise<FrameworkData> {
   const base = buildFrameworkData();
   // The sign-in is read outside the catch: reading the session's cookies is how Next knows the page is rendered per request.
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const accountId = user ? await getAccountId(user.id) : null;
   if (!accountId) return base;
   try {

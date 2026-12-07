@@ -36,6 +36,7 @@ Each of these is defined once, and everything that needs it reads it from there.
 - **The floor rule:** `protectiveRatchetViolations` in `lib/agent/triggers/ratchet.ts`; a watch's Stop watching lines, `watchLineViolations` beside it.
 - **How a run ended:** `endRun` in `lib/agent/run-end.ts`, called once by each runner when its run stops; a run left open, `endStaleRuns` beside it. A tool never writes a run's status, and a chat has none.
 - **What an agent is made of:** its record and instructions in `lib/agent/engine/agents/`, its facts in `lib/agent/context/`, its tools in `lib/agent/tools/`, its schedule in `lib/agent/engine/schedule.ts`. The morning run, the trigger run and chat take their tool lists from `lib/agent/modes.ts`.
+- **Who is signed in, and their account:** `getSessionUser` in `lib/auth/session.ts`. The session token is checked once per request, on our server against Supabase's public key, never by a call to Supabase on each read; the account lookups (`getAccountId`, `getOwnerUserId` in `lib/auth/account.ts`) run once per request too.
 
 ## Everything runs on a clock
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 // /api/intelligence/sync-health
 // Returns the latest sync heartbeat snapshot + last-24h timeline, split per
@@ -89,10 +89,7 @@ const toDTO = (s: SnapshotRow, environment: Environment): SyncHealthSnapshotDTO 
 });
 
 export async function GET() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const accountId = await getAccountId(user.id);

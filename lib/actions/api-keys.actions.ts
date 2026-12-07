@@ -1,7 +1,6 @@
 // Server-only. This file reads decrypted broker keys (resolveAlpacaCredentials), so nothing in it is a
 // server action. The four a browser may call are wrapped in keys.actions.ts, behind sign-in.
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { encryptAndPack, unpackAndDecrypt } from "@/lib/crypto";
 import { getAccount, type AlpacaCredentials } from "@/lib/alpaca";
 import { revalidatePath } from "next/cache";
@@ -10,16 +9,13 @@ import {
   type ElevenLabsVoice,
 } from "@/lib/podcast/elevenlabs";
 import { getAccountId, getOwnerUserId, getUserRole } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 // ─── Auth helper ──────────────────────────────────────────────────────────────
 
 async function getServerUserId(): Promise<string> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) throw new Error("Not authenticated");
+  const user = await getSessionUser();
+  if (!user) throw new Error("Not authenticated");
   return user.id;
 }
 

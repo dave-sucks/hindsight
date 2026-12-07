@@ -12,17 +12,14 @@
  * the spot, so it is sent by the same code as every approved proposal.
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import { getTradeTicket, placeManualOrder } from "@/lib/trading/manual-order";
 import { parseTerms } from "@/lib/trading/order-terms";
+import { getSessionUser } from "@/lib/auth/session";
 
 async function caller() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { error: new Response("Unauthorized", { status: 401 }) };
   const accountId = await getAccountId(user.id);
   if (!accountId) return { error: new Response("No account", { status: 403 }) };

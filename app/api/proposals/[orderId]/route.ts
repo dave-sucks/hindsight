@@ -10,12 +10,12 @@
 
 import { holdingFloor } from "@/lib/trading/holding-floor";
 import { moveOf } from "@/lib/proposals/move-card";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
 import { writeupComing } from "@/lib/proposals/auto-writeup";
 import { termsOf } from "@/lib/trading/order-terms";
 import { asFiredLine } from "@/lib/proposals/staged";
+import { getSessionUser } from "@/lib/auth/session";
 
 export async function GET(
   _req: Request,
@@ -23,10 +23,7 @@ export async function GET(
 ) {
   const { orderId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const accountId = await getAccountId(user.id);

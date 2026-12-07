@@ -43,7 +43,7 @@ jest.mock("@/lib/emails/card-ended", () => ({ sendCardEndedEmail: async (a: { ti
 } }));
 jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "34f5c589-e216-4afe-9ee8-613c13f300e7" } } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "34f5c589-e216-4afe-9ee8-613c13f300e7" }) }));
 jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "34f5c589-e216-4afe-9ee8-613c13f300e7", getUserRole: async () => "OWNER" }));
 // The analyst: sells where production's trigger run proposed, else holds. An Auto fire's write-up has no trade tools.
 jest.mock("ai", () => ({

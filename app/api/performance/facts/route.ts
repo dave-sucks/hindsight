@@ -1,15 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { RANGES, type RangeDays } from "@/lib/performance/agent-work-terms";
 import { loadFacts } from "@/lib/performance/facts";
+import { getSessionUser } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 /** The Performance page's rows for the agents' work and the app's health: ?days=7|30|90 (default 30). Read-only. */
 export async function GET(req: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const accountId = await getAccountId(user.id);
   if (!accountId) return NextResponse.json({ error: "No account" }, { status: 403 });

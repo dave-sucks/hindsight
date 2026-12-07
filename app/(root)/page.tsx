@@ -3,10 +3,10 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { getDashboardData } from "@/lib/actions/portfolio.actions";
 import type { DashboardData } from "@/lib/actions/portfolio.actions";
 import { getCoverageData } from "@/lib/actions/coverage.actions";
-import { createClient } from "@/lib/supabase/server";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import { getLatestDigest, getLatestMarketDigest } from "@/lib/actions/digest.actions";
 import { getPinnedTickers } from "@/lib/actions/pins.actions";
+import { getSessionUser } from "@/lib/auth/session";
 
 const EMPTY_DASHBOARD: DashboardData = {
   openTrades: [], pendingTrades: [], closedTrades: [], activityFeed: [],
@@ -41,7 +41,7 @@ const EMPTY_DASHBOARD: DashboardData = {
 export default async function Home() {
   const environment = await getCurrentEnvironment();
 
-  const [data, digest, marketDigest, coverage, pinned, supabase] = await Promise.all([
+  const [data, digest, marketDigest, coverage, pinned, user] = await Promise.all([
     getDashboardData(environment).catch(() => EMPTY_DASHBOARD),
     getLatestDigest(environment).catch(() => null),
     getLatestMarketDigest(environment).catch(() => null),
@@ -50,11 +50,8 @@ export default async function Home() {
     getCoverageData(environment).catch(() => ({ trades: [], sold: [], watching: [], passed: [] })),
     // Pinned rail. Read-only and additive — a failure just hides the panel.
     getPinnedTickers().catch(() => [] as string[]),
-    createClient(),
+    getSessionUser(),
   ]);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   return (
     <>

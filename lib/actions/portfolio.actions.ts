@@ -7,7 +7,6 @@ import { moveOf } from "@/lib/proposals/move-card";
 import { loadAccountActivity } from "@/lib/thesis/account-activity.server";
 import type { AccountActivityLine } from "@/lib/thesis/account-activity";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
-import { createClient } from "@/lib/supabase/server";
 import { getAccount, getFundingActivities, getLatestPrices, getLatestPricesWithMeta, getPortfolioHistory, type PortfolioHistoryPoint, type PriceLookup } from "@/lib/alpaca";
 import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
 import { oneDayWindow } from "@/lib/portfolio/one-day-window";
@@ -24,6 +23,7 @@ import { pickProposalOrder } from "@/lib/trade-status";
 import { etTradingDayDate } from "@/lib/market-hours";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
+import { getSessionUser } from "@/lib/auth/session";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -287,10 +287,7 @@ function prevAtTheClose(curve: { date: string; value: number }[], day: string | 
 export async function getDashboardData(
   environment: AlpacaEnvironment = "PAPER",
 ): Promise<DashboardData> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   const emptyPortfolio: PortfolioStats = {
     totalValue: STARTING_CAPITAL,

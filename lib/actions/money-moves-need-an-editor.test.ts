@@ -14,7 +14,7 @@ let mockPartFill = false;
 /** What the broker says of the order after the cancel request. */
 let mockAfterCancel: Record<string, unknown> | null = null;
 let mockLookupFails = false;
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mockUser } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => mockUser }));
 jest.mock("@/lib/auth/account", () => ({
   getAccountId: async () => "acct_1",
   getUserRole: async () => mockRole,

@@ -8,19 +8,16 @@
  * removed or rewritten: a rule already in a bucket stays the analyst's.
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { prisma } from "@/lib/prisma";
 import { parseLevelTriggers } from "@/lib/agent/triggers/load-levels";
 import { addLevelTrigger } from "@/lib/actions/level-triggers";
 import { statusForEditError, ThesisEditError } from "@/lib/actions/thesis-edit";
 import { describeSeatRule, reseedDiff } from "@/lib/agent/triggers/seed-analyst";
+import { getSessionUser } from "@/lib/auth/session";
 
 async function load(level: string, ownerId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { error: new Response("Unauthorized", { status: 401 }) };
   const accountId = await getAccountId(user.id);
   if (!accountId) return { error: new Response("No account", { status: 403 }) };

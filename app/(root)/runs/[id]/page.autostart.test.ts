@@ -5,7 +5,7 @@
  */
 let row: Record<string, unknown>;
 jest.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found"); } }));
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "user_1" } } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "user_1" }) }));
 jest.mock("@/lib/prisma", () => ({ prisma: { researchRun: { findFirst: async () => row, updateMany: async () => ({ count: 1 }) } } }));
 jest.mock("@/lib/agent/run-requests", () => ({ loadRunRequests: async () => [] }));
 jest.mock("@/components/agent/AgentChat", () => ({ AgentChat: function AgentChat() { return null; } }));

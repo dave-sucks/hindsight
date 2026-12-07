@@ -2,7 +2,6 @@
 
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getAccountId } from "@/lib/auth/account";
 import { mintWatch } from "@/lib/thesis/mint-watch";
@@ -18,6 +17,7 @@ import { reviewCadenceTrigger } from "@/lib/agent/triggers/defaults";
 import { startWriterRun } from "@/lib/agent/thesis-writer-dispatch";
 import { HELD_OR_WATCHED } from "@/lib/agent/watchlist-symbols";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
+import { getSessionUser } from "@/lib/auth/session";
 
 // Watchlist collapse — Thesis is the single store. AnalystWatchlistItem is
 // gone. The "watchlist" is now the query:
@@ -29,10 +29,7 @@ import { opinionSummary } from "@/lib/agent/thesis-narrative";
 // ── Auth helper ──────────────────────────────────────────────────────────────
 
 async function getCurrentUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   return user?.id ?? null;
 }
 

@@ -10,7 +10,7 @@ jest.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => revalidate
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }));
 jest.mock("@/lib/agent/triggers/seed-analyst", () => ({ seedAnalystTriggers: async () => {} }));
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => null }));
 
 const updateMany = jest.fn();
 jest.mock("@/lib/prisma", () => ({ prisma: { agentConfig: { updateMany: (...a: unknown[]) => updateMany(...a) } } }));

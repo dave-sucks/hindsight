@@ -6,7 +6,7 @@
  * could hold the Live one) and any column name with a switch.
  */
 let mockSignedIn = true;
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mockSignedIn ? { id: "owner_1" } : null }, error: null }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => mockSignedIn ? { id: "owner_1" } : null }));
 jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct_1", getUserRole: async () => "OWNER", getOwnerUserId: async () => "owner_1" }));
 jest.mock("@/lib/crypto", () => ({ encryptAndPack: (v: string) => `enc:${v}`, unpackAndDecrypt: (v: string) => v.replace("enc:", "") }));
 const mockListVoices = jest.fn(async (..._a: unknown[]) => [{ voice_id: "v1" }]);

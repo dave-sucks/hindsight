@@ -3,7 +3,7 @@
 // The key and voice actions a browser may call. Their code is in api-keys.actions.ts, which is
 // server-only because it also reads decrypted broker keys: that must never be a browser-callable action.
 import * as keys from "@/lib/actions/api-keys.actions";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 
 /** Owner only (checked in the save itself). */
 export async function saveApiKey(input: keys.SaveApiKeyInput) {
@@ -20,8 +20,7 @@ export async function reverifyApiKey(provider?: string, environment?: keys.Alpac
 
 /** The voice list is read with the server's key, so only for someone signed in. */
 export async function getElevenLabsVoices() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { voices: [], error: "Not signed in" };
   return keys.getElevenLabsVoices();
 }

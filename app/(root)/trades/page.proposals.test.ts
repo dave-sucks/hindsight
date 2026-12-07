@@ -51,7 +51,7 @@ jest.mock("@/lib/prisma", () => {
     });
   return { prisma: new Proxy({}, { get: (_t, name: string) => model(name) }) };
 });
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "user_owner" } } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "user_owner" }) }));
 jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct", getOwnerUserId: async () => "user_owner" }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/actions/environment.actions", () => ({ getCurrentEnvironment: async () => "LIVE" }));

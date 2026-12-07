@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
@@ -13,6 +12,7 @@ import { RunCard } from "@/components/runs/RunCard";
 import { RunsTabs } from "@/components/runs/RunsTabs";
 import { fetchRunCardRuns } from "@/lib/actions/run-cards";
 import { RUNS_MODE_OPTIONS } from "@/lib/runs/modes";
+import { getSessionUser } from "@/lib/auth/session";
 
 const VALID_MODES = new Set(RUNS_MODE_OPTIONS.map((o) => o.value));
 
@@ -21,10 +21,7 @@ export default async function RunsPage({
 }: {
   searchParams: Promise<{ analyst?: string; mode?: string; tab?: string }>;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
   const accountId = await getAccountId(user.id);
   if (!accountId) redirect("/sign-in");

@@ -8,18 +8,15 @@
  */
 
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { getEarningsForSymbol } from "@/lib/market-data/earnings-calendar";
+import { getSessionUser } from "@/lib/auth/session";
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ symbol: string }> },
 ) {
   const { symbol } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!/^[A-Za-z.\-]{1,10}$/.test(symbol)) {
     return NextResponse.json({ error: "Bad symbol" }, { status: 400 });

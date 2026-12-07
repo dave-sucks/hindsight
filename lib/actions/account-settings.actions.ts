@@ -13,11 +13,11 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { CARD_WAIT_DAYS_DEFAULT, cardWaitDaysProblem } from "@/lib/proposals/card-life";
 import { BUY_CHASE_PCT_DEFAULT, buyChasePctProblem } from "@/lib/trading/order-terms";
+import { getSessionUser } from "@/lib/auth/session";
 
 export interface AccountApprovalSettings {
   requireApprovalBuysLive: boolean;
@@ -57,10 +57,7 @@ const SELECT = {
  * can render even on partially-broken state.
  */
 export async function getAccountApprovalSettings(): Promise<AccountApprovalSettings> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return DEFAULTS;
 
   const accountId = await getAccountId(user.id);
@@ -91,10 +88,7 @@ export async function setAccountApprovalToggle(input: {
   field: ApprovalToggleField;
   value: boolean;
 }): Promise<AccountApprovalSettings> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) throw new Error("Unauthorized");
 
   const accountId = await getAccountId(user.id);
@@ -148,10 +142,7 @@ const CARD_PROBLEM: Record<TradeCardField, (v: unknown) => string | null> = {
 
 export async function getTradeCardSettings(): Promise<TradeCardSettings> {
   const fallback: TradeCardSettings = { cardWaitDays: CARD_WAIT_DAYS_DEFAULT, buyChasePct: BUY_CHASE_PCT_DEFAULT };
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return fallback;
   const accountId = await getAccountId(user.id);
   if (!accountId) return fallback;
@@ -160,10 +151,7 @@ export async function getTradeCardSettings(): Promise<TradeCardSettings> {
 
 /** Save one of the trade card's numbers. OWNER-only; an impossible value is refused with what to enter instead. */
 export async function setTradeCardSetting(input: { field: TradeCardField; value: number }): Promise<{ ok: true; settings: TradeCardSettings } | { ok: false; error: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { ok: false, error: "Unauthorized" };
   const accountId = await getAccountId(user.id);
   if (!accountId) return { ok: false, error: "No account" };

@@ -2,11 +2,11 @@ import { notFound } from 'next/navigation';
 import { ThesisHeader } from '@/components/domain/thesis-header';
 import { ThesisPageBody } from '@/components/trades/ThesisPageBody';
 import { prisma } from '@/lib/prisma';
-import { createClient } from '@/lib/supabase/server';
 import { getAccountId } from '@/lib/auth/account';
 import { thesisSheetStateSelect } from '@/lib/agent/thesis-sheet-state';
 import { agentWatchDays } from '@/lib/agent/triggers/agent-watch';
 import { getStockInfo } from '@/lib/actions/stock-info';
+import { getSessionUser } from "@/lib/auth/session";
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 // The trade's page: the thesis's header and body, pinned to this position.
@@ -20,8 +20,7 @@ export default async function TradeDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   const accountId = user ? await getAccountId(user.id) : null;
 
   const position = await prisma.position.findUnique({

@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { InfoRow } from "@/components/ui/info-row";
 import {
@@ -12,12 +11,10 @@ import { EmailNotificationsForm } from "@/components/settings/EmailNotifications
 import { getAccountApprovalSettings, getTradeCardSettings } from "@/lib/actions/account-settings.actions";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function ProfileSettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const accountId = await getAccountId(user.id);

@@ -91,6 +91,8 @@ function NameStep({
         toast.error("Failed to save your name");
         return;
       }
+      // The server reads the name from the session's token, so take a new one that carries it.
+      await supabase.auth.refreshSession();
       router.refresh();
       onComplete();
     });
