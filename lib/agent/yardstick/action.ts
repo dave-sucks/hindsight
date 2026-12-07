@@ -53,7 +53,9 @@ export function holds(input: unknown, path: string, cond: Cond): boolean {
       (cond.regex === undefined || new RegExp(cond.regex, "i").test(String(v))),
     );
   }
-  return found.some((v) => v === cond);
+  // A ticker is the same stock in any case: the tools upper-case it ("mu" sells MU).
+  const ticker = /(?:^|\.)(?:ticker|symbol)$/.test(path) && typeof cond === "string";
+  return found.some((v) => v === cond || (ticker && typeof v === "string" && v.toUpperCase() === (cond as string).toUpperCase()));
 }
 
 export function matches(call: Call, rule: Rule): boolean {
@@ -63,7 +65,7 @@ export function matches(call: Call, rule: Rule): boolean {
 
 /**
  * `calls` are the run's calls in the cases' old shape (old-shape.ts); `today`, when given, its calls as made, a
- * thesis edit with no note on its stock marked `noteless` (todayWithNoteless). A rule that names a tool the old
+ * thesis edit or a trade with no note on its stock marked `noteless` (todayWithNoteless). A rule that names a tool the old
  * shape renames (sell, watch_again, edit_triggers…) is graded on `today`, so a case written in today's names can
  * pass and its `never` can catch; a rule naming an old tool, on the old shape. A call the tool's schema refused is
  * in neither: the runner never records one.

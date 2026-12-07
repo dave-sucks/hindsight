@@ -73,7 +73,7 @@ import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
-import { explainOldShape, todayWithNoteless, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { explainOldShape, thesesIn, todayWithNoteless, waitsForNote } from "@/lib/agent/yardstick/old-shape";
 import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsToday } from "@/lib/agent/yardstick/todays-words";
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
@@ -184,6 +184,12 @@ function runStockOf(c: HeroCase): { ticker: string; thesisId: string; triggerId:
   // Its situations by today's codes (lib/agent/yardstick/todays-words.ts).
   const saved = rowToday((p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p));
   return { ticker: String(saved.ticker), thesisId: String(saved.id), triggerId: String(p.trigger?.id ?? "") };
+}
+
+/** Each stock's thesis id the case names, its trigger run's stock first: a trade is paired with its stock's note by it. */
+function thesesOfCase(c: HeroCase): Record<string, string> {
+  const own = runStockOf(c);
+  return { ...thesesIn(c), ...(own ? { [own.ticker.toUpperCase()]: own.thesisId } : {}) };
 }
 
 /** The trim that woke a trigger run, as tactical-run.ts sets ToolContext.firedTrim: its sale with no percent sells this much. */
@@ -627,6 +633,8 @@ function brief(call: Call): string {
 async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   if (ACCOUNT_MODES.has(c.mode)) return runAccountCase(name, c, runs, writtenPath, inputsOnly);
+  // Read before its messages are put in today's words, which leave out the recorded reads that name its theses.
+  const theses = thesesOfCase(c);
   // The run after a buy runs on the trigger run's model and steps (lib/agent/engine/agents/after-buy.ts).
   const mode = MODES[(c.mode === "after-buy" ? "tactical" : c.mode) as keyof typeof MODES];
   const now = await caseNow(c);
@@ -770,7 +778,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       // A thesis edit with no note yet is not the end of a look: the run takes its next turn, and is graded on both.
       const noteOwed =
         (c.mode === "tactical" || c.mode === "research-run") &&
-        waitsForNote(c.scoreOn ? calls.filter((t) => isOn(t, c.scoreOn!)) : calls, { firedTrim: firedTrimOf(c) });
+        waitsForNote(c.scoreOn ? calls.filter((t) => isOn(t, c.scoreOn!)) : calls, { firedTrim: firedTrimOf(c), theses });
       const decided =
         turnCalls.length === 0 ||
         (c.mode === "thesis-writer" && turnCalls.some((t) => t.toolName === "submit_thesis")) ||
@@ -841,11 +849,11 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       calls.push(...t.calls);
     }
     // Graded in the cases' shape: today's one-job calls as the tools they replaced; a call it can't key is listed.
-    const { graded: oldShape, unmapped } = writer ? { graded: [writer.scored], unmapped: [] } : explainOldShape(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c) });
+    const { graded: oldShape, unmapped } = writer ? { graded: [writer.scored], unmapped: [] } : explainOldShape(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c), theses });
     const graded = oldShape;
     // An after-buy case is graded on its own calls (lib/agent/yardstick/after-buy.ts); the rest in the cases' shape.
     const afterBuy = c.mode === "after-buy" ? scoreAfterBuy(c.afterBuy!, calls, text, invalid) : null;
-    const verdict = afterBuy ?? score(c.expect, graded, text, reads, todayWithNoteless(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c) }));
+    const verdict = afterBuy ?? score(c.expect, graded, text, reads, todayWithNoteless(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c), theses }));
     if (verdict.pass) passes++;
     console.log(`## run ${i} — ${verdict.pass ? "pass" : `fail: ${verdict.why}`}${turns > 1 ? ` (${turns} turns)` : ""}`);
     if (text.trim()) console.log(text.trim().length > 600 ? text.trim().slice(0, 600) + "…" : text.trim());

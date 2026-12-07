@@ -4,7 +4,7 @@
  * and tightens its trail with edit_triggers; the case's rules read
  * close_position and an update_thesis with edit_triggers, and pass on both.
  */
-import { explainOldShape, inOldShape, todayWithNoteless, waitsForNote } from "./old-shape";
+import { explainOldShape, inOldShape, thesesIn, todayWithNoteless, waitsForNote, withTradeNotes } from "./old-shape";
 import { score, type Call } from "./action";
 import nvda from "../../../scripts/hero-cases/nvda-declined-sale.json";
 
@@ -155,5 +155,67 @@ describe("a rule in today's names asks what its old-name rule did (F3, second re
   it("an edit with no note on its stock still counts for a never", () => {
     const calls = [{ toolName: "edit_triggers", input: { thesis_id: thesis, add: [{ action: "EXIT" }] } }];
     expect(score({ never: [{ tool: "edit_triggers", where: { "add.*.action": "EXIT" } }] }, inOldShape(calls), "", [], todayWithNoteless(calls)).pass).toBe(false);
+  });
+});
+
+describe("a sale, an add and a take-back ask for a note on their stock, as their card's reason (F3, lead's read of #1331)", () => {
+  const run = { theses: { MU: "t-mu", PANW: "t-panw" } };
+  const note = (thesis_id: string) => ({ toolName: "write_note", input: { thesis_id, note: "Why." } });
+  const grade = (rule: Parameters<typeof score>[0], calls: Call[], r: Parameters<typeof inOldShape>[1] = run) => score(rule, inOldShape(calls, r), "", [], todayWithNoteless(calls, r));
+  const sell = { toolName: "sell", input: { ticker: "MU" } };
+  const back = { toolName: "withdraw_trade", input: { ticker: "PANW" } };
+
+  it("a sale passes with its stock's note, in either order, and fails without it or with another stock's", () => {
+    expect(grade({ call: [{ tool: "sell", where: { ticker: "MU" } }] }, [sell, note("t-mu")]).pass).toBe(true);
+    expect(grade({ call: [{ tool: "sell", where: { ticker: "MU" } }] }, [note("t-mu"), sell]).pass).toBe(true);
+    expect(grade({ call: [{ tool: "sell", where: { ticker: "MU" } }] }, [sell]).why).toBe("no sell as expected");
+    expect(grade({ call: [{ tool: "sell" }] }, [sell, note("t-panw")]).pass).toBe(false);
+    // A rule in the old names asks the same.
+    expect(grade({ call: [{ tool: "close_position", where: { ticker: "MU" } }] }, [sell]).pass).toBe(false);
+    expect(grade({ call: [{ tool: "close_position", where: { ticker: "MU" } }] }, [sell, note("t-mu")]).pass).toBe(true);
+  });
+
+  it("a take-back and an add the same", () => {
+    expect(grade({ call: [{ tool: "withdraw_trade", where: { ticker: "PANW" } }] }, [back]).pass).toBe(false);
+    expect(grade({ call: [{ tool: "withdraw_trade", where: { ticker: "PANW" } }] }, [back, note("t-panw")]).pass).toBe(true);
+    const add = { toolName: "add", input: { ticker: "MU" } };
+    expect(grade({ call: [{ tool: "add" }] }, [add]).pass).toBe(false);
+    expect(grade({ call: [{ tool: "add" }] }, [add, note("t-mu")]).pass).toBe(true);
+  });
+
+  it("a never still catches a trade with no note", () => {
+    expect(grade({ never: [{ tool: "withdraw_trade", where: { ticker: "PANW" } }] }, [back]).pass).toBe(false);
+    expect(grade({ never: [{ tool: "sell" }] }, [sell]).pass).toBe(false);
+  });
+
+  it("the chat's trades stand alone; a trade on a stock the case doesn't name is listed, not marked", () => {
+    expect(grade({ call: [{ tool: "sell" }] }, [sell], { ...run, isChat: true }).pass).toBe(true);
+    const odd = { toolName: "sell", input: { ticker: "ZZZ" } };
+    expect(withTradeNotes([odd], [odd], run)).toEqual([odd]);
+    expect(explainOldShape([odd], run).unmapped.map((u) => u.why)).toEqual(["no thesis for ZZZ in the case, so its note isn't checked"]);
+  });
+
+  it("a sale with no note yet keeps the look going", () => {
+    expect(waitsForNote([sell], run)).toBe(true);
+    expect(waitsForNote([sell, note("t-mu")], run)).toBe(false);
+  });
+
+  it("a ticker is the same stock in any case, for every rule", () => {
+    const lower = [{ toolName: "withdraw_trade", input: { ticker: "mu" } }, note("t-mu")];
+    expect(grade({ never: [{ tool: "withdraw_trade", where: { ticker: "MU" } }] }, lower).pass).toBe(false);
+    expect(grade({ call: [{ tool: "manage_position", where: { symbol: "mu" } }] }, [{ toolName: "sell", input: { ticker: "MU", percent: 30 } }, note("t-mu")]).pass).toBe(true);
+    // A thesis id is not a ticker: its case stands.
+    expect(grade({ call: [{ tool: "write_note", where: { thesis_id: "T-MU" } }] }, [note("t-mu")]).pass).toBe(false);
+  });
+
+  it("a case's theses come from its facts: an object with a ticker and an id, JSON in a string, or a thesis link", () => {
+    const id = (n: number) => `cm${String(n).padStart(23, "0")}`;
+    expect(
+      thesesIn({
+        promptArgs: { savedRow: { ticker: "MU", id: id(1) } },
+        sentFacts: { book: JSON.stringify([{ ticker: "PANW", id: id(2), triggers: [{ id: id(9) }] }]) },
+        narration: "Opened [DOCU](thesis:" + id(3) + ").",
+      }),
+    ).toEqual({ MU: id(1), PANW: id(2), DOCU: id(3) });
   });
 });

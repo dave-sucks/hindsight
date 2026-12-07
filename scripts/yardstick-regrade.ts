@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { dirname } from "path";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
 import { grade } from "@/lib/agent/yardstick/grade";
-import { inOldShape, todayWithNoteless } from "@/lib/agent/yardstick/old-shape";
+import { inOldShape, thesesIn, todayWithNoteless, withTradeNotes } from "@/lib/agent/yardstick/old-shape";
 
 const [written, out] = process.argv.slice(2);
 if (!written || !out) throw new Error("usage: yardstick-regrade.ts <written.jsonl> <out.jsonl>");
@@ -25,8 +25,10 @@ const lines = rows.map((r) => {
   const inputs = r.readShown ? `${saved}\n${JSON.stringify(r.readShown)}` : saved;
   const calls = r.calls.map((x) => ({ toolName: x.tool, input: x.input }));
   // Graded as the runner grades: the cases' old shape as the run saved it, and the run's own calls for a rule in today's names.
-  const oldShape = r.graded ?? inOldShape(calls, r.mode === "principal");
-  const verdict = score(c.expect, oldShape, r.narration ?? "", [], todayWithNoteless(calls, r.mode === "principal"));
+  // A trigger run's own stock is in its facts with its id, so the case's theses cover it.
+  const run = { isChat: r.mode === "principal", theses: thesesIn(c) };
+  const oldShape = withTradeNotes(r.graded ?? inOldShape(calls, run), calls, run);
+  const verdict = score(c.expect, oldShape, r.narration ?? "", [], todayWithNoteless(calls, run));
   // The expert grades read what the runner's read: the old shape, or a Writer's own calls (saved as gradeCalls since
   // Dec 7). They read old field names, so today's raw calls dropped the numbers a note carried (keys run 2's $280).
   // A Writer's loosened sale is read against the save's own sale prices, which a row doesn't keep: the saved one stands.
