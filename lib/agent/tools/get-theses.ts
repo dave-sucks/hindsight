@@ -178,11 +178,13 @@ export const getTheses = defineTool({
         : {};
     // The model reads every stock in the table; the quiet rows stay with the screen and the saved run.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { left_out: leftOut, quiet_theses: _quiet, note: _note, stocks, ...restOfRead } = rest;
+    const { left_out: leftOut, quiet_theses: _quiet, note: _note, stocks, sold_to_review: _sold, ...restOfRead } = rest;
     return {
       ...result,
       data: {
         ...restOfRead,
+        // A sold stock's situation by its name too, as on a row: the model reads no code.
+        ...(sold.length > 0 ? { sold_to_review: sold.map((x) => ({ ...x, situations: (x.situations ?? []).map(situationSaid) })) } : {}),
         // By the situation's name, the words a row's tag opens with: the model reads no code (expert review F1-22).
         ...(Object.keys(guidance).length > 0 ? { guidance: Object.fromEntries(Object.entries(guidance).map(([code, text]) => [situationSaid(code as SituationCode), text])) } : {}),
         ...(inherited.length > 0 ? { inherited } : {}),

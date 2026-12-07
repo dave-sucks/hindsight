@@ -14,7 +14,7 @@ import { Mono } from "../primitives";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { FlagNotificationIcon } from "@/components/ui/flag-notification-icon";
-import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
+import { SITUATIONS, situationSaid, type SituationCode } from "@/lib/agent/situations";
 
 const INPUTS: readonly { title: string; sub: string }[] = [
   { title: "One of its triggers", sub: "Sell, Trim, Buy, Add or Review: it fired, or its review came due" },
@@ -198,10 +198,10 @@ export function SituationNamed({ arg }: { arg?: string }) {
             )}
           </NamedRow>
           <NamedRow where="On the stock's row, as an agent reads it">
-            <Mono>{sold ? `sold_to_review: [{ ticker, sold_on, ask, situations: ["${code}"] }]` : `situations: ["${code}: ${said}"]`}</Mono>
+            <Mono>{sold ? `sold_to_review: [{ ticker, sold_on, ask, situations: ["${situationSaid(code)}"] }]` : `situations: ["${said}"]`}</Mono>
           </NamedRow>
           <NamedRow where="Its instructions arrive as">
-            <Mono>{`guidance.${code}`}</Mono> in the morning run&apos;s list{sold ? "" : ", or with the fire in a trigger run"}
+            <Mono>{`guidance["${situationSaid(code)}"]`}</Mono> in the morning run&apos;s list{sold ? "" : ", or with the fire in a trigger run"}
           </NamedRow>
         </div>
       </CardContent>
