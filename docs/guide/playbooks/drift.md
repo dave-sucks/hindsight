@@ -92,7 +92,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 ## Open questions
 
-- **Is the edge still there?** Held 60 days, 2026's drift buys made −0.09 times the risk; the drift's next 60 days (+5.0%) did no better than any reporting stock bought a month later (+6.2%). Report days up 10% or more still did better. The nightly replay scores it once its cases carry report dates; if 2026 holds, the drift narrows to those days.
+- **Is the edge still there?** Held 60 days, 2026's drift buys made −0.09 times the risk; the drift's next 60 days (+5.0%) did no better than any reporting stock bought a month later (+6.2%). Report days up 10% or more still did better. The case set's nine drift cases now carry their report days and run through this playbook's test (gap g-case-events, Dec 7): the five buys pass, the two beats the market sold (FIVE, KEYS) fail on the report day, and PANW's buy-back on Nov 25 falls on the fifth session, outside the 1–3. Scoring the edge needs every stock's report dates, which the whole-market replay doesn't have; if 2026 holds, the drift narrows to report days up 10% or more.
 - **The wake.** For a report after the close, the report triggers count from the announcement, so no trigger wakes an agent when the report day closes. PEAD Specialist runs Monday, Wednesday and Friday.
 - **Revisions.** "Revisions don't follow" is a failure sign no agent can check: no agent has estimate revisions.
 - **Does breaking the setup end the watch?** Yes: a close under the report day's low is the market's verdict on the report. PANW closed under it on the Nov 20 fall and is up 32% since; that is the cost of the rule in a market-wide fall.

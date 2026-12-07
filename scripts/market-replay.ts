@@ -45,7 +45,7 @@ import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { effectiveAutoStop } from "@/lib/trading/auto-stop";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { replayMarket, type Pick, type ReplayResult, type ReplayRules } from "@/lib/market-replay/engine";
-import { belongs, belongsLines, readsQuality, verdict, WHO_BELONGS, type Verdict } from "@/lib/market-replay/belongs";
+import { belongs, belongsLines, readsQuality, verdict, wholeMarket, type Verdict } from "@/lib/market-replay/belongs";
 import { DOLLAR_VOLUME_SESSIONS, liquidOn, MIN_DOLLAR_VOLUME, MIN_MARKET_CAP, UNIVERSE_WORDS, type Listing } from "@/lib/market-replay/universe";
 import { baseRates, bestTen, bestTenTable, countsLines, endingsTable, picksTable, ratesTable, type BookMark } from "@/lib/market-replay/report";
 
@@ -58,8 +58,9 @@ function arg(name: string): string | undefined {
 }
 const OWN_BUY = SETUPS.filter((s) => s.triggers.some((t) => t.action === "ENTER" && t.writtenOn === "WATCH"));
 /** "all": the playbooks with a buy of their own and a test numbers can decide; the rest would watch every stock and read as nothing. */
-const BUY_PLAYBOOKS = OWN_BUY.filter((s) => (WHO_BELONGS[s.id] ?? []).length > 0).map((s) => s.id);
-const NOT_REPLAYABLE = OWN_BUY.filter((s) => !(WHO_BELONGS[s.id] ?? []).length);
+// The drift's and the event's tests read a report day or a decision date, which only the case set carries (g-case-events).
+const BUY_PLAYBOOKS = OWN_BUY.filter((s) => wholeMarket(s.id)).map((s) => s.id);
+const NOT_REPLAYABLE = OWN_BUY.filter((s) => !wholeMarket(s.id));
 const playbooks = arg("playbook") === "all" ? BUY_PLAYBOOKS : (arg("playbook") ?? "").split(",").filter(Boolean);
 const peersMode = process.argv.includes("--peers");
 const focus = (arg("focus") ?? "").split(",").filter(Boolean);
@@ -575,7 +576,7 @@ function renderPeers(
     `- **Peers:** ${PEER_WORDS}, with a market cap of at least $${MIN_MARKET_CAP / 1e9}B and an average dollar volume of at least $${MIN_DOLLAR_VOLUME / 1e6}M over the last ${DOLLAR_VOLUME_SESSIONS} sessions, both as of the session before each day. ${listed.size} listed today; ${bars.size} have bars. Foreign companies' US shares (TSM, ASML, ARM) are not common stock and are left out, as are stocks delisted since 2023. Today's cap is scaled by the price then, which overstates a company that has since issued many shares.`,
     `- **The moments:** ${moments.map((m) => `${m.name} = ${m.from} to ${m.to}`).join("; ")}.`,
     `- **Each playbook** runs as in the market replay (who-belongs where numbers decide it, its triggers priced from the chart, each day walked open, low, high, close and the close pass), twice: as the catalog writes it, and as the account runs it (its playbook list and numbers, its rules, the rules of the analyst whose signature playbook it is, and Stop when buying). Approval is assumed; reviews change nothing.`,
-    `- **Not replayed:** ${NOT_REPLAYABLE.map((s) => `${s.id} ("${s.preconditions[0]}")`).join("; ")}. Their test is an event (an earnings surprise, a dated catalyst) with no data here, so they would watch every peer from the first day and their buys would read as chart signals alone.`,
+    `- **Not replayed:** ${NOT_REPLAYABLE.map((s) => `${s.id} ("${s.preconditions[0]}")`).join("; ")}. Their test reads a report day or a decision date, which the whole market has no dated list of here; the case set carries them for its drift and event cases (lib/market-replay/cases.ts, g-case-events).`,
     "",
   ];
 
