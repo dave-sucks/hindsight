@@ -602,7 +602,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
       "Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor",
       "Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low",
       "Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up",
-      "In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock that day",
+      "In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock at the look that finds it far under its floor",
       "After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average",
     ],
     summary:

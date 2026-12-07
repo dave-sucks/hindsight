@@ -40,6 +40,7 @@
  *   when its facts end.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
 import { withReview25Playbooks } from "./__fixtures__/review-2-5-text";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 import { thisWeekText } from "@/lib/agent/context/this-week";
@@ -265,7 +266,7 @@ describe("the Writer and the Holding refresh", () => {
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
-    expect(now["instructions:own"]).toBe(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))))))))))));
+    expect(now["instructions:own"]).toBe(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))))))))))))));
     expect(now["message:playbook_record"]).toBeUndefined();
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
     expect(now["message:stock_data"]).toBe(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, ""));

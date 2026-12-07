@@ -172,7 +172,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     // 2026-12-07 (expert review F3): 0 of 16 notes fit, 95 to 160 words in 3 to 5 sentences joined by semicolons.
     expect(VOICE_RULES).toContain("One thought a sentence: a sentence that needs a semicolon is two, and a fifth means something comes out.");
     // Always look it up first; no tool name or count in a writing rule (expert review 5.1-4).
-    expect(VOICE_RULES).toContain("First, what happened to the company or the stock and what you are doing about it, or that you can't find why it moved.");
+    expect(VOICE_RULES).toContain("First, what happened to the company or the stock (or that you can't find why it moved) and what you are doing about it.");
     expect(VOICE_RULES).toContain("Then why: the company, its group or the market, and whether it touches the reason we own it.");
     expect(VOICE_RULES).toContain("Last, what would change the call, with a price only if the call turns on it.");
     // Opinionated: a note takes a view, never only reports. It says what changed, not what is the same (GEV and ABBV replays, 10-28).
