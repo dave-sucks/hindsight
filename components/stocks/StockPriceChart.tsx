@@ -42,6 +42,7 @@ import {
   paddedDomain,
 } from '@/components/stocks/chart-parts';
 import type { StockCandle } from '@/lib/actions/finnhub.actions';
+import { placeMarks, type ChartPoint } from '@/lib/stocks/chart-marks';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -62,10 +63,22 @@ type TimeMarker = {
   label: string;
 };
 
+// A trade on the line, at its price and time (lib/stocks/chart-marks.ts):
+// filled where it traded, outlined where it was only proposed; its words
+// show in the hover line on its candle.
+type PointMark = {
+  at: string;
+  price: number | null;
+  color: string;
+  filled: boolean;
+  label: string;
+};
+
 type Props = {
   candles: StockCandle[];
   referenceLines?: PriceReferenceLine[];
   verticalMarkers?: TimeMarker[];
+  pointMarks?: PointMark[];
   /** Hide the range pills (used by the compact card chart, fixed window). */
   showControls?: boolean;
   /** Initial range. Defaults to 3M. */
@@ -147,11 +160,24 @@ const RANGE_DAYS: Record<DailyRange, number> = {
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
 /** The tooltip: one line, the price and the volume, nothing else. */
-function OneLineTip({ active, payload }: { active?: boolean; payload?: Array<{ payload?: { close?: number; volume?: number } }> }) {
+function OneLineTip({
+  active,
+  payload,
+  marks,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload?: { close?: number; volume?: number; date?: string; x?: number } }>;
+  /** The trades on each candle, by its axis value. */
+  marks?: Map<string | number, string[]>;
+}) {
   const d = payload?.[0]?.payload;
   if (!active || !d || d.close == null) return null;
+  const trades = marks?.get(d.x ?? d.date ?? '') ?? [];
   return (
     <TipBox>
+      {trades.map((t) => (
+        <div key={t}>{t}</div>
+      ))}
       <span className="text-muted-foreground">Price </span>
       {`$${d.close.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
       {d.volume != null && d.volume > 0 ? (
@@ -184,6 +210,7 @@ export function StockPriceChart({
   candles,
   referenceLines,
   verticalMarkers,
+  pointMarks,
   showControls = true,
   defaultRange = '3M',
   height = 300,
@@ -283,6 +310,14 @@ export function StockPriceChart({
   // Snap each marker to the nearest visible candle, then stagger labels that
   // land on (or near) the same candle so they don't overprint — Watching and
   // Entry often share a date or sit a day apart.
+  // The trades on the candles they fall in; their words by candle, for the hover line.
+  const placedMarks = useMemo(() => placeMarks(pointMarks ?? [], data as ChartPoint[]), [pointMarks, data]);
+  const markWords = useMemo(() => {
+    const words = new Map<string | number, string[]>();
+    for (const m of placedMarks) words.set(m.key, [...(words.get(m.key) ?? []), m.label]);
+    return words;
+  }, [placedMarks]);
+
   const snappedMarkers = useMemo(() => {
     if (isIntraday || !verticalMarkers?.length || data.length < 2) return [];
     const dates = data.map((d) => d.date);
@@ -459,7 +494,7 @@ export function StockPriceChart({
           {/* One line (price, volume) beside the cursor; the time is a badge on the axis under the cursor line. */}
           <Tooltip
             isAnimationActive={false}
-            content={<OneLineTip />}
+            content={<OneLineTip marks={markWords} />}
             wrapperStyle={{ outline: 'none' }}
             cursor={
               <TimeCursor
@@ -606,6 +641,20 @@ export function StockPriceChart({
             activeDot={{ r: 3, fill: endColor }}
             isAnimationActive={!isIntraday}
           />
+
+          {/* The trades, over the line: filled where one traded, outlined where it was only proposed. */}
+          {placedMarks.map((m, i) => (
+            <ReferenceDot
+              key={`mark-${i}`}
+              x={m.key}
+              y={m.y}
+              r={4}
+              fill={m.filled ? m.color : 'var(--card)'}
+              stroke={m.color}
+              strokeWidth={m.filled ? 0 : 1.5}
+              ifOverflow="hidden"
+            />
+          ))}
         </ComposedChart>
       </ResponsiveContainer>
       ) : (
