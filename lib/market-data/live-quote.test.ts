@@ -351,11 +351,13 @@ describe("a split day: the prior close in today's shares (tracker split-day-move
     const v = vendors({ alpaca: "up", finnhub: "up" }, { ...PROBED, SMMT: snap(100, 51) }, [split(1, 2)]);
     const { getLiveQuotes } = await load();
     const out = await getLiveQuotes(["SMMT", "IOT"], { caller: "trigger-check", now: PROBE_AT });
-    expect(v.splitCalls).toEqual(["https://data.alpaca.markets/v1/corporate-actions?types=forward_split%2Creverse_split&start=2026-09-28&end=2026-09-29&limit=1000"]);
+    expect(v.splitCalls).toEqual(["https://data.alpaca.markets/v1/corporate-actions?types=forward_split%2Creverse_split&start=2026-09-15&end=2026-09-29&limit=1000"]);
     expect([out.SMMT.quote?.pc, out.IOT.quote?.pc]).toEqual([50, 37.93]);
-    // Kept for the next pass.
-    await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT });
+    // Kept for the day: a pass hours later asks nothing; the next day asks again.
+    await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: new Date(PROBE_AT.getTime() + 3 * 3_600_000) });
     expect(v.splitCalls).toHaveLength(1);
+    await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: new Date("2026-09-30T18:31:45Z") });
+    expect(v.splitCalls).toHaveLength(2);
   });
 
   it("splits unanswered: the quote is still served, against Alpaca's prior close", async () => {
@@ -395,5 +397,23 @@ describe("a split day: the prior close in today's shares (tracker split-day-move
     const later = await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: new Date(PROBE_AT.getTime() + 61_000) });
     expect(splitAsks).toBe(2);
     expect(later.SMMT.quote?.pc).toBe(50);
+  });
+
+  it("a slow splits read never holds a quote: it is served unadjusted, and the read's answer is used once it lands", async () => {
+    vendors({ alpaca: "up", finnhub: "up" }, { ...PROBED, SMMT: snap(100, 51) }, [split(1, 2)]);
+    const { getLiveQuotes } = await load();
+    const g = global as unknown as { fetch: jest.Mock };
+    const inner = g.fetch.getMockImplementation()!;
+    let land!: () => void;
+    const landed = new Promise<void>((r) => (land = r));
+    g.fetch.mockImplementation(async (url: unknown, init: unknown) => (String(url).includes("corporate-actions") ? landed.then(() => inner(url, init)) : inner(url, init)));
+    const t0 = Date.now();
+    const first = await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT });
+    expect(Date.now() - t0).toBeLessThan(3_000);
+    expect(first.SMMT.quote?.pc).toBe(100);
+    land();
+    await new Promise((r) => setImmediate(r));
+    const next = await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT });
+    expect(next.SMMT.quote?.pc).toBe(50);
   });
 });

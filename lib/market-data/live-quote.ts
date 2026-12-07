@@ -145,38 +145,43 @@ async function fromFinnhub(symbol: string, caller: QuoteCaller, why: string): Pr
 }
 
 /**
- * The splits from the earliest prior bar in these snapshots to today, the whole market in one call. Kept
- * for ten minutes on this instance: an ex-date is set days ahead, and the trigger check asks every five.
- * Unanswered, the prior close stays as Alpaca gave it, and the log says so.
+ * The day's splits: every forward and reverse split with an ex-date in the last two weeks, the whole market in one
+ * call, read once a day on this instance (a map keyed by the Eastern date, so it can't outlive the day; quotes asked
+ * together share the read in flight). A quote never waits on it more than SPLITS_WAIT_MS: a slow or failed read
+ * serves the prior close as Alpaca gave it, a failure is asked again after a minute, and the log says so.
  */
-const SPLITS_KEPT_MS = 10 * 60_000;
-/** A read that failed is remembered a minute, so a splits endpoint that is down holds up one quote a minute, not every one. */
-const SPLITS_FAILED_KEPT_MS = 60_000;
-/** The read itself is kept, so quotes asked together share one call. */
-const splitsSeen = new Map<string, { at: number; keepMs: number; splits: Promise<Record<string, AlpacaSplit[]>> }>();
-async function splitsFor(
-  snaps: Record<string, AlpacaSnapshot>,
-  now: Date,
-  opts: { caller: QuoteCaller; creds?: AlpacaCredentials },
-): Promise<Record<string, AlpacaSplit[]>> {
-  const dates = Object.values(snaps).flatMap((s) => [s.prevDailyBar?.t, s.dailyBar?.t]).filter((t): t is string => typeof t === "string").map((t) => t.slice(0, 10));
-  if (!dates.length) return {};
-  const start = dates.sort()[0];
-  const end = etDate(now);
-  const key = `${start}..${end}`;
-  const kept = splitsSeen.get(key);
-  if (kept && now.getTime() - kept.at < kept.keepMs) return kept.splits;
-  const entry = { at: now.getTime(), keepMs: SPLITS_KEPT_MS, splits: Promise.resolve({} as Record<string, AlpacaSplit[]>) };
+const SPLITS_WAIT_MS = 1_500;
+const SPLITS_RETRY_MS = 60_000;
+const SPLITS_DAYS = 14;
+type Splits = Record<string, AlpacaSplit[]>;
+let splitsToday: { day: string; read: Promise<Splits | null>; failedAt: number | null; got: Splits | null } | null = null;
+
+function readSplits(day: string, now: Date, opts: { caller: QuoteCaller; creds?: AlpacaCredentials }) {
+  const start = etDate(new Date(now.getTime() - SPLITS_DAYS * 86_400_000));
+  const entry = { day, read: Promise.resolve(null as Splits | null), failedAt: null as number | null, got: null as Splits | null };
   // Started inside the promise: a getSplits that throws at once (a test's module double) is a failed read, never a failed quote.
-  entry.splits = Promise.resolve()
-    .then(() => getSplits(start, end, opts))
+  entry.read = Promise.resolve()
+    .then(() => getSplits(start, day, opts))
+    .then((got) => (entry.got = got))
     .catch((err) => {
-    entry.keepMs = SPLITS_FAILED_KEPT_MS;
-    console.warn(`[live-quote] Alpaca's splits did not answer (${key}): a split day's change reads against the old shares: ${err instanceof Error ? err.message : String(err)}`);
-    return {};
-  });
-  splitsSeen.set(key, entry);
-  return entry.splits;
+      entry.failedAt = now.getTime();
+      console.warn(`[live-quote] Alpaca's splits did not answer (${start}..${day}): a split day's change reads against the old shares: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    });
+  return entry;
+}
+
+async function splitsFor(now: Date, opts: { caller: QuoteCaller; creds?: AlpacaCredentials }): Promise<Splits> {
+  const day = etDate(now);
+  if (!splitsToday || splitsToday.day !== day || (splitsToday.failedAt != null && now.getTime() - splitsToday.failedAt >= SPLITS_RETRY_MS)) {
+    splitsToday = readSplits(day, now, opts);
+  }
+  const entry = splitsToday;
+  if (entry.got) return entry.got;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = await Promise.race([entry.read, new Promise<null>((done) => (timer = setTimeout(() => done(null), SPLITS_WAIT_MS)))]);
+  clearTimeout(timer);
+  return waited ?? {};
 }
 
 /**
@@ -207,7 +212,7 @@ export async function getLiveQuotes(
   let alpacaSaid: string | undefined;
   try {
     const snaps = await getSnapshots(wanted, { creds: opts.creds, caller: opts.caller });
-    const splits = await splitsFor(snaps, now, opts);
+    const splits = await splitsFor(now, opts);
     for (const symbol of wanted) {
       const q = quoteFromSnapshot(snaps[symbol], now, splits[symbol]);
       if (q) out[symbol] = { quote: { ...q, source: "alpaca" } };

@@ -63,6 +63,7 @@ const snapshotOf = (symbol: string) => {
 function vendors(opts: { alpacaLeft?: number } = {}) {
   const left = { alpaca: opts.alpacaLeft ?? 10_000, finnhub: 60 };
   const served = { alpaca: 0, finnhub: 0 };
+  const splits = { calls: 0 };
   const refused = { alpaca: 0, finnhub: 0 };
   const reset = String(Math.floor(PASS_AT.getTime() / 1000) + 49);
   const reply = (status: number, body: unknown, vendor: "alpaca" | "finnhub") =>
@@ -79,8 +80,11 @@ function vendors(opts: { alpacaLeft?: number } = {}) {
     }) as unknown as Response;
   (global as unknown as { fetch: unknown }).fetch = jest.fn(async (url: unknown) => {
     const u = new URL(String(url));
-    // The day's splits (lib/market-data/live-quote): none, and not counted with the quote calls.
-    if (u.pathname.includes("/v1/corporate-actions")) return reply(200, { corporate_actions: {}, next_page_token: null }, "alpaca");
+    // The day's splits (lib/market-data/live-quote): none, one read a day, counted apart from the quote calls.
+    if (u.pathname.includes("/v1/corporate-actions")) {
+      splits.calls += 1;
+      return reply(200, { corporate_actions: {}, next_page_token: null }, "alpaca");
+    }
     const vendor = u.host.includes("alpaca") ? "alpaca" : "finnhub";
     if (left[vendor] <= 0) {
       refused[vendor] += 1;
@@ -97,7 +101,7 @@ function vendors(opts: { alpacaLeft?: number } = {}) {
     const pc = snap.prevDailyBar.c;
     return reply(200, { c, d: c - pc, dp: ((c - pc) / pc) * 100, h: snap.dailyBar.h, l: snap.dailyBar.l, o: snap.dailyBar.o, pc, t: Math.floor(Date.now() / 1000) - 30 }, vendor);
   });
-  return { left, served, refused };
+  return { left, served, refused, splits };
 }
 
 function book(): PrismaDouble {
@@ -244,6 +248,8 @@ describe("a trigger pass while the app is in use", () => {
     const l = await load();
     await l.pass();
     expect(v.served).toEqual({ alpaca: 1, finnhub: 0 });
+    // And the day's one read of Alpaca's splits, not one a quote.
+    expect(v.splits.calls).toBe(1);
   });
 
   it("Alpaca's own minute nearly spent by other servers: pages, chat and writer yield; the pass still prices all 33", async () => {
