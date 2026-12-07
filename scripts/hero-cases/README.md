@@ -57,8 +57,10 @@ shape, or as it is today (`sell`, `add`, `write_note`, `edit_triggers`,
 `watch_again`, `stop_watching`…), graded on the run's own calls. Each rule is
 read in its own names, so one case may mix them. A rule in today's names on a
 thesis edit (`watch_again`, `edit_triggers`…) asks for a note on the stock, as
-its old `update_thesis` did; a sale, an add and a take-back stand alone, as
-their old calls did. Name the case's stock in `where` (`thesis_id`, `ticker`),
+its old `update_thesis` did. A buy, a sale, an add and a take-back ask for it
+too, in either names: in a run their card takes its reason from the run's note
+on the stock, so one with no note on its stock fails (the chat's stand alone,
+as the owner asked for them). A look that has made one waits for its note. Name the case's stock in `where` (`thesis_id`, `ticker`),
 so a call on another stock never passes. A call the tool's schema refused is
 never graded; a change the save would refuse still counts, since a case keeps
 each trigger as its sentence and the replay can't run the save.
