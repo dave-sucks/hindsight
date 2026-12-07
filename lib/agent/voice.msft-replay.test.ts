@@ -39,7 +39,8 @@ describe("Microsoft, 2026-11-04: the add proposal's reason", () => {
   it("the rules' own example note fits the rules", () => {
     const example = VOICE_RULES.match(/A note, for an invented company: "([^"]+)"/)![1];
     expect(noteCheck(example)).toEqual([]);
-    expect(numbersOf(example)).toEqual(["6%", "$870", "$39.80"]);
+    // 2026-12-07, F3's second read: the example is four sentences of one thought each; the position's dollars left it, and (the lead's read of #1334) so did the stop: what changes the mind is the business.
+    expect(numbersOf(example)).toEqual(["6%"]);
   });
 
   it("the measure counts as the rules count: a date's day and a share count are not numbers, and the desk's words are named", () => {
