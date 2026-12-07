@@ -48,16 +48,17 @@ interface Form4Summary {
  * as noise beside a sale the insider chose that day (gap g-insider-planned-sale).
  * The plan is named in a footnote on the row ("pursuant to a 10b5-1 plan adopted
  * on July 6, 2026"), and since 2023 in a box on the form; with the box ticked and
- * no footnote naming the plan, every row is taken as the plan's. Pure.
+ * no footnote naming the plan, every row is taken as the plan's, except one whose
+ * footnote says it was not (a plan "terminated", a sale "not made pursuant to" one). Pure.
  */
 export function form4Transactions(xml: string): Form4Summary[] {
   // The first reporting owner names the filing; its role is the Form 4's own words (lib/market-data/form4.ts).
   const first = form4Owners(xml)[0];
   const insider = first?.name ?? "Unknown insider";
   const role = first?.role ?? "Insider";
-  const planNotes = new Set(
-    [...xml.matchAll(/<footnote id="([^"]+)">([\s\S]*?)<\/footnote>/g)].filter((m) => PLAN.test(m[2])).map((m) => m[1]),
-  );
+  const footnotes = [...xml.matchAll(/<footnote id="([^"]+)">([\s\S]*?)<\/footnote>/g)];
+  const planNotes = new Set(footnotes.filter((m) => PLAN.test(m[2]) && !NOT_PLAN.test(m[2])).map((m) => m[1]));
+  const notPlanNotes = new Set(footnotes.filter((m) => NOT_PLAN.test(m[2])).map((m) => m[1]));
   const boxTicked = /<aff10b5One>\s*(1|true)\s*<\/aff10b5One>/.test(xml);
 
   const txns: Form4Summary[] = [];
@@ -70,7 +71,7 @@ export function form4Transactions(xml: string): Form4Summary[] {
     const price = parseFloat(block.match(/<transactionPricePerShare>\s*<value>([\d.]+)<\/value>/)?.[1] ?? "");
     if (date && Number.isFinite(shares) && shares > 0 && Number.isFinite(price)) {
       const notes = [...block.matchAll(/<footnoteId id="([^"]+)"/g)].map((m) => m[1]);
-      const planned = planNotes.size > 0 ? notes.some((n) => planNotes.has(n)) : boxTicked;
+      const planned = planNotes.size > 0 ? notes.some((n) => planNotes.has(n)) : boxTicked && !notes.some((n) => notPlanNotes.has(n));
       txns.push({ date: date.slice(0, 10), insider, role, side, shares, avgPrice: price, value: shares * price, ...(planned ? { planned: true as const } : {}) });
     }
   }
@@ -79,6 +80,8 @@ export function form4Transactions(xml: string): Form4Summary[] {
 
 /** A footnote that names a trading plan set in advance. */
 const PLAN = /10b5-?1|trading plan/i;
+/** A footnote that says a trade was not the plan's: "not made pursuant to a Rule 10b5-1 plan", a plan that "was terminated", a sale that was "discretionary". */
+const NOT_PLAN = /\bnot\b[^.]*?(10b5-?1|trading plan|pursuant)|\b(was|were|been)\s+terminated\b|\bdiscretionary\b/i;
 
 /** What a filing says of itself: its reporting owner, and for an amendment (4/A) the day the filing it corrects was filed and whether it restates the trades. Pure. */
 export function form4Header(xml: string): { ownerCik: string | null; amends: string | null; restatesTrades: boolean } {
@@ -89,17 +92,53 @@ export function form4Header(xml: string): { ownerCik: string | null; amends: str
   };
 }
 
+/** Each trade row's day and share count, whatever its code: what an amendment's row is matched on. Pure. */
+function rowKeys(xml: string): string[] {
+  return (xml.match(/<nonDerivativeTransaction>[\s\S]*?<\/nonDerivativeTransaction>/g) ?? []).flatMap((b) => {
+    const date = b.match(/<transactionDate>\s*<value>([^<]+)<\/value>/)?.[1]?.trim();
+    const shares = parseFloat(b.match(/<transactionShares>\s*<value>([\d.]+)<\/value>/)?.[1] ?? "");
+    return date && Number.isFinite(shares) ? [`${date.slice(0, 10)}|${shares}`] : [];
+  });
+}
+
 /**
- * Each filing's trades, with every amendment in place of the filing it corrects (gap g-insider-amended-form4):
- * a 4/A restates its owner's trades from the original, so summing both counted them twice, and an
- * original's wrong code stayed counted (CrowdStrike, Oct 19, 2026: a director's grant first filed as an
- * open-market sale). The original is the same owner's Form 4 filed on the day the 4/A names. A 4/A
- * with no trades in it (a footnote fixed) replaces nothing. Pure.
+ * Each filing's trades, with every amendment's rows in place of the rows they correct (gap
+ * g-insider-amended-form4): a 4/A restates the rows it corrects, so summing both counted them twice, and
+ * an original's wrong code stayed counted (CrowdStrike, Oct 19, 2026: a director's grant first filed as an
+ * open-market sale). The original is the same owner's Form 4 filed on the day the 4/A names, or an earlier
+ * 4/A of it; a row it restates is one of the same trade day and share count, whatever its code, and only
+ * that row is dropped: the original's other rows stay, and a 4/A whose rows match none (a row added, a
+ * footnote fixed) drops nothing. Pure.
  */
 export function withAmendments(filings: Array<{ form: string; filed: string; xml: string | null }>): Form4Summary[][] {
-  const read = filings.map((f) => (f.xml ? { ...f, xml: f.xml, header: form4Header(f.xml) } : null));
-  const replaced = new Set(read.flatMap((a) => (a?.header.amends && a.header.restatesTrades ? [`${a.header.ownerCik}|${a.header.amends}`] : [])));
-  return read.map((f) => (!f || (f.form === "4" && replaced.has(`${f.header.ownerCik}|${f.filed}`)) ? [] : form4Transactions(f.xml)));
+  const read = filings.map((f) => (f.xml ? { form: f.form, filed: f.filed, xml: f.xml, header: form4Header(f.xml) } : null));
+  const out = read.map((f) => (f ? form4Transactions(f.xml) : []));
+  // Oldest amendment first, so a later one corrects an earlier one too (filings come newest first: on a tie, the later index is older).
+  const amendments = read
+    .map((f, i) => ({ f, i }))
+    .filter((x): x is { f: NonNullable<typeof x.f>; i: number } => !!x.f?.header.amends)
+    .sort((a, b) => a.f.filed.localeCompare(b.f.filed) || b.i - a.i);
+  const done: number[] = [];
+  for (const { f: a, i } of amendments) {
+    const left = new Map<string, number>();
+    for (const k of rowKeys(a.xml)) left.set(k, (left.get(k) ?? 0) + 1);
+    // What it corrects: an earlier amendment of the same filing (newest first), then the original.
+    const targets = [
+      ...done.slice().reverse().filter((j) => read[j]!.header.ownerCik === a.header.ownerCik && read[j]!.header.amends === a.header.amends),
+      ...read.flatMap((g, j) => (g && g.form === "4" && g.filed === a.header.amends && g.header.ownerCik === a.header.ownerCik ? [j] : [])),
+    ];
+    for (const j of targets) {
+      out[j] = out[j].filter((t) => {
+        const k = `${t.date}|${t.shares}`;
+        const n = left.get(k) ?? 0;
+        if (n === 0) return true;
+        left.set(k, n - 1);
+        return false;
+      });
+    }
+    done.push(i);
+  }
+  return out;
 }
 
 /**
@@ -184,7 +223,12 @@ export async function loadInsiderActivity(ticker: string, days = 90) {
     // Rollups.
     const totalTxns = recentTxns.length;
     let netValue = 0;
-    for (const t of recentTxns) netValue += t.side === "BUY" ? t.value : -t.value;
+    let plannedValue = 0;
+    for (const t of recentTxns) {
+      const v = t.side === "BUY" ? t.value : -t.value;
+      netValue += v;
+      if (t.planned) plannedValue += v;
+    }
 
     const netDirection: "BUYING" | "SELLING" | "MIXED" | "FLAT" =
       totalTxns === 0
@@ -222,6 +266,8 @@ export async function loadInsiderActivity(ticker: string, days = 90) {
       windowDays: days,
       netDirection,
       netValue,
+      // How much of the net was on plans set in advance: the net line says it, so a planned sale isn't read as one chosen that day.
+      plannedValue,
       totalTxns,
       topInsiders,
       // Each person's day netted first, then the newest 25 kept: a day the cut straddled read short (NVDA, 27 fills).

@@ -172,6 +172,13 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
     expect(block).toMatch(/Flower Johanna \(Director\): SELL 1,000 shares @ \$230\.00 = \$230K$/m);
   });
 
+  it("says on the net line how much of it was on plans set in advance (g-insider-planned-sale)", () => {
+    const fill = { date: "2026-10-19", insider: "Flower Johanna", role: "Director", side: "SELL" as const, shares: 2_000, avgPrice: 230, value: 460_000 };
+    const insider = { windowDays: 90, netDirection: "SELLING" as const, netValue: -460_000, totalTxns: 1, topInsiders: [], recentTxns: [fill] };
+    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -230_000 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d; -$230K of it on plans set in advance)");
+    expect(formatDataBlock({ ...inputs(chart), insider })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)");
+  });
+
   it("keeps one person's buy and sale on the same day as two lines", () => {
     const fill = (side: "BUY" | "SELL", shares: number, price: number) => ({ date: "2026-12-04", insider: "Jane Roe", role: "CFO", side, shares, avgPrice: price, value: shares * price });
     const days = insiderDays([fill("SELL", 1_000, 180), fill("BUY", 200, 178), fill("SELL", 1_000, 182)]);

@@ -113,6 +113,8 @@ interface InsiderInput {
   windowDays: number;
   netDirection: "BUYING" | "SELLING" | "MIXED" | "FLAT";
   netValue: number;
+  /** The part of the net made on plans set in advance (10b5-1); absent on a case saved before. */
+  plannedValue?: number;
   totalTxns: number;
   topInsiders: { name: string; role: string; netValue: number; netShares: number; txnCount: number }[];
   recentTxns: {
@@ -638,13 +640,9 @@ function buildInsider(i: InsiderInput | null): string {
   if (!i) return "(insider activity unavailable)";
   if (i.totalTxns === 0) return `No Form 4 transactions in the last ${i.windowDays} days.`;
   const lines: string[] = [];
-  const valueStr =
-    Math.abs(i.netValue) >= 1e6
-      ? `$${(Math.abs(i.netValue) / 1e6).toFixed(2)}M`
-      : `$${Math.round(Math.abs(i.netValue) / 1e3)}K`;
-  lines.push(
-    `Net direction: ${i.netDirection} (${i.netValue >= 0 ? "+" : "-"}${valueStr} across ${i.totalTxns} transaction(s), ${i.windowDays}d)`,
-  );
+  const money = (v: number) => `${v >= 0 ? "+" : "-"}${Math.abs(v) >= 1e6 ? `$${(Math.abs(v) / 1e6).toFixed(2)}M` : `$${Math.round(Math.abs(v) / 1e3)}K`}`;
+  const planned = i.plannedValue ? `; ${money(i.plannedValue)} of it on plans set in advance` : "";
+  lines.push(`Net direction: ${i.netDirection} (${money(i.netValue)} across ${i.totalTxns} transaction(s), ${i.windowDays}d${planned})`);
   lines.push("");
   lines.push(`Top insiders by net value:`);
   for (const ins of i.topInsiders.slice(0, 5)) {

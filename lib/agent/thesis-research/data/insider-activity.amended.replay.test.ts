@@ -75,3 +75,76 @@ describe("a sale under a 10b5-1 plan says so", () => {
   });
 
 });
+
+describe("an amendment replaces the rows it restates, not the whole filing", () => {
+  const rowsOf = (x: string) => x.match(/<nonDerivativeTransaction>[\s\S]*?<\/nonDerivativeTransaction>/g) ?? [];
+  /** The Oct 19 filing cut to the rows wanted, moved to a date, or made a 4/A of the filing of a given day. */
+  const form = (keep: number[], opts: { date?: string; amends?: string; owner?: string } = {}) => {
+    const rows = rowsOf(sold);
+    let out = sold.replace(/<nonDerivativeTable>[\s\S]*<\/nonDerivativeTable>/, `<nonDerivativeTable>${keep.map((i) => rows[i]).join("")}</nonDerivativeTable>`);
+    if (opts.date) out = out.replace(/(<transactionDate>\s*<value>)[^<]+/g, `$1${opts.date}`);
+    if (opts.amends) out = out.replace(/<documentType>[^<]+<\/documentType>/, `<documentType>4/A</documentType><dateOfOriginalSubmission>${opts.amends}</dateOfOriginalSubmission>`);
+    if (opts.owner) out = out.replace(/<rptOwnerCik>[^<]+/, `<rptOwnerCik>${opts.owner}`);
+    return out;
+  };
+  const shares = (lists: ReturnType<typeof withAmendments>) => lists.map((l) => l.reduce((s, t) => s + t.shares, 0));
+  const all = (keep: number[]) => form4Transactions(form(keep)).reduce((s, t) => s + t.shares, 0);
+
+  it("a 4/A that restates one of three sales drops that one and keeps the other two", () => {
+    const out = withAmendments([{ form: "4/A", filed: "2026-10-21", xml: form([0], { amends: "2026-10-19" }) }, { form: "4", filed: "2026-10-19", xml: form([0, 1, 2]) }]);
+    expect(out[1]).toHaveLength(2);
+    expect(shares(out)).toEqual([all([0]), all([1, 2])]);
+  });
+
+  it("two Form 4s the same day: only the rows the 4/A restates go, the other filing stays whole", () => {
+    const morning = form([0, 1], { date: "2026-10-15" });
+    const evening = form([2, 3], { date: "2026-10-16" });
+    const out = withAmendments([
+      { form: "4/A", filed: "2026-10-21", xml: form([2, 3], { date: "2026-10-16", amends: "2026-10-19" }) },
+      { form: "4", filed: "2026-10-19", xml: evening },
+      { form: "4", filed: "2026-10-19", xml: morning },
+    ]);
+    expect(out.map((l) => l.length)).toEqual([2, 0, 2]);
+  });
+
+  it("a 4/A that adds a row the original left out keeps both", () => {
+    const out = withAmendments([{ form: "4/A", filed: "2026-10-21", xml: form([5], { amends: "2026-10-19" }) }, { form: "4", filed: "2026-10-19", xml: form([0, 1, 2]) }]);
+    expect(out.map((l) => l.length)).toEqual([1, 3]);
+  });
+
+  it("two amendments of one filing count its rows once", () => {
+    const fix = form([2, 3], { amends: "2026-10-19" });
+    const out = withAmendments([{ form: "4/A", filed: "2026-10-23", xml: fix }, { form: "4/A", filed: "2026-10-21", xml: fix }, { form: "4", filed: "2026-10-19", xml: form([2, 3]) }]);
+    expect(out.map((l) => l.length)).toEqual([2, 0, 0]);
+  });
+
+  it("another owner's Form 4 the same day stays", () => {
+    const out = withAmendments([
+      { form: "4/A", filed: "2026-10-21", xml: form([2, 3], { amends: "2026-10-19" }) },
+      { form: "4", filed: "2026-10-19", xml: form([2, 3]) },
+      { form: "4", filed: "2026-10-19", xml: form([2, 3], { owner: "0009999999" }) },
+    ]);
+    expect(out.map((l) => l.length)).toEqual([2, 0, 2]);
+  });
+
+  it("a 4/A that couldn't be read, or names a day with no Form 4 of its owner, drops nothing", () => {
+    expect(withAmendments([{ form: "4/A", filed: "2026-10-21", xml: null }, { form: "4", filed: "2026-10-19", xml: form([2, 3]) }])[1]).toHaveLength(2);
+    expect(withAmendments([{ form: "4/A", filed: "2026-10-21", xml: form([2, 3], { amends: "2026-10-16" }) }, { form: "4", filed: "2026-10-19", xml: form([2, 3]) }]).map((l) => l.length)).toEqual([2, 2]);
+  });
+});
+
+describe("a footnote that says the sale was not the plan's", () => {
+  const PLAN_NOTE = /Includes shares sold pursuant to a 10b5-1 plan adopted on [^<]+/;
+  const marks = (text: string, box = "1") =>
+    form4Transactions(sold.replace(PLAN_NOTE, text).replace(/<aff10b5One>\s*1\s*<\/aff10b5One>/, `<aff10b5One>${box}</aff10b5One>`)).map((r) => !!r.planned);
+
+  it("a sale 'not made pursuant to' a plan, or after the plan 'was terminated', is not marked, box or no box", () => {
+    expect(marks("The sales reported were not made pursuant to a Rule 10b5-1 trading plan.", "0").some(Boolean)).toBe(false);
+    expect(marks("The reporting person's Rule 10b5-1 trading plan was terminated on September 1, 2026; these sales were discretionary.", "0").some(Boolean)).toBe(false);
+    expect(marks("The sales reported were not made pursuant to a Rule 10b5-1 trading plan.").some(Boolean)).toBe(false);
+  });
+
+  it("a pre-arranged trading plan with no rule named is still a plan", () => {
+    expect(marks("Sold under a pre-arranged trading plan adopted March 2, 2026.", "0").every(Boolean)).toBe(true);
+  });
+});
