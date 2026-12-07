@@ -40,8 +40,10 @@ const seconds = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
 type Vendors = { alpaca: "up" | "down" | "spent"; finnhub: "up" | "spent"; alpacaRemaining?: number };
 
 /** Both vendors behind one fetch, each reporting what its key has left this minute. */
-function vendors(state: Vendors, snapshots: Record<string, AlpacaSnapshot> = PROBED) {
+function vendors(state: Vendors, snapshots: Record<string, AlpacaSnapshot> = PROBED, splits: object[] = []) {
   const calls: { url: string; init: RequestInit & { next?: unknown } }[] = [];
+  // Alpaca's corporate actions (the day's splits) are kept apart, so the counts below stay the snapshot calls'.
+  const splitCalls: string[] = [];
   let alpacaRemaining = state.alpacaRemaining ?? 9_999;
   let finnhubRemaining = 59;
   const reset = String(Math.floor(Date.now() / 1000) + 40);
@@ -49,6 +51,11 @@ function vendors(state: Vendors, snapshots: Record<string, AlpacaSnapshot> = PRO
     ({ ok: status === 200, status, headers: new Headers(headers), json: async () => body, text: async () => JSON.stringify(body) }) as unknown as Response;
   (global as unknown as { fetch: unknown }).fetch = jest.fn(async (url: unknown, init: unknown) => {
     const u = String(url);
+    if (u.includes("/v1/corporate-actions")) {
+      splitCalls.push(u);
+      if (state.alpaca !== "up") throw new Error("connect ETIMEDOUT");
+      return reply(200, { corporate_actions: { forward_splits: splits.filter((x) => (x as { new_rate: number; old_rate: number }).new_rate > (x as { old_rate: number }).old_rate), reverse_splits: splits.filter((x) => (x as { new_rate: number; old_rate: number }).new_rate < (x as { old_rate: number }).old_rate) }, next_page_token: null }, {});
+    }
     calls.push({ url: u, init: (init ?? {}) as RequestInit });
     if (u.includes("data.alpaca.markets")) {
       if (state.alpaca === "down") throw new Error("connect ETIMEDOUT");
@@ -72,7 +79,7 @@ function vendors(state: Vendors, snapshots: Record<string, AlpacaSnapshot> = PRO
     };
     return reply(200, fh[symbol] ?? { c: 0, d: null, dp: null, h: 0, l: 0, o: 0, pc: 0, t: 0 }, h);
   });
-  return { calls, to: (host: string) => calls.filter((c) => c.url.includes(host)) };
+  return { calls, splitCalls, to: (host: string) => calls.filter((c) => c.url.includes(host)) };
 }
 
 const OLD_ENV = process.env;
@@ -305,5 +312,59 @@ describe("who yields when Alpaca's minute runs low", () => {
     jest.setSystemTime(new Date(PROBE_AT.getTime() + 41_000));
     expect((await getLiveQuote("SMMT", { caller: "other" })).quote?.source).toBe("alpaca");
     expect(v.to("alpaca")).toHaveLength(2);
+  });
+});
+
+describe("a split day: the prior close in today's shares (tracker split-day-move)", () => {
+  // Mid-session, the prior bar in the old shares as Alpaca's snapshot gives it.
+  const snap = (prior: number, last: number): AlpacaSnapshot => ({
+    latestTrade: { p: last, t: "2026-09-29T18:31:45Z" },
+    dailyBar: { t: "2026-09-29T04:00:00Z", o: last, h: last, l: last, c: last, v: 1_000 },
+    prevDailyBar: { t: "2026-09-28T04:00:00Z", o: prior, h: prior, l: prior, c: prior, v: 1_000 },
+  });
+  const split = (old_rate: number, new_rate: number, ex_date = "2026-09-29") => ({ symbol: "SMMT", ex_date, old_rate, new_rate });
+
+  it("a 2-for-1 reads +2%, not −49%", async () => {
+    const { quoteFromSnapshot } = await load();
+    expect(quoteFromSnapshot(snap(100, 51), PROBE_AT)?.dp).toBeCloseTo(-49, 5);
+    const q = quoteFromSnapshot(snap(100, 51), PROBE_AT, [split(1, 2)]);
+    expect([q?.pc, q?.d]).toEqual([50, 1]);
+    expect(q?.dp).toBeCloseTo(2, 5);
+  });
+
+  it("a 1-for-10 reads −4%, not +860%", async () => {
+    const { quoteFromSnapshot } = await load();
+    const q = quoteFromSnapshot(snap(1.25, 12), PROBE_AT, [split(10, 1)]);
+    expect([q?.pc, q?.d]).toEqual([12.5, -0.5]);
+    expect(q?.dp).toBeCloseTo(-4, 5);
+  });
+
+  it("a split before the prior bar, or after today, changes nothing; after the bell the finished session is adjusted the same", async () => {
+    const { quoteFromSnapshot } = await load();
+    expect(quoteFromSnapshot(snap(100, 51), PROBE_AT, [split(1, 2, "2026-09-28")])?.pc).toBe(100);
+    expect(quoteFromSnapshot(snap(100, 51), PROBE_AT, [split(1, 2, "2026-09-30")])?.pc).toBe(100);
+    const evening = new Date("2026-09-29T22:00:00Z");
+    expect(quoteFromSnapshot(snap(100, 51), evening, [split(1, 2)])?.pc).toBe(50);
+  });
+
+  it("getLiveQuotes asks Alpaca for the window's splits once and applies them to the stock that split", async () => {
+    const v = vendors({ alpaca: "up", finnhub: "up" }, { ...PROBED, SMMT: snap(100, 51) }, [split(1, 2)]);
+    const { getLiveQuotes } = await load();
+    const out = await getLiveQuotes(["SMMT", "IOT"], { caller: "trigger-check", now: PROBE_AT });
+    expect(v.splitCalls).toEqual(["https://data.alpaca.markets/v1/corporate-actions?types=forward_split%2Creverse_split&start=2026-09-28&end=2026-09-29&limit=1000"]);
+    expect([out.SMMT.quote?.pc, out.IOT.quote?.pc]).toEqual([50, 37.93]);
+    // Kept for the next pass.
+    await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT });
+    expect(v.splitCalls).toHaveLength(1);
+  });
+
+  it("splits unanswered: the quote is still served, against Alpaca's prior close", async () => {
+    vendors({ alpaca: "up", finnhub: "up" }, { ...PROBED, SMMT: snap(100, 51) }, [split(1, 2)]);
+    const { getLiveQuotes } = await load();
+    const g = global as unknown as { fetch: jest.Mock };
+    const inner = g.fetch.getMockImplementation()!;
+    g.fetch.mockImplementation(async (url: unknown, init: unknown) => (String(url).includes("corporate-actions") ? Promise.reject(new Error("connect ETIMEDOUT")) : inner(url, init)));
+    const out = await getLiveQuotes(["SMMT"], { caller: "trigger-check", now: PROBE_AT });
+    expect([out.SMMT.quote?.c, out.SMMT.quote?.pc]).toEqual([51, 100]);
   });
 });

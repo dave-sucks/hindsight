@@ -106,7 +106,7 @@ An agent is its instructions, its context and its tools, and what starts a run g
 Inngest functions in `lib/inngest/functions/`, served from `app/api/inngest/route.ts`.
 
 #### Live price
-`lib/market-data/live-quote.ts`: Alpaca first, Finnhub behind it (not for the heatmap's 500 names). Never cached.
+`lib/market-data/live-quote.ts`: Alpaca first, Finnhub behind it (not for the heatmap's 500 names). Never cached. On a split day the prior close is put in today's shares from Alpaca's corporate actions (`getSplits`, kept ten minutes), so a 2-for-1 is not a −50% day.
 
 #### Chart numbers
 `indicator-snapshot.ts` → `TickerIndicators`, from `lib/market-data/price-structure.ts`.
