@@ -145,6 +145,13 @@ describe("an amendment replaces the rows it restates, not the whole filing", () 
     expect(withheld[1]).toMatchObject([{ side: "SELL", shares: 750 }]);
   });
 
+  it("a 4/A row of another code takes a row that is no trade before the sale of the same size", () => {
+    const original = withRows([coded("M", 500), coded("S", 500), coded("F", 500)]);
+    expect(withAmendments([{ form: "4/A", filed: "2026-10-21", xml: withRows([coded("M", 500), coded("M", 500)], "2026-10-19") }, { form: "4", filed: "2026-10-19", xml: original }])[1]).toHaveLength(1);
+    expect(withAmendments([{ form: "4/A", filed: "2026-10-21", xml: withRows([coded("A", 500)], "2026-10-19") }, { form: "4", filed: "2026-10-19", xml: withRows([coded("S", 500), coded("F", 500)]) }])[1]).toHaveLength(1);
+    expect(withAmendments([{ form: "4/A", filed: "2026-10-21", xml: withRows([coded("A", 500), coded("A", 500)], "2026-10-19") }, { form: "4", filed: "2026-10-19", xml: original }])[1]).toHaveLength(1);
+  });
+
   it("a 4/A that refiles a sale under another code drops the sale (CrowdStrike's grant, made up the same way)", () => {
     const out = withAmendments([{ form: "4/A", filed: "2026-10-21", xml: withRows([coded("A", 402)], "2026-10-19") }, { form: "4", filed: "2026-10-19", xml: withRows([coded("S", 402), coded("A", 18, "2026-10-16")]) }]);
     expect(out).toEqual([[], []]);
@@ -172,6 +179,30 @@ describe("a footnote that says the sale was not the plan's", () => {
   ])("'%s' reads as a sale the owner chose, box or no box", (text) => {
     expect(marks(text, "0").some(Boolean)).toBe(false);
     expect(marks(text, "1").some(Boolean)).toBe(false);
+  });
+
+  it.each([
+    "This was a discretionary sale by the reporting person.",
+    "The reporting person adopted a Rule 10b5-1 trading plan on March 2, 2026. The sales reported on this form were not made pursuant to that plan.",
+    "The reporting person has a Rule 10b5-1 trading plan. This sale was made outside of it.",
+    "The reporting person's Rule 10b5-1 trading plan covers other shares. These shares were not sold under it.",
+    "The sale followed the expiration of the reporting person's Rule 10b5-1 trading plan.",
+    "The sale was made prior to the adoption of the reporting person's Rule 10b5-1 trading plan.",
+    "The sale was made in an open-market transaction rather than under the reporting person's Rule 10b5-1 trading plan.",
+    "The sale was unrelated to the reporting person's Rule 10b5-1 trading plan.",
+    "The shares were not sold by Smith Capital Partners, L.P. pursuant to a Rule 10b5-1 trading plan.",
+  ])("read whole, '%s' is a sale the owner chose, box or no box", (text) => {
+    expect(marks(text, "0").some(Boolean)).toBe(false);
+    expect(marks(text, "1").some(Boolean)).toBe(false);
+  });
+
+  it.each([
+    "Sold pursuant to a Rule 10b5-1 trading plan that was not modified after its adoption on May 1, 2026.",
+    "Sold under the reporting person's Rule 10b5-1 trading plan No. 2, adopted on May 1, 2026.",
+    "Sold pursuant to a Rule 10b5-1 trading plan and was non-discretionary.",
+    "Shares sold to cover taxes under a Rule 10b5-1 instruction; the sale does not represent a discretionary trade by the reporting person.",
+  ])("a plan's own words, '%s', still read as the plan's", (text) => {
+    expect(marks(text, "0").every(Boolean)).toBe(true);
   });
 
   it("a sale 'not made pursuant to' a plan, or after the plan 'was terminated', is not marked, box or no box", () => {

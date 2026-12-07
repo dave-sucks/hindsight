@@ -56,10 +56,11 @@ interface Form4Row {
  * The plan is named in a footnote on the row ("pursuant to a 10b5-1 plan adopted
  * on July 6, 2026"), and since 2023 in a box on the form; with the box ticked and
  * no footnote naming the plan, every row is taken as the plan's, except one whose
- * footnote says otherwise. A footnote names the plan only in a sentence with no
- * negation in it ("none of the shares were sold under a 10b5-1 plan", a plan
- * "terminated" or "expired", a sale "outside" one): reading a planned sale as
- * chosen is the safe side. Pure.
+ * footnote says otherwise. The footnote is read whole: one that calls the trade
+ * "discretionary", or names a plan and has a negation anywhere in it ("none of the
+ * shares were sold under a 10b5-1 plan", a plan "terminated" or "expired", a sale
+ * "outside" one or "prior to" it), says the trade was not the plan's. Reading a
+ * planned sale as chosen is the safe side. Pure.
  */
 function form4Rows(xml: string): Form4Row[] {
   // The first reporting owner names the filing; its role is the Form 4's own words (lib/market-data/form4.ts).
@@ -95,16 +96,18 @@ export function form4Transactions(xml: string): Form4Summary[] {
   return form4Rows(xml).flatMap((r) => (r.trade ? [r.trade] : []));
 }
 
-/** A sentence that names a trading plan set in advance. */
+/** A footnote that names a trading plan set in advance. */
 const PLAN = /10b5-?1|trading plan/i;
-/** Any negation in a sentence: one that names a plan this way says a trade was not the plan's. */
-const NEGATION = /\b(no|none|not|without|outside|other than|expired|terminat\w*|discretionary)\b/i;
-/** What a footnote says of a plan: a trade on one ("plan"), a trade not on one ("not"), or nothing about one. */
+/** A negation anywhere in a footnote that names a plan: it says a trade was not the plan's. */
+const NEGATION = /\b(no|none|not|without|outside|other than|expir\w*|terminat\w*|prior to|rather than|instead of|unrelated)\b/i;
+/** Words a plan's own footnote uses that are no denial: a plan "not modified", plan "No. 2", a "non-discretionary" sale, one that "does not represent a discretionary trade". */
+const NOT_A_DENIAL = /\bnon-discretionary\b|\bnot\b[^.;]{0,40}?\bdiscretionary\s+(trade|sale|transaction)s?\b|\bnot\s+(been\s+)?(modified|amended)\b|\bNo\.\s*\d/gi;
+/** What a footnote says of a plan, read whole: a trade on one ("plan"), a trade not on one ("not"), or nothing about one. */
 function planSaid(text: string): "plan" | "not" | null {
-  const sentences = text.split(/(?<=[.;])\s+/).filter((x) => PLAN.test(x));
-  if (!sentences.length) return null;
-  if (sentences.some((x) => NEGATION.test(x)) || /\bdiscretionary\b/i.test(text)) return "not";
-  return "plan";
+  const said = text.replace(NOT_A_DENIAL, " ");
+  if (/\bdiscretionary\b/i.test(said)) return "not";
+  if (!PLAN.test(text)) return null;
+  return NEGATION.test(said) ? "not" : "plan";
 }
 
 /** What a filing says of itself: its reporting owner, and for an amendment (4/A) the day the filing it corrects was filed. Pure. */
@@ -121,8 +124,9 @@ export function form4Header(xml: string): { ownerCik: string | null; amends: str
  * an original's wrong code stayed counted (CrowdStrike, Oct 19, 2026: a director's grant first filed as an
  * open-market sale). The original is the same owner's Form 4 filed on the day the 4/A names, or an earlier
  * 4/A of it. Each of the 4/A's rows, whatever its code, takes the place of one row of the same trade day
- * and share count among all the original's rows, one of its own code first (an exercise restated takes the
- * exercise, never the sale beside it of the same size); the original's other rows stay, and a 4/A whose
+ * and share count among all the original's rows: one of its own code first (an exercise restated takes the
+ * exercise, never the sale beside it of the same size), then one that is no trade, and a purchase or sale
+ * only when nothing else of that day and size is left; the original's other rows stay, and a 4/A whose
  * rows match none (a row added, a footnote fixed) drops nothing.
  *
  * Known gaps, both rare: a 4/A that changes a sale's share count or its day counts both versions; and a 4/A
@@ -147,7 +151,8 @@ export function withAmendments(filings: Array<{ form: string; filed: string; xml
     const pool = targets.flatMap((j) => rows[j]);
     for (const r of rows[i]) {
       const same = (x: (typeof pool)[number]) => x.standing && x.date === r.date && x.shares === r.shares;
-      const hit = pool.find((x) => same(x) && x.code === r.code) ?? pool.find(same);
+      // Its own code first; then a row that is no trade; a purchase or sale only when nothing else of that day and size is left.
+      const hit = pool.find((x) => same(x) && x.code === r.code) ?? pool.find((x) => same(x) && !x.trade) ?? pool.find(same);
       if (hit) hit.standing = false;
     }
     done.push(i);
