@@ -469,17 +469,24 @@ export function withToolNames(x: unknown): unknown {
 }
 
 /**
- * An edit in the tool's words: the old names, and the old `price` (a chart key or, in chat, a number) read as
- * `value`; a number sent as text ("320") is the number. Before, `price: 320` on an edit changed nothing and
- * said "wording updated" (the second read of #1319). Pure.
+ * An edit in the tool's words: the old names, and the old `price`: a chart key read as `value`, a number as
+ * `level`, the unit it promised (a price), so on a trigger that isn't on a price it is refused as `level` is. A
+ * number sent as text ("320") is the number. Before, `price: 320` on an edit changed nothing and said "wording
+ * updated" (the second read of #1319); read as a bare `value` it set a volume multiple to 320 (the third). Pure.
  */
 function editWithToolNames(x: unknown): unknown {
   const o = withToolNames(x);
   if (!o || typeof o !== "object" || Array.isArray(o)) return o;
   const e = { ...(o as Record<string, unknown>) };
-  if (e.price !== undefined && e.value === undefined) e.value = e.price;
+  const numeric = (v: unknown) => (typeof v === "string" && /^\s*\$?-?\d+(\.\d+)?\s*$/.test(v) ? Number(v.replace(/[$\s]/g, "")) : v);
+  if (e.price !== undefined && e.value === undefined && e.level === undefined) {
+    const p = numeric(e.price);
+    if (typeof p === "number") e.level = p;
+    else e.value = p;
+  }
   delete e.price;
-  if (typeof e.value === "string" && /^\s*\$?-?\d+(\.\d+)?\s*$/.test(e.value)) e.value = Number(e.value.replace(/[$\s]/g, ""));
+  e.value = numeric(e.value);
+  if (e.value === undefined) delete e.value;
   return e;
 }
 

@@ -24,7 +24,7 @@ const SNDK_CHART = {
 };
 const THESIS = "sndk_watch";
 
-async function edit(args: Record<string, unknown>, row: Partial<Row> = {}) {
+async function edit(args: Record<string, unknown>, row: Partial<Row> = {}, chart: object = SNDK_CHART) {
   let schema!: z.ZodTypeAny;
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
@@ -40,7 +40,7 @@ async function edit(args: Record<string, unknown>, row: Partial<Row> = {}) {
     args: schema.parse({ thesis_id: THESIS, ...args }) as Record<string, unknown>,
     ctx: { runMode: "RESEARCH_RUN", analystId: REPLAY_ANALYST_ID },
     quotes: { SNDK: 1126.52 },
-    mocks: { "@/lib/proposals/fill-chart": () => ({ loadFillChart: async () => SNDK_CHART }) },
+    mocks: { "@/lib/proposals/fill-chart": () => ({ loadFillChart: async () => chart }) },
   });
 }
 const stored = (r: Awaited<ReturnType<typeof edit>>) => r.db.store.thesis.find((t) => t.id === THESIS)!;
@@ -154,7 +154,7 @@ describe("the Writer and the Holding refresh price from the chart: a price is a 
     expect(ops(typed)[0].reason).toMatch(/^A price is a chart key/);
     expect(triggerSentences(stored(typed))).toEqual(["Sell if below $1000"]);
     const r = await writerEdit([{ id: "floor", pct: 1050, rationale: "A typed price." }]);
-    expect(ops(r)[0].reason).toMatch(/^This trigger has no editable `pct`/);
+    expect(ops(r)[0].reason).toMatch(/^This trigger's number isn't a %/);
     expect(triggerSentences(stored(r))).toEqual(["Sell if below $1000"]);
   });
 });
@@ -205,5 +205,20 @@ describe("After the buy and the floor that came with the buy: the rule every age
     const lower = await afterBuyEdit({ add: [{ action: "EXIT", predicate: { watch: "price", is: "below", value: "{low52}" }, rationale: "The year's low." }] });
     expect(ops(lower)[0]).toMatchObject({ ok: false });
     expect(triggerSentences(stored(lower))).toContain("Sell if below $1000");
+  });
+});
+
+// The second read of #1320: a holding that keeps a playbook line under another action (CSCO's pivot look, written
+// before the breakout's close under the pivot became a sale) has that line: H2 is not added beside it.
+describe("a playbook line already on the stock under another action", () => {
+  const look: Trigger = { id: "look1234", action: "REVIEW", fireMode: "ASK_NOW", source: "DEFAULT", playbook: "PROPOSAL", predicate: { watch: "price", is: "below", value: 1105, settings: { close: true } }, rationale: "A close back under the pivot." };
+  const floor: Trigger = { id: "floor123", action: "EXIT", source: "AGENT", predicate: { watch: "price", is: "below", value: 1050 }, rationale: "The base's low." };
+  const based = { ...SNDK_CHART, base: { pivot: 1110, low: 1060 } };
+
+  it("H2, the close under the pivot, is refused and named as the look the stock has", async () => {
+    const r = await edit({ add: [{ playbook_trigger: "H2" }] }, { status: "HOLDING", setupId: "BASE_BREAKOUT", triggers: [floor, look] }, based);
+    expect(ops(r)[0]).toMatchObject({ ok: false });
+    expect(ops(r)[0].reason).toContain('already has H2 as "Review if below $1105 · only on the close": that is this line');
+    expect((stored(r).triggers as Trigger[]).map((t) => t.id)).toEqual(["floor123", "look1234"]);
   });
 });

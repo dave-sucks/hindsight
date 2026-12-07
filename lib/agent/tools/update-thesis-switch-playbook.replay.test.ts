@@ -104,7 +104,7 @@ describe("a holding switched to the playbook it fits", () => {
     expect(next.find((t) => t.id === "owners")).toMatchObject(CSCO_TRIGGERS[4]);
     expect(next.some((t) => ["gapMid", "five", "trim5"].includes(t.id))).toBe(false);
     expect(next.filter((t) => !["floor", "owners"].includes(t.id)).map((t) => `${t.playbook}: ${sentenceOf(t)}`)).toEqual([
-      "PROPOSAL: Review if below $79.80 · only on the close",
+      "PROPOSAL: Sell if below $79.80 · only on the close",
       // A third at what the buy expects: 20% over the $79.80 pivot.
       "PROPOSAL: Trim 33% if above $95.76",
       "FILL: Review every 7 days",

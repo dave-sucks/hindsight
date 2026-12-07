@@ -10,7 +10,7 @@
 import { zodSchema } from "ai";
 import { MEASURES, waitsForClose } from "./condition";
 import { STOCK_MEASURES } from "./condition/catalog";
-import { parseTriggersResilient, predicateInputSchema, triggerActionSchema, triggerPredicateSchema, triggersArraySchema } from "./schema";
+import { editNumber, parseTriggersResilient, predicateInputSchema, triggerEditSchema, triggerActionSchema, triggerPredicateSchema, triggersArraySchema } from "./schema";
 
 const good = {
   id: "t1",
@@ -235,5 +235,17 @@ describe("the actions a trigger can take", () => {
     expect(triggerActionSchema.safeParse("MOVE_STOP").success).toBe(false);
     // The old set-the-plan-down verb is not read as a sale any more: the 2026-11-16 migration stored its one row as STOP_WATCHING.
     expect(triggerActionSchema.safeParse("DEMOTE").success).toBe(false);
+  });
+});
+
+// The third read of #1319: an old `price` keeps the unit it promised, so it never sets a volume multiple or a %.
+describe("an edit's old `price`", () => {
+  const read = (e: object) => triggerEditSchema(predicateInputSchema({ keys: true }), { keys: true }).parse({ id: "t1", ...e });
+  it("a number is a price (`level`), a chart key is a key, and `value` stays the trigger's own unit", () => {
+    expect(read({ price: 320 })).toEqual({ id: "t1", level: 320 });
+    expect(read({ price: "320" })).toEqual({ id: "t1", level: 320 });
+    expect(read({ price: "{swingLow}" })).toEqual({ id: "t1", price: "{swingLow}" });
+    expect(read({ value: 2 })).toEqual({ id: "t1", value: 2 });
+    expect(editNumber(read({ price: 320 }) as never)).toEqual({ value: 320, unit: "level" });
   });
 });

@@ -49,7 +49,7 @@ what it is measured from or what stands in for it (the `{x}` button), and
 agents' tools and the trigger check all read this one shape.
 
 The agents spell it the way the form's input works. A price's one input is
-`value`: a dollar number or a line (`sma50`, `low20`). A filing's `value` is
+`value`: a dollar number or a line (`sma50`, `sma200`). A filing's `value` is
 which filing. `variable` is only what a % move or a day count is measured
 from. So a model can't send a price and a line together. A line or a setting
 the measure doesn't take is dropped, and so is "above" on a measure with no
@@ -592,7 +592,12 @@ Rules run per op on the resulting list; a refused op is returned by id with
 the reason and the rest of the call lands (`data.trigger_ops` on the tool):
 
 - One trigger per bucket, one per plan slot: adding a second buy trigger,
-  target, floor or review cadence **edits the one that is there**.
+  target, floor or review cadence **edits the one that is there**. A
+  playbook's failure line, a sale at a price on the close marked as a
+  holding's playbook line (`CLOSE_SALE`, `isCloseSaleLine`), is its own slot
+  beside the floor (expert review F2-6): a holding may keep one of each. A
+  floor on the close is still the floor. An edit that changes a trigger's
+  kind into one the stock holds is refused, as an add's `collision`.
 - An edited trigger keeps its id. A change to its condition or action starts it
   fresh (its fire state cleared, so a true one fires at the next check); a
   change to its mode or note keeps it.

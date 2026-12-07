@@ -76,8 +76,8 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     ...clock(7, "The base can extend and its pivot move."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{baseLow}"), rationale: "The base's low.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.", writtenOn: "PROPOSAL" },
-    // A stock holds one floor, so the pivot is a look sent to the agent at once, as the episodic pivot's gap middle is.
-    { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{pivot}"), rationale: "A close back under the pivot is a failed breakout: sell it before the floor.", writtenOn: "PROPOSAL" },
+    // Expert review F2-6: a close back under the pivot is a failed breakout, a sale sent to the agent; it sits beside the floor (the sale on the close, price-levels.ts).
+    { action: "EXIT", fireMode: "ASK_NOW", predicate: onClose("below", "{pivot}"), rationale: "A close back under the pivot is a failed breakout: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "TRIM", trimPct: 33, predicate: above("{pivotExpected}"), rationale: "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(20), rationale: "No progress in 10–20 sessions is a failed breakout.", writtenOn: "FILL" },
   ],
@@ -142,8 +142,8 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     ...clock(7, "Re-checks the flag."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{flagLow}"), rationale: "The flag's low.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The flag's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the flag's last tight days is the run's to name.", writtenOn: "PROPOSAL" },
-    // A stock holds one floor, so the flag's high is a look sent to the agent at once, as the breakout's pivot is.
-    { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{flagHigh}"), rationale: "A close back inside the flag is a failed flag: sell it before the floor.", writtenOn: "PROPOSAL" },
+    // Expert review F2-6: a close back inside the flag is a failed flag, a sale sent to the agent beside the floor, as the breakout's pivot is.
+    { action: "EXIT", fireMode: "ASK_NOW", predicate: onClose("below", "{flagHigh}"), rationale: "A close back inside the flag is a failed flag: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(20), rationale: "A flag that has gone nowhere in a month has failed; one that is working is held for the run.", writtenOn: "FILL" },
     {
       action: "ADD",

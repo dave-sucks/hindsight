@@ -136,7 +136,7 @@ describe("adding and changing share their names, and the old names still read", 
   });
 
   // The second read of #1319: the old `price: 320` changed nothing and said "wording updated".
-  it("the old `price` with a typed number is read as `value`, and refused with the same fix", async () => {
+  it("the old `price` with a typed number is read as a price, and refused with the same fix", async () => {
     const { r } = await call({ edit: [{ id: "buy1", price: 320, reason: "Lower." }] });
     const [op] = ops(r!);
     expect(op.ok).toBe(false);

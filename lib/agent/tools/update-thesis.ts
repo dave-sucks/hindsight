@@ -1182,7 +1182,8 @@ export async function saveThesis(
     const results = [...(off?.results ?? []), ...(on?.results ?? [])];
     opResults.push(...results.filter((r) => !r.unchanged));
     if (results.some((r) => r.ok)) patch.triggers = (on?.triggers ?? afterOff) as unknown as object;
-    switchNote = playbookSwitchLine({ from: existing.setupId, to: named, off: (off?.results ?? []).filter((r) => r.ok).length, on: (on?.results ?? []).filter((r) => r.ok).length, floor: floor ? sentenceOf(floor) : null });
+    const stayed = offLines.filter((t) => (off?.results ?? []).some((r) => r.id === t.id && !r.ok)).map((t) => sentenceOf(t));
+    switchNote = playbookSwitchLine({ from: existing.setupId, to: named, off: (off?.results ?? []).filter((r) => r.ok).length, on: (on?.results ?? []).filter((r) => r.ok).length, floor: floor ? sentenceOf(floor) : null, stayed });
     playbookNotes.push(
       { op: "kept", id: "", text: switchNote },
       ...notWritten,

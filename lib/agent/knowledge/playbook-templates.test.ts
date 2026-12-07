@@ -88,7 +88,7 @@ describe("the seed is the spec's tables, row for row", () => {
       "Review every 7 days",
       "Stop watching if below {baseLow} · only on the close",
       "Sell if below {sellPrice}",
-      "Review if below {pivot} · only on the close",
+      "Sell if below {pivot} · only on the close",
       "Trim 33% if above {pivotExpected}",
       "Review 20 trading days after the buy",
     ]);
@@ -188,7 +188,7 @@ describe("the triggers that come with the buy, priced from the chart and the buy
       });
 
   it("BASE_BREAKOUT: the sale on a close back under the pivot, and a third off at 20% above it (review 1.3)", () => {
-    expect(priced(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, { chart: FULL, buy: 106, sale: 97.52 })).toEqual(["H2: Review if below $105 · only on the close", "H3: Trim 33% if above $126"]);
+    expect(priced(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, { chart: FULL, buy: 106, sale: 97.52 })).toEqual(["H2: Sell if below $105 · only on the close", "H3: Trim 33% if above $126"]);
   });
 
   it("BASE_BREAKOUT with no chart: no pivot, so neither has a number", () => {

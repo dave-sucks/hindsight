@@ -44,8 +44,8 @@
  * run this gate.
  */
 
-import { triggerSlot } from "./condition/slot";
-import { conditionsOf, loosens, sentenceOf, shapeOf } from "./condition";
+import { isCloseSaleLine, triggerSlot } from "./condition/slot";
+import { conditionsOf, isGroup, loosens, sentenceOf, shapeOf } from "./condition";
 import { protectiveExitCloseReason } from "./types";
 import { FIRE_MODE_SPEED, fireModeLabel, fireModeOf } from "./fire-mode";
 import { distanceWords } from "./distance";
@@ -135,7 +135,12 @@ export function protectiveRatchetViolations(args: {
 
   for (const [bucket, prev] of beforeEff) {
     if (!isProtectiveStop(prev, args.direction)) continue;
-    const next = afterEff.get(bucket);
+    // The same rule at a new value, else the same stop moved between intraday and the close (a slot of its own,
+    // price-levels.ts, CLOSE_SALE): its id, and the same rule (measure, direction, line). Another rule under the
+    // same id is a removal (the second read of #1320: the floor rewritten as "down 40% from the high").
+    const next =
+      afterEff.get(bucket) ??
+      args.after.find((t) => isWellFormed(t) && t.id === prev.id && isProtectiveStop(t, args.direction) && sameRule(prev.predicate, t.predicate));
     if (!next) {
       out.push({ bucket, reason: "REMOVED", before: prev });
       continue;
@@ -149,6 +154,14 @@ export function protectiveRatchetViolations(args: {
     }
   }
   return out;
+}
+
+/** Two conditions on the same rule: one measure, one direction, one line, whatever the number or the close setting. */
+function sameRule(a: unknown, b: unknown): boolean {
+  const x = shapeOf(a);
+  const y = shapeOf(b);
+  if (!x || !y || isGroup(x) || isGroup(y)) return false;
+  return x.watch === y.watch && x.is === y.is && (x.variable ?? null) === (y.variable ?? null);
 }
 
 /** Plain-language name for a protective rung, for refusal messages: "Sell if below $65". */
@@ -180,15 +193,16 @@ const NEXT_MOVE = "If you'd set it elsewhere, keep it and give the price you'd s
 export function describeRatchetViolation(v: RatchetViolation, at: { price?: number | null } = {}): string {
   const rung = describeProtectiveRung(v.before);
   const numbers = floorNumbers(v.before, at.price);
+  const kind = isCloseSaleLine(v.before) ? "a sale on the close" : "a floor";
   switch (v.reason) {
     case "REMOVED":
-      return `"${rung}" stays: only the owner removes a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
+      return `"${rung}" stays: only the owner removes ${kind} on a stock we own.${numbers} ${NEXT_MOVE}`;
     case "LOWERED": {
       const to = v.after ? describeProtectiveRung(v.after) : "a weaker level";
-      return `"${rung}" stays, not "${to}": only the owner lowers a floor on a stock we own.${numbers} ${NEXT_MOVE}`;
+      return `"${rung}" stays, not "${to}": only the owner lowers ${kind} on a stock we own.${numbers} ${NEXT_MOVE}`;
     }
     case "FIREMODE_DEMOTED":
-      return `"${rung}" stays ${fireModeLabel(fireModeOf(v.before), "EXIT")}, not ${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}: only the owner makes a floor on a stock we own act later when it fires.${numbers} ${NEXT_MOVE}`;
+      return `"${rung}" stays ${fireModeLabel(fireModeOf(v.before), "EXIT")}, not ${fireModeLabel(fireModeOf(v.after ?? v.before), "EXIT")}: only the owner makes ${kind} on a stock we own act later when it fires.${numbers} ${NEXT_MOVE}`;
   }
 }
 
