@@ -111,12 +111,15 @@ describe("a saved case's recorded turns, in today's words", () => {
   });
 
   it("SNDK's Writer: its PASS with two reviews keeps the report's review as its look-again, and the save's refusal says it as today's does", () => {
-    const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "conviction", "conviction_rationale", "look_again"] : null);
+    const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "look_again"] : null);
     const after = partsOf(inTodaysWords(caseOf("sndk-writer-pass-sent-back").messages ?? [], { keysOf }));
     const sent = calls(after, "submit_thesis")[0].input!;
     expect(sent.direction).toBe("PASS");
     expect(sent.look_again).toEqual({ after_next_report: true, why: expect.stringMatching(/^The January earnings print/) });
     expect(sent).not.toHaveProperty("triggers");
+    // Its assumptions and what would prove it wrong are its KPIs, as the migration copied them.
+    const recorded = calls(partsOf(caseOf("sndk-writer-pass-sent-back").messages ?? []), "submit_thesis")[0].input!;
+    expect(sent.kpis).toEqual([...(recorded.key_assumptions as string[]), ...(recorded.invalidation_conditions as string[])]);
     expect(results(after, "submit_thesis")[0].output!.value).toMatchObject({ accepted: false, errors: [PASS_TAKES_NO_LOOK], instruction: FIX_THESE_FIELDS });
   });
 

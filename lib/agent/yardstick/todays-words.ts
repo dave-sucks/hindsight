@@ -33,6 +33,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { heatLine } from "@/lib/agent/portfolio-risk";
 import { computeRegime } from "@/lib/agent/regime";
 import { FIX_THESE_FIELDS, PASS_TAKES_NO_LOOK } from "@/lib/agent/thesis-research/decision";
+import { claimNow } from "@/lib/replay/rated";
 
 type Part = { type: string; toolName?: string; toolCallId?: string; input?: unknown; output?: unknown } & Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -394,8 +395,10 @@ const TRIGGER_FIELD: Readonly<Record<string, string>> = { predicate: "condition"
  */
 function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
   const keys = keysOf(String(p.toolName));
-  const a = obj(p.input);
-  if (!keys || !a) return p;
+  const recorded = obj(p.input);
+  if (!keys || !recorded) return p;
+  // A Writer's decision from before the thesis fields: its assumptions and what would prove it wrong are its KPIs, as the migration copied them (lib/replay/rated.ts).
+  const a = p.toolName === "submit_thesis" ? (claimNow(recorded) as Row) : recorded;
   const renamed = ARG_RENAMED[String(p.toolName)] ?? {};
   const out: Row = {};
   for (const [k, v] of Object.entries(a)) {
@@ -416,7 +419,7 @@ function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
     if (report) out.look_again = { after_next_report: true, why: str(report.rationale) ?? "The next report resets the view." };
   }
   const input = Object.fromEntries(Object.entries(out).filter(([k]) => keys.includes(k)));
-  return JSON.stringify(input) === JSON.stringify(a) ? p : { ...p, input };
+  return JSON.stringify(input) === JSON.stringify(recorded) ? p : { ...p, input };
 }
 
 // ── The conversation ────────────────────────────────────────────────────

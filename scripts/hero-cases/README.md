@@ -201,7 +201,8 @@ on its day, are put in today's words at replay
   stop as `sell_reason`; a trigger is `condition`, `reason`, `fire_mode`; a
   research ask's `reason` is its `brief`. A Writer's view sent with its
   reviews keeps its review on the next report as its `look_again` (today's
-  save has no triggers), and the save's refusal of a PASS with reviews is
+  save has no triggers), and its assumptions and what would prove it wrong
+  are its `kpis`, as the migration copied them (`lib/replay/rated.ts`), and the save's refusal of a PASS with reviews is
   today's refusal of a PASS with a look-again. sndk-writer-pass-sent-back's
   grade asks for that look-again (2026-12-07).
 - A recorded `get_portfolio_context` reply keeps the fields today's has, and
