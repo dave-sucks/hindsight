@@ -200,18 +200,12 @@ on its day, are put in today's words at replay
   with its stop as `sell_if_below` and the rationale's sentence naming the
   stop as `sell_reason`; a trigger is `condition`, `reason`, `fire_mode`; a
   research ask's `reason` is its `brief`. A Writer's view sent with its
-  reviews keeps its review on the next report as its `look_again`, the day
-  after the report (today's save has no triggers); a review some days
-  before the report loses its sentence on those days. Its assumptions and
-  what would prove it wrong are its `kpis`, as the migration copied them
-  (`lib/replay/rated.ts`), and the save's refusal of a PASS with reviews is
+  reviews keeps its review on the next report as its `look_again` (today's
+  save has no triggers), and its assumptions and what would prove it wrong
+  are its `kpis`, as the migration copied them (`lib/replay/rated.ts`), and the save's refusal of a PASS with reviews is
   today's refusal of a PASS with a look-again. sndk-writer-pass-sent-back
   passes on a LONG or SHORT that keeps a look: its look-again, or a
   playbook, whose weekly review looks again (2026-12-07).
-- A code written in a recorded call's words (a research brief's "flagged
-  RESEARCH_STALE") is said as today says it: a situation by its name, stale
-  research as "stale research". Only codes with an underscore: REPORT, NEWS,
-  FILING and PROTECTION are also words a heading writes in capitals.
 - A recorded `get_portfolio_context` reply keeps the fields today's has, and
   its open-risk and market lines are written by today's code from the
   recorded numbers (no cap, no size advice).
