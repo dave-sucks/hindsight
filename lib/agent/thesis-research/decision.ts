@@ -88,6 +88,12 @@ export function submitThesisInput(held = false): Schema<ThesisDecisionInput> {
   return zodSchema(held ? heldDecisionSchema : thesisDecisionSchema) as unknown as Schema<ThesisDecisionInput>;
 }
 
+/** What the save asks after refusing fields of a decision (lib/agent/run-thesis-writer.ts). */
+export const FIX_THESE_FIELDS = "Fix these fields and save again; your research note stands as written.";
+
+/** What the save says to a PASS sent with a look-again (and to a recorded PASS with its reviews, in today's words: lib/agent/yardstick/todays-words.ts). */
+export const PASS_TAKES_NO_LOOK = "look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none.";
+
 /**
  * The review a look-again writes, as watch_stock writes one: the day after the
  * next report, or the day after the stock's event date (its catalystDate, so it
@@ -95,12 +101,6 @@ export function submitThesisInput(held = false): Schema<ThesisDecisionInput> {
  * review clock counts from the last review and slides with every note.
  * Null with no look-again.
  */
-/** What the save says to a PASS sent with a look-again (and to a recorded PASS with its reviews, in today's words: lib/agent/yardstick/todays-words.ts). */
-/** What the save asks after refusing fields of a decision (lib/agent/run-thesis-writer.ts). */
-export const FIX_THESE_FIELDS = "Fix these fields and save again; your research note stands as written.";
-
-export const PASS_TAKES_NO_LOOK = "look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none.";
-
 export function lookAgainTrigger(look: ThesisDecisionInput["look_again"]): Record<string, unknown> | null {
   if (!look) return null;
   const predicate = look.after_next_report ? LOOK_AFTER_REPORT : LOOK_AFTER_EVENT;

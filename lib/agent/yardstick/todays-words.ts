@@ -52,6 +52,29 @@ export function situationToday(code: unknown): SituationCode | null {
   return RENAMED[code] ?? null;
 }
 
+/** A code that is gone, as today says it: research past its playbook's age is "stale" on the stock's row (research_age, lib/agent/thesis-research/staleness.ts). */
+const GONE_SAID: Readonly<Record<string, string>> = { RESEARCH_STALE: "stale research", STALE_RESEARCH: "stale research" };
+
+/**
+ * A code an agent wrote into its own words (a research brief: "PLTR is flagged RESEARCH_STALE"), in today's: a situation by
+ * its name, a gone one as today says it. Only codes with an underscore: REPORT, NEWS, FILING and PROTECTION are also
+ * words a heading writes in capitals, and where they stood as codes (a row's situations) they are read there.
+ */
+export function codesSaid(text: string): string {
+  return text.replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, (c) => {
+    const code = situationToday(c);
+    return code ? SITUATIONS[code].name : (GONE_SAID[c] ?? c);
+  });
+}
+
+/** Every string in a recorded call's arguments, its codes in today's words (codesSaid). */
+function argsSaid(v: unknown): unknown {
+  if (typeof v === "string") return codesSaid(v);
+  if (Array.isArray(v)) return v.map(argsSaid);
+  const o = obj(v);
+  return o ? Object.fromEntries(Object.entries(o).map(([k, x]) => [k, argsSaid(x)])) : v;
+}
+
 /** The decision today's tag opens with, by the verb an old tag's trigger sentence opened with (lib/agent/situations.ts, triggerTag). */
 const DECISION_OF_VERB: Readonly<Record<string, string>> = { Sell: "Possible sell", Trim: "Possible trim", Buy: "Possible buy", Add: "Possible add", Review: "Review" };
 
@@ -389,14 +412,17 @@ const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = { place_tr
 const TRIGGER_FIELD: Readonly<Record<string, string>> = { predicate: "condition", rationale: "reason", fireMode: "fire_mode", level: "value" };
 
 /**
- * A recorded call to a tool that still exists, in the shape it takes today: a renamed argument by its new name, each
- * trigger in edit_triggers' words, and only the arguments today's tool takes in this run (`keysOf`, from the tools as
- * sent). A buy with no size was a full one; its sale's reason is the sentence of its rationale that names the stop.
+ * A recorded call to a tool that still exists, in the shape it takes today: the codes in its words said as today says
+ * them, a renamed argument by its new name, each trigger in edit_triggers' words, and only the arguments today's tool
+ * takes in this run (`keysOf`, from the tools as sent). A buy with no size was a full one; its sale's reason is the
+ * sentence of its rationale that names the stop.
  */
 function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
+  const asRecorded = obj(p.input);
+  if (!asRecorded) return p;
+  const recorded = argsSaid(asRecorded) as Row;
   const keys = keysOf(String(p.toolName));
-  const recorded = obj(p.input);
-  if (!keys || !recorded) return p;
+  if (!keys) return JSON.stringify(recorded) === JSON.stringify(asRecorded) ? p : { ...p, input: recorded };
   // A Writer's decision from before the thesis fields: its assumptions and what would prove it wrong are its KPIs, as the migration copied them (lib/replay/rated.ts).
   const a = p.toolName === "submit_thesis" ? (claimNow(recorded) as Row) : recorded;
   const renamed = ARG_RENAMED[String(p.toolName)] ?? {};
@@ -413,13 +439,16 @@ function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
     if (said) out.sell_reason = said.charAt(0).toUpperCase() + said.slice(1);
     else delete out.sell_if_below;
   }
-  // A Writer's view with its reviews: today's save has no triggers. Its review on the next report is its look-again.
+  // A Writer's view with its reviews: today's save has no triggers. Its review on the next report is its look-again, the
+  // day after the report; a review some days before it loses the words on those days ("Fourteen days out I want to…").
   if (keys.includes("look_again") && Array.isArray(a.triggers) && out.look_again == null) {
     const report = (a.triggers as Row[]).find((t) => t.action === "REVIEW" && obj(t.predicate)?.watch === "report");
-    if (report) out.look_again = { after_next_report: true, why: str(report.rationale) ?? "The next report resets the view." };
+    const said = str(report?.rationale);
+    const why = said && obj(report!.predicate)?.is === "before" ? said.split(/(?<=\.)\s/).filter((x) => !/\bdays? (out|before|ahead)\b/i.test(x)).join(" ") : said;
+    if (report) out.look_again = { after_next_report: true, why: why || "The next report resets the view." };
   }
   const input = Object.fromEntries(Object.entries(out).filter(([k]) => keys.includes(k)));
-  return JSON.stringify(input) === JSON.stringify(recorded) ? p : { ...p, input };
+  return JSON.stringify(input) === JSON.stringify(asRecorded) ? p : { ...p, input };
 }
 
 // ── The conversation ────────────────────────────────────────────────────
