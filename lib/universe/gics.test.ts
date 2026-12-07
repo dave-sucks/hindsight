@@ -68,6 +68,17 @@ describe("sub-industry names", () => {
     expect(gicsCodeOfName("Semiconductors")).toBe("45301020");
     expect(gicsCodeOfName("Chips")).toBeNull();
   });
+  it("read alike by no two: every name, in any case and punctuation, matches itself (163 keys)", () => {
+    const { GICS_SUB_INDUSTRY_NAMES, gicsSubIndustryNamed } = jest.requireActual("./gics") as typeof import("./gics");
+    expect(GICS_SUB_INDUSTRY_NAMES.filter((n) => gicsSubIndustryNamed(n) !== n || gicsSubIndustryNamed(n.toUpperCase().replace(/&/g, "and")) !== n)).toEqual([]);
+  });
+  it("by sector, every name once", () => {
+    const { GICS_SUB_INDUSTRY_NAMES, gicsSubIndustriesBySectorText } = jest.requireActual("./gics") as typeof import("./gics");
+    const text = gicsSubIndustriesBySectorText();
+    expect(text.split("\n")).toHaveLength(11);
+    expect(GICS_SUB_INDUSTRY_NAMES.filter((n) => !text.includes(n))).toEqual([]);
+    expect(text.length).toBeLessThan(5000);
+  });
 });
 
 describe("gicsFundFor: a stock's own group's fund (expert review 1.14-9)", () => {

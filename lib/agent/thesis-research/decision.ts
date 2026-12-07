@@ -22,6 +22,7 @@
 import { z } from "zod";
 import { zodSchema, type Schema } from "ai";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
+import { closestGicsSubIndustries, gicsSubIndustriesBySectorText, gicsSubIndustryNamed } from "@/lib/universe/gics";
 
 /** The fields the writer shares with record_thesis and update_thesis, defined once. */
 const W = thesisFields();
@@ -161,7 +162,20 @@ export function validateThesisDecision(
 
   // ── Where the company sits in GICS (expert review 1.14-8): the owner's pick is theirs ──
   // One left out keeps what is saved; the quarterly sweep fills a stock still empty.
-  if (opts.ownerSubIndustry && d.sub_industry && d.sub_industry !== opts.ownerSubIndustry) {
+  // The name is matched in any case and punctuation and saved as S&P and MSCI write it (F2-4). A blank one is left out.
+  // One not on the list comes back with the owner's pick when there is one, else the closest by spelling and every
+  // name by sector, so the refusal always holds the right one (a retired name like "Railroads" spells like none).
+  if (d.sub_industry !== undefined && d.sub_industry.trim() === "") delete d.sub_industry;
+  if (d.sub_industry !== undefined) {
+    const named = gicsSubIndustryNamed(d.sub_industry);
+    if (named) d.sub_industry = named;
+    else if (opts.ownerSubIndustry) errors.push(`sub_industry: "${d.sub_industry}" isn't a GICS sub-industry, and the owner set this stock's to "${opts.ownerSubIndustry}", which the save keeps; send "${opts.ownerSubIndustry}" or leave it out.`);
+    else
+      errors.push(
+        `sub_industry: "${d.sub_industry}" isn't a GICS sub-industry. Closest by spelling, which may not be right: ${closestGicsSubIndustries(d.sub_industry).map((n) => `"${n}"`).join(", ")}. Pick the one the company is from the list, as S&P and MSCI write it:\n${gicsSubIndustriesBySectorText()}`,
+      );
+  }
+  if (opts.ownerSubIndustry && d.sub_industry && gicsSubIndustryNamed(d.sub_industry) && d.sub_industry !== opts.ownerSubIndustry) {
     errors.push(`sub_industry: the owner set this stock's sub-industry to "${opts.ownerSubIndustry}", and the save keeps theirs; send "${opts.ownerSubIndustry}".`);
   }
 
