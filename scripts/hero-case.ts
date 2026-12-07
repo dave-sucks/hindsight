@@ -58,10 +58,11 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
+import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
 import { thePlaybookText } from "@/lib/agent/context/playbooks";
-import { validateThesisDecision } from "@/lib/agent/thesis-research/decision";
+import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
@@ -72,13 +73,15 @@ import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
-import { explainOldShape, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { explainOldShape, thesesIn, todayWithNoteless, waitsForNote } from "@/lib/agent/yardstick/old-shape";
+import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsToday } from "@/lib/agent/yardstick/todays-words";
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
 import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerInOldShape, writerOwnCalls, type WriterReplayCase } from "@/lib/agent/yardstick/writer-replay";
 import { nothingCanFire, tailorMessage } from "@/lib/agent/run-thesis-writer";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
+import { casesAsSentToday, type WatchMove } from "@/lib/agent/book";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
 import { managerPick } from "@/lib/agent/portfolio-manager/limits";
 import { modelFor } from "@/lib/agent/model";
@@ -129,6 +132,8 @@ interface HeroCase {
    * the case was cut, as of the run's moment and on the day's stocks.
    */
   cutFacts?: DayFacts;
+  /** A Market Reviewer case: each watch's move as its quote stood at the run's moment (its last finished session), by ticker, for a day whose cases were sent without it. */
+  watchMoves?: Record<string, WatchMove>;
   /** Its grade, set by hand from expert reviews 5.7 and 5.8. */
   account?: ManagerGrade | ReviewerGrade;
   /** A Portfolio Manager case's stock rows from its day, by ticker: what its get_theses reads are answered with. */
@@ -176,8 +181,15 @@ function runStockOf(c: HeroCase): { ticker: string; thesisId: string; triggerId:
   }
   if (c.mode !== "tactical") return null;
   const p = c.promptArgs as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const saved = (p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p);
+  // Its situations by today's codes (lib/agent/yardstick/todays-words.ts).
+  const saved = rowToday((p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p));
   return { ticker: String(saved.ticker), thesisId: String(saved.id), triggerId: String(p.trigger?.id ?? "") };
+}
+
+/** Each stock's thesis id the case names, its trigger run's stock first: a trade is paired with its stock's note by it. */
+function thesesOfCase(c: HeroCase): Record<string, string> {
+  const own = runStockOf(c);
+  return { ...thesesIn(c), ...(own ? { [own.ticker.toUpperCase()]: own.thesisId } : {}) };
 }
 
 /** The trim that woke a trigger run, as tactical-run.ts sets ToolContext.firedTrim: its sale with no percent sells this much. */
@@ -199,7 +211,7 @@ function describedTools(c: HeroCase): ToolSet {
   }
   if (c.mode === "thesis-writer") {
     // The tools its record names, its save among them. Its web search is left off: the note is written from the recorded data block.
-    const submit = makeSubmitThesisTool({ ticker: String(c.promptArgs.ticker), held: writerArgs(c).existingThesis?.status === "HOLDING" } as never);
+    const submit = makeSubmitThesisTool({ ticker: String(c.promptArgs.ticker), held: writerArgs(c).existingThesis?.status === "HOLDING", setupIds: writerArgs(c).analyst.setupIds ?? [] } as never);
     const reads = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode: "THESIS_WRITER", runEnvironment: "PAPER", ...c.toolCtx } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
     const named = (name: string) => (name === "submit_thesis" ? { description: submit.description, inputSchema: submit.inputSchema, toModelOutput: undefined } : reads[name]);
     return Object.fromEntries(
@@ -303,7 +315,7 @@ async function tailorTurns(o: {
       if (!all.length) break;
       const answered = new Set((r.response.messages as ModelMessage[]).flatMap((m) => (m.role === "tool" ? (m.content as Array<{ toolCallId?: string }>).map((p) => p.toolCallId) : [])));
       const open = all.filter((t) => !answered.has(t.toolCallId));
-      if (open.length) messages.push({ role: "tool", content: open.map((t) => ({ type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: { type: "json" as const, value: { ok: true, summary: "Replay: this call was recorded, not executed." } } })) });
+      if (open.length) messages.push({ role: "tool", content: open.map((t) => ({ type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: { type: "json" as const, value: { ok: true, summary: REPLAY_NOT_RUN } } })) });
     }
     const left = afterTailoring(o.saved, o.decision, o.wc, calls);
     const directional = o.saved.direction === "LONG" || o.saved.direction === "SHORT";
@@ -369,7 +381,8 @@ async function caseNow(c: HeroCase): Promise<Date> {
 function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebuiltFacts = false): { system: string; first?: string; facts?: string } {
   if (c.mode === "thesis-writer") {
     // The stock's data as the run sent it; its returns from the statements filed by the case's day; the rest of the first message is today's.
-    const r = writerRequest(writerArgs(c), { dataBlock: dataBlockOf(c.messages[0]), quality }, now);
+    // Its data block as sent, each situation in it named as today's row builder names it.
+    const r = writerRequest(writerArgs(c), { dataBlock: sentFactToday(dataBlockOf(c.messages[0])), quality }, now);
     return { system: r.instructions, first: r.message };
   }
   if (c.mode === "research-run") {
@@ -391,7 +404,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
   }
   if (c.mode !== "tactical") return { system: systemFor(c, now) };
   const args = tacticalArgs(c);
-  const r = triggerRunRequest(args, { more: moreOf(factsOf(c.messages[0]) ?? "", args.autoTrade?.line ?? null) }, now);
+  const r = triggerRunRequest(args, { more: moreOf(sentFactToday(factsOf(c.messages[0]) ?? ""), args.autoTrade?.line ?? null) }, now);
   return dayFacts(c, r, recordFor(args), { now, environment: args.environment ?? "PAPER" }, rebuiltFacts);
 }
 
@@ -405,7 +418,8 @@ function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: 
   const cutOn = "the inputs the case saved when it was cut";
   if (rebuilt) return { system: built.instructions, first: built.message, facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
   if (!c.sentFacts) return { system: built.instructions, first: built.message, facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
-  const r = withDayFacts(built, record, input, c.sentFacts);
+  // The facts as sent, each situation in them named as today's row builder names it (lib/agent/yardstick/todays-words.ts).
+  const r = withDayFacts(built, record, input, sentFactsToday(c.sentFacts));
   const today = r.today.length ? `; ${r.today.join(", ")} today's code wrote from ${cutOn} (the run wasn't sent ${r.today.length === 1 ? "it" : "them"})` : "";
   return { system: r.request.instructions, first: r.request.message, facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
 }
@@ -469,7 +483,8 @@ function tacticalArgs(c: HeroCase): any {
   // The stock as the trigger run reads it: get_theses's saved row (a case
   // saved since step 10), or, for an older case, the row rebuilt from the
   // stock the old prompt was handed.
-  const saved = (p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p);
+  // Its situations by today's codes (lib/agent/yardstick/todays-words.ts).
+  const saved = rowToday((p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p));
   const stock = stockFromRead({ ok: true, data: { theses: [saved] } }, String(saved.id));
   return {
     analyst: { ...a, analystPrompt: (a.analystPrompt ?? a.mandate ?? null) as string | null },
@@ -534,6 +549,16 @@ function systemFor(c: HeroCase, now: Date): string {
  * call and its result), since the run now starts with it in its first
  * message. Null when the recording has none.
  */
+/** Each tool's arguments as the model is sent them in this run (its JSON schema's properties). */
+async function toolArgs(tools: ToolSet): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (const [n, t] of Object.entries(tools)) {
+    const schema = (await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema) as { properties?: Record<string, unknown> };
+    out.set(n, Object.keys(schema.properties ?? {}));
+  }
+  return out;
+}
+
 function bookReadOf(c: HeroCase, now: Date): string | null {
   type Part = { type: string; toolName?: string; toolCallId?: string; output?: { value?: unknown } };
   const parts = (m: ModelMessage) => (Array.isArray(m.content) ? (m.content as Part[]) : []);
@@ -545,8 +570,10 @@ function bookReadOf(c: HeroCase, now: Date): string | null {
   const call = parts(c.messages[at]).find(whole)!;
   const result = c.messages.slice(at + 1).flatMap(parts).find((p) => p.type === "tool-result" && p.toolCallId === call.toolCallId);
   c.messages = c.messages.map((m) => (Array.isArray(m.content) ? ({ ...m, content: parts(m).filter((p) => p.toolCallId !== call.toolCallId) } as ModelMessage) : m));
-  const raw = result?.output?.value;
-  if (!raw) return bookReadText(null);
+  const recorded = result?.output?.value as { data?: Record<string, unknown> } | undefined;
+  if (!recorded) return bookReadText(null);
+  // Its rows' situations by today's codes, as every other recorded read (lib/agent/yardstick/todays-words.ts).
+  const raw = recorded.data ? { ...recorded, data: getThesesDataToday(recorded.data) } : recorded;
   // As a live run's first message has it (lib/agent/context/the-book.ts): the read in the model's shape, built by today's get_theses.
   const shape = (describedTools(c).get_theses as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => { value?: unknown } } | undefined)?.toModelOutput;
   return bookReadText(((shape ? shape({ toolCallId: String(call.toolCallId), input: {}, output: raw }).value : raw) as { summary?: string; data?: unknown }) ?? null, now);
@@ -603,43 +630,26 @@ function brief(call: Call): string {
   return `${call.toolName}(${shown.join(", ")})`;
 }
 
-/** The fields whose text the owner reads (lib/agent/voice.ts), per tool. */
-const SHOWN: Record<string, string[]> = {
-  update_thesis: ["rationale"],
-  place_trade: ["entry_rationale"],
-  close_position: ["notes"],
-  manage_position: ["reason"],
-  submit_thesis: ["rationale"],
-};
-
-/** What one run wrote that the owner reads: the shown fields, each trigger's note. */
-function writtenBy(calls: Call[]): Array<{ tool: string; field: string; text: string }> {
-  const out: Array<{ tool: string; field: string; text: string }> = [];
-  for (const c of calls) {
-    const a = (c.input ?? {}) as Record<string, unknown>;
-    for (const f of SHOWN[c.toolName] ?? []) if (typeof a[f] === "string") out.push({ tool: c.toolName, field: f, text: a[f] as string });
-    for (const f of ["add_triggers", "edit_triggers", "triggers"]) {
-      for (const t of Array.isArray(a[f]) ? (a[f] as Array<Record<string, unknown>>) : []) {
-        if (typeof t?.rationale === "string") out.push({ tool: c.toolName, field: `${f}.rationale`, text: t.rationale });
-      }
-    }
-  }
-  return out;
-}
-
 async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   if (ACCOUNT_MODES.has(c.mode)) return runAccountCase(name, c, runs, writtenPath, inputsOnly);
+  // Read before its messages are put in today's words, which leave out the recorded reads that name its theses.
+  const theses = thesesOfCase(c);
   // The run after a buy runs on the trigger run's model and steps (lib/agent/engine/agents/after-buy.ts).
   const mode = MODES[(c.mode === "after-buy" ? "tactical" : c.mode) as keyof typeof MODES];
   const now = await caseNow(c);
   // The stock's returns, a section of its data (expert review 2.5-4), from the statements filed by the case's day: the Writer's and After the buy's.
   const qualityOf = c.mode === "thesis-writer" ? String(c.promptArgs.ticker) : c.mode === "after-buy" ? (c.promptArgs as unknown as AfterBuyArgs).facts.ticker : null;
   const quality = qualityOf ? await qualityText(qualityOf, now) : null;
+  // The recording as it was: a morning run's book read moves into its first message below (bookReadOf), and its triggers are what the recorded edits name.
+  const recorded = c.messages;
   const { system, first, facts } = requestFor(c, now, quality, rebuiltFacts);
   if (facts) console.log(`${name}: ${facts}`);
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];
+  // The recorded turns in today's words: a call to a tool that is gone is what it did in today's tools, a renamed situation has its new code and a retired one is left out (lib/agent/yardstick/todays-words.ts).
+  const argsOf = await toolArgs(describedTools(c));
+  c.messages = inTodaysWords(c.messages, { chat: c.mode === "principal", recorded, keysOf: (t) => argsOf.get(t) ?? null });
   // A chat's analyst book rides on its newest message.
   const book = c.mode === "principal" ? chatBookOf(c) : null;
   const lastUser = c.messages.map((m) => m.role).lastIndexOf("user");
@@ -661,7 +671,6 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     const defs = await Promise.all(Object.entries(sent).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema, ...((t as { strict?: boolean }).strict != null ? { strict: (t as { strict?: boolean }).strict } : {}) })));
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(defs, null, 1));
   }
-  if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
   // A recorded tool result is what the model read on the day. Where a tool
   // now hands the model less than the screen (`forModel`), the replay reads
   // what today's model would read — the same as a live run.
@@ -684,6 +693,9 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       return { ...m, content } as typeof m;
     }),
   );
+  // What the model reads, after the hooks: its instructions and the conversation as sent (the check for words that are gone reads this).
+  if (writtenPath) writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system, messages: c.messages }, null, 1));
+  if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
   const model = mode.provider === "anthropic" ? anthropic(mode.model) : c.mode === "research-run" ? openai.chat(mode.model) : openai(mode.model);
 
   console.log(`\n# ${name} — ${mode.model}, ${runs} run${runs === 1 ? "" : "s"}, prompt ${system.length.toLocaleString("en-US")} characters, conversation ${JSON.stringify(c.messages).length.toLocaleString("en-US")}`);
@@ -740,14 +752,20 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
           if (t.invalid || t.toolName !== "submit_thesis") continue;
           const v = validateThesisDecision(t.input as never, { mode: w.mode, existingStatus: w.existingThesis?.status ?? null, currentPrice: null });
           if (v.ok) continue;
-          handBacks.set(t.toolCallId, { accepted: false, errors: v.errors, instruction: "Fix these fields and save again; your research note stands as written." });
+          handBacks.set(t.toolCallId, { accepted: false, errors: v.errors, instruction: FIX_THESE_FIELDS });
           handedBack.push({ errors: v.errors });
         }
       }
       // A call the schema refuses is refused in production too: it never counts toward a pass.
       const turnCalls: Call[] = result.toolCalls
         .filter((t) => !(t as { invalid?: boolean }).invalid && !handBacks.has((t as { toolCallId: string }).toolCallId))
-        .map((t) => ({ toolName: t.toolName, input: { ...(t.input as object), ...(fills[t.toolName]?.() ?? {}) } }));
+        .map((t) => ({ toolName: t.toolName, input: { ...(t.input as object), ...(fills[t.toolName]?.() ?? {}) } }))
+        // A run's note names its stock by ticker and code finds the thesis (thesisOfTicker): the case's book stands in for it.
+        .map((t) => {
+          const a = t.input as Record<string, unknown>;
+          const id = t.toolName === "write_note" && !a.thesis_id && typeof a.ticker === "string" ? theses[a.ticker.trim().toUpperCase()] : undefined;
+          return id ? { ...t, input: { ...a, thesis_id: id } } : t;
+        });
       const refusals = new Map<string, string>();
       for (const t of result.toolCalls as Array<{ toolCallId: string; toolName: string; invalid?: boolean; error?: unknown; input?: unknown }>) {
         if (!t.invalid) continue;
@@ -756,17 +774,16 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
         const reason = msg.includes("Error message:") ? msg.slice(msg.indexOf("Error message:")) : msg.slice(-700);
         refusals.set(t.toolCallId, msg);
         const input = (t.input ?? {}) as Record<string, unknown>;
-        const triggers = Object.fromEntries(["triggers", "add_triggers", "edit_triggers"].filter((k) => input[k] != null).map((k) => [k, input[k]]));
+        const triggers = Object.fromEntries(["triggers", "add_triggers", "edit_triggers", "add", "edit", "remove"].filter((k) => input[k] != null).map((k) => [k, input[k]]));
         invalid.push({ tool: t.toolName, error: `${reason.replace(/\s+/g, " ")} — ${JSON.stringify(triggers)}` });
       }
       calls.push(...turnCalls);
       text += (text ? "\n" : "") + result.text;
       // Done when the model answers without a call, or (with scoreOn) decides on the stock.
       // A Writer is done once it calls its save, as its run ends there.
-      // A thesis edit with no note yet is not the end of a look: the run takes its next turn, and is graded on both.
-      const noteOwed =
-        (c.mode === "tactical" || c.mode === "research-run") &&
-        waitsForNote(c.scoreOn ? calls.filter((t) => isOn(t, c.scoreOn!)) : calls, { firedTrim: firedTrimOf(c) });
+      // A thesis edit or a trade with no note yet is not the end of a look: the run takes its next turn, and is graded on both.
+      // Every call is read: a note names its thesis, not its ticker, so a case scored on a ticker would never see it.
+      const noteOwed = (c.mode === "tactical" || c.mode === "research-run") && waitsForNote(calls, { firedTrim: firedTrimOf(c), theses });
       const decided =
         turnCalls.length === 0 ||
         (c.mode === "thesis-writer" && turnCalls.some((t) => t.toolName === "submit_thesis")) ||
@@ -811,7 +828,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
                 ? (handBacks.get(t.toolCallId) as never)
                 : refusals.has(t.toolCallId)
                 ? { ok: false, error: refusals.get(t.toolCallId)! }
-                : { ok: true, summary: "Replay: this call was recorded, not executed." },
+                : { ok: true, summary: REPLAY_NOT_RUN },
             },
           };
         })),
@@ -837,11 +854,11 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       calls.push(...t.calls);
     }
     // Graded in the cases' shape: today's one-job calls as the tools they replaced; a call it can't key is listed.
-    const { graded: oldShape, unmapped } = writer ? { graded: [writer.scored], unmapped: [] } : explainOldShape(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c) });
+    const { graded: oldShape, unmapped } = writer ? { graded: [writer.scored], unmapped: [] } : explainOldShape(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c), theses });
     const graded = oldShape;
     // An after-buy case is graded on its own calls (lib/agent/yardstick/after-buy.ts); the rest in the cases' shape.
     const afterBuy = c.mode === "after-buy" ? scoreAfterBuy(c.afterBuy!, calls, text, invalid) : null;
-    const verdict = afterBuy ?? score(c.expect, graded, text, reads);
+    const verdict = afterBuy ?? score(c.expect, graded, text, reads, todayWithNoteless(calls, { isChat: c.mode === "principal", firedTrim: firedTrimOf(c), theses }));
     if (verdict.pass) passes++;
     console.log(`## run ${i} — ${verdict.pass ? "pass" : `fail: ${verdict.why}`}${turns > 1 ? ` (${turns} turns)` : ""}`);
     if (text.trim()) console.log(text.trim().length > 600 ? text.trim().slice(0, 600) + "…" : text.trim());
@@ -858,11 +875,12 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
     // A read the case runs for real is part of what the run was shown.
     // A Writer's prices and numbers are graded on what it wrote itself: its decision and its trigger edits, keys and references unpriced.
     const gradedOn = readShown.length ? `${shown}\n${JSON.stringify(readShown)}` : shown;
-    const grades = { ...grade({ calls: writer ? writer.own : graded, narration: text }, gradedOn, c.grade ?? {}), ...(afterBuy ? { floorAttempts: afterBuy.floorAttempts } : {}) };
+    const gradeCalls = writer ? writer.own : graded;
+    const grades = { ...grade({ calls: gradeCalls, narration: text }, gradedOn, c.grade ?? {}), ...(afterBuy ? { floorAttempts: afterBuy.floorAttempts } : {}) };
     // A sale moved by a key is read at the number code writes for it.
     if (writer) grades.saleLoosened = saleLoosened(writer.priced, new Map([...salePricesShown(gradedOn), ...writer.sales]));
     console.log(`GRADES ${JSON.stringify(grades)}`);
-    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(graded), triggerFields, invalid, handedBack, unmapped, graded, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: verdict.pass, why: verdict.why, grades, narration: text.trim(), saved: writtenBy(calls), triggerFields, invalid, handedBack, unmapped, graded, gradeCalls, ...(readShown.length ? { readShown } : {}), calls: calls.map((c) => ({ tool: c.toolName, input: c.input })) }) + "\n");
   }
   console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")} (${tokensCached.toLocaleString("en-US")} cached), out ${tokensOut.toLocaleString("en-US")}`);
   return { name, passes, runs, lookFor: c.lookFor };
@@ -873,7 +891,11 @@ function accountRequestOf(c: HeroCase, now: Date) {
   const record = c.mode === "portfolio-manager" ? PORTFOLIO_MANAGER : MARKET_REVIEWER;
   const p = c.promptArgs as { environment?: "PAPER" | "LIVE"; message?: string; stocks?: string[] };
   const input = { now, environment: p.environment ?? "LIVE", message: p.message || null, ...(p.stocks ? { stocks: p.stocks } : {}) };
-  return { record, input, ...accountRequest(record, { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) }, input) };
+  const facts = { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) };
+  // The Market Reviewer's saved cases were sent every watch's KPIs whole: today's list leaves out a closing sentence that says only when a KPI is read (expert review F1-32).
+  // A day sent before a watch said how it moved takes the case's moves (gap g-reviewer-watch-moves).
+  if (record === MARKET_REVIEWER && facts.the_cases != null) facts.the_cases = casesAsSentToday(facts.the_cases, c.watchMoves);
+  return { record, input, ...accountRequest(record, sentFactsToday(facts), input) };
 }
 
 /** The Portfolio Manager's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */
@@ -910,6 +932,14 @@ async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; 
   if (thin.length && out.type === "json") out.value = { ...out.value, data: { ...((out.value.data as object) ?? {}), notRecorded: thin } };
   return JSON.parse(JSON.stringify(out));
 }
+
+/**
+ * What a call the replay doesn't run is answered with, said of the call (a case's live reads do run). It says nothing
+ * new is coming, so a run decides from the facts it has: "this call was recorded, not executed" read as a failed
+ * read, and runs asked again until their turns ran out (nvda-declined-sale run 2 read its earnings and the news
+ * twice, docu-chat said the reads came back "cached non-results"; F3, Dec 7; words from the second read of #1331).
+ */
+const REPLAY_NOT_RUN = "Replay: this call is not run. If it was a trade, a note or a trigger change, it counts as made; if it was a read, it has nothing to add to the facts already in front of you, so decide from those.";
 
 /** The reads a replay doesn't run: the case has the day's facts and rows only. */
 const NOT_RUN = new Set(["get_stock_data", "web_search", "get_sec_filings"]);
@@ -993,7 +1023,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
               toolName: t.toolName,
               output: (t.toolName === "get_theses" && !t.invalid
                 ? await dayRead(c, budget, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
-                : { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: "Replay: this call was recorded, not executed." } }) as { type: "json"; value: never },
+                : { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } }) as { type: "json"; value: never },
             })),
           ),
         });
@@ -1034,7 +1064,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
     for (const call of calls) console.log(`CALL ${brief(call)}`);
     for (const bad of invalid) console.log(`INVALID ${bad.tool}: ${bad.error}`);
     console.log(`GRADES ${JSON.stringify(graded.seen)}`);
-    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, run: i, pass: graded.pass, broken: graded.broken, seen: graded.seen, said: said.trim(), notes: reply.notes ?? [], searches, invalid, calls: calls.map((x) => ({ tool: x.toolName, input: x.input })) }) + "\n");
+    if (writtenPath) appendFileSync(writtenPath, JSON.stringify({ case: name, mode: c.mode, run: i, pass: graded.pass, broken: graded.broken, seen: graded.seen, said: said.trim(), notes: reply.notes ?? [], narration: said.trim(), saved: [...writtenBy(calls), ...(reply.notes ?? []).map((n) => ({ tool: "market_note", field: "text", text: n.text }))], searches, invalid, calls: calls.map((x) => ({ tool: x.toolName, input: x.input })) }) + "\n");
   }
   console.log(`\n${name}: ${passes}/${runs} pass — tokens in ${tokensIn.toLocaleString("en-US")}, out ${tokensOut.toLocaleString("en-US")}`);
   return { name, passes, runs, lookFor: c.lookFor };

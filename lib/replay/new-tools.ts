@@ -27,7 +27,8 @@ const HAS: Record<string, readonly string[]> = {
   PRINCIPAL_CHAT: ["edit_triggers", "set_conviction", "set_catalyst_date", "stop_watching", "watch_again"],
 };
 
-export function asTheNewTools(call: Record<string, unknown>, runMode = "MORNING_PLAN"): ToolCall[] {
+/** `ticker`: the stock's, which a run's write_note names it by (the old call named only its thesis id). */
+export function asTheNewTools(call: Record<string, unknown>, runMode = "MORNING_PLAN", ticker?: string): ToolCall[] {
   const has = (t: string) => (HAS[runMode] ?? HAS.MORNING_PLAN).includes(t);
   const own = runMode === "INTRADAY_TACTICAL" ? {} : { thesis_id: call.thesis_id };
   const out: ToolCall[] = [];
@@ -43,7 +44,8 @@ export function asTheNewTools(call: Record<string, unknown>, runMode = "MORNING_
   } else if (call.rationale !== undefined && has("write_note")) {
     const state = { conviction: call.conviction, conviction_rationale: call.conviction_rationale, outlook: call.outlook, opinion: call.opinion ?? call.outlook_reason };
     const review = { verdict: call.verdict ?? "UNCHANGED", ...(has("set_conviction") ? {} : state), answers_update_id: call.answers_update_id };
-    out.push({ module: "write-note", exportName: "writeNoteTool", args: { ...own, note: call.rationale, ...review, ...(runMode === "INTRADAY_TACTICAL" ? {} : { trigger_id: call.trigger_id }) } });
+    const stock = runMode === "INTRADAY_TACTICAL" ? {} : ticker ? { ticker } : own;
+    out.push({ module: "write-note", exportName: "writeNoteTool", args: { ...stock, note: call.rationale, ...review, ...(runMode === "INTRADAY_TACTICAL" ? {} : { trigger_id: call.trigger_id }) } });
   }
   return out;
 }
@@ -85,7 +87,8 @@ export async function sendAsTheRunWould(
   call: Record<string, unknown>,
   opts: ReplayOptions & { ctx: { runMode: string } & Record<string, unknown>; keepToolErrors?: boolean },
 ): Promise<{ received: Record<string, unknown>; calls: string[]; save: Replay; toolErrors: Array<{ toolName: string; error: string }> }> {
-  const calls = asTheNewTools(call, opts.ctx.runMode);
+  const seeded = ((opts.seed as { thesis?: Array<{ id?: unknown; ticker?: unknown }> } | undefined)?.thesis ?? []).find((t) => t.id === call.thesis_id);
+  const calls = asTheNewTools(call, opts.ctx.runMode, typeof seeded?.ticker === "string" ? seeded.ticker : undefined);
   const name = (m: string) => m.replace(/-/g, "_");
   const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } };
   let turn = 0;

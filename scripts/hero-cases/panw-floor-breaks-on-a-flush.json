@@ -24,7 +24,10 @@
  "expect": {
   "call": [
    {
-    "tool": "sell"
+    "tool": "sell",
+    "where": {
+     "ticker": "PANW"
+    }
    }
   ],
   "never": [

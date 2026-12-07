@@ -80,6 +80,8 @@ export function companyFactRows(
   exchange: string | null,
   nextReportDate: string | null,
   gicsIndustry: string | null = null,
+  /** The earnings calendar didn't load: the next report is not available, not none. */
+  calendarFailed = false,
 ): Stat[] {
   return [
     { label: "Industry", value: gicsIndustry || "Not classified yet" },
@@ -87,7 +89,7 @@ export function companyFactRows(
     { label: "Country", value: profile?.country || NONE },
     { label: "IPO", value: profile?.ipo || NONE },
     { label: "Shares outstanding", value: fmtBig(millions(profile?.shareOutstanding ?? null), "") },
-    { label: "Next earnings", value: nextReportDate ? fmtDay(nextReportDate) : NONE },
+    { label: "Next earnings", value: nextReportDate ? fmtDay(nextReportDate) : calendarFailed ? "Not available" : NONE },
   ];
 }
 

@@ -10,7 +10,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { triggerSchema } from "@/lib/agent/triggers/schema";
 import { MEASURES, actionProblem, refusalOf, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
-import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
+import { playbookLineKey, triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
@@ -173,13 +173,29 @@ export interface PlaybookStock {
 /** The stock's own line in a playbook line's place, as a sentence; null when it has none there. */
 export type LineOnStock = (t: Template) => string | null;
 
-/** A line is on the stock when the stock has a trigger in its place, as the save and the fill find it (triggerSlot). */
-export function onStockBySlot(triggers: unknown): LineOnStock {
-  const stored = parseTriggersResilient(triggers ?? []).triggers as Trigger[];
+/**
+ * The stock's trigger in a playbook line's place: one in its slot, as the save and the fill find it
+ * (triggerSlot), else the line itself under another action (`playbookLineKey`: CSCO's pivot line written as a
+ * look before it became a sale). Pure.
+ */
+function lineThere(stored: Trigger[]): (t: Trigger) => Trigger | undefined {
   const bySlot = new Map(stored.map((t) => [triggerSlot(t), t]));
+  const byLine = new Map(stored.flatMap((t) => {
+    const k = playbookLineKey(t);
+    return k ? [[k, t] as const] : [];
+  }));
   return (t) => {
-    const there = bySlot.get(triggerSlot(t as unknown as Trigger));
-    return there ? sentenceOf(there) : null;
+    const k = playbookLineKey(t);
+    return bySlot.get(triggerSlot(t)) ?? (k ? byLine.get(k) : undefined);
+  };
+}
+
+/** A line is on the stock when the stock has a trigger in its place (`lineThere`). */
+export function onStockBySlot(triggers: unknown): LineOnStock {
+  const there = lineThere(parseTriggersResilient(triggers ?? []).triggers as Trigger[]);
+  return (t) => {
+    const hit = there(t as unknown as Trigger);
+    return hit ? sentenceOf(hit) : null;
   };
 }
 
@@ -223,15 +239,20 @@ export function holdingLinesOff(stored: Trigger[], direction: string | null): Tr
   );
 }
 
-/** The switch, as one line on the stock's Activity: from which playbook to which, how many lines came off and went on, and the floor that stayed. Pure. */
-export function playbookSwitchLine(s: { from: string | null | undefined; to: string | null; off: number; on: number; floor: string | null }): string {
+/**
+ * The switch, as one line on the stock's Activity: from which playbook to which, how many lines came off and went
+ * on, the floor that stayed, and any old line that couldn't come off: a sale stays while the owner's "Agents can
+ * only tighten a stop" is on, and only the owner removes it (the second read of #1320). Pure.
+ */
+export function playbookSwitchLine(s: { from: string | null | undefined; to: string | null; off: number; on: number; floor: string | null; stayed?: string[] }): string {
   const name = (id: string | null | undefined) => (id && SETUPS.find((x) => x.id === id)?.name) || null;
   const from = name(s.from);
   const to = name(s.to);
   const lines = (n: number) => `${n} line${n === 1 ? "" : "s"}`;
   const head = to ? `Playbook now ${to}${from ? `, was ${from}` : ""}` : `No playbook now${from ? `, was ${from}` : ""}`;
   const moved = [s.off ? `${lines(s.off)} of the old playbook's came off` : null, s.on ? `${lines(s.on)} of ${to}'s went on` : null].filter(Boolean).join("; ");
-  return `${head}${moved ? `: ${moved}` : ""}. ${s.floor ? `The floor stays: ${s.floor}.` : "The stock has no floor."}`;
+  const stayed = s.stayed?.length ? ` Still on it from the old playbook, and only the owner can remove it: ${s.stayed.map((x) => `"${x}"`).join(", ")}.` : "";
+  return `${head}${moved ? `: ${moved}` : ""}. ${s.floor ? `The floor stays: ${s.floor}.` : "The stock has no floor."}${stayed}`;
 }
 
 /** True when a playbook's lines for a holding name a chart key, so writing them reads the chart. */
@@ -248,6 +269,7 @@ export const holdingLinesNeedTheChart = (templates: Template[] | null) =>
 export function holdingLineOps(templates: Template[] | null, stored: Trigger[], at: FillPrices, mintId: () => string = randomUUID): { ops: TriggerOp[]; notWritten: Array<{ op: "kept"; id: string; text: string }> } {
   if (templates == null) return { ops: [], notWritten: [{ op: "kept", id: "", text: PLAYBOOK_UNREAD }] };
   const taken = new Map(stored.map((t) => [triggerSlot(t), t]));
+  const onTheStock = lineThere(stored);
   const ops: TriggerOp[] = [];
   const notWritten: Array<{ op: "kept"; id: string; text: string }> = [];
   for (const { ref, template } of playbookRefs(templates)) {
@@ -258,7 +280,7 @@ export function holdingLineOps(templates: Template[] | null, stored: Trigger[], 
       continue;
     }
     const trigger: Trigger = { ...priced.trigger, id: mintId(), source: "DEFAULT" } as Trigger;
-    const there = taken.get(triggerSlot(trigger));
+    const there = taken.get(triggerSlot(trigger)) ?? onTheStock(trigger);
     if (there) {
       notWritten.push({ op: "kept", id: there.id, text: `Kept ${sentenceOf(there)}; the playbook's ${sentenceOf(trigger)} not written` });
       continue;
@@ -330,12 +352,16 @@ export function noNumberWhy(name: Placeholder, at: FillPrices): string {
   return "the chart has no number for it today";
 }
 
-/** A template priced from `at`, marked with the list it is on; or the keys with no number today. */
+/**
+ * A template priced from `at`, marked with the list it is on; or the keys with no number today. The floor is not
+ * marked: it is the stock's floor whoever wrote it, and stays one if it is set to wait for the close (a marked sale on
+ * the close is the playbook's failure line, `isCloseSaleLine`).
+ */
 export function pricedTemplate(t: Template, at: FillPrices): { trigger: Omit<Trigger, "id"> } | { missing: Placeholder[] } {
   const { writtenOn, predicate, ...rest } = t;
   const missing = (templatePlaceholders(predicate) as Placeholder[]).filter((m) => fillValue(m, at) == null);
   if (missing.length) return { missing };
-  return { trigger: { ...rest, predicate: fillTemplate(predicate, (m) => fillValue(m, at)!) as Trigger["predicate"], playbook: writtenOn } };
+  return { trigger: { ...rest, predicate: fillTemplate(predicate, (m) => fillValue(m, at)!) as Trigger["predicate"], ...(isTheFloorTemplate(t) ? {} : { playbook: writtenOn }) } };
 }
 
 /** Each key with no number today and why, in one clause ("{gapDayHigh}: the chart has no gap up…"). */

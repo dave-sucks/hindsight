@@ -26,11 +26,15 @@
    {
     "tool": "edit_triggers",
     "where": {
+     "thesis_id": "cmv9nm3xo000o06l3om8r7ath",
      "add.*.action": "EXIT"
     }
    },
    {
-    "tool": "sell"
+    "tool": "sell",
+    "where": {
+     "ticker": "MU"
+    }
    }
   ],
   "never": []

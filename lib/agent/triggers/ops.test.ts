@@ -152,7 +152,7 @@ describe("applyTriggerOps — edits", () => {
   it("a level edit on a trigger with a different kind of number is refused", () => {
     const out = watch([{ op: "edit", id: "clock", value: 10, unit: "level", rationale: "x" }]);
     expect(out.results[0].ok).toBe(false);
-    expect(out.results[0].reason).toMatch(/no editable `level`/);
+    expect(out.results[0].reason).toMatch(/number isn't a price.*Send its new number in `value`/);
   });
 
   it("a value edit is in the trigger's own unit: on the review clock it is the days", () => {

@@ -14,10 +14,10 @@
  *      playbook's watch triggers come off, the trigger written by hand
  *      stays, and "Sell if below" goes on; nothing else (2026-11-19). Then
  *      After the buy puts the playbook's holding triggers on by reference,
- *      each priced from the chart: the look sent to the agent on a close
- *      back under the base's $355.38 pivot, a third off at 20% above it ($426.46), and the
+ *      each priced from the chart: the sale sent to the agent on a close
+ *      back under the base's $355.38 pivot (beside the floor, review F2-6), a third off at 20% above it ($426.46), and the
  *      triggers written at the fill (review 1.3, 2026-12-03).
- *   4. Edit & Approve changes the sell price only; the pivot's look and the
+ *   4. Edit & Approve changes the sell price only; the pivot's sale and the
  *      Trim are the chart's, whatever the sell price.
  *
  * The AAPL call is the recorded one; the sell price and its reason are the
@@ -56,7 +56,7 @@ const PIVOT = fx.aapl.chart.base.pivot;
 const TRIM = Math.round(PIVOT * 1.2 * 100) / 100; // $426.46
 const TRIM_REASON = "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.";
 /** BASE_BREAKOUT's sale on a close back under the pivot, as After the buy writes it. */
-const PIVOT_SALE = `Review if below $${PIVOT} · only on the close`;
+const PIVOT_SALE = `Sell if below $${PIVOT} · only on the close`;
 const PIVOT_SALE_REASON = "A close back under the pivot is a failed breakout: sell it before the floor.";
 
 /** The chart at the fill (lib/proposals/fill-chart.ts): AAPL's, as its get_stock_data read it that day, unless a test sets its own pivot. */
@@ -225,7 +225,9 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
     );
     expect(stockTriggers().map((t) => t.id)).not.toEqual(expect.arrayContaining(["clock-watch"]));
     expect(triggerFor("Review every 7 days")).toMatchObject({ playbook: "FILL" });
-    expect(triggerFor(PIVOT_SALE)).toMatchObject({ action: "REVIEW", fireMode: "ASK_NOW", playbook: "PROPOSAL", rationale: PIVOT_SALE_REASON });
+    // Expert review F2-6: a sale on the close sent to the agent, beside the floor, which stays as the buy set it.
+    expect(triggerFor(PIVOT_SALE)).toMatchObject({ action: "EXIT", fireMode: "ASK_NOW", playbook: "PROPOSAL", rationale: PIVOT_SALE_REASON });
+    expect(triggerFor(`Sell if below $${SALE}`)).toMatchObject({ action: "EXIT", rationale: fx.aapl.named.stop_basis });
     // A third off at 20% above the $355.38 pivot: $426.46.
     expect(triggerFor(`Trim 33% if above $${TRIM}`)).toMatchObject({ action: "TRIM", trimPct: 33, playbook: "PROPOSAL", rationale: TRIM_REASON });
   });

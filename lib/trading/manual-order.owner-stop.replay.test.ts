@@ -34,7 +34,7 @@ const ROW = [
 async function desk(use: (m: typeof import("@/lib/trading/manual-order")) => Promise<void>): Promise<PrismaDouble> {
   const db = prismaDouble({
     account: [accountRow({ autoStopOnBuy: true, autoStopPct: 8, setupOverrides: {} })],
-    agentConfig: [agentConfigRow({ name: "Secular Compounder", tradingEnvironment: "LIVE", tradeSize: 10000, maxPositionTotal: 20000, riskPct: 1 })],
+    agentConfig: [agentConfigRow({ name: "Secular Compounder", tradingEnvironment: "LIVE", tradeSize: 10000, maxPositionTotal: 20000 })],
     thesis: [
       thesisRow({ id: "thesis_TRV", ticker: "TRV", status: "WATCHING", direction: "LONG", horizon: "COMPOUNDER", setupId: "BASE_BREAKOUT", triggers: ROW }),
     ],

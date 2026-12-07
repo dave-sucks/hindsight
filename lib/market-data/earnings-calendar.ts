@@ -197,6 +197,8 @@ export async function getEarningsDay(opts: {
 export interface SymbolEarnings {
   /** Next scheduled report, if the calendar has one inside two quarters. */
   next: EarningsReport | null;
+  /** The calendar didn't load: no `next` then means "not available", not "nothing scheduled". */
+  calendarFailed: boolean;
   /** Most recent report, with revenue — from the calendar, when it still carries it. */
   latest: EarningsReport | null;
   /** EPS history, newest first — Finnhub's own surprise figure. */
@@ -241,7 +243,7 @@ export async function getCalendarForSymbol(ticker: string, now = new Date()): Pr
 
 export async function getEarningsForSymbol(ticker: string, now = new Date()): Promise<SymbolEarnings> {
   const T = ticker.toUpperCase();
-  const [{ next, latest }, history] = await Promise.all([getCalendarForSymbol(T, now), finnhub(`/stock/earnings?symbol=${T}&limit=8`, 1)]);
+  const [{ next, latest, failed }, history] = await Promise.all([getCalendarForSymbol(T, now), finnhub(`/stock/earnings?symbol=${T}&limit=8`, 1)]);
 
   const recent = (Array.isArray(history.data) ? (history.data as HistoryRow[]) : [])
     .filter((r) => r.period)
@@ -259,5 +261,5 @@ export async function getEarningsForSymbol(ticker: string, now = new Date()): Pr
             : null,
     }));
 
-  return { next, latest, recent };
+  return { next, latest, calendarFailed: failed, recent };
 }

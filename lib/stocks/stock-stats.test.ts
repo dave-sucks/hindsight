@@ -65,6 +65,9 @@ describe("the Fundamentals tab", () => {
       { label: "Next earnings", value: "Feb 25" },
     ]);
     expect(companyFactRows(null, null, null).map((r) => r.value)).toEqual(["Not classified yet", "—", "—", "—", "—", "—"]);
+    // A calendar that didn't load: the next report is not available, not none (tracker earnings-card-failed-calendar).
+    expect(companyFactRows(null, null, null, null, true).at(-1)).toEqual({ label: "Next earnings", value: "Not available" });
+    expect(companyFactRows(null, null, "2027-02-11", null, true).at(-1)?.value).toBe("Feb 11");
   });
 });
 

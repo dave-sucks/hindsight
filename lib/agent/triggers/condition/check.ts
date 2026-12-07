@@ -8,10 +8,10 @@
  * Pure and client-safe.
  */
 
-import { measureOf, settingDefs } from "./catalog";
+import { measureOf, settingDefs, settingOf, withSetting } from "./catalog";
 import { namedDayOf } from "./measures/schedule";
 import type { CheckContext } from "./measure";
-import type { Condition, Direction, When } from "./types";
+import type { Condition, Direction, SettingDef, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { variableDef, type VariableDef } from "./variables";
 import { capitalise } from "./words";
@@ -26,6 +26,19 @@ export type { CheckContext } from "./measure";
  * this condition's button, at this level. A menu never offers a variable that
  * would then refuse to save.
  */
+/**
+ * The choices a setting's select offers: the one chosen, and each the condition still saves with. A condition
+ * that saves never gets a choice that would then refuse it (down from yesterday's close isn't offered "At the
+ * high since we bought", F3); one that doesn't save yet is offered every choice.
+ */
+export function settingOptions(c: Condition, s: SettingDef): NonNullable<SettingDef["options"]> {
+  const options = s.options ?? [];
+  const probe: Condition = { ...c, value: c.value ?? 1 };
+  if (!measureOf(c).fits(probe)) return options;
+  const chosen = settingOf(c, s.key);
+  return options.filter((o) => o.value === chosen || measureOf(c).fits(withSetting(probe, s.key, o.value)));
+}
+
 export function variableOptions(c: Condition, ctx: CheckContext): readonly VariableDef[] {
   const vars = measureOf(c).variables;
   if (!vars) return [];

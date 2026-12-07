@@ -15,13 +15,14 @@ const mockThesisUpdate = jest.fn();
 const mockPositionFindFirst = jest.fn();
 const mockWriteThesisUpdate = jest.fn().mockResolvedValue(undefined);
 const mockLoadFillChart = jest.fn();
+const mockAccountFindUnique = jest.fn().mockResolvedValue(null);
 
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     thesis: { findUnique: mockThesisFindUnique, update: mockThesisUpdate },
     position: { findFirst: mockPositionFindFirst },
     thesisUpdate: { findFirst: jest.fn().mockResolvedValue(null) },
-    account: { findUnique: jest.fn().mockResolvedValue(null) },
+    account: { findUnique: mockAccountFindUnique },
   },
 }));
 jest.mock("@/lib/actions/finnhub.actions", () => ({ getStockQuote: jest.fn().mockResolvedValue(null) }));
@@ -104,7 +105,7 @@ describe("a holding switched to the playbook it fits", () => {
     expect(next.find((t) => t.id === "owners")).toMatchObject(CSCO_TRIGGERS[4]);
     expect(next.some((t) => ["gapMid", "five", "trim5"].includes(t.id))).toBe(false);
     expect(next.filter((t) => !["floor", "owners"].includes(t.id)).map((t) => `${t.playbook}: ${sentenceOf(t)}`)).toEqual([
-      "PROPOSAL: Review if below $79.80 · only on the close",
+      "PROPOSAL: Sell if below $79.80 · only on the close",
       // A third at what the buy expects: 20% over the $79.80 pivot.
       "PROPOSAL: Trim 33% if above $95.76",
       "FILL: Review every 7 days",
@@ -146,5 +147,67 @@ describe("a holding switched to the playbook it fits", () => {
     const result = await tool().execute({ thesis_id: "t_csco", rationale: "A base now.", setup_id: "BASE_BREAKOUT" });
     expect(mockThesisUpdate.mock.calls[0]?.[0].data.triggers).toBeUndefined();
     expect(result.data).not.toHaveProperty("playbook");
+  });
+});
+
+/**
+ * Hub gap g-switch-close-sale (the owner's yes, Dec 7): a breakout or flag holding carries a sale on a close back
+ * under its pivot beside its floor (expert review F2-6). Before, a switch took it off as an agent's edit, which the
+ * owner's "Agents can only tighten a stop" (on by default) refused: the stock kept "the breakout failed" under
+ * another playbook, and on a switch to a flag the old pivot stood in for the flag's own failure line. The sale on
+ * the close leaves with its playbook; the floor never moves.
+ */
+describe("a holding switched off a breakout, with 'Agents can only tighten a stop' on", () => {
+  const BREAKOUT: Trigger[] = [
+    CSCO_TRIGGERS[0],
+    { id: "pivotClose", action: "EXIT", fireMode: "ASK_NOW", source: "DEFAULT", playbook: "PROPOSAL", predicate: { watch: "price", is: "below", value: 79.8, settings: { close: true } }, rationale: "A close back under the pivot is a failed breakout: sell it before the floor." },
+    { id: "clock", action: "REVIEW", source: "DEFAULT", playbook: "FILL", predicate: { watch: "from_date", is: "after", value: 20, variable: "buy" }, rationale: "A breakout that has gone nowhere in a month has failed." },
+    CSCO_TRIGGERS[4],
+  ] as Trigger[];
+
+  beforeEach(() => {
+    mockThesisFindUnique.mockReset();
+    mockThesisUpdate.mockReset();
+    mockThesisUpdate.mockResolvedValue(cscoRow({ setupId: "BASE_BREAKOUT", triggers: BREAKOUT }));
+    mockPositionFindFirst.mockReset();
+    mockPositionFindFirst.mockResolvedValue({ avgCost: 80.12 });
+    mockWriteThesisUpdate.mockClear();
+    mockLoadFillChart.mockReset();
+    mockLoadFillChart.mockResolvedValue(CHART);
+    mockAccountFindUnique.mockReset();
+    mockAccountFindUnique.mockResolvedValue({ agentsOnlyRaiseStops: true });
+  });
+
+  it("to a flag: the pivot's close sale comes off, the flag's own goes on at its high, and the floor is unchanged", async () => {
+    mockThesisFindUnique.mockResolvedValueOnce(cscoRow({ setupId: "BASE_BREAKOUT", triggers: BREAKOUT }));
+    const result = await tool().execute({ thesis_id: "t_csco", rationale: "It is flagging under its high now, not basing.", setup_id: "MOMENTUM_FLAG" });
+    expect(result.data?.ok).not.toBe(false);
+    const next = saved().triggers!;
+    // The floor: the same trigger, the same price, untouched.
+    expect(next.find((t) => t.id === "floor")).toEqual(CSCO_TRIGGERS[0]);
+    expect(next.filter((t) => t.action === "EXIT" && sentenceOf(t).startsWith("Sell if below $74.40"))).toHaveLength(1);
+    expect(next.some((t) => t.id === "pivotClose")).toBe(false);
+    const closeSales = next.filter((t) => t.action === "EXIT" && t.id !== "floor").map((t) => sentenceOf(t));
+    // The flag's failure line at its high (the 20-day high, $81), not the breakout's $79.80 pivot.
+    expect(closeSales).toEqual(["Sell if below $81 · only on the close"]);
+    expect(activity().join(" ")).not.toContain("only the owner can remove it");
+    expect(activity().join(" ")).toContain("The floor stays: Sell if below $74.40.");
+  });
+
+  it("to no playbook: the close sale comes off with the breakout's other lines; the floor and the owner's look stay", async () => {
+    mockThesisFindUnique.mockResolvedValueOnce(cscoRow({ setupId: "BASE_BREAKOUT", triggers: BREAKOUT }));
+    await tool().execute({ thesis_id: "t_csco", rationale: "No playbook of mine fits it now.", setup_id: "NONE" });
+    const next = saved().triggers!;
+    expect(next.map((t) => t.id)).toEqual(["floor", "owners"]);
+    expect(next.find((t) => t.id === "floor")).toEqual(CSCO_TRIGGERS[0]);
+    expect(activity()).toContain("No playbook now, was Base breakout: 2 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
+  });
+
+  it("an owner's own sale on the close stays through the switch", async () => {
+    const owners = { ...BREAKOUT[1], id: "ownersClose", source: "PRINCIPAL" } as Trigger;
+    mockThesisFindUnique.mockResolvedValueOnce(cscoRow({ setupId: "BASE_BREAKOUT", triggers: [...BREAKOUT.filter((t) => t.id !== "pivotClose"), owners] }));
+    await tool().execute({ thesis_id: "t_csco", rationale: "No playbook of mine fits it now.", setup_id: "NONE" });
+    const next = saved().triggers!;
+    expect(next.map((t) => t.id)).toEqual(["floor", "owners", "ownersClose"]);
   });
 });

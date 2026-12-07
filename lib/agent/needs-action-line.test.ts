@@ -94,9 +94,9 @@ describe("the flag is a name and at most one fact", () => {
       "closes > $406",
     ],
     [
-      { kind: "FLOOR_TOO_FAR", floorPrice: 248, noWorkingFloor: false, avgCost: 276.9, quantity: 39, lossAtFloor: 1127, pctOfAccount: 2.14, structureBelow: [], line: "..." },
+      { kind: "FLOOR_TOO_FAR", floorPrice: 220, noWorkingFloor: false, avgCost: 276.9, quantity: 39, lossAtFloor: 2219, pctOfAccount: 2.0, underCostPct: 20.5, widestStopPct: 10, structureBelow: [], line: "..." },
       "Floor too far",
-      "2.1% of the account below here",
+      "20.5% under what we paid, widest stop 10%",
     ],
     [
       { kind: "UNPROTECTED_GAIN", unrealizedGainPct: 19.4, flooredGainPct: 4.2, unprotectedGapPct: 15.2, hasTrail: true, floorSummary: "25% off the high" },

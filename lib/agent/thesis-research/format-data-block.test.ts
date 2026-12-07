@@ -162,6 +162,25 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
     expect(block.match(/Jane Roe \(CFO\): SELL/g)).toHaveLength(2);
   });
 
+  it("says a sale under a trading plan set in advance on its line, apart from one chosen that day (g-insider-planned-sale)", () => {
+    const fill = (shares: number, planned?: true) => ({ date: "2026-10-19", insider: "Flower Johanna", role: "Director", side: "SELL" as const, shares, avgPrice: 230, value: shares * 230, ...(planned ? { planned } : {}) });
+    const block = formatDataBlock({
+      ...inputs(chart),
+      insider: { windowDays: 90, netDirection: "SELLING", netValue: -460_000, totalTxns: 3, topInsiders: [], recentTxns: [fill(500, true), fill(500, true), fill(1_000)] },
+    });
+    expect(block).toContain("2026-10-19 — Flower Johanna (Director): SELL 1,000 shares in 2 trades @ $230.00 average = $230K, on a plan set in advance");
+    expect(block).toMatch(/Flower Johanna \(Director\): SELL 1,000 shares @ \$230\.00 = \$230K$/m);
+  });
+
+  it("says on the net line how much of it was on plans set in advance (g-insider-planned-sale)", () => {
+    const fill = { date: "2026-10-19", insider: "Flower Johanna", role: "Director", side: "SELL" as const, shares: 2_000, avgPrice: 230, value: 460_000 };
+    const insider = { windowDays: 90, netDirection: "SELLING" as const, netValue: -460_000, totalTxns: 1, topInsiders: [], recentTxns: [fill] };
+    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -230_000 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d; sales on plans set in advance: -$230K)");
+    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, netValue: 1_000_000, netDirection: "BUYING" as const, plannedValue: -3_000_000 } })).toContain("(+$1.00M across 1 transaction(s), 90d; sales on plans set in advance: -$3.00M)");
+    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -300 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)\n");
+    expect(formatDataBlock({ ...inputs(chart), insider })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)");
+  });
+
   it("keeps one person's buy and sale on the same day as two lines", () => {
     const fill = (side: "BUY" | "SELL", shares: number, price: number) => ({ date: "2026-12-04", insider: "Jane Roe", role: "CFO", side, shares, avgPrice: price, value: shares * price });
     const days = insiderDays([fill("SELL", 1_000, 180), fill("BUY", 200, 178), fill("SELL", 1_000, 182)]);

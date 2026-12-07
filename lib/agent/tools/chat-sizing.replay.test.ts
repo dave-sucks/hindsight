@@ -22,7 +22,7 @@ const ROW = {
 };
 const chat = { runMode: "PRINCIPAL_CHAT", runEnvironment: "PAPER", ...analystToolSettings(ROW, []) };
 const seedBase = () => ({
-  agentConfig: [agentConfigRow({ tradeSize: 8000, maxPositionTotal: 12000, maxOpenPositions: 5, riskPct: 1 })],
+  agentConfig: [agentConfigRow({ tradeSize: 8000, maxPositionTotal: 12000, maxOpenPositions: 5 })],
   // Buys and adds wait for the principal: the replay stops at the proposal.
   account: [accountRow({ requireApprovalBuysPaper: true, requireApprovalSellsPaper: true, requireApprovalBuysLive: true, requireApprovalSellsLive: true })],
 });

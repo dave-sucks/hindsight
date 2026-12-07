@@ -37,6 +37,7 @@ it: https://claude.ai/artifact/DYNaPUyxDPbajNw3ZnKBxn.
 | `chart` | At the moment: the close, the % above or below the 50- and 200-day, the % off the 52-week high, and whether the 50-day was rising. |
 | `after` | % from `price` to the close 5, 20, 60 and 120 sessions later; the best high and worst low within 60; to date; the S&P over the same 20 sessions; sessions since. `null` where the days haven't come yet. |
 | `expectation` | The fitting playbook's expectation, priced on this case: `target`, `by` (sessions; 999 means up to 7 days before an event that hasn't come yet), `wrongBelow` (the floor), `rewardPct`, `riskPct`, `rewardToRisk`, and `outcome` (`reached`, `wrong first`, `neither in time`, `open`, or `no buy`) with the day it happened (`on`). The floor counts first when both fall on one day. |
+| `event` | The drift and event cases only. A report: `day` (the first session that traded it), the close before, that day's open, high, low and close, `changePct`, `volumeRatio` (against the 20 sessions before), `spyPct` and `session` (which session after the report the case's day is, 1 = the report day). A decision: its `date` and what it is. |
 
 ## The working expectations
 
@@ -62,8 +63,18 @@ numbers are written into no playbook and no agent's text.
   famous winners; the whole-market replay is the check on picking.
 - **Daily bars.** The order of the high and the low inside a day is unknown; the
   floor is read first.
-- **Drift and event cases** (10 of 55) need their report or event dates before
-  the replay can run them (gap g-case-events).
+- **Drift and event cases** (10 of 55) carry their report day (its bar, the
+  close before, its volume against the 20 sessions before and the S&P's day) or
+  their decision date in `event`, and run through the drift's and the
+  before-an-event playbook's own test on the bars saved beside them
+  (`lib/market-replay/case-events.test.ts`, gap g-case-events). The test checks
+  the lines numbers decide (the window, the report day, how far past its middle;
+  the decision's date); the surprise, the guidance, the vote and the runway stay
+  judgment. Two readings it gives: NVDA on Aug 31, 2026 belonged, and what was
+  wrong was the buy under the report day's middle with its low broken; PANW's
+  buy-back on Nov 25, 2026 is the fifth session after its report, outside the
+  drift's 1–3. The whole-market replay still can't run these two playbooks: it
+  has no dated list of every stock's reports or decisions.
 - **The four 0.4 moments** keep 0.4's verdict; this set doesn't redo them.
 - **Deleted playbooks** (expert review 1.9c–f): MU's Nov 2, 2026 dip, once the
   oversold bounce's, stays as a stay-away with no playbook: no kept playbook

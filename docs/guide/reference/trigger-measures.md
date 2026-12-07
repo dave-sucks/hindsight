@@ -71,7 +71,7 @@ Takes: is below (a pullback to it) or above (a break through it) the price in va
 
 `is`: below fires once the price is down that % or more from the line in variable (from the high since we bought: a trail); near fires once the price is within that % of the line (an average, the 52-week high); above fires once the price is up that % or more from the line.
 
-Takes: is below, near (within) or above by value %, from the line in variable (peak, the high since we bought: a trail). settings.close; settings.at "peak" reads our best gain since the buy.
+Takes: is near (within) value % of an average or high52; below or above by value % from a recent close or entry; below from peak (the high since we bought: a trail). settings.close, settings.at.
 
 **Variables** (the number is measured from it):
 

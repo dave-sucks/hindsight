@@ -203,12 +203,14 @@ export default async function StockDetailPage({ params }: Props) {
   // the rest in tabs. The filings are under them only for a stock with no
   // thesis: with one they are on the Company tab, one list (the owner, 2026-12-04).
   const nextReport = (earnings as EarningsResponse | null)?.next?.reportDate ?? null;
+  // No reply, or a calendar that didn't load: the next report is not available, not "none".
+  const calendarFailed = !earnings || (earnings as EarningsResponse).calendarFailed === true;
   const financials = (withFilings: boolean) => (
     <Fundamentals
       ticker={upperSymbol}
       keyStats={keyStats(metrics, marketCap)}
       data={fundamentals(metrics, marketCap)}
-      facts={companyFactRows(profile, identity.exchange, nextReport, savedGics?.place.industry.name ?? null)}
+      facts={companyFactRows(profile, identity.exchange, nextReport, savedGics?.place.industry.name ?? null, calendarFailed)}
       filings={withFilings ? <StockFilingsSection symbol={upperSymbol} /> : undefined}
     />
   );

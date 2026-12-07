@@ -10,7 +10,7 @@
  */
 
 import { conditionsOf, levelOf, sentenceOf, shapeOf, type Condition } from "./condition";
-import { levelSlotOf } from "./price-levels";
+import { isSaleSlot, levelSlotOf } from "./price-levels";
 import type { Trigger } from "./types";
 
 /** A new analyst's widest stop (expert review 1.12-9). */
@@ -44,7 +44,7 @@ export function stopCapProblem(t: Trigger, cap: StopCap, who: { owner: boolean; 
   if (fromBuy && typeof fromBuy.value === "number" && fromBuy.value > pct) {
     return `"${sentenceOf(t)}" is ${fromBuy.value}% under our buy, and ${rule}.${instead}`;
   }
-  if (levelSlotOf(t, "LONG") !== "FLOOR") return null;
+  if (!isSaleSlot(levelSlotOf(t, "LONG"))) return null;
   const price = levelOf(shape)?.value;
   if (price == null) return null;
   const buy = cap.buy;

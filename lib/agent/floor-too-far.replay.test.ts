@@ -1,6 +1,7 @@
 /**
- * floor-too-far.replay.test.ts — a holding whose floor would lose more than
- * 1.5% of the account is flagged, and the run answers it (DAV-344).
+ * floor-too-far.replay.test.ts — a holding whose floor, not the owner's, sits
+ * further under what we paid than the analyst's widest stop is flagged, and
+ * the run answers it (DAV-344, expert review F4).
  *
  * CEG, Secular Compounder. Bought 2026-08-13 at $280.33 (30 shares) with the
  * June plan's $220 floor left in place — 21.5% under the fill. An add on
@@ -50,19 +51,22 @@ const cegRow = (result: unknown): ThesisOut =>
   ((result as { data: { theses: ThesisOut[] } }).data.theses ?? []).find((t) => t.ticker === "CEG")!;
 
 const onAnalyst = { agentConfigId: REPLAY_ANALYST_ID, agentConfig: { name: fx.analyst.name, setupIds: fx.analyst.setupIds, enabled: true } };
-const rules = () => ({
-  agentConfig: [agentConfigRow({ name: fx.analyst.name, setupIds: fx.analyst.setupIds, triggers: fx.analyst.triggers, enabled: true })],
+/** The Secular Compounder's widest stop, the owner's "Stop when buying" % (Dec 2026). */
+const WIDEST = 10;
+const rules = (analystTriggers: unknown[] = fx.analyst.triggers) => ({
+  agentConfig: [agentConfigRow({ name: fx.analyst.name, setupIds: fx.analyst.setupIds, triggers: analystTriggers, enabled: true, autoStopPct: WIDEST })],
   account: [accountRow({ triggers: fx.account.triggers, triggersSeededAt: new Date(fx.account.triggersSeededAt) })],
   tickerIndicators: [{ id: "ceg_0929", ticker: "CEG", asOf: fx.snapshot.asOf, snapshot: fx.snapshot.snapshot, computedAt: new Date("2026-09-29T10:30:00Z") }],
 });
 
-/** CEG on 09-30 before 12:07 ET, with the floor trigger at `floor`. */
-function seed0930(floor: number) {
+/** CEG on 09-30 before 12:07 ET, with the floor trigger at `floor`; `ownTrail: false` leaves the analyst's 25% trail off. */
+function seed0930(floor: number, opts: { analystTrail?: boolean } = {}) {
   const triggers = fx.thesisBefore.triggers.map((t) =>
-    t.id === fx.principalEdit.floorTriggerId ? { ...t, predicate: { ...(t.predicate as Row), value: floor } } : t,
+    // The owner's edit stamps the floor his (lib/agent/triggers/ops.ts).
+    t.id === fx.principalEdit.floorTriggerId ? { ...t, predicate: { ...(t.predicate as Row), value: floor }, ...(floor === fx.principalEdit.to ? { source: "PRINCIPAL" } : {}) } : t,
   );
   return {
-    ...rules(),
+    ...rules(opts.analystTrail === false ? [] : fx.analyst.triggers),
     thesis: [
       thesisRow({
         ...fx.thesisBefore,
@@ -133,58 +137,59 @@ describe("the fixture is the production case", () => {
 });
 
 describe("CEG 2026-09-30 through get_theses", () => {
-  it("is flagged FLOOR_TOO_FAR with the numbers — over the review that fired this morning", async () => {
+  it("the floor that sells first is the analyst's 25% trail, the owner's rule: not flagged, the review is the work", async () => {
     const { result } = await read(seed0930(220), { at: AT_0930, price: fx.price0930.price, equity: fx.equity["2026-09-29"] });
     const row = cegRow(result);
-    // On main this row's work was the review that fired at 09:35 —
+    // $227.55 is 17.8% under the $276.90 we paid, past the 10% widest stop, but an inherited rule is the owner's.
+    expect(row.resolved?.floorRisk ?? null).toBeNull();
+    expect(row.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", triggerId: fx.lastUpdateBefore.triggerId, action: "REVIEW" });
+  });
+
+  it("with no trail on the analyst, its own $220 floor sells first: flagged with the numbers, over the review that fired this morning", async () => {
+    const { result } = await read(seed0930(220, { analystTrail: false }), { at: AT_0930, price: fx.price0930.price, equity: fx.equity["2026-09-29"] });
+    const row = cegRow(result);
+    // On main before DAV-344 this row's work was the review that fired at 09:35 —
     // "Price below $256.42" — and nothing about the floor.
     expect(row.needsAction).toMatchObject({
       kind: "FLOOR_TOO_FAR",
-      floorPrice: TRAIL_FLOOR,
+      floorPrice: 220,
       quantity: 39,
-      pctOfAccount: 1.7,
+      underCostPct: 20.5,
+      widestStopPct: WIDEST,
       structureBelow: [{ label: "20-day low", price: 250.55 }],
     });
     const na = row.needsAction as Extract<NeedsAction, { kind: "FLOOR_TOO_FAR" }>;
-    expect(na.lossAtFloor).toBeCloseTo((fx.position.avgCost - TRAIL_FLOOR) * 39, 1); // $1,924.60
     expect(na.line).toBe(
-      "At the $227.55 floor, 39 shares bought at an average $276.90 lose $1,925 — 1.7% of the $113,065 account, over the 1.5% a floor may risk (1.5 times the 1% a buy risks). " +
+      "The $220.00 floor is 20.5% under the $276.90 we paid, further than this analyst's widest stop of 10% ($249.21). " +
         // How to answer it is the floor-to-fix skill's, not the fact's (expert review 2.2, Dec 2).
         "Structure below the $251.30 price: 20-day low $250.55.",
     );
     // The same numbers ride on the resolved block, named.
-    expect(row.resolved?.floorRisk).toMatchObject({ floorPrice: TRAIL_FLOOR, pctOfAccount: 1.7 });
-    expect(row.resolved?.floorRisk?.line).toMatch(/^\$CEG: at the \$227\.55 floor/);
+    expect(row.resolved?.floorRisk).toMatchObject({ floorPrice: 220, underCostPct: 20.5 });
+    expect(row.resolved?.floorRisk?.line).toMatch(/^\$CEG: the \$220\.00 floor/);
   });
 
-  it("with the $248 floor the principal set at 12:07, it is not flagged — the review is the work again", async () => {
-    const { result } = await read(seed0930(fx.principalEdit.to), { at: AT_0930, price: fx.price0930.price, equity: fx.equity["2026-09-29"] });
+  it("with the $248 floor the principal set at 12:07, it is his and not flagged — the review is the work again", async () => {
+    const { result } = await read(seed0930(fx.principalEdit.to, { analystTrail: false }), { at: AT_0930, price: fx.price0930.price, equity: fx.equity["2026-09-29"] });
     const row = cegRow(result);
     expect(row.resolved?.floorRisk ?? null).toBeNull();
     expect(row.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", triggerId: fx.lastUpdateBefore.triggerId, action: "REVIEW" });
   });
 
   it("a fired trim still comes first — money moving now — and the floor's numbers ride on the row", async () => {
-    const seed = seed0930(220);
+    const seed = seed0930(220, { analystTrail: false });
     const trim = { id: "trim_1", action: "TRIM", predicate: { watch: "move", is: "below", value: 2, variable: "prev_close" }, rationale: "A trim."};
     (seed.thesis[0].triggers as Row[]).push(trim);
     seed.thesisUpdate[0] = { ...seed.thesisUpdate[0], triggerId: "trim_1", summary: "Price down 2% today — trim" };
     const { result } = await read(seed, { at: AT_0930, price: fx.price0930.price, equity: fx.equity["2026-09-29"] });
     const row = cegRow(result);
     expect(row.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "TRIM" });
-    expect(row.resolved?.floorRisk).toMatchObject({ floorPrice: TRAIL_FLOOR, pctOfAccount: 1.7 });
-  });
-
-  it("no equity, no flag — the check fails open", async () => {
-    const { result } = await read(seed0930(220), { at: AT_0930, price: fx.price0930.price, equity: 0 });
-    const row = cegRow(result);
-    expect(row.resolved?.floorRisk ?? null).toBeNull();
-    expect(row.needsAction).toMatchObject({ kind: "TRIGGER_FIRED" });
+    expect(row.resolved?.floorRisk).toMatchObject({ floorPrice: 220, underCostPct: 20.5 });
   });
 });
 
 describe("CEG 2026-08-13 — the fill at $280.33 with June's $220 floor", () => {
-  it("the first read after the fill flags it: $1,810, 1.9% of the account", async () => {
+  it("the first read after the fill flags it: 21.5% under the fill, past the 10% widest stop", async () => {
     const fill = fx.fill0813.orders.find((o) => o.intent === "OPEN")!;
     const FILL_AT = new Date(fill.filledAt);
     // The watched row the fill found: the June plan (buy $255, floor $220,
@@ -246,7 +251,7 @@ describe("CEG 2026-08-13 — the fill at $280.33 with June's $220 floor", () => 
       { at: new Date(FILL_AT.getTime() + 60_000), price: fill.filledPrice, equity: fx.equity["2026-08-13"] },
     );
     const row = cegRow(result);
-    expect(row.needsAction).toMatchObject({ kind: "FLOOR_TOO_FAR", floorPrice: 220, avgCost: 280.33, quantity: 30, pctOfAccount: 1.9 });
+    expect(row.needsAction).toMatchObject({ kind: "FLOOR_TOO_FAR", floorPrice: 220, avgCost: 280.33, quantity: 30, underCostPct: 21.5, widestStopPct: WIDEST });
     expect((row.needsAction as { lossAtFloor: number }).lossAtFloor).toBeCloseTo(1809.9, 1);
   });
 });

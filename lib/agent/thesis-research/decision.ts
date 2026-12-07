@@ -22,6 +22,7 @@
 import { z } from "zod";
 import { zodSchema, type Schema } from "ai";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
+import { NO_SETUP_FITS, SETUP_IDS } from "@/lib/agent/knowledge/setups";
 import { closestGicsSubIndustries, gicsSubIndustriesBySectorText, gicsSubIndustryNamed } from "@/lib/universe/gics";
 
 /** The fields the writer shares with record_thesis and update_thesis, defined once. */
@@ -83,10 +84,28 @@ export const heldDecisionSchema = thesisDecisionSchema.extend({
 /** The decision as the model wrote it: the Holding refresh's may name NONE. */
 export type ThesisDecisionInput = Omit<z.input<typeof thesisDecisionSchema>, "setup_id"> & { setup_id?: z.input<typeof heldDecisionSchema>["setup_id"] };
 
-/** submit_thesis's input: the decision schema, the held stock's for the Holding refresh. The SDK parses the call with it, dropping a field it doesn't have. */
-export function submitThesisInput(held = false): Schema<ThesisDecisionInput> {
-  return zodSchema(held ? heldDecisionSchema : thesisDecisionSchema) as unknown as Schema<ThesisDecisionInput>;
+/**
+ * submit_thesis's input: the decision schema, the held stock's for the Holding refresh. The SDK parses the call with it,
+ * dropping a field it doesn't have. With the analyst's playbooks, setup_id offers only those (and NONE on a holding),
+ * and another is refused by name (expert review F3, g-writer-playbook-list). An analyst with none set uses the whole catalog.
+ */
+export function submitThesisInput(held = false, setupIds: readonly string[] = []): Schema<ThesisDecisionInput> {
+  const base = held ? heldDecisionSchema : thesisDecisionSchema;
+  const own = SETUP_IDS.filter((id) => setupIds.includes(id));
+  if (!own.length) return zodSchema(base) as unknown as Schema<ThesisDecisionInput>;
+  const ids = held ? [...own, NO_SETUP_FITS] : own;
+  const field = z
+    .enum(ids as [string, ...string[]], { error: () => `Your analyst's playbooks are ${ids.join(", ")}; name one of them.` })
+    .optional()
+    .describe(base.shape.setup_id.description ?? base.shape.setup_id.unwrap().description ?? "");
+  return zodSchema(base.extend({ setup_id: field })) as unknown as Schema<ThesisDecisionInput>;
 }
+
+/** What the save asks after refusing fields of a decision (lib/agent/run-thesis-writer.ts). */
+export const FIX_THESE_FIELDS = "Fix these fields and save again; your research note stands as written.";
+
+/** What the save says to a PASS sent with a look-again (and to a recorded PASS with its reviews, in today's words: lib/agent/yardstick/todays-words.ts). */
+export const PASS_TAKES_NO_LOOK = "look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none.";
 
 /**
  * The review a look-again writes, as watch_stock writes one: the day after the
@@ -204,7 +223,7 @@ export function validateThesisDecision(
     if (!look.after_next_report === !look.after_event) errors.push("look_again: give one of after_next_report or after_event, with why.");
     else if (look.after_event && !d.catalyst_date) errors.push("look_again.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).");
     if (!look.why?.trim()) errors.push("look_again.why: say what you'd look for then, in a sentence.");
-    if (d.direction === "PASS") errors.push("look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none.");
+    if (d.direction === "PASS") errors.push(PASS_TAKES_NO_LOOK);
   }
 
   if (directional) {

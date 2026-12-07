@@ -27,12 +27,13 @@ const CALLERS = [
   { name: "chat", runMode: "PRINCIPAL_CHAT", tools: MODES.principal.toolAllowlist as readonly string[] },
   { name: "morning run", runMode: "MORNING_PLAN", tools: MODES["research-run"].toolAllowlist as readonly string[] },
   { name: "trigger run", runMode: "INTRADAY_TACTICAL", tools: MODES.tactical.toolAllowlist as readonly string[], runStock: { ticker: "NVDA", thesisId: "t", triggerId: "tr" } },
-  { name: "portfolio manager", runMode: "PORTFOLIO_MANAGER", tools: PORTFOLIO_MANAGER.tools },
+  // The Portfolio Manager runs for the account, with no analyst of its own.
+  { name: "portfolio manager", runMode: "PORTFOLIO_MANAGER", tools: PORTFOLIO_MANAGER.tools, analystId: null },
 ] as const;
 
 /** Each caller's thesis tools and the fields each shows the model. */
 function doorsOf(c: (typeof CALLERS)[number]): Record<string, string[]> {
-  const all = createResearchTools({ runId: "r", userId: "u", accountId: "a", analystId: "an", runMode: c.runMode, runEnvironment: "PAPER", ...("runStock" in c ? { runStock: c.runStock } : {}) } as never) as Record<string, { inputSchema: unknown }>;
+  const all = createResearchTools({ runId: "r", userId: "u", accountId: "a", analystId: "an", runMode: c.runMode, runEnvironment: "PAPER", ...("runStock" in c ? { runStock: c.runStock } : {}), ...("analystId" in c ? { analystId: c.analystId } : {}) } as never) as Record<string, { inputSchema: unknown }>;
   return Object.fromEntries(
     c.tools
       .filter((t) => THESIS_TOOLS.includes(t))
@@ -50,7 +51,7 @@ const EXPECTED: Record<string, Record<string, string[]>> = {
     watch_again: ["thesis_id"],
   },
   "morning run": {
-    write_note: ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "thesis_id", "trigger_id", "verdict"],
+    write_note: ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "ticker", "trigger_id", "verdict"],
     edit_triggers: ["add", "edit", "remove", "setup_id", "thesis_id"],
     set_catalyst_date: ["catalyst_date", "thesis_id"],
     stop_watching: ["reason", "thesis_id"],
@@ -63,7 +64,7 @@ const EXPECTED: Record<string, Record<string, string[]>> = {
     stop_watching: ["reason"],
   },
   "portfolio manager": {
-    write_note: ["note", "thesis_id"],
+    write_note: ["analyst", "note", "ticker"],
   },
 };
 

@@ -12,7 +12,7 @@ import { loadStockFacts, type FactsRow, type StockFacts } from "@/lib/agent/stoc
 import { situationTags } from "@/lib/agent/situations";
 import { movePctOverSessions, volumeRatio } from "@/lib/market-data/indicator-snapshot";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
-import { fetchCalendarRows } from "@/lib/market-data/earnings-calendar";
+import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { sortStockRows, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { windowOpens } from "@/lib/agent/triggers/condition/read";
 import { lineCell, lineStates, type LineContext, type LineState } from "@/lib/agent/triggers/distance";
@@ -34,28 +34,28 @@ function waitingLine(proposals: Array<{ side?: string; intent?: string | null; q
     .join(", ");
 }
 
-/** How far ahead a stock's next report is looked up on its own: past a quarter, so every stock has one. */
-const REPORT_REACH_DAYS = 120;
 const DAY = 86_400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * Our stocks' next report dates. The market's calendar for the next two weeks
- * (the call the trigger check makes), then each stock not on it asked for on
- * its own: the whole market's calendar stops at 1,500 rows, short of a quarter.
- * Null when the calendar couldn't be read.
+ * Our stocks' next report dates: YYYY-MM-DD, or null when the stock's calendar
+ * couldn't be read (a failed read is not "nothing scheduled"; the cell says
+ * so). The market's calendar for the next two weeks (the call the trigger
+ * check makes), then each stock not on it asked for on its own, through the
+ * one symbol read (getCalendarForSymbol, which counts today in Eastern time):
+ * the whole market's calendar stops at 1,500 rows, short of a quarter. When
+ * the market's calendar fails, every stock is asked for on its own. A stock
+ * with nothing scheduled isn't in the map.
  */
-export async function nextReports(now: Date, tickers: string[] = []): Promise<Map<string, string> | null> {
+export async function nextReports(now: Date, tickers: string[] = []): Promise<Map<string, string | null>> {
   const window = await fetchEarningsWindow({ now, lookbackDays: 0, lookaheadDays: EARNINGS_LOOKAHEAD_DAYS }).catch(() => null);
-  if (!window || window.error) return null;
-  const out = new Map(Array.from(window.upcoming, ([ticker, r]) => [ticker.toUpperCase(), r.reportDate]));
-  const today = isoDay(now);
+  const out = new Map<string, string | null>(window && !window.error ? Array.from(window.upcoming, ([ticker, r]) => [ticker.toUpperCase(), r.reportDate]) : []);
   const missing = [...new Set(tickers.map((t) => t.toUpperCase()))].filter((t) => !out.has(t));
   await Promise.all(
     missing.map(async (symbol) => {
-      const rows = await fetchCalendarRows({ symbol, from: today, to: isoDay(new Date(now.getTime() + REPORT_REACH_DAYS * DAY)) }).catch(() => []);
-      const next = rows.filter((r) => r.epsActual == null && r.reportDate >= today).sort((a, b) => a.reportDate.localeCompare(b.reportDate))[0];
-      if (next) out.set(symbol, next.reportDate);
+      const read = await getCalendarForSymbol(symbol, now).catch(() => ({ next: null, failed: true }));
+      if (read.failed) out.set(symbol, null);
+      else if (read.next) out.set(symbol, read.next.reportDate);
     }),
   );
   return out;
@@ -130,7 +130,8 @@ export function stockTableFromFacts(
   facts: StockFacts,
   opts: {
     nameAnalyst: boolean;
-    reports: Map<string, string> | null;
+    /** Each stock's next report (nextReports): a date, or null when its calendar couldn't be read. */
+    reports: Map<string, string | null> | null;
     watchStarts?: Map<string, { at: Date; price: number }>;
     /** Each stock's saved GICS place (getStockGics), for the Industry column; absent, every stock reads as not classified. */
     places?: Map<string, StockGics>;
@@ -148,7 +149,8 @@ export function stockTableFromFacts(
     const ladder = (load.ladders.get(t.id) ?? []) as Trigger[];
     const x = lineContext(t, load);
     const start = held ? null : (opts.watchStarts?.get(t.id) ?? null);
-    const report = opts.reports?.get(t.ticker.toUpperCase()) ?? null;
+    const reportRead = opts.reports?.get(t.ticker.toUpperCase());
+    const report = reportRead ?? null;
     const peak = pos?.peakPrice != null && price != null ? Math.max(pos.peakPrice, price) : (pos?.peakPrice ?? null);
     return {
       id: t.id,
@@ -178,6 +180,7 @@ export function stockTableFromFacts(
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
       conviction: t.conviction ?? null,
       nextReport: report,
+      ...(reportRead === null ? { reportNotRead: true as const } : {}),
       reportDays: report ? Math.round((new Date(`${report}T12:00:00Z`).getTime() - new Date(`${isoDay(now)}T12:00:00Z`).getTime()) / DAY) : null,
       waiting: waitingLine(load.proposals.get(t.id) ?? []),
     };

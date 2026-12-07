@@ -105,7 +105,7 @@ Agent by agent:
 - **A [trigger run](../agents/trigger-runs.md)** reads its stock's row and looks at that one stock the same way, starting from the KPIs and the opinion. It can send a stock we watch to the Writer.
 - **The post-trade write-up** reads its stock's row and writes the trade's reason as its note. It gives no verdict and changes nothing else.
 - **[The Portfolio Manager](../agents/portfolio-manager.md)** reads the account's stock table and the rows it asks for. It writes notes, proposes trades and sends stocks to the Writer, a stock we own included. It changes no trigger and never an analyst's conviction, outlook or opinion.
-- **[The Market Reviewer](../agents/market-reviewer.md)** reads each stock held and watched with its belief's first sentence and its KPIs, and writes news notes against them. It changes no part.
+- **[The Market Reviewer](../agents/market-reviewer.md)** reads each stock held and watched with its belief's first sentence and its KPIs (a watch's without a closing sentence that says only when it is read), and writes news notes against them. It changes no part.
 - **[Chat](../agents/chat.md)** reads what you ask about. It changes the conviction, the outlook and the opinion only at your word, each with its reason, and sends a stock to the Writer for a new write-up.
 - **The trade's grade** (at a sale) reads the belief, the KPIs and the last opinion, and grades the trade against them.
 - **You:** any trigger on the thesis sheet, a yes or no on every proposal, and notes through chat, which the next run answers first.

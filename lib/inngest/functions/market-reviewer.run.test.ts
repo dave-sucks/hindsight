@@ -52,7 +52,7 @@ jest.mock("@/lib/agent/research-helpers", () => ({
     path.startsWith("/calendar/earnings")
       ? { data: jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_CALENDAR }
       : path.startsWith("/company-news?symbol=MU")
-        ? { data: [{ headline: "Memory maker raises its quarter's outlook", source: "Wire", datetime: Date.parse("2026-11-11T11:05:00Z") / 1000 }] }
+        ? { data: [{ headline: "Micron (MU) raises its quarter's outlook", source: "Wire", datetime: Date.parse("2026-11-11T11:05:00Z") / 1000 }] }
         : path.startsWith("/company-news")
           ? { data: [] }
           : { data: null, error: "not stood in" },
@@ -227,14 +227,15 @@ describe("the 7:30 Market Reviewer", () => {
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
         "Watching (1):",
-        "- ASML · Secular Compounder · ASML compounds as High-NA EUV ramps.",
+        // A watch says its move on its price's session (gap g-reviewer-watch-moves); the stand-in closed flat.
+        "- ASML · 0.0% on Tue, Nov 10 · Secular Compounder · ASML compounds as High-NA EUV ramps.",
         "  - kpi one: on track at 10%+, broken under 5%, read at each report",
         "  - kpi two: on track at 20%+, broken under 15%, read at each report",
         "",
-        // Expert review 5.8-2: each stock's company headlines since the prior close, the stocks with none counted in one line.
+        // Expert review 5.8-2: each stock's headlines since the prior close that name it, the stocks with none counted in one line.
         "## Headlines on our stocks since the last close",
-        "Company news since the close on Tue Nov 10 (4:00 PM ET), up to 3 a stock, newest first.",
-        "- MU: Memory maker raises its quarter's outlook (Wire, Wed 6:05 AM)",
+        "News since the close on Tue Nov 10 (4:00 PM ET) whose title names the company, up to 3 a stock, newest first.",
+        "- MU: Micron (MU) raises its quarter's outlook (Wire, Wed 6:05 AM)",
         "1 stock more had none.",
         "",
         // Expert review 1.14-10: the funds board (a stand-in), with ours under each.

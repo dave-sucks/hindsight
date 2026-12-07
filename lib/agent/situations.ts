@@ -160,7 +160,7 @@ export interface SituationLabel {
   /**
    * The tag every place prints: the decision on the table, then why. A trigger's action is the decision
    * and its condition the why ("Possible sell · below $804", "Review · every 30 days"); a check in the code
-   * is its name, then its fact ("Floor to fix · 2.1% of the account below here").
+   * is its name, then its fact ("Floor to fix · 20.5% under what we paid, widest stop 10%").
    */
   text: string;
   /** Whether today's lead flag is what put the stock in it. */

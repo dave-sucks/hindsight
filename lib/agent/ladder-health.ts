@@ -51,6 +51,7 @@
 
 import { trailFireLevel } from "@/lib/agent/triggers/trail";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { conditionSentence, firedSinceFalseClose, isGroup, levelOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 
 // ─── Tunable constants ───────────────────────────────────────────────────────
@@ -242,6 +243,9 @@ export function computeLadderHealth(opts: {
   let hasTrail = false;
   for (const trigger of triggers) {
     if (trigger.action !== "EXIT") continue;
+    // The sale on the close (a breakout's pivot, the playbook's failure line) is no floor: it waits for the close,
+    // the agent decides it, and the floor under it is what a loss is measured to (the second read of #1320).
+    if (isCloseSaleLine(trigger)) continue;
     const w = shapeOf(trigger.predicate);
     for (const rung of w ? extractPriceRungs(w, ctx) : []) {
       if (rung.firesWhen !== protectiveSide) continue; // take-profit side, not a floor

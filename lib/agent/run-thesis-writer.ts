@@ -75,6 +75,7 @@ import {
 } from "@/lib/agent/thesis-research/pull-data";
 import { parseCitations, withoutCitationMarkers } from "@/lib/agent/thesis-research/parse-sections";
 import {
+  FIX_THESE_FIELDS,
   lookAgainTrigger,
   notWrittenTrigger,
   submitThesisInput,
@@ -668,6 +669,7 @@ export async function writerResearchPhase(
     const submitThesisTool = makeSubmitThesisTool({
       ticker: T,
       held: existingThesis?.status === "HOLDING",
+      setupIds: analyst.setupIds,
       validate: {
         mode: args.mode,
         existingStatus: existingThesis?.status ?? null,
@@ -1310,6 +1312,8 @@ export function makeSubmitThesisTool(opts: {
   ticker: string;
   /** The Holding refresh: its save may switch the playbook, or leave it out to keep it (heldDecisionSchema). */
   held?: boolean;
+  /** The analyst's playbooks: the only ones the save offers (none set: the whole catalog). */
+  setupIds?: readonly string[];
 }) {
   let handBacks = 0;
   // Old KPIs left out with no reason are named once, so the Writer can keep or strike each; the next call saves as it stands.
@@ -1332,7 +1336,7 @@ export function makeSubmitThesisTool(opts: {
     // supported" (req_011CfmMgGCGJBUrYGBYDZxHS, 2026-10-06). Strict there
     // would mean moving every range into a description.)
     // The model's call reaches execute as it wrote it: a trigger is converted to its stored shape once, by the save.
-    inputSchema: submitThesisInput(opts.held),
+    inputSchema: submitThesisInput(opts.held, opts.setupIds),
     execute: async (raw: ThesisDecisionInput) => {
       const attempt = opts.onAttempt();
       const v = validateThesisDecision(raw, opts.validate);
@@ -1343,7 +1347,7 @@ export function makeSubmitThesisTool(opts: {
         return {
           accepted: false,
           errors: v.errors,
-          instruction: "Fix these fields and save again; your research note stands as written.",
+          instruction: FIX_THESE_FIELDS,
         };
       }
       const saved = await opts.check(v.decision!);

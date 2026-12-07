@@ -53,7 +53,7 @@ import { namedDayOf } from "./condition/measures/schedule";
 import type { ResolvedTrigger } from "./levels";
 import type { Trigger, TriggerAction } from "./types";
 import { defaultFireMode, fireModeOf, fireModeProblem, fireModeWords, onFireMeans, trimPctOf, type FireMode } from "./fire-mode";
-import { triggerSlot } from "./condition/slot";
+import { isCloseSaleLine, triggerSlot } from "./condition/slot";
 import { samePredicate } from "./condition/stored";
 import {
   actionProblem,
@@ -81,6 +81,7 @@ import { applyTriggerDefaults } from "./defaults";
 import { defaultNote } from "./note";
 import { validateEnterTriggerRequired } from "./enter-guard";
 import {
+  isSaleSlot,
   levelSlotOf,
   typedPriceOf,
   moveNumberInText,
@@ -88,6 +89,7 @@ import {
   rationaleFor,
   withBasisOf,
   type LevelSlot,
+  type SettableSlot,
 } from "./price-levels";
 import {
   describeRatchetViolation,
@@ -134,7 +136,7 @@ export type TriggerOp =
    */
   | {
       op: "level";
-      slot: LevelSlot;
+      slot: SettableSlot;
       price: number;
       /** Becomes the trigger's sentence. */
       rationale?: string;
@@ -199,13 +201,15 @@ export interface ApplyTriggerOpsOutput {
 const SLOT_LABEL: Record<LevelSlot, string> = {
   ENTRY: "Buy",
   FLOOR: "Stop",
+  CLOSE_SALE: "Sale on the close",
   TARGET: "Upside",
 };
 
 const money = (n: number) => `$${n % 1 === 0 ? n : n.toFixed(2)}`;
 
 /** "Buy", "Stop", "Stop watching", "Upside", "Review cadence", or the condition in words. */
-function nameOf(t: Trigger, direction: string | null): string {
+/** What an edit's line calls a trigger: Buy, Stop, Upside, Review cadence, or its sentence. */
+export function nameOf(t: Trigger, direction: string | null): string {
   const slot = levelSlotOf(t, direction);
   if (t.action === "STOP_WATCHING") return "Stop watching";
   if (slot) return SLOT_LABEL[slot];
@@ -371,7 +375,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   };
 
   /** The owner's stop: a sale at a price on a stock we hold, the kind an agent may tighten. */
-  const isHisStop = (t: Trigger): boolean => held && t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR";
+  const isHisStop = (t: Trigger): boolean => held && t.action === "EXIT" && isSaleSlot(levelSlotOf(t, direction));
 
   /**
    * A trigger the owner set is his setting, the same for every agent and every trigger he set: an agent may only
@@ -485,8 +489,11 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
         return refuse("edit", op.id, `Edit ${name}`, `A named day has no number to change. To move the day, send a new \`condition\` with the new date: { watch: "from_date", is: "on", settings: { date: "YYYY-MM-DD" } }.`);
       }
       if (!current || (op.unit && op.unit !== current.field)) {
-        const what = op.unit ? `no editable \`${op.unit}\`` : "no number to change";
-        return refuse("edit", op.id, `Edit ${name}`, `This trigger has ${what} — it is ${conditionSentence(child ?? target.predicate)}.`);
+        if (op.unit) {
+          const said = { level: "a price", pct: "a %", days: "a count of days" }[op.unit];
+          return refuse("edit", op.id, `Edit ${name}`, `This trigger's number isn't ${said}: it is ${conditionSentence(child ?? target.predicate)}. Send its new number in \`value\`, in its own unit.`);
+        }
+        return refuse("edit", op.id, `Edit ${name}`, `This trigger has no number to change — it is ${conditionSentence(child ?? target.predicate)}.`);
       }
       if (!(wanted.value > 0) || !Number.isFinite(wanted.value)) {
         return refuse("edit", op.id, `Edit ${name}`, "The number must be positive.");
@@ -545,7 +552,13 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const watchProblem = onAWatch(predicate);
     if (watchProblem) return refuse("edit", op.id, `Edit ${name}`, watchProblem);
     let rationale = op.rationale?.trim() || target.rationale;
-    const slot = levelSlotOf({ ...target, predicate, action }, direction);
+    // An edit never turns the floor into another kind: a floor set to wait for the close is still the floor, so it
+    // drops a playbook's mark that would read it as the sale on the close (the second read of #1320).
+    const staysFloor = levelSlotOf(target, direction) === "FLOOR" && isCloseSaleLine({ ...target, predicate, action });
+    const { playbook: _mark, ...unmarked } = target;
+    void _mark;
+    const asIs: Trigger = staysFloor ? (unmarked as Trigger) : target;
+    const slot = levelSlotOf({ ...asIs, predicate, action }, direction);
     const level = levelOf(predicate);
     if (!op.rationale?.trim() && wanted && current && wanted.value !== current.value) {
       rationale =
@@ -557,7 +570,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     }
     if (hisRaise) rationale = raisedNote(target.rationale, current!.value, wanted!.value, op.rationale, addedTriggerRationale(action, predicate));
     const edited: Trigger = {
-      ...target,
+      ...asIs,
       predicate,
       action,
       rationale,
@@ -576,7 +589,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     if (reread) parts.push(`${sentenceOf(target)} → ${sentenceOf(edited)}`);
     if (!reread && wanted && current && wanted.value !== current.value) {
       let line = `${name} ${fmtValue(wanted.field, current.value)} → ${fmtValue(wanted.field, wanted.value)}`;
-      if (held && target.action === "EXIT" && levelSlotOf(target, direction) === "FLOOR") {
+      if (held && target.action === "EXIT" && isSaleSlot(levelSlotOf(target, direction))) {
         const long = direction !== "SHORT";
         line += (long ? wanted.value > current.value : wanted.value < current.value)
           ? " (tightened)"
@@ -602,8 +615,11 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     }
     if (closeNotApplied) parts.push(notOnClose);
     const text = parts.join("; ");
-    // A new condition that moves it to another kind of trigger takes that kind's place only when the stock has none.
-    const clash = swaps ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
+    // An edit that moves it to another kind of trigger (a new condition, a new action, the close setting) takes that
+    // kind's place only when the stock has none: one per kind, on an edit as on an add (the second read of #1320: the
+    // sale on the close set to sell during the day, beside the floor).
+    const movesKind = swaps || triggerSlot(edited) !== triggerSlot(target) || levelSlotOf(edited, direction) !== levelSlotOf(target, direction);
+    const clash = movesKind ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
     if (clash) return refuse("edit", op.id, text, `This stock already has "${describeTrigger(clash)}" (${short(clash.id)}). Edit that one instead, or remove it first.`);
 
     const blocked = ratchetReason(next) ?? (changed ? capReason(next, op.id) : null);
@@ -738,7 +754,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   };
 
   const doLevel = (
-    slot: LevelSlot,
+    slot: SettableSlot,
     price: number,
     extra: { rationale?: string; basis?: "intraday" | "close" } = {},
   ) => {
@@ -768,7 +784,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const predicate: Condition = extra.basis === "close" ? { ...sided, settings: { close: true } } : sided;
     const directional = direction === "LONG" || direction === "SHORT";
     const action: TriggerAction =
-      slot === "ENTRY" ? (directional ? "ENTER" : "REVIEW") : slot === "FLOOR" ? "EXIT" : "REVIEW";
+      slot === "ENTRY" ? (directional ? "ENTER" : "REVIEW") : isSaleSlot(slot) ? "EXIT" : "REVIEW";
     const id = mintId();
     const text = `${SLOT_LABEL[slot]} set: ${money(price)}`;
     const fresh: Trigger = {

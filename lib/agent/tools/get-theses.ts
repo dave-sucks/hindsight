@@ -32,7 +32,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
-import { BUY_FACTS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel } from "@/lib/agent/row-for-model";
+import { BUY_FACTS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel, SIZE_FACTS } from "@/lib/agent/row-for-model";
 import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
@@ -178,11 +178,13 @@ export const getTheses = defineTool({
         : {};
     // The model reads every stock in the table; the quiet rows stay with the screen and the saved run.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { left_out: leftOut, quiet_theses: _quiet, note: _note, stocks, ...restOfRead } = rest;
+    const { left_out: leftOut, quiet_theses: _quiet, note: _note, stocks, sold_to_review: _sold, ...restOfRead } = rest;
     return {
       ...result,
       data: {
         ...restOfRead,
+        // A sold stock's situation by its name too, as on a row: the model reads no code.
+        ...(sold.length > 0 ? { sold_to_review: sold.map((x) => ({ ...x, situations: (x.situations ?? []).map(situationSaid) })) } : {}),
         // By the situation's name, the words a row's tag opens with: the model reads no code (expert review F1-22).
         ...(Object.keys(guidance).length > 0 ? { guidance: Object.fromEntries(Object.entries(guidance).map(([code, text]) => [situationSaid(code as SituationCode), text])) } : {}),
         ...(inherited.length > 0 ? { inherited } : {}),
@@ -920,7 +922,7 @@ function rowFacts(
   floorTriggerId: string | null,
   watchStart: { at: Date; price: number } | null,
   watchExpect: Expectation | "no buy" | null = null,
-): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number], unknown> {
+): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number] | (typeof SIZE_FACTS)[number], unknown> {
   const pos = load.positions.get(t.id);
   const snap = load.indicators.get(t.ticker.toUpperCase());
   const dayChange = load.dayChange[t.ticker];
@@ -953,6 +955,8 @@ function rowFacts(
     // The holding's floor (the tightest protective sale, ladder-health) and the account it is weighed against.
     floorId: t.status === "HOLDING" ? floorTriggerId : null,
     equity: t.status === "HOLDING" ? load.equity : null,
+    // The analyst's most in one stock: the position line says how far a holding is over it, as a plain fact.
+    mostInOne: t.status === "HOLDING" ? (load.mostInOne.get(t.id) ?? null) : null,
     // When the watch began and the price then (its first saved price).
     watchedSince: t.status !== "HOLDING" && watchStart ? { at: watchStart.at.toISOString(), price: watchStart.price } : null,
     // What the buy expected (a holding: kept on the order that opened it), or a watch's if bought at its buy line (expert review 2.4).

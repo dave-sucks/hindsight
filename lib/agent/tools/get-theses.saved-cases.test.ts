@@ -13,12 +13,15 @@ import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { getTheses, ROW_FACTS } from "@/lib/agent/tools/get-theses";
 
 const CASES = ["pbh-two-flags", "mu-earnings-review"];
+/** PBH's reads, kept when its case was retired (expert review F3): its situations are gone, its rows still the builder's input. */
+const PBH_READS = "lib/agent/__fixtures__/pbh-get-theses-2026-09-23.json";
 
 type Row = Record<string, unknown>;
 interface Read { input: unknown; output: { data: { theses: Row[]; quiet_theses?: Row[]; guidance?: unknown } } }
 
 /** Every recorded get_theses result in a case, with the call that made it. */
 function recordedReads(name: string): Read[] {
+  if (name === "pbh-two-flags") return (JSON.parse(readFileSync(PBH_READS, "utf8")) as { reads: Read[] }).reads;
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as { messages: Array<{ role: string; content: unknown }> };
   const inputs = new Map<string, unknown>();
   const out: Read[] = [];
@@ -108,5 +111,17 @@ describe("PBH on 09-23, read through the builder", () => {
     const namedLines = named.triggers as string[];
     expect(namedLines.filter((l) => /· inherited$/.test(l))).toHaveLength(4);
     for (const t of inherited) expect(JSON.stringify(named)).not.toContain(t.id);
+  });
+});
+
+describe("KEYS on 11-25, a stock sold the day before, read through the builder", () => {
+  it("names the sold stock's situation in words, as a row does: the model reads no code", () => {
+    const read = recordedReads("keys-sold-in-the-fall").find((r) => Array.isArray((r.output.data as { sold_to_review?: unknown }).sold_to_review))!;
+    const recorded = (read.output.data as unknown as { sold_to_review: Array<{ ticker: string; situations: SituationCode[] }> }).sold_to_review;
+    expect(recorded.flatMap((x) => x.situations)).toContain("SOLD_ONE_REVIEW");
+    const sold = forModel(read).sold_to_review as Array<{ ticker: string; situations: string[] }>;
+    expect(sold.map((x) => x.ticker)).toEqual(recorded.map((x) => x.ticker));
+    expect(sold.flatMap((x) => x.situations)).toEqual(recorded.flatMap((x) => x.situations).map(situationSaid));
+    expect(JSON.stringify(sold)).not.toMatch(/\b[A-Z]+_[A-Z_]+\b/);
   });
 });

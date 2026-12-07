@@ -89,10 +89,13 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
       const said = def ? settingRefusal(def, (input as { settings?: Record<string, unknown> }).settings?.[key]) : null;
       if (said) return said;
     }
+    const m = MEASURES[w as Watch];
+    // A shape no number saves, by the field it was sent in, before what is missing (F3: a trail sent with settings.at and no variable).
+    const why = m.misfit?.(input as Condition);
+    if (why) return `${why} ${m.takes ?? m.shape}`;
     const field = issue.path.join(".") || "condition";
     const sent = (input as Record<string, unknown>)[String(issue.path[0])];
     const missing = issue.path.length === 1 && sent == null;
-    const m = MEASURES[w as Watch];
     // A line or a number the measure can't read: what it takes instead, by name (the second read of #1319).
     const own = lineIds(m);
     const linesSaid = own.length ? ` Its lines: ${own.join(", ")}.` : "";
@@ -172,9 +175,11 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
           : z.literal(d.options.map((o) => o.value) as [string | number, ...(string | number)[]])
         : z.number()
     ).optional();
+    if (d.means) settings[d.key] = settings[d.key].describe(d.means);
   }
   if (settings.close) settings.close = z.boolean().optional().describe("true: waits for the day's close (read at 4:20 PM ET).");
   const price = noTypedPrices ? "a line or a chart key, never a typed price" : keys ? "a $ price, a line or a chart key" : "a $ price or a line";
+  const fromLines = [...new Set(STOCK_MEASURES.filter((m) => m.variables?.mode === "from").flatMap(lineIds))].join(", ");
   const perMeasure = STOCK_MEASURES.map((m) => `- ${m.id}: ${m.takes ?? m.shape}${linesOf(m)}`).join("\n");
   return z
     .preprocess(
@@ -183,7 +188,7 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
         watch: z.enum(ids),
         is: z.enum(dirs).optional(),
         value: z.union([z.number(), z.string()]).optional(),
-        variable: z.string().optional(),
+        variable: z.string().optional().describe(`The line a % or a count is measured from: ${fromLines}.`),
         settings: z.object(settings).optional(),
       }),
     )
@@ -469,17 +474,24 @@ export function withToolNames(x: unknown): unknown {
 }
 
 /**
- * An edit in the tool's words: the old names, and the old `price` (a chart key or, in chat, a number) read as
- * `value`; a number sent as text ("320") is the number. Before, `price: 320` on an edit changed nothing and
- * said "wording updated" (the second read of #1319). Pure.
+ * An edit in the tool's words: the old names, and the old `price`: a chart key read as `value`, a number as
+ * `level`, the unit it promised (a price), so on a trigger that isn't on a price it is refused as `level` is. A
+ * number sent as text ("320") is the number. Before, `price: 320` on an edit changed nothing and said "wording
+ * updated" (the second read of #1319); read as a bare `value` it set a volume multiple to 320 (the third). Pure.
  */
 function editWithToolNames(x: unknown): unknown {
   const o = withToolNames(x);
   if (!o || typeof o !== "object" || Array.isArray(o)) return o;
   const e = { ...(o as Record<string, unknown>) };
-  if (e.price !== undefined && e.value === undefined) e.value = e.price;
+  const numeric = (v: unknown) => (typeof v === "string" && /^\s*\$?-?\d+(\.\d+)?\s*$/.test(v) ? Number(v.replace(/[$\s]/g, "")) : v);
+  if (e.price !== undefined && e.value === undefined && e.level === undefined) {
+    const p = numeric(e.price);
+    if (typeof p === "number") e.level = p;
+    else e.value = p;
+  }
   delete e.price;
-  if (typeof e.value === "string" && /^\s*\$?-?\d+(\.\d+)?\s*$/.test(e.value)) e.value = Number(e.value.replace(/[$\s]/g, ""));
+  e.value = numeric(e.value);
+  if (e.value === undefined) delete e.value;
   return e;
 }
 

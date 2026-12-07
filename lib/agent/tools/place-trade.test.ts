@@ -197,6 +197,9 @@ describe("place_trade — staleness gate removed (P1-1)", () => {
       if (typeof arg === "function") {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return (arg as (tx: any) => Promise<unknown>)({
+          // The watch's lock and its status, read before the buy is written (lib/proposals/watch-ends.ts).
+          $queryRaw: jest.fn(async () => []),
+          thesis: { findUnique: jest.fn(async () => ({ status: "WATCHING" })) },
           position: { create: mockPositionCreate },
           order: { create: mockOrderCreate, update: mockOrderUpdate },
           positionEvent: { create: mockPositionEventCreate },
@@ -512,6 +515,9 @@ describe("place_trade — Order.rationale source on OPEN proposals", () => {
       if (typeof arg === "function") {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return (arg as (tx: any) => Promise<unknown>)({
+          // The watch's lock and its status, read before the buy is written (lib/proposals/watch-ends.ts).
+          $queryRaw: jest.fn(async () => []),
+          thesis: { findUnique: jest.fn(async () => ({ status: "WATCHING" })) },
           position: { create: mockPositionCreate },
           order: { create: mockOrderCreate, update: mockOrderUpdate },
           positionEvent: { create: mockPositionEventCreate },
@@ -673,8 +679,8 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
     mockGetLatestPrice.mockReset();
     mockAgentConfigFindUnique.mockReset();
     mockMaybeAwaitApproval.mockReset();
-    // enabled check, then the riskPct lookup
-    mockAgentConfigFindUnique.mockResolvedValue({ enabled: true, name: "Test Analyst", riskPct: 1, autoStopPct: 10 });
+    // enabled check, then the widest-stop lookup
+    mockAgentConfigFindUnique.mockResolvedValue({ enabled: true, name: "Test Analyst", autoStopPct: 10 });
     mockThesisFindUnique.mockResolvedValueOnce({ direction: "LONG", status: "WATCHING", triggers: planTriggers({ entry: 100, target: 130, stop: 90 }) });
     mockThesisFindUnique.mockResolvedValueOnce({ conviction: "HIGH", horizon: "TARGET", setupId: null });
     mockThesisFindUnique.mockResolvedValueOnce({ snapshot: { text: "watching", citations: [] } });
@@ -686,6 +692,8 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
       typeof arg === "function"
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ? (arg as (tx: any) => Promise<unknown>)({
+            $queryRaw: jest.fn(async () => []),
+            thesis: { findUnique: jest.fn(async () => ({ status: "WATCHING" })) },
             position: { create: mockPositionCreate },
             order: { create: mockOrderCreate, update: mockOrderUpdate },
             positionEvent: { create: mockPositionEventCreate },
@@ -774,6 +782,9 @@ describe("place_trade — the analyst's rules size the buy, never the model (DAV
       if (typeof arg === "function") {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return (arg as (tx: any) => Promise<unknown>)({
+          // The watch's lock and its status, read before the buy is written (lib/proposals/watch-ends.ts).
+          $queryRaw: jest.fn(async () => []),
+          thesis: { findUnique: jest.fn(async () => ({ status: "WATCHING" })) },
           position: { create: mockPositionCreate },
           order: { create: mockOrderCreate, update: mockOrderUpdate },
           positionEvent: { create: mockPositionEventCreate },

@@ -63,7 +63,7 @@ text: Enough supply to work with. How close to the decision should it sell: the 
 <summary>Technical details</summary>
 
 #### Stored as
-`AgentConfig`: `analystPrompt`, the universe fields, `exclusionList`, `tradeSize` / `maxPositionTotal`, `riskPct` (read only by the floor-risk check), `maxOpenPositions`, `setupIds`, `runDaysOfWeek`, `triggers`, `enabled` (off = paused; `setAnalystPaused` in `lib/actions/analyst.actions.ts`). Sizing math: `sizeByRisk` in `lib/agent/position-sizing.ts`.
+`AgentConfig`: `analystPrompt`, the universe fields, `exclusionList`, `tradeSize` / `maxPositionTotal`, `autoStopPct` (the widest stop), `maxOpenPositions`, `setupIds`, `runDaysOfWeek`, `triggers`, `enabled` (off = paused; `setAnalystPaused` in `lib/actions/analyst.actions.ts`). Sizing math: `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`.
 
 #### The brief
 `analystBrief` in `lib/agent/analyst-brief.ts`, the one text every door puts in its prompt.
