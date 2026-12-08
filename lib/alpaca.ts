@@ -853,6 +853,80 @@ export async function getDailyBars(
 }
 
 /**
+ * Completed daily sessions for many symbols at once, full OHLCV, from `start`
+ * (YYYY-MM-DD, inclusive) to now: the consolidated tape, split-adjusted, the
+ * same bars getDailyBars reads one stock at a time. Two hundred symbols and a
+ * year came back in 1.1 s over 5 pages (2026-12-07). Read by the evening fill
+ * of the whole market's prices (lib/market-data/market-prices.ts).
+ *
+ * Today's bar is left out until 4:20 PM ET, as in getDailyBars. A symbol
+ * Alpaca refuses ("invalid symbol") is dropped and the rest asked again; a
+ * symbol it doesn't know is simply absent.
+ */
+export async function getDailyBarsMany(
+  symbols: string[],
+  start: string,
+  opts: { creds?: AlpacaCredentials; caller?: QuoteCaller; now?: Date } = {},
+): Promise<Record<string, DailyBar[]>> {
+  const now = opts.now ?? new Date();
+  const et = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  const part = (t: string) => et.find((p) => p.type === t)?.value ?? "";
+  const todayEt = `${part("year")}-${part("month")}-${part("day")}`;
+  const todayFinished = Number(part("hour")) * 60 + Number(part("minute")) >= 16 * 60 + 20;
+
+  type Bar = { t: string; o: number; h: number; l: number; c: number; v: number };
+  let asked = symbols.map((s) => s.toUpperCase());
+  for (;;) {
+    const out: Record<string, DailyBar[]> = {};
+    try {
+      let page: string | undefined;
+      for (let i = 0; i < 200; i++) {
+        const body = await marketDataGet<{ bars?: Record<string, Bar[]> | null; next_page_token?: string | null }>(
+          "/bars",
+          {
+            symbols: asked.join(","),
+            timeframe: "1Day",
+            start,
+            end: now.toISOString(),
+            adjustment: BAR_ADJUSTMENT,
+            limit: "10000",
+            ...(page ? { page_token: page } : {}),
+          },
+          { creds: opts.creds, caller: opts.caller, label: `getDailyBarsMany(${asked.length} symbols)` },
+        );
+        for (const [symbol, bars] of Object.entries(body.bars ?? {})) {
+          const list = (out[symbol.toUpperCase()] ??= []);
+          for (const b of bars) {
+            // Daily bars are stamped at midnight ET (04:00/05:00Z): the UTC date is the session date.
+            const date = String(b.t).slice(0, 10);
+            if (date === todayEt && !todayFinished) continue;
+            if (![b.o, b.h, b.l, b.c].every((x) => typeof x === "number" && Number.isFinite(x))) continue;
+            list.push({ date, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v ?? 0 });
+          }
+        }
+        page = body.next_page_token ?? undefined;
+        if (!page) break;
+      }
+      return out;
+    } catch (err) {
+      const bad = /invalid symbol: ([^\s"}]+)/.exec(err instanceof Error ? err.message : "")?.[1];
+      if (!bad || !asked.includes(bad)) throw err;
+      console.warn(`[alpaca] getDailyBarsMany: ${bad} is not a symbol Alpaca prices — asked again without it`);
+      asked = asked.filter((s) => s !== bad);
+      if (asked.length === 0) return {};
+    }
+  }
+}
+
+/**
  * Today's session bar for many symbols in one call — consolidated (SIP)
  * volume to the minute, and at 16:20 ET the day's close. Read by the
  * trigger evaluator for volume and gap and by its close pass

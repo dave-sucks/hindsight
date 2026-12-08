@@ -7,6 +7,7 @@ import { morningResearch } from "@/lib/inngest/functions/morning-research";
 import { eodEvaluation } from "@/lib/inngest/functions/eod-evaluation";
 import { vendorProbe } from "@/lib/inngest/functions/vendor-probe";
 import { indicatorSnapshot } from "@/lib/inngest/functions/indicator-snapshot";
+import { marketPrices } from "@/lib/inngest/functions/market-prices";
 import { dailyRunDigest } from "@/lib/inngest/functions/daily-run-digest";
 import { accuracyScorer } from "@/lib/inngest/functions/accuracy-scorer";
 import { triggerEvaluator } from "@/lib/inngest/functions/trigger-evaluator";
@@ -80,6 +81,9 @@ export const { GET, POST, PUT } = serve({
     // averages, highs, volume average, closes, RS vs SPY, gaps) for every
     // ticker on the book, into TickerIndicators (DAV-247).
     indicatorSnapshot,
+    // 5:30 PM ET Mon-Fri — the whole market's stock list and a year of daily
+    // prices (StockListing, DailyPrice), for the evening screen table (review 5.9-1).
+    marketPrices,
     gicsSweep,
     gicsClassifyOne,
     // The V3 Intelligence jobs (market sweep, portfolio monitor, domain

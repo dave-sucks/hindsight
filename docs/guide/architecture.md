@@ -52,6 +52,7 @@ Eastern time, on trading days unless it says otherwise.
 - **11:00 AM:** The morning digest: what the runs did, in one email.
 - **4:20 PM:** The close pass: triggers that read "only on the close", checked once on the day's closing price.
 - **5:00 PM:** End-of-day snapshots of every position, and the post-trade review of any position closed that day that hasn't had one.
+- **5:30 PM:** The whole market's prices: the list of every US common stock any analyst could buy (the lowest market-cap floor among your analysts, none if any has none: about 5,600 stocks on Dec 7), from Nasdaq's screener, and a year of daily prices for each, plus SPY, the sector funds and every stock on the book, from Alpaca. Each evening adds the day; a missed evening is filled the next; a stock that split is fetched again whole. Nothing reads it yet: it is what the evening screen table will be built from (review 5.9).
 - **8:00 PM:** The [Portfolio Digest](agents/portfolio-digest.md): your account's day, written from one snapshot of your portfolio (value, cash, every holding and its move, the day's buys and sells, the proposals waiting for you, each with the reason it was proposed) and, on a day the Portfolio Manager ran, its write-up; it can search the web for what happened to a holding that moved. On the home page, and in every agent's Market and portfolio block with the snapshot itself. It is a run you can open on /runs, and its Context button shows exactly what the model was sent.
 - **The first day of January, April, July and October, 7:00 AM:** the GICS sweep classifies every stock still without a sub-industry (`lib/inngest/functions/gics-sweep.ts`).
 - **Sundays 10:00 AM:** Weekly scorecards: win rate, and how well conviction matched outcomes, once an analyst has three closed trades.
@@ -111,6 +112,9 @@ Inngest functions in `lib/inngest/functions/`, served from `app/api/inngest/rout
 
 #### Chart numbers
 `indicator-snapshot.ts` → `TickerIndicators`, from `lib/market-data/price-structure.ts`.
+
+#### The whole market's prices
+`market-prices.ts` → `StockListing` (from `lib/market-data/stock-list.ts`, Nasdaq's screener) and `DailyPrice` (Alpaca's daily bars, `getDailyBarsMany`), through `lib/market-data/market-prices.ts`. The book's stocks come from `lib/market-data/book-tickers.ts`, the same set the 6:30 chart numbers cover.
 
 #### Street targets
 `lib/market-data/street-consensus.ts` (Nasdaq's feed and its parser) → `StreetConsensus`, written by `indicator-snapshot.ts` and on demand by the Writer's coverage loader (`lib/agent/thesis-research/data/analyst-coverage.ts`).

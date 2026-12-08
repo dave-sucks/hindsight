@@ -1599,3 +1599,42 @@ model SharedNote {
   @@index([userId, createdAt])
 }
 
+
+// ── The whole market's stock list and daily prices (review 5.9-1) ───────
+// Filled each trading evening by lib/inngest/functions/market-prices.ts:
+// the list from Nasdaq's screener JSON, then a year of daily bars per stock
+// from Alpaca (split-adjusted, consolidated tape). The evening screen table
+// is built from these.
+
+/// Every listed US common stock any analyst could buy (the lowest market-cap
+/// floor among the analysts; none if any analyst has none). Refreshed nightly;
+/// a stock that leaves the list keeps its row with an older `seenOn`.
+model StockListing {
+  symbol         String    @id
+  name           String
+  /// Dollars, from Nasdaq's list on `seenOn`. Null when Nasdaq has none.
+  marketCap      Float?
+  /// Nasdaq's sector and industry words: hints only, never shown as a
+  /// sector. Our sector is GICS (lib/universe/stock-gics.ts).
+  vendorSector   String?
+  vendorIndustry String?
+  ipoYear        Int?
+  /// New York date the list last carried it (YYYY-MM-DD).
+  seenOn         String
+}
+
+/// One completed trading day for one stock (and SPY, the sector funds and
+/// every stock on the book), split-adjusted: a stock that splits has its whole
+/// year fetched again. About 13 months are kept.
+model DailyPrice {
+  ticker String
+  /// The session's New York date (YYYY-MM-DD).
+  date   String
+  open   Float
+  high   Float
+  low    Float
+  close  Float
+  volume Float
+
+  @@id([ticker, date])
+}

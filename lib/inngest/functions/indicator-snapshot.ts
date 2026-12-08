@@ -23,13 +23,12 @@
  */
 
 import { inngest } from "@/lib/inngest/client";
-import { prisma } from "@/lib/prisma";
 import { getDailyBars } from "@/lib/alpaca";
 import { CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
 import { computeAndStoreSnapshot } from "@/lib/market-data/ensure-snapshots";
 import { pullStreetMany } from "@/lib/market-data/street-consensus-store";
 import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
-import { RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
+import { bookTickers } from "@/lib/market-data/book-tickers";
 
 /** Tickers per step — bounds one step's wall time (≈10 Alpaca pulls). */
 const CHUNK = 10;
@@ -43,25 +42,10 @@ export const indicatorSnapshot = inngest.createFunction(
   },
   [{ cron: "TZ=America/New_York 30 6 * * 1-5" }, { event: "app/indicators.refresh" }],
   async ({ step }) => {
-    const tickers = await step.run("book-tickers", async () => {
-      const rows = await prisma.thesis.findMany({
-        where: {
-          OR: [
-            {
-              status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
-              // A paused analyst's held stocks too: their sales are still checked.
-              OR: [{ researchRun: { agentConfig: { enabled: true } } }, { status: "HOLDING" }],
-            },
-            // A stock sold in the last two weeks: its look back reads what it has done since the sale (expert review 3.5-7).
-            { status: "RETIRED", retiredReason: "SOLD", closedAt: { gte: new Date(Date.now() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000) } },
-          ],
-        },
-        select: { ticker: true },
-        distinct: ["ticker"],
-      });
+    const tickers = await step.run("book-tickers", async () =>
       // SPY and the sector funds ride along: the market numbers read their snapshots (lib/market-data/market-numbers.ts).
-      return Array.from(new Set([...MARKET_FUNDS, ...rows.map((r) => r.ticker.toUpperCase())])).sort();
-    });
+      Array.from(new Set([...MARKET_FUNDS, ...(await bookTickers())])).sort(),
+    );
     if (tickers.length === 0) return { written: 0, skipped: [] as string[] };
 
     const spy = await step.run("spy-bars", async () => (await getDailyBars("SPY", CHART_SESSIONS)).bars);
