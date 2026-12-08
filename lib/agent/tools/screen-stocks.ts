@@ -163,7 +163,7 @@ export const screenStocks = defineTool({
             {
               kind: "table" as const,
               columns: ["Close", "Mkt cap", "Sector", ...cols.map((c) => c.key)],
-              align: [1, 2, ...cols.map((_, i) => i + 4)],
+              align: [0, 1, ...cols.map((_, i) => i + 3)],
               rows: answer.shown.map((s) => ({
                 ticker: s.ticker,
                 cells: [`$${s.close.toFixed(2)}`, formatValue(s.marketCap, "$"), s.sector ?? "—", ...cols.map((c) => formatValue(s.values[c.column], c.unit))],
