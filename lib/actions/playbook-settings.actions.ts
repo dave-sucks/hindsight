@@ -22,6 +22,7 @@ import {
 } from "@/lib/agent/knowledge/setup-overrides";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
+import { playbookFields, type PlaybookFields } from "@/lib/agent/knowledge/playbook-fields";
 
 export interface PlaybookSetupView {
   id: SetupId;
@@ -44,6 +45,14 @@ export interface PlaybookSetupView {
   preconditions: string[];
   /** What says it failed. */
   failureSigns: string[];
+  /** The owner's one sentence, shown beside the playbook's name on a stock's sheet. */
+  line: string | null;
+  /** How a buy on it is sized, in words. */
+  sizing: string;
+  /** Its own rules on a watch and a holding: adds, a report, the floor as it works, a flush, after a sale. */
+  rules: string[];
+  /** What a buy expects, its floor, its chase limit and its report window, in words (playbook-fields.ts). */
+  fields: PlaybookFields;
 }
 
 export interface PlaybookSettings {
@@ -79,6 +88,10 @@ function view(overrides: SetupOverrides, account: AccountPlaybooks): PlaybookSet
       templates: playbookTemplates(account, s.id),
       preconditions: s.preconditions,
       failureSigns: s.failureSigns,
+      line: s.line ?? null,
+      sizing: s.sizing,
+      rules: s.rules ?? [],
+      fields: playbookFields(applied),
       numbers: setupNumbers(applied),
       defaults: setupNumbers(s),
       overridden: o ? (Object.keys(o) as Array<keyof SetupOverride>) : [],

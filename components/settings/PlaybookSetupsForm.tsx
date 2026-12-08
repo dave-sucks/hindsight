@@ -9,7 +9,9 @@
  * for, the sheet carries everything else (see the thesis sheet and the
  * analyst configuration sheet). The row never edits.
  *
- * The words in the sheet are the playbook's and read-only, and so are its
+ * The words in the sheet are the playbook's and read-only, every field of it
+ * in the order a trade meets them, "None" where a playbook sets none (the
+ * rules kept as values put into words by playbook-fields.ts), and so are its
  * triggers for now: the pills the thesis sheet draws, grouped by when each is
  * written. The numbers are the account's: each one sits on its own label-left
  * / value-right row (`InfoRow`, the same rows the thesis sheet uses), shows
@@ -41,6 +43,7 @@ import {
   type PlaybookSetupView,
 } from "@/lib/actions/playbook-settings.actions";
 import type { SetupOverride } from "@/lib/agent/knowledge/setup-overrides";
+import type { PlaybookField } from "@/lib/agent/knowledge/playbook-fields";
 
 interface NumberField {
   key: keyof SetupOverride;
@@ -74,7 +77,7 @@ function numbersSentence(setup: PlaybookSetupView): string {
 function PlaybookTriggers({ setup }: { setup: PlaybookSetupView }) {
   return (
     <PlaybookBlock label="Triggers">
-      {setup.templates.length === 0 ? <p className="text-muted-foreground">None of its own: the entry setup's lines apply.</p> : null}
+      {setup.templates.length === 0 ? <p className="text-muted-foreground">{"None of its own: the entry setup's lines apply."}</p> : null}
       <div className="space-y-3">
         {WRITTEN_ON.map((on) => {
           const mine = setup.templates.filter((t) => t.writtenOn === on);
@@ -138,6 +141,21 @@ function PlaybookBlock({ label, children }: { label: string; children: React.Rea
       </p>
       <div className="text-sm leading-relaxed text-foreground">{children}</div>
     </div>
+  );
+}
+
+/** A field the playbook doesn't set: every playbook shows every field. */
+function None() {
+  return <span className="text-muted-foreground">None</span>;
+}
+
+/** A rule kept in code as a value, in words, with how code prices it when it names a line on the chart. */
+function FieldBlock({ label, field }: { label: string; field: PlaybookField }) {
+  return (
+    <PlaybookBlock label={label}>
+      <p>{field.says}</p>
+      {field.priced ? <p className="text-xs text-muted-foreground tabular-nums">Priced as {field.priced}</p> : null}
+    </PlaybookBlock>
   );
 }
 
@@ -234,23 +252,26 @@ function SetupSheet({
         </SheetHeader>
 
         <div className="space-y-6 px-4 pb-6">
-          {/* ── The playbook's words — read-only ───────────────────────── */}
+          {/* ── The playbook, every field, in the order a trade meets them — read-only ── */}
           <div className="space-y-4">
-            {setup.preconditions.length > 0 ? (
-              <PlaybookBlock label="Only when">
-                <Bullets items={setup.preconditions} />
-              </PlaybookBlock>
-            ) : null}
-            {setup.confirmation.length > 0 ? (
-              <PlaybookBlock label="A buy is confirmed by">
-                <Bullets items={setup.confirmation} />
-              </PlaybookBlock>
-            ) : null}
-            {setup.failureSigns.length > 0 ? (
-              <PlaybookBlock label="It failed when">
-                <Bullets items={setup.failureSigns} />
-              </PlaybookBlock>
-            ) : null}
+            <PlaybookBlock label="In one line">{setup.line ?? <None />}</PlaybookBlock>
+            <PlaybookBlock label="Only when">
+              {setup.preconditions.length > 0 ? <Bullets items={setup.preconditions} /> : <None />}
+            </PlaybookBlock>
+            <PlaybookBlock label="A buy is confirmed by">
+              {setup.confirmation.length > 0 ? <Bullets items={setup.confirmation} /> : <None />}
+            </PlaybookBlock>
+            <FieldBlock label="Chase limit" field={setup.fields.chase} />
+            <FieldBlock label="After a report" field={setup.fields.reportWindow} />
+            <PlaybookBlock label="Size">{setup.sizing}</PlaybookBlock>
+            <FieldBlock label="A buy expects" field={setup.fields.expects} />
+            <FieldBlock label="Floor" field={setup.fields.floor} />
+            <PlaybookBlock label="It failed when">
+              {setup.failureSigns.length > 0 ? <Bullets items={setup.failureSigns} /> : <None />}
+            </PlaybookBlock>
+            <PlaybookBlock label="Its rules">
+              {setup.rules.length > 0 ? <Bullets items={setup.rules} /> : <None />}
+            </PlaybookBlock>
             <PlaybookTriggers setup={setup} />
           </div>
 
