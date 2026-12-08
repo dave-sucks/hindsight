@@ -58,7 +58,7 @@ export function getThesisStatusDisplay(
  * stopped watching, or replaced by a newer write-up. A re-research that passes replaces the old thesis
  * (stored INVALIDATED) and leaves the stock Passed, so the old one reads Replaced like any other.
  */
-const RETIRED_LABEL: Record<string, string> = {
+export const RETIRED_LABEL: Readonly<Record<string, string>> = {
   SOLD: "Sold",
   DROPPED: "Stopped watching",
   INVALIDATED: "Replaced",
