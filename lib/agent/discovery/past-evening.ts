@@ -72,11 +72,17 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
       },
     }),
     get_earnings_calendar: tool({
-      description: `The earnings calendar as of the evening of ${date}. window "reported": who reported in the last N days, with results; "upcoming": who reports in the next N days.`,
-      inputSchema: z.object({ window: z.enum(["reported", "upcoming"]).optional(), days: z.number().int().min(1).max(30).optional() }),
-      execute: async ({ window = "upcoming", days = 7 }) => {
+      description: `The earnings calendar as of the evening of ${date}. window "reported": who reported in the last N days, with results; "upcoming" (default): who reports in the next N days. scope "universe": the ones we don't hold or watch; "coverage" (default): only the ones we do; "all": every company.`,
+      inputSchema: z.object({
+        window: z.enum(["reported", "upcoming"]).optional(),
+        days: z.number().int().min(1).max(30).optional(),
+        scope: z.enum(["universe", "coverage", "all"]).optional(),
+      }),
+      execute: async ({ window = "upcoming", days = 7, scope = "coverage" }) => {
         const range = window === "reported" ? { gt: addDays(date, -days), lte: date } : { gt: date, lte: addDays(date, days) };
-        const rows = (await reportsOf({ reportDate: range })).filter((r) => byTicker.has(r.symbol));
+        const covered = new Set([...(ctx.watchlist ?? []), ...(ctx.positionTickers ?? [])].map((t) => t.toUpperCase()));
+        const inScope = (t: string) => (scope === "all" ? true : scope === "coverage" ? covered.has(t) : !covered.has(t));
+        const rows = (await reportsOf({ reportDate: range })).filter((r) => byTicker.has(r.symbol) && inScope(r.symbol));
         const shown = rows.map((r) => `$${r.symbol} ${window === "reported" ? reportText(r) : `${r.reportDate}${r.hour ? ` ${r.hour}` : ""}`}`);
         return `${rows.length} ${window === "reported" ? `reported in the ${days} days to ${date}` : `report in the ${days} days after ${date}`}:\n${shown.slice(0, 60).join("\n")}${rows.length > 60 ? `\n…and ${rows.length - 60} more` : ""}`;
       },
