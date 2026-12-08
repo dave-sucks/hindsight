@@ -659,17 +659,18 @@ export function StockPriceChart({
             }}
           />
 
-          {/* The trades, over the line: filled where one traded, outlined where it was only proposed. */}
+          {/* The trades, over the line: filled where one traded, outlined where it was only proposed. Both
+              3.5px to the edge, a touch under the hover dot's 4 (r 3 and a 2px ring), the outline 1px. */}
           {isIntraday || drawnFor === data
             ? placedMarks.map((m, i) => (
                 <ReferenceDot
                   key={`mark-${i}`}
                   x={m.key}
                   y={m.y}
-                  r={4}
+                  r={m.filled ? 3.5 : 3}
                   fill={m.filled ? MARK : 'var(--card)'}
                   stroke={MARK}
-                  strokeWidth={m.filled ? 0 : 1.5}
+                  strokeWidth={m.filled ? 0 : 1}
                   ifOverflow="hidden"
                 />
               ))
