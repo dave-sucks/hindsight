@@ -245,7 +245,7 @@ describe("the analyst's stop_watching takes the watch's buys with it", () => {
 });
 
 describe("your Remove on the watchlist takes the watch's buys with it", () => {
-  async function remove(b: Broker, editor: boolean = true) {
+  async function remove(b: Broker, editor: boolean = true, byId?: string) {
     const db = withRollback(prismaDouble(seed()));
     const cancels: string[] = [];
     let out: unknown;
@@ -259,8 +259,8 @@ describe("your Remove on the watchlist takes the watch's buys with it", () => {
       }));
       jest.doMock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
       jest.doMock("next/cache", () => ({ revalidatePath: () => {} }));
-      const { removeWatchlistItem } = await import("@/lib/actions/watchlist.actions");
-      out = await removeWatchlistItem(REPLAY_ANALYST_ID, "ANGX").catch((e: Error) => ({ threw: e.message }));
+      const { removeWatchlistItem, stopWatchingThesis } = await import("@/lib/actions/watchlist.actions");
+      out = await (byId ? stopWatchingThesis("thesis_angx", byId) : removeWatchlistItem(REPLAY_ANALYST_ID, "ANGX")).catch((e: Error) => ({ threw: e.message }));
     });
     return { out, cancels, store: db.store as StoreSeed };
   }
@@ -269,8 +269,18 @@ describe("your Remove on the watchlist takes the watch's buys with it", () => {
     const { out, cancels, store } = await remove({ reads: [CANCELLED] });
     expect(out).toBeUndefined();
     expect(cancels).toEqual(["alp_working"]);
-    expect(rowOf(store, "order", "order_waiting")).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "you removed the stock from the watchlist" });
+    expect(rowOf(store, "order", "order_waiting")).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "you stopped watching the stock" });
     expect(rowOf(store, "thesis", "thesis_angx")).toMatchObject({ status: "RETIRED", retiredReason: "DROPPED" });
+  });
+
+  it("from the stock's sheet, by its thesis: your reason is saved on it and on its Activity line, marked yours (5.10-2)", async () => {
+    const reason = "The deal with the distributor fell through, so the second half has no catalyst.";
+    const { out, cancels, store } = await remove({ reads: [CANCELLED] }, true, reason);
+    expect(out).toBeUndefined();
+    expect(cancels).toEqual(["alp_working"]);
+    expect(rowOf(store, "thesis", "thesis_angx")).toMatchObject({ status: "RETIRED", retiredReason: "DROPPED", closeReason: reason });
+    const line = rows(store, "thesisUpdate").find((u) => u.thesisId === "thesis_angx" && u.type === "STATUS_CHANGED");
+    expect(line).toMatchObject({ rationale: reason, fieldChanges: expect.objectContaining({ source: { from: null, to: "USER" }, retiredReason: { from: null, to: "DROPPED" } }) });
   });
 
   it("a buy that filled first comes back refused, and the stock stays", async () => {

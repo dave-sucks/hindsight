@@ -17,16 +17,15 @@
  * line that says the setup is wrong ends the watch.
  */
 
-import { prisma } from "@/lib/prisma";
 import { sentenceOf } from "./condition";
-import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { WatchKept, cancelWorkingBuys, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
+import { ruleOnTheLine } from "@/lib/agent/thesis-updates";
+import { endWatch } from "@/lib/proposals/watch-ends";
 import type { Trigger } from "./types";
 
 /**
- * Retire a WATCHING thesis because one of its Stop watching lines fired. Anything not
- * WATCHING (a holding, a promoted row, one already retired) is left alone and
- * comes back `retired: false`, so the caller writes the fire down instead. So is a
+ * Retire a WATCHING thesis because one of its Stop watching lines fired, through the one write that ends a watch
+ * (`endWatch`, which your Stop watching uses too). Anything not WATCHING (a holding, a promoted row, one already
+ * retired) is left alone and comes back `retired: false`, so the caller writes the fire down instead. So is a
  * watch whose working buy could not be cancelled (`kept` says why, for the log).
  */
 export async function stopWatching(args: {
@@ -34,39 +33,20 @@ export async function stopWatching(args: {
   trigger: Pick<Trigger, "id" | "action" | "predicate">;
   priceAtTime?: number | null;
 }): Promise<{ retired: boolean; kept?: string }> {
-  const thesis = await prisma.thesis.findUnique({ where: { id: args.thesisId }, select: { id: true, status: true } });
-  if (thesis?.status !== "WATCHING") return { retired: false };
   const line = sentenceOf(args.trigger);
-  // A buy working at the broker is cancelled before the watch ends; one that filled first keeps it.
-  const working = await cancelWorkingBuys(thesis.id, line);
-  if ("refused" in working) return { retired: false, kept: working.refused };
-  const now = new Date();
-  let count: number;
-  try {
-    count = await prisma.$transaction(async (tx) => {
-      const { count: n } = await tx.thesis.updateMany({
-        where: { id: thesis.id, status: "WATCHING" },
-        data: { status: "RETIRED", retiredReason: "DROPPED", closedAt: now, closeReason: line },
-      });
-      // Its waiting buys withdrawn; one approved or filled since the cancel rolls this back.
-      if (n > 0) await endTheWatchsBuys(tx, thesis.id, line, now);
-      return n;
-    });
-  } catch (err) {
-    if (err instanceof WatchKept) return { retired: false, kept: err.message };
-    throw err;
-  }
-  if (count === 0) return { retired: false };
-  await writeThesisUpdate({
-    thesisId: thesis.id,
-    type: "TRIGGER_FIRED",
-    summary: line,
-    triggerId: args.trigger.id,
-    ...ruleOnTheLine(args.trigger),
-    signalIds: [],
-    runId: null,
-    priceAtTime: args.priceAtTime ?? null,
-    fieldChanges: { status: { from: "WATCHING", to: "RETIRED" }, retiredReason: { from: null, to: "DROPPED" } },
+  const out = await endWatch({
+    thesisId: args.thesisId,
+    reason: line,
+    buysWhy: line,
+    line: {
+      type: "TRIGGER_FIRED",
+      summary: line,
+      triggerId: args.trigger.id,
+      ...ruleOnTheLine(args.trigger),
+      signalIds: [],
+      runId: null,
+      priceAtTime: args.priceAtTime ?? null,
+    },
   });
-  return { retired: true };
+  return { retired: out.ended, ...(out.refused ? { kept: out.refused } : {}) };
 }

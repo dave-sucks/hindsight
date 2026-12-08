@@ -8,10 +8,8 @@ import { mintWatch } from "@/lib/thesis/mint-watch";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { editorOrWhy } from "@/lib/auth/editor";
 import {
-  WatchKept,
   YOU_REMOVED_THE_WATCH,
-  cancelWorkingBuys,
-  endTheWatchsBuys,
+  endWatch,
 } from "@/lib/proposals/watch-ends";
 import { reviewCadenceTrigger } from "@/lib/agent/triggers/defaults";
 import { startWriterRun } from "@/lib/agent/thesis-writer-dispatch";
@@ -420,10 +418,8 @@ export async function addWatchlistItem(
 }
 
 /**
- * Remove a stock from an analyst's watchlist: its thesis retires as dropped
- * (not INVALIDATED, which says evidence disproved the view), and its buys go
- * with it (lib/proposals/watch-ends.ts). A buy that filled first keeps the
- * stock, a holding now, and comes back refused in words.
+ * Stop watching a stock from an analyst's watchlist, by analyst and ticker (the watchlist row, the stock page's
+ * watchlist menu). The same as `stopWatchingThesis`, which the stock's sheet calls.
  */
 export async function removeWatchlistItem(
   analystId: string,
@@ -431,66 +427,48 @@ export async function removeWatchlistItem(
   /** Your reason, when you gave one. */
   removeReason?: string,
 ): Promise<{ refused: string } | void> {
-  // Owners and editors only: a working buy is cancelled with the watch, and only they move money (lib/auth/editor.ts).
+  const who = await editorOrWhy();
+  if (who.error !== undefined) return { refused: who.error };
+  const target = await prisma.thesis.findFirst({
+    where: { ticker: symbol.toUpperCase(), status: "WATCHING", accountId: who.accountId, researchRun: { agentConfigId: analystId } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  if (!target) return;
+  return stopWatchingThesis(target.id, removeReason);
+}
+
+/**
+ * You stop watching a stock: its thesis shows as Stopped watching, with your reason as its last line, and its
+ * buys go with it (lib/proposals/watch-ends.ts). It ends the watch through the same write a fired Stop watching
+ * line makes (`endWatch`; expert review 5.10-2). A buy that filled or was approved first keeps the stock, and
+ * comes back refused in words. Owners and editors only: a working buy is cancelled with the watch.
+ */
+export async function stopWatchingThesis(thesisId: string, reason?: string): Promise<{ refused: string } | void> {
   // A view-only member is told so in words (a thrown message is hidden from the screen outside dev).
   const who = await editorOrWhy();
   if (who.error !== undefined) return { refused: who.error };
-  const { accountId } = who;
-
-  const upper = symbol.toUpperCase();
-
   const target = await prisma.thesis.findFirst({
-    where: {
-      ticker: upper,
-      status: "WATCHING",
-      accountId,
-      researchRun: { agentConfigId: analystId },
-    },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, status: true, direction: true },
+    where: { id: thesisId, accountId: who.accountId },
+    select: { id: true, status: true, ticker: true, researchRun: { select: { agentConfigId: true } } },
   });
-  if (!target) return;
-
-  // Its buys go with the watch (lib/proposals/watch-ends.ts): a working one is cancelled at the broker first, and
-  // one that filled first keeps the stock, a holding now; a waiting one is withdrawn with the watch.
-  const working = await cancelWorkingBuys(target.id, YOU_REMOVED_THE_WATCH);
-  if ("refused" in working) return { refused: working.refused };
-  const now = new Date();
-  let ended: boolean;
-  try {
-    ended = await prisma.$transaction(async (tx) => {
-      const { count } = await tx.thesis.updateMany({
-        where: { id: target.id, status: "WATCHING" },
-        data: {
-          // P1-24 B3: walk-away removal retires with reason DROPPED.
-          status: "RETIRED",
-          retiredReason: "DROPPED",
-          closedAt: now,
-          closeReason: removeReason ?? "Removed manually",
-        },
-      });
-      if (count > 0)
-        await endTheWatchsBuys(tx, target.id, YOU_REMOVED_THE_WATCH, now);
-      return count > 0;
-    });
-  } catch (err) {
-    if (err instanceof WatchKept) return { refused: err.message };
-    throw err;
-  }
-  if (!ended) return;
-
-  await writeThesisUpdate({
+  if (!target) return { refused: "That stock isn't on this account." };
+  if (target.status !== "WATCHING") return { refused: `${target.ticker} isn't on the watchlist.` };
+  const words = reason?.trim();
+  const out = await endWatch({
     thesisId: target.id,
-    type: "STATUS_CHANGED",
-    summary: `Removed ${upper} from watchlist`,
-    ...(removeReason ? { rationale: removeReason } : {}),
-    fieldChanges: {
-      status: { from: target.status, to: "RETIRED" },
-      retiredReason: { from: null, to: "DROPPED" },
+    reason: words || "Stopped watching by you",
+    buysWhy: YOU_REMOVED_THE_WATCH,
+    line: {
+      type: "STATUS_CHANGED",
+      summary: `You stopped watching ${target.ticker}`,
+      ...(words ? { rationale: words } : {}),
+      // Marks the line as yours, as your own trigger edits are (isYourEdit), so it reads "Stopped watching by you".
+      fieldChanges: { source: { from: null, to: "USER" } },
     },
   });
-
-  revalidatePath(`/analysts/${analystId}`);
+  if (out.refused) return { refused: out.refused };
+  if (target.researchRun?.agentConfigId) revalidatePath(`/analysts/${target.researchRun.agentConfigId}`);
 }
 
 // markWatchlistReviewed was deleted with the cached review-date column

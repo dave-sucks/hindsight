@@ -58,7 +58,7 @@ export interface PositionSnapshot {
   unrealizedPnL: number | null;
 }
 
-interface WriteThesisUpdateInput {
+export interface WriteThesisUpdateInput {
   thesisId: string;
   type: ThesisUpdateType;
   summary: string;
