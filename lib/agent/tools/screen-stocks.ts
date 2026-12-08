@@ -172,7 +172,8 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
     "Screen every US stock as of the last close: the count matched and up to 25 with the numbers behind each.\n" +
     "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Columns, as the triggers compute them (pts = percentage points vs the S&P):\n" +
     columnLines() +
-    "\nsort_by: any number column (default strength_rank, highest first).",
+    "\nsort_by: any number column (default strength_rank, highest first).\n" +
+    "Not in it: estimate revisions, forward estimates, fund holdings. Reports go back to Nov 8, 2026; a company with no 10-Q (a foreign filer) or no revenue line (most banks) has no growth or margins.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Researching",
