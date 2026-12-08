@@ -1,14 +1,19 @@
 /**
  * screen_stocks — one search over the evening screen table (review 5.9-2):
  * every US stock any analyst could buy, one row each for the last close
- * (ScreenRow, lib/market-data/screen-row.ts), with a typed optional filter on
- * every column, named as the trigger measures name them, and the company's
- * growth and margins from its SEC filings. It returns the count
+ * (ScreenRow, lib/market-data/screen-row.ts), filtered by a list of
+ * {column, min, max} (or {column, is}), each column named as the trigger
+ * measures name it, the company's growth and margins from its SEC filings
+ * among them. The columns' meanings are listed once in the description, from
+ * the catalog. It returns the count
  * matched, at most 25 stocks with the numbers that put each on the list, how
  * to narrow when it was cut, and what the table has no data for.
  *
  * Anthropic's guidance on tools for agents: one search tool with typed
- * filters, counts and a note when the list is cut, never raw rows. Filtering
+ * filters, counts and a note when the list is cut, never raw rows. The
+ * filter list is how screeners take filters (TradingView's scanner takes
+ * [{left, operation, right}]): one enum of columns, not a field per column,
+ * which cost about 13,500 characters a request. Filtering
  * is done here, never by the model reading rows. The filters and their
  * semantics are lib/discovery/stock-screen.ts.
  *
@@ -37,31 +42,48 @@ import {
 /** The most stocks one answer shows. */
 export const SCREEN_LIMIT = 25;
 
-const range = (says: string) =>
-  z
-    .object({ min: z.number().optional(), max: z.number().optional() })
-    .optional()
-    .describe(`${says} Give min, max or both.`);
+const NUMERIC_KEYS = NUMERIC_FIELDS.map((f) => f.key);
+const BOOLEAN_KEYS: readonly string[] = BOOLEAN_FIELDS.map((b) => b.key);
+/**
+ * The number columns a filter or sort_by can name: the catalog's, and market cap (the listing's, not the table's).
+ * Column names are plain strings in the schema, as screeners take them: the description lists each once with its
+ * meaning, and an enum would list all 44 a second time on every request. An unknown name is answered with the fix.
+ */
+const SORT_KEYS: readonly string[] = ["market_cap", ...NUMERIC_KEYS];
 
-const rangeShape = Object.fromEntries(NUMERIC_FIELDS.map((f) => [f.key, range(f.says)])) as Record<string, ReturnType<typeof range>>;
-const booleanShape = Object.fromEntries(BOOLEAN_FIELDS.map((b) => [b.key, z.boolean().optional().describe(b.says)])) as Record<string, z.ZodOptional<z.ZodBoolean>>;
-const SORT_KEYS = ["market_cap", ...NUMERIC_FIELDS.map((f) => f.key)] as [string, ...string[]];
+/** The columns, once, a line a group: "Moves: move_today (% vs prior close), move_5d, move_20d (% over that many sessions), …". From the catalog, never typed twice. */
+export function columnLines(): string {
+  const groups = new Map<string, { keys: string[]; says: string }[]>();
+  const all = [...NUMERIC_FIELDS, ...BOOLEAN_FIELDS, { key: "market_cap", group: "Size", says: "$, 1e9 = $1B" }];
+  for (const f of all) {
+    const runs = groups.get(f.group) ?? [];
+    const last = runs[runs.length - 1];
+    if (last?.says === f.says) last.keys.push(f.key);
+    else runs.push({ keys: [f.key], says: f.says });
+    groups.set(f.group, runs);
+  }
+  return [...groups].map(([g, runs]) => `${g}: ${runs.map((r) => `${r.keys.join(", ")} (${r.says})`).join(", ")}.`).join("\n");
+}
 
 const schema = z.object({
-  ...rangeShape,
-  ...booleanShape,
-  trend: z
-    .array(z.enum(TRENDS))
-    .optional()
-    .describe("The chart's trend word, any of: UPTREND (above both averages, 50 over 200), PULLBACK_IN_UPTREND, BASING, DOWNTREND, BROKEN."),
-  market_cap: range("Market cap in dollars (1e9 = $1 billion)."),
-  sectors: z.array(z.enum(GICS_SECTORS)).optional().describe("GICS sectors, any of. A stock not classified yet matches no sector."),
+  filters: z
+    .array(
+      z.object({
+        column: z.string(),
+        min: z.number().optional(),
+        max: z.number().optional(),
+        is: z.boolean().optional(),
+      }),
+    )
+    .optional(),
+  trends: z.array(z.enum(TRENDS)).optional().describe("Any of. UPTREND: above both averages, 50 over 200."),
+  sectors: z.array(z.enum(GICS_SECTORS)).optional().describe("Any of."),
   reports_within_days: z.number().int().min(0).max(100).optional().describe("Reports in the next N calendar days (0 = today)."),
-  analyst_universe: z.boolean().optional().describe("true: only stocks inside this analyst's own universe (its sectors, market-cap band and exclusion list)."),
-  exclude: z.array(z.string()).optional().describe("Tickers to leave out (for example the ones already held or watched)."),
-  sort_by: z.enum(SORT_KEYS).optional().describe("The column to sort by; default strength_rank."),
-  sort: z.enum(["desc", "asc"]).optional().describe("desc (the default): highest first."),
-  limit: z.number().int().min(1).max(SCREEN_LIMIT).optional().describe(`How many to show, at most ${SCREEN_LIMIT} (the default).`),
+  analyst_universe: z.boolean().optional().describe("Only this analyst's universe."),
+  exclude: z.array(z.string()).optional(),
+  sort_by: z.string().optional(),
+  sort: z.enum(["desc", "asc"]).optional(),
+  limit: z.number().int().min(1).max(SCREEN_LIMIT).optional(),
 });
 
 type Args = z.infer<typeof schema>;
@@ -90,17 +112,48 @@ export async function withCapsAndSectors(rows: ReadonlyArray<{ ticker: string; a
   }));
 }
 
-/** What was asked, in words, for the headline. */
-function filtersSaid(args: Args): string {
-  const parts: string[] = [];
-  for (const f of NUMERIC_FIELDS) {
-    const r = (args as Record<string, unknown>)[f.key] as RangeFilter | undefined;
-    if (!r) continue;
-    parts.push(`${f.key}${r.min != null ? ` ≥ ${r.min}` : ""}${r.min != null && r.max != null ? " and" : ""}${r.max != null ? ` ≤ ${r.max}` : ""}`);
+/** The filters list read into the screen's ranges and yes/no checks. Two on one column both hold; a filter that can't be read is said, with its fix. */
+export function readFilters(filters: Args["filters"]): { ranges: Record<string, RangeFilter>; booleans: Record<string, boolean>; marketCap?: RangeFilter; problems: string[] } {
+  const ranges: Record<string, RangeFilter> = {};
+  const booleans: Record<string, boolean> = {};
+  const problems: string[] = [];
+  for (const f of filters ?? []) {
+    const hasRange = f.min != null || f.max != null;
+    if (!SORT_KEYS.includes(f.column) && !BOOLEAN_KEYS.includes(f.column)) {
+      problems.push(`${f.column} is not a column: name one from the list.`);
+      continue;
+    }
+    if (BOOLEAN_KEYS.includes(f.column)) {
+      if (f.is == null || hasRange) problems.push(`${f.column} is yes/no: give it is (true or false), not min or max.`);
+      else if (booleans[f.column] != null && booleans[f.column] !== f.is) problems.push(`${f.column} is asked both true and false: give it once.`);
+      else booleans[f.column] = f.is;
+      continue;
+    }
+    if (!hasRange || f.is != null) {
+      problems.push(`${f.column} is a number: give it min, max or both, not is.`);
+      continue;
+    }
+    const was = ranges[f.column] ?? {};
+    ranges[f.column] = {
+      min: f.min == null ? was.min : was.min == null ? f.min : Math.max(was.min, f.min),
+      max: f.max == null ? was.max : was.max == null ? f.max : Math.min(was.max, f.max),
+    };
   }
-  for (const b of BOOLEAN_FIELDS) if ((args as Record<string, unknown>)[b.key] != null) parts.push(`${b.key} ${(args as Record<string, unknown>)[b.key]}`);
-  if (args.trend?.length) parts.push(`trend ${args.trend.join("/")}`);
-  if (args.market_cap) parts.push(`market cap ${args.market_cap.min != null ? `≥ ${formatValue(args.market_cap.min, "$")}` : ""}${args.market_cap.max != null ? ` ≤ ${formatValue(args.market_cap.max, "$")}` : ""}`.trim());
+  for (const [column, r] of Object.entries(ranges))
+    if (r.min != null && r.max != null && r.min > r.max) problems.push(`${column} has min ${r.min} above max ${r.max}: nothing can match.`);
+  const { market_cap: marketCap, ...rest } = ranges;
+  return { ranges: rest, booleans, marketCap, problems };
+}
+
+/** What was asked, in words, for the headline. */
+function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
+  const between = (r: RangeFilter, fmt: (n: number) => string) =>
+    `${r.min != null ? ` ≥ ${fmt(r.min)}` : ""}${r.min != null && r.max != null ? " and" : ""}${r.max != null ? ` ≤ ${fmt(r.max)}` : ""}`;
+  const parts: string[] = [];
+  for (const [key, r] of Object.entries(read.ranges)) parts.push(`${key}${between(r, String)}`);
+  for (const [key, is] of Object.entries(read.booleans)) parts.push(`${key} ${is}`);
+  if (args.trends?.length) parts.push(`trend ${args.trends.join("/")}`);
+  if (read.marketCap) parts.push(`market cap${between(read.marketCap, (n) => formatValue(n, "$"))}`);
   if (args.sectors?.length) parts.push(args.sectors.join(", "));
   if (args.reports_within_days != null) parts.push(`reports within ${args.reports_within_days} days`);
   if (args.analyst_universe) parts.push("in this analyst's universe");
@@ -116,10 +169,11 @@ export interface ScreenSource {
 /** The tool over a table: tonight's, or one rebuilt as of a past evening (lib/market-data/screen-table.ts, screenRowsAsOf). */
 export const screenStocksOver = (source: ScreenSource) => defineTool({
   description:
-    "Search every US stock any analyst could buy (about 5,600, one row each as of the last close, rebuilt every trading evening) with typed filters, and get back how many matched and up to 25 with the numbers that matched. " +
-    "Filters are optional and combine with AND; each numeric one takes {min, max}. They are named as the triggers name the same measures and computed by the same code: volume against normal, strength against the S&P (1/3/6/12 months and its rank), gap, the day's and 5-/20-day moves, price against the 10/21/50/150/200-day averages, rising averages, the trend, distance from the 52-week and 20-day highs, the base, a higher low, RSI, dollars traded, and the last report (EPS and revenue surprise, the report-day move, its move against the S&P and its volume, the market's reaction to it, sessions since it, the next report date), and the company's figures from its SEC filings (revenue and EPS growth, the latest quarter and the last 4, gross and operating margin, return on equity, free-cash-flow margin). Also market cap, GICS sector and this analyst's universe. " +
-    "Sort by any column (default strength_rank, highest first). When more match than are shown, narrow with a tighter range rather than paging. " +
-    "No data for estimate revisions, forward estimates or fund holdings; report results go back only to Nov 8, 2026; a company that files no 10-Q (a foreign filer) or no revenue line (most banks) has no growth or margins.",
+    "Screen every US stock as of the last close: the count matched and up to 25 with the numbers behind each.\n" +
+    "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Columns, as the triggers compute them (pts = percentage points vs the S&P):\n" +
+    columnLines() +
+    "\nsort_by: any number column (default strength_rank, highest first).\n" +
+    "Not in it: estimate revisions, forward estimates, fund holdings. Reports go back to Nov 8, 2026; a company with no 10-Q (a foreign filer) or no revenue line (most banks) has no growth or margins.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Researching",
@@ -132,12 +186,17 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
       const text = "The screen table is empty: it is built each trading evening at 5:30 PM ET and hasn't been yet.";
       return { summary: text, data: { items: [{ kind: "generic" as const, text }], matched: 0, total: 0, stocks: [] }, sources: [] };
     }
-    const a = args as Record<string, unknown>;
+    const read = readFilters(args.filters);
+    if (args.sort_by != null && !SORT_KEYS.includes(args.sort_by)) read.problems.push(`sort_by ${args.sort_by} is not a number column: name one from the list, or market_cap.`);
+    if (read.problems.length) {
+      const text = `Nothing screened. ${read.problems.join(" ")}`;
+      return { summary: text, data: { items: [{ kind: "generic" as const, text }], matched: 0, total: stocks.length, stocks: [] }, sources: [] };
+    }
     const answer = runStockScreen(stocks, {
-      ranges: Object.fromEntries(NUMERIC_FIELDS.filter((f) => a[f.key]).map((f) => [f.key, a[f.key] as RangeFilter])),
-      booleans: Object.fromEntries(BOOLEAN_FIELDS.filter((b) => a[b.key] != null).map((b) => [b.key, a[b.key] as boolean])),
-      trend: args.trend,
-      marketCap: args.market_cap,
+      ranges: read.ranges,
+      booleans: read.booleans,
+      trend: args.trends,
+      marketCap: read.marketCap,
       sectors: args.sectors,
       reportsWithinDays: args.reports_within_days,
       fence: args.analyst_universe
@@ -157,14 +216,14 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
     });
 
     const asOf = stocks[0].asOf;
-    const said = filtersSaid(args);
+    const said = filtersSaid(args, read);
     const headline =
       `${answer.matched} of ${answer.total} matched (${said}), as of the ${asOf} close` +
       (answer.matched > answer.shown.length ? `; showing ${answer.shown.length} by ${args.sort_by ?? "strength_rank"}` : "") +
       ".";
     const narrow =
       answer.matched > answer.shown.length
-        ? `${answer.matched - answer.shown.length} more not shown. Narrow with a tighter range on a filter you used, a market_cap floor, a sector, or strength_rank min.`
+        ? `${answer.matched - answer.shown.length} more not shown. Narrow with a tighter range on a filter you used, a market_cap min, a sector, or a strength_rank min.`
         : null;
     const unclassified = answer.unclassified > 0 ? `${answer.unclassified} more would have matched but have no GICS sector yet.` : null;
 
