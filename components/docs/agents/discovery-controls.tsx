@@ -1,9 +1,12 @@
 "use client";
 
 /**
- * One discovery agent's settings (expert review 5.9-9): its switch (Off,
- * Trial, On), the most stocks a run may send, and the analysts it feeds.
- * Each saves on change; a change takes effect from its next run. OWNER-only.
+ * A discovery agent's controls in its sheet on the Agents page (expert review
+ * 5.9-9): its switch (Off, Trial, On), the most stocks a run may send, and the
+ * analysts it feeds, the owner's for every discovery agent the same way. Each
+ * saves on change; a change takes effect from its next run. OWNER-only: others
+ * see the same controls, disabled. This is where an agent's editor grows
+ * (hub gap g-own-discovery-agent).
  */
 
 import { useState, useTransition } from "react";
@@ -15,11 +18,9 @@ import { EnumChipsCombobox } from "@/components/analysts/AnalystConfigForm";
 import { setDiscoverySetting } from "@/lib/actions/discovery-settings.actions";
 import type { DiscoveryMode, DiscoverySetting } from "@/lib/agent/discovery/settings";
 
-const MODES: Array<{ value: DiscoveryMode; label: string }> = [
-  { value: "OFF", label: "Off" },
-  { value: "TRIAL", label: "Trial" },
-  { value: "ON", label: "On" },
-];
+export const MODE_LABEL: Record<DiscoveryMode, string> = { OFF: "Off", TRIAL: "Trial", ON: "On" };
+
+const MODES: Array<{ value: DiscoveryMode; label: string }> = (["OFF", "TRIAL", "ON"] as const).map((value) => ({ value, label: MODE_LABEL[value] }));
 
 const SAVED: Record<DiscoveryMode, string> = {
   OFF: "is off: it won't run",
@@ -27,18 +28,21 @@ const SAVED: Record<DiscoveryMode, string> = {
   ON: "is on: it sends its picks to research",
 };
 
-export function DiscoveryAgentForm({
+export function DiscoveryControls({
   agent,
   name,
   initial,
   analysts,
   canEdit,
+  onSaved,
 }: {
   agent: string;
   name: string;
   initial: DiscoverySetting;
   analysts: Array<{ id: string; name: string; enabled: boolean }>;
   canEdit: boolean;
+  /** The saved setting, for the card behind the sheet. */
+  onSaved?: (s: DiscoverySetting) => void;
 }) {
   const [setting, setSetting] = useState<DiscoverySetting>(initial);
   const [limit, setLimit] = useState(String(initial.sendsPerRun));
@@ -58,6 +62,7 @@ export function DiscoveryAgentForm({
       }
       setSetting(r.setting);
       setLimit(String(r.setting.sendsPerRun));
+      onSaved?.(r.setting);
       toast.success(done(r.setting));
     });
   }

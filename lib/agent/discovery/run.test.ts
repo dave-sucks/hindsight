@@ -35,7 +35,7 @@ beforeEach(() => {
 
 it("starts nothing when the owner has it Off, or has saved nothing for it", async () => {
   setting = null;
-  await expect(discoveryArgs(DISCOVERY, TARGET, "run_1")).rejects.toThrow("Discovery is Off (Settings → Discovery).");
+  await expect(discoveryArgs(DISCOVERY, TARGET, "run_1")).rejects.toThrow("Discovery is Off (its sheet on the Agents page).");
   setting = { agent: "discovery", mode: "OFF", sendsPerRun: 3, analystIds: ["analyst_a"] };
   await expect(discoveryArgs(DISCOVERY, TARGET, "run_1")).rejects.toThrow("Discovery is Off");
   expect(asked).toEqual([{ where: { accountId_agent: { accountId: "acct_1", agent: "discovery" } }, select: expect.any(Object) }, expect.anything()]);

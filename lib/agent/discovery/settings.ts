@@ -4,7 +4,7 @@
  * per account and agent (DiscoveryAgentSetting); no row reads as the
  * defaults: Off, 3, none. Read the same way for every discovery agent, by the
  * scheduler (who to run it for), its run (Trial or On, and the limit) and
- * Settings → Discovery.
+ * the agent's sheet on the Agents page.
  *
  * Off: it doesn't run. Trial: it runs on its schedule and saves each stock it
  * would have sent as a pick, and sends nothing to research. On: it sends.

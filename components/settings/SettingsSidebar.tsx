@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, User, Users, Zap, Plug, BookOpen, Telescope } from 'lucide-react';
+import { ArrowLeft, User, Users, Zap, Plug, BookOpen } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -20,7 +20,6 @@ const NAV = [
   { href: '/settings/team', label: 'Team', icon: Users },
   { href: '/settings/triggers', label: 'Triggers', icon: Zap },
   { href: '/settings/playbook', label: 'Playbook', icon: BookOpen },
-  { href: '/settings/discovery', label: 'Discovery', icon: Telescope },
   { href: '/settings/connections', label: 'Connections', icon: Plug },
 ];
 

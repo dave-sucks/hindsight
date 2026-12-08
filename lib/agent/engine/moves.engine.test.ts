@@ -138,7 +138,7 @@ describe("the instruction files", () => {
   it("the numbers written into the text are the ones code enforces", () => {
     // The Portfolio Manager's trades have no count (expert review 5.7-9): its text names none.
     expect(instructionText("portfolio-manager.md")).not.toMatch(/at most \d+ proposals/i);
-    // A discovery agent's limit is the owner's (Settings → Discovery): its text names no number, its send tool counts.
+    // A discovery agent's limit is the owner's (its sheet on the Agents page): its text names no number, its send tool counts.
     expect(instructionText("discovery.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
     expect(instructionText("market-reviewer.md")).toContain(`About ${DIGEST_CHARS.toLocaleString("en-US")} characters in all`);

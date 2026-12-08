@@ -33,7 +33,7 @@ export interface ScheduledAgent {
 
 export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "portfolio_manager", cron: "30 10 * * 4", per: "book", marketDaysOnly: true, on: true },
-  // Discovery agents: each runs only for the analysts the owner has it feed, while it is on Trial or On (Settings → Discovery).
+  // Discovery agents: each runs only for the analysts the owner has it feed, while it is on Trial or On (its sheet on the Agents page).
   { agent: "discovery", cron: "0 9 * * 2,4", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." },
 ];
 

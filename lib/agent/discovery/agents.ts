@@ -2,7 +2,7 @@
  * Every discovery agent (expert review 5.9-12): the record of each schedule
  * line that runs per analyst it feeds (per "feeds", lib/agent/engine/schedule.ts).
  * A new one is its record (listed in AGENTS), its .md and its schedule line;
- * the one discovery run (./run.ts) runs it, and Settings → Discovery lists it.
+ * the one discovery run (./run.ts) runs it, and the Agents page shows it with the owner's controls.
  * Client-safe.
  */
 import type { RunnableRecord } from "@/lib/agent/engine/types";

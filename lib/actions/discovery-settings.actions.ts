@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Settings → Discovery (expert review 5.9-9): the owner's switch (Off, Trial,
+ * A discovery agent's controls on the Agents page (expert review 5.9-9): the owner's switch (Off, Trial,
  * On), limit and analysts for each discovery agent, one row per account and
  * agent (lib/agent/discovery/settings.ts). OWNER-only. A change takes effect
  * from the agent's next run.
@@ -51,7 +51,7 @@ export async function setDiscoverySetting(input: {
       create: { accountId, agent: input.agent, ...data },
       update: data,
     });
-    revalidatePath("/settings/discovery");
+    revalidatePath("/how-it-works/agents");
     return { ok: true, setting: await discoverySettingFor(accountId, input.agent) };
   } catch (err) {
     console.error("[discovery-settings] save failed:", err instanceof Error ? err.message : err);

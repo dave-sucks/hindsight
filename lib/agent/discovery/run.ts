@@ -100,7 +100,7 @@ export async function discoveryArgs(
   if (!ac) throw new Error(`Analyst ${target.analystId} is not in this account.`);
   const setting = await discoverySettingFor(target.accountId, record.id);
   const mode = opts.mode ?? setting.mode;
-  if (mode === "OFF") throw new Error(`${record.name} is Off (Settings → Discovery).`);
+  if (mode === "OFF") throw new Error(`${record.name} is Off (its sheet on the Agents page).`);
   const scope = await analystScope(ac, target.userId, target.environment);
   const toolset = createResearchTools({ runId: runId ?? "", userId: target.userId, accountId: target.accountId, runMode: DISCOVERY_RUN_MODE, ...scope }) as ToolSet;
   const save = async (p: Pick) => {
