@@ -8,6 +8,7 @@
  * is the chart's move over it, the same rule as the thesis body.
  */
 
+import type { FillFacts } from "@/lib/stocks/stock-history";
 import { useEffect, useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThesisChart } from "@/components/domain/thesis-chart";
@@ -24,6 +25,8 @@ export type StockOverviewProps = {
   dayChangePct: number | null;
   /** The open position, for the entry marker and the average-cost line. */
   held: { avgCost: number; openedAt: string; direction: "LONG" | "SHORT" } | null;
+  /** The stock's orders, each a circle on the chart; the Transactions tab's list. */
+  fills?: FillFacts[];
 };
 
 export function StockOverview({
@@ -33,6 +36,7 @@ export function StockOverview({
   dayChange,
   dayChangePct,
   held,
+  fills,
   sidebar,
   children,
 }: StockOverviewProps & { sidebar: ReactNode; children?: ReactNode }) {
@@ -73,6 +77,7 @@ export function StockOverview({
               addedAt={null}
               enteredAt={held?.openedAt ?? null}
               soldAt={null}
+              fills={fills}
               variant="full"
               onChange={setMove}
               showChange={false}

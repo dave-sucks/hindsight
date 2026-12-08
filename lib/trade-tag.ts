@@ -53,7 +53,8 @@ export const TRADE_ACTION_WORD: Record<TradeAction, string> = {
   MOVE: "Move",
 };
 
-const DONE_WORD: Record<TradeAction, string> = {
+/** What a filled order did, in one word: "Bought", "Trimmed". */
+export const TRADE_DONE_WORD: Record<TradeAction, string> = {
   BUY: "Bought",
   ADD: "Added",
   TRIM: "Trimmed",
@@ -138,7 +139,7 @@ export function tradeSentence(t: TradeSentenceFacts): string {
 
 function tradeWords(t: TradeSentenceFacts): string {
   if (t.action === "MOVE") return `Move to ${t.moveTo?.trim() || "another analyst"}`;
-  const verb = kindOf(t) === "Trade" ? DONE_WORD[t.action] : TRADE_ACTION_WORD[t.action];
+  const verb = kindOf(t) === "Trade" ? TRADE_DONE_WORD[t.action] : TRADE_ACTION_WORD[t.action];
   if (t.quantity == null) return verb;
   const dollars = t.price != null ? t.quantity * t.price : null;
   const money = dollars == null ? "" : BUYING.has(t.action) ? `, ${formatCurrency(dollars)} cost` : ` for ${formatCurrency(dollars)}`;

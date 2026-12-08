@@ -59,7 +59,7 @@ export function StockPageTabs({
       </TabsList>
 
       <TabsContent value={OVERVIEW} className="space-y-8">
-        <StockOverview {...overview} sidebar={sidebar}>
+        <StockOverview {...overview} fills={transactions} sidebar={sidebar}>
           {overviewStats}
           <Transactions ticker={overview.ticker} fills={transactions} limit={5} onViewAll={() => setTab(TRANSACTIONS)} openThesis held={held} currentPrice={overview.price} />
         </StockOverview>
