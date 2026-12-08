@@ -1,4 +1,5 @@
-import { formatValue, runStockScreen, type ScreenArgs, type ScreenStock } from "./stock-screen";
+import { FIGURE_KEYS, formatValue, NUMERIC_FIELDS, runStockScreen, type ScreenArgs, type ScreenStock } from "./stock-screen";
+import { ScreenRowScalarFieldEnum } from "@/lib/generated/prisma/internal/prismaNamespace";
 
 const stock = (ticker: string, values: ScreenStock["values"], marketCap: number | null = 5e9, sector: string | null = "Information Technology"): ScreenStock => ({
   ticker, asOf: "2026-12-07", close: 100, marketCap, sector, values,
@@ -69,5 +70,24 @@ describe("formatValue", () => {
     expect(formatValue(-6.18, "%")).toBe("-6.2%");
     expect(formatValue(26_243_822_687, "$")).toBe("$26.2B");
     expect(formatValue(null, "%")).toBe("—");
+  });
+});
+
+describe("the company's figures", () => {
+  const figures: ScreenStock[] = [
+    stock("ELF", { revenueGrowthQ: 51.4, grossMargin: 74.4, lastQuarterEnd: "2026-09-30" }),
+    stock("WAL", { revenueGrowthQ: null, epsGrowthQ: 7.5, lastQuarterEnd: "2026-09-30" }),
+  ];
+
+  it("filters and sorts on growth, and a company that filed no revenue never matches", () => {
+    const a = runStockScreen(figures, args({ ranges: { revenue_growth: { min: 20 } }, sort: { by: "gross_margin", direction: "desc" } }));
+    expect(a.shown.map((s) => s.ticker)).toEqual(["ELF"]);
+    expect(a.columns.map((c) => c.key)).toEqual(["revenue_growth", "gross_margin"]);
+  });
+
+  it("every filter is a column of the table, and every figure filter is one", () => {
+    const columns = new Set(Object.keys(ScreenRowScalarFieldEnum));
+    for (const f of NUMERIC_FIELDS) expect(columns.has(f.column)).toBe(true);
+    for (const k of FIGURE_KEYS) expect(NUMERIC_FIELDS.some((f) => f.key === k)).toBe(true);
   });
 });

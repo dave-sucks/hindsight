@@ -16,9 +16,16 @@
  * 5. Days older than the window go.
  * 6. Every company's reports, past and coming, from Finnhub's calendar
  *    (lib/market-data/report-results.ts).
- * 7. The evening screen table: one row per stock for tonight's close, written
- *    over last evening's, then the strength ranks across it
- *    (lib/market-data/screen-table.ts). No trigger reads it yet.
+ * 7. Every company's reported figures from the SEC's XBRL frames: twelve
+ *    quarters and three years, one step a frame, each written over its stored
+ *    rows (lib/market-data/sec-frames.ts). Read every evening because 10-Qs
+ *    land all through the quarter, most within days of the report, and an
+ *    evening's read is about 230 calls (about 75 MB, a minute and a half at
+ *    the SEC's 10 a second). A frame the SEC doesn't answer keeps its rows.
+ * 8. The evening screen table: one row per stock for tonight's close, written
+ *    over last evening's, with its growth and margins from those figures, then
+ *    the strength ranks across it (lib/market-data/screen-table.ts). No
+ *    trigger reads it yet.
  *
  * Alpaca's daily bars, consolidated tape, split-adjusted; no live quote and no
  * Data Cache. Calls go through the quote budget as "other", so the trigger
@@ -53,6 +60,8 @@ import {
   windows,
 } from "@/lib/market-data/report-results";
 import { finishScreenTable, storedBars, writeScreenRows } from "@/lib/market-data/screen-table";
+import { framesFor } from "@/lib/market-data/company-figures";
+import { pruneOldFrames, refreshFrame, tickersByCik } from "@/lib/market-data/sec-frames";
 
 /** Symbols per step: a year for 200 is about 55,000 bars, six pages. */
 const BATCH = 200;
@@ -141,6 +150,24 @@ export const marketPrices = inngest.createFunction(
       return { from, saved, failed, pruned: await pruneOldReports(today) };
     });
 
+    const { quarters, years } = framesFor(today);
+    const figures: { frame: string; rows: number | null; error?: string }[] = [];
+    for (const frame of [...quarters, ...years]) {
+      figures.push(
+        await step.run(`sec-figures-${frame}`, async () => {
+          try {
+            const byCik = await tickersByCik(symbols);
+            if (!byCik) return { frame, rows: null, error: "SEC company list unavailable" };
+            return { frame, rows: await refreshFrame(frame, byCik) };
+          } catch (err) {
+            return { frame, rows: null, error: err instanceof Error ? err.message : String(err) };
+          }
+        }),
+      );
+    }
+    const framesPruned = await step.run("sec-figures-prune", () => pruneOldFrames(today));
+    const figuresFailed = figures.filter((f) => f.rows == null);
+
     let screened = 0;
     const short: string[] = [];
     for (let i = 0; i < symbols.length; i += SCREEN_BATCH) {
@@ -160,6 +187,8 @@ export const marketPrices = inngest.createFunction(
         `; pruned ${pruned}` +
         `; reports ${reports.saved} from ${reports.from}` +
         (reports.failed.length ? ` (failed ${reports.failed.join(", ")})` : "") +
+        `; SEC figures ${figures.length - figuresFailed.length}/${figures.length} frames, ${framesPruned} old rows pruned` +
+        (figuresFailed.length ? ` (kept stored rows for ${figuresFailed.map((f) => `${f.frame}: ${f.error}`).join("; ")})` : "") +
         `; screen table ${screened} rows, ${table.ranked} ranked, ${table.dropped} dropped, ${short.length} too short`,
     );
     return {
@@ -172,6 +201,7 @@ export const marketPrices = inngest.createFunction(
       missing: missing.length,
       pruned,
       reports,
+      figures,
       screened,
       ranked: table.ranked,
     };

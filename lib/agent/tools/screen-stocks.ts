@@ -2,7 +2,8 @@
  * screen_stocks — one search over the evening screen table (review 5.9-2):
  * every US stock any analyst could buy, one row each for the last close
  * (ScreenRow, lib/market-data/screen-row.ts), with a typed optional filter on
- * every column, named as the trigger measures name them. It returns the count
+ * every column, named as the trigger measures name them, and the company's
+ * growth and margins from its SEC filings. It returns the count
  * matched, at most 25 stocks with the numbers that put each on the list, how
  * to narrow when it was cut, and what the table has no data for.
  *
@@ -24,6 +25,7 @@ import { nyDate } from "@/lib/market-data/market-prices";
 import {
   ABSENT,
   BOOLEAN_FIELDS,
+  FIGURE_KEYS,
   formatValue,
   NUMERIC_FIELDS,
   runStockScreen,
@@ -115,9 +117,9 @@ export interface ScreenSource {
 export const screenStocksOver = (source: ScreenSource) => defineTool({
   description:
     "Search every US stock any analyst could buy (about 5,600, one row each as of the last close, rebuilt every trading evening) with typed filters, and get back how many matched and up to 25 with the numbers that matched. " +
-    "Filters are optional and combine with AND; each numeric one takes {min, max}. They are named as the triggers name the same measures and computed by the same code: volume against normal, strength against the S&P (1/3/6/12 months and its rank), gap, the day's and 5-/20-day moves, price against the 10/21/50/150/200-day averages, rising averages, the trend, distance from the 52-week and 20-day highs, the base, a higher low, RSI, dollars traded, and the last report (EPS and revenue surprise, the report-day move, its move against the S&P and its volume, the market's reaction to it, sessions since it, the next report date). Also market cap, GICS sector and this analyst's universe. " +
+    "Filters are optional and combine with AND; each numeric one takes {min, max}. They are named as the triggers name the same measures and computed by the same code: volume against normal, strength against the S&P (1/3/6/12 months and its rank), gap, the day's and 5-/20-day moves, price against the 10/21/50/150/200-day averages, rising averages, the trend, distance from the 52-week and 20-day highs, the base, a higher low, RSI, dollars traded, and the last report (EPS and revenue surprise, the report-day move, its move against the S&P and its volume, the market's reaction to it, sessions since it, the next report date), and the company's figures from its SEC filings (revenue and EPS growth, the latest quarter and the last 4, gross and operating margin, return on equity, free-cash-flow margin). Also market cap, GICS sector and this analyst's universe. " +
     "Sort by any column (default strength_rank, highest first). When more match than are shown, narrow with a tighter range rather than paging. " +
-    "No data for estimate revisions, forward estimates or fund holdings; report results go back only to Nov 8, 2026.",
+    "No data for estimate revisions, forward estimates or fund holdings; report results go back only to Nov 8, 2026; a company that files no 10-Q (a foreign filer) or no revenue line (most banks) has no growth or margins.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Researching",
@@ -167,17 +169,26 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
     const unclassified = answer.unclassified > 0 ? `${answer.unclassified} more would have matched but have no GICS sector yet.` : null;
 
     const cols = answer.columns;
+    // A company figure is as of its latest quarter filed: show which, so an old one is seen.
+    const quarter = cols.some((c) => FIGURE_KEYS.has(c.key));
+    const quarterOf = (s: ScreenStock) => (typeof s.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : null);
     const items = [
       { kind: "generic" as const, text: headline },
       ...(answer.shown.length
         ? [
             {
               kind: "table" as const,
-              columns: ["Close", "Mkt cap", "Sector", ...cols.map((c) => c.key)],
+              columns: ["Close", "Mkt cap", "Sector", ...cols.map((c) => c.key), ...(quarter ? ["Quarter"] : [])],
               align: [0, 1, ...cols.map((_, i) => i + 3)],
               rows: answer.shown.map((s) => ({
                 ticker: s.ticker,
-                cells: [`$${s.close.toFixed(2)}`, formatValue(s.marketCap, "$"), s.sector ?? "—", ...cols.map((c) => formatValue(s.values[c.column], c.unit))],
+                cells: [
+                  `$${s.close.toFixed(2)}`,
+                  formatValue(s.marketCap, "$"),
+                  s.sector ?? "—",
+                  ...cols.map((c) => formatValue(s.values[c.column], c.unit)),
+                  ...(quarter ? [quarterOf(s) ?? "—"] : []),
+                ],
               })),
             },
           ]
@@ -200,6 +211,7 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
           marketCap: s.marketCap,
           sector: s.sector,
           matched: Object.fromEntries(cols.map((c) => [c.key, s.values[c.column] ?? null])),
+          ...(quarter ? { quarterEnded: quarterOf(s) } : {}),
         })),
         absent: ABSENT,
       },
