@@ -69,7 +69,7 @@ async function main() {
       const args = await discoveryArgs(record, target, null, {
         now: eveningOf(date),
         mode: "TRIAL",
-        standIns: (ctx) => pastEveningTools(ctx, date, table),
+        standIns: (ctx, real) => pastEveningTools(ctx, date, table, real),
         save: async (p) => void picks.push(p),
       });
       const run = await runAgent(record, { ...args, runId: null, input: { ...args.input, message } });

@@ -95,7 +95,7 @@ export async function discoveryArgs(
   record: RunnableRecord,
   target: RunFor,
   runId: string | null,
-  opts: { now?: Date; mode?: "TRIAL"; standIns?: (ctx: ToolContext) => ToolSet; save?: (pick: Pick) => Promise<void> } = {},
+  opts: { now?: Date; mode?: "TRIAL"; standIns?: (ctx: ToolContext, real: ToolSet) => ToolSet; save?: (pick: Pick) => Promise<void> } = {},
 ): Promise<Omit<RunAgentArgs, "runId">> {
   if (!target.analystId) throw new Error(`${record.name} works for one analyst, and its run names none.`);
   const ac = await prisma.agentConfig.findFirst({ where: { id: target.analystId, accountId: target.accountId } });
@@ -106,7 +106,8 @@ export async function discoveryArgs(
   const scope = await analystScope(ac, target.userId, target.environment);
   const ctx = { runId: runId ?? "", userId: target.userId, accountId: target.accountId, runMode: DISCOVERY_RUN_MODE, ...scope };
   // A past-evening test's reads, cut to that evening, in place of the live ones (./past-evening.ts).
-  const toolset = { ...(createResearchTools(ctx) as ToolSet), ...(opts.standIns?.({ ...ctx, groupId: (phase: string) => phase } as ToolContext) ?? {}) } as ToolSet;
+  const real = createResearchTools(ctx) as ToolSet;
+  const toolset = { ...real, ...(opts.standIns?.({ ...ctx, groupId: (phase: string) => phase } as ToolContext, real) ?? {}) } as ToolSet;
   const save =
     opts.save ??
     (async (p: Pick) => {
