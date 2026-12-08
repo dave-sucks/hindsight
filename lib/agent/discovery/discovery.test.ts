@@ -44,8 +44,8 @@ describe("Earnings winners: its request", () => {
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, RULES, KICKOFF].join("\n\n"));
   });
 
-  it("has the screen, the calendar, one stock's data, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_earnings_calendar", "get_stock_data", "screen_stocks", "web_search"]);
+  it("has the screen, the calendar, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_earnings_calendar", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
   });
 
   it("names no number of its own: the test's numbers are the playbook's, the limit the owner's, and it names no tool as a rule", () => {
