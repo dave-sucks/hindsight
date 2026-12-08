@@ -39,9 +39,9 @@ const raw: ThesesRaw = {
     { analystId: "a1", symbol: "GEV", openedAt: at("2026-11-22T15:00:00Z") },
   ],
   picks: [
-    { agent: "discovery", writerRunId: "writer-1", createdAt: at("2026-11-10T14:00:00Z") },
+    { agent: "discovery_earnings_winners", writerRunId: "writer-1", createdAt: at("2026-11-10T14:00:00Z") },
     { agent: "a-later-agent", writerRunId: "writer-1", createdAt: at("2026-11-10T14:30:00Z") },
-    { agent: "discovery", writerRunId: null, createdAt: at("2026-11-02T14:00:00Z") },
+    { agent: "discovery_earnings_winners", writerRunId: null, createdAt: at("2026-11-02T14:00:00Z") },
   ],
 };
 const noBars: Bars = { byTicker: new Map(), spy: [] };
@@ -80,7 +80,7 @@ describe("buildTheses", () => {
 
   it("says who asked, from the run it was written under", () => {
     expect(Object.fromEntries(rows.map((r) => [r.thesisId, r.source]))).toEqual({
-      mu1: "Your chat", mu2: "Morning run", docu: "Your chat", iot: "Discovery", gev1: "Trigger run", gev2: "You (Send to agent)", gev3: "You (added)",
+      mu1: "Your chat", mu2: "Morning run", docu: "Your chat", iot: "Earnings winners", gev1: "Trigger run", gev2: "You (Send to agent)", gev3: "You (added)",
     });
     expect(rows.filter((r) => r.discoveryAgent).map((r) => r.thesisId)).toEqual(["iot"]);
   });
