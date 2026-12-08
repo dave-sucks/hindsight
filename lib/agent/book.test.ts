@@ -140,6 +140,34 @@ describe("a watch says how it moved (gap g-reviewer-watch-moves)", () => {
   });
 });
 
+describe("every stock says how it has traded since the close (gap g-reviewer-premarket)", () => {
+  const mu = { pct: -5.88, shares: 1_512_000, since: "Fri, Dec 4" };
+  it("a holding's and a watch's row say it, after the watch's session move; a stock that hasn't traded says nothing", () => {
+    const text = casesText([
+      { ticker: "MU", status: "HOLDING", analyst: "Tech Leaders", belief: "Memory is short.", kpis: [], offHours: mu },
+      { ticker: "SMMT", status: "WATCHING", analyst: null, belief: "Ivonescimab reads out.", kpis: [], move: { pct: -1.2, on: "Fri, Dec 4" }, offHours: { pct: 0.81, shares: 17_400, since: "Fri, Dec 4" } },
+      { ticker: "ADI", status: "WATCHING", analyst: null, belief: "Analog recovers.", kpis: [], offHours: null },
+    ]);
+    expect(text.split("\n").slice(2)).toEqual([
+      "- MU · −5.9% since Fri, Dec 4's close, on 1.5M shares · Tech Leaders · Memory is short.",
+      "Watching (2):",
+      "- ADI · Analog recovers.",
+      "- SMMT · −1.2% on Fri, Dec 4 · +0.8% since Fri, Dec 4's close, on 17K shares · Ivonescimab reads out.",
+    ]);
+  });
+
+  it("a saved day takes it at the replay, after a watch's move, once", () => {
+    const saved = ["## The book, and what each case rests on", "Holding (1):", "- MU · Tech Leaders · Memory is short.", "Watching (1):", "- PANW · PEAD Specialist · Palo Alto replaces the stack."].join("\n");
+    const today = casesAsSentToday(saved, { PANW: { pct: 1.04, on: "Fri, Dec 4" } }, { MU: mu, PANW: { pct: 0.4, shares: 220, since: "Fri, Dec 4" } });
+    expect(today.split("\n").slice(2)).toEqual([
+      "- MU · −5.9% since Fri, Dec 4's close, on 1.5M shares · Tech Leaders · Memory is short.",
+      "Watching (1):",
+      "- PANW · +1.0% on Fri, Dec 4 · +0.4% since Fri, Dec 4's close, on 220 shares · PEAD Specialist · Palo Alto replaces the stack.",
+    ]);
+    expect(casesAsSentToday(today, { PANW: { pct: 1.04, on: "Fri, Dec 4" } }, { MU: mu })).toBe(today);
+  });
+});
+
 describe("a watch's move is from the last session, and a flat one reads 0.0% (the second read of #1333)", () => {
   it.each([
     ["9:00 Tue before the bell", "2026-12-01T14:00:00Z", "2026-11-30"],

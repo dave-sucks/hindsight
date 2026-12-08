@@ -14,7 +14,8 @@
  * stocks (the_book).
  */
 import { firstSentence, signedPct } from "@/lib/portfolio/snapshot";
-import { isTradingDay, sessionOpenAt } from "@/lib/market-hours";
+import { isMarketOpen, isTradingDay, sessionOpenAt } from "@/lib/market-hours";
+import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
 
 export interface CaseRow {
@@ -26,6 +27,8 @@ export interface CaseRow {
   kpis: string[];
   /** A watch's move on its price's session (the live quote's `dp`), and that session's day ("Mon, Nov 30"). */
   move?: WatchMove | null;
+  /** How it has traded since its last close while the market is shut (lib/market-data/off-hours-move.ts): held or watched. */
+  offHours?: OffHoursMove | null;
 }
 
 /** A watch's move on one session: its % against the close before, and the session's day ("Mon, Nov 30"). */
@@ -36,6 +39,12 @@ export interface WatchMove {
 
 /** " · +10.2% on Mon, Nov 30": a watch's move as its row says it, right after the ticker; one that rounds to nothing is "0.0%". */
 const movedOn = (m: WatchMove) => ` · ${Math.abs(m.pct) < 0.05 ? "0.0%" : signedPct(m.pct)} on ${m.on}`;
+
+/** "1.5M", "17K", "850": shares as a row says them. */
+const shareCount = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n)));
+
+/** " · −5.9% since Fri, Dec 4's close, on 1.5M shares": how a stock has traded since its close, held or watched. */
+const sinceClose = (m: OffHoursMove) => ` · ${Math.abs(m.pct) < 0.05 ? "0.0%" : signedPct(m.pct)} since ${m.since}'s close, on ${shareCount(m.shares)} shares`;
 
 /**
  * What makes a closing "Read …" sentence more than its timing, so it is kept: a second clause or an aside
@@ -70,7 +79,7 @@ export function casesText(rows: CaseRow[]): string {
   const all = [...one.values()].sort((a, b) => a.ticker.localeCompare(b.ticker));
   const clean = (xs: string[]) => xs.map((x) => stripCitationTags(x).trim()).filter(Boolean);
   // A holding's move is in the portfolio; a watch's is here, or nowhere.
-  const moved = (r: CaseRow) => (r.status === "WATCHING" && r.move ? movedOn(r.move) : "");
+  const moved = (r: CaseRow) => (r.status === "WATCHING" && r.move ? movedOn(r.move) : "") + (r.offHours ? sinceClose(r.offHours) : "");
   const stock = (r: CaseRow) => [
     `- ${r.ticker.toUpperCase()}${moved(r)}${r.analyst ? ` · ${r.analyst}` : ""} · ${firstSentence(stripCitationTags(r.belief ?? "")) ?? "no belief written"}`,
     ...clean(r.kpis).map((x) => `  - ${r.status === "WATCHING" ? withoutWhenRead(x) : x}`),
@@ -85,9 +94,9 @@ export function casesText(rows: CaseRow[]): string {
  * the replay of a saved day (scripts/hero-case.ts), whose text was sent whole. A day before expert review
  * 2.5-5 listed the stocks first and every stock's KPIs after, under the ticker alone: the first list says
  * which are watched. A watch's row takes its move (`moves`, by ticker: the case's, as of its moment) when it
- * has none.
+ * has none, and every row its move since the close (`offHours`) when the day was sent without it.
  */
-export function casesAsSentToday(text: string, moves: Readonly<Record<string, WatchMove>> = {}): string {
+export function casesAsSentToday(text: string, moves: Readonly<Record<string, WatchMove>> = {}, offHours: Readonly<Record<string, OffHoursMove>> = {}): string {
   const held = new Set<string>();
   const watched = new Set<string>();
   let list: "Holding" | "Watching" | null = null;
@@ -103,7 +112,9 @@ export function casesAsSentToday(text: string, moves: Readonly<Record<string, Wa
         stock = named[1];
         if (list) (list === "Holding" ? held : watched).add(stock);
         const move = list === "Watching" && !/^- [A-Z.]+ · (?:[+−]\d+\.\d|0\.0)% on /.test(line) ? moves[stock] : undefined;
-        return move ? line.replace(/^- [A-Z.]+/, (t) => `${t}${movedOn(move)}`) : line;
+        const withMove = move ? line.replace(/^- [A-Z.]+/, (t) => `${t}${movedOn(move)}`) : line;
+        const since = /'s close, on [\d.]+[MK]? shares/.test(withMove) ? undefined : offHours[stock];
+        return since ? withMove.replace(/^- [A-Z.]+(?: · (?:[+−]\d+\.\d|0\.0)% on [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2})?/, (t) => `${t}${sinceClose(since)}`) : withMove;
       }
       return line.startsWith("  - ") && stock != null && watched.has(stock) && !held.has(stock) ? withoutWhenRead(line) : line;
     })
@@ -136,7 +147,7 @@ export async function loadCases(args: { accountId: string; environment: "PAPER" 
     })
     .catch(() => null);
   if (!theses) return null;
-  const moves = await watchMoves(args, theses.filter((t) => t.status === "WATCHING").map((t) => t.ticker));
+  const { moves, offHours } = await bookMoves(args, theses.map((t) => t.ticker), theses.filter((t) => t.status === "WATCHING").map((t) => t.ticker.toUpperCase()));
   return casesText(
     theses.map((t) => ({
       ticker: t.ticker,
@@ -145,6 +156,7 @@ export async function loadCases(args: { accountId: string; environment: "PAPER" 
       belief: t.coreBelief,
       kpis: t.kpis ?? [],
       move: moves.get(t.ticker.toUpperCase()) ?? null,
+      offHours: offHours.get(t.ticker.toUpperCase()) ?? null,
     })),
   );
 }
@@ -169,12 +181,27 @@ export function lastSessionDay(now: Date): string {
  * watch with no quote, none with a prior close, or a price from before the last session (a stock that hasn't traded
  * since) has no move; the list is sent without it. Alpaca only (no Finnhub fallback, as the heatmap): the reviewer's
  * loaders and the trigger check's fallback share Finnhub's 60 calls a minute, and a watch it can't price says nothing.
+ *
+ * While the market is shut the price is that close, so every stock, held or watched, also says how it has traded
+ * since (lib/market-data/off-hours-move.ts: gap g-reviewer-premarket, MU down 5.9% before the open on Dec 7 with a
+ * silent row). In the session the live price is the move, and there is no close to measure from.
  */
-async function watchMoves(args: { accountId: string; environment: "PAPER" | "LIVE" }, tickers: string[], now = new Date()): Promise<Map<string, WatchMove>> {
-  const out = new Map<string, WatchMove>();
-  if (tickers.length === 0) return out;
+async function bookMoves(
+  args: { accountId: string; environment: "PAPER" | "LIVE" },
+  tickers: string[],
+  watched: string[],
+  now = new Date(),
+): Promise<{ moves: Map<string, WatchMove>; offHours: Map<string, OffHoursMove> }> {
+  const moves = new Map<string, WatchMove>();
+  let offHours = new Map<string, OffHoursMove>();
+  if (tickers.length === 0) return { moves, offHours };
   try {
-    const [{ getOwnerUserId }, { resolveAlpacaCredentials }, { getLiveQuotes }] = await Promise.all([import("@/lib/auth/account"), import("@/lib/actions/api-keys.actions"), import("@/lib/market-data/live-quote")]);
+    const [{ getOwnerUserId }, { resolveAlpacaCredentials }, { getLiveQuotes, splitsFor, splitFactor }, { getOffHoursMoves }] = await Promise.all([
+      import("@/lib/auth/account"),
+      import("@/lib/actions/api-keys.actions"),
+      import("@/lib/market-data/live-quote"),
+      import("@/lib/market-data/off-hours-move"),
+    ]);
     const userId = await getOwnerUserId(args.accountId);
     const creds = userId ? ((await resolveAlpacaCredentials(userId, args.environment).catch(() => null)) ?? undefined) : undefined;
     const quotes = await getLiveQuotes([...new Set(tickers.map((t) => t.toUpperCase()))], { caller: "other", creds, fallback: false });
@@ -182,10 +209,26 @@ async function watchMoves(args: { accountId: string; environment: "PAPER" | "LIV
     const dayOf = (unixSeconds: number) => new Date(unixSeconds * 1000).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
     for (const [ticker, r] of Object.entries(quotes)) {
       const q = r.quote;
-      if (q && typeof q.dp === "number" && Number.isFinite(q.dp) && q.t > 0 && dayOf(q.t) >= since) out.set(ticker.toUpperCase(), { pct: q.dp, on: sessionDay(q.t) });
+      if (watched.includes(ticker.toUpperCase()) && q && typeof q.dp === "number" && Number.isFinite(q.dp) && q.t > 0 && dayOf(q.t) >= since) moves.set(ticker.toUpperCase(), { pct: q.dp, on: sessionDay(q.t) });
+    }
+    if (!isMarketOpen(now)) {
+      // Only a close from the last session: a stock that hasn't traded since (a halt) has no move, and can't stretch the
+      // book's one bars request back weeks. A split since the close puts the close in today's shares, as the quote's own
+      // prior close is (live-quote.ts), so a 10-for-1 doesn't read as −90%.
+      const splits = await splitsFor(now, { caller: "other", creds });
+      const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const closes = new Map(
+        Object.entries(quotes).flatMap(([ticker, r]) => {
+          const q = r.quote;
+          if (!q || !(q.c > 0) || !(q.t > 0) || dayOf(q.t) < since) return [];
+          const at = new Date(q.t * 1000);
+          return [[ticker.toUpperCase(), { close: q.c * splitFactor(splits[ticker.toUpperCase()] ?? [], dayOf(q.t), today), at }] as const];
+        }),
+      );
+      offHours = await getOffHoursMoves(closes, now);
     }
   } catch (err) {
-    console.warn(`[book] the watches' moves couldn't be read: ${err instanceof Error ? err.message : err}`);
+    console.warn(`[book] the stocks' moves couldn't be read: ${err instanceof Error ? err.message : err}`);
   }
-  return out;
+  return { moves, offHours };
 }

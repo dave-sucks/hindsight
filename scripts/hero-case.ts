@@ -82,6 +82,7 @@ import { nothingCanFire, tailorMessage } from "@/lib/agent/run-thesis-writer";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { casesAsSentToday, type WatchMove } from "@/lib/agent/book";
+import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
 import { managerPick } from "@/lib/agent/portfolio-manager/limits";
 import { modelFor } from "@/lib/agent/model";
@@ -134,6 +135,8 @@ interface HeroCase {
   cutFacts?: DayFacts;
   /** A Market Reviewer case: each watch's move as its quote stood at the run's moment (its last finished session), by ticker, for a day whose cases were sent without it. */
   watchMoves?: Record<string, WatchMove>;
+  /** A Market Reviewer case: how each stock had traded since its last close at the run's moment (lib/market-data/off-hours-move.ts), for a day sent without it. */
+  offHoursMoves?: Record<string, OffHoursMove>;
   /** Its grade, set by hand from expert reviews 5.7 and 5.8. */
   account?: ManagerGrade | ReviewerGrade;
   /** A Portfolio Manager case's stock rows from its day, by ticker: what its get_theses reads are answered with. */
@@ -894,7 +897,7 @@ function accountRequestOf(c: HeroCase, now: Date) {
   const facts = { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) };
   // The Market Reviewer's saved cases were sent every watch's KPIs whole: today's list leaves out a closing sentence that says only when a KPI is read (expert review F1-32).
   // A day sent before a watch said how it moved takes the case's moves (gap g-reviewer-watch-moves).
-  if (record === MARKET_REVIEWER && facts.the_cases != null) facts.the_cases = casesAsSentToday(facts.the_cases, c.watchMoves);
+  if (record === MARKET_REVIEWER && facts.the_cases != null) facts.the_cases = casesAsSentToday(facts.the_cases, c.watchMoves, c.offHoursMoves);
   return { record, input, ...accountRequest(record, sentFactsToday(facts), input) };
 }
 
