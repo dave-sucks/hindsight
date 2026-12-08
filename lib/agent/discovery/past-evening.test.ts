@@ -12,8 +12,17 @@ jest.mock("@/lib/prisma", () => ({
       ),
     },
     reportResult: { findMany: jest.fn(async () => []) },
+    companyPeriod: {
+      findMany: jest.fn(async ({ where }: { where: { ticker: { in: string[] }; end?: { lte: string } } }) =>
+        PERIODS.filter((p) => where.ticker.in.includes(p.ticker) && (!where.end || p.end <= where.end.lte)),
+      ),
+    },
   },
 }));
+const quarterRow = (ticker: string, frame: string, end: string) => ({
+  ticker, cik: 1, frame, start: null, end, revenue: 100, netIncome: null, eps: null, grossProfit: null, operatingIncome: null, operatingCashFlow: null, capex: null, equity: null, fetchedAt: new Date(),
+});
+const PERIODS = [quarterRow("UP", "CY2026Q2", "2026-06-30"), quarterRow("UP", "CY2027Q1", "2027-03-31")];
 
 import { screenRowsAsOf } from "@/lib/market-data/screen-table";
 import { addDays, eveningOf, stockAsOfText } from "./past-evening";
@@ -44,6 +53,8 @@ describe("screenRowsAsOf", () => {
     expect(up.asOf).toBe(date);
     expect(up.close).toBe(50 + 274 * 0.5);
     expect(up.strengthRank).toBeGreaterThan(rows.find((r) => r.ticker === "FLAT")!.strengthRank!);
+    // A quarter ended after the evening isn't read.
+    expect(up.lastQuarterEnd).toBe("2026-06-30");
   });
 
   it("refuses a day with no stored S&P close", async () => {

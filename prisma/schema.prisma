@@ -1752,4 +1752,39 @@ model ScreenRow {
   reportReaction       Float?
   reportSessionsAgo    Int?
   nextReportDate       String?
+  revenueGrowthQ       Float?
+  revenueGrowthTtm     Float?
+  epsGrowthQ           Float?
+  epsGrowthTtm         Float?
+  grossMargin          Float?
+  operatingMargin      Float?
+  returnOnEquity       Float?
+  fcfMargin            Float?
+  lastQuarterEnd       String?
+}
+
+/// One stock's reported figures for one period, from the SEC's XBRL frames
+/// (review 5.9-1): a quarter (frame CY2026Q3) or a fiscal year (CY2025), the
+/// frame that best fits the company's own period. Written over each evening by
+/// the market-prices job (lib/market-data/sec-frames.ts); the screen table's
+/// growth and margin columns are computed from it (lib/market-data/company-figures.ts).
+/// A figure the company didn't file is null, never zero.
+model CompanyPeriod {
+  ticker            String
+  frame             String
+  cik               Int
+  start             String?
+  end               String
+  revenue           Float?
+  netIncome         Float?
+  eps               Float?
+  grossProfit       Float?
+  operatingIncome   Float?
+  operatingCashFlow Float?
+  capex             Float?
+  equity            Float?
+  fetchedAt         DateTime @default(now())
+
+  @@id([ticker, frame])
+  @@index([frame])
 }

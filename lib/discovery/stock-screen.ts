@@ -34,7 +34,8 @@ export interface NumericField {
  * Every numeric filter, in the order a person reads a chart. Keys follow the
  * trigger measures: volume, strength, gap, move (prev_close, close_5d,
  * close_20d), price against an average (sma10…sma200), near the high
- * (high52, high20), higher_low, rsi, report.
+ * (high52, high20), higher_low, rsi, report. The company's figures (growth,
+ * margins, returns) are from its SEC filings (lib/market-data/company-figures.ts).
  */
 export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "volume", column: "volumeRatio", says: "Today's volume as a multiple of its 20-day normal (2 = twice).", unit: "×" },
@@ -70,7 +71,18 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "report_day_volume", column: "reportDayVolumeRatio", says: "That session's volume as a multiple of normal.", unit: "×" },
   { key: "report_reaction", column: "reportReaction", says: "The market's reaction to the last report: report_day_vs_sp times report_day_volume (+10 points on 2× volume = 20). Sort by it to rank a day's reports.", unit: "" },
   { key: "sessions_since_report", column: "reportSessionsAgo", says: "Sessions since the session that traded the last report (0 = today).", unit: "days" },
+  { key: "revenue_growth", column: "revenueGrowthQ", says: "Revenue growth from SEC filings: the latest quarter filed against the same quarter a year before, percent. Missing when the year-ago revenue was zero or not filed.", unit: "%" },
+  { key: "revenue_growth_ttm", column: "revenueGrowthTtm", says: "Revenue growth over the last 4 quarters filed against the 4 before, percent.", unit: "%" },
+  { key: "eps_growth", column: "epsGrowthQ", says: "Diluted EPS growth from SEC filings: the latest quarter against the same quarter a year before, percent. Missing when the year-ago EPS was zero or a loss.", unit: "%" },
+  { key: "eps_growth_ttm", column: "epsGrowthTtm", says: "Diluted EPS growth over the last 4 quarters against the 4 before, percent; missing when the earlier 4 were zero or a loss.", unit: "%" },
+  { key: "gross_margin", column: "grossMargin", says: "Gross profit as a percent of revenue over the last 4 quarters filed.", unit: "%" },
+  { key: "operating_margin", column: "operatingMargin", says: "Operating income as a percent of revenue over the last 4 quarters filed.", unit: "%" },
+  { key: "roe", column: "returnOnEquity", says: "Return on equity: net income over the last 4 quarters against shareholders' equity at the latest quarter's end, percent. Missing when equity is zero or negative.", unit: "%" },
+  { key: "fcf_margin", column: "fcfMargin", says: "Free cash flow (operating cash flow less capital spending) as a percent of revenue, for the last fiscal year filed.", unit: "%" },
 ];
+
+/** The filters read from a company's SEC filings; an answer showing one also shows the quarter they are as of. */
+export const FIGURE_KEYS: ReadonlySet<string> = new Set(["revenue_growth", "revenue_growth_ttm", "eps_growth", "eps_growth_ttm", "gross_margin", "operating_margin", "roe", "fcf_margin"]);
 
 export const BOOLEAN_FIELDS = [
   { key: "sma50_rising", column: "sma50Rising", says: "The 50-day average is rising over the last month (the trend measure)." },
@@ -81,7 +93,8 @@ export const TRENDS = ["UPTREND", "PULLBACK_IN_UPTREND", "BASING", "DOWNTREND", 
 
 /** What the table has no data for, named on every answer so nobody guesses it. */
 export const ABSENT =
-  "No data for estimate revisions, forward estimates or fund holdings. Report results go back to Nov 8, 2026 (the vendor serves a month back; the history grows nightly), so an older last report reads as none.";
+  "No data for estimate revisions, forward estimates or fund holdings. Report results go back to Nov 8, 2026 (the vendor serves a month back; the history grows nightly), so an older last report reads as none. " +
+  "Growth, margins and returns are from SEC filings (10-Q and 10-K): a company that files 20-F or 40-F, or doesn't file a figure (most banks have no revenue line), has it missing, never zero; the latest quarter can be one behind the last report until its 10-Q is filed.";
 
 export interface ScreenArgs {
   ranges: Record<string, RangeFilter>;

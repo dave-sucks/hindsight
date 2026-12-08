@@ -1,14 +1,18 @@
 /**
  * The evening screen table's store (review 5.9-1): each stock's row computed
  * from its stored year (DailyPrice) and reports (ReportResult) by
- * screen-row.ts, written over last evening's, then the strength ranks across
- * the whole table. Run by the market-prices job right after the day's prices.
+ * screen-row.ts, and its growth and margins from its SEC figures
+ * (CompanyPeriod) by company-figures.ts, written over last evening's, then the
+ * strength ranks across the whole table. Run by the market-prices job right
+ * after the day's prices.
  */
 
 import { prisma } from "@/lib/prisma";
 import type { DailyBar } from "@/lib/market-data/price-structure";
 import { reportsFor } from "@/lib/market-data/report-results";
 import { screenRow, strengthRanks, type ScreenRowValues } from "@/lib/market-data/screen-row";
+import { figureColumns, type FigureColumns } from "@/lib/market-data/company-figures";
+import { storedPeriods } from "@/lib/market-data/sec-frames";
 
 /** The stored days for some symbols, oldest first; with `through`, none after that day. */
 export async function storedBars(symbols: string[], through?: string): Promise<Map<string, DailyBar[]>> {
@@ -25,7 +29,7 @@ export async function storedBars(symbols: string[], through?: string): Promise<M
 
 /** Compute and write one batch's rows. Returns how many were written and the symbols with too little history for a row. */
 export async function writeScreenRows(symbols: string[], spyBars: DailyBar[], today: string): Promise<{ written: number; short: string[] }> {
-  const [bars, reports] = await Promise.all([storedBars(symbols), reportsFor(symbols)]);
+  const [bars, reports, periods] = await Promise.all([storedBars(symbols), reportsFor(symbols), storedPeriods(symbols)]);
   const data = [];
   const short: string[] = [];
   for (const ticker of symbols) {
@@ -34,7 +38,7 @@ export async function writeScreenRows(symbols: string[], spyBars: DailyBar[], to
       short.push(ticker);
       continue;
     }
-    data.push({ ticker, ...row, computedAt: new Date() });
+    data.push({ ticker, ...row, ...figureColumns(periods.get(ticker) ?? []), computedAt: new Date() });
   }
   await prisma.$transaction([
     prisma.screenRow.deleteMany({ where: { ticker: { in: symbols } } }),
@@ -58,14 +62,15 @@ export async function finishScreenTable(runStartedAt: Date): Promise<{ ranked: n
 }
 
 /** One stock's row in a table rebuilt for a past evening. */
-export type ScreenRowAsOf = { ticker: string } & ScreenRowValues & { strengthRank: number | null };
+export type ScreenRowAsOf = { ticker: string } & ScreenRowValues & FigureColumns & { strengthRank: number | null };
 
 /**
  * The table as it would have stood on a past evening (the past-evening test,
  * expert review 5.9-11): each stock's row from its stored days through that
  * day and the reports dated by then, computed by the same screenRow, ranked
  * the same way. Nothing is written. A report's results are read as they are
- * stored today; the stock list is tonight's (a stock listed since then is in
+ * stored today, and so are the SEC figures for periods ended by then (a
+ * quarter that ended by that day but was filed after it is read as filed); the stock list is tonight's (a stock listed since then is in
  * it, one delisted since is not). Prices are pruned at 400 days, so a date
  * more than about a month back has a short year.
  */
@@ -75,14 +80,14 @@ export async function screenRowsAsOf(date: string, symbols: string[], batch = 30
   const out: ScreenRowAsOf[] = [];
   for (let i = 0; i < symbols.length; i += batch) {
     const chunk = symbols.slice(i, i + batch);
-    const [bars, reports] = await Promise.all([storedBars(chunk, date), reportsFor(chunk)]);
+    const [bars, reports, periods] = await Promise.all([storedBars(chunk, date), reportsFor(chunk), storedPeriods(chunk, date)]);
     for (const ticker of chunk) {
       const own = bars.get(ticker) ?? [];
       // A stock that didn't trade that day has no row that evening.
       if (own.length === 0 || own[own.length - 1].date !== date) continue;
       // screenRow reads only results dated by that day; a later report is that evening's next date.
       const row = screenRow(own, spy, reports.get(ticker) ?? [], date);
-      if (row) out.push({ ticker, ...row, strengthRank: null });
+      if (row) out.push({ ticker, ...row, ...figureColumns(periods.get(ticker) ?? []), strengthRank: null });
     }
   }
   const ranks = strengthRanks(out);
