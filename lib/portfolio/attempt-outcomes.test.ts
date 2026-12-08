@@ -34,7 +34,7 @@ const lines = (input: { runs: AttemptRun[]; orders?: AttemptOrder[]; refusals?: 
   attemptOutcomes({ orders: [], refusals: [], notes: [], ...input });
 
 describe("a buy price is hit", () => {
-  it("DOCU 09-28 09:30 — the analyst looked and chose not to: Waited, not bought, its note as written", () => {
+  it("DOCU 09-28 09:30 — the analyst looked and chose not to: Skipped · Buy, its note as written", () => {
     const docu = run({ id: "r_docu", ticker: "DOCU", action: "ENTER", startedAt: at("2026-09-28T13:30:00Z") });
     const out = lines({
       runs: [docu],
@@ -49,7 +49,7 @@ describe("a buy price is hit", () => {
       ],
     });
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ kind: "PASSED", ticker: "DOCU", label: "Waited, not bought", side: "BUY", runId: "r_docu" });
+    expect(out[0]).toMatchObject({ kind: "PASSED", ticker: "DOCU", label: "Skipped · Buy", side: "BUY", runId: "r_docu" });
     // The whole note: the row shows what fits, the hover the rest.
     expect(out[0].reason).toMatch(/^Passed on the \$DOCU entry\. The trigger fired correctly/);
     expect(out[0].reason).toContain("Price is also sitting below the 20-day moving average at $67.43 rather than reclaiming it.");
@@ -60,7 +60,7 @@ describe("a buy price is hit", () => {
     const note = { runId: "r_zs", ticker: "ZS", timestamp: at("2026-11-24T14:31:37Z"), rationale: "CrowdStrike agreed to buy Zscaler, the stock is now trading on deal terms" };
     expect(lines({ runs: [zs], notes: [{ ...note, changedStatus: true }] })).toEqual([]);
     // The same run, its note a review that changed no status: the buy passed.
-    expect(lines({ runs: [zs], notes: [note] })).toMatchObject([{ kind: "PASSED", label: "Waited, not bought", reason: note.rationale }]);
+    expect(lines({ runs: [zs], notes: [note] })).toMatchObject([{ kind: "PASSED", label: "Skipped · Buy", reason: note.rationale }]);
   });
 
   it("VST 09-08 — a rule stopped it; a refusal with no sentence of its own shows its summary as written", () => {
@@ -152,13 +152,13 @@ describe("an add trigger fires", () => {
 });
 
 describe("a sell line is broken", () => {
-  it("ASML 09-15 — the analyst overrode its own floor: Held, not sold", () => {
+  it("ASML 09-15 — the analyst overrode its own floor: Skipped · Sell", () => {
     const out = lines({
       runs: [run({ id: "r_asml", ticker: "ASML", action: "EXIT", startedAt: at("2026-09-15T14:55:00Z"), analystId: "compounder" })],
       notes: [{ runId: "r_asml", ticker: "ASML", timestamp: at("2026-09-15T14:55:40Z"), rationale: "Reviewed the fired $1580 exit trigger on $ASML and I am overriding it to HOLD. The break came on a market-wide flush." }],
     });
     // The stock's timeline says "Trigger: Price below $1580 — held". Same word.
-    expect(out[0]).toMatchObject({ kind: "PASSED", label: "Held, not sold", side: "SELL" });
+    expect(out[0]).toMatchObject({ kind: "PASSED", label: "Skipped · Sell", side: "SELL" });
   });
 
   it("SRRK — a sale already waiting for an answer is not a second attempt", () => {
@@ -175,7 +175,7 @@ describe("a sell line is broken", () => {
       runs: [run({ id: "r_srrk2", ticker: "SRRK", action: "EXIT", startedAt: at("2026-09-09T13:50:00Z") })],
       orders: [order({ symbol: "SRRK", intent: "CLOSE", status: "REJECTED", createdAt: at("2026-09-08T21:30:00Z"), updatedAt: at("2026-09-08T23:00:00Z") })],
     });
-    expect(out.map((l) => l.label)).toEqual(["Held, not sold"]);
+    expect(out.map((l) => l.label)).toEqual(["Skipped · Sell"]);
   });
 
   it("a buy order does not answer a sale", () => {
@@ -183,7 +183,7 @@ describe("a sell line is broken", () => {
       runs: [run({ id: "r_z", ticker: "CEG", action: "EXIT", startedAt: at("2026-09-14T19:45:00Z") })],
       orders: [order({ symbol: "CEG", intent: "ADD", createdAt: at("2026-09-14T19:45:20Z") })],
     });
-    expect(out.map((l) => l.label)).toEqual(["Held, not sold"]);
+    expect(out.map((l) => l.label)).toEqual(["Skipped · Sell"]);
   });
 });
 

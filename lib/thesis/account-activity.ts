@@ -47,7 +47,7 @@ export interface AccountActivityLine {
   thesisId: string | null;
   /** The run an attempt was made in; the row opens it. */
   runId: string | null;
-  /** An attempt or an old proposal names itself: "Held, not sold", "Trade withdrawn". */
+  /** An attempt or an old proposal names itself: "Sale blocked", "Trade withdrawn". */
   label: string | null;
   /** A trade's badge: its label and where it stands (lib/trade-tag.ts); null on any other line. `text` is then its sentence. */
   trade: TradeTag | null;
@@ -89,8 +89,8 @@ const ATTEMPT: Record<AttemptLine["kind"], AccountActivityKind> = { PASSED: "hel
 
 /** An attempt as the homepage shows it: its own label, and its reason (the analyst's note, the refusal, or the failure) as written. */
 export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"]; thesisId?: string | null }): AccountActivityLine {
-  // A blocked or failed trade draws its trade's badge, faded: it never traded. A pass is the analyst's choice, not a trade, and keeps its label.
-  const trade: TradeTag | null = a.kind !== "PASSED" && a.action ? { action: a.action, state: "blocked" } : null;
+  // Every attempt draws its trade's badge, faded: it never traded. A blocked or failed one is its trade's Proposal tag; one the analyst let go is "Skipped · Buy" (the owner, 2026-12-08).
+  const trade: TradeTag | null = a.action ? (a.kind === "PASSED" ? { action: a.action, state: "ended", kind: "Skipped" } : { action: a.action, state: "blocked" }) : null;
   return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, thesisId: a.thesisId ?? null, runId: a.runId, label: trade ? null : a.label, trade };
 }
 
