@@ -316,7 +316,7 @@ describe("titleSegments — the rest of the grammar", () => {
           },
         }),
       ),
-    ).toEqual({ primary: "Archived", secondary: "dropped from watch" });
+    ).toEqual({ primary: "Stopped watching", secondary: null });
   });
 });
 

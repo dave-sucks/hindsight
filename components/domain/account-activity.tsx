@@ -125,7 +125,7 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
   holding:            { label: 'Position opened',  dotClass: 'bg-positive' },
   closed:             { label: 'Position closed',  dotClass: 'bg-muted-foreground/60' },
   passed:             { label: 'Passed',           dotClass: 'bg-muted-foreground/40' },
-  held:               { label: 'Passed',           dotClass: 'bg-muted-foreground/40' },
+  held:               { label: 'Held',             dotClass: 'bg-muted-foreground/40' },
   blocked:            { label: 'Blocked',          dotClass: 'bg-negative' },
   failed:             { label: 'Failed',           dotClass: 'bg-negative' },
 };

@@ -9,7 +9,7 @@ export function ThesisLifecycle() {
   return (
     <Stage>
       <div className="overflow-x-auto">
-        <svg viewBox="0 0 700 230" className="block h-auto w-full min-w-[620px]" role="img" aria-label="Watching becomes Holding when we buy, then Sold when we sell. From Watching, a stock can be Passed after research, or Retired when it's dropped or its belief breaks.">
+        <svg viewBox="0 0 700 230" className="block h-auto w-full min-w-[620px]" role="img" aria-label="Watching becomes Holding when we buy, then Sold when we sell. From Watching, a stock can be Passed after research, or Stopped watching when it's dropped from the watchlist.">
           <defs>
             <marker id="docs-life-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" className="fill-foreground/30" />
@@ -21,7 +21,7 @@ export function ThesisLifecycle() {
             { x: 270, y: 70, w: 160, h: 62, t: "Holding", c: "Bought. Its triggers guard it", on: true },
             { x: 530, y: 70, w: 160, h: 62, t: "Sold", c: "Closed, then one look back" },
             { x: 10, y: 172, w: 160, h: 50, t: "Passed", c: "Researched and declined" },
-            { x: 270, y: 172, w: 180, h: 50, t: "Retired", c: "Dropped, or the belief broke" },
+            { x: 270, y: 172, w: 180, h: 50, t: "Stopped watching", c: "Dropped from the watchlist" },
           ].map((s) => (
             <g key={s.t}>
               <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={12} className={cn(box, s.on && "stroke-positive")} />

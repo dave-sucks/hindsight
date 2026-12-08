@@ -64,7 +64,7 @@ export function WatchlistDropdown({ symbol, analysts }: WatchlistDropdownProps) 
         if (out && "refused" in out) putBack(out.refused);
       })
       .catch((err: unknown) =>
-        putBack(err instanceof Error ? err.message : `Couldn't remove ${symbol}`),
+        putBack(err instanceof Error ? err.message : `Couldn't stop watching ${symbol}`),
       );
   }
 

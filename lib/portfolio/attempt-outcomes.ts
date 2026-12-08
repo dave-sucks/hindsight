@@ -19,7 +19,7 @@
  *   WATCH     no order, and the run changed the stock's watch status
  *             instead (stopped watching it, passed on it). The feed already
  *             shows that line, with its reason; nothing is added (ZS,
- *             2026-11-24: "Stopped watching" and "Buy passed" carried the
+ *             2026-11-24: "Stopped watching" and the buy left alone carried the
  *             same paragraph).
  *   BLOCKED   no order, and the trade tool was refused in that run. The
  *             refusal's own words are the reason.
@@ -27,8 +27,8 @@
  *   PASSED    none of the above: the analyst looked and chose not to. Often
  *             the right call, so it is neutral, not an error. The analyst's
  *             note is shown as the reason; the TYPE does not depend on it.
- *             Worded as the stock's own timeline words it: a buy is
- *             "passed", a sale is "held".
+ *             A buy left alone "waited, not bought", a sale "held, not
+ *             sold" (PASS_LABEL).
  *
  * Two kinds of attempt:
  *   - a trigger run woken by a trigger whose action is a transaction
@@ -90,14 +90,14 @@ const WORD_OF_ACTION: Record<string, string> = {
 };
 
 /**
- * The words for a pass. The stock's own timeline already has them
- * (`outcomePhrase` in thesis-timeline-utils): a buy that fired and was not
- * bought is "passed"; a sale that fired and was not sold is "held". One
- * vocabulary, so the feed and the stock's page never disagree on the word.
+ * The words for a fire the analyst let go: a buy that fired and was not bought
+ * waited; a sale that fired and was not sold held. "Passed" is only the
+ * research verdict on a stock (expert review 5.10-1), so a buy left alone never
+ * says it.
  */
 const PASS_LABEL: Record<string, string> = {
-  ENTER: "Buy passed",
-  ADD: "Add passed",
+  ENTER: "Waited, not bought",
+  ADD: "Waited, not added",
   EXIT: "Held, not sold",
   TRIM: "Held, not trimmed",
 };
@@ -164,7 +164,7 @@ export interface AttemptLine {
   id: string;
   kind: AttemptKind;
   ticker: string;
-  /** "Buy passed", "Sale blocked", "Add failed". */
+  /** "Waited, not bought", "Sale blocked", "Add failed". */
   label: string;
   /** The trade it was (Buy, Add, Trim, Sell), for its badge; null when the tool names none (manage_position). */
   action: TradeAction | null;
