@@ -3,10 +3,10 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import type { AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import { getAccountId, getOwnerUserId } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 const COOKIE_NAME = "hindsight.environment";
 
@@ -38,8 +38,7 @@ export async function shouldExposeLiveEnv(): Promise<boolean> {
 // Cached per request: the layout asks this and getCurrentEnvironment
 // may ask it again for the no-cookie default.
 const liveExposed = cache(async (): Promise<boolean> => {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return false;
 
   const accountId = await getAccountId(user.id);

@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getOwnerUserId, getUserRole } from "@/lib/auth/account";
@@ -6,12 +5,10 @@ import { getAlpacaKeyStatuses } from "@/lib/actions/api-keys.actions";
 import { SettingsPageHeader } from "@/components/settings/SettingsSection";
 import { AlpacaConnectionCard } from "@/components/settings/AlpacaConnectionCard";
 import { ConnectionCard } from "@/components/settings/ConnectionCard";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function ConnectionsSettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const accountId = await getAccountId(user.id);

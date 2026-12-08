@@ -1091,8 +1091,8 @@ export function ThesisBody({
     <div className="min-w-0">
     <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="gap-4">
       {/* ── Price chart (annotated), the first thing in the column ─── */}
-      {/* Full price line with one line per price trigger and "Paid" on a holding, + "Watching"/"Bought"
-          markers. Its selected range's move prints in the price row above,
+      {/* Full price line with one line per price trigger and "Paid" on a holding, the "Watching" line,
+          and a circle per trade from the Transactions list (filled: it traded; outlined: only proposed). Its selected range's move prints in the price row above,
           not inside the chart. */}
       {!isPass && candlesLoading ? (
         <Skeleton className="h-[300px] w-full rounded-lg" />
@@ -1107,6 +1107,7 @@ export function ThesisBody({
           addedAt={state.createdAt}
           enteredAt={traded?.openedAt ?? null}
           soldAt={traded?.closedAt ?? null}
+          fills={fills}
           variant="full"
           onChange={setMove}
           showChange={false}

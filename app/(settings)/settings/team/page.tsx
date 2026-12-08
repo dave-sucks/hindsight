@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
@@ -9,12 +8,10 @@ import type {
   TeamMemberDTO,
   TeamInviteDTO,
 } from "@/app/api/settings/team/route";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function TeamSettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const accountId = await getAccountId(user.id);

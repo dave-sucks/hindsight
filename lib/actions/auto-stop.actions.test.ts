@@ -9,9 +9,7 @@
  */
 
 const getUser = jest.fn();
-jest.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser } }),
-}));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => (await getUser())?.data?.user ?? null }));
 
 const getAccountId = jest.fn();
 const getUserRole = jest.fn();

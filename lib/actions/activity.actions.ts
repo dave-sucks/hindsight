@@ -5,17 +5,14 @@
  * Activity tab: the signed-in user's account, on the book the app is set to,
  * at or before `before` (lib/thesis/account-activity.server.ts). Read-only.
  */
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import { loadActivityPage } from "@/lib/thesis/account-activity.server";
 import { ACTIVITY_FILTERS, type ActivityFilter, type ActivityPage } from "@/lib/thesis/account-activity";
+import { getSessionUser } from "@/lib/auth/session";
 
 export async function getActivityPage(args: { before?: string | null; filter?: ActivityFilter }): Promise<ActivityPage> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) throw new Error("Sign in to see Activity.");
   const accountId = await getAccountId(user.id);
   if (!accountId) throw new Error("No account for this user.");

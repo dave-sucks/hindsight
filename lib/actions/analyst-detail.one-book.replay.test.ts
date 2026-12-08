@@ -13,7 +13,7 @@ jest.mock("@/lib/prisma", () => ({
     return db;
   },
 }));
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "user_owner" } } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "user_owner" }) }));
 jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => REPLAY_ACCOUNT_ID }));
 jest.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 

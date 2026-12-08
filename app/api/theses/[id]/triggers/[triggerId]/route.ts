@@ -9,7 +9,6 @@
  * DELETE removes the trigger (applyTriggerDelete).
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { isFireMode } from "@/lib/agent/triggers/fire-mode";
 import {
@@ -19,6 +18,7 @@ import {
   statusForEditError,
   ThesisEditError,
 } from "@/lib/actions/thesis-edit";
+import { getSessionUser } from "@/lib/auth/session";
 
 export async function PATCH(
   req: Request,
@@ -26,10 +26,7 @@ export async function PATCH(
 ) {
   const { id, triggerId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const accountId = await getAccountId(user.id);
@@ -92,10 +89,7 @@ export async function DELETE(
 ) {
   const { id, triggerId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const accountId = await getAccountId(user.id);

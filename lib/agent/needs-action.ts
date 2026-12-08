@@ -84,7 +84,7 @@
 import { conditionHolds, shouldFire, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
 import { isMarketOpen } from "@/lib/market-hours";
 import { computeLadderHealth } from "@/lib/agent/ladder-health";
-import { floorTooFar, type FloorStructure } from "@/lib/agent/floor-risk";
+import { floorTooFar, isOwnersFloor, type FloorStructure } from "@/lib/agent/floor-risk";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { firedSinceFalseClose, readsTheTape, reviewClockDays, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
 import type { DeclinedSaleWork } from "@/lib/agent/declined-sale";
@@ -181,10 +181,10 @@ export type NeedsAction =
     }
   | {
       /**
-       * A holding whose floor would lose more than 1.5 times the analyst's
-       * risk per trade, measured from what we paid (DAV-344, expert review
-       * 3.5-5), or that has no working floor at all (3.5-1). Every field is
-       * on the line; the numbers ride along for the UI. See ./floor-risk.
+       * A holding whose floor, set by an agent or the buy, sits further under
+       * what we paid than the analyst's widest stop (DAV-344, expert review
+       * F4), or that has no working floor at all (3.5-1). Every field is on
+       * the line; the numbers ride along for the UI. See ./floor-risk.
        */
       kind: "FLOOR_TOO_FAR";
       /** The working floor; null when there is none. */
@@ -195,6 +195,10 @@ export type NeedsAction =
       quantity: number;
       lossAtFloor: number;
       pctOfAccount: number;
+      /** How far the floor sits under what we paid, %; null with no working floor. */
+      underCostPct: number | null;
+      /** The analyst's widest stop, %; null with no working floor. */
+      widestStopPct: number | null;
       structureBelow: Array<{ label: string; price: number }>;
       line: string;
     }
@@ -277,7 +281,7 @@ export interface NeedsActionInput {
     quantity?: number | null;
     /** The chart numbers FLOOR_TOO_FAR names as places the floor could go. */
     structure?: FloorStructure | null;
-    /** The analyst's widest stop, %: when a winner's floor is too far under its gain (work-inputs.ts). */
+    /** The analyst's widest stop, %: how far under what we paid an agent's floor may sit, and under a winner's gain (work-inputs.ts). */
     floorWidthPct?: number | null;
     /**
      * Conviction context, frozen at promotion time. Surfaced into the
@@ -322,10 +326,8 @@ export interface NeedsActionInput {
    * kind changes.
    */
   recentUpdates?: FireStreakUpdate[];
-  /** The account's equity, for FLOOR_TOO_FAR. Omit and that flag never fires. */
+  /** The account's equity: FLOOR_TOO_FAR's no-working-floor line says its share. */
   equity?: number | null;
-  /** The analyst's risk per trade, %: a floor may risk 1.5 times it (floor-risk.ts). Omit for the default 1%. */
-  riskPct?: number | null;
 }
 
 // ─── Public API ──────────────────────────────────────────────────────────────
@@ -434,10 +436,10 @@ export function computeNeedsAction(
         })
       : null;
 
-  // FLOOR_TOO_FAR (DAV-344) — a holding whose floor would lose more than
-  // 1.5 times the analyst's risk per trade, or that has no working floor
-  // (every floor fired with the price still past it, or none at all: NVDA,
-  // MU and IOT on Dec 1, none flagged). It outranks a fired or matching REVIEW: CEG's
+  // FLOOR_TOO_FAR (DAV-344, expert review F4) — a holding whose floor, not
+  // the owner's, sits further under what we paid than the analyst's widest
+  // stop, or that has no working floor (every floor fired with the price
+  // still past it, or none at all: NVDA, MU and IOT on Dec 1, none flagged). It outranks a fired or matching REVIEW: CEG's
   // reviews ("below the 200-day", "15% off the high") fired on most days
   // from 09-15 to 09-30, so ranked under them this flag would never have
   // been CEG's work — each run answered the review "hold, business intact"
@@ -449,10 +451,11 @@ export function computeNeedsAction(
         avgCost: thesis.avgCost ?? null,
         quantity: thesis.quantity ?? null,
         floorPrice: ladder.workingFloor?.price ?? null,
+        floorIsOwners: isOwnersFloor(thesis.triggers.find((t) => t.id === ladder.workingFloor?.triggerId)),
         spentFloors: ladder.spentFloors,
         equity: input.equity ?? null,
         currentPrice: latestQuote?.price ?? null,
-        riskPct: input.riskPct ?? null,
+        widestStopPct: thesis.floorWidthPct ?? null,
         structure: thesis.structure ?? null,
       })
     : null;
@@ -465,6 +468,8 @@ export function computeNeedsAction(
         quantity: floorRisk.quantity,
         lossAtFloor: floorRisk.lossAtFloor,
         pctOfAccount: floorRisk.pctOfAccount,
+        underCostPct: floorRisk.underCostPct,
+        widestStopPct: floorRisk.widestStopPct,
         structureBelow: floorRisk.structureBelow,
         line: floorRisk.line,
       }

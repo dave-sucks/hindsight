@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { getUserEmail } from "@/lib/email";
+import { getSessionUser } from "@/lib/auth/session";
 
 // GET /api/settings/team — list members + pending invites for the
 // caller's account. Returned shape feeds /settings/team.
@@ -31,10 +31,7 @@ export interface TeamSettingsData {
 }
 
 export async function GET() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const accountId = await getAccountId(user.id);

@@ -5,7 +5,6 @@ import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
 import { thesisForTradeRow } from "@/lib/thesis/row-thesis";
 import { watchAnchorPrice } from "@/lib/thesis/watch-anchor";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { getLatestPricesWithMeta } from "@/lib/alpaca";
 import { getStockCandles } from "@/lib/actions/finnhub.actions";
@@ -15,6 +14,7 @@ import {
   resolveAlpacaCredentials,
   type AlpacaEnvironment,
 } from "@/lib/actions/api-keys.actions";
+import { getSessionUser } from "@/lib/auth/session";
 
 // ─── Coverage Table data (Feature B — docs/plans/PORTFOLIO_DIGEST.md) ─────────
 //
@@ -130,10 +130,7 @@ function passVerdict(direction: string | null, sincePct: number | null): Coverag
 export async function getCoverageData(
   environment: AlpacaEnvironment = "PAPER",
 ): Promise<CoverageData> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return EMPTY;
 
   const accountId = await getAccountId(user.id);

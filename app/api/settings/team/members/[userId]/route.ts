@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 // PATCH  /api/settings/team/members/[userId] — update the caller's OWN
 //        email notification preferences. Notification prefs are personal:
@@ -24,10 +24,7 @@ export async function PATCH(
 ) {
   const { userId: targetUserId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const accountId = await getAccountId(user.id);
@@ -83,10 +80,7 @@ export async function DELETE(
 ) {
   const { userId: targetUserId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const accountId = await getAccountId(user.id);

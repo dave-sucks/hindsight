@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import {
@@ -11,6 +10,7 @@ import { AgentsRaiseStopsSetting } from "@/components/settings/AgentsRaiseStopsS
 import { MarketTriggersSetting } from "@/components/settings/MarketTriggersSetting";
 import { prisma } from "@/lib/prisma";
 import { parseLevelTriggers } from "@/lib/agent/triggers/load-levels";
+import { getSessionUser } from "@/lib/auth/session";
 
 /**
  * /settings/triggers — the ACCOUNT level of the trigger cascade, the
@@ -18,10 +18,7 @@ import { parseLevelTriggers } from "@/lib/agent/triggers/load-levels";
  * rules; the pills are the same ones the thesis sheet renders.
  */
 export default async function TriggerSettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
   const accountId = await getAccountId(user.id);

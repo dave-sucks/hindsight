@@ -11,11 +11,11 @@
  * Auth-gated to a logged-in Supabase session, same as the test-email sender.
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { tradeOpenedHtml } from "@/lib/emails/trade-opened";
 import { tradeClosedHtml } from "@/lib/emails/trade-closed";
 import { proposalPendingHtml } from "@/lib/emails/proposal-pending";
 import { dailyRunDigestHtml } from "@/lib/emails/daily-run-digest";
+import { getSessionUser } from "@/lib/auth/session";
 
 type PreviewKind =
   | "trade-opened"
@@ -197,10 +197,7 @@ function indexHtml(): string {
 }
 
 export async function GET(req: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }

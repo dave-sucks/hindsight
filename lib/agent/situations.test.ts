@@ -39,7 +39,7 @@ function sources(i: NeedsActionInput, over: Partial<SituationSources> = {}): Sit
 describe("the work-flag list", () => {
   it("a floor too far leads a fired review, and the review stays on the list", () => {
     const i = input(
-      { avgCost: 100, quantity: 1000, triggers: [trig("floor", "EXIT", below(80)), trig("rev", "REVIEW", below(95))] },
+      { avgCost: 100, quantity: 1000, floorWidthPct: 10, triggers: [trig("floor", "EXIT", below(80)), trig("rev", "REVIEW", below(95))] },
       { activity: [fire("rev")], equity: 100_000 },
     );
     expect(computeNeedsAction(i).map((f) => f.kind)).toEqual(["FLOOR_TOO_FAR", "TRIGGER_FIRED"]);
@@ -403,8 +403,8 @@ describe("one tag for a situation on a stock: the decision on the table, then wh
     expect(situationTags(sources(trim))).toEqual(["Possible trim 30% · above $150"]);
   });
   it("a code check keeps its name, then its fact", () => {
-    const s: SituationSources = { needs: [{ kind: "FLOOR_TOO_FAR", pctOfAccount: 2.1 } as never], triggers: [], status: "HOLDING", actionability: null, buyBlockedByFull: false, soldReview: false };
-    expect(situationLabels(s).map((x) => x.text)).toEqual(["Floor to fix · 2.1% of the account below here"]);
+    const s: SituationSources = { needs: [{ kind: "FLOOR_TOO_FAR", underCostPct: 20.5, widestStopPct: 10 } as never], triggers: [], status: "HOLDING", actionability: null, buyBlockedByFull: false, soldReview: false };
+    expect(situationLabels(s).map((x) => x.text)).toEqual(["Floor to fix · 20.5% under what we paid, widest stop 10%"]);
   });
   it("a situation with nothing to add is its name alone", () => {
     const s: SituationSources = { needs: [], triggers: [], status: "RETIRED", actionability: null, buyBlockedByFull: false, soldReview: true };

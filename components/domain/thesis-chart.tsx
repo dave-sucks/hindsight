@@ -1,19 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { StockPriceChart, type RangeMove } from '@/components/stocks/StockPriceChart';
 import type { StockCandle } from '@/lib/actions/finnhub.actions';
 import type { PriceLine } from '@/lib/agent/triggers/price-levels';
+import { chartMarks } from '@/lib/stocks/chart-marks';
+import type { FillFacts } from '@/lib/stocks/stock-history';
 
-// Reference-line / marker colors. Hardcoded hex (not CSS vars) because the
-// chart renders to SVG and our theme vars are oklch(), which SVG stroke/fill
-// can't consume — same constraint StockPriceChart documents.
-const ENTRY = '#a1a1aa'; // zinc-400
-const TARGET = '#24AF54'; // --positive (app green)
-const STOP = '#FC7029'; // --negative (app red)
-const WATCH = '#a1a1aa'; // zinc-400 (muted "started watching" mark)
-const SOLD = '#e4e4e7'; // zinc-200 (brighter — the "closed the book" exit mark)
+// Reference-line / marker colors, from the theme's tokens (SVG fill and stroke take CSS variables).
+const ENTRY = 'var(--muted-foreground)'; // what we paid, and a buy line
+const TARGET = 'var(--positive)';
+const STOP = 'var(--negative)';
+const WATCH = 'var(--muted-foreground)'; // the "started watching" line
+
+/** The ET day of a moment, the day the chart's daily candles are keyed by. */
+const etDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 type ThesisChartProps = {
   ticker: string;
@@ -27,10 +29,12 @@ type ThesisChartProps = {
   current: number | null;
   /** Thesis.createdAt — "started watching" vertical marker (full only). */
   addedAt?: string | null;
-  /** Position.openedAt — "entered" vertical marker (full only). */
+  /** Position.openedAt — the start of the Trade window. */
   enteredAt?: string | null;
-  /** Position.closedAt — "sold" vertical marker + end of the Trade window. */
+  /** Position.closedAt — the end of the Trade window. */
   soldAt?: string | null;
+  /** The stock's orders, the Transactions tab's list: each a circle on the line (lib/stocks/chart-marks.ts). */
+  fills?: FillFacts[];
   /**
    * full — sheet / trade page: range pills, vertical add/entry markers, 3M.
    * card — feed card: fixed 1M window, no controls, no vertical markers.
@@ -66,6 +70,7 @@ export function ThesisChart({
   addedAt,
   enteredAt,
   soldAt,
+  fills,
   variant,
   frameless,
   onChange,
@@ -175,6 +180,9 @@ export function ThesisChart({
   }, [wantHourly, hourly, ticker]);
 
   // No candles: nothing. The plan is the triggers and these lines; there is no second drawing of it.
+  // Every trade, a circle on the price (lib/stocks/chart-marks.ts): above the early return, as hooks must be.
+  const pointMarks = useMemo(() => chartMarks(fills ?? []), [fills]);
+  const isMobile = useIsMobile();
   if (candles.length < 2) return null;
 
   // THREE lines: entry, the floor, the target. The same three the Price
@@ -203,11 +211,8 @@ export function ThesisChart({
   // Vertical markers on BOTH variants — StockPriceChart drops any marker whose
   // date falls before the visible window, so on the card's fixed window they
   // simply appear only when the watch/entry date lands inside it.
-  const verticalMarkers = [
-    addedAt ? { date: addedAt.slice(0, 10), color: WATCH, label: 'Watching' } : null,
-    enteredAt ? { date: enteredAt.slice(0, 10), color: ENTRY, label: 'Bought' } : null,
-    soldAt ? { date: soldAt.slice(0, 10), color: SOLD, label: 'Sold' } : null,
-  ].filter((m): m is NonNullable<typeof m> => m !== null);
+  // The watch's start is a line; every trade is a circle on the price (below).
+  const verticalMarkers = addedAt ? [{ date: etDay(addedAt), color: WATCH, label: 'Watching' }] : [];
 
   // "Trade" window — the position's own lifespan (full variant only). Starts at
   // the watch date (falls back to entry), ends at the sold date or stays open
@@ -220,7 +225,6 @@ export function ThesisChart({
       : undefined;
 
   // The full chart stands a fifth taller on desktop (the owner, 2026-11-05).
-  const isMobile = useIsMobile();
   const fullHeight = isMobile ? 300 : 360;
 
   return (
@@ -228,6 +232,7 @@ export function ThesisChart({
       candles={candles}
       referenceLines={referenceLines}
       verticalMarkers={verticalMarkers}
+      pointMarks={pointMarks}
       showControls={variant === 'full'}
       defaultRange={initialRange === 'Trade' && !tradeSpan ? '3M' : initialRange}
       height={variant === 'card' ? 160 : fullHeight}

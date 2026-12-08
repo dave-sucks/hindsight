@@ -24,7 +24,6 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { asFiredLine } from "@/lib/proposals/staged";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import {
   loadLevelSources,
@@ -55,6 +54,7 @@ import { writtenUpPrice } from "@/lib/thesis/written-up";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
+import { getSessionUser } from "@/lib/auth/session";
 
 /** The stock's playbook as the Thesis tab shows it: its name without the bracketed aliases, and its one sentence. */
 function playbookOf(setupId: string | null): { name: string; line: string | null } | null {
@@ -67,10 +67,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

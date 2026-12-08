@@ -10,7 +10,6 @@
  * See docs/plans/TRADE_AS_PROPOSAL.md.
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import {
@@ -19,6 +18,7 @@ import {
   type ProposalApprovalEdits,
 } from "@/lib/proposals/execute";
 import { parseTerms } from "@/lib/trading/order-terms";
+import { getSessionUser } from "@/lib/auth/session";
 
 export async function POST(
   req: Request,
@@ -48,10 +48,7 @@ export async function POST(
     /* no body — plain approve */
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const accountId = await getAccountId(user.id);

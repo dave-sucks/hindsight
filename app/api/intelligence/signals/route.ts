@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase/server"
 import { etTradingDayDate } from "@/lib/market-hours"
 import { getAccountId } from "@/lib/auth/account"
+import { getSessionUser } from "@/lib/auth/session";
 
 // GET /api/intelligence/signals — list recent signals/findings.
 //
@@ -21,8 +21,7 @@ import { getAccountId } from "@/lib/auth/account"
 //   "Routed to: …" chips. Analyst + Route filters still work — they just
 //   become opt-in narrow-downs rather than mandatory visibility gates.
 export async function GET(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const accountId = await getAccountId(user.id)

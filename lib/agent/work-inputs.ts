@@ -43,6 +43,7 @@ import type { ProposalOrder } from "@/lib/thesis/activity-feed";
 import { moveOf } from "@/lib/proposals/move-card";
 import type { FireStreakUpdate } from "@/lib/agent/fire-streak";
 import type { FloorStructure } from "@/lib/agent/floor-risk";
+import { mostInOneStock } from "@/lib/agent/position-sizing";
 import type { NeedsActionInput } from "@/lib/agent/needs-action";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
@@ -142,6 +143,8 @@ export interface WorkLoad {
   expectations: Map<string, Expectation>;
   /** Per held thesis with a sale waiting, the first sale proposed since its last buy or add filled. */
   firstSale: Map<string, FirstSale>;
+  /** Per live thesis, its analyst's most in one stock, $ (the owner's setting): the position line weighs the holding against it. */
+  mostInOne: Map<string, number>;
 }
 
 const LIVE = new Set(["HOLDING", "WATCHING", "PROMOTED"]);
@@ -168,7 +171,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     inputs: new Map(), ladders: new Map(), livePrice: {}, priceAsOf: {}, dayChange: {}, dayVolume: {}, priceFetchFailed: false,
     indicators: new Map(), positions: new Map(), proposals: new Map(), unapprovedExitCount: new Map(), declines: new Map(), recentLow: new Map(),
     lastLadderEditAt: new Map(), equity: null, activityFailed: false, proposalHistory: new Map(),
-    otherCards: new Map(), expectations: new Map(), firstSale: new Map(),
+    otherCards: new Map(), expectations: new Map(), firstSale: new Map(), mostInOne: new Map(),
   };
 
   // The live price, once, from the one place it comes from (live-quote): the
@@ -200,17 +203,21 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   // must not read as unprotected.
   const levelSources = await loadLevelSources(analystIds);
 
-  // Each analyst's risk per trade (a floor may risk 1.5 times it) and the
-  // account's playbook numbers (a winner's floor width): what the held-row
-  // flags measure against. Fail-soft to the default 1% and the catalog.
-  const riskPctOf = new Map<string, number>();
-  // Each analyst's widest stop (its stop-when-buying %, else the account's): how far under a winner's gain its floor may sit.
+  // What the held-row flags and the position line measure against, per
+  // analyst: its widest stop (its stop-when-buying %, else the account's),
+  // how far under what we paid an agent's floor may sit and under a winner's
+  // gain; its most in one stock; and the account's playbook numbers.
+  // Fail-soft: without them those checks and the line's comparison are absent.
   const widestOf = new Map<string, number>();
+  const mostInOneOf = new Map<string, number>();
   let overrides: SetupOverrides = {};
   if (analystIds.length > 0) {
     try {
-      const configs = await prisma.agentConfig.findMany({ where: { id: { in: analystIds } }, select: { id: true, riskPct: true, accountId: true, autoStopPct: true } });
-      for (const c of configs) if (typeof c.riskPct === "number" && c.riskPct > 0) riskPctOf.set(c.id, c.riskPct);
+      const configs = await prisma.agentConfig.findMany({ where: { id: { in: analystIds } }, select: { id: true, accountId: true, autoStopPct: true, maxPositionTotal: true } });
+      for (const c of configs) {
+        const most = mostInOneStock(c);
+        if (most != null) mostInOneOf.set(c.id, most);
+      }
       const accountId = configs.find((c) => c.accountId)?.accountId ?? null;
       overrides = await loadSetupOverrides(accountId);
       const account = accountId ? await prisma.account.findUnique({ where: { id: accountId }, select: { autoStopPct: true } }) : null;
@@ -219,7 +226,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
         if (pct != null && pct > 0) widestOf.set(c.id, pct);
       }
     } catch (err) {
-      console.warn("[work-inputs] risk per trade lookup failed; the default 1% stands:", err);
+      console.warn("[work-inputs] analyst settings lookup failed; the floor and size comparisons are absent:", err);
     }
   }
   for (const t of theses) load.ladders.set(t.id, resolveThesisLadder(t, levelSources.get(analystOfRow(t) ?? ""), `thesis=${t.id}`) as Trigger[]);
@@ -548,7 +555,6 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       now,
       hasPendingSaleProposal: (load.proposals.get(t.id) ?? []).some((p) => p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE"),
       equity: load.equity,
-      riskPct: riskPctOf.get(analystOfRow(t) ?? "") ?? null,
     };
     // A declined sale, judged against the ladder's floor and the live price.
     const decline = load.declines.get(t.id);
@@ -560,6 +566,8 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       });
     }
     load.inputs.set(t.id, input);
+    const most = mostInOneOf.get(analystOfRow(t) ?? "");
+    if (most != null) load.mostInOne.set(t.id, most);
   }
   return load;
 }

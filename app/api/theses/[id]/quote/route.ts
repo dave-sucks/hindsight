@@ -19,7 +19,6 @@
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getStockMetrics, getStockProfile, getStockQuote } from "@/lib/actions/finnhub.actions";
 import { getStockInfo } from "@/lib/actions/stock-info";
 import { getStockGics, gicsChip } from "@/lib/universe/stock-gics";
@@ -35,6 +34,8 @@ import { newestStreetRows } from "@/lib/market-data/street-consensus-store";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { FALLBACK_STOP_PCT, loadAutoStopFor } from "@/lib/trading/auto-stop";
 import { playbookExpects } from "@/lib/thesis/playbook-expects";
+
+import { getSessionUser } from "@/lib/auth/session";
 
 type StockFacts = Awaited<ReturnType<typeof loadStockFacts>>;
 
@@ -80,10 +81,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

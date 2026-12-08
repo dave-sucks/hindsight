@@ -13,12 +13,12 @@
  * Returns a per-template breakdown of whether Resend accepted each send.
  * Check Vercel logs for [sendEmail] entries if any return false.
  */
-import { createClient } from "@/lib/supabase/server";
 import { sendEmail, getUserEmail } from "@/lib/email";
 import { tradeOpenedHtml } from "@/lib/emails/trade-opened";
 import { tradeClosedHtml } from "@/lib/emails/trade-closed";
 import { proposalPendingHtml } from "@/lib/emails/proposal-pending";
 import { dailyRunDigestHtml } from "@/lib/emails/daily-run-digest";
+import { getSessionUser } from "@/lib/auth/session";
 
 // Accept GET so you can fire the test by just visiting the URL in a logged-in
 // browser tab. Auth-gated, so even if a stray fetch hits it, only the logged-in
@@ -32,10 +32,7 @@ export async function POST() {
 }
 
 async function handler() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }

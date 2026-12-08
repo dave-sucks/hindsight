@@ -32,7 +32,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
-import { BUY_FACTS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel } from "@/lib/agent/row-for-model";
+import { BUY_FACTS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel, SIZE_FACTS } from "@/lib/agent/row-for-model";
 import { watchExpectationAtLine, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
@@ -929,7 +929,7 @@ function rowFacts(
   floorTriggerId: string | null,
   watchStart: { at: Date; price: number } | null,
   watchExpect: Expectation | "no buy" | null = null,
-): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number], unknown> {
+): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number] | (typeof SIZE_FACTS)[number], unknown> {
   const pos = load.positions.get(t.id);
   const snap = load.indicators.get(t.ticker.toUpperCase());
   const dayChange = load.dayChange[t.ticker];
@@ -962,6 +962,8 @@ function rowFacts(
     // The holding's floor (the tightest protective sale, ladder-health) and the account it is weighed against.
     floorId: t.status === "HOLDING" ? floorTriggerId : null,
     equity: t.status === "HOLDING" ? load.equity : null,
+    // The analyst's most in one stock: the position line says how far a holding is over it, as a plain fact.
+    mostInOne: t.status === "HOLDING" ? (load.mostInOne.get(t.id) ?? null) : null,
     // When the watch began and the price then (its first saved price).
     watchedSince: t.status !== "HOLDING" && watchStart ? { at: watchStart.at.toISOString(), price: watchStart.price } : null,
     // What the buy expected (a holding: kept on the order that opened it), or a watch's if bought at its buy line (expert review 2.4).

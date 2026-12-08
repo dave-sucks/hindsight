@@ -160,7 +160,7 @@ const EXAMPLE: Record<SituationCode, string> = {
   REPORT: "Review · traded its report in the last 1 trading day",
   FILING: "Review · filed something material with the SEC",
   NEWS: "Review · down 7% on the day",
-  PROTECTION: "Floor to fix · 2.1% of the account below here",
+  PROTECTION: "Floor to fix · 20.5% under what we paid, widest stop 10%",
   REVIEW_DUE: "Review · every 30 days, 3 days overdue",
   SOLD_ONE_REVIEW: "Just sold",
 };

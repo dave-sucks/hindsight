@@ -7,18 +7,15 @@
  */
 
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId } from "@/lib/auth/account";
 import { getBookCoverage } from "@/lib/actions/book-coverage";
 import { getMoversView, type MoverKind } from "@/lib/market-data/movers";
+import { getSessionUser } from "@/lib/auth/session";
 
 const KINDS: MoverKind[] = ["gainers", "losers", "active"];
 
 export async function GET(req: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const accountId = await getAccountId(user.id);
   if (!accountId) return NextResponse.json({ error: "No account" }, { status: 403 });

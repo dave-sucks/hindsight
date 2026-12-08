@@ -32,13 +32,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { inngest } from "@/lib/inngest/client";
 import {
   loadLevelSources,
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 const bodySchema = z.object({
   thesisId: z.string().min(1),
@@ -51,10 +51,7 @@ const bodySchema = z.object({
 // Single-user paper-trading app; no need for a multi-tenant kill switch.
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

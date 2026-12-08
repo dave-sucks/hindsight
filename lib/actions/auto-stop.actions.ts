@@ -6,10 +6,10 @@
  * can edit it; a viewer sees it read-only.
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { autoStopPctProblem } from "@/lib/trading/auto-stop";
+import { getSessionUser } from "@/lib/auth/session";
 
 export interface AutoStopView {
   account: { on: boolean; pct: number };
@@ -23,10 +23,7 @@ type Level = "account" | "analyst";
 const AUTO_STOP = { autoStopOnBuy: true, autoStopPct: true } as const;
 
 async function load(level: Level, ownerId: string): Promise<{ view: AutoStopView; accountId: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) throw new Error("Unauthorized");
   const accountId = await getAccountId(user.id);
   if (!accountId) throw new Error("No account");

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { findChatRunIdBySession, loadChatThread } from "@/lib/actions/chat.actions";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
+import { getSessionUser } from "@/lib/auth/session";
 
 /**
  * GET /api/chat/thread?runId=<id> | ?session=<chatSessionId>
@@ -14,10 +14,7 @@ import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
  * clock, so the page can tell whether the save holds the answer it lost.
  */
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

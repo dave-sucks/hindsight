@@ -1,7 +1,6 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/alpaca";
 import { getAccountId } from "@/lib/auth/account";
 import { editorOrWhy } from "@/lib/auth/editor";
@@ -10,10 +9,10 @@ import { closeOpenPosition } from "@/lib/actions/closeTrade.actions";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { inngest } from "@/lib/inngest/client";
 import { revalidatePath } from "next/cache";
+import { getSessionUser } from "@/lib/auth/session";
 
 async function getServerUserId(): Promise<string> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) throw new Error("Not authenticated");
   return user.id;
 }

@@ -7,7 +7,6 @@
  *   { replace: { action, predicate, fireMode? } } → the trigger dialog's Save
  */
 
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { isFireMode } from "@/lib/agent/triggers/fire-mode";
 import {
@@ -17,6 +16,7 @@ import {
   type WritableLevel,
 } from "@/lib/actions/level-triggers";
 import { statusForEditError, ThesisEditError } from "@/lib/actions/thesis-edit";
+import { getSessionUser } from "@/lib/auth/session";
 
 function parseLevel(raw: string): WritableLevel | null {
   if (raw === "account") return "ACCOUNT";
@@ -26,10 +26,7 @@ function parseLevel(raw: string): WritableLevel | null {
 }
 
 async function authorize(level: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { error: new Response("Unauthorized", { status: 401 }) };
 
   const accountId = await getAccountId(user.id);

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 // DELETE /api/settings/team/invites/[id]
 // OWNER-only. Revokes a pending invite (hard delete is fine — we don't
@@ -15,10 +15,7 @@ export async function DELETE(
 ) {
   const { id: inviteId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const accountId = await getAccountId(user.id);

@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
 import { getAnalystDetail, getAnalystTheses } from "@/lib/actions/analyst.actions";
 import { getWatchlistItems } from "@/lib/actions/watchlist.actions";
 import { getLatestPrices } from "@/lib/alpaca";
@@ -11,6 +10,7 @@ import { STALE_AFTER_MS } from "@/lib/runs/ending";
 import { fetchRunCardRuns } from "@/lib/actions/run-cards";
 import { RunCard } from "@/components/runs/RunCard";
 import AnalystDetailClient from "@/components/analysts/AnalystDetailClient";
+import { getSessionUser } from "@/lib/auth/session";
 
 type Params = { id: string };
 
@@ -20,10 +20,7 @@ export default async function AnalystDetailPage({
   params: Promise<Params>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   const userId = user?.id ?? "";
   const accountId = userId ? await getAccountId(userId) : null;

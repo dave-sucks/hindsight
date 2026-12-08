@@ -97,10 +97,10 @@ describe("CEG at the 10-15 morning run, its sale waiting and its 200-day review 
   it("is listed for the review, as the run's read was, and now for the sale too; the row says the sale waits", async () => {
     const { row, line, waits } = await morningRead(c, "CEG");
     expect(line).toBeNull();
-    // The floor that fired is passed, so its working floor is the lower one, which risks too much: a floor to fix too (expert review 3.5-1).
-    expect(row?.situations).toEqual(["PROTECTION", ...c.read.situations, "SALE_FIRED"]);
-    // A floor too far outranks a fired review (CEG's own September).
-    expect(row?.needsAction).toMatchObject({ kind: "FLOOR_TOO_FAR", noWorkingFloor: false });
+    // The agent's floor that fired is passed, so its working floor is the analyst's 25%-off-the-peak sale, inherited:
+    // the owner's rule, so no floor to fix (expert review F4-1, Dec 7; before it, the old risk-per-trade flag raised one).
+    expect(row?.situations).toEqual([...c.read.situations, "SALE_FIRED"]);
+    expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED" });
     expect(waits).toBe(SALE_WAITS.CEG);
   });
 });

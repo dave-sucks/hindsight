@@ -4,7 +4,7 @@
  * an AWAITING_APPROVAL order) under Open, with an entry, a P&L, a quantity and
  * a value, and its Closed tab held 35 buys that never filled (CANCELLED, their
  * orders EXPIRED or WITHDRAWN), counted in "of 58 trades". The rows below are
- * those shapes, run through the page and getDashboardData with the database
+ * those shapes, run through the page and its row loader with the database
  * standing in (stand-in quantities and prices).
  */
 type Row = Record<string, unknown> & { status: string; environment: string };
@@ -51,7 +51,7 @@ jest.mock("@/lib/prisma", () => {
     });
   return { prisma: new Proxy({}, { get: (_t, name: string) => model(name) }) };
 });
-jest.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "user_owner" } } }) } }) }));
+jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "user_owner" }) }));
 jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct", getOwnerUserId: async () => "user_owner" }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/actions/environment.actions", () => ({ getCurrentEnvironment: async () => "LIVE" }));

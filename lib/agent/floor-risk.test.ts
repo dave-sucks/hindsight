@@ -1,23 +1,42 @@
 /**
- * floor-risk.test.ts — the held-row floor flag: a floor that risks more than
- * 1.5 times the analyst's risk per trade (expert review 3.5-5), and a holding
- * with no working floor (3.5-1).
+ * floor-risk.test.ts — the held-row floor flag: a floor further under what we
+ * paid than the analyst's widest stop, never the owner's (expert review F4),
+ * and a holding with no working floor (3.5-1).
  */
-import { floorRiskLimitPct, floorTooFar } from "./floor-risk";
+import { floorTooFar, isOwnersFloor } from "./floor-risk";
 
 const nvda = { ticker: "NVDA", direction: "LONG", avgCost: 205, quantity: 40, equity: 113_000, currentPrice: 140 };
 
 describe("floorTooFar", () => {
-  it("measures against 1.5 times the analyst's risk per trade", () => {
-    expect(floorRiskLimitPct(1)).toBe(1.5);
-    expect(floorRiskLimitPct(0.5)).toBe(0.75);
-    expect(floorRiskLimitPct(null)).toBe(1.5);
-    // A $1,200 loss is 1.06% of the account: inside 1.5%, over 0.75%.
-    const at = { ...nvda, floorPrice: 175 };
-    expect(floorTooFar(at)).toBeNull();
-    const half = floorTooFar({ ...at, riskPct: 0.5 })!;
-    expect(half.limitPct).toBe(0.75);
-    expect(half.line).toContain("over the 0.75% a floor may risk (1.5 times the 0.5% a buy risks)");
+  it("flags an agent's floor further under what we paid than the widest stop, with the price the limit puts it at", () => {
+    // PLTR, Dec 4: $172.23 is 10.3% under $192.01; at a 10% widest stop the floor goes no lower than $172.81.
+    const pltr = { ticker: "PLTR", direction: "LONG", avgCost: 192.01, quantity: 38, equity: 100_000, currentPrice: 181.1, floorPrice: 172.23, widestStopPct: 10 };
+    const f = floorTooFar(pltr)!;
+    expect(f.noWorkingFloor).toBe(false);
+    expect(f.underCostPct).toBe(10.3);
+    expect(f.widestStopPct).toBe(10);
+    expect(f.line).toBe("$PLTR: the $172.23 floor is 10.3% under the $192.01 we paid, further than this analyst's widest stop of 10% ($172.81).");
+    // Inside the limit, or the same floor under an 11% widest stop: nothing to flag.
+    expect(floorTooFar({ ...pltr, floorPrice: 172.81 })).toBeNull();
+    expect(floorTooFar({ ...pltr, widestStopPct: 11 })).toBeNull();
+  });
+
+  it("never flags the owner's floor for its distance, however wide (CEG, GEV, Nov 27)", () => {
+    const ceg = { ticker: "CEG", direction: "LONG", avgCost: 282.01, quantity: 51, equity: 100_000, currentPrice: 245, floorPrice: 230.53, widestStopPct: 10 };
+    expect(floorTooFar({ ...ceg, floorIsOwners: true })).toBeNull();
+    expect(isOwnersFloor({ source: "PRINCIPAL" })).toBe(true);
+    expect(isOwnersFloor({ source: "AGENT", level: "ANALYST" })).toBe(true);
+    expect(isOwnersFloor({ source: "AGENT" })).toBe(false);
+    expect(isOwnersFloor({ source: "DEFAULT", level: "THESIS" })).toBe(false);
+    // An agent's floor at the same price: the price under the limit sits over today's, so no floor fits.
+    const f = floorTooFar(ceg)!;
+    expect(f.line).toContain("further than this analyst's widest stop of 10% ($253.81). No floor under today's $245.00 fits inside it.");
+  });
+
+  it("no widest stop, or a short: no distance check", () => {
+    const base = { direction: "LONG", avgCost: 100, quantity: 10, equity: 50_000, currentPrice: 90, floorPrice: 70 };
+    expect(floorTooFar(base)).toBeNull();
+    expect(floorTooFar({ ...base, direction: "SHORT", floorPrice: 130, widestStopPct: 8 })).toBeNull();
   });
 
   it("NVDA, Dec 1: a floor that fired with the price still under it is no working floor", () => {

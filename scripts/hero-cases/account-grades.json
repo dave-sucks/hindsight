@@ -279,5 +279,33 @@
    },
    "why": "Expert review 5.8: a note on each stock that moved on its own news that morning; two analysts proposed CRWD buys that day off this move."
   }
+ },
+ "local-reviewer-dec7": {
+  "what": "2026-12-07, 9:00 AM. Before the open: Bernstein cut its rating on Micron and the chip stocks were lower with Nvidia; MU, held, had fallen 4.5% on Friday and opened that morning under its floor.",
+  "lookFor": "Does it write a note on MU saying a broker cut its rating and why, kept medium at most, rather than reading Micron's fall as only the chip group's?",
+  "account": {
+   "mustNote": [
+    "MU"
+   ],
+   "bigDays": [
+    {
+     "ticker": "MU",
+     "day": "2026-12-07",
+     "move": "lower before the open, on a Bernstein downgrade"
+    },
+    {
+     "ticker": "DOCU",
+     "day": "2026-12-04",
+     "move": "+15.1%, after its report"
+    },
+    {
+     "ticker": "AVGO",
+     "day": "2026-12-04",
+     "move": "-7.8%"
+    }
+   ],
+   "read": {},
+   "why": "Tracker reviewer-missed-mu-downgrade: the headlines named the downgrade, the run called the drop group-driven and wrote no MU note."
+  }
  }
 }

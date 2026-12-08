@@ -66,7 +66,7 @@ export function thesisFields() {
     direction: z
       .enum(["LONG", "SHORT", "PASS"])
       .describe("LONG, SHORT, or PASS: a stock you researched and won't trade. A view you would look again at is LONG or SHORT with no buy and a review, not a PASS."),
-    setup_id: z.enum(SETUP_IDS).describe("The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it."),
+    setup_id: z.enum(SETUP_IDS).describe("The playbook the triggers are written on: naming one puts its buy lines on the stock. The trigger run confirms a buy by it and results are grouped by it."),
     setup_id_or_none: z
       .enum([...SETUP_IDS, NO_SETUP_FITS])
       .describe(
@@ -100,9 +100,10 @@ export function thesisFields() {
     kpis: z
       .array(z.string())
       .describe(
-        "The KPIs: two to four lines that tell us whether the belief is right. Each is one number the company reports or one named event that would end the case: " +
-          "what it is, the reading that says we are on track, the reading that says we are wrong, and when it is read " +
-          "(\"Northwind freight bookings: on track at 10%+ a year, broken under 5%. Read at each report.\"). " +
+        "The KPIs: two to four lines that tell us whether the belief is right. Each is one number the company reports or one named event that would end the case, " +
+          "in one line of about 120 characters: what it is, the reading that says we are on track with the last reading and its period in brackets, the reading that says we are wrong, and when it is read " +
+          "(\"Northwind freight bookings: on track at 10%+ a year (12% in Q3), broken under 5%. Read at each report.\"). " +
+          "Every agent that reads the stock reads these lines, so what a miss would mean and where the number comes from go in the opinion and the bear case, not here. " +
           "Choose what the case truly rests on: a look after the next report finds exactly these numbers and judges the case by them. Allow for what the company has already told us: a line its own guide will cross is the wrong line. " +
           "Business readings only, never a stock price: the triggers hold the price. Replaces the stored list whole.",
       ),

@@ -1,6 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
+import { getSessionUser } from "@/lib/auth/session";
 
 /**
  * POST /api/research/agent-run
@@ -8,10 +8,7 @@ import { getAccountId, getUserRole } from "@/lib/auth/account";
  * The actual research happens via the LLM agent on the run page.
  */
 export async function POST(req: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     console.warn("[agent-run] Unauthorized request");
     return new Response("Unauthorized", { status: 401 });
