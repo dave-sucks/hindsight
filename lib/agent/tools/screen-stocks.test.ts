@@ -26,7 +26,7 @@ describe("screen_stocks' filter list", () => {
     for (const key of [...NUMERIC_FIELDS.map((f) => f.key), ...BOOLEAN_FIELDS.map((b) => b.key), "market_cap"])
       expect(lines.match(new RegExp(`\\b${key}\\b`, "g"))?.length ?? 0).toBeGreaterThanOrEqual(1);
     // Neighbours that mean the same share one line: "vs_sma10, vs_sma21, … (% vs that average)".
-    expect(lines).toContain("vs_sma10, vs_sma21, vs_sma50, vs_sma150, vs_sma200 (% vs that average)");
+    expect(lines).toContain("vs_sma10, vs_sma21, vs_sma50, vs_sma150, vs_sma200 (% vs that average, + above)");
   });
 
   it("reads ranges, yes/no checks and market cap; two on one column both hold", () => {
@@ -43,6 +43,8 @@ describe("screen_stocks' filter list", () => {
     expect(readFilters([{ column: "pe_ratio", min: 1 }]).problems).toEqual(["pe_ratio is not a column: name one from the list."]);
     expect(readFilters([{ column: "volume" }]).problems).toEqual(["volume is a number: give it min, max or both, not is."]);
     expect(readFilters([{ column: "sma50_rising", min: 1 }]).problems).toEqual(["sma50_rising is yes/no: give it is (true or false), not min or max."]);
+    expect(readFilters([{ column: "sma50_rising", is: true }, { column: "sma50_rising", is: false }]).problems).toEqual(["sma50_rising is asked both true and false: give it once."]);
+    expect(readFilters([{ column: "rsi", min: 70 }, { column: "rsi", max: 30 }]).problems).toEqual(["rsi has min 70 above max 30: nothing can match."]);
   });
 
   it("screens with the list and shows the numbers behind each match", async () => {

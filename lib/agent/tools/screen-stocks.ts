@@ -76,9 +76,9 @@ const schema = z.object({
       }),
     )
     .optional(),
-  trends: z.array(z.enum(TRENDS)).optional().describe("Any of."),
+  trends: z.array(z.enum(TRENDS)).optional().describe("Any of. UPTREND: above both averages, 50 over 200."),
   sectors: z.array(z.enum(GICS_SECTORS)).optional().describe("Any of."),
-  reports_within_days: z.number().int().min(0).max(100).optional().describe("Reports within N days (0 = today)."),
+  reports_within_days: z.number().int().min(0).max(100).optional().describe("Reports in the next N calendar days (0 = today)."),
   analyst_universe: z.boolean().optional().describe("Only this analyst's universe."),
   exclude: z.array(z.string()).optional(),
   sort_by: z.string().optional(),
@@ -125,6 +125,7 @@ export function readFilters(filters: Args["filters"]): { ranges: Record<string, 
     }
     if (BOOLEAN_KEYS.includes(f.column)) {
       if (f.is == null || hasRange) problems.push(`${f.column} is yes/no: give it is (true or false), not min or max.`);
+      else if (booleans[f.column] != null && booleans[f.column] !== f.is) problems.push(`${f.column} is asked both true and false: give it once.`);
       else booleans[f.column] = f.is;
       continue;
     }
@@ -138,6 +139,8 @@ export function readFilters(filters: Args["filters"]): { ranges: Record<string, 
       max: f.max == null ? was.max : was.max == null ? f.max : Math.min(was.max, f.max),
     };
   }
+  for (const [column, r] of Object.entries(ranges))
+    if (r.min != null && r.max != null && r.min > r.max) problems.push(`${column} has min ${r.min} above max ${r.max}: nothing can match.`);
   const { market_cap: marketCap, ...rest } = ranges;
   return { ranges: rest, booleans, marketCap, problems };
 }

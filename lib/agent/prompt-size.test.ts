@@ -422,8 +422,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-08: +9,124, review 5.9-4/5.9-10: the chat's `run_screen` (five fixed setup screens) is replaced by `screen_stocks`, one typed filter per screen-table column.
   // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
   // 2026-12-08: +2,655, review 5.9-1/5.9-2: screen_stocks gains the SEC figures' eight growth, margin and return filters. The tool's shape is redone next (one filter list, not a field per column).
-  // 2026-12-08: −10,701, review 5.9-2: screen_stocks takes one filter list ({column, min, max} or {column, is}) with each column named once, grouped, in its description, where each of 44 columns was its own field with its own {min, max} and description (13,561 → 2,860 characters).
-  principal: 42_533,
+  // 2026-12-08: −10,553, review 5.9-2: screen_stocks takes one filter list ({column, min, max} or {column, is}) with each column named once, grouped, in its description, where each of 44 columns was its own field with its own {min, max} and description (13,561 → 3,008 characters).
+  principal: 42_681,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
