@@ -67,6 +67,12 @@ export interface TickerHistory {
     retiredReason: string | null;
     catalystDate: Date | null;
     researchUpdatedAt: Date | null;
+    /**
+     * A thesis no longer open: the day its status was set, the price then and the reason as it was written
+     * (the pass's note, the closing note of a stopped watch). Absent on an open one. Expert review 5.10-5: an
+     * analyst meeting a stock again starts from the last verdict and asks what changed since.
+     */
+    ended?: { on: Date; price: number | null; reason: string | null } | null;
   } | null;
   /** THIS seat's closed positions on the ticker, most recent first. */
   trades: TickerTrade[];
@@ -120,6 +126,10 @@ export async function getTickerHistory(args: {
           retiredReason: true,
           catalystDate: true,
           researchUpdatedAt: true,
+          closedAt: true,
+          closeReason: true,
+          invalidReason: true,
+          updatedAt: true,
         },
       }),
       // THIS seat's own trades, fetched separately and unconditionally.
@@ -222,6 +232,23 @@ export async function getTickerHistory(args: {
       closeSource: c.closeSource,
     });
 
+    // A thesis no longer open: the line that set its status says when, at what price and, on a pass, why.
+    const done = thesis && !LIVE.has(String(thesis.status));
+    const endLine = done
+      ? await prisma.thesisUpdate.findFirst({
+          where: { thesisId: thesis.id, fieldChanges: { path: ["status", "to"], equals: String(thesis.status) } },
+          orderBy: { timestamp: "desc" },
+          select: { timestamp: true, priceAtTime: true, rationale: true },
+        }).catch(() => null)
+      : null;
+    const ended = done
+      ? {
+          on: endLine?.timestamp ?? thesis.closedAt ?? thesis.updatedAt,
+          price: endLine?.priceAtTime ?? null,
+          reason: thesis.closeReason?.trim() || thesis.invalidReason?.trim() || endLine?.rationale?.trim() || null,
+        }
+      : null;
+
     return {
       ticker,
       loaded: true,
@@ -235,6 +262,7 @@ export async function getTickerHistory(args: {
             retiredReason: thesis.retiredReason,
             catalystDate: thesis.catalystDate,
             researchUpdatedAt: thesis.researchUpdatedAt,
+            ended,
           }
         : null,
       trades: ownClosed.map(toTrade),
@@ -332,9 +360,16 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
       t.researchUpdatedAt ? `researched ${fmtDay(t.researchUpdatedAt)}` : null,
       t.catalystDate ? `its event date ${fmtDay(t.catalystDate)}` : null,
     ].filter(Boolean);
-    // A thesis still open is ours now; a passed or retired one was the last.
+    // A thesis still open is ours now; a passed or ended one was the last, with when, the price then and why.
     const open = LIVE.has(String(t.status));
-    parts.push(`${open ? "Our thesis on it is" : "Our last thesis on it was"} ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
+    if (open) {
+      parts.push(`Our thesis on it is ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
+    } else {
+      const e = t.ended;
+      const when = e ? ` on ${fmtDay(e.on)}${e.price != null ? ` at $${e.price.toFixed(2)}` : ""}` : "";
+      parts.push(`Our last thesis on it: we ${endedVerb(String(t.status), t.retiredReason)}${when}${facts.length ? ` (${facts.join(", ")})` : ""}.`);
+      if (e?.reason) parts.push(`Why, as written then: ${clip(e.reason)}`);
+    }
     // Only for a reader that has get_theses (the Writer has not). Its id is what watch_again, write_note and edit_triggers take.
     if (opts.lookup !== false) {
       parts.push(
@@ -372,11 +407,31 @@ function fmtDay(d: Date | null): string {
 /** The statuses of a thesis still open. */
 const LIVE = new Set(["WATCHING", "HOLDING", "PROMOTED"]);
 
-/** A thesis's status as a sentence says it: "retired (dropped)", "passed on". */
+/** How a retired thesis ended, in the words the screens use (expert review 5.10-1). */
+const ENDED_AS: Readonly<Record<string, string>> = { DROPPED: "stopped watching", SOLD: "sold", REPLACED: "replaced", INVALIDATED: "replaced" };
+
+/** A thesis's status as a sentence says it: "a watch", "passed on", "stopped watching", "sold". */
 export function statusWords(status: string, retiredReason?: string | null): string {
-  const said: Record<string, string> = { HOLDING: "a holding", WATCHING: "a watch", PASSED: "passed on", RETIRED: "retired", PROMOTED: "promoted to live" };
-  const word = said[status] ?? status.toLowerCase();
-  return status === "RETIRED" && retiredReason ? `${word} (${retiredReason.toLowerCase().replace(/_/g, " ")})` : word;
+  const said: Record<string, string> = { HOLDING: "a holding", WATCHING: "a watch", PASSED: "passed on", RETIRED: "ended", PROMOTED: "promoted to live" };
+  return status === "RETIRED" && retiredReason && ENDED_AS[retiredReason] ? ENDED_AS[retiredReason] : said[status] ?? status.toLowerCase();
+}
+
+/** What we did, for "we ... it": "passed on it", "stopped watching it", "sold it", "replaced it with a newer write-up". */
+function endedVerb(status: string, retiredReason?: string | null): string {
+  if (status === "PASSED") return "passed on it";
+  if (retiredReason === "DROPPED") return "stopped watching it";
+  if (retiredReason === "SOLD") return "sold it";
+  if (retiredReason === "REPLACED" || retiredReason === "INVALIDATED") return "replaced it with a newer write-up";
+  return "ended it";
+}
+
+/** A written reason, whole up to about 600 characters, else cut at the last sentence that fits. */
+function clip(text: string, max = 600): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const end = cut.lastIndexOf(". ");
+  return end > 200 ? cut.slice(0, end + 1) : `${cut.trimEnd()}...`;
 }
 
 /**

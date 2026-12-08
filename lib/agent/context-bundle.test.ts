@@ -108,7 +108,7 @@ describe("formatTickerHistory", () => {
     expect(out).toContain('get_theses(tickers: ["XENE"]');
     expect(out).toContain("include_history: true");
     expect(out).toContain("−$586 (-8.5%)");
-    expect(out).toContain("Our last thesis on it was retired (sold): long, conviction high");
+    expect(out).toContain("Our last thesis on it: we sold it (long, conviction high");
     // Plain sentences (expert review F2-5): no capitals; the thesis id rides in the sentence that points at it, which the tools take.
     expect(out).not.toMatch(/WE |LAST THESIS/);
     expect(out).toContain("The full prior thesis (th_1), with its opinion");
@@ -135,8 +135,23 @@ describe("formatTickerHistory", () => {
         researchUpdatedAt: null,
       },
     })!;
-    expect(out).toContain("Our last thesis on it was passed on.");
+    expect(out).toContain("Our last thesis on it: we passed on it.");
     expect(out).not.toContain("Say what is different now");
+  });
+
+  it("a stock we stopped watching says when, at what price and why, in the screens' words (5.10-5)", () => {
+    const out = formatTickerHistory({
+      ...noHistory,
+      ticker: "NWND",
+      thesis: {
+        id: "th_n", status: "RETIRED", direction: "LONG", conviction: "MEDIUM", coreBelief: null, retiredReason: "DROPPED", catalystDate: null,
+        researchUpdatedAt: new Date("2026-11-25"),
+        ended: { on: new Date("2026-12-03T15:30:00Z"), price: 169.56, reason: "The guide for next quarter missed and the market doubts the new product line is lifting growth yet." },
+      },
+    })!;
+    expect(out).toContain("Our last thesis on it: we stopped watching it on Dec 3, 2026 at $169.56 (long, conviction medium, researched Nov 25, 2026).");
+    expect(out).toContain("Why, as written then: The guide for next quarter missed");
+    expect(out).not.toMatch(/retired|dropped/);
   });
 
   it("surfaces other seats on the account — a name is a name", () => {
@@ -210,7 +225,7 @@ describe("formatTickerHistoryShort", () => {
       thesis: { id: "t", status: "RETIRED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: "SOLD", catalystDate: null, researchUpdatedAt: null },
     });
     expect(out).toBe(
-      "Prior coverage: 2 prior trades +$380 net, 1 by another analyst, last thesis retired (sold).",
+      "Prior coverage: 2 prior trades +$380 net, 1 by another analyst, last thesis sold.",
     );
     expect(out!.length).toBeLessThan(120);
   });
