@@ -8,7 +8,8 @@
  * Its instructions: the analyst, then its own text. Its context: the
  * analyst's book (what it already holds or watches) and its playbooks'
  * Needs and rules (the test it screens with). Its tools: the screen, the
- * calendar, one stock's data, the web and the Writer's dispatch. Its message
+ * calendar, one stock's data, its SEC filings (the release is the 8-K's
+ * exhibit), the analyst's past theses on it, the web and the Writer's dispatch. Its message
  * is its schedule line's kickoff (lib/agent/engine/schedule.ts). Like every
  * discovery agent it is run by the one discovery run (lib/agent/discovery/run.ts)
  * for the analysts the owner has it feed, with his switch and limit.
@@ -29,6 +30,6 @@ export const EARNINGS_WINNERS: RunnableRecord = {
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-earnings-winners.md"],
   context: ["the_book", "playbook_rules", "message"],
-  tools: ["screen_stocks", "get_earnings_calendar", "get_stock_data", "web_search", "dispatch_thesis_research"],
+  tools: ["screen_stocks", "get_earnings_calendar", "get_stock_data", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many of the day's reports passed the screen, each stock it sent and why, and why it passed the rest near the top.",
 };
