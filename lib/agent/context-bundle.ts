@@ -7,6 +7,7 @@
  */
 
 import { soldByWords } from "@/lib/agent/sold-review";
+import { RETIRED_LABEL } from "@/lib/thesis-status";
 
 export function returnPctOf(p: {
   direction: string | null;
@@ -407,13 +408,13 @@ function fmtDay(d: Date | null): string {
 /** The statuses of a thesis still open. */
 const LIVE = new Set(["WATCHING", "HOLDING", "PROMOTED"]);
 
-/** How a retired thesis ended, in the words the screens use (expert review 5.10-1). */
-const ENDED_AS: Readonly<Record<string, string>> = { DROPPED: "stopped watching", SOLD: "sold", REPLACED: "replaced", INVALIDATED: "replaced" };
 
 /** A thesis's status as a sentence says it: "a watch", "passed on", "stopped watching", "sold". */
 export function statusWords(status: string, retiredReason?: string | null): string {
   const said: Record<string, string> = { HOLDING: "a holding", WATCHING: "a watch", PASSED: "passed on", RETIRED: "ended", PROMOTED: "promoted to live" };
-  return status === "RETIRED" && retiredReason && ENDED_AS[retiredReason] ? ENDED_AS[retiredReason] : said[status] ?? status.toLowerCase();
+  // How a retired thesis ended is the screens' word for it (expert review 5.10-1), one table: lib/thesis-status.ts.
+  const ended = status === "RETIRED" && retiredReason ? RETIRED_LABEL[retiredReason]?.toLowerCase() : undefined;
+  return ended ?? said[status] ?? status.toLowerCase();
 }
 
 /** What we did, for "we ... it": "passed on it", "stopped watching it", "sold it", "replaced it with a newer write-up". */

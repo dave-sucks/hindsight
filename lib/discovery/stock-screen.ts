@@ -22,71 +22,74 @@ export interface RangeFilter {
   max?: number;
 }
 
-/** A numeric filter: its key in the tool, its ScreenRow column, what it means and its unit for the table. */
+/** A numeric filter: its key in the tool, its ScreenRow column, its group and its meaning in a few words (the tool lists them once; neighbours with the same words share them), and its unit for the table. */
 export interface NumericField {
   key: string;
   column: string;
+  group: string;
   says: string;
   unit: "%" | "×" | "pts" | "" | "$" | "days";
 }
 
 /**
- * Every numeric filter, in the order a person reads a chart. Keys follow the
+ * Every numeric filter, grouped as the tool lists them. Keys follow the
  * trigger measures: volume, strength, gap, move (prev_close, close_5d,
  * close_20d), price against an average (sma10…sma200), near the high
  * (high52, high20), higher_low, rsi, report. The company's figures (growth,
  * margins, returns) are from its SEC filings (lib/market-data/company-figures.ts).
+ * "pts" are percentage points against the S&P.
  */
 export const NUMERIC_FIELDS: readonly NumericField[] = [
-  { key: "volume", column: "volumeRatio", says: "Today's volume as a multiple of its 20-day normal (2 = twice).", unit: "×" },
-  { key: "dollar_volume", column: "dollarVolume50", says: "Average dollars traded a day over 50 sessions.", unit: "$" },
-  { key: "move_today", column: "changePct", says: "Today's move, close against the prior close, percent (the move measure's prev_close).", unit: "%" },
-  { key: "gap", column: "gapPct", says: "Today's open against the prior close, percent.", unit: "%" },
-  { key: "move_vs_adr", column: "moveVsAdr", says: "Today's move as a multiple of its usual daily range (1 = a normal day's range).", unit: "×" },
-  { key: "adr", column: "adrPct", says: "Its usual daily range over 20 sessions, percent.", unit: "%" },
-  { key: "move_5d", column: "move5dPct", says: "Move from the close 5 sessions back, percent (close_5d).", unit: "%" },
-  { key: "move_20d", column: "move20dPct", says: "Move from the close 20 sessions back, percent (close_20d).", unit: "%" },
-  { key: "vs_sma10", column: "vsSma10", says: "Price against its 10-day average, percent (positive = above).", unit: "%" },
-  { key: "vs_sma21", column: "vsSma21", says: "Price against its 21-day average, percent.", unit: "%" },
-  { key: "vs_sma50", column: "vsSma50", says: "Price against its 50-day average, percent.", unit: "%" },
-  { key: "vs_sma150", column: "vsSma150", says: "Price against its 150-day average, percent.", unit: "%" },
-  { key: "vs_sma200", column: "vsSma200", says: "Price against its 200-day average, percent.", unit: "%" },
-  { key: "trend_template", column: "trendTemplatePassed", says: "How many of the trend template's 8 checks it passes (8 = all).", unit: "" },
-  { key: "strength_1m", column: "strength1M", says: "Its return minus the S&P's over 1 month, percentage points.", unit: "pts" },
-  { key: "strength_3m", column: "strength3M", says: "Its return minus the S&P's over 3 months, percentage points.", unit: "pts" },
-  { key: "strength_6m", column: "strength6M", says: "Its return minus the S&P's over 6 months, percentage points.", unit: "pts" },
-  { key: "strength_12m", column: "strength12M", says: "Its return minus the S&P's over 12 months, percentage points.", unit: "pts" },
-  { key: "strength_rank", column: "strengthRank", says: "Its strength rank across every stock in the table, 1–99 (99 = strongest; weighted toward the last 3 months).", unit: "" },
-  { key: "from_high52", column: "pctFromHigh52", says: "Percent below its 52-week high (0 = at it).", unit: "%" },
-  { key: "days_since_high", column: "daysSinceHigh", says: "Sessions since it set its 52-week high (0 = today).", unit: "days" },
-  { key: "from_high20", column: "pctFromHigh20", says: "Pullback depth: percent below its 20-day high.", unit: "%" },
-  { key: "base_days", column: "baseDays", says: "Sessions in its current base (null when not in one).", unit: "days" },
-  { key: "base_depth", column: "baseDepthPct", says: "Depth of its current base, percent.", unit: "%" },
-  { key: "higher_low", column: "higherLowPct", says: "Its higher low's height above the 60-day flush low, percent, as the higher-low trigger reads it (null with none standing).", unit: "%" },
-  { key: "rsi", column: "rsi14", says: "RSI(14).", unit: "" },
-  { key: "eps_surprise", column: "epsSurprisePct", says: "Last report's EPS against the estimate, percent.", unit: "%" },
-  { key: "revenue_surprise", column: "revenueSurprisePct", says: "Last report's revenue against the estimate, percent.", unit: "%" },
-  { key: "report_day_move", column: "reportDayMovePct", says: "The move on the session that traded the last report, percent.", unit: "%" },
-  { key: "report_day_vs_sp", column: "reportDayVsSpPct", says: "That session's move minus the S&P's the same day, percentage points (positive = beat the S&P).", unit: "pts" },
-  { key: "report_day_volume", column: "reportDayVolumeRatio", says: "That session's volume as a multiple of normal.", unit: "×" },
-  { key: "report_reaction", column: "reportReaction", says: "The market's reaction to the last report: report_day_vs_sp times report_day_volume (+10 points on 2× volume = 20). Sort by it to rank a day's reports.", unit: "" },
-  { key: "sessions_since_report", column: "reportSessionsAgo", says: "Sessions since the session that traded the last report (0 = today).", unit: "days" },
-  { key: "revenue_growth", column: "revenueGrowthQ", says: "Revenue growth from SEC filings: the latest quarter filed against the same quarter a year before, percent. Missing when the year-ago revenue was zero or not filed.", unit: "%" },
-  { key: "revenue_growth_ttm", column: "revenueGrowthTtm", says: "Revenue growth over the last 4 quarters filed against the 4 before, percent.", unit: "%" },
-  { key: "eps_growth", column: "epsGrowthQ", says: "Diluted EPS growth from SEC filings: the latest quarter against the same quarter a year before, percent. Missing when the year-ago EPS was zero or a loss.", unit: "%" },
-  { key: "eps_growth_ttm", column: "epsGrowthTtm", says: "Diluted EPS growth over the last 4 quarters against the 4 before, percent; missing when the earlier 4 were zero or a loss.", unit: "%" },
-  { key: "gross_margin", column: "grossMargin", says: "Gross profit as a percent of revenue over the last 4 quarters filed.", unit: "%" },
-  { key: "operating_margin", column: "operatingMargin", says: "Operating income as a percent of revenue over the last 4 quarters filed.", unit: "%" },
-  { key: "roe", column: "returnOnEquity", says: "Return on equity: net income over the last 4 quarters against shareholders' equity at the latest quarter's end, percent. Missing when equity is zero or negative.", unit: "%" },
-  { key: "fcf_margin", column: "fcfMargin", says: "Free cash flow (operating cash flow less capital spending) as a percent of revenue, for the last fiscal year filed.", unit: "%" },
+  { key: "volume", column: "volumeRatio", group: "Volume", says: "× its 20-day normal", unit: "×" },
+  { key: "dollar_volume", column: "dollarVolume50", group: "Volume", says: "$ a day, 50-day average", unit: "$" },
+  { key: "move_today", column: "changePct", group: "Moves", says: "% vs prior close", unit: "%" },
+  { key: "gap", column: "gapPct", group: "Moves", says: "% open vs prior close", unit: "%" },
+  { key: "move_5d", column: "move5dPct", group: "Moves", says: "% over that many sessions", unit: "%" },
+  { key: "move_20d", column: "move20dPct", group: "Moves", says: "% over that many sessions", unit: "%" },
+  { key: "adr", column: "adrPct", group: "Moves", says: "% usual daily range", unit: "%" },
+  { key: "move_vs_adr", column: "moveVsAdr", group: "Moves", says: "today's move ÷ adr", unit: "×" },
+  { key: "vs_sma10", column: "vsSma10", group: "Trend", says: "% vs that average, + above", unit: "%" },
+  { key: "vs_sma21", column: "vsSma21", group: "Trend", says: "% vs that average, + above", unit: "%" },
+  { key: "vs_sma50", column: "vsSma50", group: "Trend", says: "% vs that average, + above", unit: "%" },
+  { key: "vs_sma150", column: "vsSma150", group: "Trend", says: "% vs that average, + above", unit: "%" },
+  { key: "vs_sma200", column: "vsSma200", group: "Trend", says: "% vs that average, + above", unit: "%" },
+  { key: "trend_template", column: "trendTemplatePassed", group: "Trend", says: "of 8 checks passed", unit: "" },
+  { key: "from_high52", column: "pctFromHigh52", group: "Trend", says: "% below 52-week high, 0 = at it", unit: "%" },
+  { key: "days_since_high", column: "daysSinceHigh", group: "Trend", says: "sessions since that high", unit: "days" },
+  { key: "from_high20", column: "pctFromHigh20", group: "Trend", says: "% below 20-day high, 0 = at it", unit: "%" },
+  { key: "base_days", column: "baseDays", group: "Trend", says: "sessions in its base", unit: "days" },
+  { key: "base_depth", column: "baseDepthPct", group: "Trend", says: "% base depth", unit: "%" },
+  { key: "higher_low", column: "higherLowPct", group: "Trend", says: "% above the 60-day flush low", unit: "%" },
+  { key: "rsi", column: "rsi14", group: "Trend", says: "RSI 14", unit: "" },
+  { key: "strength_1m", column: "strength1M", group: "Strength", says: "pts over that span", unit: "pts" },
+  { key: "strength_3m", column: "strength3M", group: "Strength", says: "pts over that span", unit: "pts" },
+  { key: "strength_6m", column: "strength6M", group: "Strength", says: "pts over that span", unit: "pts" },
+  { key: "strength_12m", column: "strength12M", group: "Strength", says: "pts over that span", unit: "pts" },
+  { key: "strength_rank", column: "strengthRank", group: "Strength", says: "1–99, 99 strongest, weighted to 3 months", unit: "" },
+  { key: "eps_surprise", column: "epsSurprisePct", group: "Last report (the session that traded it)", says: "% vs estimate", unit: "%" },
+  { key: "revenue_surprise", column: "revenueSurprisePct", group: "Last report (the session that traded it)", says: "% vs estimate", unit: "%" },
+  { key: "report_day_move", column: "reportDayMovePct", group: "Last report (the session that traded it)", says: "%", unit: "%" },
+  { key: "report_day_vs_sp", column: "reportDayVsSpPct", group: "Last report (the session that traded it)", says: "pts", unit: "pts" },
+  { key: "report_day_volume", column: "reportDayVolumeRatio", group: "Last report (the session that traded it)", says: "× normal", unit: "×" },
+  { key: "report_reaction", column: "reportReaction", group: "Last report (the session that traded it)", says: "report_day_vs_sp × report_day_volume", unit: "" },
+  { key: "sessions_since_report", column: "reportSessionsAgo", group: "Last report (the session that traded it)", says: "0 = today", unit: "days" },
+  { key: "revenue_growth", column: "revenueGrowthQ", group: "Growth and margins, from SEC filings", says: "% latest quarter vs a year before", unit: "%" },
+  { key: "revenue_growth_ttm", column: "revenueGrowthTtm", group: "Growth and margins, from SEC filings", says: "% last 4 quarters vs the 4 before", unit: "%" },
+  { key: "eps_growth", column: "epsGrowthQ", group: "Growth and margins, from SEC filings", says: "diluted, the same two ways; missing after a year-ago loss", unit: "%" },
+  { key: "eps_growth_ttm", column: "epsGrowthTtm", group: "Growth and margins, from SEC filings", says: "diluted, the same two ways; missing after a year-ago loss", unit: "%" },
+  { key: "gross_margin", column: "grossMargin", group: "Growth and margins, from SEC filings", says: "%, last 4 quarters", unit: "%" },
+  { key: "operating_margin", column: "operatingMargin", group: "Growth and margins, from SEC filings", says: "%, last 4 quarters", unit: "%" },
+  { key: "roe", column: "returnOnEquity", group: "Growth and margins, from SEC filings", says: "% return on equity", unit: "%" },
+  { key: "fcf_margin", column: "fcfMargin", group: "Growth and margins, from SEC filings", says: "% of revenue, last fiscal year", unit: "%" },
 ];
 
 /** The filters read from a company's SEC filings; an answer showing one also shows the quarter they are as of. */
 export const FIGURE_KEYS: ReadonlySet<string> = new Set(["revenue_growth", "revenue_growth_ttm", "eps_growth", "eps_growth_ttm", "gross_margin", "operating_margin", "roe", "fcf_margin"]);
 
+/** The yes/no filters: an average rising over the last month, as the trend measure reads it. */
 export const BOOLEAN_FIELDS = [
-  { key: "sma50_rising", column: "sma50Rising", says: "The 50-day average is rising over the last month (the trend measure)." },
-  { key: "sma200_rising", column: "sma200Rising", says: "The 200-day average is rising over the last month (the trend measure)." },
+  { key: "sma50_rising", column: "sma50Rising", group: "Trend", says: "yes/no" },
+  { key: "sma200_rising", column: "sma200Rising", group: "Trend", says: "yes/no" },
 ] as const;
 
 export const TRENDS = ["UPTREND", "PULLBACK_IN_UPTREND", "BASING", "DOWNTREND", "BROKEN"] as const;
