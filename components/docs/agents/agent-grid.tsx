@@ -22,7 +22,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Section } from "@/components/analysts/config-section";
 import { cn } from "@/lib/utils";
 import type { DiscoverySetting } from "@/lib/agent/discovery/settings";
+import type { AgentPickGrades } from "@/lib/discovery/pick-grades-load";
 import { DiscoveryControls, MODE_LABEL } from "./discovery-controls";
+import { DiscoveryPicks } from "./discovery-picks";
 
 /** One entry of a catalog (a context item or a tool): its title, what it is in a line, and where it lives. */
 export interface CatalogRow {
@@ -58,13 +60,26 @@ export interface AgentView {
 /**
  * The owner's settings for the discovery agents, read for the signed-in
  * account (lib/agent/discovery/settings.ts): each agent's setting by its id,
- * the account's analysts to pick from, and whether this user may change them.
- * An error when they couldn't be read; null with no account.
+ * the account's analysts to pick from, whether this user may change them,
+ * and each agent's graded picks by its id (lib/discovery/pick-grades-load.ts;
+ * an error when only they couldn't be read). An error when the settings
+ * couldn't be read; null with no account.
  */
 export type DiscoveryView =
-  | { settings: Record<string, DiscoverySetting>; analysts: Array<{ id: string; name: string; enabled: boolean }>; canEdit: boolean }
+  | {
+      settings: Record<string, DiscoverySetting>;
+      analysts: Array<{ id: string; name: string; enabled: boolean }>;
+      canEdit: boolean;
+      grades: Record<string, AgentPickGrades> | { error: string };
+    }
   | { error: string }
   | null;
+
+/** One agent's graded picks out of the account's, or the error they couldn't be read with. */
+function picksOf(grades: Record<string, AgentPickGrades> | { error: string }, agent: string): AgentPickGrades | { error: string } | undefined {
+  if (typeof grades.error === "string") return { error: grades.error };
+  return (grades as Record<string, AgentPickGrades>)[agent];
+}
 
 /** A discovery agent runs per analyst it feeds; its switch is the owner's. */
 const isDiscovery = (a: AgentView) => a.schedule?.per === "feeds";
@@ -171,6 +186,16 @@ function AgentSheetBody({
           <When agent={agent} />
           {isDiscovery(agent) ? <OwnersControls agent={agent} discovery={discovery} setting={setting} onSaved={onSaved} /> : null}
         </Section>
+
+        {isDiscovery(agent) && discovery && "settings" in discovery ? (
+          <Section label="Its picks">
+            <DiscoveryPicks
+              name={agent.name}
+              grades={picksOf(discovery.grades, agent.id)}
+              analysts={discovery.analysts}
+            />
+          </Section>
+        ) : null}
 
         <Section label="Its message">
           <p className="text-sm text-muted-foreground">Sent by: {agent.messageFrom}</p>

@@ -1,0 +1,83 @@
+import { entryIndex, gradePick, summarize, type DayBar } from "./pick-grades";
+
+// Mon Nov 2 .. Fri Nov 13 2026, ten sessions (no holidays).
+const DAYS = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13"];
+const bars = (opens: number[], closes: number[]): DayBar[] => DAYS.slice(0, opens.length).map((date, k) => ({ date, open: opens[k], close: closes[k] }));
+const flat = (n: number, v = 100) => Array.from({ length: n }, () => v);
+
+// 9:00 AM ET on Mon Nov 2 2026 (EST, UTC−5) = 14:00Z.
+const BEFORE_OPEN = new Date("2026-11-02T14:00:00Z");
+// 2:00 PM ET on Mon Nov 2 = 19:00Z.
+const MID_SESSION = new Date("2026-11-02T19:00:00Z");
+
+describe("entryIndex", () => {
+  it("buys that day's open for a pick before 9:30, the next day's for one after", () => {
+    expect(entryIndex(BEFORE_OPEN, DAYS)).toBe(0);
+    expect(entryIndex(MID_SESSION, DAYS)).toBe(1);
+  });
+  it("skips a day with no session", () => {
+    // Sat Nov 7, 10 AM ET: Monday's open.
+    expect(entryIndex(new Date("2026-11-07T15:00:00Z"), DAYS)).toBe(5);
+  });
+  it("is -1 when the buy's session hasn't come", () => {
+    expect(entryIndex(new Date("2026-11-13T22:00:00Z"), DAYS)).toBe(-1);
+  });
+});
+
+describe("gradePick", () => {
+  it("grades 5 days held from the buy's open to the 5th session's close, against SPY the same days", () => {
+    const stock = bars([100, 0, 0, 0, 0], [0, 0, 0, 0, 110]);
+    const spy = bars([400, ...flat(9, 400)], [...flat(4, 400), 404, ...flat(5, 404)]);
+    const g = gradePick(BEFORE_OPEN, stock, spy);
+    expect(g.boughtOn).toBe("2026-11-02");
+    const five = g.horizons[5];
+    expect(five.status).toBe("graded");
+    if (five.status !== "graded") return;
+    expect(five.soldOn).toBe("2026-11-06");
+    expect(five.ret).toBeCloseTo(0.1);
+    expect(five.spy).toBeCloseTo(0.01);
+    expect(five.excess).toBeCloseTo(0.09);
+  });
+
+  it("says not yet, with the due date, when the sell's session hasn't come", () => {
+    const g = gradePick(BEFORE_OPEN, bars(flat(10), flat(10)), bars(flat(10), flat(10)));
+    expect(g.horizons[20]).toEqual({ status: "not_yet", dueOn: "2026-11-27" });
+    expect(g.horizons[60].status).toBe("not_yet");
+  });
+
+  it("says not yet for every horizon when the buy's session hasn't come", () => {
+    const g = gradePick(new Date("2026-11-13T22:00:00Z"), [], bars(flat(10), flat(10)));
+    expect(g.boughtOn).toBeNull();
+    expect(g.horizons[5]).toEqual({ status: "not_yet", dueOn: "2026-11-20" });
+  });
+
+  it("counts the due dates from Monday for a pick before the open on a weekend", () => {
+    // Sat Nov 14, 6 AM ET: bought Mon Nov 16, the 5th session Fri Nov 20.
+    const g = gradePick(new Date("2026-11-14T11:00:00Z"), [], bars(flat(10), flat(10)));
+    expect(g.horizons[5]).toEqual({ status: "not_yet", dueOn: "2026-11-20" });
+  });
+
+  it("has no price when the stock has no bar on the buy's day", () => {
+    const g = gradePick(BEFORE_OPEN, [{ date: "2026-11-03", open: 1, close: 1 }], bars(flat(10), flat(10)));
+    expect(g.horizons[5]).toEqual({ status: "no_price" });
+  });
+
+  it("sells a stock missing the sell's day at its last close before it", () => {
+    const stock = bars([50, 50, 50], [50, 50, 45]);
+    const g = gradePick(BEFORE_OPEN, stock, bars(flat(10), flat(10)));
+    const five = g.horizons[5];
+    expect(five.status === "graded" && five.ret).toBeCloseTo(-0.1);
+  });
+});
+
+describe("summarize", () => {
+  it("counts the graded, the ones that beat the S&P, and the average excess", () => {
+    const spy = bars(flat(10), flat(10));
+    const up = gradePick(BEFORE_OPEN, bars(flat(5), [...flat(4), 110]), spy);
+    const down = gradePick(BEFORE_OPEN, bars(flat(5), [...flat(4), 96]), spy);
+    const s = summarize([up, down]);
+    expect(s[5]).toMatchObject({ graded: 2, beat: 1 });
+    expect(s[5].avgExcess).toBeCloseTo(0.03);
+    expect(s[20]).toEqual({ graded: 0, beat: 0, avgExcess: null, avgReturn: null });
+  });
+});
