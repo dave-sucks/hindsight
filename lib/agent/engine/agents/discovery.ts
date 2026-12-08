@@ -4,18 +4,17 @@
  * Its instructions: the analyst, then its own text. Its context: the
  * analyst's book and the earnings calendar outside it. Its tools: the lists
  * and the reads, and the Writer's dispatch. Its message is the schedule's
- * kickoff (its line in lib/agent/engine/schedule.ts, off until the owner
- * turns it on); lib/agent/discovery/run.ts reads its context and makes its
- * tools.
+ * kickoff (its line in lib/agent/engine/schedule.ts). It is a discovery
+ * agent: one kind, run by one run (lib/agent/discovery/run.ts), for the
+ * analysts the owner has it feed, with his switch (Off, Trial, On) and limit
+ * (lib/agent/discovery/settings.ts). Another discovery agent is a record like
+ * this one, its .md and its schedule line.
  *
  * DRAFT: its own text is drafted from docs/prompts/DISCOVERY_SESSION.md and
  * docs/DISCOVERY_PLAYBOOK.md for the owner to rewrite.
  */
 import { MODES } from "@/lib/agent/modes";
 import type { RunnableRecord } from "../types";
-
-/** The most stocks one run sends to the Writer; the tool refuses the next. */
-export const SENDS_A_RUN = 3;
 
 export const DISCOVERY: RunnableRecord = {
   id: "discovery",

@@ -1,50 +1,36 @@
 /**
- * discovery-dry-run.ts — the Discovery agent for one analyst, run once by
- * hand as a saved run, with nothing sent to the Writer.
+ * discovery-dry-run.ts — a discovery agent for one analyst, run once by hand
+ * on Trial, whatever its setting: nothing is sent to research.
  *
- *   npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" [PAPER|LIVE]
+ *   npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" [PAPER|LIVE] [agent id, default discovery]
  *
  * The run is real: the runner opens a DISCOVERY run (/runs/<id>), runs the
  * agent with its schedule line's kickoff and keeps its books, as the
- * scheduler would. Its reads are real.
- * Only the Writer's dispatch is stood in for: each brief is printed and kept
- * in the run's thread, and nothing is sent. The book defaults to PAPER.
+ * scheduler would. Its reads are real. Each stock it would have sent is
+ * saved as a Trial pick (DiscoveryPick), as on any Trial run, under the
+ * owner's limit. The book defaults to PAPER.
  */
-import type { ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
 import { runAgentAsRun } from "@/lib/agent/engine/run";
-import { DISCOVERY_RUN, discoveryArgs } from "@/lib/agent/discovery/run";
+import { discoveryRun } from "@/lib/agent/discovery/run";
+import { DISCOVERY_AGENTS } from "@/lib/agent/discovery/agents";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
-
-const dry = (real: ToolSet): ToolSet => ({
-  ...real,
-  dispatch_thesis_research: {
-    ...real.dispatch_thesis_research,
-    execute: async (input: { ticker?: string }) => {
-      const ticker = String(input.ticker ?? "").toUpperCase();
-      return {
-        ok: true,
-        ui: "tool-ui",
-        summary: `Dry run: the brief on $${ticker} was recorded; nothing was sent to the Writer.`,
-        data: { items: [{ kind: "ticker", ticker, text: "Dry run: the brief was recorded; nothing was sent to the Writer." }] },
-        sources: [],
-      };
-    },
-  },
-} as ToolSet);
 
 async function main() {
   const name = process.argv[2];
   const environment = process.argv[3] === "LIVE" ? "LIVE" : "PAPER";
+  const agentId = process.argv[4] ?? "discovery";
   if (!name) throw new Error('Name the analyst: scripts/discovery-dry-run.ts "PEAD Specialist"');
+  const record = DISCOVERY_AGENTS.find((r) => r.id === agentId);
+  if (!record) throw new Error(`No discovery agent ${agentId}: ${DISCOVERY_AGENTS.map((r) => r.id).join(", ")}.`);
   const ac = await prisma.agentConfig.findFirst({ where: { name: { equals: name, mode: "insensitive" } }, select: { id: true, userId: true, accountId: true } });
   if (!ac) throw new Error(`No analyst named ${name}.`);
 
   const run = await runAgentAsRun(
-    { ...DISCOVERY_RUN, args: (target, runId) => discoveryArgs(target, runId, { tools: dry }) },
+    discoveryRun(record, { mode: "TRIAL" }),
     { userId: ac.userId, accountId: ac.accountId, environment, analystId: ac.id },
     // The kickoff its schedule line writes.
-    SCHEDULE.find((s) => s.agent === "discovery")?.message,
+    SCHEDULE.find((s) => s.agent === record.id)?.message,
   );
   console.log(`===== RUN ${run.runId}: ${run.status}${run.error ? ` (${run.error})` : ""} =====`);
   console.log("\n===== FIRST MESSAGE =====\n" + run.request.message);

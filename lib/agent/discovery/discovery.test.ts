@@ -2,16 +2,18 @@
  * The Discovery agent: its request from its record (the analyst opens its
  * instructions, then its own text; the date line, its book and the earnings
  * calendar are its context, and the schedule's kickoff its message), its six
- * tools, its send limit, and the earnings calendar read the way
- * get_earnings_calendar hands it to the model.
+ * tools, its send under the owner's settings (Trial saves and sends nothing,
+ * On sends, both under the limit, every pick saved), and the earnings
+ * calendar read the way get_earnings_calendar hands it to the model.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import type { ToolSet } from "ai";
 import { composeAgentRequest, dateLine } from "@/lib/agent/engine/engine";
-import { DISCOVERY, SENDS_A_RUN } from "@/lib/agent/engine/agents/discovery";
+import { DISCOVERY } from "@/lib/agent/engine/agents/discovery";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
-import { withSendLimit } from "./run";
+import { withDiscoverySends, type Pick } from "./run";
+import { DISCOVERY_AGENTS } from "./agents";
 import { earningsCalendar } from "@/lib/agent/context/earnings-calendar";
 
 const NOW = new Date("2026-11-18T14:00:00Z");
@@ -38,30 +40,76 @@ describe("its request", () => {
     expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_earnings_calendar", "get_market_movers", "get_stock_data", "run_screen", "web_search"]);
   });
 
-  it("is told its send limit", () => {
-    expect(built.instructions).toContain(`Send at most ${SENDS_A_RUN} a run`);
+  it("names no limit of its own: the limit is the owner's, and the send tool counts it", () => {
+    expect(built.instructions).not.toMatch(/send at most \d/i);
   });
 });
 
-describe("its send limit", () => {
-  it("sends SENDS_A_RUN stocks to the Writer, then refuses with the ones it sent", async () => {
-    const sent: string[] = [];
-    const tools = withSendLimit({ dispatch_thesis_research: { execute: async (input: { ticker: string }) => (sent.push(input.ticker), { ok: true }) } } as unknown as ToolSet);
-    const dispatch = (ticker: string) => (tools.dispatch_thesis_research as unknown as { execute: (i: unknown, o: unknown) => Promise<{ ok: boolean; error?: string }> }).execute({ ticker }, {});
-    for (const t of ["zs", "crwd", "adbe"]) expect((await dispatch(t)).ok).toBe(true);
-    const fourth = await dispatch("nke");
-    expect(fourth.ok).toBe(false);
-    expect(fourth.error).toBe(`You have sent your ${SENDS_A_RUN} stocks for this run (ZS, CRWD, ADBE). Name the rest in your write-up.`);
-    expect(sent).toEqual(["zs", "crwd", "adbe"]);
+it("is a discovery agent: the record of the schedule's per-feeds line", () => {
+  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery"]);
+  expect(DISCOVERY_AGENTS[0]).toBe(DISCOVERY);
+});
+
+type Out = { ok: boolean; error?: string; summary?: string; data?: { items?: Array<{ ticker: string; text: string }>; childRunId?: string | null } };
+const BRIEF = "Beat and raised; the drift playbook fits today.";
+
+function sends(mode: "TRIAL" | "ON", limit: number, writer: (ticker: string) => Out = (t) => ({ ok: true, summary: `Sent $${t}.`, data: { childRunId: `w_${t}` } })) {
+  const sent: string[] = [];
+  const picks: Pick[] = [];
+  const tools = withDiscoverySends(
+    { dispatch_thesis_research: { execute: async (input: { ticker: string }) => (sent.push(input.ticker), writer(input.ticker)) } } as unknown as ToolSet,
+    { mode, limit, save: async (p) => void picks.push(p) },
+  );
+  const send = (ticker: string) => (tools.dispatch_thesis_research as unknown as { execute: (i: unknown, o: unknown) => Promise<Out> }).execute({ ticker, brief: BRIEF }, {});
+  return { send, sent, picks };
+}
+
+describe("its send, on Trial", () => {
+  it("saves each pick and sends nothing, and says so plainly", async () => {
+    const { send, sent, picks } = sends("TRIAL", 3);
+    const out = await send("zs");
+    expect(out.ok).toBe(true);
+    expect(out.summary).toBe("Saved $ZS as a Trial pick (1 of 3 this run). Nothing was sent to research: this agent is on Trial.");
+    expect(out.data?.items?.[0]).toEqual({ kind: "ticker", ticker: "ZS", text: out.summary });
+    expect(sent).toEqual([]);
+    expect(picks).toEqual([{ ticker: "ZS", brief: BRIEF, mode: "TRIAL", writerRunId: null }]);
   });
 
-  it("doesn't count a send the tool refused", async () => {
+  it("saves at most the limit, then refuses with the ones it saved", async () => {
+    const { send, picks } = sends("TRIAL", 2);
+    for (const t of ["zs", "crwd"]) expect((await send(t)).ok).toBe(true);
+    const third = await send("adbe");
+    expect(third).toMatchObject({ ok: false, error: "You have sent your 2 stocks for this run (ZS, CRWD). Name the rest in your write-up." });
+    expect(picks.map((p) => p.ticker)).toEqual(["ZS", "CRWD"]);
+  });
+});
+
+describe("its send, On", () => {
+  it("sends the owner's limit to the Writer, saves each with its Writer's run, then refuses", async () => {
+    const { send, sent, picks } = sends("ON", 3);
+    for (const t of ["zs", "crwd", "adbe"]) expect((await send(t)).ok).toBe(true);
+    const fourth = await send("nke");
+    expect(fourth.ok).toBe(false);
+    expect(fourth.error).toBe("You have sent your 3 stocks for this run (ZS, CRWD, ADBE). Name the rest in your write-up.");
+    expect(sent).toEqual(["zs", "crwd", "adbe"]);
+    expect(picks).toEqual(["ZS", "CRWD", "ADBE"].map((t) => ({ ticker: t, brief: BRIEF, mode: "ON", writerRunId: `w_${t.toLowerCase()}` })));
+  });
+
+  it("counts each send in its reply", async () => {
+    const { send } = sends("ON", 1);
+    expect((await send("zs")).summary).toBe("Sent $zs. (1 of 1 this run.)");
+    expect((await send("crwd")).error).toBe("You have sent your 1 stock for this run (ZS). Name the rest in your write-up.");
+  });
+
+  it("doesn't count or save a send the Writer's tool refused", async () => {
     let n = 0;
-    const tools = withSendLimit({ dispatch_thesis_research: { execute: async () => (n++ === 0 ? { ok: false, error: "in flight" } : { ok: true }) } } as unknown as ToolSet);
-    const dispatch = (ticker: string) => (tools.dispatch_thesis_research as unknown as { execute: (i: unknown, o: unknown) => Promise<{ ok: boolean }> }).execute({ ticker }, {});
+    const { send, picks } = sends("ON", 3, (t) =>
+      n++ === 0 ? { ok: false, error: "in flight" } : n === 2 ? { ok: true, summary: "Dispatch refused", data: { childRunId: null } } : { ok: true, data: { childRunId: `w_${t}` } },
+    );
     const results = [];
-    for (const t of ["a", "b", "c", "d", "e"]) results.push((await dispatch(t)).ok);
-    expect(results).toEqual([false, true, true, true, false]);
+    for (const t of ["a", "b", "c", "d", "e", "f"]) results.push((await send(t)).ok);
+    expect(results).toEqual([false, true, true, true, true, false]);
+    expect(picks.map((p) => p.ticker)).toEqual(["C", "D", "E"]);
   });
 });
 

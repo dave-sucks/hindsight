@@ -1,6 +1,7 @@
 /**
  * The one scheduler: its triggers are the times of the agents that are on,
- * and when one fires it runs each agent due then, once per book or analyst,
+ * and when one fires it runs each agent due then, once per book, analyst,
+ * or analyst a discovery agent feeds while the owner has it on Trial or On,
  * through the runner. Through the job's own handler; the runner, the
  * database and the books are stood in for.
  */
@@ -12,7 +13,16 @@ type Handler = (ctx: { event: { data: { cron?: string } }; step: { run: (name: s
 
 const agentOf = (id: string): AgentToRun => ({ record: { id } as AgentToRun["record"], mode: id.toUpperCase(), args: () => Promise.reject(new Error("not run")) });
 
-async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; standIns?: boolean } = {}) {
+type Setting = { accountId: string; agent: string; mode: "OFF" | "TRIAL" | "ON"; sendsPerRun: number; analystIds: string[] };
+
+const ANALYSTS = [
+  { id: "analyst_a", userId: "user_1", accountId: "acct_1", tradingEnvironment: "PAPER", enabled: true },
+  { id: "analyst_b", userId: "user_1", accountId: "acct_1", tradingEnvironment: "LIVE", enabled: true },
+  { id: "analyst_paused", userId: "user_1", accountId: "acct_1", tradingEnvironment: "PAPER", enabled: false },
+  { id: "analyst_c", userId: "user_2", accountId: "acct_2", tradingEnvironment: "PAPER", enabled: true },
+];
+
+async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; standIns?: boolean; settings?: Setting[] } = {}) {
   const runs: Array<{ agent: string; target: RunFor; message?: string | null }> = [];
   let handler: Handler | null = null;
   let triggers: unknown = null;
@@ -29,7 +39,15 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
       ),
     }));
     jest.doMock("@/lib/prisma", () => ({
-      prisma: { agentConfig: { findMany: async () => [{ id: "analyst_a", userId: "user_1", accountId: "acct_1", tradingEnvironment: "PAPER" }, { id: "analyst_b", userId: "user_1", accountId: "acct_1", tradingEnvironment: "LIVE" }] } },
+      prisma: {
+        agentConfig: {
+          findMany: async ({ where }: { where: { enabled: boolean; accountId?: string; id?: { in: string[] } } }) =>
+            ANALYSTS.filter((a) => a.enabled === where.enabled && (!where.accountId || a.accountId === where.accountId) && (!where.id || where.id.in.includes(a.id))),
+        },
+        discoveryAgentSetting: {
+          findMany: async ({ where }: { where: { agent: string; mode: { not: string } } }) => (opts.settings ?? []).filter((r) => r.agent === where.agent && r.mode !== where.mode.not),
+        },
+      },
     }));
     jest.doMock("@/lib/inngest/functions/market-reviewer", () => ({
       tradedBooks: async () => [
@@ -41,7 +59,7 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
     jest.doMock("@/lib/auth/account", () => ({ getOwnerUserId: async (a: string) => (a === "acct_orphan" ? null : "user_1") }));
     jest.doMock("@/lib/market-hours", () => ({ isTradingDay: () => opts.tradingDay ?? true }));
     jest.doMock("@/lib/agent/portfolio-manager/run", () => ({ PORTFOLIO_MANAGER_RUN: agentOf("portfolio_manager") }));
-    jest.doMock("@/lib/agent/discovery/run", () => ({ DISCOVERY_RUN: agentOf("discovery") }));
+    jest.doMock("@/lib/agent/discovery/run", () => ({ DISCOVERY_RUNS: { discovery: agentOf("discovery") } }));
     const mod = await import("./agent-scheduler");
     scheduled = mod.SCHEDULED_RUNS;
     // Each line's agent, stood in, unless the test is of the real list.
@@ -72,13 +90,14 @@ it("runs each agent due once per traded book with an owner, or per enabled analy
     { agent: "portfolio_manager", target: { accountId: "acct_1", environment: "LIVE", userId: "user_1" } },
     { agent: "morning_run", target: { accountId: "acct_1", environment: "PAPER", userId: "user_1", analystId: "analyst_a" } },
     { agent: "morning_run", target: { accountId: "acct_1", environment: "LIVE", userId: "user_1", analystId: "analyst_b" } },
+    { agent: "morning_run", target: { accountId: "acct_2", environment: "PAPER", userId: "user_2", analystId: "analyst_c" } },
   ]);
 });
 
 it("hands each run its line's kickoff, when the line writes one", async () => {
   const { runs, fire } = await load([{ ...SCOUT, message: "Find this analyst's next stocks." }]);
   await fire("TZ=America/New_York 0 10 * * 2,4");
-  expect(runs.map((r) => r.message)).toEqual(["Find this analyst's next stocks.", "Find this analyst's next stocks."]);
+  expect(runs.map((r) => r.message)).toEqual(Array(3).fill("Find this analyst's next stocks."));
 });
 
 it("matches the time that fired with or without its time zone", async () => {
@@ -96,7 +115,41 @@ it("runs nothing that is off, or at another time", async () => {
 it("on a market holiday, runs only the agents that run when the market is closed", async () => {
   const { runs, fire } = await load([PM, SCOUT], { tradingDay: false });
   await fire("TZ=America/New_York 0 10 * * 2,4");
-  expect(runs.map((r) => r.agent)).toEqual(["morning_run", "morning_run"]);
+  expect(runs.map((r) => r.agent)).toEqual(["morning_run", "morning_run", "morning_run"]);
+});
+
+describe("a discovery agent: one run per enabled analyst it feeds, while the owner has it on Trial or On", () => {
+  const SCOUTING: ScheduledAgent = { agent: "discovery", cron: "0 9 * * 2,4", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." };
+  const fire = async (settings: Setting[]) => {
+    const l = await load([SCOUTING], { settings });
+    await l.fire("TZ=America/New_York 0 9 * * 2,4");
+    return l.runs;
+  };
+
+  it("runs for each analyst it feeds that is enabled, in each account where it is on Trial or On, with its kickoff", async () => {
+    const runs = await fire([
+      { accountId: "acct_1", agent: "discovery", mode: "TRIAL", sendsPerRun: 3, analystIds: ["analyst_b", "analyst_paused"] },
+      { accountId: "acct_2", agent: "discovery", mode: "ON", sendsPerRun: 5, analystIds: ["analyst_c"] },
+    ]);
+    expect(runs).toEqual([
+      { agent: "discovery", target: { accountId: "acct_1", environment: "LIVE", userId: "user_1", analystId: "analyst_b" }, message: "Find this analyst's next stocks." },
+      { agent: "discovery", target: { accountId: "acct_2", environment: "PAPER", userId: "user_2", analystId: "analyst_c" }, message: "Find this analyst's next stocks." },
+    ]);
+  });
+
+  it("runs nothing where it is Off, feeds no analyst, or has no settings", async () => {
+    expect(await fire([])).toEqual([]);
+    expect(await fire([{ accountId: "acct_1", agent: "discovery", mode: "OFF", sendsPerRun: 3, analystIds: ["analyst_a"] }])).toEqual([]);
+    expect(await fire([{ accountId: "acct_1", agent: "discovery", mode: "ON", sendsPerRun: 3, analystIds: [] }])).toEqual([]);
+  });
+
+  it("never runs for an analyst of another account, even one named in its list", async () => {
+    expect(await fire([{ accountId: "acct_1", agent: "discovery", mode: "ON", sendsPerRun: 3, analystIds: ["analyst_c"] }])).toEqual([]);
+  });
+
+  it("reads only its own settings: another discovery agent's switch doesn't run it", async () => {
+    expect(await fire([{ accountId: "acct_1", agent: "discovery_leaders", mode: "ON", sendsPerRun: 3, analystIds: ["analyst_a"] }])).toEqual([]);
+  });
 });
 
 describe("the schedule", () => {
@@ -129,19 +182,19 @@ describe("the schedule", () => {
     expect(cronInWords("15 16 * * 1,3,5")).toBe("Monday, Wednesday and Friday at 4:15 PM ET");
   });
 
-  it("has Discovery per analyst, off, its kickoff its message", () => {
+  it("has Discovery per analyst it feeds, its switch the owner's, its kickoff its message", () => {
     const { SCHEDULE, whenItRuns } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
     expect(SCHEDULE.filter((s) => s.agent === "discovery")).toEqual([
-      { agent: "discovery", cron: "0 9 * * 2,4", per: "analyst", marketDaysOnly: true, on: false, message: "Find this analyst's next stocks." },
+      { agent: "discovery", cron: "0 9 * * 2,4", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." },
     ]);
-    expect(whenItRuns({ id: "discovery" })).toBe("Tuesday and Thursday at 9:00 AM ET, one run per analyst. Off until you turn it on.");
+    expect(whenItRuns({ id: "discovery" })).toBe("Tuesday and Thursday at 9:00 AM ET, one run per analyst it feeds, while it is on Trial or On.");
   });
 
   it("runs every scheduled agent as a run that takes no messages, so its page never starts a second agent on it", () => {
     const { SCHEDULE } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
     const { READ_ONLY_RUN_MODES } = jest.requireActual("@/lib/runs/modes") as typeof import("@/lib/runs/modes");
-    const MODES: Record<string, string> = { portfolio_manager: "PORTFOLIO_MANAGER", discovery: "DISCOVERY" };
-    for (const s of SCHEDULE) expect([s.agent, READ_ONLY_RUN_MODES.has(MODES[s.agent])]).toEqual([s.agent, true]);
+    const MODES: Record<string, string> = { portfolio_manager: "PORTFOLIO_MANAGER" };
+    for (const s of SCHEDULE) expect([s.agent, READ_ONLY_RUN_MODES.has(s.per === "feeds" ? "DISCOVERY" : MODES[s.agent])]).toEqual([s.agent, true]);
   });
 
   it("fits Inngest: one to ten distinct times", () => {

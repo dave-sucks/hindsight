@@ -1,0 +1,146 @@
+"use client";
+
+/**
+ * One discovery agent's settings (expert review 5.9-9): its switch (Off,
+ * Trial, On), the most stocks a run may send, and the analysts it feeds.
+ * Each saves on change; a change takes effect from its next run. OWNER-only.
+ */
+
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { InfoRow } from "@/components/ui/info-row";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EnumChipsCombobox } from "@/components/analysts/AnalystConfigForm";
+import { setDiscoverySetting } from "@/lib/actions/discovery-settings.actions";
+import type { DiscoveryMode, DiscoverySetting } from "@/lib/agent/discovery/settings";
+
+const MODES: Array<{ value: DiscoveryMode; label: string }> = [
+  { value: "OFF", label: "Off" },
+  { value: "TRIAL", label: "Trial" },
+  { value: "ON", label: "On" },
+];
+
+const SAVED: Record<DiscoveryMode, string> = {
+  OFF: "is off: it won't run",
+  TRIAL: "is on Trial: it saves its picks and sends nothing",
+  ON: "is on: it sends its picks to research",
+};
+
+export function DiscoveryAgentForm({
+  agent,
+  name,
+  initial,
+  analysts,
+  canEdit,
+}: {
+  agent: string;
+  name: string;
+  initial: DiscoverySetting;
+  analysts: Array<{ id: string; name: string; enabled: boolean }>;
+  canEdit: boolean;
+}) {
+  const [setting, setSetting] = useState<DiscoverySetting>(initial);
+  const [limit, setLimit] = useState(String(initial.sendsPerRun));
+  const [pending, startTransition] = useTransition();
+  const label = (id: string) => {
+    const a = analysts.find((x) => x.id === id);
+    return a ? `${a.name}${a.enabled ? "" : " (paused)"}` : "An analyst no longer here";
+  };
+
+  function save(patch: Partial<DiscoverySetting>, done: (s: DiscoverySetting) => string) {
+    startTransition(async () => {
+      const r = await setDiscoverySetting({ agent, ...patch });
+      if (!r.ok) {
+        toast.error(r.error);
+        setLimit(String(setting.sendsPerRun));
+        return;
+      }
+      setSetting(r.setting);
+      setLimit(String(r.setting.sendsPerRun));
+      toast.success(done(r.setting));
+    });
+  }
+
+  function commitLimit() {
+    const raw = limit.trim();
+    const value = Number(raw);
+    if (raw === "" || value === setting.sendsPerRun) return setLimit(String(setting.sendsPerRun));
+    save({ sendsPerRun: value }, (s) => `${name} now sends at most ${s.sendsPerRun} a run`);
+  }
+
+  return (
+    <>
+      <InfoRow
+        label="Switch"
+        description="Off: it doesn't run. Trial: it runs on its schedule and saves the stocks it would have sent, and sends nothing to research, so you can see what it picks before it costs research. On: it sends them to the Writer. A change takes effect from its next run."
+        border={false}
+      >
+        <Select
+          items={MODES}
+          value={setting.mode}
+          disabled={!canEdit || pending}
+          onValueChange={(v) => v && v !== setting.mode && save({ mode: v as DiscoveryMode }, (s) => `${name} ${SAVED[s.mode]}`)}
+        >
+          <SelectTrigger size="sm" aria-label={`${name}: switch`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MODES.map((m) => (
+              <SelectItem key={m.value} value={m.value}>
+                {m.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </InfoRow>
+      <InfoRow
+        label="Most stocks a run"
+        description="The most stocks one run may send to research, or save as picks on Trial. Each one sent is a Writer's run."
+        border={false}
+      >
+        <div className="w-24">
+          <InputGroup>
+            <InputGroupInput
+              type="text"
+              inputMode="numeric"
+              size={3}
+              value={limit}
+              aria-label={`${name}: most stocks a run`}
+              disabled={!canEdit || pending}
+              onChange={(e) => setLimit(e.target.value)}
+              onBlur={commitLimit}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitLimit();
+              }}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>stocks</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+        </div>
+      </InfoRow>
+      <InfoRow
+        label="Analysts it feeds"
+        description={
+          analysts.length === 0
+            ? "You have no analysts yet. Make one, then pick it here."
+            : "It runs once for each of these that isn't paused, with that analyst's playbooks, universe and book, and sends what it finds to that analyst. With none picked it doesn't run."
+        }
+        border={false}
+      />
+      {analysts.length > 0 && canEdit && (
+        <EnumChipsCombobox
+          values={setting.analystIds}
+          options={analysts.map((a) => a.id)}
+          renderItem={label}
+          placeholder="Pick analysts"
+          onChange={(next) =>
+            !pending && save({ analystIds: next }, (s) => (s.analystIds.length ? `${name} now feeds ${s.analystIds.map(label).join(", ")}` : `${name} feeds no analyst: it won't run`))
+          }
+        />
+      )}
+      {analysts.length > 0 && !canEdit && <InfoRow label="Feeds" value={setting.analystIds.map(label).join(", ") || "None"} border={false} />}
+    </>
+  );
+}

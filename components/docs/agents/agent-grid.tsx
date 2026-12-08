@@ -45,7 +45,7 @@ export interface AgentView {
   /** The model provider's own tools, named (its web search). */
   providerTools: string[];
   /** Its line in the schedule, for an agent that runs on a clock. */
-  schedule: { when: string; per: "book" | "analyst"; marketDaysOnly: boolean; on: boolean } | null;
+  schedule: { when: string; per: "book" | "analyst" | "feeds"; marketDaysOnly: boolean; on: boolean } | null;
   /** When an event starts it, for the rest. */
   runsWhen: string | null;
   messageFrom: string;
@@ -162,14 +162,18 @@ function When({ agent }: { agent: AgentView }) {
       <div className="flex flex-col">
         <span className="text-sm font-medium">{s.when}</span>
         <span className="text-sm text-muted-foreground">
-          One run per {s.per === "book" ? "traded book" : "enabled analyst"}
+          One run per {s.per === "book" ? "traded book" : s.per === "feeds" ? "enabled analyst it feeds" : "enabled analyst"}
           {s.marketDaysOnly ? ", on days the market is open" : ""}.
         </span>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="text-sm text-muted-foreground">{s.on ? "On" : "Off"}</span>
-        <Switch checked={s.on} disabled aria-label={`${agent.name}'s schedule is ${s.on ? "on" : "off"}`} />
-      </div>
+      {s.per === "feeds" ? (
+        <span className="shrink-0 text-sm text-muted-foreground">Off, Trial or On in Settings → Discovery</span>
+      ) : (
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-sm text-muted-foreground">{s.on ? "On" : "Off"}</span>
+          <Switch checked={s.on} disabled aria-label={`${agent.name}'s schedule is ${s.on ? "on" : "off"}`} />
+        </div>
+      )}
     </div>
   );
 }

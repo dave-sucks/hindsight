@@ -16,7 +16,7 @@ dispatch_thesis_research, one stock a call, with its brief:
 - where the stock came from (the screen, the calendar, the movers, a search) and why now.
 Leave source_link out: it is for a stock someone else pitched, and these come from your own lists.
 
-Send at most 3 a run (the tool refuses the next), and no more than the analyst has free slots. Send only stocks that clear: never loosen a rule to fill a slot. Sending none is a normal result.
+Send no more than this run's limit (the tool says how many it has sent and refuses the next), and no more than the analyst has free slots. Send only stocks that clear: never loosen a rule to fill a slot. Sending none is a normal result.
 
 ## Your write-up
 When you are done, reply with a short write-up and call no tool: each stock you sent, its playbook and why, a line each; the best ones you passed on and why; and what your lists lacked.

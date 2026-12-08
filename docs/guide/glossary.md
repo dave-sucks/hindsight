@@ -60,7 +60,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Morning run:** each analyst's review of its whole book, every run day at 10 AM. See [Morning runs](agents/morning-runs.md).
 - **Trigger run:** an analyst's short look at one stock, started by a trigger that fired. See [Trigger runs](agents/trigger-runs.md).
 - **Chat:** the agent you talk to, on one analyst or the whole account. See [Chat](agents/chat.md).
-- **Discovery:** finding new stocks for an analyst. It's done in chat, which carries the tools and rules for it; a scheduled Discovery agent per analyst exists and is off. See [Discovery](agents/discovery.md).
+- **Discovery:** finding new stocks for an analyst. It's done in chat, which carries the tools and rules for it; discovery agents also run on a schedule for the analysts you have each feed, Off, Trial or On in Settings → Discovery. See [Discovery](agents/discovery.md).
 - **The Writer:** the only agent that writes a whole thesis, from in-depth research. See [the Writer](agents/writer.md).
 - **After the buy:** the run on a stock right after a buy or an add fills. See [After the buy](agents/after-the-buy.md).
 - **Post-trade write-up:** the agent that writes the note on a trade an Auto trigger made, with no trade tools. See [Trigger runs](agents/trigger-runs.md).
