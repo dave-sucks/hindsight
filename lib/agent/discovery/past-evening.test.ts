@@ -106,6 +106,10 @@ describe("the SEC as of that evening", () => {
   const search = { hits: { total: { value: 2 }, hits: [hit("0001045810-26-000101", ["2.02", "9.01"], "2026-11-20"), hit("0001045810-26-000099", ["2.02", "9.01"], "2026-11-09")] } };
   const companies = { fields: ["cik", "name", "ticker", "exchange"], data: [[1045810, "NVIDIA CORP", "NVDA", "Nasdaq"]] };
   const urls: string[] = [];
+  const realFetch = global.fetch;
+  afterAll(() => {
+    global.fetch = realFetch;
+  });
 
   beforeEach(() => {
     __resetCikCache();
