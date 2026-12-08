@@ -67,12 +67,14 @@ const CHANGED: Record<string, string> = {
   "chat.pinned_bare": HOW_A_LOOK_ENDS,
   "sample.chat": HOW_A_LOOK_ENDS,
   "sample.portfolio_manager": HOW_A_LOOK_ENDS,
-  "sample.discovery": "the base breakout's name and summary since its review (1.3, 2026-12-03), on the analyst's playbook line",
   "sample.portfolio_digest": "the evening summary reports each proposal's reason with no view of its own, is given the Portfolio Manager's write-up, and may search the web (2026-11-23)",
 };
 
 /** Agents main never had, so nothing of theirs was hashed. */
-const NEW: Record<string, string> = { "sample.after_buy": "After the buy is a new agent (2026-11-19): main never sent it" };
+const NEW: Record<string, string> = {
+  "sample.after_buy": "After the buy is a new agent (2026-11-19): main never sent it",
+  "sample.discovery_earnings_winners": "Earnings winners is a new agent (review 5.9-4, 2026-12-08), in place of the draft Discovery agent: main never sent it",
+};
 
 describe("instructions are markdown files: a move, not an edit", () => {
   const sent = sentRequests();
@@ -121,7 +123,8 @@ describe("the instruction files", () => {
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).
       market_reviewer: ["how-you-write.md"],
       portfolio_digest: [],
-      discovery: [],
+      // Its write-up is read by you, so it reads how to write; it decides no trade (review 5.9-4).
+      discovery_earnings_winners: ["how-you-write.md"],
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
     expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}`)).toBe(true);
@@ -139,7 +142,7 @@ describe("the instruction files", () => {
     // The Portfolio Manager's trades have no count (expert review 5.7-9): its text names none.
     expect(instructionText("portfolio-manager.md")).not.toMatch(/at most \d+ proposals/i);
     // A discovery agent's limit is the owner's (its sheet on the Agents page): its text names no number, its send tool counts.
-    expect(instructionText("discovery.md")).not.toMatch(/send at most \d/i);
+    expect(instructionText("discovery-earnings-winners.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
     expect(instructionText("market-reviewer.md")).toContain(`About ${DIGEST_CHARS.toLocaleString("en-US")} characters in all`);
   });

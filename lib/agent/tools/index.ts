@@ -15,7 +15,6 @@ import { getStockData } from "./get-stock-data";
 import { getEarningsData } from "./get-earnings-data";
 import { getEarningsCalendar } from "./get-earnings-calendar";
 import { getMarketMovers } from "./get-market-movers";
-import { runScreenTool } from "./run-screen";
 import { screenStocks } from "./screen-stocks";
 import { readTradeResultsTool } from "./read-trade-results";
 import { getSecFilings } from "./get-sec-filings";
@@ -113,7 +112,6 @@ export function createResearchTools(ctx: ToolCtx) {
     get_earnings_data: getEarningsData(newCtx),
     get_earnings_calendar: getEarningsCalendar(newCtx),
     get_market_movers: getMarketMovers(newCtx),
-    run_screen: runScreenTool(newCtx),
     screen_stocks: screenStocks(newCtx),
     read_trade_results: readTradeResultsTool(newCtx),
     get_sec_filings: getSecFilings(newCtx),
@@ -164,7 +162,6 @@ export { getStockData } from "./get-stock-data";
 export { getEarningsData } from "./get-earnings-data";
 export { getEarningsCalendar } from "./get-earnings-calendar";
 export { getMarketMovers } from "./get-market-movers";
-export { runScreenTool } from "./run-screen";
 export { screenStocks } from "./screen-stocks";
 export { readTradeResultsTool } from "./read-trade-results";
 export { getSecFilings } from "./get-sec-filings";

@@ -13,7 +13,7 @@ import { POST_TRADE_WRITEUP } from "./post-trade-writeup";
 import { AFTER_BUY } from "./after-buy";
 import { MORNING_RUN } from "./morning-run";
 import { CHAT } from "./chat";
-import { DISCOVERY } from "./discovery";
+import { EARNINGS_WINNERS } from "./earnings-winners";
 
 /** In the order they moved onto the engine. */
-export const AGENTS: readonly AgentRecord[] = [PORTFOLIO_MANAGER, MARKET_REVIEWER, PORTFOLIO_DIGEST, WRITER, HOLDING_REFRESH, TRIGGER_RUN, POST_TRADE_WRITEUP, MORNING_RUN, CHAT, DISCOVERY, AFTER_BUY];
+export const AGENTS: readonly AgentRecord[] = [PORTFOLIO_MANAGER, MARKET_REVIEWER, PORTFOLIO_DIGEST, WRITER, HOLDING_REFRESH, TRIGGER_RUN, POST_TRADE_WRITEUP, MORNING_RUN, CHAT, EARNINGS_WINNERS, AFTER_BUY];

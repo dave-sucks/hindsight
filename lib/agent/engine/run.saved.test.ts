@@ -117,7 +117,7 @@ it("a run whose first message carries the book saves the same read on the run fo
     toModelOutput: ({ output }: { output: typeof onScreen }) => ({ type: "json", value: { summary: output.summary, data: { theses: output.data.theses } } }),
   };
   // Discovery's shape: an analyst's run whose context reads its book.
-  const record: RunnableRecord = { ...RECORD, id: "discovery", subject: "analyst", instructions: ["discovery.md"], context: ["the_book", "message"] };
+  const record: RunnableRecord = { ...RECORD, id: "discovery_earnings_winners", subject: "analyst", instructions: ["discovery-earnings-winners.md"], context: ["the_book", "message"] };
   const subject = { kind: "analyst" as const, userId: FOR.userId, accountId: FOR.accountId, environment: FOR.environment, analystId: FOR.analystId };
   await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_theses } as never }) }), FOR);
   expect(reads).toEqual([{}]);

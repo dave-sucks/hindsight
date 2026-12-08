@@ -66,7 +66,9 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "eps_surprise", column: "epsSurprisePct", says: "Last report's EPS against the estimate, percent.", unit: "%" },
   { key: "revenue_surprise", column: "revenueSurprisePct", says: "Last report's revenue against the estimate, percent.", unit: "%" },
   { key: "report_day_move", column: "reportDayMovePct", says: "The move on the session that traded the last report, percent.", unit: "%" },
+  { key: "report_day_vs_sp", column: "reportDayVsSpPct", says: "That session's move minus the S&P's the same day, percentage points (positive = beat the S&P).", unit: "pts" },
   { key: "report_day_volume", column: "reportDayVolumeRatio", says: "That session's volume as a multiple of normal.", unit: "×" },
+  { key: "report_reaction", column: "reportReaction", says: "The market's reaction to the last report: report_day_vs_sp times report_day_volume (+10 points on 2× volume = 20). Sort by it to rank a day's reports.", unit: "" },
   { key: "sessions_since_report", column: "reportSessionsAgo", says: "Sessions since the session that traded the last report (0 = today).", unit: "days" },
 ];
 

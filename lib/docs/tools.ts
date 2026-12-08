@@ -143,11 +143,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
       { source: "alpaca", title: "Most active", description: "Top stocks by volume today.", endpoint: "/v1beta1/screener/stocks/most-actives", example: "NVDA 312M shares" },
     ],
   },
-  run_screen: {
-    name: "Setup screens",
+  screen_stocks: {
+    name: "Stock screen",
     kind: "market",
     sources: ["alpaca", "finnhub"],
-    summary: "A candidate list for one setup, with the numbers: post-earnings drift, episodic pivots, pullbacks to a rising average, base breakouts and momentum leaders.",
+    summary: "One search over every US stock as of the last close, with a filter on each number the triggers read (volume, strength, the averages, the high, the last report and the market's reaction to it), sorted and cut, with how many matched.",
   },
   get_catalyst_calendar: {
     name: "FDA catalyst calendar",

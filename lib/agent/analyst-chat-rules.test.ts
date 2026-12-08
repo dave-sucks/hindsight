@@ -47,7 +47,7 @@ it("the builder names every seed source it has wherever it names one, and each p
   expect(PROMPTS.builder).toContain("**get_catalyst_calendar**");
   for (const [mode, prompt] of Object.entries(PROMPTS)) {
     const has = new Set([...(MODES[mode as "builder" | "editor"].toolAllowlist ?? []), "suggest_config"]);
-    const named = [...new Set(prompt.match(/\b(get_[a-z_]+|list_analysts|read_knowledge_library|ask_question|web_search|run_screen)\b/g))];
+    const named = [...new Set(prompt.match(/\b(get_[a-z_]+|list_analysts|read_knowledge_library|ask_question|web_search|screen_stocks)\b/g))];
     expect({ mode, missing: named.filter((t) => !has.has(t)) }).toEqual({ mode, missing: [] });
   }
 });

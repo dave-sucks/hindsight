@@ -63,6 +63,18 @@ describe("screenRow", () => {
     expect(withReports.nextReportDate).toBe("2027-02-20");
   });
 
+  it("reads the market's reaction to the report: the report day's move against the S&P, times its volume against normal", () => {
+    const reportDate = stock[274].date;
+    const r = screenRow(stock, spy, [{ reportDate, hour: "bmo", epsActual: 1.1, epsEstimate: 1.0, revenueActual: 105, revenueEstimate: 100 }], today)!;
+    const pc = stock[273].close;
+    const spyPct = ((spy[274].close - spy[273].close) / spy[273].close) * 100;
+    const vsSp = ((142 - pc) / pc) * 100 - spyPct;
+    expect(r.reportSessionsAgo).toBe(0);
+    expect(r.reportDayVsSpPct).toBeCloseTo(vsSp, 1);
+    expect(r.reportReaction).toBeCloseTo(vsSp * r.reportDayVolumeRatio!, 0);
+    expect(screenRow(stock, spy, [], today)!.reportReaction).toBeNull();
+  });
+
   it("is null with too little history", () => {
     expect(screenRow(stock.slice(0, 10), spy, [], today)).toBeNull();
   });

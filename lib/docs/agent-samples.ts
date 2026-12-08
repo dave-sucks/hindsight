@@ -31,7 +31,7 @@ import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { playbookBuysText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { playbookBuysText, playbookRulesText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
@@ -175,14 +175,14 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "a chat pinned to an analyst, and your next message",
     build: () => ({ request: chatRequest(CHAT_CASES.pinned as never), newest: chatNewest(SAMPLE_NOW, PIECES, "PAPER", { book: OUR_STOCKS }) }),
   },
-  discovery: {
-    from: "the morning case's analyst and the stand-in book, on its schedule's kickoff",
+  discovery_earnings_winners: {
+    from: "the morning case's analyst and the stand-in book, with the post-earnings drift playbook's rules, on its schedule's kickoff",
     build: (record) => ({
-      request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === "discovery")?.message }, {
+      request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           the_book: OUR_STOCKS,
-          earnings_calendar: "## The earnings calendar\n\nReported, last 7 days:\n- $DDD 2026-11-10: EPS $1.20 vs $1.00 est — beat by 20.0%\n\nReporting, next 14 days:\n- $EEE 2026-11-19: EPS est $0.85 after close",
+          playbook_rules: playbookRulesText([getSetup("PEAD")!]),
         },
       }),
     }),

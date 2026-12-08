@@ -1,53 +1,66 @@
 /**
- * The Discovery agent: its request from its record (the analyst opens its
- * instructions, then its own text; the date line, its book and the earnings
- * calendar are its context, and the schedule's kickoff its message), its six
- * tools, its send under the owner's settings (Trial saves and sends nothing,
- * On sends, both under the limit, every pick saved), and the earnings
- * calendar read the way get_earnings_calendar hands it to the model.
+ * Earnings winners, the first discovery agent (expert review 5.9-4): its
+ * request from its record (the analyst opens its instructions, then its own
+ * text; the date line, its book and its playbooks' rules are its context,
+ * and the schedule's kickoff its message), its five tools, and no number
+ * that is a setting or a playbook's. Then every discovery agent's send under
+ * the owner's settings (Trial saves and sends nothing, On sends, both under
+ * the limit, every pick saved), and the earnings calendar block read the way
+ * get_earnings_calendar hands it to the model.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import type { ToolSet } from "ai";
+import { readFileSync } from "fs";
+import { join } from "path";
 import { composeAgentRequest, dateLine } from "@/lib/agent/engine/engine";
-import { DISCOVERY } from "@/lib/agent/engine/agents/discovery";
+import { EARNINGS_WINNERS } from "@/lib/agent/engine/agents/earnings-winners";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
+import { playbookRulesText } from "@/lib/agent/context/playbooks";
+import { getSetup } from "@/lib/agent/knowledge/setups";
 import { withDiscoverySends, type Pick } from "./run";
 import { DISCOVERY_AGENTS } from "./agents";
 import { earningsCalendar } from "@/lib/agent/context/earnings-calendar";
 
-const NOW = new Date("2026-11-18T14:00:00Z");
-const KICKOFF = SCHEDULE.find((s) => s.agent === "discovery")!.message!;
+const NOW = new Date("2026-11-18T23:30:00Z");
+const KICKOFF = SCHEDULE.find((s) => s.agent === "discovery_earnings_winners")!.message!;
 const BOOK = "## The book\nHolding (1):\n- IOT · PEAD Specialist · Samsara keeps winning fleets.\nWatching (0):\n- none";
-const CALENDAR = "## The earnings calendar\n\nReported, last 7 days:\n- $ZS 2026-11-17: EPS $0.90 vs $0.80 est — beat by 12.5%";
+const RULES = playbookRulesText([getSetup("PEAD")!])!;
 
-describe("its request", () => {
-  const built = composeAgentRequest(DISCOVERY, { now: NOW, environment: "PAPER", message: KICKOFF }, {
-    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", the_book: BOOK, earnings_calendar: CALENDAR },
+describe("Earnings winners: its request", () => {
+  const built = composeAgentRequest(EARNINGS_WINNERS, { now: NOW, environment: "PAPER", message: KICKOFF }, {
+    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", the_book: BOOK, playbook_rules: RULES },
   });
 
-  it("opens its instructions with the analyst, then its own text", () => {
+  it("opens its instructions with the analyst, then its own text, with how to write imported", () => {
     expect(built.instructions.startsWith("## Analyst: PEAD Specialist")).toBe(true);
-    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery.md"]);
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-earnings-winners.md"]);
+    expect(built.instructions).toContain("## How you write");
   });
 
-  it("starts with the date line, its book and the earnings calendar, then the schedule's kickoff", () => {
-    expect(KICKOFF).toBe("Find this analyst's next stocks.");
-    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, CALENDAR, KICKOFF].join("\n\n"));
+  it("starts with the date line, its book and its playbooks' rules (the test it screens with), then the schedule's kickoff", () => {
+    expect(KICKOFF).toBe("Work today's earnings reports for this analyst.");
+    expect(RULES).toContain("Needs:");
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, RULES, KICKOFF].join("\n\n"));
   });
 
-  it("has its six tools and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_earnings_calendar", "get_market_movers", "get_stock_data", "run_screen", "web_search"]);
+  it("has the screen, the calendar, one stock's data, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_earnings_calendar", "get_stock_data", "screen_stocks", "web_search"]);
   });
 
-  it("names no limit of its own: the limit is the owner's, and the send tool counts it", () => {
-    expect(built.instructions).not.toMatch(/send at most \d/i);
+  it("names no number of its own: the test's numbers are the playbook's, the limit the owner's, and it names no tool as a rule", () => {
+    const own = readFileSync(join(__dirname, "../engine/agents/discovery-earnings-winners.md"), "utf8").split("\n@")[0].replace(/^\d+\. /gm, "");
+    expect(own).not.toMatch(/\d/);
+    expect(own).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
   });
 });
 
-it("is a discovery agent: the record of the schedule's per-feeds line", () => {
-  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery"]);
-  expect(DISCOVERY_AGENTS[0]).toBe(DISCOVERY);
+it("Earnings winners is the discovery agent: the record of the schedule's per-feeds line, run after the 5:30 PM screen table", () => {
+  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners"]);
+  expect(DISCOVERY_AGENTS[0]).toBe(EARNINGS_WINNERS);
+  const line = SCHEDULE.find((s) => s.agent === "discovery_earnings_winners")!;
+  const [minute, hour] = line.cron.split(" ").map(Number);
+  expect(hour * 60 + minute).toBeGreaterThan(17 * 60 + 30);
 });
 
 type Out = { ok: boolean; error?: string; summary?: string; data?: { items?: Array<{ ticker: string; text: string }>; childRunId?: string | null } };
@@ -123,7 +136,7 @@ describe("its send, On", () => {
   });
 });
 
-describe("the earnings calendar it starts with", () => {
+describe("the earnings calendar block", () => {
   it("is get_earnings_calendar's own lines outside the book: reported in the last 7 days, reporting in the next 14", async () => {
     const asked: unknown[] = [];
     const tools = {

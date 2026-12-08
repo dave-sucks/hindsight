@@ -34,7 +34,8 @@ export interface ScheduledAgent {
 export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "portfolio_manager", cron: "30 10 * * 4", per: "book", marketDaysOnly: true, on: true },
   // Discovery agents: each runs only for the analysts the owner has it feed, while it is on Trial or On (its sheet on the Agents page).
-  { agent: "discovery", cron: "0 9 * * 2,4", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." },
+  // Earnings winners: each trading evening, an hour after the 5:30 PM job builds the screen table (lib/inngest/functions/market-prices.ts).
+  { agent: "discovery_earnings_winners", cron: "30 18 * * 1-5", per: "feeds", marketDaysOnly: true, on: true, message: "Work today's earnings reports for this analyst." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */

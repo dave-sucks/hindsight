@@ -79,6 +79,10 @@ export interface ScreenRowValues {
   revenueSurprisePct: number | null;
   reportDayMovePct: number | null;
   reportDayVolumeRatio: number | null;
+  /** That session's move minus the S&P's the same day, percentage points. */
+  reportDayVsSpPct: number | null;
+  /** The market's reaction to the report: that session's move against the S&P times its volume against normal (+10 points on 2× volume = 20). */
+  reportReaction: number | null;
   reportSessionsAgo: number | null;
   nextReportDate: string | null;
 }
@@ -121,6 +125,7 @@ export function screenRow(bars: DailyBar[], spyBars: DailyBar[], reports: Report
   const last = done[0] ?? null;
   const next = reports.filter((x) => x.reportDate > today || (x.reportDate === today && x.epsActual == null)).sort((a, b) => a.reportDate.localeCompare(b.reportDate))[0] ?? null;
   const reportDay = last ? reportDayOf(bars, { date: last.reportDate, hour: last.hour }, spyBars, bars.length) : null;
+  const reportDayVsSp = reportDay && reportDay.spyPct != null ? r(reportDay.pct - reportDay.spyPct) : null;
 
   const flush = structure.flush;
   const hl = flush?.higherLow;
@@ -162,6 +167,8 @@ export function screenRow(bars: DailyBar[], spyBars: DailyBar[], reports: Report
     revenueSurprisePct: last && last.revenueActual != null ? r(surprisePct(last.revenueActual, last.revenueEstimate), 1) : null,
     reportDayMovePct: reportDay?.pct ?? null,
     reportDayVolumeRatio: reportDay?.volumeRatio ?? null,
+    reportDayVsSpPct: reportDayVsSp,
+    reportReaction: reportDayVsSp != null && reportDay?.volumeRatio != null ? r(reportDayVsSp * reportDay.volumeRatio, 1) : null,
     reportSessionsAgo: reportDay?.sessionsAgo ?? null,
     nextReportDate: next?.reportDate ?? null,
   };
