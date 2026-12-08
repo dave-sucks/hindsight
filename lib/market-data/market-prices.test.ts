@@ -26,6 +26,17 @@ describe("planFill", () => {
     // From the oldest last stored day, that day included: a missed night heals and a corrected bar is rewritten.
     expect(plan.catchUpFrom).toBe("2026-12-03");
   });
+  it("fetches whole a stock that stopped trading, instead of widening the batch's catch-up", () => {
+    const last = new Map([
+      ["HALTED", "2026-09-01"],
+      ["MU", "2026-12-04"],
+      ["NVDA", "2026-11-24"],
+    ]);
+    const plan = planFill(["HALTED", "MU", "NVDA"], last, new Set(), today);
+    expect(plan.full).toEqual(["HALTED"]);
+    expect(plan.catchUp).toEqual(["MU", "NVDA"]);
+    expect(plan.catchUpFrom).toBe("2026-11-24");
+  });
   it("has nothing to catch up when every stock is new", () => {
     expect(planFill(["A"], new Map(), new Set(), today)).toEqual({ full: ["A"], catchUp: [], catchUpFrom: null });
   });

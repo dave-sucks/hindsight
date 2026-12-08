@@ -43,21 +43,32 @@ export interface FillPlan {
   catchUpFrom: string | null;
 }
 
+/** A stock whose last stored day is this many days behind the batch's newest is fetched whole, so one halted stock never drags its batch's catch-up back. */
+export const CATCH_UP_MAX_DAYS = 10;
+
 /**
  * Which symbols of one batch need their whole history and which only the days
  * since their last stored one. `lastStored` is each symbol's latest stored
  * date (absent = nothing stored); `refetch` are symbols whose history no
  * longer matches the vendor's adjusted series. A last stored day older than
- * the history window is a full fetch.
+ * the history window, or CATCH_UP_MAX_DAYS behind the batch's newest, is a
+ * full fetch: the catch-up is one request from the oldest last day, and a
+ * stock that stopped trading would otherwise widen it for every stock beside it.
  */
 export function planFill(symbols: string[], lastStored: Map<string, string>, refetch: Set<string>, today: string): FillPlan {
   const firstDay = daysBefore(today, HISTORY_DAYS);
+  let newest: string | null = null;
+  for (const s of symbols) {
+    const last = lastStored.get(s);
+    if (last && (newest == null || last > newest)) newest = last;
+  }
+  const staleBefore = newest ? daysBefore(newest, CATCH_UP_MAX_DAYS) : firstDay;
   const full: string[] = [];
   const catchUp: string[] = [];
   let catchUpFrom: string | null = null;
   for (const s of symbols) {
     const last = lastStored.get(s);
-    if (!last || refetch.has(s) || last < firstDay) {
+    if (!last || refetch.has(s) || last < firstDay || last < staleBefore) {
       full.push(s);
       continue;
     }
