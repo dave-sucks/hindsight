@@ -1,6 +1,7 @@
 /**
- * market-prices — 5:30 PM ET every weekday: the whole market's stock list and
- * daily prices, for the evening screen table (review 5.9-1).
+ * market-prices — 5:30 PM ET every weekday: the whole market's stock list,
+ * daily prices and reports, and the evening screen table built from them
+ * (review 5.9-1).
  *
  * 1. The list: every US common stock on Nasdaq's screener at or above the
  *    lowest market-cap floor among the enabled analysts (none if any has none),
@@ -13,6 +14,11 @@
  *    rest everything since their last stored day (lib/market-data/market-prices.ts).
  *    The first run fills the year; a missed night heals the next.
  * 5. Days older than the window go.
+ * 6. Every company's reports, past and coming, from Finnhub's calendar
+ *    (lib/market-data/report-results.ts).
+ * 7. The evening screen table: one row per stock for tonight's close, written
+ *    over last evening's, then the strength ranks across it
+ *    (lib/market-data/screen-table.ts). No trigger reads it yet.
  *
  * Alpaca's daily bars, consolidated tape, split-adjusted; no live quote and no
  * Data Cache. Calls go through the quote budget as "other", so the trigger
@@ -37,9 +43,21 @@ import {
   storedCloses,
   storedMatches,
 } from "@/lib/market-data/market-prices";
+import {
+  newestStoredReport,
+  pruneOldReports,
+  readFrom,
+  readWindow,
+  REPORTS_AHEAD_DAYS,
+  saveWindow,
+  windows,
+} from "@/lib/market-data/report-results";
+import { finishScreenTable, storedBars, writeScreenRows } from "@/lib/market-data/screen-table";
 
 /** Symbols per step: a year for 200 is about 55,000 bars, six pages. */
 const BATCH = 200;
+/** Stocks per screen-table step: a year each read from the table and charted twice. */
+const SCREEN_BATCH = 400;
 /** How far back a split is looked for. */
 const SPLIT_LOOKBACK_DAYS = 30;
 
@@ -52,7 +70,7 @@ export const marketPrices = inngest.createFunction(
   },
   [{ cron: "TZ=America/New_York 30 17 * * 1-5" }, { event: "app/market-prices.refresh" }],
   async ({ step }) => {
-    const today = await step.run("today", () => nyDate());
+    const { today, startedAt } = await step.run("today", () => ({ today: nyDate(), startedAt: new Date().toISOString() }));
 
     const list = await step.run("stock-list", async () => {
       const analysts = await prisma.agentConfig.findMany({ where: { enabled: true }, select: { marketCapMin: true } });
@@ -111,12 +129,51 @@ export const marketPrices = inngest.createFunction(
 
     const pruned = await step.run("prune", () => pruneOldDays(today));
 
+    const reports = await step.run("reports", async () => {
+      const from = readFrom(today, await newestStoredReport(today));
+      let saved = 0;
+      const failed: string[] = [];
+      for (const [a, b] of windows(from, daysBefore(today, -REPORTS_AHEAD_DAYS))) {
+        const rows = await readWindow(a, b);
+        if (rows == null) failed.push(`${a}..${b}`);
+        else saved += await saveWindow(a, b, rows);
+      }
+      return { from, saved, failed, pruned: await pruneOldReports(today) };
+    });
+
+    let screened = 0;
+    const short: string[] = [];
+    for (let i = 0; i < symbols.length; i += SCREEN_BATCH) {
+      const r = await step.run(`screen-${i / SCREEN_BATCH}`, async () => {
+        const spy = (await storedBars(["SPY"])).get("SPY") ?? [];
+        return writeScreenRows(symbols.slice(i, i + SCREEN_BATCH), spy, today);
+      });
+      screened += r.written;
+      short.push(...r.short);
+    }
+    const table = await step.run("screen-finish", () => finishScreenTable(new Date(startedAt)));
+
     console.log(
       `[market-prices] ${today}: list ${list.symbols.length}/${list.listed} (floor ${list.floor ?? "none"}); ` +
         `filled ${symbols.length} symbols, ${written} rows, ${filledFull} whole years, ${refetch.length} refetched after a split` +
         (missing.length ? `; no bars for ${missing.length} (${missing.slice(0, 20).join(", ")}${missing.length > 20 ? ", …" : ""})` : "") +
-        `; pruned ${pruned}`,
+        `; pruned ${pruned}` +
+        `; reports ${reports.saved} from ${reports.from}` +
+        (reports.failed.length ? ` (failed ${reports.failed.join(", ")})` : "") +
+        `; screen table ${screened} rows, ${table.ranked} ranked, ${table.dropped} dropped, ${short.length} too short`,
     );
-    return { today, listed: list.symbols.length, symbols: symbols.length, written, filledFull, refetched: refetch, missing: missing.length, pruned };
+    return {
+      today,
+      listed: list.symbols.length,
+      symbols: symbols.length,
+      written,
+      filledFull,
+      refetched: refetch,
+      missing: missing.length,
+      pruned,
+      reports,
+      screened,
+      ranked: table.ranked,
+    };
   },
 );

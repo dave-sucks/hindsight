@@ -235,6 +235,7 @@ export const REPORT_DAY_LOOKBACK = 10;
 export const M1 = 21;
 export const M3 = 63;
 export const M6 = 126;
+export const M12 = 252;
 
 // ── Small helpers ─────────────────────────────────────────────────────────
 
@@ -439,9 +440,16 @@ function volumeRatioAt(bars: DailyBar[], i: number): number | null {
  * The session that traded a report, once it has closed. Before the open: the
  * report's date; after the close: the next session; not said: whichever of the
  * two traded the heavier volume against its normal. Null when that session
- * isn't a completed bar yet, or is more than REPORT_DAY_LOOKBACK sessions back.
+ * isn't a completed bar yet, or is more than `lookback` sessions back
+ * (REPORT_DAY_LOOKBACK for the chart; the evening screen table reads any
+ * report its year of bars holds).
  */
-export function reportDayOf(bars: DailyBar[], report: { date: string; hour?: string | null }, spyBars?: DailyBar[]): ReportDay | null {
+export function reportDayOf(
+  bars: DailyBar[],
+  report: { date: string; hour?: string | null },
+  spyBars?: DailyBar[],
+  lookback: number = REPORT_DAY_LOOKBACK,
+): ReportDay | null {
   const first = bars.findIndex((b) => b.date >= report.date);
   if (first < 1) return null;
   const hour = report.hour === "bmo" || report.hour === "amc" ? report.hour : null;
@@ -452,7 +460,7 @@ export function reportDayOf(bars: DailyBar[], report: { date: string; hour?: str
   }
   if (i >= bars.length) return null;
   const sessionsAgo = bars.length - 1 - i;
-  if (sessionsAgo >= REPORT_DAY_LOOKBACK) return null;
+  if (sessionsAgo >= lookback) return null;
   const b = bars[i];
   const pc = bars[i - 1].close;
   if (!(pc > 0)) return null;
@@ -480,23 +488,34 @@ function windowReturn(closes: number[], n: number): number | null {
   return from > 0 ? pctChange(from, closes[closes.length - 1]) : null;
 }
 
+/** The stock's closes and the benchmark's on the days both traded (the bars need not start on the same day). */
+function alignedCloses(stock: DailyBar[], bench: DailyBar[]): { s: number[]; bm: number[] } {
+  const benchByDate = new Map(bench.map((b) => [b.date, b.close]));
+  const aligned = stock.filter((b) => benchByDate.has(b.date));
+  return { s: aligned.map((b) => b.close), bm: aligned.map((b) => benchByDate.get(b.date)!) };
+}
+
+function relativeOver(s: number[], bm: number[], n: number): number | null {
+  const a = windowReturn(s, n);
+  const b = windowReturn(bm, n);
+  return a != null && b != null ? round1(a - b) : null;
+}
+
 /**
  * Stock minus benchmark return over 1/3/6 months, aligned by date (the
  * stock's and the ETF's bars need not start on the same day).
  */
 export function relativeReturns(stock: DailyBar[], bench: DailyBar[]): RelativeReturns | null {
   if (bench.length === 0) return null;
-  const benchByDate = new Map(bench.map((b) => [b.date, b.close]));
-  const aligned = stock.filter((b) => benchByDate.has(b.date));
-  if (aligned.length <= M1) return null;
-  const s = aligned.map((b) => b.close);
-  const bm = aligned.map((b) => benchByDate.get(b.date)!);
-  const diff = (n: number) => {
-    const a = windowReturn(s, n);
-    const b = windowReturn(bm, n);
-    return a != null && b != null ? round1(a - b) : null;
-  };
-  return { m1: diff(M1), m3: diff(M3), m6: diff(M6) };
+  const { s, bm } = alignedCloses(stock, bench);
+  if (s.length <= M1) return null;
+  return { m1: relativeOver(s, bm, M1), m3: relativeOver(s, bm, M3), m6: relativeOver(s, bm, M6) };
+}
+
+/** Stock minus benchmark return over any number of sessions, aligned by date as relativeReturns is; null without that much history. */
+export function relativeReturnOver(stock: DailyBar[], bench: DailyBar[], sessions: number): number | null {
+  const { s, bm } = alignedCloses(stock, bench);
+  return relativeOver(s, bm, sessions);
 }
 
 /**

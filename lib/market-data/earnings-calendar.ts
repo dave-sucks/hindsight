@@ -54,7 +54,7 @@ function normalize(row: FinnhubCalendarRow): EarningsReport | null {
 }
 
 /** Every calendar row in [from, to], normalized, and whether the read failed. Symbol-scoped when given. */
-async function readCalendarRows(opts: { from: string; to: string; symbol?: string }): Promise<{ rows: EarningsReport[]; failed: boolean }> {
+export async function readCalendarRows(opts: { from: string; to: string; symbol?: string }): Promise<{ rows: EarningsReport[]; failed: boolean }> {
   const sym = opts.symbol ? `&symbol=${opts.symbol.toUpperCase()}` : "";
   const res = await finnhub(`/calendar/earnings?from=${opts.from}&to=${opts.to}${sym}`, 1);
   if (res.error || res.data == null) return { rows: [], failed: true };
