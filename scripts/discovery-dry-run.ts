@@ -2,7 +2,7 @@
  * discovery-dry-run.ts — a discovery agent for one analyst, run once by hand
  * on Trial, whatever its setting: nothing is sent to research.
  *
- *   npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" [PAPER|LIVE] [agent id, default discovery]
+ *   npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" [PAPER|LIVE] [agent id, default discovery_earnings_winners]
  *
  * The run is real: the runner opens a DISCOVERY run (/runs/<id>), runs the
  * agent with its schedule line's kickoff and keeps its books, as the
@@ -19,7 +19,7 @@ import { SCHEDULE } from "@/lib/agent/engine/schedule";
 async function main() {
   const name = process.argv[2];
   const environment = process.argv[3] === "LIVE" ? "LIVE" : "PAPER";
-  const agentId = process.argv[4] ?? "discovery";
+  const agentId = process.argv[4] ?? "discovery_earnings_winners";
   if (!name) throw new Error('Name the analyst: scripts/discovery-dry-run.ts "PEAD Specialist"');
   const record = DISCOVERY_AGENTS.find((r) => r.id === agentId);
   if (!record) throw new Error(`No discovery agent ${agentId}: ${DISCOVERY_AGENTS.map((r) => r.id).join(", ")}.`);

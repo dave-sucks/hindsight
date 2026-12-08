@@ -318,7 +318,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_earnings_data",
       "get_earnings_calendar",
       "get_market_movers",
-      "run_screen",
+      "screen_stocks",
       // How the closed book actually did — win rate, R, give-back, realized
       // dollars, by setup and by analyst (DAV-295). Read-only.
       "read_trade_results",

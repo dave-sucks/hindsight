@@ -31,6 +31,8 @@ const sonar = new OpenAI({
 export interface SonarSearchOptions {
   /** Recency filter for search results */
   recency?: "hour" | "day" | "week" | "month"
+  /** Only pages published in this window, "YYYY-MM-DD" each (Perplexity's date filters). In place of recency: a past evening's search sees nothing after it. */
+  between?: { after: string; before: string }
   /** Restrict search to specific domains */
   domainFilter?: string[]
   /** Model to use — sonar is cheapest, sonar-pro for complex queries */
@@ -60,7 +62,10 @@ export async function searchSignals(
     domainFilter,
     model = "sonar",
     maxTokens = 1024,
+    between,
   } = options
+  // Perplexity takes its dates as M/D/YYYY.
+  const mdy = (d: string) => { const [y, m, day] = d.split("-").map(Number); return `${m}/${day}/${y}` }
 
   const systemPrompt = `You are a financial intelligence analyst. Extract structured signals from web search results.
 For each distinct piece of news/information found, create a signal with:
@@ -95,7 +100,9 @@ If search results are thin, return fewer signals rather than padding with specul
       }) as Record<string, unknown>),
     },
     // Perplexity-specific parameters (not in OpenAI SDK types)
-    ...(recency && { search_recency_filter: recency }),
+    ...(between
+      ? { search_after_date_filter: mdy(between.after), search_before_date_filter: mdy(between.before) }
+      : recency && { search_recency_filter: recency }),
     ...(domainFilter &&
       domainFilter.length > 0 && { search_domain_filter: domainFilter }),
   } as Parameters<typeof sonar.chat.completions.create>[0]) as OpenAI.Chat.ChatCompletion

@@ -186,7 +186,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-07: +83, expert review F3: How you write's note paragraph says one thought a sentence (a sentence that needs a semicolon is two) and 60 to 90 words in all, since 0 of 16 replay notes fit.
   // 2026-12-07: +44, expert review F3's second read: How you write's example note is four sentences of one thought each, with no semicolon, and its first sentence says what you are doing even when you can't find why it moved.
   // 2026-12-07: −55, the lead's read of #1334: How you write's example note ends on what would change the mind in the business (a weak quarter in its own orders), not a close under the stop or a second report.
-  chat: 15_197,
+  // 2026-12-08: +20, review 5.9-4: the chat's list of where new names come from says a screen of every stock by its numbers (`screen_stocks`) in place of one playbook's screen (`run_screen`, deleted).
+  chat: 15_217,
 };
 
 /**
@@ -416,7 +417,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-06: −4,154, expert review F2-1 and F2-2: edit_triggers' condition is one form with one line per measure, where it had a branch for each of 14; adding and changing share their names (condition, action, fire_mode, reason) and an edit one `value`; each action and fire mode is said once, as a definition.
   // 2026-12-07: +93, expert review F2-6's second read: update_thesis and edit_triggers say a holding may also keep its playbook's failure line, a sale on the close, beside its floor.
   // 2026-12-07: +279, expert review F3 (g-trail-refused): edit_triggers' % move says which line takes which direction, and its `variable` and `settings.at` fields say what they hold (a trail is variable "peak").
-  principal: 41_459,
+  // 2026-12-08: +9,124, review 5.9-4/5.9-10: the chat's `run_screen` (five fixed setup screens) is replaced by `screen_stocks`, one typed filter per screen-table column.
+  principal: 50_583,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

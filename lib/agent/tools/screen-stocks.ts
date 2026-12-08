@@ -66,7 +66,11 @@ type Args = z.infer<typeof schema>;
 
 /** Every row of the table with its market cap and GICS sector. */
 async function loadTable(): Promise<ScreenStock[]> {
-  const rows = await prisma.screenRow.findMany();
+  return withCapsAndSectors(await prisma.screenRow.findMany());
+}
+
+/** Table rows with each stock's market cap (today's listing) and GICS sector. */
+export async function withCapsAndSectors(rows: ReadonlyArray<{ ticker: string; asOf: string; close: number; computedAt?: Date }>): Promise<ScreenStock[]> {
   if (rows.length === 0) return [];
   const tickers = rows.map((r) => r.ticker);
   const [caps, gics] = await Promise.all([
@@ -80,7 +84,7 @@ async function loadTable(): Promise<ScreenStock[]> {
     close,
     marketCap: cap.get(ticker) ?? null,
     sector: gics.get(ticker)?.place.sector.name ?? null,
-    values,
+    values: values as ScreenStock["values"],
   }));
 }
 
@@ -101,10 +105,17 @@ function filtersSaid(args: Args): string {
   return parts.length ? parts.join("; ") : "no filter";
 }
 
-export const screenStocks = defineTool({
+/** Where the screen reads its table and its day from: tonight's table (the tool), or a past evening's (the past-evening test). */
+export interface ScreenSource {
+  table: () => Promise<ScreenStock[]>;
+  today: () => string;
+}
+
+/** The tool over a table: tonight's, or one rebuilt as of a past evening (lib/market-data/screen-table.ts, screenRowsAsOf). */
+export const screenStocksOver = (source: ScreenSource) => defineTool({
   description:
     "Search every US stock any analyst could buy (about 5,600, one row each as of the last close, rebuilt every trading evening) with typed filters, and get back how many matched and up to 25 with the numbers that matched. " +
-    "Filters are optional and combine with AND; each numeric one takes {min, max}. They are named as the triggers name the same measures and computed by the same code: volume against normal, strength against the S&P (1/3/6/12 months and its rank), gap, the day's and 5-/20-day moves, price against the 10/21/50/150/200-day averages, rising averages, the trend, distance from the 52-week and 20-day highs, the base, a higher low, RSI, dollars traded, and the last report (EPS and revenue surprise, the report-day move and volume, sessions since it, the next report date). Also market cap, GICS sector and this analyst's universe. " +
+    "Filters are optional and combine with AND; each numeric one takes {min, max}. They are named as the triggers name the same measures and computed by the same code: volume against normal, strength against the S&P (1/3/6/12 months and its rank), gap, the day's and 5-/20-day moves, price against the 10/21/50/150/200-day averages, rising averages, the trend, distance from the 52-week and 20-day highs, the base, a higher low, RSI, dollars traded, and the last report (EPS and revenue surprise, the report-day move, its move against the S&P and its volume, the market's reaction to it, sessions since it, the next report date). Also market cap, GICS sector and this analyst's universe. " +
     "Sort by any column (default strength_rank, highest first). When more match than are shown, narrow with a tighter range rather than paging. " +
     "No data for estimate revisions, forward estimates or fund holdings; report results go back only to Nov 8, 2026.",
   schema,
@@ -113,8 +124,8 @@ export const screenStocks = defineTool({
   progressLabel: () => "Screening the market",
 
   execute: async (args, ctx) => {
-    const today = nyDate();
-    const stocks = await loadTable();
+    const today = source.today();
+    const stocks = await source.table();
     if (stocks.length === 0) {
       const text = "The screen table is empty: it is built each trading evening at 5:30 PM ET and hasn't been yet.";
       return { summary: text, data: { items: [{ kind: "generic" as const, text }], matched: 0, total: 0, stocks: [] }, sources: [] };
@@ -196,3 +207,5 @@ export const screenStocks = defineTool({
     };
   },
 });
+
+export const screenStocks = screenStocksOver({ table: loadTable, today: () => nyDate() });

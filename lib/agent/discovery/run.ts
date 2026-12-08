@@ -21,6 +21,7 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import type { AgentToRun, RunAgentArgs, RunFor } from "@/lib/agent/engine/run";
 import type { RunnableRecord } from "@/lib/agent/engine/types";
+import type { ToolContext } from "@/lib/agent/tool-context";
 import { DISCOVERY_AGENTS } from "./agents";
 import { discoverySettingFor, type DiscoveryMode } from "./settings";
 
@@ -87,13 +88,14 @@ export function withDiscoverySends(real: ToolSet, opts: { mode: Exclude<Discover
  * What a discovery agent's run is given for one analyst: the blocks' reads
  * and its tools, acting for the analyst in the run's book, its send under the
  * owner's settings for this agent. `mode` lets a hand run go on Trial
- * whatever the setting.
+ * whatever the setting; a past-evening test (./past-evening.ts) also swaps
+ * in its stand-in reads and keeps its picks itself.
  */
 export async function discoveryArgs(
   record: RunnableRecord,
   target: RunFor,
   runId: string | null,
-  opts: { now?: Date; mode?: "TRIAL" } = {},
+  opts: { now?: Date; mode?: "TRIAL"; standIns?: (ctx: ToolContext) => ToolSet; save?: (pick: Pick) => Promise<void> } = {},
 ): Promise<Omit<RunAgentArgs, "runId">> {
   if (!target.analystId) throw new Error(`${record.name} works for one analyst, and its run names none.`);
   const ac = await prisma.agentConfig.findFirst({ where: { id: target.analystId, accountId: target.accountId } });
@@ -102,10 +104,14 @@ export async function discoveryArgs(
   const mode = opts.mode ?? setting.mode;
   if (mode === "OFF") throw new Error(`${record.name} is Off (its sheet on the Agents page).`);
   const scope = await analystScope(ac, target.userId, target.environment);
-  const toolset = createResearchTools({ runId: runId ?? "", userId: target.userId, accountId: target.accountId, runMode: DISCOVERY_RUN_MODE, ...scope }) as ToolSet;
-  const save = async (p: Pick) => {
-    await prisma.discoveryPick.create({ data: { accountId: target.accountId, runId: runId ?? "", agent: record.id, analystId: ac.id, ...p } });
-  };
+  const ctx = { runId: runId ?? "", userId: target.userId, accountId: target.accountId, runMode: DISCOVERY_RUN_MODE, ...scope };
+  // A past-evening test's reads, cut to that evening, in place of the live ones (./past-evening.ts).
+  const toolset = { ...(createResearchTools(ctx) as ToolSet), ...(opts.standIns?.({ ...ctx, groupId: (phase: string) => phase } as ToolContext) ?? {}) } as ToolSet;
+  const save =
+    opts.save ??
+    (async (p: Pick) => {
+      await prisma.discoveryPick.create({ data: { accountId: target.accountId, runId: runId ?? "", agent: record.id, analystId: ac.id, ...p } });
+    });
   return {
     input: { now: opts.now ?? new Date(), environment: target.environment },
     subject: { kind: "analyst", userId: target.userId, accountId: target.accountId, environment: target.environment, analystId: ac.id },

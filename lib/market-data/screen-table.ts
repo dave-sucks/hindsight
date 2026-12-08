@@ -8,13 +8,13 @@
 import { prisma } from "@/lib/prisma";
 import type { DailyBar } from "@/lib/market-data/price-structure";
 import { reportsFor } from "@/lib/market-data/report-results";
-import { screenRow, strengthRanks } from "@/lib/market-data/screen-row";
+import { screenRow, strengthRanks, type ScreenRowValues } from "@/lib/market-data/screen-row";
 
-/** The stored days for some symbols, oldest first. */
-export async function storedBars(symbols: string[]): Promise<Map<string, DailyBar[]>> {
+/** The stored days for some symbols, oldest first; with `through`, none after that day. */
+export async function storedBars(symbols: string[], through?: string): Promise<Map<string, DailyBar[]>> {
   const out = new Map<string, DailyBar[]>();
   if (symbols.length === 0) return out;
-  const rows = await prisma.dailyPrice.findMany({ where: { ticker: { in: symbols } }, orderBy: [{ ticker: "asc" }, { date: "asc" }] });
+  const rows = await prisma.dailyPrice.findMany({ where: { ticker: { in: symbols }, ...(through ? { date: { lte: through } } : {}) }, orderBy: [{ ticker: "asc" }, { date: "asc" }] });
   for (const r of rows) {
     const list = out.get(r.ticker) ?? [];
     list.push({ date: r.date, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume });
@@ -55,4 +55,37 @@ export async function finishScreenTable(runStartedAt: Date): Promise<{ ranked: n
     tickers.map((t) => ranks.get(t)!),
   );
   return { ranked: tickers.length, dropped };
+}
+
+/** One stock's row in a table rebuilt for a past evening. */
+export type ScreenRowAsOf = { ticker: string } & ScreenRowValues & { strengthRank: number | null };
+
+/**
+ * The table as it would have stood on a past evening (the past-evening test,
+ * expert review 5.9-11): each stock's row from its stored days through that
+ * day and the reports dated by then, computed by the same screenRow, ranked
+ * the same way. Nothing is written. A report's results are read as they are
+ * stored today; the stock list is tonight's (a stock listed since then is in
+ * it, one delisted since is not). Prices are pruned at 400 days, so a date
+ * more than about a month back has a short year.
+ */
+export async function screenRowsAsOf(date: string, symbols: string[], batch = 300): Promise<ScreenRowAsOf[]> {
+  const spy = (await storedBars(["SPY"], date)).get("SPY") ?? [];
+  if (spy.length === 0 || spy[spy.length - 1].date !== date) throw new Error(`No stored S&P close on ${date}: not a trading day, or its prices aren't stored.`);
+  const out: ScreenRowAsOf[] = [];
+  for (let i = 0; i < symbols.length; i += batch) {
+    const chunk = symbols.slice(i, i + batch);
+    const [bars, reports] = await Promise.all([storedBars(chunk, date), reportsFor(chunk)]);
+    for (const ticker of chunk) {
+      const own = bars.get(ticker) ?? [];
+      // A stock that didn't trade that day has no row that evening.
+      if (own.length === 0 || own[own.length - 1].date !== date) continue;
+      // screenRow reads only results dated by that day; a later report is that evening's next date.
+      const row = screenRow(own, spy, reports.get(ticker) ?? [], date);
+      if (row) out.push({ ticker, ...row, strengthRank: null });
+    }
+  }
+  const ranks = strengthRanks(out);
+  for (const r of out) r.strengthRank = ranks.get(r.ticker) ?? null;
+  return out;
 }

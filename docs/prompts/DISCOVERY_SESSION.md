@@ -94,7 +94,7 @@ a discovery session should start:
 | Tool | What it gives | Limits |
 |---|---|---|
 | `get_earnings_calendar` | Who reports, forward or back; actuals, surprise % | 30 days either way |
-| `run_screen` | A candidate list per setup, each row ready to dispatch | **PEAD's pool is the calendar (works). The chart screens — MA_PULLBACK, BASE_BREAKOUT, MOMENTUM_FLAG, EPISODIC_PIVOT — pool only the day's top gainers and most-actives, first 40.** They can't see a leader resting quietly; on 09-27 one stock passed out of 40, and 09-21 was zero out of 40 on all four. `scope: "book"` screens the watchlist instead. |
+| `screen_stocks` | Every US stock as of the last close, filtered by its numbers (volume, strength, the averages, the high, the last report and the market's reaction to it), with the count matched | Replaced `run_screen` and its five fixed setup screens (review 5.9). |
 | `get_catalyst_calendar` | FDA decision dates read from companies' own 8-Ks, with the sentence | PDUFA only. Misses dates (see Limits) |
 | `get_market_movers` | Gainers / losers / most-active, with 5-day, 1-month, 6-month moves | Today's list only |
 | `get_stock_data` | Quote, profile, financials, chart structure, news | Chart numbers not split-adjusted (see Limits) |
@@ -162,7 +162,7 @@ From three sessions (09-24 Catalyst, 09-26 PEAD, 09-27 "make every watch buyable
    analyst's setup becomes true**: a pullback to a rising 20- or 50-day, a break
    above the last swing high, or a close back above the 50-day. It fires only if
    the stock turns. This took buyable watches from 8 to 15 on 09-27.
-2. **Then new names**: `run_screen` / the calendars / outside pastes → the chat
+2. **Then new names**: `screen_stocks` / the calendars / outside pastes → the chat
    checks each against the analyst's rules → dispatches up to the analyst's free
    slots (never more than 5), with *"the thesis must carry a buy trigger, a floor,
    a target and a review clock"* in the screen row.

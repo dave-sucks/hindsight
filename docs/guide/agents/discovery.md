@@ -24,7 +24,7 @@ tools: Sending $CRWD to the Writer (+1 more)
 
 ## What it does
 
-Discovery fills an [analyst](../concepts/analysts.md)'s watchlist. It looks where new names show up (this week's earnings, today's movers, the analyst's playbook screens, dated catalysts), checks each one against the analyst's rules, and sends the few worth researching to [the Writer](writer.md).
+Discovery fills an [analyst](../concepts/analysts.md)'s watchlist. It looks where new names show up (this week's earnings, today's movers, a screen of every stock by its numbers, dated catalysts), checks each one against the analyst's rules, and sends the few worth researching to [the Writer](writer.md).
 
 Finding a stock and making the case for it are separate jobs. Discovery is wide and quick; the Writer is narrow and deep. Keeping them apart means every [thesis](../concepts/theses.md) on the book was researched the same way, whoever found the stock.
 
@@ -36,7 +36,7 @@ There are also discovery agents that run on their own, on a schedule, for the an
 
 > Find drift names off this week's reports.
 >
-> Run the pullback screen and research what's left.
+> Screen for stocks near their high on rising averages and research what's left.
 >
 > Any FDA decisions in the next 60 days that fit?
 
@@ -48,7 +48,7 @@ First, the analyst's brief: its strategy, universe, rules and record by playbook
 
 Then the places new names show up:
 
-- **Playbook screens:** `run_screen` returns candidates for one playbook, with every reject and its reason.
+- **The screen:** `screen_stocks` searches every US stock as of the last close by its numbers (volume, strength, the averages, the high, the last report and the market's reaction to it) and says how many matched.
 - **Earnings:** `get_earnings_calendar`, who just reported (biggest beats first) or who reports soon.
 - **Movers:** `get_market_movers`, today's gainers, losers and most active.
 - **Catalysts and the web:** `get_catalyst_calendar` for dated FDA decisions; `web_search` to check a story.
@@ -76,7 +76,7 @@ The Writer runs it started land on their own; `wait_for_thesis_refresh` brings t
 
 ## Discovery agents
 
-The same job, written down as agents of its own: each one's job text, what it starts with, its tools and when it runs. They are one kind of agent: every discovery agent runs the same way, and a new one is only its record, its job text and its line in the schedule. Today there is one, Discovery, whose job text is a draft for you to rewrite.
+The same job, written down as agents of its own: each one's job text, what it starts with, its tools and when it runs. They are one kind of agent: every discovery agent runs the same way, and a new one is only its record, its job text and its line in the schedule.
 
 Each one runs once for each analyst you have it feed, on its schedule, with that analyst's playbooks, universe and book. Your three settings for each, in its sheet on the Agents page (under When it runs), read the same way for every discovery agent:
 
@@ -86,22 +86,39 @@ Each one runs once for each analyst you have it feed, on its schedule, with that
 
 Every pick is saved, on Trial and On alike (the agent, the analyst, the stock, its brief, the switch it was picked under), so each can be graded against the S&P later.
 
-Discovery, the one there is today:
+### Earnings winners
 
-- **Starts with:** the analyst (its strategy, rules, free slots and playbooks), its book (its `get_theses` read: every stock it holds and watches, a stock in a situation in full), and the earnings calendar outside its book (who reported in the last 7 days and who reports in the next 14).
-- **Its message:** the schedule's kickoff, "Find this analyst's next stocks.", after the date line every run opens with.
-- **Tools:** `get_earnings_calendar`, `run_screen`, `get_market_movers`, `get_stock_data`, `web_search`, and `dispatch_thesis_research`, which sends a stock to the Writer with its brief: the playbook, the numbers, what it found and where the stock came from.
-- **At most your limit a run** goes to the Writer (or is saved as a Trial pick); the tool refuses the next. Sending none is a normal result.
-- **It ends with a write-up:** each stock it sent and why, the best it passed on and why, and what its lists lacked.
-- **When:** Tue and Thu at 9:00 AM ET on market days, once for each analyst it feeds, while it is on Trial or On.
+Each trading evening it works the day's reports the way an earnings trader does after the close. Made for the PEAD Specialist and Tech Leaders.
 
-<!-- asset: context discovery -->
+- **Starts with:** the analyst (its strategy, rules and free slots), its book (every stock it holds and watches), and each of its playbooks' Needs and rules: the test it screens with.
+- **Its message:** the schedule's kickoff, "Work today's earnings reports for this analyst.", after the date line every run opens with.
+- **How it works:** it finds the analyst's playbook that buys a report, then screens the stocks whose report was traded that day, inside the analyst's universe and not already covered, with that playbook's test: the report day closed up, beat the S&P, on the volume it asks, after the beat it asks. It ranks them by the market's reaction (the move against the S&P times the volume), reads the top of the list (the company's own release, the chart around the report day), and sends the best, inside the playbook's buying window, each with a short brief. The rank is where it starts: a smaller reaction to raised guidance can beat a bigger one to a one-off gain.
+- **Tools:** `screen_stocks`, `get_earnings_calendar`, `get_stock_data`, `web_search`, and `dispatch_thesis_research`, which sends a stock to the Writer with its brief: the playbook, the report day in a line, what the release said, and how much of the buying window is left. It never buys.
+- **At most your limit a run** goes to the Writer (or is saved as a Trial pick). Sending none is a normal evening.
+- **It ends with a write-up:** how many of the day's reports passed the screen, each stock it sent and why, and a line on why it passed the rest near the top.
+- **When:** weekdays at 6:30 PM ET on market days, an hour after the 5:30 PM job builds the screen table, once for each analyst it feeds, while it is on Trial or On.
+
+<!-- asset: context discovery_earnings_winners -->
+
+## Why
+
+**How desks find these stocks.** Every style is a mechanical scan feeding a short hand-picked list: the scan finds the candidates, a trader cuts them to a few. Earnings traders run theirs after the close on the day's reporters and rank by the market's reaction (Kullamägi's after-hours scan; O'Neil and Minervini's "power earnings gap"; quant shops rank by the surprise and the three-day reaction). They read the release for guidance and one-time items. In season that is hundreds of reports, a few dozen pass the numbers, and one to three are traded a week. Dated catalysts are a calendar read weekly (the sponsors' own 8-Ks announcing FDA dates: 46 companies in 12 weeks to Nov 23, 2026); compounders are a bench refreshed monthly. So each discovery agent has one source and one cadence (review 5.9).
+
+**The report day, not the report date.** The day that answers a report is the first session that traded it: the next day for a report after the close. KEYS, written for the drift analyst on Nov 19, 2026 at 9:17 PM ET, before any session had answered: on Nov 20 it opened +0.2% and closed −7.1% on 2.3× volume, a beat the market sold. A pick made before that session closes has nothing to judge. So Earnings winners runs after the close and screens the reports traded that day.
+
+**The brief says where the stock is.** AAON, sent 8 days after its report: the Writer filed it as an earnings gap with a buy above $86 while the stock sat on its rising 50-day at $78, which is a pullback. A brief that names the playbook and where the stock is in its buying window keeps the Writer on the right trade.
+
+**The list alone is no edge.** Replayed Sep 1 to Nov 25, 2026, the drift playbook's test passed a median of 2 stocks an evening (30 on Nov 6), 234 in all; the PEAD Specialist saw 11 of them. Buying the top 3 a night by reaction, with the playbook's own sales, averaged +1.8% (median −3.5%, 42% winners) in a falling market. NET (Nov 6, up 35% since) ranked 10th of 19 that evening. What the agent sends is worth what its reading of the release and the analyst's judgment add, so it is tested on past evenings before it sends anything (review 5.9-11).
+
+**Insider buying and FDA dates.** Two sources measured for later agents. Insiders: a stock is worth a look when three or more officers or directors buy $1M or more together on the open market within 30 days, or its CEO or CFO buys $1M or more and adds at least 10% to the stake; 10% owners, planned trades and stocks under $5 don't count. That flagged 32 stocks in 90 days market-wide (MP, ACN, INTC). Finnhub and EDGAR carry it at no new cost. Members of Congress and famous fund managers file 30 to 45 days late and show no average edge after the delay; a private person files nothing. FDA dates come from the sponsors' 8-Ks; trackers and Perplexity's lists ran stale.
+
+**What it costs.** Measured Nov 2026: a discovery run $0.10 to $0.20, a Writer's research about $0.27, a buy's trigger run about $0.08. An evening that sends three is about $1; a peak earnings week $5 to $6, an off-season week $1 to $2.
 
 ## Tools
 
-Discovery uses these of chat's tools. [Chat](chat.md) lists all of them.
+Discovery in chat uses these of chat's tools. [Chat](chat.md) lists all of them.
 
-- **Find candidates:** `run_screen`, `get_earnings_calendar`, `get_market_movers`, `get_catalyst_calendar`, `get_sec_filings`.
+- **Find candidates:** `screen_stocks`, `get_earnings_calendar`, `get_market_movers`, `get_catalyst_calendar`, `get_sec_filings`.
 - **Check them:** `get_theses`, `get_stock_data`, `web_search`.
 - **Hand off or record:** `dispatch_thesis_research` sends a stock to the Writer; `pass_on_stock` saves a pass and `watch_stock` a watch; `wait_for_thesis_refresh` brings the Writer's results back into the conversation.
 
@@ -123,8 +140,11 @@ The cap of five dispatches a conversation is a rule in the chat prompt.
 #### Discovery agents
 A discovery agent is a record whose line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`) runs per `"feeds"`; `DISCOVERY_AGENTS` (`lib/agent/discovery/agents.ts`) is that list, and its id starts with `discovery` (`DiscoveryAgentId`, `lib/agent/engine/types.ts`). The one run, `discoveryRun(record)` (`lib/agent/discovery/run.ts`), runs any of them; the scheduler registers one for each (`DISCOVERY_RUNS` in `SCHEDULED_RUNS`, `lib/inngest/functions/agent-scheduler.ts`) and, per `"feeds"`, runs it for each enabled analyst in `DiscoveryAgentSetting.analystIds` of each account where its `mode` is `TRIAL` or `ON` (`targetsFor`). The owner's settings are `DiscoveryAgentSetting` (one row per account and agent; no row reads as Off, 3, none), read by `lib/agent/discovery/settings.ts` and written by `setDiscoverySetting` (`lib/actions/discovery-settings.actions.ts`, owner only) from the agent's sheet on the Agents page (`DiscoveryControls`, `components/docs/agents/discovery-controls.tsx`, loaded by `app/(root)/how-it-works/agents/page.tsx`). The send is `withDiscoverySends`: on Trial it saves the pick and sends nothing, On it calls `dispatch_thesis_research` and saves the pick once the Writer's run is open; both stop at `sendsPerRun`. Every pick is a `DiscoveryPick` row (account, run, agent, analyst, ticker, mode, brief, the Writer's run when sent).
 
-The Discovery record is `DISCOVERY` (`lib/agent/engine/agents/discovery.ts`), whose run is about an analyst: its instructions (its own file, with the analyst, `the_analyst`, sent before it), its context (`the_book`, the analyst's `get_theses` read, and `earnings_calendar`, a read of `get_earnings_calendar` outside the book, each read for the analyst by its loader in `lib/agent/context/`) and its tools. Its run names the analyst and makes its tools for it in the run's book, with mode `DISCOVERY`. The runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) opens the run and keeps its books; its page draws the book at the top, the same read its first message carries, saved on the run when it starts (`lib/agent/book-card.ts`). Its line in the schedule is per `"feeds"`, `0 9 * * 2,4`, and writes its kickoff, its message. A DISCOVERY run takes no messages (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`). Try it on Trial, whatever its setting, with nothing sent to the Writer and its picks saved as Trial picks: `npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" PAPER`.
+Earnings winners is `EARNINGS_WINNERS` (`lib/agent/engine/agents/earnings-winners.ts`, id `discovery_earnings_winners`), whose run is about an analyst: its instructions (`discovery-earnings-winners.md`, with the analyst, `the_analyst`, sent before it and `how-you-write.md` imported), its context (`the_book`, the analyst's `get_theses` read, and `playbook_rules`, each playbook's Needs and rules, each read for the analyst by its loader in `lib/agent/context/`) and its tools. Its run names the analyst and makes its tools for it in the run's book, with mode `DISCOVERY`. The runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) opens the run and keeps its books. Its line in the schedule is per `"feeds"`, `30 18 * * 1-5`, after the 5:30 PM `market-prices` job (`lib/inngest/functions/market-prices.ts`) writes the screen table, and writes its kickoff, its message. A DISCOVERY run takes no messages (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`); every saved DISCOVERY run, the deleted draft Discovery agent's included, still opens on the runs page by its mode. Try it on Trial, whatever its setting, with nothing sent to the Writer and its picks saved as Trial picks: `npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" PAPER discovery_earnings_winners`.
 
-#### Screens
-`lib/discovery/screens.ts`; playbooks in `lib/agent/knowledge/setups.ts`. Playbook: `docs/DISCOVERY_PLAYBOOK.md`.
+#### The screen
+`screen_stocks` (`lib/agent/tools/screen-stocks.ts`) over `ScreenRow`, one row a stock computed each evening by `screenRow` (`lib/market-data/screen-row.ts`); the filters are `lib/discovery/stock-screen.ts`. The report's reaction is `reportDayVsSpPct` (the report day's move minus the S&P's) and `reportReaction` (that times the day's volume against normal). The old `run_screen` and its five code copies of the playbooks' tests (`lib/discovery/screens.ts`) were deleted with the draft Discovery agent (review 5.9-10). Playbooks are in `lib/agent/knowledge/setups.ts`.
+
+#### The past-evening test
+`scripts/discovery-past-evening.ts` runs a discovery agent on evenings already gone, as a dry run on Trial, with nothing saved or sent: the table rebuilt from the stored prices and reports as of that close (`screenRowsAsOf`, `lib/market-data/screen-table.ts`), and stand-ins for one stock's data, the calendar and the web cut to that evening (`lib/agent/discovery/past-evening.ts`; the web search sees only the two weeks to that evening). `--plan` asks no model and prints each evening's reports ranked by reaction. Its picks go to a JSONL file, to be graded against the S&P.
 </details>

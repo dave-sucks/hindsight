@@ -1748,6 +1748,8 @@ model ScreenRow {
   revenueSurprisePct   Float?
   reportDayMovePct     Float?
   reportDayVolumeRatio Float?
+  reportDayVsSpPct     Float?
+  reportReaction       Float?
   reportSessionsAgo    Int?
   nextReportDate       String?
 }

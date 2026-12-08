@@ -22,7 +22,7 @@ jest.mock("@/lib/agent/tools", () => ({
 
 import type { ToolSet } from "ai";
 import { discoveryArgs } from "./run";
-import { DISCOVERY } from "@/lib/agent/engine/agents/discovery";
+import { EARNINGS_WINNERS as DISCOVERY } from "@/lib/agent/engine/agents/earnings-winners";
 
 const TARGET = { userId: "user_1", accountId: "acct_1", environment: "PAPER" as const, analystId: "analyst_a" };
 const send = (tools: ToolSet, ticker: string) =>
@@ -35,23 +35,23 @@ beforeEach(() => {
 
 it("starts nothing when the owner has it Off, or has saved nothing for it", async () => {
   setting = null;
-  await expect(discoveryArgs(DISCOVERY, TARGET, "run_1")).rejects.toThrow("Discovery is Off (its sheet on the Agents page).");
-  setting = { agent: "discovery", mode: "OFF", sendsPerRun: 3, analystIds: ["analyst_a"] };
-  await expect(discoveryArgs(DISCOVERY, TARGET, "run_1")).rejects.toThrow("Discovery is Off");
-  expect(asked).toEqual([{ where: { accountId_agent: { accountId: "acct_1", agent: "discovery" } }, select: expect.any(Object) }, expect.anything()]);
+  await expect(discoveryArgs(DISCOVERY, TARGET, "run_1")).rejects.toThrow("Earnings winners is Off (its sheet on the Agents page).");
+  setting = { agent: "discovery_earnings_winners", mode: "OFF", sendsPerRun: 3, analystIds: ["analyst_a"] };
+  await expect(discoveryArgs(DISCOVERY, TARGET, "run_1")).rejects.toThrow("Earnings winners is Off");
+  expect(asked).toEqual([{ where: { accountId_agent: { accountId: "acct_1", agent: "discovery_earnings_winners" } }, select: expect.any(Object) }, expect.anything()]);
 });
 
 it("on Trial, saves each pick with the run, the agent and the analyst, and sends nothing", async () => {
-  setting = { agent: "discovery", mode: "TRIAL", sendsPerRun: 1, analystIds: ["analyst_a"] };
+  setting = { agent: "discovery_earnings_winners", mode: "TRIAL", sendsPerRun: 1, analystIds: ["analyst_a"] };
   const args = await discoveryArgs(DISCOVERY, TARGET, "run_1");
   const tools = args.wrapTools!(args.toolset);
   expect((await send(tools, "zs")).summary).toContain("Trial pick");
   expect((await send(tools, "crwd")).ok).toBe(false);
-  expect(picks).toEqual([{ accountId: "acct_1", runId: "run_1", agent: "discovery", analystId: "analyst_a", ticker: "ZS", brief: "Beat and raised, drift fits.", mode: "TRIAL", writerRunId: null }]);
+  expect(picks).toEqual([{ accountId: "acct_1", runId: "run_1", agent: "discovery_earnings_winners", analystId: "analyst_a", ticker: "ZS", brief: "Beat and raised, drift fits.", mode: "TRIAL", writerRunId: null }]);
 });
 
 it("On, sends and saves each pick with its Writer's run", async () => {
-  setting = { agent: "discovery", mode: "ON", sendsPerRun: 3, analystIds: ["analyst_a"] };
+  setting = { agent: "discovery_earnings_winners", mode: "ON", sendsPerRun: 3, analystIds: ["analyst_a"] };
   const args = await discoveryArgs(DISCOVERY, TARGET, "run_1");
   await send(args.wrapTools!(args.toolset), "zs");
   expect(picks).toEqual([expect.objectContaining({ ticker: "ZS", mode: "ON", writerRunId: "w_1" })]);
