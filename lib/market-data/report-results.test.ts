@@ -31,6 +31,10 @@ describe("readWindow", () => {
     expect(rows!.length).toBe(7 * 300);
   });
 
+  it("is null when a single day still comes back full", async () => {
+    expect(await readWindow("2026-11-02", "2026-11-02", async () => ({ rows: Array.from({ length: CALENDAR_CAP }, (_, i) => rep(`S${i}`, "2026-11-02")), failed: false }))).toBeNull();
+  });
+
   it("is null when any read failed, so a failed window keeps its stored rows", async () => {
     expect(await readWindow("2026-11-02", "2026-11-08", async () => ({ rows: [], failed: true }))).toBeNull();
   });

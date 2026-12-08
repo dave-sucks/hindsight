@@ -46,8 +46,9 @@ export function windows(from: string, to: string, size = WINDOW_DAYS): [string, 
 
 /**
  * Every row in [from, to], splitting a window the vendor cut off at its cap
- * until each piece fits (a single day that still comes back full is kept as
- * it is). Null when any read failed.
+ * until each piece fits. Null when any read failed, or a single day still
+ * comes back full (its earliest rows would be missing; the busiest day of a
+ * season is about 600): the stored rows for it stay.
  */
 export async function readWindow(
   from: string,
@@ -56,7 +57,8 @@ export async function readWindow(
 ): Promise<EarningsReport[] | null> {
   const got = await read(from, to);
   if (got.failed) return null;
-  if (got.rows.length < CALENDAR_CAP || from === to) return got.rows;
+  if (got.rows.length < CALENDAR_CAP) return got.rows;
+  if (from === to) return null;
   const days = Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
   const mid = addDays(from, Math.floor(days / 2));
   const [a, b] = [await readWindow(from, mid, read), await readWindow(addDays(mid, 1), to, read)];
@@ -77,8 +79,13 @@ export function readFrom(today: string, newest: string | null): string {
   return from < floor ? floor : from;
 }
 
-/** Write one window's rows over what is stored for its dates. One row per symbol and date (the last wins). */
+/**
+ * Write one window's rows over what is stored for its dates. One row per
+ * symbol and date (the last wins). An empty reply writes nothing: a vendor
+ * glitch never clears a past week it no longer serves.
+ */
 export async function saveWindow(from: string, to: string, rows: EarningsReport[]): Promise<number> {
+  if (rows.length === 0) return 0;
   const bySymbolDate = new Map<string, EarningsReport>();
   for (const r of rows) if (r.reportDate >= from && r.reportDate <= to) bySymbolDate.set(`${r.symbol}|${r.reportDate}`, r);
   const data = [...bySymbolDate.values()].map((r) => ({
