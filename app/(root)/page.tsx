@@ -47,7 +47,7 @@ export default async function Home() {
     getLatestMarketDigest(environment).catch(() => null),
     // Coverage Table (Feature B). Read-only, additive — failure degrades to
     // empty groups so the rest of the dashboard is unaffected.
-    getCoverageData(environment).catch(() => ({ trades: [], sold: [], watching: [], passed: [] })),
+    getCoverageData(environment).catch(() => ({ trades: [], sold: [], watching: [], passed: [], stopped: [] })),
     // Pinned rail. Read-only and additive — a failure just hides the panel.
     getPinnedTickers().catch(() => [] as string[]),
     getSessionUser(),

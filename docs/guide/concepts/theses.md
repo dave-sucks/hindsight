@@ -158,6 +158,12 @@ Each status has one word, the same on the badge, the sheet's banner, the stock's
 - **Replaced:** an older write-up a newer one took over.
 - **Promoted:** held on paper and just moved to live money; the next run re-enters or goes back to watching.
 
+## Where you see them
+
+The home page's stock table has a tab for each: Trades, Sold, Watching, Passed and Stopped watching. Passed and Stopped watching hold the last 14 days, each with the move since the pass or the stop, and a See all link under them.
+
+See all opens Performance on its **Theses** tab, the whole research record. Every thesis written is one row: what the research answered first (Watch or Pass), who asked for it (your chat, a morning run, a trigger run, the Portfolio Manager, a discovery agent, or you), where the stock stands now with its analyst, and the stock 5, 20 and 60 trading days later against the S&P, graded the way a discovery pick is. Filter by analyst, discovery agent, first answer and date range; group by status now, first answer, source, analyst or discovery agent. The figures at the top set the watches against the passes at 20 and 60 days: a pass that did worse than the watches was a good pass.
+
 <details>
 <summary>Technical details</summary>
 
@@ -167,6 +173,9 @@ Each status has one word, the same on the badge, the sheet's banner, the stock's
 The book's Activity, the home page's and the Runs page's Activity tab's, is `loadActivityPage` in `lib/thesis/account-activity.server.ts`: each source (the stocks' status lines, their orders, the trigger runs and the refusals) reads its newest rows at or before a time, and a page is every line newer than the most recent time a source read everything back to, so no line is skipped or shown twice; the next page starts there. The two lists are one component, `components/domain/account-activity.tsx`. The agents read a decline as "Declined sell 300 shares", not as the tab titles it.
 
 A review's verdict is on its Activity line: `ThesisUpdate.verdict` (STRONGER · UNCHANGED · WEAKER · BROKEN) and `answersUpdateId`, written by `write_note`. `activityRead` in `lib/agent/stock-context.ts` builds the one list every agent reads (`READ`), and `ownerSets` there reads off the same lines when you last changed a trigger and what it was.
+
+#### Where you see them
+The home table's tabs are `getCoverageData` in `lib/actions/coverage.actions.ts` (Passed and Stopped watching: PASSED, and RETIRED with DROPPED by `closedAt`, in the last `RECENT_DAYS`, one row builder for both) drawn by `components/dashboard/CoverageTable.tsx`. The Theses tab is `loadTheses` in `lib/performance/theses.ts` (GET `/api/performance/theses`), drawn by `components/performance/ThesesTab.tsx`; `/performance?tab=theses&status=passed` (or `stopped`, `watching`, `holding`, `sold`) opens it on a slice. A row is one `Thesis` in the environment the app is set to. Its first answer is the status on its CREATED Activity line (`fieldChanges.status.to`); an older line carries none, and the thesis's own status stands in (`answerStored: false`). Who asked is read from its run (`researchRunId`): a `DiscoveryPick` whose `writerRunId` is that run names its agent; a Writer run is named by the run that sent it (`parentRunId`), or with none by its `source` (USER is you, by Send to agent); any other run by its mode. Never `Thesis.source` or `sourceKind`. Status now is the newest thesis on the same analyst and ticker. The grades are `gradePick` and `summarize` (`lib/discovery/pick-grades.ts`) on the stored bars (`DailyPrice`, SPY for the S&P), never a live quote.
 
 #### The parts
 `company`, `coreBelief`, the opinion (stored in `outlookReason`), `outlook`, `kpis`, `bullCase`, `bearCase`, `conviction`, `setupId`, `triggers`

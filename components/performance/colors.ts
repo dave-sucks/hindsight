@@ -12,6 +12,7 @@
 import { COMPLETED, NO_REASON } from "@/lib/performance/agent-work-terms";
 import { OTHER } from "@/lib/performance/slice";
 import { END_REASON_LABEL } from "@/lib/runs/ending";
+import { getThesisStatusDisplay } from "@/lib/thesis-status";
 
 /** A token at part strength, the rest the card behind it. */
 const step = (token: string, pct: number) => `color-mix(in oklab, var(--${token}) ${pct}%, var(--card))`;
@@ -40,6 +41,19 @@ export const END_COLORS = {
   [COMPLETED]: BLUE, [END_REASON_LABEL.step_limit]: ORANGE, [END_REASON_LABEL.timeout]: ORANGE_2, [END_REASON_LABEL.missing_output]: ORANGE_3,
   [END_REASON_LABEL.error]: ORANGE_4, [END_REASON_LABEL.repeat_refusal]: ORANGE_3, [NO_REASON]: ORANGE_2,
 };
+
+/**
+ * Where a stock stands now, by the app's word for each status (the labels come
+ * from lib/thesis-status.ts, so a renamed status keeps its colour): the passes
+ * and the stops quiet, the watches blue, held green, sold orange.
+ */
+const statusWord = (status: string, retiredReason?: string) => getThesisStatusDisplay(status, retiredReason).label;
+export const THESIS_STATUS_COLORS = {
+  [statusWord("PASSED")]: QUIET, [statusWord("RETIRED", "DROPPED")]: FAINT, [statusWord("RETIRED", "REPLACED")]: BLUE_4,
+  [statusWord("WATCHING")]: BLUE, [statusWord("HOLDING")]: GREEN, [statusWord("RETIRED", "SOLD")]: ORANGE,
+};
+/** What a research answered first. */
+export const ANSWER_COLORS = { Pass: QUIET, Watch: BLUE };
 
 /** The colours for a chart's named groups: the fixed ones when the grouping has them, else the steps of blue in order. */
 export function colorsFor(keys: readonly string[], fixed?: Record<string, string>): Record<string, string> {

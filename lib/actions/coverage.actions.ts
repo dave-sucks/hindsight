@@ -26,18 +26,21 @@ import { getSessionUser } from "@/lib/auth/session";
 //   Passed   — recently PASSED theses (last 14d, deduped). "Since" = move since
 //              the pass; raw green/red is backwards (a passed stock rising is
 //              regret) so the verdict (Dodged/Missed) carries the meaning.
+//   Stopped watching — watches retired as DROPPED in the last 14d, deduped,
+//              built like Passed. "Since" = move since the stop. Every pass
+//              and stop, older ones included, is on Performance → Theses.
 //
 // Each row also shows the stock's OWN momentum (1D / 5D / 30D) from daily
 // candles — independent of the decision anchor.
 
-/** Days back to surface PASSED theses + recently-closed trades. */
+/** Days back to surface PASSED and stopped theses + recently-closed trades (the table's "The last 14 days." says it). */
 const RECENT_DAYS = 14;
 /** Cap recently-closed trades shown inline (the rest live on /trades). */
 const CLOSED_CAP = 12;
 
 export type CoverageVerdict = "DODGED" | "MISSED" | "FLAT";
 /** The verb in a row's "Since" subhead. */
-export type CoverageAnchorVerb = "Entered" | "Sold" | "Watching since" | "Passed";
+export type CoverageAnchorVerb = "Entered" | "Sold" | "Watching since" | "Passed" | "Stopped watching";
 
 export interface CoverageRow {
   /** Unique per row (positionId or thesisId). */
@@ -109,9 +112,11 @@ export interface CoverageData {
   sold: CoverageRow[];
   watching: CoverageRow[];
   passed: CoverageRow[];
+  /** Watches stopped in the last 14 days, newest first. */
+  stopped: CoverageRow[];
 }
 
-const EMPTY: CoverageData = { trades: [], sold: [], watching: [], passed: [] };
+const EMPTY: CoverageData = { trades: [], sold: [], watching: [], passed: [], stopped: [] };
 
 /** A pass only counts as right/wrong once the stock has moved meaningfully —
  *  inside this band since the pass it's just FLAT (no verdict). */
@@ -139,7 +144,7 @@ export async function getCoverageData(
   const recentSince = new Date(Date.now() - RECENT_DAYS * 86_400_000);
 
   // ── DB reads (parallel) ────────────────────────────────────────────────────
-  const [positions, watchingTheses, passedTheses, alpacaCreds, pendingBuyPositions] = await Promise.all([
+  const [positions, watchingTheses, passedTheses, stoppedTheses, alpacaCreds, pendingBuyPositions] = await Promise.all([
     // Open positions + recently-closed (sold) positions — the Trades tab.
     prisma.position.findMany({
       where: {
@@ -217,6 +222,22 @@ export async function getCoverageData(
         },
       },
     }).catch(() => [] as never[]),
+    // Watches stopped lately: the price on the newest priced line is the price at the stop.
+    prisma.thesis.findMany({
+      where: { accountId, status: "RETIRED", retiredReason: "DROPPED", researchRun: { environment }, closedAt: { gte: recentSince } },
+      orderBy: { closedAt: "desc" },
+      take: 100,
+      select: {
+        id: true, ticker: true, direction: true, updatedAt: true, closedAt: true,
+        researchRun: { select: { agentConfig: { select: { name: true } } } },
+        updates: {
+          where: { priceAtTime: { not: null } },
+          orderBy: { timestamp: "desc" },
+          take: 1,
+          select: { timestamp: true, priceAtTime: true },
+        },
+      },
+    }).catch(() => [] as never[]),
     resolveAlpacaCredentials(user.id, environment).then((c) => c ?? undefined).catch(() => undefined),
     // Unapproved NEW buys. These positions are PENDING_APPROVAL, so they're
     // deliberately excluded from the trades query above (nothing is held yet)
@@ -235,7 +256,7 @@ export async function getCoverageData(
     }).catch(() => [] as never[]),
   ]);
 
-  if (positions.length === 0 && watchingTheses.length === 0 && passedTheses.length === 0) {
+  if (positions.length === 0 && watchingTheses.length === 0 && passedTheses.length === 0 && stoppedTheses.length === 0) {
     return EMPTY;
   }
 
@@ -281,6 +302,7 @@ export async function getCoverageData(
       ...positions.map((p) => p.symbol),
       ...watchingTheses.map((t) => t.ticker),
       ...passedTheses.map((t) => t.ticker),
+      ...stoppedTheses.map((t) => t.ticker),
     ]),
   );
   const lookup = await getLatestPricesWithMeta(tickers, alpacaCreds).catch(() => null);
@@ -475,38 +497,53 @@ export async function getCoverageData(
     };
   });
 
-  // ── Passed (recent, deduped by ticker → most-recent) ───────────────────────
-  const seenPass = new Set<string>();
-  const passed: CoverageRow[] = [];
-  for (const t of passedTheses) {
-    if (seenPass.has(t.ticker)) continue; // dedup: keep the most-recent pass
-    seenPass.add(t.ticker);
-    const current = prices[t.ticker] ?? null;
-    const last = t.updates[0];
-    const anchor = last?.priceAtTime ?? null;
-    const sinceDollar = current != null && anchor != null ? current - anchor : null;
-    const sincePct =
-      sinceDollar != null && anchor != null && anchor !== 0 ? (sinceDollar / anchor) * 100 : null;
-    passed.push({
-      key: t.id,
-      thesisId: t.id,
-      ticker: t.ticker,
-      direction: t.direction ?? null,
-      analystName: t.researchRun?.agentConfig?.name ?? null,
-      currentPrice: current,
-      ...mv(t.ticker),
-      sinceDollar,
-      sincePct,
-      anchorPrice: anchor,
-      anchorAt: (last?.timestamp ?? t.updatedAt).toISOString(),
-      anchorVerb: "Passed",
-      tradeState: null,
-      shares: null,
-      costBasis: null,
-      verdict: passVerdict(t.direction ?? null, sincePct),
-      pendingProposal: null,
-    });
-  }
+  // ── Passed and Stopped watching (recent, deduped by ticker → most-recent) ──
+  // One row builder for both: the move since the decision, from the price on
+  // its line, against the same live price the other tabs read.
+  const recentRows = (
+    theses: Array<{
+      id: string; ticker: string; direction: string | null; updatedAt: Date; closedAt?: Date | null;
+      researchRun: { agentConfig: { name: string } | null } | null;
+      updates: Array<{ timestamp: Date; priceAtTime: number | null }>;
+    }>,
+    verb: "Passed" | "Stopped watching",
+  ): CoverageRow[] => {
+    const seen = new Set<string>();
+    const out: CoverageRow[] = [];
+    for (const t of theses) {
+      if (seen.has(t.ticker)) continue; // dedup: keep the most-recent
+      seen.add(t.ticker);
+      const current = prices[t.ticker] ?? null;
+      const last = t.updates[0];
+      const anchor = last?.priceAtTime ?? null;
+      const sinceDollar = current != null && anchor != null ? current - anchor : null;
+      const sincePct =
+        sinceDollar != null && anchor != null && anchor !== 0 ? (sinceDollar / anchor) * 100 : null;
+      out.push({
+        key: t.id,
+        thesisId: t.id,
+        ticker: t.ticker,
+        direction: t.direction ?? null,
+        analystName: t.researchRun?.agentConfig?.name ?? null,
+        currentPrice: current,
+        ...mv(t.ticker),
+        sinceDollar,
+        sincePct,
+        anchorPrice: anchor,
+        // A stop is dated by its close; a pass by its last line.
+        anchorAt: (verb === "Passed" ? last?.timestamp ?? t.updatedAt : t.closedAt ?? t.updatedAt).toISOString(),
+        anchorVerb: verb,
+        tradeState: null,
+        shares: null,
+        costBasis: null,
+        verdict: verb === "Passed" ? passVerdict(t.direction ?? null, sincePct) : null,
+        pendingProposal: null,
+      });
+    }
+    return out;
+  };
+  const passed = recentRows(passedTheses, "Passed");
+  const stopped = recentRows(stoppedTheses, "Stopped watching");
 
   // Open trades on their own tab; most-recent sales on Sold, capped (rest → /trades).
   const openTrades = trades.filter((r) => r.tradeState === "OPEN");
@@ -515,5 +552,5 @@ export async function getCoverageData(
     .sort((a, b) => (a.anchorAt < b.anchorAt ? 1 : -1))
     .slice(0, CLOSED_CAP);
 
-  return { trades: openTrades, sold: soldTrades, watching, passed };
+  return { trades: openTrades, sold: soldTrades, watching, passed, stopped };
 }

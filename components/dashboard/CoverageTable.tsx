@@ -36,7 +36,7 @@ import type { CoverageData, CoverageRow } from "@/lib/actions/coverage.actions";
 
 // ─── Coverage Table (Feature B — docs/plans/PORTFOLIO_DIGEST.md) ──────────────
 
-type Tab = "trades" | "sold" | "watching" | "passed";
+type Tab = "trades" | "sold" | "watching" | "passed" | "stopped";
 /**
  * The four move columns. Desktop shows all four side by side; a phone shows
  * ONE of them, the one its tab names, and hides the other three. Each column
@@ -85,7 +85,7 @@ function statusDot(row: CoverageRow): { className: string; label: string } {
     return { className: cfg.dotClass, label: cfg.timeLabel({ closedAt: row.anchorAt }) };
   }
   const since = new Date(row.anchorAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  if (row.verdict != null) return { className: "bg-muted-foreground/40", label: `Passed ${since}` };
+  if (row.anchorVerb === "Passed" || row.anchorVerb === "Stopped watching") return { className: "bg-muted-foreground/40", label: `${row.anchorVerb} ${since}` };
   return { className: "bg-brand-blue", label: `Watching since ${since}` };
 }
 
@@ -152,8 +152,10 @@ function NameCell({ row }: { row: CoverageRow }) {
     });
   } else if (row.tradeState != null && row.shares != null && row.costBasis != null) {
     subhead = sharesLine({ shares: row.shares, value: row.costBasis });
-  } else if (row.verdict != null && row.anchorPrice != null) {
+  } else if (row.anchorVerb === "Passed" && row.anchorPrice != null) {
     subhead = `Passed at $${row.anchorPrice.toFixed(2)}`;
+  } else if (row.anchorVerb === "Stopped watching") {
+    subhead = row.anchorPrice != null ? `Stopped watching at $${row.anchorPrice.toFixed(2)}` : "Stopped watching";
   } else if (row.anchorPrice != null) {
     subhead = `Watching from $${row.anchorPrice.toFixed(2)}`;
   } else {
@@ -283,7 +285,7 @@ function CoverageTab({
                   </TooltipTrigger>
                   <TooltipContent side="top" align="end">
                     <p className="text-xs max-w-[200px]">
-                      Total gain since the position was opened, the watch was started, or the name was passed. On a sold position, the realized gain.
+                      Total gain since the position was opened, the watch was started, or the name was passed or stopped. On a sold position, the realized gain.
                     </p>
                   </TooltipContent>
                 </Tooltip>
@@ -358,9 +360,11 @@ function seedFor(row: CoverageRow): ThesisCardData {
       ? "HOLDING"
       : row.tradeState === "CLOSED"
         ? "RETIRED"
-        : row.verdict != null
+        : row.anchorVerb === "Passed"
           ? "PASSED"
-          : "WATCHING";
+          : row.anchorVerb === "Stopped watching"
+            ? "RETIRED"
+            : "WATCHING";
   return {
     thesis_id: row.thesisId ?? undefined,
     ticker: row.ticker,
@@ -374,6 +378,7 @@ const COVERAGE_TABS: { value: Tab; label: string }[] = [
   { value: "sold", label: "Sold" },
   { value: "watching", label: "Watching" },
   { value: "passed", label: "Passed" },
+  { value: "stopped", label: "Stopped watching" },
 ];
 
 export default function CoverageTable({ data }: { data: CoverageData }) {
@@ -398,7 +403,8 @@ export default function CoverageTable({ data }: { data: CoverageData }) {
     trades: "No open trades.",
     sold: "Nothing sold yet.",
     watching: "Nothing on the watchlist yet.",
-    passed: "No recently passed names.",
+    passed: "Nothing passed on in the last 14 days.",
+    stopped: "Nothing stopped in the last 14 days.",
   };
 
   return (
@@ -431,6 +437,16 @@ export default function CoverageTable({ data }: { data: CoverageData }) {
         emptyLabel={EMPTY_LABELS[activeTab]}
         onRowClick={handleRowClick}
       />
+
+      {/* Passed and Stopped watching hold the last 14 days (RECENT_DAYS, lib/actions/coverage.actions.ts); every one is on Performance, under Theses. */}
+      {(activeTab === "passed" || activeTab === "stopped") && (
+        <div className="flex items-center justify-center gap-1 text-sm text-muted-foreground">
+          <span>The last 14 days.</span>
+          <Button variant="link" size="sm" nativeButton={false} render={<Link href={`/performance?tab=theses&status=${activeTab}`} />}>
+            See all
+          </Button>
+        </div>
+      )}
 
       {seed && (
         <ThesisSheet open={sheetOpen} onOpenChange={setSheetOpen} {...seed} />

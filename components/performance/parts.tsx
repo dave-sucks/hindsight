@@ -21,12 +21,13 @@ export const chartSize = (height: number) => ({ aspectRatio: "auto", height, wid
 export const Num = ({ children }: { children: ReactNode }) => <div className="text-right tabular-nums">{children}</div>;
 export const Empty = ({ children }: { children: ReactNode }) => <p className="py-6 text-center text-sm text-muted-foreground">{children}</p>;
 
-/** GET a tab's JSON, refetched when the URL changes; null while it loads. */
-export function useLoad<T>(url: string) {
+/** GET a tab's JSON, refetched when the URL changes; null while it loads. A null URL waits (a tab not opened yet). */
+export function useLoad<T>(url: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (!url) return;
     const ctrl = new AbortController();
     setData(null);
     setError(null);
