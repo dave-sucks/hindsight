@@ -27,7 +27,7 @@ const FILTERS: { value: ActivityFilter; label: string }[] = [
   { value: 'trades', label: 'Trades' },
   { value: 'proposals', label: 'Proposals' },
   { value: 'watch', label: 'Watch status' },
-  { value: 'attempts', label: 'Held & blocked' },
+  { value: 'attempts', label: 'Skipped & blocked' },
 ];
 
 export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilter; onChange: (value: ActivityFilter) => void }) {
@@ -108,8 +108,8 @@ export function ActivityDays({ items }: { items: AccountActivityLine[] }) {
 // One row per kind: its badge. A trade's line draws the trade's own label
 // and dot (lib/trade-tag.ts); any other line, its kind's. The server names
 // each line by its stored fields (lib/thesis/account-activity.ts); an old
-// proposal and an attempt carry their own label ("Trade withdrawn", "Held,
-// not sold"), and these are the fallback.
+// proposal carries its own label ("Trade withdrawn"), an attempt its trade's
+// ("Skipped · Sell"), and these are the fallback.
 const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: string }> = {
   proposed:           { label: 'Proposal',         dotClass: 'bg-muted-foreground/40' },
   declined:           { label: 'Declined',         dotClass: 'bg-muted-foreground/40' },
@@ -125,7 +125,7 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
   holding:            { label: 'Position opened',  dotClass: 'bg-positive' },
   closed:             { label: 'Position closed',  dotClass: 'bg-muted-foreground/60' },
   passed:             { label: 'Passed',           dotClass: 'bg-muted-foreground/40' },
-  held:               { label: 'Held',             dotClass: 'bg-muted-foreground/40' },
+  held:               { label: 'Skipped',          dotClass: 'bg-muted-foreground/40' },
   blocked:            { label: 'Blocked',          dotClass: 'bg-negative' },
   failed:             { label: 'Failed',           dotClass: 'bg-negative' },
 };

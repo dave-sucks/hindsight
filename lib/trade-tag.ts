@@ -16,6 +16,9 @@
  *   (declined, expired,                      faded
  *   withdrawn, cancelled,
  *   blocked)
+ *   fired, and the         Skipped · Buy     light gray, the whole line  the analyst's reason, as written
+ *   analyst let it go                        faded
+ *   (never a proposal)
  *
  * The color says where it stands and nothing else: not the side, not the
  * result. Nothing says "waiting for you": the breathing yellow does. How
@@ -31,8 +34,8 @@ import { formatCurrency } from "@/lib/format";
 export type TradeAction = "BUY" | "ADD" | "TRIM" | "SELL" | "SHORT" | "COVER" | "MOVE";
 /** Where an order stands: proposed (waiting for your answer), placed (at the broker), filled, ended (never traded), blocked (a rule refused it, or its run broke). */
 export type TradeState = "proposed" | "placed" | "filled" | "ended" | "blocked";
-/** What the line is: something asked of you, an order sent, or a trade that happened. */
-export type TradeKind = "Proposal" | "Order" | "Trade";
+/** What the line is: something asked of you, an order sent, a trade that happened, or a trigger's trade the analyst let go (the owner, 2026-12-08). */
+export type TradeKind = "Proposal" | "Order" | "Trade" | "Skipped";
 /** The look, by where it stands: the one table every surface draws from. */
 export type TradeTone = "open" | "working" | "done" | "ended";
 

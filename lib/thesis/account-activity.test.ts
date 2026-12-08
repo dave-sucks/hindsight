@@ -170,7 +170,7 @@ describe("the homepage Activity, from the live account's rows", () => {
 
   it("names an attempt as attemptOutcomes does, with its reason as written, and opens its run", async () => {
     const feed = await loadAccountActivity({ accountId: "acct", environment: "LIVE" });
-    expect(feed.find((l) => l.ticker === "GEV")).toMatchObject({ kind: "held", label: "Held, not sold", text: "GE Vernova is down again to about $780, and I’m holding.", runId: "cmwjd1sqv000607jqi87o8puo", positionId: null });
+    expect(feed.find((l) => l.ticker === "GEV")).toMatchObject({ kind: "held", label: null, trade: { action: "SELL", state: "ended", kind: "Skipped" }, text: "GE Vernova is down again to about $780, and I’m holding.", runId: "cmwjd1sqv000607jqi87o8puo", positionId: null });
     expect(feed.find((l) => l.ticker === "HTFL")).toMatchObject({ kind: "blocked", label: "Thesis research blocked", text: "update_thesis refused: terminal_status", runId: null });
   });
 
@@ -191,8 +191,8 @@ describe("an attempt that never became a proposal", () => {
     expect(attempt("BLOCKED", "Sell blocked")).toMatchObject({ kind: "blocked", label: null, trade: { action: "SELL", state: "blocked" }, text: "the reason as written" });
     expect(attempt("FAILED", "Sell failed")).toMatchObject({ kind: "failed", label: null, trade: { action: "SELL", state: "blocked" } });
   });
-  it("a hold is the analyst's choice, not a trade: it keeps its own label", () => {
-    expect(attempt("PASSED", "Held, not sold")).toMatchObject({ kind: "held", label: "Held, not sold", trade: null });
+  it("a fire the analyst let go is its trade's badge as Skipped, faded, with the analyst's reason under it (the owner, 2026-12-08)", () => {
+    expect(attempt("PASSED", "Skipped · Sell")).toMatchObject({ kind: "held", label: null, trade: { action: "SELL", state: "ended", kind: "Skipped" }, text: "the reason as written" });
   });
 });
 
