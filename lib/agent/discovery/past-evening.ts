@@ -10,7 +10,8 @@
  * table row, its last 20 sessions and its reports through that day; the
  * calendar is the stored reports around that day; a web search sees only
  * pages published by that evening, over its recency (a day by default, as
- * the real one). The analyst, its playbooks and its book are read as they
+ * the real one); the SEC's filings are those filed by that day, and a filing
+ * filed after it is not read. The analyst, its playbooks and its book are read as they
  * are today. Each stand-in has its real tool's description and inputs and
  * answers in its envelope (ToolResult), so the agent is sent what it is sent
  * on a real evening; only the answers are cut to that day.
@@ -19,6 +20,9 @@ import { tool, type ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
 import { searchSignals } from "@/lib/intelligence/sonar";
 import { screenStocksOver } from "@/lib/agent/tools/screen-stocks";
+import { secFilingsOver, type SecFilingsSource } from "@/lib/agent/tools/get-sec-filings";
+import { searchFilings } from "@/lib/market-data/sec-filings";
+import { readFilingText } from "@/lib/market-data/filing-text";
 import type { ScreenStock } from "@/lib/discovery/stock-screen";
 import type { DailyBar } from "@/lib/market-data/price-structure";
 import type { ToolContext } from "@/lib/agent/tool-context";
@@ -74,14 +78,42 @@ function standIn<A>(real: ToolSet, name: string, answer: (args: A) => Promise<st
   });
 }
 
-/** The stand-ins for one past evening, under their real tools' names, in place of `real`'s. */
+/**
+ * The SEC as of that evening: the search's window ends on it, a filing dated
+ * after it is left out, and one is read only if it was filed by then (EDGAR
+ * dates a filing made after 5:30 PM ET the next business day).
+ */
+export function secFilingsAsOf(date: string, live: Pick<SecFilingsSource, "search" | "read"> = { search: searchFilings, read: readFilingText }): SecFilingsSource {
+  return {
+    now: () => eveningOf(date),
+    search: async (q) => {
+      const res = await live.search(q);
+      return { ...res, filings: res.filings.filter((f) => f.filedDate <= date) };
+    },
+    read: async (q) => {
+      const r = await live.read(q);
+      if (!r.ok) return r;
+      const filed = r.filing.filedDate;
+      if (filed && filed <= date) return r;
+      return {
+        ok: false,
+        error: filed
+          ? `It was filed ${filed}, after the evening of ${date}, so it wasn't known yet.`
+          : `EDGAR gives no filing date for it, so it can't be shown to have been filed by the evening of ${date}.`,
+      };
+    },
+  };
+}
+
+/** The stand-ins for one past evening, under their real tools' names, in place of `real`'s: one for each of these the run has. */
 export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenStock[], real: ToolSet): ToolSet {
   const byTicker = new Map(table.map((s) => [s.ticker, s]));
   const reportsOf = (where: object) =>
     prisma.reportResult.findMany({ where, orderBy: [{ reportDate: "asc" }, { symbol: "asc" }] }) as Promise<ReportLine[]>;
-  return {
-    screen_stocks: screenStocksOver({ table: async () => table, today: () => date })(ctx as never),
-    get_stock_data: standIn<{ ticker: string }>(real, "get_stock_data", async ({ ticker }) => {
+  const standIns: Record<string, () => unknown> = {
+    screen_stocks: () => screenStocksOver({ table: async () => table, today: () => date })(ctx as never),
+    get_sec_filings: () => secFilingsOver(secFilingsAsOf(date))(ctx as never),
+    get_stock_data: () => standIn<{ ticker: string }>(real, "get_stock_data", async ({ ticker }) => {
       const t = ticker.toUpperCase();
       const [bars, reports] = await Promise.all([
         prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
@@ -89,7 +121,7 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
       ]);
       return `${stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date)}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
     }),
-    get_earnings_calendar: standIn<{ window?: "reported" | "upcoming"; days?: number; scope?: "universe" | "coverage" | "all" }>(
+    get_earnings_calendar: () => standIn<{ window?: "reported" | "upcoming"; days?: number; scope?: "universe" | "coverage" | "all" }>(
       real,
       "get_earnings_calendar",
       async ({ window = "upcoming", days = 7, scope = "coverage" }) => {
@@ -101,10 +133,11 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
         return `${rows.length} ${window === "reported" ? `reported in the ${days} days to ${date}` : `report in the ${days} days after ${date}`}:\n${shown.slice(0, 60).join("\n")}${rows.length > 60 ? `\n…and ${rows.length - 60} more` : ""}`;
       },
     ),
-    web_search: standIn<{ query: string; recency?: string }>(real, "web_search", async ({ query, recency = "day" }) => {
+    web_search: () => standIn<{ query: string; recency?: string }>(real, "web_search", async ({ query, recency = "day" }) => {
       const back = RECENCY_DAYS[recency] ?? 1;
       const out = await searchSignals(query, { between: { after: addDays(date, -back), before: addDays(date, 1) }, model: "sonar", maxTokens: 1024 });
       return out.signals.length ? out.signals.map((s) => `${s.headline}: ${s.summary}`).join("\n\n") : `Nothing found in the ${back === 1 ? "day" : `${back} days`} to ${date}.`;
     }),
-  } as unknown as ToolSet;
+  };
+  return Object.fromEntries(Object.entries(standIns).filter(([name]) => name in real).map(([name, make]) => [name, make()])) as ToolSet;
 }

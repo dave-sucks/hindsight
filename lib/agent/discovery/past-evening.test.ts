@@ -25,7 +25,13 @@ const quarterRow = (ticker: string, frame: string, end: string) => ({
 const PERIODS = [quarterRow("UP", "CY2026Q2", "2026-06-30"), quarterRow("UP", "CY2027Q1", "2027-03-31")];
 
 import { screenRowsAsOf } from "@/lib/market-data/screen-table";
-import { addDays, eveningOf, stockAsOfText } from "./past-evening";
+import { __resetCikCache, __setPageGap, __setRetryDelay } from "@/lib/market-data/sec-filings";
+import type { FilingReadResult } from "@/lib/market-data/filing-text";
+import { getSecFilings, secFilingsOver } from "@/lib/agent/tools/get-sec-filings";
+import type { ToolContext } from "@/lib/agent/tool-context";
+import type { ToolSet } from "ai";
+import { z } from "zod";
+import { addDays, eveningOf, pastEveningTools, secFilingsAsOf, stockAsOfText } from "./past-evening";
 
 function fill(ticker: string, n: number, f: (i: number) => number, skipLast = false) {
   const d = new Date("2025-11-03T12:00:00Z");
@@ -84,5 +90,70 @@ describe("one stock as of that evening", () => {
   it("runs at its schedule line's hour, 6:30 PM in New York", () => {
     expect(eveningOf("2026-11-26").toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })).toBe("6:30 PM");
     expect(addDays("2026-11-26", -14)).toBe("2026-11-12");
+  });
+});
+
+describe("the SEC as of that evening", () => {
+  const date = "2026-11-10";
+  const ctx = { runId: "past-evening", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext;
+  // EDGAR's search for NVDA's 8-Ks, as it would answer: the release filed
+  // the day before, and one filed ten days after the evening (a leak the
+  // window alone must not be trusted to stop).
+  const hit = (adsh: string, items: string[], file_date: string) => ({
+    _id: `${adsh}:nvda-8k.htm`,
+    _source: { ciks: ["0001045810"], form: "8-K", root_forms: ["8-K"], items, adsh, file_date },
+  });
+  const search = { hits: { total: { value: 2 }, hits: [hit("0001045810-26-000101", ["2.02", "9.01"], "2026-11-20"), hit("0001045810-26-000099", ["2.02", "9.01"], "2026-11-09")] } };
+  const companies = { fields: ["cik", "name", "ticker", "exchange"], data: [[1045810, "NVIDIA CORP", "NVDA", "Nasdaq"]] };
+  const urls: string[] = [];
+
+  beforeEach(() => {
+    __resetCikCache();
+    __setRetryDelay(0);
+    __setPageGap(0);
+    urls.length = 0;
+    global.fetch = jest.fn(async (url: string | URL) => {
+      const u = String(url);
+      if (u.includes("company_tickers_exchange.json")) return new Response(JSON.stringify(companies), { status: 200 });
+      urls.push(decodeURIComponent(u));
+      return new Response(JSON.stringify(search), { status: 200 });
+    }) as unknown as typeof fetch;
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const call = (source = secFilingsAsOf(date), args: Record<string, unknown>): Promise<any> => (secFilingsOver(source)(ctx) as any).execute(args);
+
+  it("searches a window that ends that evening and leaves out a filing dated after it", async () => {
+    const out = await call(undefined, { symbol: "NVDA", forms: ["8-K"], days: 30 });
+    expect(urls[0]).toContain("startdt=2026-10-11&enddt=2026-11-10");
+    expect(out.ok).toBe(true);
+    expect(out.data.filings.map((f: { date: string }) => f.date)).toEqual(["2026-11-09"]);
+    expect(out.summary).toBe("1 8-K filing on $NVDA in the last 30 days.");
+    expect(JSON.stringify(out)).not.toContain("2026-11-20");
+  });
+
+  it("reads a filing filed by that evening, and refuses one filed after it", async () => {
+    const filed = (filedDate: string | null) => async () =>
+      ({ ok: true, filing: { company: "NVIDIA CORP", form: "8-K", items: ["2.02"], filedDate }, document: { isPressRelease: true, type: "EX-99.1", name: "ex99.htm", url: "https://www.sec.gov/x" }, sections: [], text: "Record revenue.", shown: 15, total: 15, cut: false, others: [] }) as unknown as FilingReadResult;
+    const source = (filedDate: string | null) => secFilingsAsOf(date, { search: async () => { throw new Error("no search"); }, read: filed(filedDate) });
+
+    const known = await call(source("2026-11-09"), { read: "0001045810-26-000099", part: "press_release" });
+    expect(known.data.text).toBe("Record revenue.");
+
+    const later = await call(source("2026-11-20"), { read: "0001045810-26-000101" });
+    expect(later.summary).toBe("Filing not read — It was filed 2026-11-20, after the evening of 2026-11-10, so it wasn't known yet. Nothing was read, so nothing can be said about what it contains.");
+    expect(JSON.stringify(later)).not.toContain("Record revenue.");
+
+    const undated = await call(source(null), { read: "0001045810-26-000101" });
+    expect(undated.data.error).toContain("EDGAR gives no filing date for it");
+  });
+
+  it("is the real tool in the run, with its description and inputs, and only for a run that has it", () => {
+    const real = getSecFilings(ctx) as unknown as { description: string; inputSchema: z.ZodType };
+    const withIt = pastEveningTools(ctx, date, [], { get_sec_filings: real, screen_stocks: {} } as unknown as ToolSet);
+    expect(Object.keys(withIt).sort()).toEqual(["get_sec_filings", "screen_stocks"]);
+    expect((withIt.get_sec_filings as unknown as typeof real).description).toBe(real.description);
+    expect(z.toJSONSchema((withIt.get_sec_filings as unknown as typeof real).inputSchema)).toEqual(z.toJSONSchema(real.inputSchema));
+    expect(Object.keys(pastEveningTools(ctx, date, [], { screen_stocks: {} } as unknown as ToolSet))).toEqual(["screen_stocks"]);
   });
 });
