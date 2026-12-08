@@ -22,7 +22,7 @@ import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
 import { expectedByWords, expectedToWords, getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS, NO_SETUP_FITS } from "@/lib/agent/knowledge/setups";
-import { tradingDaysBetween } from "@/lib/market-hours";
+import { expectationProgress } from "@/lib/agent/expectation";
 import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { daysLeftWords } from "@/lib/proposals/card-life";
@@ -422,11 +422,11 @@ function expectationLine(row: Row): string | null {
     const paid = num(pos?.avgCost) ?? from;
     const opened = date(pos?.openedAt);
     let line = `Bought${opened ? ` ${shortDate(opened)}` : ""} at ${money(paid)}${setup ? ` on ${setup.name}` : ""}, ${target(paid)}${wrong}.`;
-    if (price != null && paid > 0) {
-      const gain = ((price - paid) / paid) * 100;
-      const share = to != null && to > paid ? `, ${Math.round(((price - paid) / (to - paid)) * 100)}% of the move` : "";
-      const used = opened ? `, in ${tradingDaysBetween(opened, readAt(row))} of ${days} days` : "";
-      line += ` So far ${pct(gain)}${share}${used}.`;
+    const g = expectationProgress({ to, tradingDays: days }, { paid, opened, price, now: readAt(row) });
+    if (g.gainPct != null) {
+      const share = g.sharePct != null ? `, ${g.sharePct}% of the move` : "";
+      const used = g.used != null ? `, in ${g.used} of ${days} days` : "";
+      line += ` So far ${pct(g.gainPct)}${share}${used}.`;
     }
     return line;
   }

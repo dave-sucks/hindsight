@@ -388,12 +388,15 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 /**
  * The stock's playbook in one line, "Compounder accumulation",
  * with its sentence under it: where its triggers came from, under them.
+ * Then what it expects, once the quote lands: the buy's target and how far
+ * along it is, or what a watch would expect at its buy line.
  */
-function PlaybookLine({ name, line }: { name: string; line: string | null }) {
+function PlaybookLine({ name, line, expects }: { name: string; line: string | null; expects: string | null }) {
   return (
     <div className="space-y-0.5">
       <p className={READING_TEXT.body}>{name}</p>
       {line ? <p className={READING_TEXT.body}>{line}</p> : null}
+      {expects ? <p className="text-sm text-muted-foreground tabular-nums">{expects}</p> : null}
     </div>
   );
 }
@@ -411,8 +414,11 @@ function ThesisView({
   flag,
   triggers,
   insights,
+  expects,
 }: {
   state: ThesisDossier;
+  /** What the playbook expects, from the quote; null until it lands or when it expects nothing. */
+  expects: string | null;
   /** The work flag line. */
   flag: ReactNode;
   /** The stock's triggers. */
@@ -433,7 +439,7 @@ function ThesisView({
 
       {state.playbook ? (
         <Section label="Playbook">
-          <PlaybookLine name={state.playbook.name} line={state.playbook.line} />
+          <PlaybookLine name={state.playbook.name} line={state.playbook.line} expects={expects} />
         </Section>
       ) : null}
 
@@ -996,6 +1002,7 @@ export function ThesisBody({
   const thesisContent = (
     <ThesisView
       state={state}
+      expects={quote?.expects ?? null}
       flag={workFlag}
       triggers={triggers}
       insights={

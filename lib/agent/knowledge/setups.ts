@@ -198,8 +198,8 @@ export interface Setup {
   summary: string;
   /**
    * One sentence for the owner: how long we hold, how we buy and how we sell, from what the
-   * playbook's triggers do. Shown on the Thesis tab beside the playbook's name; no agent reads it.
-   * The compounder's comes with its second half (expert review 1.5).
+   * playbook's triggers do, with how long it is held (the compounder has no deadline). Shown on
+   * the Thesis tab under the playbook's name; no agent reads it.
    */
   line?: string;
   /** The triggers the playbook writes on a stock, the seed of Settings → Playbook (./playbook-templates). */
@@ -607,6 +607,7 @@ const CATALOG: Omit<Setup, "triggers">[] = [
     ],
     summary:
       "A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.",
+    line: "A business held for years: buy in two halves while it is in a long uptrend, sell at the floor under its last low or on a 15% give-back from its high while still up on the buy; no deadline.",
   },
   {
     // Expert review 1.15: O'Neil and IBD buy the leaders that hold up best as their group turns, Minervini waits for a

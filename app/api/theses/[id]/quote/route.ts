@@ -26,7 +26,55 @@ import { rangeBars } from "@/lib/stocks/stock-stats";
 import { getAccountId } from "@/lib/auth/account";
 import { loadStockFacts } from "@/lib/agent/stock-facts";
 import { situationLabels } from "@/lib/agent/situations";
+import { getSetup } from "@/lib/agent/knowledge/setups";
+import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
+import { watchExpectationAtLine, type Expectation } from "@/lib/agent/expectation";
+import { lineContext } from "@/lib/agent/stock-table-load";
+import { newestStreetRows } from "@/lib/market-data/street-consensus-store";
+import { loadFillChart } from "@/lib/proposals/fill-chart";
+import { FALLBACK_STOP_PCT, loadAutoStopFor } from "@/lib/trading/auto-stop";
+import { playbookExpects } from "@/lib/thesis/playbook-expects";
+
 import { getSessionUser } from "@/lib/auth/session";
+
+type StockFacts = Awaited<ReturnType<typeof loadStockFacts>>;
+
+/**
+ * The line under the playbook's name: what the buy expects (a holding, kept
+ * on its order) or would expect at the watch's buy line, priced the way
+ * get_theses prices the stock's row, in the owner's words
+ * (lib/thesis/playbook-expects.ts). Null on a playbook that expects nothing.
+ */
+async function expectsLine(
+  thesis: { id: string; ticker: string; status: string; direction: string | null; setupId: string | null; catalystDate: Date | null; researchRun: { agentConfigId: string | null } | null },
+  facts: StockFacts,
+  accountId: string,
+  price: number | null,
+): Promise<string | null> {
+  if (thesis.status !== "HOLDING" && thesis.status !== "WATCHING" && thesis.status !== "PROMOTED") return null;
+  const setup = thesis.setupId ? getSetup(thesis.setupId, facts.setupOverrides) : undefined;
+  if (!setup?.expectation) return null;
+  let expectation: Expectation | "no buy" | null;
+  if (thesis.status === "HOLDING") expectation = facts.load.expectations.get(thesis.id) ?? null;
+  else {
+    const [street, playbookOf] = await Promise.all([
+      newestStreetRows([thesis.ticker]).then((m) => m.get(thesis.ticker.toUpperCase()) ?? null).catch(() => null),
+      loadPlaybooks(accountId),
+    ]);
+    expectation = await watchExpectationAtLine({
+      setup,
+      ladder: facts.load.ladders.get(thesis.id) ?? [],
+      x: lineContext(thesis, facts.load, street),
+      price,
+      chart: () => loadFillChart(thesis.ticker),
+      templates: playbookOf ? playbookOf(setup.id) : null,
+      widestPct: () => loadAutoStopFor({ analystId: thesis.researchRun?.agentConfigId, accountId }).then((a) => a.pct).catch(() => FALLBACK_STOP_PCT),
+      event: thesis.catalystDate,
+    });
+  }
+  const pos = facts.load.positions.get(thesis.id) ?? null;
+  return playbookExpects({ status: thesis.status, setupId: thesis.setupId, expectation, position: pos ? { avgCost: pos.avgCost, openedAt: pos.openedAt } : null, price, now: new Date() });
+}
 
 export async function GET(
   _req: Request,
@@ -53,6 +101,7 @@ export async function GET(
       triggers: true,
       catalystDate: true,
       createdAt: true,
+      setupId: true,
       researchRun: {
         select: {
           agentConfigId: true,
@@ -121,6 +170,10 @@ export async function GET(
   // The work-list flag is the lead of the stock's list (DAV-304); a stock no
   // longer live has none. The situations are every one the stock is in.
   const sources = facts.sources.get(thesis.id);
+  const expects = await expectsLine(thesis, facts, accountId, currentPrice).catch((err) => {
+    console.warn("[thesis-quote] the playbook's expectation couldn't be priced:", err);
+    return null;
+  });
   return NextResponse.json({
     currentPrice,
     dayChange,
@@ -134,5 +187,6 @@ export async function GET(
     needsAction: facts.needs.get(thesis.id)?.[0] ?? null,
     situations: sources ? situationLabels(sources) : [],
     ranges: rangeBars(liveQuote, metrics),
+    expects,
   });
 }
