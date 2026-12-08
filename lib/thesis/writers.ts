@@ -34,6 +34,8 @@ const sharedAuthor = (line: WrittenLine) =>
 export function writerOf(line: WrittenLine): string | null {
   if (line.type === "SHARED_NOTE") return sharedAuthor(line) === "MARKET_REVIEWER" ? "the Market Reviewer" : "you";
   if (line.type === "NOTE") return "you";
+  // A line you made from a screen (your trigger edit, your Stop watching) is marked as yours.
+  if ((line.fieldChanges as { source?: { to?: unknown } } | null)?.source?.to === "USER") return "you";
   if (!line.runId) return null;
   return BY_RUN[line.runMode ?? ""] ?? null;
 }

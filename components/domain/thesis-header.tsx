@@ -4,7 +4,7 @@
  * ThesisHeader — the top of a thesis, the same on the sheet and the trade
  * page (the owner's layout, 2026-11-04). Row one is the nav: on the sheet
  * an expand button to the full page and the status pill, then at the right edge the pin, a ··· menu (Send to agent, Trade,
- * Close trade with its warning) and, on the sheet, the X. The stock row
+ * Stop watching on a watch, Close trade with its warning) and, on the sheet, the X. The stock row
  * under it (`StockRow`: logo, ticker, name) is drawn by the body, which
  * makes it stick to the top as you scroll and swaps the name for the price
  * once the price row has gone under it (the owner, 2026-11-05). One
@@ -28,6 +28,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { CloseTradeDialog } from "@/components/trades/TradeActions";
+import { StopWatchingDialog } from "@/components/stocks/StopWatchingDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { FlameIcon } from "@/components/ui/flame-icon";
 import { StockLogo } from "@/components/StockLogo";
@@ -138,16 +139,19 @@ export interface ThesisHeaderProps {
   closeTrade?: { tradeId: string } | null;
 }
 
-/** The ··· menu: Send to agent, Trade, Close trade. The dialogs live beside the menu, not inside it, so closing the menu doesn't unmount them. */
+/** The ··· menu: Send to agent, Trade, Stop watching on a watch, Close trade on a holding. The dialogs live beside the menu, not inside it, so closing the menu doesn't unmount them. */
 function ThesisActionsMenu({
   ticker,
+  status,
   analystId,
   thesisId,
   onSent,
   closeTrade,
-}: Pick<ThesisHeaderProps, "ticker" | "analystId" | "thesisId" | "onSent" | "closeTrade">) {
+}: Pick<ThesisHeaderProps, "ticker" | "status" | "analystId" | "thesisId" | "onSent" | "closeTrade">) {
   const [tradeSignal, setTradeSignal] = useState(0);
   const [closing, setClosing] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const canStop = status === "WATCHING" && Boolean(thesisId);
   const canSend = Boolean(analystId && thesisId);
   const { pending, send } = useSendToAgent(analystId ?? "", ticker, thesisId ?? "", onSent);
   return (
@@ -163,6 +167,14 @@ function ThesisActionsMenu({
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem onClick={() => setTradeSignal((n) => n + 1)}>Trade</DropdownMenuItem>
+          {canStop ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => setStopping(true)}>
+                Stop watching
+              </DropdownMenuItem>
+            </>
+          ) : null}
           {closeTrade ? (
             <>
               <DropdownMenuSeparator />
@@ -174,6 +186,9 @@ function ThesisActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       <TradeButton ticker={ticker} analystId={analystId} openSignal={tradeSignal} hideTrigger />
+      {canStop && thesisId ? (
+        <StopWatchingDialog thesisId={thesisId} ticker={ticker} open={stopping} onOpenChange={setStopping} onStopped={onSent} />
+      ) : null}
       {closeTrade ? (
         <CloseTradeDialog tradeId={closeTrade.tradeId} ticker={ticker} open={closing} onOpenChange={setClosing} />
       ) : null}
@@ -211,7 +226,7 @@ export function ThesisHeader({
         <StatusPill status={status} agentWatchDays={agentWatchDays} retiredReason={retiredReason} />
         <div className="ml-auto flex items-center gap-0.5">
           <PinButton ticker={ticker} />
-          <ThesisActionsMenu ticker={ticker} analystId={analystId} thesisId={thesisId} onSent={onSent} closeTrade={closeTrade} />
+          <ThesisActionsMenu ticker={ticker} status={status} analystId={analystId} thesisId={thesisId} onSent={onSent} closeTrade={closeTrade} />
           {extraActions}
           {sheet ? (
             <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" />}>
