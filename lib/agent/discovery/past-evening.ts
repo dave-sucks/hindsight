@@ -9,17 +9,20 @@
  * (screenRowsAsOf, lib/market-data/screen-table.ts); one stock's data is its
  * table row, its last 20 sessions and its reports through that day; the
  * calendar is the stored reports around that day; a web search sees only
- * pages published in the two weeks to that evening. The analyst, its
- * playbooks and its book are read as they are today.
+ * pages published by that evening, over its recency (a day by default, as
+ * the real one). The analyst, its playbooks and its book are read as they
+ * are today. Each stand-in has its real tool's description and inputs and
+ * answers in its envelope (ToolResult), so the agent is sent what it is sent
+ * on a real evening; only the answers are cut to that day.
  */
 import { tool, type ToolSet } from "ai";
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { searchSignals } from "@/lib/intelligence/sonar";
 import { screenStocksOver } from "@/lib/agent/tools/screen-stocks";
 import type { ScreenStock } from "@/lib/discovery/stock-screen";
 import type { DailyBar } from "@/lib/market-data/price-structure";
 import type { ToolContext } from "@/lib/agent/tool-context";
+import type { ToolResult } from "@/lib/agent/tool-result";
 
 /** A day `n` calendar days from `date`, "YYYY-MM-DD". */
 export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -52,33 +55,44 @@ export function stockAsOfText(ticker: string, row: ScreenStock | undefined, bars
   ].join("\n\n");
 }
 
-/** The stand-ins for one past evening, under their real tools' names. */
-export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenStock[]): ToolSet {
+/** How far back a web search reads for each of the real tool's recencies (its default is a day). */
+const RECENCY_DAYS: Record<string, number> = { hour: 1, day: 1, week: 7, month: 30 };
+
+type RealTool = { description?: string; inputSchema?: unknown };
+
+/** A stand-in under a real tool's name: its description and inputs, its envelope, and an answer cut to that evening. */
+function standIn<A>(real: ToolSet, name: string, answer: (args: A) => Promise<string>) {
+  const r = real[name] as RealTool | undefined;
+  if (!r?.inputSchema) throw new Error(`The past-evening test stands in for ${name}, and the run has no such tool.`);
+  return tool({
+    description: r.description,
+    inputSchema: r.inputSchema as never,
+    execute: async (args: A): Promise<ToolResult> => {
+      const text = await answer(args);
+      return { ok: true, ui: "tool-ui", summary: text, data: { items: [{ kind: "generic", text }] }, sources: [] };
+    },
+  });
+}
+
+/** The stand-ins for one past evening, under their real tools' names, in place of `real`'s. */
+export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenStock[], real: ToolSet): ToolSet {
   const byTicker = new Map(table.map((s) => [s.ticker, s]));
   const reportsOf = (where: object) =>
     prisma.reportResult.findMany({ where, orderBy: [{ reportDate: "asc" }, { symbol: "asc" }] }) as Promise<ReportLine[]>;
   return {
     screen_stocks: screenStocksOver({ table: async () => table, today: () => date })(ctx as never),
-    get_stock_data: tool({
-      description: `One stock as of the evening of ${date}: its price and every number the screen holds for it, its last 20 sessions, and its reports through that day.`,
-      inputSchema: z.object({ ticker: z.string() }),
-      execute: async ({ ticker }) => {
-        const t = ticker.toUpperCase();
-        const [bars, reports] = await Promise.all([
-          prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
-          reportsOf({ symbol: t }),
-        ]);
-        return stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date);
-      },
+    get_stock_data: standIn<{ ticker: string }>(real, "get_stock_data", async ({ ticker }) => {
+      const t = ticker.toUpperCase();
+      const [bars, reports] = await Promise.all([
+        prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
+        reportsOf({ symbol: t }),
+      ]);
+      return `${stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date)}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
     }),
-    get_earnings_calendar: tool({
-      description: `The earnings calendar as of the evening of ${date}. window "reported": who reported in the last N days, with results; "upcoming" (default): who reports in the next N days. scope "universe": the ones we don't hold or watch; "coverage" (default): only the ones we do; "all": every company.`,
-      inputSchema: z.object({
-        window: z.enum(["reported", "upcoming"]).optional(),
-        days: z.number().int().min(1).max(30).optional(),
-        scope: z.enum(["universe", "coverage", "all"]).optional(),
-      }),
-      execute: async ({ window = "upcoming", days = 7, scope = "coverage" }) => {
+    get_earnings_calendar: standIn<{ window?: "reported" | "upcoming"; days?: number; scope?: "universe" | "coverage" | "all" }>(
+      real,
+      "get_earnings_calendar",
+      async ({ window = "upcoming", days = 7, scope = "coverage" }) => {
         const range = window === "reported" ? { gt: addDays(date, -days), lte: date } : { gt: date, lte: addDays(date, days) };
         const covered = new Set([...(ctx.watchlist ?? []), ...(ctx.positionTickers ?? [])].map((t) => t.toUpperCase()));
         const inScope = (t: string) => (scope === "all" ? true : scope === "coverage" ? covered.has(t) : !covered.has(t));
@@ -86,14 +100,11 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
         const shown = rows.map((r) => `$${r.symbol} ${window === "reported" ? reportText(r) : `${r.reportDate}${r.hour ? ` ${r.hour}` : ""}`}`);
         return `${rows.length} ${window === "reported" ? `reported in the ${days} days to ${date}` : `report in the ${days} days after ${date}`}:\n${shown.slice(0, 60).join("\n")}${rows.length > 60 ? `\n…and ${rows.length - 60} more` : ""}`;
       },
-    }),
-    web_search: tool({
-      description: `Search the web as of the evening of ${date}: only pages published in the two weeks to that evening.`,
-      inputSchema: z.object({ query: z.string() }),
-      execute: async ({ query }) => {
-        const out = await searchSignals(query, { between: { after: addDays(date, -14), before: addDays(date, 1) }, model: "sonar", maxTokens: 1024 });
-        return out.signals.length ? out.signals.map((s) => `${s.headline}: ${s.summary}`).join("\n\n") : "Nothing found in that window.";
-      },
+    ),
+    web_search: standIn<{ query: string; recency?: string }>(real, "web_search", async ({ query, recency = "day" }) => {
+      const back = RECENCY_DAYS[recency] ?? 1;
+      const out = await searchSignals(query, { between: { after: addDays(date, -back), before: addDays(date, 1) }, model: "sonar", maxTokens: 1024 });
+      return out.signals.length ? out.signals.map((s) => `${s.headline}: ${s.summary}`).join("\n\n") : `Nothing found in the ${back === 1 ? "day" : `${back} days`} to ${date}.`;
     }),
   } as unknown as ToolSet;
 }
