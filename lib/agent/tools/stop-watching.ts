@@ -24,7 +24,7 @@ const schema = z.object({
 });
 
 export const stopWatching = defineTool({
-  description: "For a stock we watch: stops watching it, and its thesis is retired as dropped. Your reason is the stock's closing note, so write it in full here: no note follows it. A stock we hold is sold with sell.",
+  description: "For a stock we watch: stops watching it. The stock shows as Stopped watching, with your reason as its closing note, so write it in full here: no note follows it. A stock we hold is sold with sell.",
   schema,
   // A one-stock run stops watching its own stock.
   schemaFor: (ctx) => (ctx.runStock ? schema.omit({ thesis_id: true }) : schema),

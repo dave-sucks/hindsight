@@ -281,7 +281,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-07: +93, expert review F2-6's second read: update_thesis and edit_triggers say a holding may also keep its playbook's failure line, a sale on the close, beside its floor.
   // 2026-12-07: +279, expert review F3 (g-trail-refused): edit_triggers' % move says which line takes which direction, and its `variable` and `settings.at` fields say what they hold (a trail is variable "peak").
   // 2026-12-07: −9, tracker note-tool-takes-ticker: a run's write_note names the stock by its ticker; code finds its thesis.
-  "research-run": 28_078,
+  // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
+  "research-run": 28_074,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -343,7 +344,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-07: +93, expert review F2-6's second read: update_thesis and edit_triggers say a holding may also keep its playbook's failure line, a sale on the close, beside its floor.
   // 2026-12-07: +279, expert review F3 (g-trail-refused): edit_triggers' % move says which line takes which direction, and its `variable` and `settings.at` fields say what they hold (a trail is variable "peak").
   // 2026-12-07: −9, the same write_note.
-  tactical: 27_467,
+  // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
+  tactical: 27_463,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -418,7 +420,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-07: +93, expert review F2-6's second read: update_thesis and edit_triggers say a holding may also keep its playbook's failure line, a sale on the close, beside its floor.
   // 2026-12-07: +279, expert review F3 (g-trail-refused): edit_triggers' % move says which line takes which direction, and its `variable` and `settings.at` fields say what they hold (a trail is variable "peak").
   // 2026-12-08: +9,124, review 5.9-4/5.9-10: the chat's `run_screen` (five fixed setup screens) is replaced by `screen_stocks`, one typed filter per screen-table column.
-  principal: 50_583,
+  // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
+  principal: 50_579,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
