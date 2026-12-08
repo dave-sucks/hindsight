@@ -28,6 +28,7 @@ import {
   searchFilings,
   SYMBOL_FILING_FORMS,
   type FilingResults,
+  type FilingSearch,
   type FoundFiling,
 } from "@/lib/market-data/sec-filings";
 import { describeFilingEvent, FORM_NAMES, ITEM_NAMES, type SecFiling } from "@/lib/market-data/sec-events";
@@ -76,7 +77,18 @@ export function filingsForModel(result: ToolResult<unknown>): ToolResult<unknown
   };
 }
 
-export const getSecFilings = defineTool({
+/**
+ * Where the tool reads from: the clock its window ends on, the search and the
+ * read. The live tool reads EDGAR now; the past-evening test (lib/agent/
+ * discovery/past-evening.ts) hands it a source cut to a past evening.
+ */
+export interface SecFilingsSource {
+  now: () => Date;
+  search: (q: FilingSearch) => Promise<FilingResults>;
+  read: (q: { ref: string; part?: "filing" | "press_release" }) => Promise<FilingReadResult>;
+}
+
+export const secFilingsOver = (source: SecFilingsSource) => defineTool({
   description:
     "SEC filings from EDGAR. Search one company (`symbol`), several (`symbols`), your book (`scope`) or the market, " +
     "by form (`forms`), 8-K item (`items`: \"5.02\" officer change, \"4.02\" past financials unreliable, \"2.01\" acquisition, " +
@@ -154,7 +166,7 @@ export const getSecFilings = defineTool({
   },
 
   execute: async (args, ctx) => {
-    if (args.read) return readResult(await readFilingText({ ref: args.read, part: args.part }));
+    if (args.read) return readResult(await source.read({ ref: args.read, part: args.part }));
 
     const scope = resolveScope(args);
     const covered = bookTickers(ctx);
@@ -177,14 +189,14 @@ export const getSecFilings = defineTool({
     const namedNothing = !args.forms?.length && !args.items?.length && !args.tier;
     const tier = args.tier ?? (market && namedNothing ? "MATERIAL" : undefined);
 
-    const res = await searchFilings({
+    const res = await source.search({
       tickers,
       forms: args.forms,
       items: args.items,
       tier,
       defaultForms: SYMBOL_FILING_FORMS,
       days,
-      now: new Date(),
+      now: source.now(),
       includeAmendments: args.include_amendments,
     });
 
@@ -231,6 +243,12 @@ export const getSecFilings = defineTool({
       ? stakeResult(filings, { days, where, notes })
       : listResult(filings, { days, where, what, notes, scope });
   },
+});
+
+export const getSecFilings = secFilingsOver({
+  now: () => new Date(),
+  search: (q) => searchFilings(q),
+  read: (q) => readFilingText(q),
 });
 
 // ── Pieces ──────────────────────────────────────────────────────────────────
