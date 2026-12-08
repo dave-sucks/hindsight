@@ -1684,3 +1684,70 @@ model DiscoveryPick {
   @@index([accountId, agent, createdAt])
   @@index([runId])
 }
+
+/// Every report on Finnhub's earnings calendar, past and coming, filled each
+/// evening (lib/market-data/report-results.ts). Finnhub serves about a month
+/// back, so the history grows from the first fill; about two years are kept.
+model ReportResult {
+  symbol          String
+  /// The report's own date, as the calendar has it (YYYY-MM-DD).
+  reportDate      String
+  /// "bmo" before the open, "amc" after the close, else as given or null.
+  hour            String?
+  epsActual       Float?
+  epsEstimate     Float?
+  revenueActual   Float?
+  revenueEstimate Float?
+  quarter         Int?
+  year            Int?
+
+  @@id([symbol, reportDate])
+  @@index([reportDate])
+}
+
+/// The evening screen table: one row per stock for tonight's close, written
+/// over each evening (lib/market-data/screen-table.ts, the numbers from
+/// lib/market-data/screen-row.ts). Not kept: any past evening can be
+/// recomputed from DailyPrice. No trigger reads it yet.
+model ScreenRow {
+  ticker               String   @id
+  asOf                 String
+  computedAt           DateTime @default(now())
+  close                Float
+  changePct            Float?
+  gapPct               Float?
+  volumeRatio          Float?
+  dollarVolume50       Float?
+  adrPct               Float?
+  moveVsAdr            Float?
+  move5dPct            Float?
+  move20dPct           Float?
+  vsSma10              Float?
+  vsSma21              Float?
+  vsSma50              Float?
+  vsSma150             Float?
+  vsSma200             Float?
+  sma50Rising          Boolean?
+  sma200Rising         Boolean?
+  trend                String?
+  trendTemplatePassed  Int?
+  strength1M           Float?
+  strength3M           Float?
+  strength6M           Float?
+  strength12M          Float?
+  strengthRank         Int?
+  pctFromHigh52        Float?
+  daysSinceHigh        Int?
+  pctFromHigh20        Float?
+  baseDays             Int?
+  baseDepthPct         Float?
+  higherLowPct         Float?
+  rsi14                Float?
+  lastReportDate       String?
+  epsSurprisePct       Float?
+  revenueSurprisePct   Float?
+  reportDayMovePct     Float?
+  reportDayVolumeRatio Float?
+  reportSessionsAgo    Int?
+  nextReportDate       String?
+}
