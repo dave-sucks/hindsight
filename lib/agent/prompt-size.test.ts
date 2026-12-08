@@ -421,7 +421,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-07: +279, expert review F3 (g-trail-refused): edit_triggers' % move says which line takes which direction, and its `variable` and `settings.at` fields say what they hold (a trail is variable "peak").
   // 2026-12-08: +9,124, review 5.9-4/5.9-10: the chat's `run_screen` (five fixed setup screens) is replaced by `screen_stocks`, one typed filter per screen-table column.
   // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
-  principal: 50_579,
+  // 2026-12-08: +2,655, review 5.9-1/5.9-2: screen_stocks gains the SEC figures' eight growth, margin and return filters. The tool's shape is redone next (one filter list, not a field per column).
+  principal: 53_234,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
