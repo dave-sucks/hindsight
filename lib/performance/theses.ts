@@ -79,11 +79,9 @@ export function firstAnswerOf(t: Pick<ThesisRow, "createdAs" | "status">): { ans
   return { answer: t.status === "PASSED" ? "Pass" : "Watch", stored: false };
 }
 
-/** The draft Discovery agent (its record deleted in #1361): its runs wrote theses themselves or sent them to the Writer, and its old picks carry its id. */
+/** A discovery run with no pick behind it: the draft Discovery agent's (its record deleted in #1361; it stored no picks), whose runs wrote theses themselves or sent them to the Writer. */
 const DISCOVERY = "Discovery";
-/** Agents whose records are deleted, by the name their saved picks and runs still show. */
-const DELETED_AGENTS: Readonly<Record<string, string>> = { discovery: DISCOVERY };
-const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? DELETED_AGENTS[id] ?? id;
+const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id;
 
 /** Who asked, by the kind of run that wrote the thesis or sent it to the Writer. */
 const ASKED_BY: Readonly<Record<string, string>> = {
