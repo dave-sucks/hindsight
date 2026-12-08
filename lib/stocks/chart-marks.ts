@@ -3,8 +3,8 @@
  * the Transactions tab's own list (`fillFacts`, lib/stocks/stock-history.ts):
  * a filled circle where an order filled, at its price; an outlined one where
  * a trade was proposed and never filled, at the price it was proposed at (the
- * day's close when none was kept, before 2026-11-14). The buying side is
- * green, the selling side orange. A run of the same proposal with no fill
+ * day's close when none was kept, before 2026-11-14). One color for every
+ * circle: the line is green and orange already. A run of the same proposal with no fill
  * between them (a sale proposed every day) is one circle, at its first
  * proposal in view (`placeMarks`): the call to judge. The words are the
  * hover's: "Bought: 12 shares".

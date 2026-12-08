@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useId } from 'react';
+import { useEffect, useState, useMemo, useId, useRef } from 'react';
 import {
   ComposedChart,
   Area,
@@ -65,14 +65,16 @@ type TimeMarker = {
 
 // A trade on the line, at its price and time (lib/stocks/chart-marks.ts):
 // filled where it traded, outlined where it was only proposed; its words
-// show in the hover line on its candle.
+// show in the hover line on its candle. One color, the foreground: the line
+// already tells the story in green and orange (the owner, Dec 7).
 type PointMark = {
   at: string;
   price: number | null;
-  color: string;
   filled: boolean;
   label: string;
 };
+
+const MARK = 'var(--foreground)';
 
 type Props = {
   candles: StockCandle[];
@@ -312,6 +314,12 @@ export function StockPriceChart({
   // Entry often share a date or sit a day apart.
   // The trades on the candles they fall in; their words by candle, for the hover line.
   const placedMarks = useMemo(() => placeMarks(pointMarks ?? [], data as ChartPoint[]), [pointMarks, data]);
+  // The trades show once the line has drawn under them, not floating ahead of it: hidden
+  // from the moment the range's data changes until the line's animation ends on it. Only an
+  // end that follows a start counts: Recharts also "ends" the old animation as it unmounts
+  // it on a new range, with the new range's data already in.
+  const [drawnFor, setDrawnFor] = useState<unknown>(null);
+  const lineDrawing = useRef(false);
   const markWords = useMemo(() => {
     const words = new Map<string | number, string[]>();
     for (const m of placedMarks) words.set(m.key, [...(words.get(m.key) ?? []), m.label]);
@@ -640,21 +648,32 @@ export function StockPriceChart({
             dot={false}
             activeDot={{ r: 3, fill: endColor }}
             isAnimationActive={!isIntraday}
+            onAnimationStart={() => {
+              lineDrawing.current = true;
+              setDrawnFor(null);
+            }}
+            onAnimationEnd={() => {
+              if (!lineDrawing.current) return;
+              lineDrawing.current = false;
+              setDrawnFor(data);
+            }}
           />
 
           {/* The trades, over the line: filled where one traded, outlined where it was only proposed. */}
-          {placedMarks.map((m, i) => (
-            <ReferenceDot
-              key={`mark-${i}`}
-              x={m.key}
-              y={m.y}
-              r={4}
-              fill={m.filled ? m.color : 'var(--card)'}
-              stroke={m.color}
-              strokeWidth={m.filled ? 0 : 1.5}
-              ifOverflow="hidden"
-            />
-          ))}
+          {isIntraday || drawnFor === data
+            ? placedMarks.map((m, i) => (
+                <ReferenceDot
+                  key={`mark-${i}`}
+                  x={m.key}
+                  y={m.y}
+                  r={4}
+                  fill={m.filled ? MARK : 'var(--card)'}
+                  stroke={MARK}
+                  strokeWidth={m.filled ? 0 : 1.5}
+                  ifOverflow="hidden"
+                />
+              ))
+            : null}
         </ComposedChart>
       </ResponsiveContainer>
       ) : (

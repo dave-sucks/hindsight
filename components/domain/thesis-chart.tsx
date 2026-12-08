@@ -181,10 +181,7 @@ export function ThesisChart({
 
   // No candles: nothing. The plan is the triggers and these lines; there is no second drawing of it.
   // Every trade, a circle on the price (lib/stocks/chart-marks.ts): above the early return, as hooks must be.
-  const pointMarks = useMemo(
-    () => chartMarks(fills ?? []).map((m) => ({ ...m, color: m.side === 'buy' ? 'var(--positive)' : 'var(--negative)' })),
-    [fills],
-  );
+  const pointMarks = useMemo(() => chartMarks(fills ?? []), [fills]);
   const isMobile = useIsMobile();
   if (candles.length < 2) return null;
 
