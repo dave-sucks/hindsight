@@ -21,10 +21,10 @@ function allTools(): Record<string, BuiltTool> {
 
 /** The owner's settings for each discovery agent in the signed-in account, and its analysts; null with no account. */
 async function discoveryView(): Promise<DiscoveryView> {
-  const user = await getSessionUser();
-  const accountId = user ? await getAccountId(user.id) : null;
-  if (!user || !accountId) return null;
   try {
+    const user = await getSessionUser();
+    const accountId = user ? await getAccountId(user.id) : null;
+    if (!user || !accountId) return null;
     const [role, settings, analysts] = await Promise.all([
       getUserRole(user.id, accountId),
       discoverySettings(accountId, DISCOVERY_AGENTS.map((r) => r.id)),
