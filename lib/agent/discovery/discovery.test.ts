@@ -101,6 +101,16 @@ describe("its send, On", () => {
     expect((await send("crwd")).error).toBe("You have sent your 1 stock for this run (ZS). Name the rest in your write-up.");
   });
 
+  it("holds the limit when the calls come together in one step, and picks a stock once a run", async () => {
+    const { send, sent } = sends("ON", 2);
+    const outs = await Promise.all(["zs", "crwd", "adbe", "nke"].map(send));
+    expect(outs.map((o) => o.ok)).toEqual([true, true, false, false]);
+    expect(sent).toEqual(["zs", "crwd"]);
+    const again = sends("TRIAL", 3);
+    await again.send("zs");
+    expect(await again.send("zs")).toMatchObject({ ok: false, error: "$ZS is already picked this run." });
+  });
+
   it("doesn't count or save a send the Writer's tool refused", async () => {
     let n = 0;
     const { send, picks } = sends("ON", 3, (t) =>

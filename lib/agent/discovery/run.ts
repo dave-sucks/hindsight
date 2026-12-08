@@ -40,7 +40,9 @@ export interface Pick {
  * The run's send to research, under the owner's settings: at most `limit`
  * stocks a run; on Trial each is saved and nothing is sent, On each is sent
  * and saved once the Writer's run is open. A send the tool refused is not
- * counted and not saved.
+ * counted and not saved. A slot is held before the send starts, so calls
+ * made together in one step can't go past the limit; a stock is picked once
+ * a run.
  */
 export function withDiscoverySends(real: ToolSet, opts: { mode: Exclude<DiscoveryMode, "OFF">; limit: number; save: (pick: Pick) => Promise<void> }): ToolSet {
   const t = real.dispatch_thesis_research as unknown as { execute?: Exec } | undefined;
@@ -48,25 +50,34 @@ export function withDiscoverySends(real: ToolSet, opts: { mode: Exclude<Discover
   const send = t.execute;
   const { mode, limit, save } = opts;
   const picked: string[] = [];
+  const inFlight = new Set<string>();
+  const refuse = (error: string) => ({ ok: false, error, retryable: false, sources: [] });
   const dispatch = {
     ...t,
     execute: async (input: Record<string, unknown>, options: unknown) => {
       const ticker = String(input.ticker ?? "").toUpperCase();
       const brief = String(input.brief ?? "");
-      if (picked.length >= limit)
-        return { ok: false, error: `You have sent your ${limit} stock${limit === 1 ? "" : "s"} for this run (${picked.join(", ")}). Name the rest in your write-up.`, retryable: false, sources: [] };
-      if (mode === "TRIAL") {
-        await save({ ticker, brief, mode, writerRunId: null });
+      if (picked.includes(ticker) || inFlight.has(ticker)) return refuse(`$${ticker} is already picked this run.`);
+      if (picked.length + inFlight.size >= limit)
+        return refuse(`You have sent your ${limit} stock${limit === 1 ? "" : "s"} for this run (${[...picked, ...inFlight].join(", ")}). Name the rest in your write-up.`);
+      inFlight.add(ticker);
+      try {
+        if (mode === "TRIAL") {
+          await save({ ticker, brief, mode, writerRunId: null });
+          picked.push(ticker);
+          const text = `Saved $${ticker} as a Trial pick (${picked.length} of ${limit} this run). Nothing was sent to research: this agent is on Trial.`;
+          return { ok: true, ui: "tool-ui", summary: text, data: { items: [{ kind: "ticker", ticker, text }] }, sources: [] };
+        }
+        const out = (await send(input, options)) as { ok?: boolean; summary?: string; data?: { childRunId?: string | null } } | null;
+        const writerRunId = out?.ok === true ? (out.data?.childRunId ?? null) : null;
+        if (!writerRunId) return out;
+        // Sent: it counts, whether or not its record saves.
         picked.push(ticker);
-        const text = `Saved $${ticker} as a Trial pick (${picked.length} of ${limit} this run). Nothing was sent to research: this agent is on Trial.`;
-        return { ok: true, ui: "tool-ui", summary: text, data: { items: [{ kind: "ticker", ticker, text }] }, sources: [] };
+        await save({ ticker, brief, mode, writerRunId }).catch((err) => console.error(`[discovery] pick $${ticker} was sent and couldn't be saved:`, err instanceof Error ? err.message : err));
+        return { ...out, summary: `${out!.summary ?? `Sent $${ticker} to the Writer.`} (${picked.length} of ${limit} this run.)` };
+      } finally {
+        inFlight.delete(ticker);
       }
-      const out = (await send(input, options)) as { ok?: boolean; summary?: string; data?: { childRunId?: string | null } } | null;
-      const writerRunId = out?.ok === true ? (out.data?.childRunId ?? null) : null;
-      if (!writerRunId) return out;
-      await save({ ticker, brief, mode, writerRunId });
-      picked.push(ticker);
-      return { ...out, summary: `${out!.summary ?? `Sent $${ticker} to the Writer.`} (${picked.length} of ${limit} this run.)` };
     },
   };
   return { ...real, dispatch_thesis_research: dispatch } as unknown as ToolSet;

@@ -35,10 +35,10 @@ export async function setDiscoverySetting(input: {
   }
   let analystIds = input.analystIds;
   if (analystIds !== undefined) {
+    // Only this account's analysts; an id no longer here (a deleted analyst) is dropped.
     const ids = [...new Set(analystIds)];
-    const mine = await prisma.agentConfig.findMany({ where: { id: { in: ids }, accountId }, select: { id: true } });
-    if (mine.length !== ids.length) return { ok: false, error: "An analyst you picked is not in this account." };
-    analystIds = ids;
+    const mine = new Set((await prisma.agentConfig.findMany({ where: { id: { in: ids }, accountId }, select: { id: true } })).map((a) => a.id));
+    analystIds = ids.filter((id) => mine.has(id));
   }
   const data = {
     ...(input.mode !== undefined ? { mode: input.mode } : {}),
