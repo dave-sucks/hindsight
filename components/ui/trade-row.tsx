@@ -543,7 +543,7 @@ export function WatchlistRow({
   const quote = useTickerQuote(ticker);
   const menuItems: RowMenuItem[] = [
     pinMenuItem,
-    ...(onRemove ? [{ label: "Remove", onSelect: onRemove, destructive: true }] : []),
+    ...(onRemove ? [{ label: "Stop watching", onSelect: onRemove, destructive: true }] : []),
   ];
   // An unresearched seed (explicit null) reads "Awaiting review"; everything else "Watching".
   const secondary = direction === null ? "Awaiting review" : "Watching";

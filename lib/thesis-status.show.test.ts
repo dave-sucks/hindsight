@@ -30,8 +30,8 @@ describe("the thesis a stock's page shows", () => {
 describe("a retired thesis says how it ended", () => {
   it.each([
     ["SOLD", "Sold"],
-    ["DROPPED", "Dropped"],
-    ["INVALIDATED", "Invalidated"],
+    ["DROPPED", "Stopped watching"],
+    ["INVALIDATED", "Replaced"],
     ["REPLACED", "Replaced"],
   ])("RETIRED + %s reads %s", (reason, label) => {
     expect(getThesisStatusDisplay("RETIRED", reason).label).toBe(label);

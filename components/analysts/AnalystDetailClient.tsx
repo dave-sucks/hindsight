@@ -448,7 +448,7 @@ export default function AnalystDetailClient({
         }
       } catch (err) {
         setWatchlistItems(before);
-        toast.error(err instanceof Error ? err.message : `Couldn't remove ${symbol}`);
+        toast.error(err instanceof Error ? err.message : `Couldn't stop watching ${symbol}`);
       }
     });
   };

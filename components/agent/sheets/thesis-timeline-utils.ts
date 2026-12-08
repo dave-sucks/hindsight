@@ -297,12 +297,14 @@ const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => stri
   created:            { primary: "Created",          secondary: (u) => stripTicker(u.summary) || null },
   updated:            { primary: "Updated",          secondary: () => null },
   "edited-by-you":    { primary: "Edited by you",    secondary: () => null },
-  invalidated:        { primary: "Invalidated",      secondary: () => "belief broken" },
-  superseded:         { primary: "Superseded",       secondary: () => "replaced by a newer thesis" },
+  // A newer write-up took this one over: a pass (stored INVALIDATED) or a new thesis. The stock's status is the newer one's.
+  invalidated:        { primary: "Replaced",         secondary: () => "by a pass" },
+  superseded:         { primary: "Replaced",         secondary: () => "by a newer write-up" },
   // Said alone only where no fill is beside it (positions from before the orders were kept); else it is inside the trade's line (statusSaidByTrade).
   opened:             { primary: "Position opened",  secondary: () => null },
   sold:               { primary: "Position closed",  secondary: () => null },
-  dropped:            { primary: "Archived",         secondary: () => "dropped from watch" },
+  // One word for it on every screen (expert review 5.10-1): "Stopped watching by PEAD Specialist".
+  dropped:            { primary: "Stopped watching", secondary: (u) => byline(u) },
   "back-to-watching": { primary: "Back to watching", secondary: () => null },
   status:             { primary: "Status changed",   secondary: statusSecondary },
   closed:             { primary: "Position closed",  secondary: closedSecondary },

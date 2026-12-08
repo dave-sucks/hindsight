@@ -57,7 +57,7 @@ import {
   researchCitationSources,
 } from "@/components/domain/analyst-consensus";
 import { SourceCitation } from "@/components/ai-elements/inline-citation";
-import type { ThesisStatus } from "@/lib/thesis-status";
+import { getThesisStatusDisplay, type ThesisStatus } from "@/lib/thesis-status";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -554,7 +554,8 @@ function TerminalStatusAlert({
   const date = isInvalid ? invalidatedAt : closedAt;
   const reason = isInvalid ? invalidReason : closeReason;
   if (!date && !reason) return null;
-  const title = isInvalid ? "Thesis invalidated" : "Thesis archived";
+  // The status's own word, as its pill says it (lib/thesis-status.ts): "Stopped watching · Dec 3".
+  const title = getThesisStatusDisplay(status, retiredReason).label;
   const formattedDate = date
     ? new Date(date).toLocaleDateString("en-US", {
         year: "numeric",

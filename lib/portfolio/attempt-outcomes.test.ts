@@ -34,7 +34,7 @@ const lines = (input: { runs: AttemptRun[]; orders?: AttemptOrder[]; refusals?: 
   attemptOutcomes({ orders: [], refusals: [], notes: [], ...input });
 
 describe("a buy price is hit", () => {
-  it("DOCU 09-28 09:30 — the analyst looked and chose not to: Buy passed, its note as written", () => {
+  it("DOCU 09-28 09:30 — the analyst looked and chose not to: Waited, not bought, its note as written", () => {
     const docu = run({ id: "r_docu", ticker: "DOCU", action: "ENTER", startedAt: at("2026-09-28T13:30:00Z") });
     const out = lines({
       runs: [docu],
@@ -49,7 +49,7 @@ describe("a buy price is hit", () => {
       ],
     });
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ kind: "PASSED", ticker: "DOCU", label: "Buy passed", side: "BUY", runId: "r_docu" });
+    expect(out[0]).toMatchObject({ kind: "PASSED", ticker: "DOCU", label: "Waited, not bought", side: "BUY", runId: "r_docu" });
     // The whole note: the row shows what fits, the hover the rest.
     expect(out[0].reason).toMatch(/^Passed on the \$DOCU entry\. The trigger fired correctly/);
     expect(out[0].reason).toContain("Price is also sitting below the 20-day moving average at $67.43 rather than reclaiming it.");
@@ -60,7 +60,7 @@ describe("a buy price is hit", () => {
     const note = { runId: "r_zs", ticker: "ZS", timestamp: at("2026-11-24T14:31:37Z"), rationale: "CrowdStrike agreed to buy Zscaler, the stock is now trading on deal terms" };
     expect(lines({ runs: [zs], notes: [{ ...note, changedStatus: true }] })).toEqual([]);
     // The same run, its note a review that changed no status: the buy passed.
-    expect(lines({ runs: [zs], notes: [note] })).toMatchObject([{ kind: "PASSED", label: "Buy passed", reason: note.rationale }]);
+    expect(lines({ runs: [zs], notes: [note] })).toMatchObject([{ kind: "PASSED", label: "Waited, not bought", reason: note.rationale }]);
   });
 
   it("VST 09-08 — a rule stopped it; a refusal with no sentence of its own shows its summary as written", () => {

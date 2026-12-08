@@ -53,11 +53,15 @@ export function getThesisStatusDisplay(
   return UNKNOWN_THESIS_STATUS_DISPLAY;
 }
 
-/** A retired thesis says how it ended: sold, dropped from the watch, proven wrong, or replaced. */
+/**
+ * A retired thesis says how it ended, in the one word every screen uses for it (expert review 5.10-1): sold,
+ * stopped watching, or replaced by a newer write-up. A re-research that passes replaces the old thesis
+ * (stored INVALIDATED) and leaves the stock Passed, so the old one reads Replaced like any other.
+ */
 const RETIRED_LABEL: Record<string, string> = {
   SOLD: "Sold",
-  DROPPED: "Dropped",
-  INVALIDATED: "Invalidated",
+  DROPPED: "Stopped watching",
+  INVALIDATED: "Replaced",
   REPLACED: "Replaced",
 };
 
@@ -103,13 +107,13 @@ export const THESIS_STATUS_DISPLAY: Record<ThesisStatus, ThesisStatusDisplay> = 
   RETIRED: {
     label: "Retired",
     dotClass: "bg-muted-foreground/60",
-    tooltip: "No longer tracked — dropped, sold, or invalidated",
+    tooltip: "No longer tracked: sold, stopped watching, or replaced",
   },
 };
 
 /**
  * The thesis a stock's page shows, from its theses newest first: the live one (holding, watching,
- * promoted), else the newest, read as history with its status (Passed, Dropped, Sold). Null only
+ * promoted), else the newest, read as history with its status (Passed, Stopped watching, Sold). Null only
  * for a stock never researched. P on 2026-11-19 had a full PASS and the page showed "No research yet".
  */
 export function thesisToShow<T extends { status: string }>(newestFirst: T[]): T | null {
