@@ -196,7 +196,7 @@ async function bookMoves(
   let offHours = new Map<string, OffHoursMove>();
   if (tickers.length === 0) return { moves, offHours };
   try {
-    const [{ getOwnerUserId }, { resolveAlpacaCredentials }, { getLiveQuotes }, { getOffHoursMoves }] = await Promise.all([
+    const [{ getOwnerUserId }, { resolveAlpacaCredentials }, { getLiveQuotes, splitsFor, splitFactor }, { getOffHoursMoves }] = await Promise.all([
       import("@/lib/auth/account"),
       import("@/lib/actions/api-keys.actions"),
       import("@/lib/market-data/live-quote"),
@@ -212,7 +212,19 @@ async function bookMoves(
       if (watched.includes(ticker.toUpperCase()) && q && typeof q.dp === "number" && Number.isFinite(q.dp) && q.t > 0 && dayOf(q.t) >= since) moves.set(ticker.toUpperCase(), { pct: q.dp, on: sessionDay(q.t) });
     }
     if (!isMarketOpen(now)) {
-      const closes = new Map(Object.entries(quotes).flatMap(([ticker, r]) => (r.quote && r.quote.c > 0 && r.quote.t > 0 ? [[ticker.toUpperCase(), { close: r.quote.c, at: new Date(r.quote.t * 1000) }] as const] : [])));
+      // Only a close from the last session: a stock that hasn't traded since (a halt) has no move, and can't stretch the
+      // book's one bars request back weeks. A split since the close puts the close in today's shares, as the quote's own
+      // prior close is (live-quote.ts), so a 10-for-1 doesn't read as −90%.
+      const splits = await splitsFor(now, { caller: "other", creds });
+      const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const closes = new Map(
+        Object.entries(quotes).flatMap(([ticker, r]) => {
+          const q = r.quote;
+          if (!q || !(q.c > 0) || !(q.t > 0) || dayOf(q.t) < since) return [];
+          const at = new Date(q.t * 1000);
+          return [[ticker.toUpperCase(), { close: q.c * splitFactor(splits[ticker.toUpperCase()] ?? [], dayOf(q.t), today), at }] as const];
+        }),
+      );
       offHours = await getOffHoursMoves(closes, now);
     }
   } catch (err) {

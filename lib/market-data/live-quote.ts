@@ -171,7 +171,8 @@ function readSplits(day: string, now: Date, opts: { caller: QuoteCaller; creds?:
   return entry;
 }
 
-async function splitsFor(now: Date, opts: { caller: QuoteCaller; creds?: AlpacaCredentials }): Promise<Splits> {
+/** The day's splits, by symbol, as every quote reads them (and off-hours-move.ts, to put a close in today's shares). */
+export async function splitsFor(now: Date, opts: { caller: QuoteCaller; creds?: AlpacaCredentials }): Promise<Splits> {
   const day = etDate(now);
   if (!splitsToday || splitsToday.day !== day || (splitsToday.failedAt != null && now.getTime() - splitsToday.failedAt >= SPLITS_RETRY_MS)) {
     splitsToday = readSplits(day, now, opts);
