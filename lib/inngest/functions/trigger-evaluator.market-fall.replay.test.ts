@@ -85,7 +85,7 @@ async function schedulerOn(db: ReturnType<typeof prismaDouble>, event: Sent) {
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
-    jest.doMock("@/lib/agent/discovery/run", () => ({ DISCOVERY_RUN: {} }));
+    jest.doMock("@/lib/agent/discovery/run", () => ({ DISCOVERY_RUNS: {} }));
     jest.doMock("@/lib/agent/portfolio-manager/run", () => ({ PORTFOLIO_MANAGER_RUN: { record: { id: "portfolio_manager" } } }));
     jest.doMock("@/lib/agent/engine/run", () => ({
       runAgentAsRun: async (agent: { record: { id: string } }, t: { accountId: string; environment: string }, message: unknown) => {

@@ -32,7 +32,7 @@ Finding a stock and making the case for it are separate jobs. Discovery is wide 
 
 When you ask in [chat](chat.md). "Find drift names off this week's reports" is a discovery pass, best with an analyst selected so the search stays inside its universe.
 
-There is also a Discovery agent that runs on its own, one run per analyst, on a schedule. It is **off** until you rewrite its job text (a draft today) and turn it on. See [The scheduled Discovery agent](#the-scheduled-discovery-agent).
+There are also discovery agents that run on their own, on a schedule, for the analysts you have each one feed. Each has your switch in its sheet on the [Agents page](/how-it-works/agents): **Off** (the default), **Trial** or **On**. See [Discovery agents](#discovery-agents).
 
 > Find drift names off this week's reports.
 >
@@ -74,16 +74,26 @@ A watch sleeps until its wake-up comes true. It has no view yet, so it is in no 
 
 The Writer runs it started land on their own; `wait_for_thesis_refresh` brings them back into the conversation.
 
-## The scheduled Discovery agent
+## Discovery agents
 
-The same job, written down once as its own agent: its job text, what it starts with, its tools and when it runs. It works for one analyst a run and is **off**. Its job text is a draft for you to rewrite.
+The same job, written down as agents of its own: each one's job text, what it starts with, its tools and when it runs. They are one kind of agent: every discovery agent runs the same way, and a new one is only its record, its job text and its line in the schedule. Today there is one, Discovery, whose job text is a draft for you to rewrite.
+
+Each one runs once for each analyst you have it feed, on its schedule, with that analyst's playbooks, universe and book. Your three settings for each, in its sheet on the Agents page (under When it runs), read the same way for every discovery agent:
+
+- **Its switch.** **Off**: it doesn't run. **Trial**: it runs and saves each stock it would have sent as a pick, and sends nothing to research, so it costs one short run and no Writer's research; you see what it picks before you let it send. **On**: it sends its picks to the Writer. Every agent starts Off. A change takes effect from its next run.
+- **The most stocks a run** (3 unless you change it, up to 10): the send tool refuses the next, and says how many it has sent.
+- **The analysts it feeds:** one run for each that isn't paused. With none picked it doesn't run.
+
+Every pick is saved, on Trial and On alike (the agent, the analyst, the stock, its brief, the switch it was picked under), so each can be graded against the S&P later.
+
+Discovery, the one there is today:
 
 - **Starts with:** the analyst (its strategy, rules, free slots and playbooks), its book (its `get_theses` read: every stock it holds and watches, a stock in a situation in full), and the earnings calendar outside its book (who reported in the last 7 days and who reports in the next 14).
 - **Its message:** the schedule's kickoff, "Find this analyst's next stocks.", after the date line every run opens with.
 - **Tools:** `get_earnings_calendar`, `run_screen`, `get_market_movers`, `get_stock_data`, `web_search`, and `dispatch_thesis_research`, which sends a stock to the Writer with its brief: the playbook, the numbers, what it found and where the stock came from.
-- **At most three stocks a run** go to the Writer; the tool refuses a fourth. Sending none is a normal result.
+- **At most your limit a run** goes to the Writer (or is saved as a Trial pick); the tool refuses the next. Sending none is a normal result.
 - **It ends with a write-up:** each stock it sent and why, the best it passed on and why, and what its lists lacked.
-- **When:** Tue and Thu at 9:00 AM ET on market days, once it is on.
+- **When:** Tue and Thu at 9:00 AM ET on market days, once for each analyst it feeds, while it is on Trial or On.
 
 <!-- asset: context discovery -->
 
@@ -110,8 +120,10 @@ The cap of five dispatches a conversation is a rule in the chat prompt.
 #### Outcomes
 `pass_on_stock` is a pass, saved as Passed; `watch_stock` is a watch with no view and no buy, stamped as your add (`mintWatch` in `lib/thesis/mint-watch.ts`, the watchlist's own path), with its one look-again review written by code as the agent's, so `edit_triggers` can move it later. A new stock's first triggers are always the Writer's.
 
-#### The scheduled agent
-Its record is `DISCOVERY` (`lib/agent/engine/agents/discovery.ts`), whose run is about an analyst: its instructions (its own file, with the analyst, `the_analyst`, sent before it), its context (`the_book`, the analyst's `get_theses` read, and `earnings_calendar`, a read of `get_earnings_calendar` outside the book, each read for the analyst by its loader in `lib/agent/context/`) and its tools. Its run, `DISCOVERY_RUN` (`lib/agent/discovery/run.ts`), names the analyst and makes its tools for it in the run's book, with mode `DISCOVERY`. The runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) opens the run and keeps its books; its page draws the book at the top, the same read its first message carries, saved on the run when it starts (`lib/agent/book-card.ts`). Its line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`) is per analyst, `0 9 * * 2,4`, off, and writes its kickoff, its message. The send limit is `SENDS_A_RUN`, held by `withSendLimit`. A DISCOVERY run takes no messages (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`). Try it with nothing sent to the Writer: `npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" PAPER`.
+#### Discovery agents
+A discovery agent is a record whose line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`) runs per `"feeds"`; `DISCOVERY_AGENTS` (`lib/agent/discovery/agents.ts`) is that list, and its id starts with `discovery` (`DiscoveryAgentId`, `lib/agent/engine/types.ts`). The one run, `discoveryRun(record)` (`lib/agent/discovery/run.ts`), runs any of them; the scheduler registers one for each (`DISCOVERY_RUNS` in `SCHEDULED_RUNS`, `lib/inngest/functions/agent-scheduler.ts`) and, per `"feeds"`, runs it for each enabled analyst in `DiscoveryAgentSetting.analystIds` of each account where its `mode` is `TRIAL` or `ON` (`targetsFor`). The owner's settings are `DiscoveryAgentSetting` (one row per account and agent; no row reads as Off, 3, none), read by `lib/agent/discovery/settings.ts` and written by `setDiscoverySetting` (`lib/actions/discovery-settings.actions.ts`, owner only) from the agent's sheet on the Agents page (`DiscoveryControls`, `components/docs/agents/discovery-controls.tsx`, loaded by `app/(root)/how-it-works/agents/page.tsx`). The send is `withDiscoverySends`: on Trial it saves the pick and sends nothing, On it calls `dispatch_thesis_research` and saves the pick once the Writer's run is open; both stop at `sendsPerRun`. Every pick is a `DiscoveryPick` row (account, run, agent, analyst, ticker, mode, brief, the Writer's run when sent).
+
+The Discovery record is `DISCOVERY` (`lib/agent/engine/agents/discovery.ts`), whose run is about an analyst: its instructions (its own file, with the analyst, `the_analyst`, sent before it), its context (`the_book`, the analyst's `get_theses` read, and `earnings_calendar`, a read of `get_earnings_calendar` outside the book, each read for the analyst by its loader in `lib/agent/context/`) and its tools. Its run names the analyst and makes its tools for it in the run's book, with mode `DISCOVERY`. The runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) opens the run and keeps its books; its page draws the book at the top, the same read its first message carries, saved on the run when it starts (`lib/agent/book-card.ts`). Its line in the schedule is per `"feeds"`, `0 9 * * 2,4`, and writes its kickoff, its message. A DISCOVERY run takes no messages (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`). Try it on Trial, whatever its setting, with nothing sent to the Writer and its picks saved as Trial picks: `npx tsx --env-file=.env.local scripts/discovery-dry-run.ts "PEAD Specialist" PAPER`.
 
 #### Screens
 `lib/discovery/screens.ts`; playbooks in `lib/agent/knowledge/setups.ts`. Playbook: `docs/DISCOVERY_PLAYBOOK.md`.

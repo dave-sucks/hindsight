@@ -1,70 +1,124 @@
 /**
- * The Discovery agent's run: what its record (lib/agent/engine/agents/discovery.ts)
- * is given for one analyst. The agent runner (runAgentAsRun,
- * lib/agent/engine/run.ts) opens the run, runs it and keeps its books; the
- * scheduler runs it on its line in the schedule, which writes its kickoff.
- * The analyst is its brief, with its free slots; its context is the
- * analyst's book and the earnings calendar outside the book, read by the
- * same tool it may call. Its tools act for the analyst, inside its fence.
+ * The discovery run: one run for every discovery agent (expert review
+ * 5.9-12). A discovery agent is a record (lib/agent/engine/agents/), its .md
+ * and its schedule line (per "feeds"); this file runs any of them, for one
+ * analyst it feeds. The agent runner (runAgentAsRun, lib/agent/engine/run.ts)
+ * opens the run, runs it and keeps its books; the scheduler runs it on its
+ * line, which writes its kickoff, once for each enabled analyst the owner has
+ * it feed, while it is on Trial or On.
+ *
+ * The analyst is its brief, with its free slots; its context is what its
+ * record ticks, read for the analyst. Its tools act for the analyst, inside
+ * its fence. Its send to research follows the owner's settings
+ * (./settings.ts), the same for every discovery agent: on Trial it saves the
+ * stock as a pick and sends nothing; On, it sends; either way at most the
+ * owner's limit a run, and every pick is saved (DiscoveryPick) to be graded
+ * later.
  */
 import type { ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
 import { createResearchTools } from "@/lib/agent/tools";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import type { AgentToRun, RunAgentArgs, RunFor } from "@/lib/agent/engine/run";
-import { DISCOVERY, SENDS_A_RUN } from "@/lib/agent/engine/agents/discovery";
+import type { RunnableRecord } from "@/lib/agent/engine/types";
+import { DISCOVERY_AGENTS } from "./agents";
+import { discoverySettingFor, type DiscoveryMode } from "./settings";
 
 export const DISCOVERY_RUN_MODE = "DISCOVERY";
 
 type Exec = (input: Record<string, unknown>, options: unknown) => Promise<unknown>;
 
-/** The run's tools with its send limit: SENDS_A_RUN stocks to the Writer a run. */
-export function withSendLimit(real: ToolSet): ToolSet {
+/** One pick, as the run saves it. */
+export interface Pick {
+  ticker: string;
+  brief: string;
+  mode: Exclude<DiscoveryMode, "OFF">;
+  writerRunId: string | null;
+}
+
+/**
+ * The run's send to research, under the owner's settings: at most `limit`
+ * stocks a run; on Trial each is saved and nothing is sent, On each is sent
+ * and saved once the Writer's run is open. A send the tool refused is not
+ * counted and not saved. A slot is held before the send starts, so calls
+ * made together in one step can't go past the limit; a stock is picked once
+ * a run.
+ */
+export function withDiscoverySends(real: ToolSet, opts: { mode: Exclude<DiscoveryMode, "OFF">; limit: number; save: (pick: Pick) => Promise<void> }): ToolSet {
   const t = real.dispatch_thesis_research as unknown as { execute?: Exec } | undefined;
   if (!t?.execute) return real;
-  const run = t.execute;
-  const sent: string[] = [];
+  const send = t.execute;
+  const { mode, limit, save } = opts;
+  const picked: string[] = [];
+  const inFlight = new Set<string>();
+  const refuse = (error: string) => ({ ok: false, error, retryable: false, sources: [] });
   const dispatch = {
     ...t,
     execute: async (input: Record<string, unknown>, options: unknown) => {
-      if (sent.length >= SENDS_A_RUN)
-        return { ok: false, error: `You have sent your ${SENDS_A_RUN} stocks for this run (${sent.join(", ")}). Name the rest in your write-up.`, retryable: false, sources: [] };
-      const out = await run(input, options);
-      if ((out as { ok?: boolean } | null)?.ok === true) sent.push(String(input.ticker ?? "").toUpperCase());
-      return out;
+      const ticker = String(input.ticker ?? "").toUpperCase();
+      const brief = String(input.brief ?? "");
+      if (picked.includes(ticker) || inFlight.has(ticker)) return refuse(`$${ticker} is already picked this run.`);
+      if (picked.length + inFlight.size >= limit)
+        return refuse(`You have sent your ${limit} stock${limit === 1 ? "" : "s"} for this run (${[...picked, ...inFlight].join(", ")}). Name the rest in your write-up.`);
+      inFlight.add(ticker);
+      try {
+        if (mode === "TRIAL") {
+          await save({ ticker, brief, mode, writerRunId: null });
+          picked.push(ticker);
+          const text = `Saved $${ticker} as a Trial pick (${picked.length} of ${limit} this run). Nothing was sent to research: this agent is on Trial.`;
+          return { ok: true, ui: "tool-ui", summary: text, data: { items: [{ kind: "ticker", ticker, text }] }, sources: [] };
+        }
+        const out = (await send(input, options)) as { ok?: boolean; summary?: string; data?: { childRunId?: string | null } } | null;
+        const writerRunId = out?.ok === true ? (out.data?.childRunId ?? null) : null;
+        if (!writerRunId) return out;
+        // Sent: it counts, whether or not its record saves.
+        picked.push(ticker);
+        await save({ ticker, brief, mode, writerRunId }).catch((err) => console.error(`[discovery] pick $${ticker} was sent and couldn't be saved:`, err instanceof Error ? err.message : err));
+        return { ...out, summary: `${out!.summary ?? `Sent $${ticker} to the Writer.`} (${picked.length} of ${limit} this run.)` };
+      } finally {
+        inFlight.delete(ticker);
+      }
     },
   };
   return { ...real, dispatch_thesis_research: dispatch } as unknown as ToolSet;
 }
 
 /**
- * What its run is given for one analyst: the blocks' reads and its tools,
- * acting for the analyst in the run's book. `tools` lets a dry run swap the
- * Writer's dispatch for one that sends nothing.
+ * What a discovery agent's run is given for one analyst: the blocks' reads
+ * and its tools, acting for the analyst in the run's book, its send under the
+ * owner's settings for this agent. `mode` lets a hand run go on Trial
+ * whatever the setting.
  */
 export async function discoveryArgs(
+  record: RunnableRecord,
   target: RunFor,
   runId: string | null,
-  opts: { now?: Date; tools?: (real: ToolSet) => ToolSet } = {},
+  opts: { now?: Date; mode?: "TRIAL" } = {},
 ): Promise<Omit<RunAgentArgs, "runId">> {
-  if (!target.analystId) throw new Error("Discovery works for one analyst, and its run names none.");
+  if (!target.analystId) throw new Error(`${record.name} works for one analyst, and its run names none.`);
   const ac = await prisma.agentConfig.findFirst({ where: { id: target.analystId, accountId: target.accountId } });
   if (!ac) throw new Error(`Analyst ${target.analystId} is not in this account.`);
+  const setting = await discoverySettingFor(target.accountId, record.id);
+  const mode = opts.mode ?? setting.mode;
+  if (mode === "OFF") throw new Error(`${record.name} is Off (its sheet on the Agents page).`);
   const scope = await analystScope(ac, target.userId, target.environment);
   const toolset = createResearchTools({ runId: runId ?? "", userId: target.userId, accountId: target.accountId, runMode: DISCOVERY_RUN_MODE, ...scope }) as ToolSet;
+  const save = async (p: Pick) => {
+    await prisma.discoveryPick.create({ data: { accountId: target.accountId, runId: runId ?? "", agent: record.id, analystId: ac.id, ...p } });
+  };
   return {
     input: { now: opts.now ?? new Date(), environment: target.environment },
     subject: { kind: "analyst", userId: target.userId, accountId: target.accountId, environment: target.environment, analystId: ac.id },
     toolset,
-    // A dry run's stand-in dispatch goes under the limit, so its sends are counted as a real run's.
-    wrapTools: (mine) => withSendLimit(opts.tools ? opts.tools(mine) : mine),
-    source: "discovery",
+    wrapTools: (mine) => withDiscoverySends(mine, { mode, limit: setting.sendsPerRun, save }),
+    source: record.id,
   };
 }
 
-/** Discovery as the runner runs it on its own: one saved run per analyst. */
-export const DISCOVERY_RUN: AgentToRun = {
-  record: DISCOVERY,
-  mode: DISCOVERY_RUN_MODE,
-  args: (target, runId) => discoveryArgs(target, runId),
-};
+/** A discovery agent as the runner runs it on its own: one saved run per analyst it feeds. */
+export function discoveryRun(record: RunnableRecord, opts: { mode?: "TRIAL" } = {}): AgentToRun {
+  return { record, mode: DISCOVERY_RUN_MODE, args: (target, runId) => discoveryArgs(record, target, runId, opts) };
+}
+
+/** Each discovery agent's run, by its id: what the scheduler registers. */
+export const DISCOVERY_RUNS: Record<string, AgentToRun> = Object.fromEntries(DISCOVERY_AGENTS.map((r) => [r.id, discoveryRun(r)]));

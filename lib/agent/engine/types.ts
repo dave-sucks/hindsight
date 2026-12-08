@@ -51,7 +51,10 @@ export type ContextId =
   | "other_analysts"
   | "the_trade";
 
-export type AgentId = "portfolio_manager" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | "discovery";
+export type AgentId = "portfolio_manager" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | DiscoveryAgentId;
+
+/** A discovery agent's id: "discovery", or "discovery_" and its name. One kind, run by one run (lib/agent/discovery/run.ts); a new one needs no code of its own. */
+export type DiscoveryAgentId = `discovery${string}`;
 
 /** One entry of an agent's first message, after the date line: a read, or "message", where the run's task goes. */
 export type FirstMessagePart = ContextId | "message";

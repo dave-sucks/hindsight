@@ -2,7 +2,8 @@
  * The schedule: every agent that runs on a clock, written down once
  * (docs/plans/AGENT_ENGINE.md, pass 2). The one scheduler
  * (lib/inngest/functions/agent-scheduler.ts) runs each agent that is on at
- * its time, once per traded book or once per enabled analyst, through the
+ * its time, once per traded book, once per enabled analyst, or once per
+ * enabled analyst it feeds (a discovery agent, lib/agent/discovery/), through the
  * agent runner (runAgentAsRun, ./run.ts), which opens the run and keeps its
  * books. A new scheduled agent is a line here: no job and no save code of
  * its own. A scheduled agent's "when it runs" is read from its line
@@ -16,8 +17,13 @@ export interface ScheduledAgent {
   agent: AgentId;
   /** When, in New York time, as a cron: minute, hour, day of the month, month, day of the week (0 Sunday). */
   cron: string;
-  /** One run per traded book, or one per enabled analyst. */
-  per: "book" | "analyst";
+  /**
+   * One run per traded book, one per enabled analyst, or one per enabled
+   * analyst it feeds: a discovery agent, whose switch (Off, Trial, On) and
+   * analysts are the owner's (lib/agent/discovery/settings.ts). Every line
+   * that runs per "feeds" is a discovery agent, run by the one discovery run.
+   */
+  per: "book" | "analyst" | "feeds";
   /** A day the market is closed runs nothing. */
   marketDaysOnly: boolean;
   on: boolean;
@@ -27,8 +33,8 @@ export interface ScheduledAgent {
 
 export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "portfolio_manager", cron: "30 10 * * 4", per: "book", marketDaysOnly: true, on: true },
-  // Off until the owner rewrites its job text and turns it on.
-  { agent: "discovery", cron: "0 9 * * 2,4", per: "analyst", marketDaysOnly: true, on: false, message: "Find this analyst's next stocks." },
+  // Discovery agents: each runs only for the analysts the owner has it feed, while it is on Trial or On (its sheet on the Agents page).
+  { agent: "discovery", cron: "0 9 * * 2,4", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */
@@ -70,5 +76,6 @@ export function cronInWords(cron: string): string {
 export function whenItRuns(record: Pick<AgentRecord, "id" | "runsWhen">, schedule: readonly ScheduledAgent[] = SCHEDULE): string {
   const line = schedule.find((s) => s.agent === record.id);
   if (!line) return record.runsWhen ?? "";
-  return `${cronInWords(line.cron)}, one run per ${line.per === "book" ? "traded book" : "analyst"}.${line.on ? "" : " Off until you turn it on."}${record.runsWhen ? ` ${record.runsWhen}` : ""}`;
+  const per = line.per === "book" ? "traded book" : line.per === "feeds" ? "analyst it feeds, while it is on Trial or On" : "analyst";
+  return `${cronInWords(line.cron)}, one run per ${per}.${line.on ? "" : " Off until you turn it on."}${record.runsWhen ? ` ${record.runsWhen}` : ""}`;
 }

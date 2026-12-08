@@ -1,8 +1,10 @@
 /**
  * agent-scheduler — the one scheduler. Its triggers are the times of the
  * agents that are on in the schedule (lib/agent/engine/schedule.ts). When one
- * fires, it runs each agent due at that time, once per traded book or once
- * per enabled analyst, through the agent runner (runAgentAsRun), which opens
+ * fires, it runs each agent due at that time, once per traded book, once
+ * per enabled analyst, or once per enabled analyst it feeds (a discovery
+ * agent on Trial or On, the owner's settings), through the agent runner
+ * (runAgentAsRun), which opens
  * the run and keeps its books. An agent that skips market holidays runs
  * nothing on one. A change to the schedule's times needs an Inngest sync
  * after the deploy.
@@ -21,17 +23,36 @@ import { runAgentAsRun, type AgentToRun, type RunFor } from "@/lib/agent/engine/
 import { dueAt, scheduleTriggers, type ScheduledAgent } from "@/lib/agent/engine/schedule";
 import type { AgentId } from "@/lib/agent/engine/types";
 import { PORTFOLIO_MANAGER_RUN } from "@/lib/agent/portfolio-manager/run";
-import { DISCOVERY_RUN } from "@/lib/agent/discovery/run";
+import { DISCOVERY_RUNS } from "@/lib/agent/discovery/run";
+import { discoverySettingsOn } from "@/lib/agent/discovery/settings";
 import { MARKET_TRIGGER_FIRED, type MarketFire } from "@/lib/agent/triggers/market";
 
-/** How each scheduled agent runs on its own: its record, its run's mode, its reads and tools, its own save. */
+/** How each scheduled agent runs on its own: its record, its run's mode, its reads and tools, its own save. Every discovery agent runs by the one discovery run. */
 export const SCHEDULED_RUNS: Partial<Record<AgentId, AgentToRun>> = {
   portfolio_manager: PORTFOLIO_MANAGER_RUN,
-  discovery: DISCOVERY_RUN,
+  ...DISCOVERY_RUNS,
 };
 
-/** Who each run is for: every traded book with an owner, or every enabled analyst in its own book. */
-export async function targetsFor(per: ScheduledAgent["per"]): Promise<RunFor[]> {
+/**
+ * Who each run is for: every traded book with an owner, every enabled
+ * analyst in its own book, or, for a discovery agent ("feeds"), each enabled
+ * analyst the owner has it feed in an account where it is on Trial or On.
+ */
+export async function targetsFor(per: ScheduledAgent["per"], agent?: AgentId): Promise<RunFor[]> {
+  if (per === "feeds") {
+    if (!agent) return [];
+    const out: RunFor[] = [];
+    for (const s of await discoverySettingsOn(agent)) {
+      if (s.analystIds.length === 0) continue;
+      const analysts = await prisma.agentConfig.findMany({
+        where: { id: { in: s.analystIds }, accountId: s.accountId, enabled: true },
+        select: { id: true, userId: true, accountId: true, tradingEnvironment: true },
+        orderBy: { createdAt: "asc" },
+      });
+      out.push(...analysts.map((a): RunFor => ({ userId: a.userId, accountId: a.accountId, environment: a.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", analystId: a.id })));
+    }
+    return out;
+  }
   if (per === "analyst") {
     const analysts = await prisma.agentConfig.findMany({ where: { enabled: true }, select: { id: true, userId: true, accountId: true, tradingEnvironment: true }, orderBy: { createdAt: "asc" } });
     return analysts.map((a) => ({ userId: a.userId, accountId: a.accountId, environment: a.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", analystId: a.id }));
@@ -77,7 +98,7 @@ export const agentScheduler = inngest.createFunction(
         console.log(`[agent-scheduler] ${id}: the market is closed today`);
         continue;
       }
-      const targets = await step.run(`targets-${id}`, () => targetsFor(s.per));
+      const targets = await step.run(`targets-${id}`, () => targetsFor(s.per, id));
       for (const t of targets) {
         const key = t.analystId ?? `${t.accountId}-${t.environment}`;
         // One step a run: a retry would start a second run and could propose its trades twice.

@@ -6,7 +6,9 @@
  * Settings sheet, with its sections: the agent's instructions in one box, the
  * whole context and tool catalogs with its own ticked, when it runs and who
  * writes its message. Read-only: an agent is a code record, so every control
- * shows its state, disabled.
+ * shows its state, disabled. The one exception is a discovery agent's
+ * schedule: its switch (Off, Trial, On), limit and analysts are the owner's,
+ * set here in its sheet (./discovery-controls.tsx), the one place for them.
  */
 
 import { useState } from "react";
@@ -19,6 +21,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Section } from "@/components/analysts/config-section";
 import { cn } from "@/lib/utils";
+import type { DiscoverySetting } from "@/lib/agent/discovery/settings";
+import { DiscoveryControls, MODE_LABEL } from "./discovery-controls";
 
 /** One entry of a catalog (a context item or a tool): its title, what it is in a line, and where it lives. */
 export interface CatalogRow {
@@ -45,17 +49,36 @@ export interface AgentView {
   /** The model provider's own tools, named (its web search). */
   providerTools: string[];
   /** Its line in the schedule, for an agent that runs on a clock. */
-  schedule: { when: string; per: "book" | "analyst"; marketDaysOnly: boolean; on: boolean } | null;
+  schedule: { when: string; per: "book" | "analyst" | "feeds"; marketDaysOnly: boolean; on: boolean } | null;
   /** When an event starts it, for the rest. */
   runsWhen: string | null;
   messageFrom: string;
 }
 
-const whenShort = (a: AgentView) => (a.schedule ? `${a.schedule.when}${a.schedule.on ? "" : " · Off"}` : (a.runsWhen ?? ""));
+/**
+ * The owner's settings for the discovery agents, read for the signed-in
+ * account (lib/agent/discovery/settings.ts): each agent's setting by its id,
+ * the account's analysts to pick from, and whether this user may change them.
+ * An error when they couldn't be read; null with no account.
+ */
+export type DiscoveryView =
+  | { settings: Record<string, DiscoverySetting>; analysts: Array<{ id: string; name: string; enabled: boolean }>; canEdit: boolean }
+  | { error: string }
+  | null;
 
-export function AgentGrid({ agents, context, tools }: { agents: AgentView[]; context: CatalogRow[]; tools: CatalogRow[] }) {
+/** A discovery agent runs per analyst it feeds; its switch is the owner's. */
+const isDiscovery = (a: AgentView) => a.schedule?.per === "feeds";
+
+export function AgentGrid({ agents, context, tools, discovery }: { agents: AgentView[]; context: CatalogRow[]; tools: CatalogRow[]; discovery: DiscoveryView }) {
   const [shown, setShown] = useState<AgentView | null>(null);
   const [open, setOpen] = useState(false);
+  // Each discovery agent's setting, kept here so a card shows a change made in its sheet.
+  const [settings, setSettings] = useState<Record<string, DiscoverySetting>>(discovery && "settings" in discovery ? discovery.settings : {});
+  const whenShort = (a: AgentView) => {
+    if (!a.schedule) return a.runsWhen ?? "";
+    const mode = isDiscovery(a) ? settings[a.id]?.mode : null;
+    return `${a.schedule.when}${mode ? ` · ${MODE_LABEL[mode]}` : isDiscovery(a) || a.schedule.on ? "" : " · Off"}`;
+  };
   if (!agents.length) return <p className="text-sm text-muted-foreground">No agents.</p>;
   return (
     <>
@@ -88,14 +111,37 @@ export function AgentGrid({ agents, context, tools }: { agents: AgentView[]; con
       </ul>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" size="lg">
-          {shown ? <AgentSheetBody agent={shown} context={context} tools={tools} /> : null}
+          {shown ? (
+            <AgentSheetBody
+              agent={shown}
+              context={context}
+              tools={tools}
+              discovery={discovery}
+              setting={settings[shown.id]}
+              onSaved={(s) => setSettings((all) => ({ ...all, [shown.id]: s }))}
+            />
+          ) : null}
         </SheetContent>
       </Sheet>
     </>
   );
 }
 
-function AgentSheetBody({ agent, context, tools }: { agent: AgentView; context: CatalogRow[]; tools: CatalogRow[] }) {
+function AgentSheetBody({
+  agent,
+  context,
+  tools,
+  discovery,
+  setting,
+  onSaved,
+}: {
+  agent: AgentView;
+  context: CatalogRow[];
+  tools: CatalogRow[];
+  discovery: DiscoveryView;
+  setting: DiscoverySetting | undefined;
+  onSaved: (s: DiscoverySetting) => void;
+}) {
   const reads = new Set(agent.context);
   const given = new Set(agent.tools);
   const after = new Set(agent.afterSave);
@@ -123,6 +169,7 @@ function AgentSheetBody({ agent, context, tools }: { agent: AgentView; context: 
 
         <Section label="When it runs">
           <When agent={agent} />
+          {isDiscovery(agent) ? <OwnersControls agent={agent} discovery={discovery} setting={setting} onSaved={onSaved} /> : null}
         </Section>
 
         <Section label="Its message">
@@ -162,16 +209,32 @@ function When({ agent }: { agent: AgentView }) {
       <div className="flex flex-col">
         <span className="text-sm font-medium">{s.when}</span>
         <span className="text-sm text-muted-foreground">
-          One run per {s.per === "book" ? "traded book" : "enabled analyst"}
+          One run per {s.per === "book" ? "traded book" : s.per === "feeds" ? "enabled analyst it feeds" : "enabled analyst"}
           {s.marketDaysOnly ? ", on days the market is open" : ""}.
         </span>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="text-sm text-muted-foreground">{s.on ? "On" : "Off"}</span>
-        <Switch checked={s.on} disabled aria-label={`${agent.name}'s schedule is ${s.on ? "on" : "off"}`} />
-      </div>
+      {s.per === "feeds" ? null : (
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-sm text-muted-foreground">{s.on ? "On" : "Off"}</span>
+          <Switch checked={s.on} disabled aria-label={`${agent.name}'s schedule is ${s.on ? "on" : "off"}`} />
+        </div>
+      )}
     </div>
   );
+}
+
+/** A discovery agent's switch, limit and analysts: the owner's, in its sheet. */
+function OwnersControls({ agent, discovery, setting, onSaved }: { agent: AgentView; discovery: DiscoveryView; setting: DiscoverySetting | undefined; onSaved: (s: DiscoverySetting) => void }) {
+  if (!discovery) return <p className="text-sm text-muted-foreground">Its switch, limit and analysts are the account owner&rsquo;s.</p>;
+  if ("error" in discovery)
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>Couldn&rsquo;t load your settings for it</AlertTitle>
+        <AlertDescription>{discovery.error}</AlertDescription>
+      </Alert>
+    );
+  if (!setting) return null;
+  return <DiscoveryControls key={agent.id} agent={agent.id} name={agent.name} initial={setting} analysts={discovery.analysts} canEdit={discovery.canEdit} onSaved={onSaved} />;
 }
 
 /** A whole catalog, this agent's entries ticked. */

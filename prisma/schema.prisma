@@ -1638,3 +1638,49 @@ model DailyPrice {
 
   @@id([ticker, date])
 }
+
+// ── Discovery agents: the owner's settings and their picks (review 5.9) ──
+// A discovery agent is a record run on its SCHEDULE line once for each
+// analyst it feeds (lib/agent/discovery/). Its switch, its limit and the
+// analysts it feeds are the owner's, one row per account and agent (no row:
+// Off, 3, none). Off: it doesn't run. Trial: it runs and saves what it would
+// have sent, and sends nothing to research. On: it sends.
+enum DiscoveryMode {
+  OFF
+  TRIAL
+  ON
+}
+
+model DiscoveryAgentSetting {
+  id          String        @id @default(cuid())
+  accountId   String // scope: the Account these settings belong to
+  agent       String // the discovery agent's record id (lib/agent/engine/agents/)
+  mode        DiscoveryMode @default(OFF)
+  // The most stocks one run sends to research (or, on Trial, saves as picks).
+  sendsPerRun Int           @default(3)
+  // The analysts it feeds, by AgentConfig id: one run for each that is enabled.
+  analystIds  String[]      @default([])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([accountId, agent])
+}
+
+// Every stock a discovery run picked, sent or not, so each pick can be
+// graded against the S&P 60 trading days later. `mode` is the agent's at
+// the pick: TRIAL saved it and sent nothing, ON sent it (writerRunId).
+model DiscoveryPick {
+  id          String        @id @default(cuid())
+  accountId   String
+  runId       String // the discovery run (ResearchRun) that picked it
+  agent       String // the discovery agent's record id
+  analystId   String // the analyst it was picked for (AgentConfig id)
+  ticker      String
+  mode        DiscoveryMode
+  brief       String
+  writerRunId String? // the Writer's run, when it was sent
+  createdAt   DateTime      @default(now())
+
+  @@index([accountId, agent, createdAt])
+  @@index([runId])
+}

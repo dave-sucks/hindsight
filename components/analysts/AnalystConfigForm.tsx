@@ -831,6 +831,8 @@ function EnumChipsCombobox({
       multiple
       autoHighlight
       items={options as string[]}
+      // Typing matches what is shown, not the raw value (an analyst's name, not its id).
+      itemToStringLabel={(v: unknown) => display(v as string)}
       value={values}
       onValueChange={(next) => onChange((next as string[]) ?? [])}
     >
