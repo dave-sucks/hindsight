@@ -59,7 +59,7 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
     jest.doMock("@/lib/auth/account", () => ({ getOwnerUserId: async (a: string) => (a === "acct_orphan" ? null : "user_1") }));
     jest.doMock("@/lib/market-hours", () => ({ isTradingDay: () => opts.tradingDay ?? true }));
     jest.doMock("@/lib/agent/portfolio-manager/run", () => ({ PORTFOLIO_MANAGER_RUN: agentOf("portfolio_manager") }));
-    jest.doMock("@/lib/agent/discovery/run", () => ({ DISCOVERY_RUNS: { discovery_earnings_winners: agentOf("discovery_earnings_winners"), discovery_second_look: agentOf("discovery_second_look") } }));
+    jest.doMock("@/lib/agent/discovery/run", () => ({ DISCOVERY_RUNS: { discovery_earnings_winners: agentOf("discovery_earnings_winners"), discovery_second_look: agentOf("discovery_second_look"), discovery_leaders: agentOf("discovery_leaders") } }));
     const mod = await import("./agent-scheduler");
     scheduled = mod.SCHEDULED_RUNS;
     // Each line's agent, stood in, unless the test is of the real list.
@@ -182,14 +182,16 @@ describe("the schedule", () => {
     expect(cronInWords("15 16 * * 1,3,5")).toBe("Monday, Wednesday and Friday at 4:15 PM ET");
   });
 
-  it("has Earnings winners each trading evening and Second look each Monday, per analyst each feeds, after the screen table, its switch the owner's, its kickoff its message", () => {
+  it("has Earnings winners each trading evening, Second look each Monday and Leaders each Friday, per analyst each feeds, after the screen table, its switch the owner's, its kickoff its message", () => {
     const { SCHEDULE, whenItRuns } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
     expect(SCHEDULE.filter((s) => s.per === "feeds")).toEqual([
       { agent: "discovery_earnings_winners", cron: "30 18 * * 1-5", per: "feeds", marketDaysOnly: true, on: true, message: "Work today's earnings reports for this analyst." },
       { agent: "discovery_second_look", cron: "30 18 * * 1", per: "feeds", marketDaysOnly: true, on: true, message: "Take a second look at this analyst's recent earnings reports." },
+      { agent: "discovery_leaders", cron: "30 18 * * 5", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's leaders this week." },
     ]);
     expect(whenItRuns({ id: "discovery_earnings_winners" })).toBe("Weekdays at 6:30 PM ET, one run per analyst it feeds, while it is on Trial or On.");
     expect(whenItRuns({ id: "discovery_second_look" })).toBe("Monday at 6:30 PM ET, one run per analyst it feeds, while it is on Trial or On.");
+    expect(whenItRuns({ id: "discovery_leaders" })).toBe("Friday at 6:30 PM ET, one run per analyst it feeds, while it is on Trial or On.");
   });
 
   it("runs every scheduled agent as a run that takes no messages, so its page never starts a second agent on it", () => {

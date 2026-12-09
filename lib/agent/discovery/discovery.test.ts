@@ -16,6 +16,7 @@ import { join } from "path";
 import { composeAgentRequest, dateLine } from "@/lib/agent/engine/engine";
 import { EARNINGS_WINNERS } from "@/lib/agent/engine/agents/earnings-winners";
 import { SECOND_LOOK } from "@/lib/agent/engine/agents/second-look";
+import { LEADERS } from "@/lib/agent/engine/agents/leaders";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { playbookRulesText } from "@/lib/agent/context/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
@@ -81,14 +82,40 @@ describe("Second look: its request", () => {
   });
 });
 
+describe("Leaders: its request", () => {
+  const kickoff = SCHEDULE.find((s) => s.agent === "discovery_leaders")!.message!;
+  const rules = playbookRulesText(["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "MA_PULLBACK", "SECTOR_SELLOFF_LEADER"].map((id) => getSetup(id)!))!;
+  const built = composeAgentRequest(LEADERS, { now: NOW, environment: "PAPER", message: kickoff }, {
+    context: { the_analyst: "## Analyst: Tech Leaders\n\nI buy the leaders of a new technology cycle.", the_book: BOOK, playbook_rules: rules },
+  });
+
+  it("opens with the analyst, then its own text; starts with the date line, its book and its playbooks' rules (the uptrend test is theirs), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-leaders.md"]);
+    expect(built.instructions).toContain("## How you write");
+    expect(kickoff).toBe("Find this analyst's leaders this week.");
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
+  });
+
+  it("has the screen, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
+  });
+
+  it("names no number of its own and names no tool as a rule", () => {
+    const own = readFileSync(join(__dirname, "../engine/agents/discovery-leaders.md"), "utf8").split("\n@")[0].replace(/^\d+\. /gm, "");
+    expect(own).not.toMatch(/\d/);
+    expect(own).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
+  });
+});
+
 it("the discovery agents are the records of the schedule's per-feeds lines, each run after the 5:30 PM screen table", () => {
-  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look"]);
-  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK]);
+  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_leaders"]);
+  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK, LEADERS]);
   for (const r of DISCOVERY_AGENTS) {
     const [minute, hour] = SCHEDULE.find((s) => s.agent === r.id)!.cron.split(" ").map(Number);
     expect(hour * 60 + minute).toBeGreaterThan(17 * 60 + 30);
   }
   expect(SCHEDULE.find((s) => s.agent === "discovery_second_look")!.cron).toBe("30 18 * * 1");
+  expect(SCHEDULE.find((s) => s.agent === "discovery_leaders")!.cron).toBe("30 18 * * 5");
 });
 
 type Out = { ok: boolean; error?: string; summary?: string; data?: { items?: Array<{ ticker: string; text: string }>; childRunId?: string | null } };

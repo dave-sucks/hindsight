@@ -38,6 +38,8 @@ export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "discovery_earnings_winners", cron: "30 18 * * 1-5", per: "feeds", marketDaysOnly: true, on: true, message: "Work today's earnings reports for this analyst." },
   // Second look: Mondays at the same hour, the week's look back at the reports of the last few weeks that have pulled back to a rising average.
   { agent: "discovery_second_look", cron: "30 18 * * 1", per: "feeds", marketDaysOnly: true, on: true, message: "Take a second look at this analyst's recent earnings reports." },
+  // Leaders: Fridays at the same hour, the week's list of the strongest stocks in a long uptrend near their highs.
+  { agent: "discovery_leaders", cron: "30 18 * * 5", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's leaders this week." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */

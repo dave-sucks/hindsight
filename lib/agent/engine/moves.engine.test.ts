@@ -75,6 +75,7 @@ const NEW: Record<string, string> = {
   "sample.after_buy": "After the buy is a new agent (2026-11-19): main never sent it",
   "sample.discovery_earnings_winners": "Earnings winners is a new agent (review 5.9-4, 2026-12-08), in place of the draft Discovery agent: main never sent it",
   "sample.discovery_second_look": "Second look is a new agent (review 5.9-5, 2026-12-09): main never sent it",
+  "sample.discovery_leaders": "Leaders is a new agent (review 5.9-6, 2026-12-09): main never sent it",
 };
 
 describe("instructions are markdown files: a move, not an edit", () => {
@@ -127,6 +128,7 @@ describe("the instruction files", () => {
       // Its write-up is read by you, so it reads how to write; it decides no trade (review 5.9-4).
       discovery_earnings_winners: ["how-you-write.md"],
       discovery_second_look: ["how-you-write.md"],
+      discovery_leaders: ["how-you-write.md"],
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
     expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}`)).toBe(true);
@@ -146,6 +148,7 @@ describe("the instruction files", () => {
     // A discovery agent's limit is the owner's (its sheet on the Agents page): its text names no number, its send tool counts.
     expect(instructionText("discovery-earnings-winners.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("discovery-second-look.md")).not.toMatch(/send at most \d/i);
+    expect(instructionText("discovery-leaders.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
     expect(instructionText("market-reviewer.md")).toContain(`About ${DIGEST_CHARS.toLocaleString("en-US")} characters in all`);
   });
