@@ -17,7 +17,7 @@ export interface MintWatchArgs {
   sourceKind: "USER_ADDED" | "BUILDER_SEED" | "WATCHLIST_REVIEW";
   /** The watch's first triggers; none, and nothing wakes it until one is added. */
   triggers?: object[];
-  /** The stock's event date, when its look-again counts from it (watch_stock). */
+  /** The stock's event date, when its Review counts from it (watch_stock). */
   catalystDate?: Date;
   /** The CREATED line's title. */
   summary: string;

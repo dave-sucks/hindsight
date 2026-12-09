@@ -384,7 +384,13 @@ export function portfolioToday(value: Row): Row {
 // ── Calls to tools that still exist, in today's shapes ────────────────────
 
 /** An argument a tool renamed since a case was recorded, by tool. */
-const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = { place_trade: { stop_loss: "sell_if_below" }, dispatch_thesis_research: { reason: "brief" } };
+const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = {
+  place_trade: { stop_loss: "sell_if_below" },
+  dispatch_thesis_research: { reason: "brief" },
+  // Dec 9: a look-again is a Review, in the Writer's field and in watch_stock's.
+  submit_thesis: { look_again: "review" },
+  watch_stock: { look_again_price: "review_price", look_again_after_next_report: "review_after_next_report", look_again_event_date: "review_event_date" },
+};
 /** A trigger's fields as edit_triggers took them before F2-1 (predicate, rationale, fireMode, level), by today's names. */
 const TRIGGER_FIELD: Readonly<Record<string, string>> = { predicate: "condition", rationale: "reason", fireMode: "fire_mode", level: "value" };
 
@@ -413,10 +419,10 @@ function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
     if (said) out.sell_reason = said.charAt(0).toUpperCase() + said.slice(1);
     else delete out.sell_if_below;
   }
-  // A Writer's view with its reviews: today's save has no triggers. Its review on the next report is its look-again.
-  if (keys.includes("look_again") && Array.isArray(a.triggers) && out.look_again == null) {
+  // A Writer's view with its reviews: today's save has no triggers. Its review on the next report is the save's Review.
+  if (keys.includes("review") && Array.isArray(a.triggers) && out.review == null) {
     const report = (a.triggers as Row[]).find((t) => t.action === "REVIEW" && obj(t.predicate)?.watch === "report");
-    if (report) out.look_again = { after_next_report: true, why: str(report.rationale) ?? "The next report resets the view." };
+    if (report) out.review = { after_next_report: true, why: str(report.rationale) ?? "The next report resets the view." };
   }
   const input = Object.fromEntries(Object.entries(out).filter(([k]) => keys.includes(k)));
   return JSON.stringify(input) === JSON.stringify(recorded) ? p : { ...p, input };
@@ -430,7 +436,7 @@ function resultToday(p: Part): Part {
   if (!value) return p;
   if (p.toolName === "get_theses" && obj(value.data)) return { ...p, output: { ...(p.output as Row), value: { ...value, data: getThesesDataToday(obj(value.data)!) } } };
   if (p.toolName === "get_portfolio_context") return { ...p, output: { ...(p.output as Row), value: portfolioToday(value) } };
-  // The save's refusal of a PASS with reviews, as today's says it of a PASS with a look-again.
+  // The save's refusal of a PASS with reviews, as today's says it of a PASS with a Review.
   if (p.toolName === "submit_thesis" && Array.isArray(value.errors)) {
     const errors = (value.errors as unknown[]).map((e) => (typeof e === "string" && /^triggers: a PASS stores no triggers/.test(e) ? PASS_TAKES_NO_LOOK : e));
     return { ...p, output: { ...(p.output as Row), value: { ...value, errors, ...(value.accepted === false ? { instruction: FIX_THESE_FIELDS } : {}) } } };

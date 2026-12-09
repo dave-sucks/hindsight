@@ -123,7 +123,8 @@ describe("the instruction files", () => {
       after_buy: ["rules.md"],
       morning_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md"],
       // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
-      chat: ["rules.md", "opinion-rules.md"],
+      // It moves a stock onto another playbook in the same words the two runs that trade read (the Dec 9 playbook reviews).
+      chat: ["what-holds.md", "rules.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).
       market_reviewer: ["how-you-write.md"],
       portfolio_digest: [],

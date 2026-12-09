@@ -216,10 +216,11 @@ on its day, are put in today's words at replay
   with its stop as `sell_if_below` and the rationale's sentence naming the
   stop as `sell_reason`; a trigger is `condition`, `reason`, `fire_mode`; a
   research ask's `reason` is its `brief`. A Writer's view sent with its
-  reviews keeps its review on the next report as its `look_again` (today's
+  reviews keeps its review on the next report as its `review` (today's
   save has no triggers), and its assumptions and what would prove it wrong
   are its `kpis`, as the migration copied them (`lib/replay/rated.ts`), and the save's refusal of a PASS with reviews is
-  today's refusal of a PASS with a look-again. sndk-writer-pass-sent-back
+  today's refusal of a PASS with a Review. A recorded `look_again` is today's
+  `review`, and watch_stock's `look_again_*` its `review_*` (Dec 9). sndk-writer-pass-sent-back
   passes on a LONG or SHORT that keeps a look: its look-again, or a
   playbook, whose weekly review looks again (2026-12-07).
 - A recorded `get_portfolio_context` reply keeps the fields today's has, and

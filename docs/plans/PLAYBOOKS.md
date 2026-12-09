@@ -54,8 +54,9 @@ reason. Nothing limits the mix.
 
 ## 5. When a trigger fires.
 
-The agent gets the stock, its playbook in full, the trigger and its reason, the stock's Activity, and its other
-playbooks as an index (any one readable in full). It decides: buy, add, trim, sell, wait, edit the triggers, move the
+The agent gets the stock, its playbook in full, the trigger and its reason, the stock's Activity, and its analyst's
+other playbooks in full, as every run that may move a stock does (the Writer, the Holding refresh, After the buy and
+the morning run too). The run that sees the stock is the one that moves it. It decides: buy, add, trim, sell, wait, edit the triggers, move the
 stock onto another playbook, or let it go. Its note says why.
 
 ## 6. The only hard stops.

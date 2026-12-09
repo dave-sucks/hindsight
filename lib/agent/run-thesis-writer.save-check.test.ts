@@ -285,7 +285,7 @@ describe("a new thesis (mint) is checked the same way", () => {
     remove_trigger_ids: undefined,
     // The decision carries no trigger since #1051, and a view that would save with nothing that can fire is refused:
     // this one names when to look again.
-    look_again: { after_next_report: true, why: "Whether the next report keeps the drift going." },
+    review: { after_next_report: true, why: "Whether the next report keeps the drift going." },
   };
 
   it("would save, and creates nothing while checking", async () => {

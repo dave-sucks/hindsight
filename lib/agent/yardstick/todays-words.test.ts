@@ -98,7 +98,7 @@ describe("a saved case's recorded turns, in today's words", () => {
         sell: ["percent"],
         edit_triggers: ["thesis_id", "add", "edit", "remove", "setup_id"],
         dispatch_thesis_research: ["ticker", "brief", "source_link"],
-        submit_thesis: ["direction", "rationale", "core_belief", "conviction", "conviction_rationale", "look_again"],
+        submit_thesis: ["direction", "rationale", "core_belief", "conviction", "conviction_rationale", "review"],
       } as Record<string, string[]>)[t] ?? null;
     const wst = calls(partsOf(inTodaysWords(caseOf("wst-buy-level-arrives").messages ?? [], { keysOf })), "place_trade")[0].input!;
     expect(wst).toEqual({ ticker: "CEG", size: "full", sell_if_below: 220, sell_reason: expect.stringMatching(/^My stop is \$220, where I.d sell/), thesis_id: "cmqb2ku1a000q04l6jtquuqr6" });
@@ -110,12 +110,12 @@ describe("a saved case's recorded turns, in today's words", () => {
     for (const c of calls(partsOf(inTodaysWords(caseOf("ceg-plan-stands").messages ?? [], { keysOf })), "dispatch_thesis_research")) expect(c.input).toEqual({ ticker: expect.any(String), brief: expect.stringMatching(/^(EME is stale research|PLTR is flagged)/) });
   });
 
-  it("SNDK's Writer: its PASS with two reviews keeps the report's review as its look-again, and the save's refusal says it as today's does", () => {
-    const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "look_again"] : null);
+  it("SNDK's Writer: its PASS with two reviews keeps the report's review as its Review on the save, and the save's refusal says it as today's does", () => {
+    const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "review"] : null);
     const after = partsOf(inTodaysWords(caseOf("sndk-writer-pass-sent-back").messages ?? [], { keysOf }));
     const sent = calls(after, "submit_thesis")[0].input!;
     expect(sent.direction).toBe("PASS");
-    expect(sent.look_again).toEqual({ after_next_report: true, why: expect.stringMatching(/^The January earnings print/) });
+    expect(sent.review).toEqual({ after_next_report: true, why: expect.stringMatching(/^The January earnings print/) });
     expect(sent).not.toHaveProperty("triggers");
     // Its assumptions and what would prove it wrong are its KPIs, as the migration copied them.
     const recorded = calls(partsOf(caseOf("sndk-writer-pass-sent-back").messages ?? []), "submit_thesis")[0].input!;

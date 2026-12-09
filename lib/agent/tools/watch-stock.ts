@@ -3,10 +3,10 @@
  * price, after its next report or after an event, with no view yet. It goes
  * on watch with no view and no playbook, for the pinned analyst or the one
  * named, stamped as the owner's add (mintWatch, the watchlist's own path),
- * with its one look-again review written by code, as an agent's trigger (the
+ * with its one Review written by code, as an agent's trigger (the
  * save's op, the source record_thesis gave the chat's wake), so later edits
  * go through edit_triggers. An event's date is saved as the stock's event
- * date and the review is the day after it, as the Writer's look-again is
+ * date and the Review is the day after it, as the Writer's Review on its save is
  * (lookAgainTrigger). A stock with a live thesis is refused, by name.
  */
 import { randomUUID } from "node:crypto";
@@ -26,18 +26,18 @@ const refused = (summary: string, note: string, extra: Record<string, unknown> =
 
 export const watchStock = defineTool({
   description:
-    "Puts a stock on watch with no view yet, for one you want back at a price, after its next report or after an event; code writes its one look-again review. " +
+    "Puts a stock on watch with no view yet, for one you want back at a price, after its next report or after an event; code writes the one Review that brings it back. " +
     "A stock you have a view on goes to the Writer (dispatch_thesis_research); one you looked at and won't trade is pass_on_stock.",
   schema: z.object({
     ticker: z.string().describe("The stock, e.g. NVDA."),
     reason: z.string().min(10).describe("Why you want it back, in your own words: the note at the top of its page."),
-    look_again_price: z.number().optional().describe("Look again when the stock reaches this price."),
-    look_again_after_next_report: z.boolean().optional().describe("Look again the day after the stock's next report."),
-    look_again_event_date: z
+    review_price: z.number().optional().describe("A Review when the stock reaches this price."),
+    review_after_next_report: z.boolean().optional().describe("A Review the day after the stock's next report."),
+    review_event_date: z
       .string()
       .optional()
-      .describe("The date of the event you're waiting for (YYYY-MM-DD: an FDA decision, a lockup, a deal's vote): saved as the stock's event date, and it's looked at again the day after."),
-    why: z.string().min(10).describe("Why look again then, in one sentence, with the price, the report or the event in it. Give exactly one look-again: the price, the next report or the event's date."),
+      .describe("The date of the event you're waiting for (YYYY-MM-DD: an FDA decision, a lockup, a deal's vote): saved as the stock's event date, and the Review is the day after it."),
+    why: z.string().min(10).describe("What the Review is for, in one sentence, with the price, the report or the event in it. Give exactly one: the price, the next report or the event's date."),
     analyst_id: z.string().describe("The analyst whose watch it goes on, by its id (list_analysts)."),
   }),
   // Pinned, it is the pinned analyst's; the chat with no analyst pinned names one.
@@ -48,13 +48,13 @@ export const watchStock = defineTool({
 
   execute: async (args, ctx) => {
     const T = args.ticker.toUpperCase();
-    const price = args.look_again_price;
-    const report = args.look_again_after_next_report === true;
-    const day = args.look_again_event_date?.trim();
+    const price = args.review_price;
+    const report = args.review_after_next_report === true;
+    const day = args.review_event_date?.trim();
     if ([price != null, report, !!day].filter(Boolean).length !== 1) {
       return refused(
-        `Not watched: name one look-again for $${T}.`,
-        "Give exactly one of look_again_price, look_again_after_next_report or look_again_event_date. For a plain date with no event, put it on watch at a price, then add a review clock with edit_triggers.",
+        `Not watched: name one Review for $${T}.`,
+        "Give exactly one of review_price, review_after_next_report or review_event_date. For a plain date with no event, put it on watch at a price, then add a review clock with edit_triggers.",
       );
     }
 
@@ -68,7 +68,7 @@ export const watchStock = defineTool({
     });
     if (live) {
       const what = live.status === "HOLDING" ? "holds it" : live.direction ? `has a ${live.direction} view on it (${live.status})` : "watches it already";
-      return refused(`Not watched: ${analyst.name} ${what}.`, `${analyst.name} ${what}: thesis ${live.id}. Change that one (edit_triggers for its look-again).`, { thesis_id: live.id });
+      return refused(`Not watched: ${analyst.name} ${what}.`, `${analyst.name} ${what}: thesis ${live.id}. Change that one (edit_triggers for its Review).`, { thesis_id: live.id });
     }
 
     // The one review: a price, below or above today's by which side it sits on; the day after the next report; or the day after the event.
@@ -96,7 +96,7 @@ export const watchStock = defineTool({
       mintId: () => randomUUID(),
     });
     const refusedOp = review.results.find((r) => !r.ok);
-    if (refusedOp || !review.triggers.length) return refused(`Not watched: the look-again for $${T} was refused.`, refusedOp?.reason ?? "The review couldn't be written.");
+    if (refusedOp || !review.triggers.length) return refused(`Not watched: the Review for $${T} was refused.`, refusedOp?.reason ?? "The review couldn't be written.");
 
     const thesis = await mintWatch({
       analystId: analyst.id,
