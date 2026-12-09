@@ -1287,12 +1287,12 @@
        },
        {
         "label": "holding-refresh.md",
-        "chars": 3488
+        "chars": 3389
        }
       ],
       "where": "instructions",
       "sep": "\n\n",
-      "chars": 13139
+      "chars": 13040
      },
      {
       "id": "the_playbook",
@@ -1304,10 +1304,10 @@
       "chars": 3128
      },
      {
-      "id": "playbook_index",
-      "title": "The analyst's playbooks, an index",
+      "id": "playbooks",
+      "title": "The analyst's playbooks",
       "kind": "context",
-      "source": "lib/agent/context/playbooks.ts (playbookIndexText; Settings → Playbooks)",
+      "source": "lib/agent/knowledge/playbooks.ts (playbookText, playbooksBlock; Settings → Playbooks)",
       "where": "instructions",
       "sep": "\n\n",
       "chars": 890
