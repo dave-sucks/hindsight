@@ -129,7 +129,8 @@ describe("the trigger run's refused calls, in the agents' shape", () => {
     });
   });
 
-  it("update_thesis saves it: the buy is re-priced to the bounce", async () => {
+  // Buys at prices stack (Dave, Dec 9): the bounce buy saves beside the pullback buy; a run that no longer wants the dip removes it by id.
+  it("update_thesis saves it: the bounce buy stands beside the pullback buy", async () => {
     const add_triggers = triggersInputArraySchema.parse([refusedSingle]);
     const { result, db, refused } = await replayTool("update-thesis", "updateThesis", {
       seed: { thesis: [docuThesis()] },
@@ -141,8 +142,9 @@ describe("the trigger run's refused calls, in the agents' shape", () => {
     expect(ops.length).toBeGreaterThan(0);
     expect(ops.every((o) => o.ok)).toBe(true);
     const buys = ((db.store.thesis[0] as { triggers: Array<{ action: string; predicate: { is?: string; value?: number } }> }).triggers).filter((t) => t.action === "ENTER");
-    expect(buys).toHaveLength(1);
-    expect(buys[0].predicate).toMatchObject({ watch: "price", is: "above", value: 67 });
+    expect(buys).toHaveLength(2);
+    expect(buys[0].predicate).toMatchObject({ watch: "price", is: "below", value: 67 });
+    expect(buys[1].predicate).toMatchObject({ watch: "price", is: "above", value: 67 });
   });
 
   it("a line goes in value, and is stored as the line", () => {
