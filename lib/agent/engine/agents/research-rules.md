@@ -20,7 +20,7 @@ Wall Street's targets inform your view and set none of our prices: "target" alwa
 
 ## Earnings triggers
 
-A stock's own report trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second look, because the account's report looks, when it has them, are among the stock's inherited rules.
+A stock's own report trigger is a trade the report decides, such as a sale on a miss on a stock we hold, never a second Review, because the account's report Reviews, when it has them, are among the stock's inherited rules.
 
 ## When the save refuses
 

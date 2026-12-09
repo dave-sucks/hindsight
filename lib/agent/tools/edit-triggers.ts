@@ -127,8 +127,8 @@ const keyedSchema = schema.extend({
 const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
 /**
  * Any other run with its stock (a trigger run, After the buy): the stock is the run's, its playbook the agent's call.
- * After the buy names the playbook the buy actually was (g-csco-wrong-playbook); a look on a watch moves it onto the
- * way it sees, or back (expert review 1.16-5).
+ * After the buy names the playbook the buy actually was (g-csco-wrong-playbook); a Review on a watch moves it onto the
+ * playbook whose setup it sees starting (expert review 1.16-5).
  */
 const stockRunSchema = keyedSchema.omit({ thesis_id: true });
 

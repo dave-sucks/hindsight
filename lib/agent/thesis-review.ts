@@ -17,14 +17,14 @@
  *
  * Otherwise an opinion sent is saved. A look sends one when its call
  * changed, whether the case or the price changed it: the analyst's judgment
- * (how-a-look-ends.md), never checked here. The verdict is about the case
+ * (how-a-review-ends.md), never checked here. The verdict is about the case
  * alone, so it can't tell (MU, Dec 1: an UNCHANGED look that proposed the
  * sale).
  *
  * Outlook is otherwise a soft value: nothing here ties it to a verdict or to
  * a trade, and no tool reads it to allow or refuse anything. What a broken
  * belief usually means for conviction, the outlook and a holding is said in
- * the analysts' instructions (how-a-look-ends.md), not enforced.
+ * the analysts' instructions (how-a-review-ends.md), not enforced.
  *
  * Pure: write_note reads the row and calls it before the save.
  */

@@ -41,7 +41,7 @@ const fx = raw as unknown as {
 
 const LINE =
   "79 days to the event date (Dec 17), so the buying window opens in 9 days (Oct 8). " +
-  "A run-up into the event buys 70 to 21 days before it.";
+  "This playbook's buy reads 70 to 21 days before the event.";
 
 /** What the trigger run's message says of the event (unit 5.4): the date alone; the window is its playbook's, in its instructions. */
 const DATE_LINE = "79 days to the event date (Dec 17).";

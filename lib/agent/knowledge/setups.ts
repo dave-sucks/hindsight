@@ -260,7 +260,7 @@ export function eventWindowLine(row: BinaryRow, asOf: Date = new Date(), templat
   const on = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const before = (n: number) => new Date(event.getTime() - n * DAY);
   const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
-  const rule = `A run-up into the event buys ${opens} to ${closes} days before it.`;
+  const rule = `This playbook's buy reads ${opens} to ${closes} days before the event.`;
   const where =
     daysOut < 0
       ? `the event date on file (${on(event)}) has passed`
@@ -636,7 +636,7 @@ export const NONE_CHOSEN: readonly SetupId[] = ["BASE_BREAKOUT", "MOMENTUM_FLAG"
 /**
  * The setups an analyst may write on: `AgentConfig.setupIds`, a setting on
  * the analyst (the builder proposes it, the analyst page edits it). An
- * analyst with none chosen gets the whole catalog rather than nothing — a
+ * analyst with none chosen gets the eight in NONE_CHOSEN rather than nothing — a
  * blank setting must never silently empty the writer's choices. Unknown ids
  * (a setup since removed) are ignored.
  */

@@ -280,7 +280,7 @@ News or a big move: company news, or a day far outside its normal. Activity says
 
 A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it, and say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move.
 
-A stock we watch. Broke the case: stop watching. Ended what the playbook waited for: send it to the Writer. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy to where the chart puts it.
+A stock we watch. Broke the case: stop watching. Ended what the playbook waited for: move it onto the playbook from your list that fits it now, or stop watching. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy to where the chart puts it.
 
 No line touched: do nothing, and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
 ```
@@ -322,7 +322,7 @@ Done: one note on how the stock got here and what drives it now, with the new fl
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A look you set ahead of time came due. Read its reason first: it says what this look must answer.
+A Review you set ahead of time came due. Read its reason first: it says what this Review must answer.
 
 1. What did the stock do since your last note that set off nothing? Its month against the S&P and its sector, its volume, the 50-day and its high.
 2. What happened to the company: news, filings, estimates?
@@ -332,9 +332,9 @@ A look you set ahead of time came due. Read its reason first: it says what this 
 
 A stock we hold. A KPI broke, a failure sign of its playbook happened, or its time limit came with the stock not working: propose the playbook's planned sale; hold only on new evidence. The stock is working: raise the floor or add as its playbook says. Slipping, nothing broken: name what you wait for, and set the sale at the price that ends the wait. Would you buy it today? If not, what holds it?
 
-A stock we watch. Its buy is true today and the case holds: propose the buy. The case broke: stop watching. Another playbook fits: send it to the Writer. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
+A stock we watch. Its buy is true today and the case holds: propose the buy. The case broke: stop watching. Its reason names a playbook and the chart shows that setup starting: move it onto that playbook, and its buy goes on, priced from the chart. Another playbook fits: move it onto that one. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
 
-A price look that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer.
+A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer.
 ```
 
 ## Just sold
@@ -350,7 +350,7 @@ A price look that gives the same answer twice: move it to the price that would c
 **Its text goes to:** the morning run's list only; one text for every stock.
 
 ```text
-Just sold. This analyst sold the stock in the last two weeks and no run has looked back yet. This is the one look a sold stock gets. The sale's price, date and reason come with the stock, with what it and the S&P have done since.
+Just sold. This analyst sold the stock in the last two weeks and no run has looked back yet. This is the one review a sold stock gets. The sale's price, date and reason come with the stock, with what it and the S&P have done since.
 
 1. What have the company and the stock done since we sold?
 2. Did the reason we owned it survive the sale? Is an event still ahead?

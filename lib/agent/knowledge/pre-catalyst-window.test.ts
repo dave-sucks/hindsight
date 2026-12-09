@@ -16,7 +16,7 @@ describe("eventWindowLine", () => {
   it("CORT 2026-09-29: 79 days out, 9 days before the window opens", () => {
     expect(eventWindowLine(CORT, at("2026-09-29T14:30:18Z"))).toBe(
       "79 days to the event date (Dec 17), so the buying window opens in 9 days (Oct 8). " +
-        "A run-up into the event buys 70 to 21 days before it.",
+        "This playbook's buy reads 70 to 21 days before the event.",
     );
   });
 
@@ -26,7 +26,7 @@ describe("eventWindowLine", () => {
 
   it("inside the window", () => {
     expect(eventWindowLine(CORT, at("2026-10-08T14:00:00Z"))).toBe(
-      "70 days to the event date (Dec 17), inside the buying window. A run-up into the event buys 70 to 21 days before it.",
+      "70 days to the event date (Dec 17), inside the buying window. This playbook's buy reads 70 to 21 days before the event.",
     );
     expect(eventWindowLine(CORT, at("2026-11-25T14:00:00Z"))).toMatch(/22 days to the event date \(Dec 17\), inside/);
   });
@@ -34,7 +34,7 @@ describe("eventWindowLine", () => {
   it("inside the last 21 days it says the window closed, and when", () => {
     expect(eventWindowLine(CORT, at("2026-11-26T14:00:00Z"))).toBe(
       "21 days to the event date (Dec 17), past the buying window, which closed Nov 26. " +
-        "A run-up into the event buys 70 to 21 days before it.",
+        "This playbook's buy reads 70 to 21 days before the event.",
     );
   });
 
@@ -61,7 +61,7 @@ describe("eventWindowLine", () => {
     const own = PLAYBOOK_TEMPLATES.PRE_CATALYST.map((t) =>
       t.action === "ENTER" ? { ...t, predicate: JSON.parse(JSON.stringify(t.predicate).replace('"value":70', '"value":60').replace('"until":21', '"until":14')) } : t,
     );
-    expect(eventWindowLine(CORT, at("2026-10-08T14:00:00Z"), own)).toMatch(/so the buying window opens in 10 days .* buys 60 to 14 days before it\.$/);
+    expect(eventWindowLine(CORT, at("2026-10-08T14:00:00Z"), own)).toMatch(/so the buying window opens in 10 days .* buy reads 60 to 14 days before the event\.$/);
     expect(eventWindowLine(CORT, at("2026-10-08T14:00:00Z"), [])).toBeNull();
     expect(eventWindowLine({ ...CORT, setupId: "EVENT_WATCH" }, at("2026-10-08T14:00:00Z"))).toBeNull();
   });

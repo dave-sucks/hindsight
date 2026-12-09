@@ -34,7 +34,7 @@ const PLAYBOOKS_AFTER = "the Writer's playbooks follow its document, since the r
 const FIRST_READ = "the Market Reviewer is given what each thesis rests on, and its notes text says what impact and effect are for (2026-11-19)";
 const OUTLOOK = "the research rules tell outlook from conviction (2026-11-19); the other Writer cases changed before and carry it too";
 const NOT_RATED = "the stock's line says its outlook, and these cases' stocks have none yet (2026-11-20)";
-const HOW_A_LOOK_ENDS = "the analysts' runs import how-a-look-ends.md, the chat's line says its tool sets the outlook too, and the Portfolio Manager reads an analyst's rating (2026-11-20)";
+const HOW_A_LOOK_ENDS = "the analysts' runs import how-a-review-ends.md, the chat's line says its tool sets the outlook too, and the Portfolio Manager reads an analyst's rating (2026-11-20)";
 const CHANGED: Record<string, string> = {
   "morning.quiet": BOOK,
   "morning.full": BOOK,
@@ -118,10 +118,10 @@ describe("the instruction files", () => {
       portfolio_manager: ["rules.md"],
       writer: ["rules.md", "research-rules.md"],
       holding_refresh: ["rules.md", "research-rules.md"],
-      trigger_run: ["what-holds.md", "watching.md", "buying.md", "how-a-look-ends.md", "rules.md"],
+      trigger_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md"],
       post_trade_writeup: ["rules.md"],
       after_buy: ["rules.md"],
-      morning_run: ["what-holds.md", "watching.md", "buying.md", "how-a-look-ends.md", "rules.md"],
+      morning_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md"],
       // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
       chat: ["rules.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).

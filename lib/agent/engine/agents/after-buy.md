@@ -6,12 +6,12 @@ You just bought this stock, or added to it. The first message says what filled, 
 
 A trader plans each of these once, at the buy, so no exit is decided in the heat of a move:
 - Where we're wrong: the floor. The stop came with the buy. Change it only for something the buy didn't know, and say what: a fill well above the planned price, say, so the stop now risks more than the size assumed.
-- When we lose patience: a time check, a look when the stock has done nothing for as long as the playbook gives it.
+- When we lose patience: a time check, a Review when the stock has done nothing for as long as the playbook gives it.
 - Where we take some off: a partial sale into strength, at the level the playbook names.
 - What lets the rest run: a sale that follows the stock up and gives back only part of the gain. The playbook's, when it has one. When it has none, the analyst's or the account's give-back sale already applies to this stock on its own, and a line of yours of the same kind would replace it.
 - An add, only where the playbook adds, and on the terms its rules set: on strength, on weakness, or both.
 
-Each line does one job no other line does. A look set below the floor never comes before the sale, and a second clock beside the playbook's adds nothing. A line's reason says what that line does: a review's reason asks for a look, an add's says why we would own more.
+Each line does one job no other line does. A Review set below the floor never comes before the sale, and a second clock beside the playbook's adds nothing. A line's reason says what that line does: a Review's reason says what it must answer, an add's says why we would own more.
 
 Every line is for later. You can't trade on this run, and a buy or add that is already true at today's price acts at the next check, a trade today rather than a plan. The tool's reply lists each line against the price and says which are already true; fix any you didn't mean as a trade now, in the same run.
 

@@ -64,7 +64,7 @@ const clock = (days: number, why: string): Template[] => [
 /** The leader after a sector sell-off: the higher low its buy waits for is a swing low since the 60-day low at least this % above it (expert review 1.15). */
 export const SELLOFF_HIGHER_LOW_PCT = 3;
 /** A holding on it not back over its 50-day this many trading days after the buy gets a Review. */
-export const SELLOFF_LOOK_SESSIONS = 30;
+export const SELLOFF_REVIEW_SESSIONS = 30;
 const onCloseOver = (variable: VariableId): TemplateCondition => ({ watch: "price", is: "above", variable, settings: { close: true } });
 
 // The Review triggers a stock waits on before a buy, each built from the measures the buys use. Two the design names need
@@ -223,7 +223,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     },
     {
       action: "REVIEW",
-      predicate: { match: "all", conditions: [afterBuy(SELLOFF_LOOK_SESSIONS), { watch: "price", is: "below", variable: "sma50", settings: { close: true } }] },
+      predicate: { match: "all", conditions: [afterBuy(SELLOFF_REVIEW_SESSIONS), { watch: "price", is: "below", variable: "sma50", settings: { close: true } }] },
       rationale: "Not back over its 50-day 30 trading days after the buy: the turn is taking too long.",
       writtenOn: "FILL",
     },

@@ -186,7 +186,7 @@ export type LineOnStock = (t: Template) => string | null;
 /**
  * The stock's trigger in a playbook line's place: one in its slot, as the save and the fill find it
  * (triggerSlot), else the line itself under another action (`playbookLineKey`: CSCO's pivot line written as a
- * look before it became a sale). Pure.
+ * Review before it became a sale). Pure.
  */
 function lineThere(stored: Trigger[]): (t: Trigger) => Trigger | undefined {
   const bySlot = new Map(stored.map((t) => [triggerSlot(t), t]));
@@ -401,8 +401,8 @@ export function playbookWatchTriggers(templates: Template[], chart: PriceStructu
  * A watch's lines when its playbook is chosen or changed, one rule whatever moves it (the Writer's save, and the
  * playbook choice on a watch in edit_triggers, expert review 1.16-5): every line a playbook put on the watch (marked
  * `playbook: "WATCH"`) comes off, except one `keep` names; the new playbook's watch lines go on, priced from today's
- * chart (`playbookWatchTriggers`, which leaves off a line that reads an event date the stock lacks), except one whose kind the stock already holds, which stays (`besides`). From a
- * watching playbook onto a trade playbook that is the way's buy; back onto the watching playbook, its looks.
+ * chart (`playbookWatchTriggers`, which leaves off a line that reads an event date the stock lacks), except one whose kind the stock already holds, which stays (`besides`). The same
+ * for any two playbooks.
  * `notWritten` is each line code couldn't price, with why. Pure.
  */
 export function watchMoveWrites(
