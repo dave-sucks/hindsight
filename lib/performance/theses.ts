@@ -64,7 +64,7 @@ export function stateOf(status: string, retiredReason: string | null): ThesisSta
   if (status !== "RETIRED") return "other";
   if (retiredReason === "SOLD") return "sold";
   if (retiredReason === "DROPPED") return "stopped";
-  return retiredReason === "REPLACED" || retiredReason === "INVALIDATED" ? "replaced" : "other";
+  return retiredReason === "REPLACED" ? "replaced" : "other";
 }
 
 export type FirstAnswer = "Watch" | "Pass";

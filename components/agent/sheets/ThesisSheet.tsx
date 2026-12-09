@@ -556,38 +556,17 @@ function TerminalStatusAlert({
   retiredReason,
   closedAt,
   closeReason,
-  invalidatedAt,
-  invalidReason,
 }: {
   status: ThesisStatus | undefined;
   retiredReason: string | null;
   closedAt: string | null;
   closeReason: string | null;
-  invalidatedAt: string | null;
-  invalidReason: string | null;
 }) {
-  // CLOSED is deliberately NOT handled here. A closed position renders
-  // inside TradeBlock ("Bought N @ $X, closed at $Y" + realized P&L + close
-  // reason) — the single source of truth for the closed trade state. This
-  // banner exists only for terminal states with NO trade to show:
-  // INVALIDATED (thesis disproven) and ARCHIVED (walked away from the
-  // watchlist without ever trading).
-  // P1-24 B3: legacy INVALIDATED/ARCHIVED collapse into RETIRED + retiredReason.
-  // Show the banner only for the no-trade terminals: legacy INVALIDATED /
-  // ARCHIVED, or RETIRED with reason INVALIDATED / DROPPED. RETIRED+SOLD has a
-  // real trade (TradeBlock owns it) and RETIRED+REPLACED is shown via
-  // supersession — skip both, same as CLOSED.
-  const retiredNoTrade =
-    status === "RETIRED" &&
-    (retiredReason === "INVALIDATED" || retiredReason === "DROPPED");
-  if (!retiredNoTrade) {
-    return null;
-  }
-  // RETIRED+INVALIDATED tracks invalidatedAt/invalidReason; RETIRED+DROPPED
-  // ("walked away" without a trade outcome) reuses closedAt/closeReason.
-  const isInvalid = retiredReason === "INVALIDATED";
-  const date = isInvalid ? invalidatedAt : closedAt;
-  const reason = isInvalid ? invalidReason : closeReason;
+  // A watch that ended with no trade to show (Stopped watching): when and why. A sale has its trade (TradeBlock owns
+  // it) and a replaced thesis its newer one, so neither gets this. The old INVALIDATED rows were relabeled Dec 8.
+  if (status !== "RETIRED" || retiredReason !== "DROPPED") return null;
+  const date = closedAt;
+  const reason = closeReason;
   if (!date && !reason) return null;
   // The status's own word, as its pill says it (lib/thesis-status.ts): "Stopped watching · Dec 3".
   const title = getThesisStatusDisplay(status, retiredReason).label;
@@ -1185,15 +1164,13 @@ export function ThesisSheetBody({ thesis_id, ticker }: ThesisSheetBodyProps) {
 
   return (
     <div className="px-4 pb-6 pt-3 space-y-4">
-      {/* Terminal non-trade states only (INVALIDATED / DROPPED): why the thesis
+      {/* Stopped watching only: why the thesis
           ended + when, so the rest reads as history. Returns null otherwise. */}
       <TerminalStatusAlert
         status={state.status as ThesisStatus}
         retiredReason={state.retiredReason ?? null}
         closedAt={state.closedAt ?? null}
         closeReason={state.closeReason ?? null}
-        invalidatedAt={state.invalidatedAt ?? null}
-        invalidReason={state.invalidReason ?? null}
       />
       <div className="space-y-3">
         <ThesisHeader

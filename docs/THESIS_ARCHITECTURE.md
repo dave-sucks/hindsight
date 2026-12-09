@@ -14,7 +14,7 @@
 >   - **WATCHING** — on the radar, tracking for entry (researched-with-a-view, or a just-added/unresearched seed).
 >   - **HOLDING** — on the radar + an open position. Execution-owned: set ONLY by `place_trade` on a fill, never by the agent. (= the old `ACTIVE`.)
 >   - **PASSED** — researched, declined. Never made the radar. Institutional memory. (= the old `direction=PASS` + `ARCHIVED`-at-write.)
->   - **RETIRED** — was on the radar (watched and/or held), now done. Carries **`retiredReason`** (`DROPPED` | `SOLD` | `INVALIDATED` | `REPLACED`). (= the old `CLOSED` / `INVALIDATED` / `ARCHIVED`-walk-away / `SUPERSEDED`.)
+>   - **RETIRED** — was on the radar (watched and/or held), now done. Carries **`retiredReason`** (`DROPPED` | `SOLD` | `REPLACED`; the old `INVALIDATED` was relabeled Dec 8, 2026, and nothing writes it). (= the old `CLOSED` / `INVALIDATED` / `ARCHIVED`-walk-away / `SUPERSEDED`.)
 >   - **PROMOTED** — paper→live conviction-pause (unchanged).
 >
 > **Legacy → clean mapping** (the rest of this doc still uses old enum names in places; read them through this table): `direction=PENDING`→`null`; `direction=PASS`→`null`+`status=PASSED`; `status=ACTIVE`→`HOLDING`; `status=CLOSED`→`RETIRED`+`SOLD`; `status=INVALIDATED`→`RETIRED`+`INVALIDATED`; `status=ARCHIVED`(PASS-at-write)→`PASSED`; `status=ARCHIVED`(walk-away)→`RETIRED`+`DROPPED`; `status=SUPERSEDED`→`RETIRED`+`REPLACED`.
@@ -69,7 +69,7 @@ Distinct from the supporting cast:
 - **Signal** — a normalized piece of evidence from the world. Theses cite signals (`sourceSignalIds`); signals don't own theses. One thesis cites many signals over time via the `ThesisUpdate` activity log.
 - **Watchlist** — *not a table.* The watchlist is the query `Thesis WHERE status='WATCHING'`. PENDING (seeded, awaiting first research), LONG WATCHING, and SHORT WATCHING are the only states that appear on it.
 
-**Cardinality rule:** at most one ACTIVE-or-WATCHING thesis per (analyst, ticker, direction). Direction flips create a new row with the parent SUPERSEDED. INVALIDATED/CLOSED/SUPERSEDED/ARCHIVED rows are immutable history.
+**Cardinality rule:** at most one ACTIVE-or-WATCHING thesis per (analyst, ticker, direction). One thesis per premise (Dec 8, 2026): a pass acts on the thesis it meets (a watch ends as stopped watching, a pass or a holding gets a line), and only a LONG/SHORT flip creates a new row with the parent REPLACED. See `docs/guide/concepts/theses.md`, "One thesis per premise". INVALIDATED/CLOSED/SUPERSEDED/ARCHIVED rows are immutable history.
 
 ---
 

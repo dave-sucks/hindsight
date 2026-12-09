@@ -105,8 +105,8 @@ describe("firstAnswerOf and stateOf", () => {
     expect(firstAnswerOf({ createdAs: null, status: "RETIRED" })).toEqual({ answer: "Watch", stored: false });
   });
   it("names each status once, a retired one by why", () => {
-    expect([["WATCHING", null], ["HOLDING", null], ["PASSED", null], ["RETIRED", "DROPPED"], ["RETIRED", "SOLD"], ["RETIRED", "REPLACED"], ["RETIRED", "INVALIDATED"], ["PROMOTED", null]]
-      .map(([s, r]) => stateOf(s as string, r))).toEqual(["watching", "holding", "passed", "stopped", "sold", "replaced", "replaced", "other"]);
+    expect([["WATCHING", null], ["HOLDING", null], ["PASSED", null], ["RETIRED", "DROPPED"], ["RETIRED", "SOLD"], ["RETIRED", "REPLACED"], ["PROMOTED", null]]
+      .map(([s, r]) => stateOf(s as string, r))).toEqual(["watching", "holding", "passed", "stopped", "sold", "replaced", "other"]);
   });
 });
 

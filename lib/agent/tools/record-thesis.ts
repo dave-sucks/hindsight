@@ -20,7 +20,8 @@ import { typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { actionProblem, POSITION_ON_A_WATCH, readsThePosition, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeProblem } from "@/lib/agent/triggers/fire-mode";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { ANALYST_PASSED, WatchKept, cancelWorkingBuys, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
+import { ANALYST_PASSED, endWatch } from "@/lib/proposals/watch-ends";
+import type { ToolContext } from "@/lib/agent/tool-context";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { randomUUID } from "node:crypto";
 import { validateThesisBelief } from "@/lib/agent/thesis-belief";
@@ -528,9 +529,9 @@ export const recordThesis = defineTool({
       // redirect to update_thesis (writes a REVIEWED entry — the analyst
       // looked again and the conclusion is unchanged). Without this, every
       // morning's watchlist-review run minted a new ACTIVE+PASS row,
-      // chaining forever. PASS-on-LONG / PASS-on-SHORT etc. still take the
-      // direction-flip branch below (parent gets INVALIDATED, new PASS
-      // thesis lands).
+      // chaining forever. PASS on a live LONG / SHORT takes the branch
+      // below: the pass acts on that thesis (a watch ends as Stopped
+      // watching; a holding gets a line), and no new row lands.
       //
       // Normalize empty-string parent_thesis_id to null. The agent
       // sometimes passes "" instead of omitting the field; without this,
@@ -585,8 +586,8 @@ export const recordThesis = defineTool({
                 sources: [],
               };
             }
-            // Direction flip — allow the chain. Parent gets INVALIDATED on
-            // PASS or SUPERSEDED otherwise (existing logic below).
+            // Direction flip. A PASS acts on this thesis below; LONG and
+            // SHORT chain a new one and this one is Replaced.
             resolvedParentId = existingThesis.id;
           }
         } catch { /* non-fatal */ }
@@ -751,15 +752,51 @@ export const recordThesis = defineTool({
         };
       }
 
-      // A pass on a stock we watch ends the watch: a buy working at the broker is cancelled first, and one that
-      // filled first keeps it, refused in words (lib/proposals/watch-ends.ts).
+      // A pass on a stock with a thesis is a decision about that thesis, not a new one (Dave, Dec 8: one thesis
+      // per premise). On a watch it ends the watch: Stopped watching, the same write a fired Stop watching line
+      // makes (endWatch, lib/proposals/watch-ends.ts). On a pass it is the pass looked at again: a line on it.
+      // On a holding or a promoted stock it is a line; the analyst decides any sale. Nothing new is written.
       if (args.direction === "PASS" && resolvedParentId) {
-        const parent = await prisma.thesis.findUnique({ where: { id: resolvedParentId }, select: { status: true } });
-        if (parent?.status === "WATCHING") {
-          const working = await cancelWorkingBuys(resolvedParentId, ANALYST_PASSED);
-          if ("refused" in working) {
-            return { summary: working.refused, data: { thesis_id: null, status: "FAILED" as const, ticker: args.ticker, note: working.refused }, sources: [] };
+        const parentId = resolvedParentId;
+        const parent = await prisma.thesis.findUnique({ where: { id: parentId }, select: { status: true } });
+        const status = parent?.status ?? null;
+        if (status === "WATCHING") {
+          const out = await endWatch({
+            thesisId: parentId,
+            reason: narrativeText || "The research says pass.",
+            buysWhy: ANALYST_PASSED,
+            line: { type: "STATUS_CHANGED", summary: `Stopped watching ${args.ticker}: the research says pass`, rationale: narrativeText || undefined, runId: ctx.runId, priceAtTime: priceNow },
+          });
+          if (out.refused) {
+            return { summary: out.refused, data: { thesis_id: null, status: "FAILED" as const, ticker: args.ticker, note: out.refused }, sources: [] };
           }
+          if (out.ended) {
+            await recordPassDecision(ctx, args.ticker, parentId, narrativeText);
+            return {
+              summary: `${args.ticker}: stopped watching, the research says pass.`,
+              data: { thesis_id: parentId, status: "RETIRED" as const, retired_reason: "DROPPED", ticker: args.ticker },
+              sources: [],
+            };
+          }
+        } else if (status === "PASSED" || status === "HOLDING" || status === "PROMOTED") {
+          // A retry of this run already wrote its line: one line per look.
+          const already = ctx.runId ? await prisma.thesisUpdate.findFirst({ where: { thesisId: parentId, runId: ctx.runId }, select: { id: true } }) : null;
+          if (!already) {
+            await writeThesisUpdate({
+              thesisId: parentId,
+              type: "REVIEWED",
+              summary: status === "PASSED" ? `Looked again: still a pass on ${args.ticker}` : `The research says pass on ${args.ticker}; still ${status === "HOLDING" ? "held" : "promoted"}`,
+              rationale: narrativeText || undefined,
+              runId: ctx.runId,
+              priceAtTime: priceNow,
+            });
+            await recordPassDecision(ctx, args.ticker, parentId, narrativeText);
+          }
+          return {
+            summary: status === "PASSED" ? `${args.ticker}: still a pass, written on its pass.` : `${args.ticker}: the pass is written on the stock; it stays ${status.toLowerCase()} until its analyst decides.`,
+            data: { thesis_id: parentId, status, ticker: args.ticker },
+            sources: [],
+          };
         }
       }
 
@@ -861,46 +898,11 @@ export const recordThesis = defineTool({
         ? (await prisma.thesis.findUnique({ where: { id: resolvedParentId }, select: { status: true } }))?.status ?? null
         : null;
       const parentDone = ["PASSED", "RETIRED"].includes(parentStatus ?? "");
-      // A watch kept by a buy approved as it was ending (lib/proposals/watch-ends.ts): the reply says so.
-      let watchKept: string | null = null;
-      if (resolvedParentId && !parentDone) {
+      // A live thesis a new one takes over (a LONG and SHORT flip: a new premise) is Replaced. A pass never
+      // gets here: it acts on the thesis it meets (above).
+      if (resolvedParentId && !parentDone && args.direction !== "PASS") {
         try {
-          if (args.direction === "PASS") {
-            const invalidReason =
-              narrativeText.slice(0, 500) ||
-              "Thesis invalidated by follow-up research";
-            const parentId = resolvedParentId;
-            const now = new Date();
-            await prisma.$transaction(async (tx) => {
-              await tx.thesis.update({
-                where: { id: parentId },
-                data: {
-                  // P1-24 B3: parent invalidation retires the row.
-                  status: "RETIRED",
-                  retiredReason: "INVALIDATED",
-                  invalidatedAt: now,
-                  invalidReason,
-                },
-              });
-              // A watch's buys go with it (lib/proposals/watch-ends.ts); one approved since the cancel keeps it.
-              if (parentStatus === "WATCHING") await endTheWatchsBuys(tx, parentId, ANALYST_PASSED, now);
-            });
-            await writeThesisUpdate({
-              thesisId: resolvedParentId,
-              type: "INVALIDATED",
-              summary: `Invalidated by PASS thesis on ${args.ticker}`,
-              // The analyst's words, or none.
-              ...(narrativeText ? { rationale: narrativeText.slice(0, 500) } : {}),
-              fieldChanges: {
-                status: { from: parentStatus, to: "RETIRED" },
-                retiredReason: { from: null, to: "INVALIDATED" },
-              },
-              runId: ctx.runId,
-              // Same moment as the new thesis — capture current price so
-              // the parent's terminal-state row carries context.
-              priceAtTime: priceNow,
-            });
-          } else {
+          {
             await prisma.thesis.update({
               where: { id: resolvedParentId },
               // P1-24 B3: superseded parent retires with reason REPLACED.
@@ -920,8 +922,7 @@ export const recordThesis = defineTool({
             });
           }
         } catch (parentErr) {
-          if (parentErr instanceof WatchKept) watchKept = parentErr.message;
-          else console.warn(`[tool] record_thesis: parent thesis update skipped:`, parentErr);
+          console.warn(`[tool] record_thesis: parent thesis update skipped:`, parentErr);
         }
       }
 
@@ -981,12 +982,10 @@ export const recordThesis = defineTool({
         summary:
           `Thesis recorded: ${args.direction} ${args.ticker} (${effectiveStatus.toLowerCase()}` +
           `)` +
-          (provenanceNudge ? ` — ${provenanceNudge}` : "") +
-          (watchKept ? ` The watch it replaces stays: ${watchKept}` : ""),
+          (provenanceNudge ? ` — ${provenanceNudge}` : ""),
         data: {
           thesis_id: thesis.id,
           status: effectiveStatus,
-          ...(watchKept ? { watch_kept: watchKept } : {}),
           ...(provenanceNudge ? { provenance_nudge: provenanceNudge } : {}),
           // P1-35 Half B: when this ticker was sold by this analyst in the
           // last 14 days, the exit context rides along (and the new row was
@@ -1011,3 +1010,21 @@ export const recordThesis = defineTool({
     }
   },
 });
+
+/**
+ * A pass the save wrote on a thesis that was already there (a watch it ended, a pass looked at again, a line on a
+ * holding): the run's record of it, as a new pass's would be. The run page's "Passing on" line and the PASS decision.
+ */
+async function recordPassDecision(ctx: ToolContext, ticker: string, thesisId: string, reason: string): Promise<void> {
+  if (!ctx.runId) return;
+  try {
+    await prisma.runEvent.create({
+      data: { runId: ctx.runId, type: "skip", title: `Passing on ${ticker}`, message: reason, payload: { ticker, thesis_id: thesisId, reason } as object },
+    });
+    await prisma.tradeDecision.create({
+      data: { runId: ctx.runId, analystId: ctx.analystId || "unknown", userId: ctx.userId, accountId: ctx.accountId, symbol: ticker, decision: "PASS", reasoning: reason, thesisId },
+    });
+  } catch (err) {
+    console.error("[tool] record_thesis: the pass's run record failed:", err);
+  }
+}
