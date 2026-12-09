@@ -101,8 +101,18 @@ describe("resolvedCadenceDays — only the review clock counts", () => {
     expect(
       resolvedCadenceDays([
         { predicate: { watch: "from_date", is: "after", value: 60, variable: "buy" } },
-        { predicate: { watch: "repeat", value: 7 } },
+        { action: "REVIEW", predicate: { watch: "repeat", value: 7 } },
       ]),
     ).toBe(7);
+  });
+
+  it("a repeat with another action is never the cadence: \"Sell every 30 days\" is a sale", () => {
+    expect(resolvedCadenceDays([{ action: "EXIT", predicate: { watch: "repeat", value: 30 } }])).toBeNull();
+    expect(
+      resolvedCadenceDays([
+        { action: "EXIT", predicate: { watch: "repeat", value: 30 } },
+        { action: "REVIEW", predicate: { watch: "repeat", value: 14 } },
+      ]),
+    ).toBe(14);
   });
 });

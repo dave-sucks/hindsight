@@ -14,6 +14,7 @@
 
 import { shapeOf } from "./condition/valid";
 import { reviewClockDays } from "./condition/rules";
+import { isReviewClock } from "./levels";
 import { randomUUID } from "node:crypto";
 import type { Trigger } from "./types";
 import { triggerSlot } from "./condition/slot";
@@ -212,7 +213,7 @@ export function reviewCadenceTrigger(days: number): Trigger {
  */
 export function nextReviewFrom(
   lastReviewedAt: Date,
-  triggers: Array<{ predicate: When }> | null | undefined,
+  triggers: Array<{ action?: string | null; predicate: When }> | null | undefined,
 ): Date | null {
   const days = resolvedCadenceDays(triggers ?? []);
   return days == null ? null : new Date(lastReviewedAt.getTime() + days * 86_400_000);
@@ -233,15 +234,17 @@ export function derivedNextReviewAt(thesis: {
   triggers: unknown;
 }): Date | null {
   if (thesis.status === "RETIRED" || thesis.status === "PASSED") return null;
-  const triggers = Array.isArray(thesis.triggers) ? (thesis.triggers as Array<{ predicate: When }>) : [];
+  const triggers = Array.isArray(thesis.triggers) ? (thesis.triggers as Array<{ action?: string | null; predicate: When }>) : [];
   return nextReviewFrom(thesis.lastReviewedAt ?? thesis.createdAt, triggers);
 }
 
 /** The cadence in force on a resolved ladder; null when nothing sets one. */
 export function resolvedCadenceDays(
-  triggers: Array<{ predicate: When }>,
+  triggers: Array<{ action?: string | null; predicate: When }>,
 ): number | null {
   for (const t of triggers ?? []) {
+    // The review clock is `isReviewClock`'s (levels.ts): a "Sell every 30 days" is never the cadence.
+    if (!isReviewClock(t)) continue;
     // Defensive: legacy rows carry malformed triggers (that is why
     // parseTriggersResilient exists), and this runs on the review-stamp path
     // of the most-called tool in the app. One bad trigger must not fail an

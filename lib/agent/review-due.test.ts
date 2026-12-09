@@ -4,6 +4,8 @@
  * the clock when nothing fired (2026-11-03).
  */
 import { reviewDue } from "@/lib/agent/needs-action";
+import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
+import { isReviewClock } from "@/lib/agent/triggers/levels";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const now = new Date("2026-11-03T13:00:00Z");
@@ -30,5 +32,14 @@ describe("reviewDue", () => {
     const sellEvery: Trigger = { ...clock("sell30", 30), action: "EXIT" } as Trigger;
     expect(reviewDue({ triggers: [sellEvery], lastReviewedAt: ago(40), createdAt: ago(60) }, now)).toBeNull();
     expect(reviewDue({ triggers: [sellEvery, clock("c7", 7)], lastReviewedAt: ago(11), createdAt: ago(60) }, now)?.triggerId).toBe("c7");
+  });
+  it("a stock with \"Sell every 30 days\" and \"Review every 14 days\": its review is due at 14, and the sale stays a sale", () => {
+    const sell30: Trigger = { ...clock("sell30", 30), action: "EXIT" } as Trigger;
+    const both = [sell30, clock("review14", 14)];
+    expect(reviewDue({ triggers: both, lastReviewedAt: ago(10), createdAt: ago(60) }, now)).toBeNull();
+    expect(reviewDue({ triggers: both, lastReviewedAt: ago(16), createdAt: ago(60) }, now)).toEqual({ triggerId: "review14", clockDays: 14, daysOverdue: 2 });
+    expect(derivedNextReviewAt({ status: "HOLDING", lastReviewedAt: ago(10), createdAt: ago(60), triggers: both })).toEqual(new Date(ago(10).getTime() + 14 * 86_400_000));
+    expect(both.filter(isReviewClock).map((t) => t.id)).toEqual(["review14"]);
+    expect(both[0].action).toBe("EXIT");
   });
 });

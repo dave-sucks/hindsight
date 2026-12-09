@@ -87,6 +87,7 @@ import { computeLadderHealth } from "@/lib/agent/ladder-health";
 import { floorTooFar, isOwnersFloor, type FloorStructure } from "@/lib/agent/floor-risk";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { firedSinceFalseClose, readsTheTape, reviewClockDays, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
+import { isReviewClock } from "@/lib/agent/triggers/levels";
 import type { DeclinedSaleWork } from "@/lib/agent/declined-sale";
 import { fireStreak, type FireStreakUpdate } from "@/lib/agent/fire-streak";
 import { openFires, type ActivityRow } from "@/lib/agent/stock-context";
@@ -343,8 +344,8 @@ const REVIEW_DUE_LOOKAHEAD_MS = 24 * 60 * 60 * 1000;
  * overdue (0 = due within the day), or null with no clock or none due yet.
  * The cadence trigger on the resolved ladder is the authority, "review every
  * N days" counted from the last actual review; the first clock on the list
- * decides. A repeat is the review clock only when its action is Review: "Sell
- * every 30 days" is a sale, not a review coming due. Read by the work list (REVIEW_DUE) and by the morning run's save,
+ * decides. The clock is `isReviewClock` (levels.ts): "Sell every 30 days" is a
+ * sale, not a review coming due. Read by the work list (REVIEW_DUE) and by the morning run's save,
  * which links a note to the clock when nothing fired.
  */
 export function reviewDue(
@@ -352,10 +353,8 @@ export function reviewDue(
   now: Date,
 ): { triggerId: string; clockDays: number; daysOverdue: number } | null {
   for (const t of thesis.triggers) {
-    if (t.action !== "REVIEW") continue;
-    const w = shapeOf(t.predicate);
-    const clockDays = w == null ? null : reviewClockDays(w);
-    if (clockDays == null) continue;
+    if (!isReviewClock(t)) continue;
+    const clockDays = reviewClockDays(shapeOf(t.predicate)!)!;
     const lastLooked = thesis.lastReviewedAt ?? thesis.createdAt;
     const dueAt = lastLooked.getTime() + clockDays * 86_400_000;
     if (dueAt > now.getTime() + REVIEW_DUE_LOOKAHEAD_MS) return null;

@@ -6,6 +6,7 @@ import {
   resolveLadder,
   LEVEL_PRECEDENCE,
   splitFiresByLevel,
+  isReviewClock,
 } from "./levels";
 import { resolveThesisLadder } from "./load-levels";
 import { triggerSlot } from "./condition/slot";
@@ -428,5 +429,19 @@ describe("a Stop watching rule from the analyst or the account", () => {
 
   it("a holding never does: there is no watch to end", () => {
     expect(resolveLadder({ thesis: [], analyst: [stopRule], account: [{ ...stopRule, id: "account-stop" }], state: "HELD" })).toEqual([]);
+  });
+});
+
+describe("the review clock is a repeat whose action is Review (isReviewClock)", () => {
+  const every = (id: string, action: string, days: number) => rung({ id, action: action as never, predicate: { watch: "repeat", value: days } as never });
+  it("a watch drops an inherited review clock (opt-in) but keeps an inherited \"Stop watching every 90 days\": it is not the clock", () => {
+    const resolved = resolveLadder({ thesis: [], analyst: [every("a-review", "REVIEW", 30), every("a-stop", "STOP_WATCHING", 90)], state: "WATCHING" });
+    expect(resolved.map((t) => [t.id, t.action])).toEqual([["a-stop", "STOP_WATCHING"]]);
+  });
+
+  it("a holding with \"Sell every 30 days\" and \"Review every 14 days\" keeps both, the sale a sale", () => {
+    const resolved = resolveLadder({ thesis: [every("sell30", "EXIT", 30), every("review14", "REVIEW", 14)], state: "HELD" });
+    expect(resolved.map((t) => [t.id, t.action])).toEqual([["sell30", "EXIT"], ["review14", "REVIEW"]]);
+    expect(resolved.filter(isReviewClock).map((t) => t.id)).toEqual(["review14"]);
   });
 });
