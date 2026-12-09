@@ -14,6 +14,7 @@ import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { autoTradeLine } from "@/lib/agent/triggers/do-it";
+import { CAME_OFF_AT_FILL } from "@/lib/agent/triggers/filled";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { sendRunLostEmail } from "@/lib/emails/run-lost";
 import type { Left } from "@/lib/inngest/retry-then-tell";
@@ -84,13 +85,25 @@ export interface AfterBuyFacts {
   note: string | null;
   /** After an add: the holding now. */
   holding: { shares: number; avgCost: number } | null;
+  /** The stock's own lines the fill took off, each in its sentence: a buy's buys and Stop watching lines, an add's add (#1400). */
+  cameOff?: string[];
+}
+
+/** The sentences of the lines a fill's Activity row took off (its triggerOps' removes, "Removed: …"). Pure. */
+export function linesTakenOff(fieldChanges: unknown): string[] {
+  const to = (fieldChanges as { triggerOps?: { to?: unknown } } | null)?.triggerOps?.to;
+  if (!Array.isArray(to)) return [];
+  return to.flatMap((o) => {
+    const op = o as { op?: unknown; text?: unknown };
+    return op?.op === "remove" && typeof op.text === "string" ? [op.text.replace(/^Removed: /, "")] : [];
+  });
 }
 
 /** The facts of a filled buy or add on a stock we hold; null for anything else. */
 export async function loadAfterBuyFacts(orderId: string): Promise<AfterBuyFacts | null> {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { id: true, status: true, intent: true, side: true, filledPrice: true, filledQty: true, rationale: true, triggerIds: true, thesisId: true, environment: true, position: { select: { analystId: true, avgCost: true, quantity: true } }, decision: { select: { runId: true } } },
+    select: { id: true, status: true, intent: true, side: true, createdAt: true, filledPrice: true, filledQty: true, rationale: true, triggerIds: true, thesisId: true, environment: true, position: { select: { analystId: true, avgCost: true, quantity: true } }, decision: { select: { runId: true } } },
   });
   const intent = order?.intent ?? (order?.side === "BUY" ? "OPEN" : null);
   if (!order || order.status !== "FILLED" || (intent !== "OPEN" && intent !== "ADD") || !order.thesisId || order.filledPrice == null) return null;
@@ -118,6 +131,17 @@ export async function loadAfterBuyFacts(orderId: string): Promise<AfterBuyFacts 
   const own = order.rationale?.trim() && order.rationale.trim() !== autoLine ? order.rationale.trim() : null;
   // A normal day's move, for how far the floor sits from what we paid (expert review 5.6). None is said on a failed read.
   const atr = floor ? ((await loadIndicatorSnapshots([thesis.ticker]).catch(() => null))?.get(thesis.ticker)?.atr14 ?? null) : null;
+  // What the fill took off: a buy's row moves the stock onto Holding (armHeldLadderOnFill), an add's names what it used (takeOffFilled).
+  const fillRows = await prisma.thesisUpdate.findMany({
+    where: { thesisId: thesis.id, type: { in: ["STATUS_CHANGED", "UPDATED"] }, ...(order.createdAt ? { timestamp: { gte: order.createdAt } } : {}) },
+    orderBy: { timestamp: "desc" },
+    select: { type: true, summary: true, fieldChanges: true },
+  });
+  const fillRow = fillRows.find((r) =>
+    intent === "ADD"
+      ? r.type === "UPDATED" && (r.summary ?? "").startsWith(CAME_OFF_AT_FILL)
+      : r.type === "STATUS_CHANGED" && (r.fieldChanges as { status?: { to?: unknown } } | null)?.status?.to === "HOLDING",
+  );
   return {
     orderId: order.id,
     ticker: thesis.ticker,
@@ -135,6 +159,7 @@ export async function loadAfterBuyFacts(orderId: string): Promise<AfterBuyFacts 
     trigger: fired?.summary ?? null,
     note: stamped?.rationale?.trim() || own,
     holding: intent === "ADD" && order.position.quantity > 0 ? { shares: order.position.quantity, avgCost: order.position.avgCost } : null,
+    cameOff: fillRow ? linesTakenOff(fillRow.fieldChanges) : [],
   };
 }
 
@@ -168,6 +193,7 @@ export function afterBuyMessage(f: AfterBuyFacts): string {
       : `You bought ${shares(f.shares)} of $${f.ticker} at ${money(f.fillPrice)}.`,
     f.floor ? `Its floor: ${f.floor.sentence}${f.floor.reason ? ` ("${f.floor.reason}")` : ""}.${floorDistance(f)}` : "It has no floor: no Sell if below trigger is on the stock.",
     ...(f.trigger ? [`It came from the trigger "${f.trigger}".`] : []),
+    ...(f.cameOff?.length ? [`The fill took these off the stock: ${f.cameOff.map((l) => `"${l}"`).join("; ")}.`] : []),
     f.note ? `The trade's note: "${f.note}"` : "No one has written this trade's note yet.",
   ].join("\n");
 }
