@@ -40,7 +40,6 @@ export default async function AnalystEditPage({
     description: config.description,
     analystPrompt: config.analystPrompt,
     directionBias: config.directionBias,
-    holdDurations: config.holdDurations,
     setupIds: config.setupIds,
     sectors: config.sectors,
     marketCapMin: config.marketCapMin != null ? Number(config.marketCapMin) : null,

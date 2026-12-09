@@ -16,7 +16,6 @@ export const NEW_ANALYST_NUMBERS = { tradeSize: 8000, maxOpenPositions: 5 };
 export const NEW_ANALYST_DEFAULTS = {
   ...NEW_ANALYST_NUMBERS,
   directionBias: "LONG" as const,
-  holdDurations: ["SWING"] as Array<"DAY" | "SWING" | "POSITION">,
   /** Most in one stock, adds included: twice the trade size, as 0 used to mean (Dec 4, 2026). */
   maxPositionTotal: 16000,
   tradingEnvironment: "PAPER" as const,
@@ -139,10 +138,6 @@ export function normalizeAnalystPatch(_stored: StoredAnalyst, patch: Record<stri
   // An empty strategy keeps the stored one.
   if (text(patch.analystPrompt)) out.analystPrompt = patch.analystPrompt;
   if (["LONG", "SHORT", "BOTH"].includes(patch.directionBias as string)) out.directionBias = patch.directionBias;
-  if (Array.isArray(patch.holdDurations)) {
-    const holds = Array.from(new Set(patch.holdDurations.filter((h) => h === "DAY" || h === "SWING" || h === "POSITION")));
-    if (holds.length) out.holdDurations = holds;
-  }
   if (Array.isArray(patch.setupIds)) {
     out.setupIds = Array.from(new Set(patch.setupIds.filter((v): v is string => typeof v === "string" && isNamedSetup(v))));
   }

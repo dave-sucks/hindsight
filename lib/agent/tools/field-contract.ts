@@ -227,11 +227,10 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
   ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [
-    f("playbook", "CHOSEN", { note: "The builder's only: its setups, hold, confidence, slots and fence are filled in from the playbook (playbookFields)." }),
+    f("playbook", "CHOSEN", { note: "The builder's only: its setups, confidence, slots and fence are filled in from the playbook (playbookFields)." }),
     f("name", "TEXT"),
     f("analystPrompt", "TEXT"),
     f("description", "TEXT"),
-    f("holdDurations", "CHOSEN"),
     f("setupIds", "CHOSEN"),
     f("sectors", "CHOSEN"),
     f("marketCapMin", "JUDGED", { note: "0, a negative or the $5T sentinel means no bound; the editor's null removes one (normalizeAnalystPatch)." }),

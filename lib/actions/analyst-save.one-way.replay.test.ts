@@ -64,11 +64,11 @@ const settings = async (row: { id: string }, field: string, value: unknown) => {
 describe("a new analyst starts from one set of defaults", () => {
   it("the panel and Create agree: long, swing, an $8,000 trade size, 5 slots, $16,000 in one stock", async () => {
     const proposal = { name: "Drift Hunter", analystPrompt: "Post-earnings drift." } as AgentConfigData;
-    expect(toFormValues(proposal)).toMatchObject({ directionBias: "LONG", holdDurations: ["SWING"], tradeSize: 8000, maxOpenPositions: 5 });
+    expect(toFormValues(proposal)).toMatchObject({ directionBias: "LONG", tradeSize: 8000, maxOpenPositions: 5 });
 
     await createAnalystFromBuilder(toCreateInput(proposal));
     expect(create.mock.calls[0][0].data).toMatchObject({
-      directionBias: "LONG", holdDurations: ["SWING"], tradeSize: 8000, maxOpenPositions: 5,
+      directionBias: "LONG", tradeSize: 8000, maxOpenPositions: 5,
       // Twice the trade size, written out (g-sizing-ways): 0 no longer means a hidden multiple.
       maxPositionTotal: 16000, tradingEnvironment: "PAPER", runDaysOfWeek: [1, 2, 3, 4, 5], emailAlerts: true,
     });
@@ -149,8 +149,8 @@ describe("a save never wipes or overflows a setting", () => {
 });
 
 it("the editor's change list shows no row for money or a direction the proposal leaves out", () => {
-  const current = { ...CATALYST, directionBias: "LONG", holdDurations: ["SWING", "POSITION"], maxOpenPositions: 5, watchlist: [] };
-  const proposal = { name: CATALYST.name, analystPrompt: CATALYST.analystPrompt, holdDurations: ["SWING", "POSITION"], maxOpenPositions: 5 } as AgentConfigData;
+  const current = { ...CATALYST, directionBias: "LONG", maxOpenPositions: 5, watchlist: [] };
+  const proposal = { name: CATALYST.name, analystPrompt: CATALYST.analystPrompt, maxOpenPositions: 5 } as AgentConfigData;
   const html = renderToStaticMarkup(
     createElement(ToolUICallbacksProvider, { value: { currentConfig: current, onConfirmConfig: () => {} } },
       createElement(ConfigPreviewRenderer, { result: { ok: true, ui: "config-preview", summary: "", data: proposal, sources: [] }, loading: false })),

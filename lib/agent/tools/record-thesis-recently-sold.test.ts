@@ -21,7 +21,6 @@ const mockAgentConfigFindFirst = jest.fn().mockResolvedValue({
   id: "analyst_1",
   enabled: true,
   archetype: "GROWTH",
-  holdDurations: ["DAY", "SWING", "POSITION"],
 });
 const mockThesisCreate = jest.fn().mockResolvedValue({ id: "thesis_new_1" });
 const mockThesisUpdate = jest.fn().mockResolvedValue({});

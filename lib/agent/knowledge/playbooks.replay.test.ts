@@ -30,11 +30,11 @@ import type { AgentConfigData } from "@/components/domain/agent-config-card";
 
 const ALL_SECTORS = ["Information Technology", "Health Care", "Industrials", "Utilities", "Communication Services", "Energy", "Materials", "Consumer Discretionary", "Consumer Staples", "Financials", "Real Estate"];
 const LIVE = [
-  { name: "PEAD Specialist", playbook: "EARNINGS_DRIFT", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"], holdDurations: ["SWING", "POSITION"], maxOpenPositions: 6, sectors: [], marketCapMin: 200_000_000, marketCapMax: null },
+  { name: "PEAD Specialist", playbook: "EARNINGS_DRIFT", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"], maxOpenPositions: 6, sectors: [], marketCapMin: 200_000_000, marketCapMax: null },
   // Its Health Care is coverage its owner set on the panel; the playbook gives every sector.
   // Since expert review 1.0b it runs only the before-an-event playbook, and 1.0a left the compounder on the compounder alone.
-  { name: "Catalyst Event PM", playbook: "CATALYST_EVENT", setupIds: ["PRE_CATALYST"], holdDurations: ["SWING", "POSITION"], maxOpenPositions: 5, sectors: [], marketCapMin: 500_000_000, marketCapMax: 20_000_000_000 },
-  { name: "Secular Compounder", playbook: "THEMATIC_SECULAR", setupIds: ["COMPOUNDER_ACCUMULATION"], holdDurations: ["POSITION"], maxOpenPositions: 10, sectors: ALL_SECTORS, marketCapMin: null, marketCapMax: null },
+  { name: "Catalyst Event PM", playbook: "CATALYST_EVENT", setupIds: ["PRE_CATALYST"], maxOpenPositions: 5, sectors: [], marketCapMin: 500_000_000, marketCapMax: 20_000_000_000 },
+  { name: "Secular Compounder", playbook: "THEMATIC_SECULAR", setupIds: ["COMPOUNDER_ACCUMULATION"], maxOpenPositions: 10, sectors: ALL_SECTORS, marketCapMin: null, marketCapMax: null },
 ];
 
 const fence = (sectors: string[]) => (sectors.length === 0 || sectors.length === SECTORS.length ? "every sector" : [...sectors].sort());
@@ -56,7 +56,6 @@ describe.each(LIVE)("$name, built from $playbook", (live) => {
 
     expect({ ...row, sectors: fence(row.sectors as string[]) }).toMatchObject({
       setupIds: live.setupIds,
-      holdDurations: live.holdDurations,
       maxOpenPositions: live.maxOpenPositions,
       sectors: fence(live.sectors),
       marketCapMin: big(live.marketCapMin),

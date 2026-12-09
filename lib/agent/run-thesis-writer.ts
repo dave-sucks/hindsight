@@ -210,7 +210,6 @@ interface WriterAnalyst {
   setupIds: string[];
   analystPrompt: string | null;
   directionBias: string;
-  holdDurations: string[];
   maxOpenPositions: number;
   sectors: string[];
   marketCapMin: unknown;
@@ -233,7 +232,6 @@ export async function loadWriterAnalyst(analystId: string): Promise<WriterAnalys
       setupIds: true,
       analystPrompt: true,
       directionBias: true,
-      holdDurations: true,
       maxOpenPositions: true,
       sectors: true,
       marketCapMin: true,

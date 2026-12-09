@@ -65,12 +65,12 @@ it("a new row's database defaults are a new analyst's", () => {
   const D = NEW_ANALYST_DEFAULTS;
   expect({
     tradeSize: dflt("tradeSize"),
-    maxOpenPositions: dflt("maxOpenPositions"), directionBias: dflt("directionBias"), holdDurations: dflt("holdDurations"),
+    maxOpenPositions: dflt("maxOpenPositions"), directionBias: dflt("directionBias"),
     maxPositionTotal: dflt("maxPositionTotal"), tradingEnvironment: dflt("tradingEnvironment"),
     runDaysOfWeek: dflt("runDaysOfWeek"), emailAlerts: dflt("emailAlerts"),
   }).toEqual({
     tradeSize: String(D.tradeSize),
-    maxOpenPositions: String(D.maxOpenPositions), directionBias: `"${D.directionBias}"`, holdDurations: `[${D.holdDurations.map((h) => `"${h}"`).join(", ")}]`,
+    maxOpenPositions: String(D.maxOpenPositions), directionBias: `"${D.directionBias}"`,
     maxPositionTotal: String(D.maxPositionTotal), tradingEnvironment: `"${D.tradingEnvironment}"`,
     runDaysOfWeek: `[${D.runDaysOfWeek.join(", ")}]`, emailAlerts: String(D.emailAlerts),
   });
@@ -88,7 +88,7 @@ it("Create, Apply and Settings write none of them, and each still saves", async 
   expect(leftover(created)).toEqual([]);
   expect(created).toMatchObject({ name: CATALYST.name, setupIds: ["PRE_CATALYST"], marketCapMin: BigInt(500_000_000) });
 
-  const edit = editorConfigSchema.parse({ name: CATALYST.name, analystPrompt: CATALYST.analystPrompt, holdDurations: ["SWING"], sectors: ["Health Care"], maxOpenPositions: 5 });
+  const edit = editorConfigSchema.parse({ name: CATALYST.name, analystPrompt: CATALYST.analystPrompt, sectors: ["Health Care"], maxOpenPositions: 5 });
   await updateAnalystFromBuilder(CATALYST.id, toApplyInput(editorPanelStart({ ...CATALYST }, edit as AgentConfigData)));
   const applied = update.mock.calls.at(-1)![0].data;
   expect(leftover(applied)).toEqual([]);

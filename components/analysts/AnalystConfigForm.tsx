@@ -73,7 +73,6 @@ export type FormValues = {
 
   // Trading rules
   directionBias: "LONG" | "SHORT" | "BOTH";
-  holdDurations: string[];
   maxOpenPositions: number;
   // Sizing (lib/agent/position-sizing.ts): the trade size, what a full buy
   // spends (the agent buys it in full or half, an add is half), and the most
@@ -368,17 +367,12 @@ function WatchlistTab({
 // at the bottom. Without handlers, it falls back to a read-only tooltip
 // view (used by preview surfaces that don't have a backing analystId).
 
-// The words these two rows show. Stored values are enums; the panel reads in
+// The words this row shows. Stored values are enums; the panel reads in
 // English, like every other row in it.
 const DIRECTION_LABELS: Record<string, string> = {
   LONG: "Long",
   SHORT: "Short",
   BOTH: "Both",
-};
-const HOLD_LABELS: Record<string, string> = {
-  DAY: "Day",
-  SWING: "Swing",
-  POSITION: "Position",
 };
 
 function SettingsTab({
@@ -418,7 +412,7 @@ function SettingsTab({
               @base-ui/react SelectRoot: `children: [children, input]`). Without
               this div those are TWO direct grid children, throwing off the
               parent's `nth-child(even)` right-align count and shoving the NEXT
-              row's label (Hold Duration) to the right. Keep the div. */}
+              row's label to the right. Keep the div. */}
           <div className="justify-self-end">
             <Select
               value={values.directionBias}
@@ -434,32 +428,6 @@ function SettingsTab({
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} align="end">
                 {Object.entries(DIRECTION_LABELS).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>{label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <RowLabel
-            label="Hold Duration"
-            tooltip="Day (intraday), Swing (days–weeks), Position (weeks–months)."
-          />
-          {/* Wrapped for the same base-ui hidden-input reason as Direction above. */}
-          <div className="justify-self-end">
-            <Select
-              value={values.holdDurations[0] ?? "SWING"}
-              onValueChange={(val) => {
-                if (typeof val === "string") onChange("holdDurations", [val]);
-              }}
-            >
-              <SelectTrigger size="sm" variant="ghost">
-                <SelectValue>
-                  {HOLD_LABELS[values.holdDurations[0] ?? "SWING"] ??
-                    values.holdDurations[0]}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false} align="end">
-                {Object.entries(HOLD_LABELS).map(([value, label]) => (
                   <SelectItem key={value} value={value}>{label}</SelectItem>
                 ))}
               </SelectContent>
@@ -608,7 +576,7 @@ function SettingsTab({
 // 1=Mon..5=Fri). The morning-research cron gates on this array; the 5-min
 // trigger cron ignores it, so intraday reactivity fires every day.
 //
-// It is the SAME `Select` as Direction and Hold Duration, in `multiple` mode —
+// It is the SAME `Select` as Direction, in `multiple` mode —
 // not a lookalike built out of DropdownMenu. base-ui appends on select and
 // does not close the popup when `multiple`, which is the whole reason the
 // hand-rolled checkbox menu existed. One component means one trigger, one

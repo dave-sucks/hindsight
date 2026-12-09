@@ -22,7 +22,6 @@ export function toFormValues(config: AgentConfigData): FormValues {
     analystPrompt: config.analystPrompt ?? null,
     watchlist,
     directionBias: config.directionBias ?? D.directionBias,
-    holdDurations: config.holdDurations ?? D.holdDurations,
     setupIds: config.setupIds ?? [],
     maxOpenPositions: config.maxOpenPositions ?? D.maxOpenPositions,
     tradeSize: config.tradeSize ?? D.tradeSize,
@@ -45,7 +44,6 @@ export function applyChange<K extends keyof FormValues>(
     case "description":
     case "analystPrompt":
     case "directionBias":
-    case "holdDurations":
     case "setupIds":
     case "maxOpenPositions":
     case "tradeSize":
@@ -87,7 +85,6 @@ export function toCreateInput(config: AgentConfigData): BuilderConfig {
     analystPrompt: config.analystPrompt ?? "General market research analyst",
     description: config.description,
     directionBias: config.directionBias ?? D.directionBias,
-    holdDurations: (config.holdDurations ?? D.holdDurations) as BuilderConfig["holdDurations"],
     setupIds: config.setupIds,
     sectors: config.sectors ?? [],
     tradeSize: config.tradeSize ?? D.tradeSize,
@@ -107,7 +104,6 @@ export function toApplyInput(config: AgentConfigData): Partial<BuilderConfig> {
     description: config.description,
     analystPrompt: config.analystPrompt,
     directionBias: config.directionBias,
-    holdDurations: config.holdDurations as BuilderConfig["holdDurations"] | undefined,
     setupIds: config.setupIds,
     sectors: config.sectors,
     tradeSize: config.tradeSize,

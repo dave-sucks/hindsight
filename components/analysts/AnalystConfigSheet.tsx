@@ -41,7 +41,6 @@ export function AnalystConfigSheet({
     analystPrompt: config.analystPrompt,
     watchlist: config.watchlist,
     directionBias: (config.directionBias as FormValues["directionBias"]) ?? "BOTH",
-    holdDurations: config.holdDurations,
     maxOpenPositions: config.maxOpenPositions,
     tradeSize: config.tradeSize,
     tradingEnvironment: config.tradingEnvironment,

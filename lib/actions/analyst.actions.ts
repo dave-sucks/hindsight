@@ -32,7 +32,6 @@ export interface AnalystConfig {
   analystPrompt: string | null;
   description: string | null;
   sectors: string[];
-  holdDurations: string[];
   directionBias: string;
   maxOpenPositions: number;
   /** What a full buy spends (lib/agent/position-sizing.ts). */
@@ -77,7 +76,6 @@ export interface AnalystListItem {
   analystPrompt: string | null;
   description: string | null;
   sectors: string[];
-  holdDurations: string[];
   directionBias: string;
   lastRunAt: Date | null;
   lastRunStatus: string | null;
@@ -271,7 +269,6 @@ export async function getAnalystList(
       analystPrompt: config.analystPrompt,
       description: config.description,
       sectors: config.sectors,
-      holdDurations: config.holdDurations,
       directionBias: config.directionBias,
       lastRunAt: lastRun?.startedAt ?? null,
       lastRunStatus: lastRun?.status ?? null,
@@ -408,7 +405,6 @@ export async function getAnalystDetail(
     analystPrompt: config.analystPrompt,
     description: config.description,
     sectors: config.sectors as string[],
-    holdDurations: config.holdDurations as string[],
     directionBias: config.directionBias,
     maxOpenPositions: config.maxOpenPositions,
     tradeSize: config.tradeSize,
@@ -489,7 +485,6 @@ export interface BuilderConfig {
   analystPrompt: string;
   description?: string;
   directionBias: "LONG" | "SHORT" | "BOTH";
-  holdDurations: ("DAY" | "SWING" | "POSITION")[];
   /** The setups this analyst runs (DAV-280); the first is its signature setup. */
   setupIds?: string[];
   sectors: string[];
@@ -642,7 +637,6 @@ type UpdatableField =
   | "tradeSize"
   | "maxPositionTotal"
   | "maxOpenPositions"
-  | "holdDurations"
   | "watchlist"
   | "exclusionList"
   | "analystPrompt"

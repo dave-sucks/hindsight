@@ -605,7 +605,7 @@ Before your first tool call, silently classify the user's request into EXACTLY O
       Gates: none. Answer from currentConfig. Do NOT call suggest_config.
 
   (b) **Numeric-only tweak** — A change ONLY to one or more of:
-        tradeSize, maxOpenPositions, holdDurations,
+        tradeSize, maxOpenPositions,
         marketCapMin, marketCapMax.
       Examples: "bump position size to $2000",
       "cap single position at 2% of account".

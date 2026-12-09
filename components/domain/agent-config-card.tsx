@@ -24,7 +24,6 @@ export type AgentConfigData = {
   description?: string;
   analystPrompt: string;
   directionBias?: "LONG" | "SHORT" | "BOTH";
-  holdDurations?: string[];
   /** The setups this analyst runs (DAV-280); the first is its signature setup. */
   setupIds?: string[];
   sectors?: string[];
@@ -63,7 +62,6 @@ export function AgentConfigCard({
   description,
   analystPrompt,
   directionBias = D.directionBias,
-  holdDurations = D.holdDurations,
   setupIds = [],
   sectors = [],
   marketCapMin,
@@ -131,7 +129,6 @@ export function AgentConfigCard({
           mono
         />
         <InfoRow label="Max Positions" value={String(maxOpenPositions)} mono />
-        <InfoRow label="Hold Duration" value={holdDurations.join(", ") || "—"} />
         <InfoRow label="Setups" value={setupIds.length ? setupIds.join(", ") : "Whole playbook"} border={false} />
       </div>
 

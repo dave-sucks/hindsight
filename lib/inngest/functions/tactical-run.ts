@@ -193,7 +193,6 @@ export const tacticalRun = inngest.createFunction(
             name: true,
             analystPrompt: true,
             directionBias: true,
-            holdDurations: true,
             setupIds: true,
             sectors: true,
             marketCapMin: true,
