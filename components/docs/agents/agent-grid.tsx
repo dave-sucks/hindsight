@@ -3,12 +3,14 @@
 /**
  * The Agents page's grid and the sheet behind each card (./agents-page.tsx
  * builds the data from the records). The sheet is laid out like the analyst's
- * Settings sheet, with its sections: the agent's instructions in one box, the
- * whole context and tool catalogs with its own ticked, when it runs and who
- * writes its message. Read-only: an agent is a code record, so every control
- * shows its state, disabled. The one exception is a discovery agent's
- * schedule: its switch (Off, Trial, On), limit and analysts are the owner's,
- * set here in its sheet (./discovery-controls.tsx), the one place for them.
+ * Settings sheet, with its sections: when it runs first (a discovery agent's
+ * switch, limit and analysts with it), the agent's instructions in one box,
+ * the context and tools it is given (only those; the rest of the catalog is
+ * left out until an agent's can be changed here), its picks and who writes
+ * its message. Read-only: an agent is a code record, so every control shows
+ * its state, disabled. The one exception is a discovery agent's schedule: its
+ * switch (Off, Trial, On), limit and analysts are the owner's, set here in its
+ * sheet (./discovery-controls.tsx), the one place for them.
  */
 
 import { useState } from "react";
@@ -20,19 +22,16 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Section } from "@/components/analysts/config-section";
-import { cn } from "@/lib/utils";
 import type { DiscoverySetting } from "@/lib/agent/discovery/settings";
 import type { AgentPickGrades } from "@/lib/discovery/pick-grades-load";
 import { DiscoveryControls, MODE_LABEL } from "./discovery-controls";
 import { DiscoveryPicks } from "./discovery-picks";
 
-/** One entry of a catalog (a context item or a tool): its title, what it is in a line, and where it lives. */
+/** One entry of a catalog (a context item or a tool): its name in code, its title and what it is in a line. */
 export interface CatalogRow {
   id: string;
   title: string;
   about: string;
-  /** The small line under it: a context item's source file, a tool's name in code. */
-  detail: string;
 }
 
 /** An agent record as plain data, its instructions already read. */
@@ -169,22 +168,22 @@ function AgentSheetBody({
       </SheetHeader>
 
       <div className="flex flex-col">
+        <Section label="When it runs">
+          <When agent={agent} />
+          {isDiscovery(agent) ? <OwnersControls agent={agent} discovery={discovery} setting={setting} onSaved={onSaved} /> : null}
+        </Section>
+
         <Section label="Instructions">
           <Instructions agent={agent} />
         </Section>
 
-        <Section label={`Context · ${reads.size} of ${context.length}`}>
-          <Catalog rows={context} on={reads} />
+        <Section label={`Context · ${context.filter((r) => reads.has(r.id)).length}`}>
+          <Catalog rows={context.filter((r) => reads.has(r.id))} />
         </Section>
 
-        <Section label={`Tools · ${given.size} of ${tools.length}`}>
+        <Section label={`Tools · ${tools.filter((r) => given.has(r.id) || after.has(r.id)).length}`}>
           {agent.providerTools.length ? <p className="text-sm text-muted-foreground">Also the model provider&rsquo;s own tool: {agent.providerTools.join(", ")}.</p> : null}
-          <Catalog rows={tools} on={given} afterSave={after} mono />
-        </Section>
-
-        <Section label="When it runs">
-          <When agent={agent} />
-          {isDiscovery(agent) ? <OwnersControls agent={agent} discovery={discovery} setting={setting} onSaved={onSaved} /> : null}
+          <Catalog rows={tools.filter((r) => given.has(r.id) || after.has(r.id))} afterSave={after} />
         </Section>
 
         {isDiscovery(agent) && discovery && "settings" in discovery ? (
@@ -263,20 +262,28 @@ function OwnersControls({ agent, discovery, setting, onSaved }: { agent: AgentVi
 }
 
 /** A whole catalog, this agent's entries ticked. */
-function Catalog({ rows, on, afterSave, mono }: { rows: CatalogRow[]; on: Set<string>; afterSave?: Set<string>; mono?: boolean }) {
+/** The most characters of a code name its badge shows; a longer one ends in an ellipsis, the whole name on hover. */
+const CODE_MAX = 24;
+const shortCode = (code: string) => (code.length > CODE_MAX ? `${code.slice(0, CODE_MAX - 1)}…` : code);
+
+/** The context items or tools the agent is given: each one checked, its title and its name in code on a line, what it is under them. */
+function Catalog({ rows, afterSave }: { rows: CatalogRow[]; afterSave?: Set<string> }) {
+  if (!rows.length) return <p className="text-sm text-muted-foreground">None.</p>;
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((r) => (
-        <li key={r.id} className="flex items-start gap-3">
-          <Checkbox checked={on.has(r.id)} disabled aria-label={`${r.title}${on.has(r.id) ? " is given" : " is not given"}`} />
-          <div className="flex min-w-0 flex-col">
-            <span className={on.has(r.id) ? "text-sm font-medium" : "text-sm text-muted-foreground"}>{r.title}</span>
-            <span className="text-sm text-muted-foreground">{r.about}</span>
-            <span className={cn("break-words text-xs text-muted-foreground", mono && "font-mono")}>
-              {r.detail}
-              {afterSave?.has(r.id) ? " · given after its save" : ""}
+        <li key={r.id} className="flex flex-col gap-1">
+          <div className="flex items-center gap-3">
+            <Checkbox checked disabled aria-label={`${r.title} is given`} />
+            <span className="min-w-0 flex-1 text-sm font-medium text-foreground">{r.title}</span>
+            <span title={r.id}>
+              <Badge variant="fact" shape="square">{shortCode(r.id)}</Badge>
             </span>
           </div>
+          <p className="pl-7 text-xs font-light text-muted-foreground">
+            {r.about}
+            {afterSave?.has(r.id) ? " Given after its save." : ""}
+          </p>
         </li>
       ))}
     </ul>
