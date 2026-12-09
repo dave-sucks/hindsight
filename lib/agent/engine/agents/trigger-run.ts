@@ -11,6 +11,7 @@
  * they were followed less (the NVDA declined sale went from 6 of 6 to 3 of 6,
  * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the stock, and its
  * data and chart (the base, flag, swing, gap and report-day lines every playbook's buy is priced from).
+ * Then the other analysts in the book, so a stock that is another analyst's trade can be handed to it (hub row 1.16-8).
  * Its message is the fire, from the trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -35,7 +36,9 @@ export const TRIGGER_RUN: AgentRecord = {
   // position is on its row, the analyst's room in its text, and code sizes a buy.
   // The stock's data and chart after its row (stock_data, pulled by the runner as After the buy's is), so a run that asks which
   // playbook fits what the stock is forming reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
-  context: ["market_numbers", "the_stock", "stock_data", "message"],
+  // The other analysts after the stock: a stock whose setup is a trade on another analyst's playbook, and on none of its
+  // own, belongs with that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
+  context: ["market_numbers", "the_stock", "stock_data", "other_analysts", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), and at most one trade proposal.",
 };

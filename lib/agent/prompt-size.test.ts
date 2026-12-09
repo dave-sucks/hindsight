@@ -79,7 +79,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +192, the Dec 9 playbook reviews' smaller fixes: what-holds says a stock whose call hasn't changed stays on its playbook, and one that ran past its buy gets the buy its new setup needs, or none, never the old buy left standing.
   // 2026-12-09: +594, hub row 1.16-2 (the event dip): the before-an-event playbook, read in full by the morning run, gains its dip buy, a line on reading a dip's news, and calendar days.
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
-  daily: 38_233,
+  // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
+  daily: 38_442,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -137,7 +138,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +490, the reviewers' fixes (#1393): what-holds says when a trader moves a stock, carries a second buy beside the first, adds a Review or only updates the thesis.
   // 2026-12-09: +192, the Dec 9 playbook reviews' smaller fixes: the same sentence in what-holds.
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
-  tactical: 12_479,
+  // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
+  tactical: 12_688,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -223,7 +225,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // 2026-12-09: +1,356, the Dec 9 playbook reviews' smaller fixes: chat imports what-holds, the words every analyst run reads on moving a stock between playbooks (+1,164), with its new sentence on the same call and a stock that ran past its buy (+192).
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
-  chat: 16_882,
+  // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
+  chat: 17_091,
 };
 
 /**
@@ -329,7 +332,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, playbook review §8 item 1 (Dave's yes): the trigger add field says buys at prices stack and a second floor or upside sale replaces the first.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the reviewers' fixes (#1393): propose_move says a playbook switch within the same analyst is the run that sees the stock, not the Writer.
-  "research-run": 29_457,
+  // 2026-12-09: +200, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
+  "research-run": 29_657,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -403,7 +407,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, the same.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the same.
-  tactical: 28_848,
+  // 2026-12-09: +200, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
+  tactical: 29_048,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -492,7 +497,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, the same.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: −19, the Dec 9 playbook reviews' smaller fixes: watch_stock's look-again is a Review (review_price, review_after_next_report, review_event_date).
-  principal: 43_337,
+  // 2026-12-09: +200, hub row 1.16-8 (change of owner): dispatch_thesis_research names the analyst by its name, and may on a pinned chat too.
+  principal: 43_537,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

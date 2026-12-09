@@ -274,7 +274,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Send to the Writer",
     kind: "thesis",
     sources: ["hindsight", "inngest"],
-    summary: "Starts the Writer on one stock: fresh research and a rewritten thesis in about four minutes.",
+    summary: "Starts the Writer on one stock, for this analyst or another named by its name: fresh research and a rewritten thesis in about four minutes. A stock new to that analyst must pass its settings: it is on, and the stock is in its universe.",
     resources: [
       { source: "inngest", title: "app/thesis.write.requested", description: "Starts the Writer as its own run, linked to the run that asked.", endpoint: "inngest.send({ name: 'app/thesis.write.requested' })" },
     ],

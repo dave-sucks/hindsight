@@ -22,6 +22,8 @@ import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
 import { findInFlightWriter } from "@/lib/agent/thesis-writer-dispatch";
 import { isManagerRun, newStockRefusal } from "@/lib/agent/portfolio-manager/limits";
+import { checkUniverse } from "@/lib/agent/universe";
+import { getStockGics } from "@/lib/universe/stock-gics";
 
 
 /** The longest screen row the writer's prompt carries. */
@@ -39,13 +41,64 @@ export function trimTo(text: string, max: number): string {
 
 const namesAnalyst = (ctx: ToolContext) => ctx.runMode === "PRINCIPAL_CHAT" && !ctx.analystId;
 
+/**
+ * Does a run's `analyst_id` name this analyst? Its id, or its name in any case with any punctuation between the words:
+ * the Secular Compounder's 2026-10-15 morning run wrote "secular-compounder" for its own name (ETN 10-15).
+ */
+export function namesThisAnalyst(a: { id: string; name: string }, asked: string): boolean {
+  const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return a.id.toLowerCase() === asked.trim().toLowerCase() || words(a.name) === words(asked);
+}
+
+/** The analyst's settings a stock new to it meets (lib/agent/universe.ts). */
+interface AnalystSettings {
+  name: string;
+  enabled: boolean;
+  sectors: string[];
+  marketCapMin: bigint | number | null;
+  marketCapMax: bigint | number | null;
+  exclusionList: string[];
+}
+
+/**
+ * The receiving analyst's own settings, the hard stops on a stock new to it (one it doesn't hold or watch): it is on,
+ * and the stock is in its universe (checkUniverse: its sectors, its market-cap band, its exclusion list). A stock it
+ * holds or watches passes the universe, as everywhere. Null when it may go; else the refusal, with what to do instead.
+ */
+export async function newStockStop(analyst: AnalystSettings, ticker: string): Promise<string | null> {
+  if (!analyst.enabled) return `${analyst.name} is paused by the owner, so it starts no new stock. Send $${ticker} to an analyst that is on, or leave it.`;
+  const fence = {
+    sectors: analyst.sectors ?? [],
+    marketCapMin: analyst.marketCapMin != null ? Number(analyst.marketCapMin) : null,
+    marketCapMax: analyst.marketCapMax != null ? Number(analyst.marketCapMax) : null,
+    exclusionList: analyst.exclusionList ?? [],
+  };
+  if (!fence.sectors.length && fence.marketCapMin == null && fence.marketCapMax == null && !fence.exclusionList.length) return null;
+  // The saved GICS sector and Nasdaq's market cap: a stock with neither on file, or a read that fails, passes that
+  // part, as checkUniverse reads a missing fact.
+  const orNull = async <T,>(read: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await read();
+    } catch {
+      return null;
+    }
+  };
+  const [gics, listing] = await Promise.all([
+    orNull(() => getStockGics([ticker])),
+    orNull(() => prisma.stockListing.findUnique({ where: { symbol: ticker }, select: { marketCap: true } })),
+  ]);
+  const check = checkUniverse({ ticker, sector: gics?.get(ticker)?.place.sector.name ?? null, marketCap: listing?.marketCap ?? null }, fence);
+  if (check.inUniverse) return null;
+  return `$${ticker} is outside the universe the owner set for ${analyst.name} (${check.failedReasons.join("; ")}). Send it to an analyst whose universe has it, or leave it.`;
+}
+
 export const dispatchThesisResearch = defineTool({
   description:
     "Send a stock to the Writer, which researches it and writes its thesis, or refreshes the one it has. " +
     "It returns at once with the Writer's run id; the write-up takes a few minutes, and wait_for_thesis_refresh waits for it.",
   schema: z.object({
     ticker: z.string().describe("The stock, e.g. NVDA."),
-    analyst_id: z.string().describe("The analyst the stock is for, by its id (list_analysts)."),
+    analyst_id: z.string().describe("The analyst the stock is for, by its name (list_analysts)."),
     brief: z
       .string()
       .min(20)
@@ -53,15 +106,16 @@ export const dispatchThesisResearch = defineTool({
       .describe("What the Writer reads first: why this stock, what you found (the numbers, the links), whose idea it is, and your own view. To ask for a new playbook on a stock we hold, name it, say why, and say which of its triggers should change; the Writer decides."),
     source_link: z.string().optional().describe("The link to the post or article the idea came from, when there is one."),
   }),
-  // Only the chat with no analyst pinned names one; any other run writes for its own (ETN 10-15: a made-up slug).
-  // The Portfolio Manager names one when two analysts hold or watch the stock (CRWD 11-19), or none does: a new watch.
-  // A trigger run sends its own stock (fromRun).
+  // Every run may name the analyst, by its name; the chat with no analyst pinned always does. Left out, a run with an
+  // analyst sends for its own (ETN 10-15). A run that sees a stock whose trade is another analyst's sends it there by
+  // name (hub row 1.16-8). The Portfolio Manager names one when two analysts hold or watch the stock (CRWD 11-19), or
+  // none does: a new watch. A trigger run sends its own stock (fromRun).
   schemaFor: (ctx, schema) => {
     const mine = namesAnalyst(ctx)
       ? schema
       : isManagerRun(ctx)
         ? schema.extend({ analyst_id: z.string().optional().describe("The analyst, by its name in the stock table. Only for a stock no analyst holds or watches (the analyst it is for), or one more than one does (whose thesis to refresh).") })
-        : schema.omit({ analyst_id: true });
+        : schema.extend({ analyst_id: z.string().optional().describe("Leave it out to send the stock for this analyst. To hand it to another analyst whose trade it is, that analyst's name, as the other analysts are listed.") });
     return ctx.runMode === "INTRADAY_TACTICAL" ? mine.omit({ ticker: true }) : mine;
   },
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
@@ -80,7 +134,7 @@ export const dispatchThesisResearch = defineTool({
     // a bogus id wouldn't fail at insert — it'd just orphan the run.
     // The Portfolio Manager has no analyst: the stock goes to the analyst whose live thesis it is, in this account.
     // With two (CRWD 11-19: watched by the PEAD Specialist and the Secular Compounder), it names one or is refused.
-    let analystId: string | undefined = namesAnalyst(ctx) ? args.analyst_id : ctx.analystId;
+    let analystId: string | undefined = ctx.analystId;
     // The Portfolio Manager's brief on a stock nobody covers: the new watch's first Activity line.
     let newWatchBrief: string | null = null;
     if (isManagerRun(ctx)) {
@@ -118,6 +172,27 @@ export const dispatchThesisResearch = defineTool({
       newWatchBrief = startsWatch ? args.brief : null;
       analystId = named.id;
     }
+    // Any other run that names an analyst: one of this book's, by its name (or its id). An unknown name is refused with
+    // the analysts that are on, never guessed (ETN 10-15's made-up slug).
+    const asked = !isManagerRun(ctx) ? args.analyst_id?.trim() : undefined;
+    if (asked) {
+      // The run's book: its own analyst, and the analysts trading the same book (paper or live).
+      const sameBook = ctx.runEnvironment && !namesAnalyst(ctx) ? [{ tradingEnvironment: ctx.runEnvironment }, ...(ctx.analystId ? [{ id: ctx.analystId }] : [])] : null;
+      const book = await prisma.agentConfig.findMany({
+        where: { accountId: ctx.accountId, ...(sameBook ? { OR: sameBook } : {}) },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, name: true, enabled: true },
+      });
+      const named = book.filter((a) => namesThisAnalyst(a, asked));
+      if (named.length !== 1) {
+        const on = book.filter((a) => a.enabled).map((a) => a.name).join(", ") || "none";
+        const note = named.length
+          ? `"${asked}" names ${named.length} analysts: ${named.map((a) => `${a.name} (${a.id})`).join(", ")}. Send it again with the id of the one it is for in analyst_id.`
+          : `No analyst named "${asked}" trades this book. The analysts that are on: ${on}.${ctx.analystId ? " Leave analyst_id out to send it for this analyst." : ""}`;
+        return { summary: `Dispatch refused for $${T}: ${note}`, data: { childRunId: null, status: "FAILED" as const, note }, sources: [] };
+      }
+      analystId = named[0].id;
+    }
     const analyst = await prisma.agentConfig.findFirst({
       where: { id: analystId ?? "", accountId: ctx.accountId },
       select: {
@@ -126,20 +201,16 @@ export const dispatchThesisResearch = defineTool({
         userId: true,
         accountId: true,
         tradingEnvironment: true,
+        enabled: true,
+        sectors: true,
+        marketCapMin: true,
+        marketCapMax: true,
+        exclusionList: true,
       },
     });
     if (!analyst) {
-      return {
-        summary: `Dispatch failed: analyst ${analystId} not found on this account.`,
-        data: {
-          childRunId: null,
-          status: "FAILED" as const,
-          note:
-            `No analyst with id ${analystId} exists on this account. Use list_analysts ` +
-            `to find the right analyst_id before calling dispatch_thesis_research.`,
-        },
-        sources: [],
-      };
+      const note = `No analyst is named for $${T}. Send it again with the analyst it is for in analyst_id, by its name (list_analysts).`;
+      return { summary: `Dispatch refused for $${T}: ${note}`, data: { childRunId: null, status: "FAILED" as const, note }, sources: [] };
     }
 
     // Promotion context for refreshes on PROMOTED theses, read off the row.
@@ -167,6 +238,9 @@ export const dispatchThesisResearch = defineTool({
           orderBy: { createdAt: "desc" },
           select: { id: true, status: true, createdAt: true },
         });
+    // A stock new to the analyst meets its settings: it is on, and the stock is in its universe.
+    const stop = live ? null : await newStockStop(analyst, T);
+    if (stop) return { summary: `Dispatch refused for $${T}: ${stop}`, data: { childRunId: null, status: "FAILED" as const, note: stop }, sources: [] };
     const mode: "mint" | "refresh" = live ? "refresh" : "mint";
     const existingThesisId = live?.id;
     const parentThesisId = last?.id ?? null;
