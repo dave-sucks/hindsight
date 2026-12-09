@@ -456,7 +456,16 @@ export function noteSavedLine(o: {
 export async function saveThesis(
   args: UpdateArgs,
   ctx: ToolContext,
-  extra: { removeReasons?: Record<string, string>; /** write_note's: the answer says what was saved (noteSavedLine). */ noteAnswer?: boolean } = {},
+  extra: {
+    removeReasons?: Record<string, string>;
+    /** write_note's: the answer says what was saved (noteSavedLine). */
+    noteAnswer?: boolean;
+    /**
+     * edit_triggers' move on a watch (watchMoveWrites): the old playbook's lines it takes off (sent as
+     * playbook_off_ids), for the one Activity line, and each of the new one's it didn't write, with why.
+     */
+    watchMove?: { off: string[]; notWritten: string[] };
+  } = {},
 ) {
   // Resolve priceAtTime defensively. The agent SHOULD pass price_at_time
   // (it just called get_stock_data on this ticker). When it forgets, we
@@ -1215,6 +1224,29 @@ export async function saveThesis(
     // report; then its lines for a holding, each marked on the stock or not). The same for every caller.
     const setup = named ? getSetup(named, await loadSetupOverrides(ctx.accountId)) : null;
     if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates);
+  }
+
+  // ── A watch moved onto another playbook (expert review 1.16-5) ──────
+  // edit_triggers sent the old playbook's lines off as the playbook's (playbook_off_ids, as the Writer's save does) and
+  // the new one's on (watchMoveWrites, the Writer's own rule). One line on the stock's Activity says the move, counted
+  // from the stock's lines as the save leaves them: what came off, what of the new playbook's went on, what stayed.
+  if (extra.watchMove && patch.setupId !== undefined && existing.status === "WATCHING") {
+    const before = parseTriggersResilient(existing.triggers).triggers as Trigger[];
+    const after = (patch.triggers ?? before) as Trigger[];
+    const afterIds = new Set(after.map((t) => t.id));
+    const beforeIds = new Set(before.map((t) => t.id));
+    const off = extra.watchMove.off;
+    // The save's summary lists this note with the ops that landed: it is said once.
+    const moveNote = playbookSwitchLine({
+      from: existing.setupId,
+      to: isNamedSetup(patch.setupId as string) ? (patch.setupId as string) : null,
+      off: off.filter((id) => !afterIds.has(id)).length,
+      on: after.filter((t) => t.playbook === "WATCH" && !beforeIds.has(t.id)).length,
+      floor: null,
+      stayed: before.filter((t) => off.includes(t.id) && afterIds.has(t.id)).map((t) => sentenceOf(t)),
+      watch: true,
+    });
+    playbookNotes.push({ op: "kept", id: "", text: moveNote }, ...extra.watchMove.notWritten.map((text) => ({ op: "kept", id: "", text })));
   }
 
   // Status transitions get extra paperwork.

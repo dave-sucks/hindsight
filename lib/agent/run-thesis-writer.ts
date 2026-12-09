@@ -97,7 +97,7 @@ import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { TRUE_NOW, trueNowIds } from "@/lib/agent/triggers/true-now";
 import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
-import { PLAYBOOK_UNREAD, missingPlaybookTriggers, playbookWatchTriggers, type MissingPlaybookTrigger } from "@/lib/agent/knowledge/playbooks";
+import { PLAYBOOK_UNREAD, missingPlaybookTriggers, watchMoveWrites, type MissingPlaybookTrigger } from "@/lib/agent/knowledge/playbooks";
 export { missingPlaybookTriggers, type MissingPlaybookTrigger };
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { shortIds } from "@/lib/agent/triggers/short-id";
@@ -940,19 +940,9 @@ export function writerPlaybookWrites(
   if (d.direction === "PASS" || !isNamedSetup(d.setup_id)) return none;
   if (existing && (existing.status === "HOLDING" || existing.setupId === d.setup_id)) return none;
   if (!playbooks) return { ...none, notWritten: [{ field: "triggers", why: `the ${d.setup_id} playbook's watch triggers`, reason: PLAYBOOK_UNREAD }] };
-  const { triggers, notWritten } = playbookWatchTriggers(playbooks(d.setup_id), pull?.priceStructure ?? null);
   const kept = new Set((existing?.keep ?? []).flatMap((t) => (levelSlotOf(t, existing?.direction ?? null) ? [t.id] : [])));
-  const remove = (existing?.triggers ?? []).filter((t) => t.playbook === "WATCH" && !kept.has(t.id)).map((t) => t.id);
-  const staying = (existing?.triggers ?? []).filter((t) => !remove.includes(t.id));
-  const taken = new Map(staying.map((t) => [triggerSlot(t), t]));
-  const add: Array<Record<string, unknown>> = [];
-  const skipped: DroppedItem[] = [];
-  for (const t of triggers) {
-    const asStored = triggerInputSchema.safeParse(t);
-    const there = asStored.success ? taken.get(triggerSlot(asStored.data as Trigger)) : undefined;
-    if (there) skipped.push({ field: "triggers", why: `the playbook's ${t.action === "ENTER" ? "buy" : "trigger"} beside ${there.rationale ? `"${there.rationale.slice(0, 80)}"` : "the one there"}`, reason: "the stock already has a trigger of that kind, which stays" });
-    else add.push(t);
-  }
+  const { add, remove, notWritten, besides } = watchMoveWrites(playbooks(d.setup_id), existing?.triggers ?? [], pull?.priceStructure ?? null, kept);
+  const skipped: DroppedItem[] = besides.map(({ trigger: t, there }) => ({ field: "triggers", why: `the playbook's ${t.action === "ENTER" ? "buy" : "trigger"} beside ${there.rationale ? `"${there.rationale.slice(0, 80)}"` : "the one there"}`, reason: "the stock already has a trigger of that kind, which stays" }));
   return { add, remove, notWritten: [...notWritten.map((n) => notWrittenTrigger(n.ref, n.sentence, n.why)), ...skipped] };
 }
 

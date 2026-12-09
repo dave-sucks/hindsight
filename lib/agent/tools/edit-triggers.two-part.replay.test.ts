@@ -17,7 +17,7 @@ const RATIONALE = "The stock already cleared the old $52.25 swing high and is no
 
 const run = (trigger: object, edit: object) =>
   replayTool("edit-triggers", "editTriggers", {
-    seed: { thesis: [thesisRow({ id: "srrk", ticker: "SRRK", status: "WATCHING", direction: "LONG", triggers: [trigger] })] },
+    seed: { thesis: [thesisRow({ id: "srrk", ticker: "SRRK", status: "WATCHING", direction: "LONG", setupId: "PRE_CATALYST", triggers: [trigger] })] },
     ctx: { runMode: "MORNING", analystId: REPLAY_ANALYST_ID },
     args: { thesis_id: "srrk", edit: [edit], setup_id: "PRE_CATALYST" },
     quotes: { SRRK: 55.1 },

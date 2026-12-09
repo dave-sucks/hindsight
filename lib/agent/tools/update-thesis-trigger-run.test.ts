@@ -23,7 +23,8 @@ import { writeNoteTool } from "./write-note";
 import { editTriggers } from "./edit-triggers";
 
 const NOTE_DOOR = ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "verdict"];
-const EDIT_DOOR = ["add", "edit", "remove"];
+// Its playbook too (expert review 1.16-5): a look on a watch moves it onto the way it sees, or back.
+const EDIT_DOOR = ["add", "edit", "remove", "setup_id"];
 const runStock = { ticker: "NVDA", thesisId: "thesis_run", triggerId: "trig_fired" };
 const ctx = (runMode: string) => ({ runId: "r", userId: "u", accountId: "a", analystId: "an", runMode, ...(runMode === "INTRADAY_TACTICAL" ? { runStock } : {}) }) as never;
 const noteSchema = (runMode: string) => (writeNoteTool(ctx(runMode)) as unknown as { inputSchema: z.ZodObject<z.ZodRawShape> }).inputSchema;
@@ -33,7 +34,7 @@ const asNote = (call: Record<string, unknown>): Record<string, unknown> => ({ ..
 const CALLS = (["ASML", "NVDA", "CEG", "MU"] as const).map((t) => [t, asNote(fixture[t].call as Record<string, unknown>)] as const);
 
 describe("the trigger run's save", () => {
-  it("offers its note's eight fields and its trigger edits' three: no change_status, and no thesis or trigger id", () => {
+  it("offers its note's eight fields and its trigger edits' four: no change_status, and no thesis or trigger id", () => {
     expect(Object.keys(noteSchema("INTRADAY_TACTICAL").shape).sort()).toEqual(NOTE_DOOR);
     expect(Object.keys(editSchema("INTRADAY_TACTICAL").shape).sort()).toEqual(EDIT_DOOR);
     for (const s of [noteSchema("INTRADAY_TACTICAL"), editSchema("INTRADAY_TACTICAL")]) {
