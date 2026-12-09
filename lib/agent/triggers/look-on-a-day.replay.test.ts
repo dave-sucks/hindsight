@@ -117,9 +117,9 @@ describe("review of #1252", () => {
     expect(conditionProblem(ON_DEC_7, form)).toBeNull();
   });
 
-  it("an analyst's or the account's rule can't be a named day: every stock added later would take it", () => {
-    expect(addProblem(ON_DEC_7, "ANALYST")).toContain("Put it on the stock");
-    expect(addProblem(ON_DEC_7, "ACCOUNT")).toContain("Put it on the stock");
+  it("an analyst's or the account's rule may be a named day, like any other measure", () => {
+    expect(addProblem(ON_DEC_7, "ANALYST")).toBeNull();
+    expect(addProblem(ON_DEC_7, "ACCOUNT")).toBeNull();
     expect(addProblem(ON_DEC_7, "THESIS")).toBeNull();
   });
 

@@ -16,7 +16,7 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, expectsWords, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, expectsWords, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, triggersReadEventDate, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
@@ -370,17 +370,26 @@ export function missingKeys(missing: Placeholder[], at: FillPrices): string {
   return missing.map((m) => `${m}: ${noNumberWhy(m, at)}`).join("; ");
 }
 
+/** Why a line that reads the event date is not written on a stock with none. */
+export const NO_EVENT_DATE = "it reads the event date, and the stock has none: once the date is set, put it on by its reference";
+
 /**
  * A playbook's watch triggers, priced from the chart, as an agent's save takes
  * them (`asWritten`), each marked `playbook: "WATCH"`. One whose key the chart
- * doesn't have today is not written, and `notWritten` says which and why.
+ * doesn't have today is not written, and one that reads the event date on a
+ * stock with none (`eventDate`, the date the save leaves on it) is not either;
+ * `notWritten` says which and why.
  */
-export function playbookWatchTriggers(templates: Template[], chart: PriceStructure | null): { triggers: Array<Record<string, unknown>>; notWritten: Array<{ ref: string; sentence: string; why: string; action: string }> } {
+export function playbookWatchTriggers(templates: Template[], chart: PriceStructure | null, eventDate: Date | string | null | undefined): { triggers: Array<Record<string, unknown>>; notWritten: Array<{ ref: string; sentence: string; why: string; action: string }> } {
   const at: FillPrices = { chart, buy: null, sale: null };
   const triggers: Array<Record<string, unknown>> = [];
   const notWritten: Array<{ ref: string; sentence: string; why: string; action: string }> = [];
   for (const { ref, template } of playbookRefs(templates)) {
     if (template.writtenOn !== "WATCH") continue;
+    if (eventDate == null && triggersReadEventDate(null, [template])) {
+      notWritten.push({ ref, sentence: sentenceOf(template as unknown as Trigger), why: NO_EVENT_DATE, action: template.action });
+      continue;
+    }
     const priced = pricedTemplate(template, at);
     if ("missing" in priced) notWritten.push({ ref, sentence: sentenceOf(template as unknown as Trigger), why: missingKeys(priced.missing, at), action: template.action });
     else triggers.push({ ...priced.trigger, predicate: asWritten(priced.trigger.predicate as When) });
@@ -392,7 +401,7 @@ export function playbookWatchTriggers(templates: Template[], chart: PriceStructu
  * A watch's lines when its playbook is chosen or changed, one rule whatever moves it (the Writer's save, and the
  * playbook choice on a watch in edit_triggers, expert review 1.16-5): every line a playbook put on the watch (marked
  * `playbook: "WATCH"`) comes off, except one `keep` names; the new playbook's watch lines go on, priced from today's
- * chart (`playbookWatchTriggers`), except one whose kind the stock already holds, which stays (`besides`). From a
+ * chart (`playbookWatchTriggers`, which leaves off a line that reads an event date the stock lacks), except one whose kind the stock already holds, which stays (`besides`). From a
  * watching playbook onto a trade playbook that is the way's buy; back onto the watching playbook, its looks.
  * `notWritten` is each line code couldn't price, with why. Pure.
  */
@@ -400,6 +409,7 @@ export function watchMoveWrites(
   templates: Template[],
   stored: Trigger[],
   chart: PriceStructure | null,
+  eventDate: Date | string | null | undefined,
   keep: ReadonlySet<string> = new Set(),
 ): {
   add: Array<Record<string, unknown>>;
@@ -407,7 +417,7 @@ export function watchMoveWrites(
   notWritten: Array<{ ref: string; sentence: string; why: string; action: string }>;
   besides: Array<{ trigger: Record<string, unknown>; there: Trigger }>;
 } {
-  const { triggers, notWritten } = playbookWatchTriggers(templates, chart);
+  const { triggers, notWritten } = playbookWatchTriggers(templates, chart, eventDate);
   const remove = stored.filter((t) => t.playbook === "WATCH" && !keep.has(t.id)).map((t) => t.id);
   const taken = new Map(stored.filter((t) => !remove.includes(t.id)).map((t) => [triggerSlot(t), t]));
   const add: Array<Record<string, unknown>> = [];

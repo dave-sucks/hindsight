@@ -8,7 +8,7 @@ This file is built from `MEASURES` in `lib/agent/triggers/condition/catalog.ts` 
 
 A trigger is an action and a condition. A condition is one shape everywhere (the form, the save, the agents' tools): `{ watch, is?, value?, variable?, settings? }`, or `{ match: "all", conditions: [...] }` for two or more that must all hold. Either of two is two triggers. `watch` names the measure below; the rest are that measure's own fields. Anything else in a trigger list reads as a removed condition.
 
-Actions are `ENTER` (buy), `ADD`, `TRIM`, `EXIT` (sell) and `REVIEW`. Every trigger reads as one sentence, from `describe.ts`.
+Actions are `ENTER` (buy), `ADD`, `TRIM`, `EXIT` (sell), `STOP_WATCHING` and `REVIEW`, and every measure takes any of them: a trigger is a condition and an action. Only what can't happen on the stock is refused (`actionProblem`, `lib/agent/triggers/condition/actions.ts`): a sale, an add or a trim on a stock we only watch, a buy or Stop watching on one we hold. Every trigger reads as one sentence, from `describe.ts`.
 
 ## Price
 
@@ -16,7 +16,7 @@ A level, a line on the chart, or a move from somewhere that matters. Read agains
 
 ### Price
 
-`watch: "price"` · is: `below` / `above` · value: more than $0 · actions: buy, add, trim, sell, stop watching, review · reads: the live quote
+`watch: "price"` · is: `below` / `above` · value: more than $0 · reads: the live quote
 
 `is`: below fires once the price is below the value (a pullback); above fires once the price is above the value (a breakout, adding on strength).
 
@@ -67,7 +67,7 @@ Takes: is below (a pullback to it) or above (a break through it) the price in va
 
 ### Move
 
-`watch: "move"` · is: `below` / `near` / `above` · value: more than 0% and under 100% · actions: buy, add, trim, sell, stop watching, review · reads: the live quote
+`watch: "move"` · is: `below` / `near` / `above` · value: more than 0% and under 100% · reads: the live quote
 
 `is`: below fires once the price is down that % or more from the line in variable (from the high since we bought: a trail; from the 20-day high: a dip); near fires once the price is within that % of the line (an average, the 52-week high); above fires once the price is up that % or more from the line.
 
@@ -129,7 +129,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 ### Volume
 
-`watch: "volume"` · value: more than 0× and up to 50× · actions: buy, add, trim, sell, stop watching, review · reads: snapshot, volume
+`watch: "volume"` · value: more than 0× and up to 50× · reads: snapshot, volume
 
 Takes: value: today's volume so far as a multiple of normal by this time of day, or more (2 = twice).
 
@@ -143,7 +143,7 @@ Takes: value: today's volume so far as a multiple of normal by this time of day,
 
 ### vs. S&P
 
-`watch: "strength"` · value: from -100 to 500 points · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
+`watch: "strength"` · value: from -100 to 500 points · reads: snapshot
 
 Takes: value: its return minus the S&P's, in percentage points, over settings.window 1M, 3M or 6M (negative: no further behind than that).
 
@@ -161,7 +161,7 @@ Takes: value: its return minus the S&P's, in percentage points, over settings.wi
 
 ### Gap up
 
-`watch: "gap"` · value: more than 0% and up to 100% · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
+`watch: "gap"` · value: more than 0% and up to 100% · reads: snapshot
 
 Takes: value: the % it opened above yesterday's close, or more.
 
@@ -175,7 +175,7 @@ Takes: value: the % it opened above yesterday's close, or more.
 
 ### Average's direction
 
-`watch: "trend"` · is: `above` / `below` · no number · actions: buy, add, trim, sell, stop watching, review · reads: snapshot
+`watch: "trend"` · is: `above` / `below` · no number · reads: snapshot
 
 `is`: above fires once the average is more than 0.5% higher than 20 sessions ago; below fires once the average is more than 0.5% lower than 20 sessions ago.
 
@@ -196,7 +196,7 @@ Takes: is above (rising) or below (falling): the average in value, sma50 or sma2
 
 ### Higher low
 
-`watch: "higher_low"` · value: from 0% to 50% · actions: buy, add, review · reads: snapshot
+`watch: "higher_low"` · value: from 0% to 50% · reads: snapshot
 
 Takes: value: the % its newest swing low since the 60-day low sits above that low, the price still above it.
 
@@ -210,7 +210,7 @@ Takes: value: the % its newest swing low since the 60-day low sits above that lo
 
 ### Group's fund
 
-`watch: "fund"` · is: `above` / `below` · no number · actions: buy, add, review · reads: snapshot, fund
+`watch: "fund"` · is: `above` / `below` · no number · reads: snapshot, fund
 
 `is`: above fires once the stock's group fund (its GICS industry's, else its sector's) is above the average; below fires once it is below the average.
 
@@ -240,7 +240,7 @@ Before a report, and in the days after the first session that traded it. Read fr
 
 ### Report date
 
-`watch: "report"` · is: `before` / `after` · value: a whole number from 1 to 14 days · actions: review · reads: earnings
+`watch: "report"` · is: `before` / `after` · value: a whole number from 1 to 14 days · reads: earnings
 
 `is`: before fires once the next report is that many days away or fewer (a heads-up); after fires once the last report's first trading day was that many trading days ago or fewer (0: that day itself: the report day for a report before the open, the next session for one after the close).
 
@@ -266,7 +266,7 @@ What the company tells the SEC, and what its insiders buy. Read live from SEC ED
 
 ### SEC filing
 
-`watch: "filing"` · no number · actions: review · reads: filings
+`watch: "filing"` · no number · reads: filings
 
 Takes: value: the filing, by 8-K item ("item 5.02") or form ("form S-3"), or "anything material" or "a red flag".
 
@@ -327,7 +327,7 @@ Takes: value: the filing, by 8-K item ("item 5.02") or form ("form S-3"), or "an
 
 ### Insider buying
 
-`watch: "insiders"` · value: a whole number from 1 to 10 insiders · actions: review · reads: snapshot
+`watch: "insiders"` · value: a whole number from 1 to 10 insiders · reads: snapshot
 
 Takes: value: how many insiders bought in settings.days, 30 or 90 (30 unless said), each person or fund once.
 
@@ -349,7 +349,7 @@ A high note from the Market Reviewer on the stock. Read right after the Market R
 
 ### News note
 
-`watch: "note"` · no number · actions: review · reads: notes
+`watch: "note"` · no number · reads: notes
 
 Takes: the Market Reviewer's high-impact news note on the stock; nothing more.
 
@@ -367,9 +367,9 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 ### Repeat
 
-`watch: "repeat"` · value: a whole number from 1 to 365 days · actions: review · a clock, stands alone
+`watch: "repeat"` · value: a whole number from 1 to 365 days · a clock, stands alone
 
-Takes: value: a review every that many calendar days, from the last review.
+Takes: value: that many calendar days since the stock's last review.
 
 **Examples:**
 
@@ -381,7 +381,7 @@ Takes: value: a review every that many calendar days, from the last review.
 
 ### From a date
 
-`watch: "from_date"` · is: `after` / `before` / `on` · value: a whole number from 0 to 260 days · actions: trim, sell, stop watching, review · a clock, stands alone
+`watch: "from_date"` · is: `after` / `before` / `on` · value: a whole number from 0 to 260 days · a clock, stands alone
 
 `is`: after fires once that many days have passed since the date in variable (from the buy: trading days, the buy's day being 0); with until after the buy, and no more than until trading days; before fires once the event date is that many days away or fewer; with until, and more than until days away; on fires once the day in settings.date has come (New York), with no value and no variable; for an investor day or a conference, name the day after it.
 
@@ -423,7 +423,7 @@ A trigger on the market belongs to the account (`Account.marketTriggers`, `lib/a
 
 ### S&P move
 
-`watch: "market"` · is: `below` / `above` · value: more than 0% and up to 20% · actions: run the Portfolio Manager · reads: the live quote
+`watch: "market"` · is: `below` / `above` · value: more than 0% and up to 20% · reads: the live quote
 
 `is`: below fires once the S&P 500 is down that % or more from yesterday's close; above fires once the S&P 500 is up that % or more from yesterday's close.
 
@@ -437,7 +437,7 @@ A trigger on the market belongs to the account (`Account.marketTriggers`, `lib/a
 
 ### S&P turn
 
-`watch: "market_turn"` · value: more than 0% and up to 50% · actions: run the Portfolio Manager · reads: closes
+`watch: "market_turn"` · value: more than 0% and up to 50% · reads: closes
 
 **Example:**
 

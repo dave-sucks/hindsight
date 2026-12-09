@@ -50,7 +50,7 @@
  */
 
 import { namedDayOf } from "./condition/measures/schedule";
-import type { ResolvedTrigger } from "./levels";
+import { isReviewClock, type ResolvedTrigger } from "./levels";
 import type { Trigger, TriggerAction } from "./types";
 import { defaultFireMode, fireModeOf, fireModeProblem, fireModeWords, onFireMeans, trimPctOf, type FireMode } from "./fire-mode";
 import { isCloseSaleLine, triggerSlot } from "./condition/slot";
@@ -71,7 +71,6 @@ import {
   POSITION_ON_A_WATCH,
   readsThePosition,
   refusalOf,
-  reviewClockDays,
   sentenceOf,
   shapeOf,
   type Condition,
@@ -216,8 +215,8 @@ export function nameOf(t: Trigger, direction: string | null): string {
   if (slot) return SLOT_LABEL[slot];
   // A trigger at a price with no slot of its own is named by its action, like the slots: its price is on the line.
   if (typedLevel(t, direction)) return actionLabel(t.action).replace(/ if$/, "");
-  const w = shapeOf(t.predicate);
-  if (w && reviewClockDays(w) != null) return "Review cadence";
+  // Only the review clock (`isReviewClock`) is "Review cadence"; any other repeat says its action, "Sell every 30 days".
+  if (isReviewClock(t)) return "Review cadence";
   return sentenceOf(t);
 }
 

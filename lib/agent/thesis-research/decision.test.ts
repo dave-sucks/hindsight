@@ -83,11 +83,8 @@ describe("validateThesisDecision — belief + conviction requirements (LONG/SHOR
 
 describe("validateThesisDecision — the event date", () => {
   // g-horizons: the horizon label is retired; the before-an-event playbook is what needs its date.
-  it("the before-an-event playbook needs its date; another playbook doesn't", () => {
-    const v = validateThesisDecision(ratedNow({ ...validLong, setup_id: "PRE_CATALYST", catalyst_date: undefined }), mintOpts);
-    expect(v.ok).toBe(false);
-    // Said of the fact, not one playbook (Dave, Dec 9): its triggers read the event date.
-    expect(v.errors.join(" ")).toContain("catalyst_date: this playbook's triggers read the event date");
+  it("a playbook whose lines read the event date saves with none, as any other does: the save leaves those lines off", () => {
+    expect(validateThesisDecision(ratedNow({ ...validLong, setup_id: "PRE_CATALYST", catalyst_date: undefined }), mintOpts).ok).toBe(true);
     expect(validateThesisDecision(ratedNow({ ...validLong, setup_id: "PRE_CATALYST", catalyst_date: "2027-03-03" }), mintOpts).ok).toBe(true);
     expect(validateThesisDecision(ratedNow({ ...validLong, setup_id: "BASE_BREAKOUT", catalyst_date: undefined }), mintOpts).ok).toBe(true);
   });

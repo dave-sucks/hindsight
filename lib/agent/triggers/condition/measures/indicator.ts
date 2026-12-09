@@ -115,8 +115,6 @@ export const higherLow: MeasureDef = {
     placeholder: "3",
     range: { what: "A higher low", unit: "%", min: 0, max: 50 },
   },
-  // The selling is done, or it isn't: a buy, an add or a look waits on it; nothing sells on it.
-  actions: ["ENTER", "ADD", "REVIEW"],
   rises: () => true,
   fresh: () => ({ watch: "higher_low", value: 3 }),
   fits: (c) => c.value != null,
@@ -159,8 +157,6 @@ export const groupFund: MeasureDef = {
   // "its group's fund is above its 20-day average · only on the close"
   says: (c, words) => `its group's fund is ${c.is === "below" ? "below" : "above"} ${words.replace(/^the /, "its ")}`,
   why: (c, words) => `its group's fund ${c.is === "below" ? "below" : "above"} ${words.replace(/^the /, "its ")}`,
-  // The group's turn up or down, not the stock's own price: a buy, an add or a look waits on it; a sale is the stock's own.
-  actions: ["ENTER", "ADD", "REVIEW"],
   fresh: () => ({ watch: "fund", is: "above", variable: "sma20" }),
   fits: (c) => (c.is === "above" || c.is === "below") && (FUND_AVERAGES as readonly string[]).includes(c.variable ?? ""),
   takes: "is above or below: its group's fund (its GICS industry's, else its sector's) against the average in value, sma20, sma50 or sma200. settings.close.",

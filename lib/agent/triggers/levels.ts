@@ -156,8 +156,13 @@ export interface LadderLevels {
   direction?: string | null;
 }
 
-/** The review clock, counted from the last review. */
-function isReviewClock(t: Trigger): boolean {
+/**
+ * The review clock, counted from the last review: a repeat whose action is Review. The one definition: the ladder,
+ * `reviewDue`, the REVIEW_DUE situation and the review cadence (`resolvedCadenceDays`) all read it. "Sell every 30
+ * days" is a sale, never the clock.
+ */
+export function isReviewClock(t: { action?: string | null; predicate: unknown } | null | undefined): boolean {
+  if (t?.action !== "REVIEW") return false;
   const w = shapeOf(t.predicate);
   return w != null && reviewClockDays(w) != null;
 }

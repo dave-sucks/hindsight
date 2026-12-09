@@ -29,7 +29,6 @@ export const report: MeasureDef = {
       { is: "after", range: { what: "After earnings", unit: " days", integer: true, min: 0, max: 5, why: "The calendar looks back 5 trading days from the first one that traded the report." } },
     ],
   },
-  actions: ["REVIEW"],
   says: (c) => {
     const n = c.value ?? 0;
     if (c.is === "after") return n === 0 ? "on the report's first trading day" : `within ${days(n, true)} after the report's first trading day`;

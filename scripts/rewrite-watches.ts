@@ -71,6 +71,8 @@ export interface Watch {
   ticker: string;
   direction: string | null;
   setupId: string | null;
+  /** The event date on file: a playbook line that reads it goes on only with one. */
+  catalystDate?: Date | null;
   triggers: Trigger[];
 }
 
@@ -92,7 +94,7 @@ export interface Analyst {
 export function stampFor(w: Watch, chart: PriceStructure | null, playbooks: WriterPlaybooks) {
   if ((w.direction !== "LONG" && w.direction !== "SHORT") || !isNamedSetup(w.setupId)) return { add: [], notWritten: [] };
   const staying = w.triggers.filter((t) => !clearable(t));
-  const { add, notWritten } = writerPlaybookWrites({ direction: w.direction, setup_id: w.setupId }, { priceStructure: chart }, { direction: w.direction, status: "WATCHING", setupId: null, triggers: staying }, playbooks);
+  const { add, notWritten } = writerPlaybookWrites({ direction: w.direction, setup_id: w.setupId }, { priceStructure: chart }, { direction: w.direction, status: "WATCHING", setupId: null, catalystDate: w.catalystDate ?? null, triggers: staying }, playbooks);
   return { add, notWritten };
 }
 
@@ -233,8 +235,8 @@ export async function rewriteOne(o: { thesisId: string; ticker: string; analyst:
   // Nothing is cleared, journaled, stamped or sent on a stock with a trigger that can't be read.
   if ("unreadable" in cleared) return { ok: false, skipped: true, why: unreadableLine(o.ticker, cleared.unreadable), putBack: 0 };
   const off = cleared.off;
-  const row = await prisma.thesis.findUniqueOrThrow({ where: { id: o.thesisId }, select: { direction: true, setupId: true, triggers: true } });
-  const plan = stampFor({ thesisId: o.thesisId, ticker: o.ticker, direction: row.direction, setupId: row.setupId, triggers: parseTriggersResilient(row.triggers).triggers as Trigger[] }, o.chart, o.playbooks);
+  const row = await prisma.thesis.findUniqueOrThrow({ where: { id: o.thesisId }, select: { direction: true, setupId: true, catalystDate: true, triggers: true } });
+  const plan = stampFor({ thesisId: o.thesisId, ticker: o.ticker, direction: row.direction, setupId: row.setupId, catalystDate: row.catalystDate, triggers: parseTriggersResilient(row.triggers).triggers as Trigger[] }, o.chart, o.playbooks);
   const stamped: string[] = [];
   if (plan.add.length) {
     const on = await stampOn(o.thesisId, plan.add);
@@ -297,7 +299,7 @@ export async function main(argv: string[] = process.argv) {
 
   const rows = await prisma.thesis.findMany({
     where: { ticker: { in: tickers }, status: "WATCHING", ...(analystName ? { researchRun: { agentConfig: { name: { equals: analystName, mode: "insensitive" } } } } : {}) },
-    select: { id: true, ticker: true, direction: true, setupId: true, triggers: true, researchRun: { select: { agentConfig: { select: { id: true, name: true, userId: true, accountId: true } } } } },
+    select: { id: true, ticker: true, direction: true, setupId: true, catalystDate: true, triggers: true, researchRun: { select: { agentConfig: { select: { id: true, name: true, userId: true, accountId: true } } } } },
   });
   console.log(dry ? "DRY RUN: nothing is written or sent.\n" : "");
   for (const ticker of tickers) {
@@ -309,7 +311,7 @@ export async function main(argv: string[] = process.argv) {
     if (!analyst) { console.log(`$${ticker}: its thesis has no analyst; skipped.\n`); continue; }
     const read = storedTriggers(row.triggers);
     if ("unreadable" in read) { console.log(`${unreadableLine(ticker, read.unreadable)}.\n`); continue; }
-    const watch: Watch = { thesisId: row.id, ticker, direction: row.direction, setupId: row.setupId, triggers: read.triggers };
+    const watch: Watch = { thesisId: row.id, ticker, direction: row.direction, setupId: row.setupId, catalystDate: row.catalystDate, triggers: read.triggers };
 
     const chart = await loadFillChart(ticker);
     const playbooks = await loadPlaybooks(analyst.accountId);

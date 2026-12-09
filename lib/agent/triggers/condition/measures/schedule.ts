@@ -65,14 +65,13 @@ export const repeat: MeasureDef = {
   label: "Repeat",
   word: "Every",
   value: { suffix: "days", placeholder: "30", range: { what: "A repeat", unit: " days", integer: true, min: 1, max: 365 } },
-  actions: ["REVIEW"],
   timed: true,
   clock: true,
   fresh: () => ({ watch: "repeat" }),
   fits: (c) => c.value != null,
-  takes: "value: a review every that many calendar days, from the last review.",
+  takes: "value: that many calendar days since the stock's last review.",
   shape: "A repeat takes a number of days.",
-  // Counted from the last review.
+  // Counted from the stock's last review (`lastReviewedAt`), whatever the trigger's action; its sentence comes from describe.ts ("Sell every 30 days").
 };
 
 export const fromDate: MeasureDef = {
@@ -125,7 +124,6 @@ export const fromDate: MeasureDef = {
       looser: (was, now) => isDay(was) && isDay(now) && now > was,
     },
   ],
-  actions: ["TRIM", "EXIT", "STOP_WATCHING", "REVIEW"],
   timed: true,
   says: (c) => {
     const day = namedDayOf(c);

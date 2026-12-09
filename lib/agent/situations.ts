@@ -6,7 +6,8 @@
  */
 import type { NeedsAction, NeedsActionInput } from "@/lib/agent/needs-action";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { isGroup, measureOf, reviewClockDays, shapeOf, type MeasureDef, type Wake, type When } from "@/lib/agent/triggers/condition";
+import { isGroup, measureOf, shapeOf, type MeasureDef, type Wake, type When } from "@/lib/agent/triggers/condition";
+import { isReviewClock } from "@/lib/agent/triggers/levels";
 import { actionLabel, conditionWhy, trimPctOf } from "@/lib/agent/triggers/condition/describe";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
 
@@ -199,7 +200,7 @@ function flagDetail(s: SituationSources, f: NeedsAction): Raised[] {
     }
     case "REVIEW_DUE": {
       // The review clock is a trigger ("Review every 30 days"): the first one on the stock, as reviewDue reads it.
-      const clock = s.triggers.find((t) => { const w = shapeOf(t.predicate); return w != null && reviewClockDays(w) != null; });
+      const clock = s.triggers.find(isReviewClock);
       const late = needsActionFlag(f).detail;
       return [{ codes: flagCodes(s, f), detail: clock ? `${conditionWhy(clock.predicate)}${late ? `, ${late}` : ""}` : late, decision: DECISION.REVIEW }];
     }

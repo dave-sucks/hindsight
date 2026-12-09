@@ -198,7 +198,7 @@ describe("7. the review date the rest of the app reads", () => {
   const days = (d: Date) =>
     Math.round((d.getTime() - reviewed.getTime()) / 86_400_000);
 
-  const clock = [{ predicate: { watch: "repeat", value: 3 } }];
+  const clock = [{ action: "REVIEW", predicate: { watch: "repeat", value: 3 } }];
 
   it("moves forward when a thesis is reviewed — never a date in the past (the overdue-forever bug)", () => {
     expect(nextReviewFrom(reviewed, clock).getTime()).toBeGreaterThan(reviewed.getTime());

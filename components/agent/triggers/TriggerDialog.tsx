@@ -93,7 +93,7 @@ export function AddTrigger(props: AddProps & { label?: string; size?: "sm" | "xs
 function freshDraft(type: TriggerType, level: Level, held: boolean): Draft {
   const t = typeDef(type);
   const c = t.measures[0].fresh();
-  const actions = allowedActions(c, { held, standing: level !== "THESIS" });
+  const actions = allowedActions({ held, standing: level !== "THESIS" });
   const preferred: TriggerAction = t.trades ? (held || level !== "THESIS" ? "EXIT" : "ENTER") : "REVIEW";
   const action = actions.includes(preferred) ? preferred : actions[0];
   return { action, conditions: [c], fireMode: defaultFireMode(action), trimPct: DEFAULT_TRIM_PCT };
@@ -128,7 +128,7 @@ export function TriggerDialog({
   }, [open, type, trigger?.id]);
 
   const w = whenOf(draft);
-  const actions = allowedActions(w, { held, standing });
+  const actions = allowedActions({ held, standing });
   const action = actions.includes(draft.action) ? draft.action : (actions[0] ?? "REVIEW");
   // A trim's size, in every On fire mode.
   const trimSize = action === "TRIM";

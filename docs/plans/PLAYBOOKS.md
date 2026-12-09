@@ -73,7 +73,9 @@ Anything else is the agent's call, stated in numbers by the tool, and visible in
 - **Every field on the screen.** Settings → Playbook shows the last hidden one (the floor's chart line) and the
   playbook's id, and a test fails if the schema ever gets a part the screen doesn't show.
 - **No code branches on one playbook by name** for the event date. One fact replaces six checks: a playbook whose
-  triggers read the event date needs the stock's date, or those triggers can't be priced. The event window is read
+  triggers read the event date needs the stock's date, or those triggers can't be priced. (Since the four-gaps PR after
+  this one, a save with no date is no longer refused: those triggers stay off and are named, as a line the chart can't
+  price is.) The event window is read
   from the stock's own playbook's triggers.
   Today two playbooks' triggers read the date, Before an event and Event watch, so a watch on Event watch now needs
   its date too; before, it could be saved without one, and its triggers on the date couldn't be priced.
@@ -94,7 +96,7 @@ after each.
 | 3 | **An analyst's standing rules are keyed by its first playbook** (drift, event, compounder). Rules for a playbook kept outside it | `seat-rules.ts:84`, `seed-analyst.ts` | Move each into its playbook's triggers, or onto the analyst's Triggers tab as your setting. Delete the map |
 | 4 | **The stored hold label** is "position" for the compounder and "swing" for the rest. Nothing reads it | `record-thesis.ts:94` | Drop the column (a migration) |
 | 5 | **An analyst with no list** gets the eight playbooks that buy, not the four whose triggers only review | `setups.ts` `NONE_CHOSEN` | Your default: say which |
-| 6 | **The trigger dialog allows only "Review"** on news, earnings and filing conditions (screen only; the server allows any) | `TriggerDialog.tsx:96` | Allow any action; your On fire setting decides how it runs |
+| 6 | ~~**The trigger dialog allows only "Review"** on news, earnings and filing conditions (screen only; the server allows any)~~ **Done** (the four-gaps PR after this one): every measure's action list is gone, the dialog's with it; only `actionProblem` refuses an action | `TriggerDialog.tsx:96` | Allow any action; your On fire setting decides how it runs |
 | 7 | **At a buy's fill, every watch line comes off**, Review triggers included | `thesis-flips.ts:131` | Take off only the buy and Stop watching; keep the Review triggers |
 | 8 | **At a trim or add fill, every trim (or add) trigger it answered comes off** | `filled.ts:29` | Keep (triggers work like orders), but only the one that fired |
 | 9 | **The replay buys half on four playbooks by name** (replay only, not the app) | `market-replay/engine.ts:167` | Read the size from the playbook's rules |
