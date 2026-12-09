@@ -15,7 +15,6 @@ jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct-1" }));
 jest.mock("next/cache", () => ({ revalidatePath: () => {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }));
-jest.mock("@/lib/agent/triggers/seed-analyst", () => ({ seedAnalystTriggers: async () => {} }));
 jest.mock("@/lib/intelligence/sonar", () => ({ searchSignals: jest.fn(async () => ({ signals: [] })) }));
 
 const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", analystPrompt: "Buys ahead of dated catalysts.", tradeSize: 8000, maxPositionTotal: 16000 };

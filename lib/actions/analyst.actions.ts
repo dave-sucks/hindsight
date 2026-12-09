@@ -2,7 +2,6 @@
 
 import { prisma } from "@/lib/prisma";
 import { moveOf } from "@/lib/proposals/move-card";
-import { seedAnalystTriggers } from "@/lib/agent/triggers/seed-analyst";
 import { revalidatePath } from "next/cache";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getLatestPricesWithMeta } from "@/lib/alpaca";
@@ -625,8 +624,7 @@ export async function createAnalystFromBuilder(
 
     return newAnalyst;
   });
-  // The seat's rules from the playbook, on its Triggers tab from day one (DAV-280).
-  await seedAnalystTriggers(analyst.id);
+  // A new analyst's Triggers tab starts empty: its stocks run on the account's rules and their own triggers.
 
   console.log(`[analyst] Created analyst id=${analyst.id} name="${fields.name}"`);
   revalidatePath("/analysts");

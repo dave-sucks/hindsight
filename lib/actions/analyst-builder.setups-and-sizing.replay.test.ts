@@ -66,7 +66,7 @@ beforeEach(() => {
   getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
 });
 
-it("Create saves the setups and both sizing fields, and seeds the signature setup's reviews", async () => {
+it("Create saves the setups and both sizing fields, and the analyst's Triggers tab starts empty", async () => {
   // The builder names the playbook; the tool fills in its setups.
   const proposal = (await suggestConfigFor("builder").execute!(builderConfigSchema.parse(PEAD_CALL) as never, { toolCallId: "t", messages: [] })) as AgentConfigData;
   expect(toFormValues(proposal).setupIds).toEqual(SETUPS); // the panel shows the Setups row
@@ -81,11 +81,8 @@ it("Create saves the setups and both sizing fields, and seeds the signature setu
     tradeSize: 14000,
     maxPositionTotal: 21000,
   });
-  const seeded = update.mock.calls.map((c) => c[0].data.triggers).find(Boolean) as Array<{ action: string; predicate: unknown }>;
-  expect(seeded.map((t) => [t.action, t.predicate])).toEqual([
-    ["REVIEW", { watch: "move", is: "above", value: 10, variable: "entry" }],
-    ["REVIEW", { watch: "move", is: "below", value: 12, variable: "entry" }],
-  ]);
+  // No hidden table writes rules onto a new analyst (Dave, Dec 9): its tab is the owner's to fill.
+  expect(update.mock.calls.map((c) => c[0].data.triggers).find(Boolean)).toBeUndefined();
 });
 
 it("Apply saves the editor's setups, and the owner's most-in-one-stock edit on the panel", async () => {
