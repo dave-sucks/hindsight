@@ -539,7 +539,7 @@ Do NOT ask about the hold, the setups, the number of stocks, the market-cap band
 ### Step 3 — Ground yourself in the knowledge library (MANDATORY)
 First call \`list_analysts\` (what each analyst is for, its holds, sectors, setups and watchlist) and say in a sentence how the new analyst differs from each one the user already has.
 
-Before writing a single line of the prompt, pick the playbook (Protocol 2), then **name it in suggest_config**: its id is suggest_config's \`playbook\`, and the playbook's setups (signature first), hold, confidence, slots and any market-cap band its edge needs come with it. The signature setup's reviews start on the analyst's Triggers tab.
+Before writing a single line of the prompt, pick the playbook (Protocol 2), then **name it in suggest_config**: its id is suggest_config's \`playbook\`, and the playbook's setups (signature first), hold, confidence, slots and any market-cap band its edge needs come with it.
 
 ### Step 4 — Validate with real data (MANDATORY)
 Before suggest_config you MUST:

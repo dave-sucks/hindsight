@@ -14,7 +14,6 @@ import { join } from "node:path";
 import { asSchema, zodSchema } from "ai";
 import { createResearchTools } from "@/lib/agent/tools";
 import { makeSubmitThesisTool } from "@/lib/agent/run-thesis-writer";
-import { SETUP_STANDING_RULES } from "@/lib/agent/knowledge/seat-rules";
 import { SAMPLE_PROMPTS } from "@/lib/agent/__fixtures__/sample-prompts";
 import { instructionText } from "@/lib/agent/engine/instructions";
 
@@ -244,13 +243,6 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     expect(wordsOf(submit().core_belief)).toContain("Why the business is worth owning");
     expect(writer).toContain("Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds.");
     expect(writer).not.toMatch(/\*\*company\*\*|\*\*core_belief\*\*|outcome \+ timeframe \+\s+mechanism|which of YOUR\s+SETUPS it is/);
-  });
-
-  it("an analyst's standing rules read in plain words (a fired rule's note is an Activity line, and the reason on an Auto-sell)", () => {
-    const notes = Object.values(SETUP_STANDING_RULES).flatMap((rules) => (rules ?? []).map((r) => r.rationale));
-    expect(notes.length).toBeGreaterThan(5);
-    const old = [/\bE\d\b/, /T\+\d/, /tranche/i, /\bseat\b/i, /re-underwrite/i, /catastrophe/i, /structure/i, /\bentry\b/i];
-    expect(notes.flatMap((n) => [...shorthand(n), ...old.filter((re) => re.test(n)).map(String)].map((s) => `${n.slice(0, 40)}: ${s}`))).toEqual([]);
   });
 
   it("the trigger run and the morning run are not told to narrate their triggers", () => {

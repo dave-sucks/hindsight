@@ -55,7 +55,6 @@ jest.mock("@/lib/actions/closeTrade.actions", () => ({
 }));
 jest.mock("next/cache", () => ({ revalidatePath: () => {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: async () => undefined } }));
-jest.mock("@/lib/agent/triggers/seed-analyst", () => ({ seedAnalystTriggers: async () => {} }));
 
 import { cancelTrade, closeTrade } from "@/lib/actions/trade.actions";
 import { closeStaleDbRow, liquidateOrphan, trustAlpacaQty } from "@/lib/actions/sync-reconcile.actions";

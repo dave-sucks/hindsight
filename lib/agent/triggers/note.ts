@@ -9,7 +9,34 @@ import { sentenceOf, type When } from "./condition";
 import type { TriggerAction } from "./types";
 import { templateNotes } from "./defaults";
 import { levelNotes } from "./price-levels";
-import { SEAT_RULE_NOTES } from "@/lib/agent/knowledge/seat-rules";
+
+/**
+ * Every note the deleted seat rules wrote on an analyst's Triggers tab (seeded from its first playbook until
+ * 2026-12-09), now and in their earlier words. The analysts' rows still carry them; they read as code's. The
+ * compounder's give-back is the owner's words on his analyst's row, so it is not here.
+ */
+const SEAT_RULE_NOTES: readonly string[] = [
+  "Up 10% from our buy: look again, move the stop up under the gain, and set the next level to watch.",
+  "Down 12% from our buy: decide on purpose whether to hold or sell, before the stop decides for us.",
+  "10 days before the company's event: the size into the decision. Held through, a 60% fall on a no may cost at most 0.5% of the account; the run-up's own sale comes a week before.",
+  "30 days after the company's event: if we still own it, sell, or say why we're keeping it.",
+  "The company filed an 'other events' report, which is where FDA decisions and trial results show up. Read it before the market finishes reacting.",
+  "The company filed a press release, which is where FDA decisions and trial results show up. Read it before the market finishes reacting.",
+  "10 days before the company's event: if we own it for the run-up, this is when to sell, one to two weeks before the decision; if we're holding through it, check the position could take a 50% drop on bad news.",
+  "Up 10% from entry — re-underwrite: raise the floor under real structure and arm the next milestone.",
+  "Down 12% from entry — decide hold-vs-cut deliberately, before the floor decides for us.",
+  "10 days before the event date on the thesis: decide the size into the event — hold, trim, or step aside (DAV-279 ruling).",
+  "30 days after the event date on the thesis: the catalyst has played; is there a reason to still own it? (DAV-279 ruling)",
+  "An 'other events' or press-release filing — where FDA outcomes and trial readouts land. Read it before the market finishes pricing it.",
+  "Gave back 15% from the high. This is a question, not a sale: is the reason we bought still true? If yes, hold and raise the floor under real structure (the 20-day low, the breakout level). If partly, trim. Sell only if you can name what broke in the business.",
+  "Below the 200-day — the long trend is in question. Review the business, not the chart.",
+  "Up 15% from entry — re-underwrite at the new price and raise the floor under real structure (DAV-279 ruling).",
+  "Down 15% from entry — decide hold-vs-cut deliberately, before the stop decides (DAV-279 ruling).",
+  "Down 15% from its high. A question, not a sale: is the reason we bought still true? If it is, hold, and move the stop up under the gain.",
+  "Below its 200-day average: the long-term trend is in doubt. Look at the business, not just the chart.",
+  "Up 15% from our buy: is the business doing what we bought it for? If so, it may be time to buy the second half, with the stop moved up under the gain.",
+  "Down 15% from our buy: is the reason we bought still true? For a long-term holding, a drop like this means a closer look, never an automatic sale.",
+];
 
 const YOU_SET_THIS = ". You set this.";
 /** How the account rules' old default ended ("below 6% from the high since we bought — standing rule set by the principal."). */

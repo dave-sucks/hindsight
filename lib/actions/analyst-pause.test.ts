@@ -9,7 +9,6 @@ const revalidatePath = jest.fn();
 jest.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }));
-jest.mock("@/lib/agent/triggers/seed-analyst", () => ({ seedAnalystTriggers: async () => {} }));
 jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => null }));
 
 const updateMany = jest.fn();
