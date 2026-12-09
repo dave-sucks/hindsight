@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 days before the date at half size, and sell 7 days before it, never holding the coin flip by accident; or hold through at a size that survives a 60% fall.
+Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no decision, and sell 7 days before it, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer.
 
 **What qualifies:**
 
@@ -68,11 +68,11 @@ A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 day
 
 **Holding through.** The sale 7 days before is sent to the agent (Send to Agent), and that is the moment it decides whether to hold through. Event funds that hold through size the position so a no is a loss they planned: a 60% fall may cost at most 0.5% of the account, about a quarter of a run-up position. A bigger position is a run-up trade, not one to hold through.
 
-**Looks.** An event trader keeps a calendar. A watch gets one look the day its window opens; one filed inside its window was just researched and gets none. A holding has no weekly look: its sale a week before the event is its time limit, and the analyst's own review 10 days before the event still comes. When the window closes with no buy, the watch stays, silent, and gets one look the day after the decision: an approval often starts the next trade (the day after approval RETA rose 202%, AXSM 38%, KRYS 34%), on whichever playbook fits it then.
+**Reviews.** An event trader keeps a calendar. A watch gets one Review the day its window opens; one filed inside its window was just researched and gets none. A holding has no weekly Review: its sale a week before the event is its time limit, and the analyst's own review 10 days before the event still comes. When the window closes with no buy, the watch stays, silent, and gets one Review the day after the decision: an approval often starts the next trade (the day after approval RETA rose 202%, AXSM 38%, KRYS 34%), on whichever playbook fits it then.
 
 **What a buy expects.** +20% from the buy by 7 days before the event, wrong under its floor. Code prices it the day of the buy and keeps it on the order; the stock's row says how far along it is and how many trading days are left. It is a fact, not a level: nothing sells at it.
 
-**On a crash or a rally.** On Nov 20, 2026 (S&P −3.6%), Nov 23 (+4.7%), and Apr 4 and Apr 9, 2025, no event watch made a new 20-day high: the buys were silent before and after this change. CORT, LQDA and URGN closed under their swing low, and Stop watching fired, as before. The date looks fire on their dates whatever the market does.
+**On a crash or a rally.** On Nov 20, 2026 (S&P −3.6%), Nov 23 (+4.7%), and Apr 4 and Apr 9, 2025, no event watch made a new 20-day high: the buys were silent before and after this change. CORT, LQDA and URGN closed under their swing low, and Stop watching fired, as before. The date Reviews fire on their dates whatever the market does.
 
 ## Decisions
 
@@ -87,4 +87,4 @@ A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 day
 - **The decision date is a set day, not a guess** (5.5-12). The research agent filed SRRK with Jun 30, 2027, the last day of "first half of 2027". Until an event date must be a day someone set, a guessed date can put a stock on this playbook.
 - **What the drop would cost, on the row** (gap g-gap-through-floor). The agent deciding at the sale is told the 60% rule, not the dollars a no would cost on this position.
 - **The other event desks' playbooks** (gap g-event-desk-playbooks). Mergers and Index Events used this playbook, but a merger spread and an index add are different trades, and no tool gives it a deal's terms or an index announcement. It is paused since Dec 3, 2026 (review 1.0b), and so is Catalyst Event PM: under the 10% stop ceiling, a stop sells this playbook's winners before the date.
-- **After the decision** (gap g-after-the-decision). The day-after look decides by hand what a post-approval playbook would write.
+- **After the decision** (gap g-after-the-decision). The day-after Review decides by hand what a post-approval playbook would write.

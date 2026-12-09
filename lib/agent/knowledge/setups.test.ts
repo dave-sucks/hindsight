@@ -153,14 +153,12 @@ describe("the setup catalog", () => {
     for (const s of TRADE) expect([s.id, /^(Sized at|Buys half|Buys in two)/.test(s.words.rules[0])]).toEqual([s.id, true]);
   });
 
-  it("the two playbooks that buy on a report say where the buy sits, in their own rules (expert review F1-35)", () => {
-    expect(getSetup("EPISODIC_PIVOT")?.words.rules).toContain(
-      "The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold",
-    );
-    expect(getSetup("PEAD")?.words.rules[1]).toBe(
-      "The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold",
-    );
-    for (const s of SETUPS) if (!["EPISODIC_PIVOT", "PEAD"].includes(s.id)) expect([s.id, s.words.rules.some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
+  // Expert review 1.16, Dec 9 (Dave's yes): where the buy sits is the plan, the first words of what it is; how a % move from
+  // yesterday's close behaves as a buy is the trigger tool's to say (F1-35's sentence came out of the rules).
+  it("the two playbooks that buy on a report say where the buy sits, a line the report day drew, in what they are (expert review F1-35)", () => {
+    expect(getSetup("EPISODIC_PIVOT")?.words.about).toMatch(/^Buy above the gap day's high\b/);
+    expect(getSetup("PEAD")?.words.about).toMatch(/^Buy while the stock holds above the middle of a strong report day\b/);
+    for (const s of SETUPS) expect([s.id, [s.words.about, ...s.words.rules].some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
   });
 
   it("an analyst's setups are its own setting, in its order; none chosen = every trade playbook; an unknown id is ignored (DAV-280)", () => {
