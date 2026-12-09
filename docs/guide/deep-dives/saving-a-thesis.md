@@ -47,6 +47,8 @@ A trigger list is never replaced whole. An agent sends `edit_triggers` with `add
 
 On a stock we hold, no agent can lower or widen a protective level, remove it, or switch a floor from selling straight away to asking an agent first. An agent once lowered a floor it had raised hours earlier, with sale proposals still waiting. Chat is bound too. Only your edits on the thesis sheet skip the rule.
 
+A stock we hold carries a sale while your **A holding must carry a sale** is on (Settings → Triggers, on by default): a save that would leave it no sell trigger, its own or one it inherits, is refused with the fix, yours included. Off, the save goes through and its answer says the holding has no sale ("0 sell triggers … nothing sells the position").
+
 ## When a save is refused
 
 Every refusal is recorded. The agent reads it once, as the tool's answer with what to do instead; no later run is reminded of it. The homepage Activity shows refused trades for 30 days and the Runs page's Activity tab all of them, and both show other refusals still open for 14 days, until the same tool lands on the same stock, or the stock is closed or passed and nothing there can answer it. A refusal of a single field isn't shown, since the rest of that call landed. A passed stock, or one no longer watched, takes no notes or edits, and its refusal says nothing more is owed, so it is never listed as open (`NO_LONGER_OWED`, `lib/agent/refusals.ts`). A sold stock still takes its one review: its refusal names the note that lets it go and `watch_again`.

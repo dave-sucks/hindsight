@@ -838,7 +838,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
 // ── The one check after all ops ─────────────────────────────────────────
 
 export type LadderCheck =
-  | { ok: true }
+  | { ok: true; note?: string }
   | { ok: false; error: "missing_enter_trigger"; message: string };
 
 /**
@@ -846,6 +846,8 @@ export type LadderCheck =
  * `validateEnterTriggerRequired`. No order of a buy, floor and upside line
  * (gone 2026-11-16) and no reward/risk (gone 2026-11-04): a stock has
  * triggers and nothing else, and place_trade refuses a sale past the price.
+ * A holding with no sale is the owner's setting (`holdingMustCarrySale`):
+ * off, the check passes with a `note` the caller says in its reply.
  */
 export function checkLadder(input: {
   triggers: Trigger[];
@@ -853,15 +855,18 @@ export function checkLadder(input: {
   direction: string | null;
   status: string | null;
   actor: ApplyTriggerOpsInput["actor"];
+  /** The owner's "A holding must carry a sale" (`Account.holdingMustCarrySale`). Absent means on. */
+  holdingMustCarrySale?: boolean;
 }): LadderCheck {
   const { triggers, inherited = [], direction, status } = input;
   const guard = validateEnterTriggerRequired({
     direction: direction as "LONG" | "SHORT" | "PASS" | null,
     status: (status ?? "WATCHING") as "WATCHING" | "HOLDING" | "PROMOTED" | "PASSED" | "RETIRED",
     triggers: [...triggers, ...inherited],
+    holdingMustCarrySale: input.holdingMustCarrySale,
   });
   if (!guard.ok) return { ok: false, error: "missing_enter_trigger", message: guard.note };
-  return { ok: true };
+  return guard.note ? { ok: true, note: guard.note } : { ok: true };
 }
 
 /** The accepted ops, as stored on the audit row — text and identity only. */
