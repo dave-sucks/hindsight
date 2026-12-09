@@ -27,6 +27,12 @@ describe("a trigger row: every one of the stock's own, then 2 inherited, then +N
     expect(rowShown(mixed, false)).toEqual({ shown: [own("a"), own("b"), inherited("x"), inherited("y")], hidden: 1 });
   });
 
+  it("an inherited rule that fired is never behind +N more", () => {
+    const row = [inherited("x"), inherited("y"), inherited("z"), inherited("w")];
+    expect(rowShown(row, false, { z: true })).toEqual({ shown: [inherited("z"), inherited("x")], hidden: 2 });
+    expect(rowShown(row, false, { z: true, w: true, y: true }).shown.slice(0, 3)).toEqual([inherited("y"), inherited("z"), inherited("w")]);
+  });
+
   it("two inherited or fewer: no +N more", () => {
     expect(rowShown([own("a"), inherited("x"), inherited("y")], false).hidden).toBe(0);
     expect(rowShown([inherited("x")], false)).toEqual({ shown: [inherited("x")], hidden: 0 });

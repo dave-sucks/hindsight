@@ -15,6 +15,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { FlashIcon } from "@hugeicons/core-free-icons";
 import { TriggerPill, pillFrame, type TriggerPillProps } from "@/components/agent/triggers/TriggerPill";
 import { cn } from "@/lib/utils";
+import type { FiredMark } from "@/lib/thesis/fired-triggers";
 
 // The thesis-sheet contract types (the /triggers payload shape) live in
 // lib/types/thesis-sheet — the server route + state builders + hooks speak
@@ -53,6 +54,7 @@ export function TriggerGroups({
   onChanged,
   level = "THESIS",
   streetMissing,
+  fired = {},
 }: {
   triggers: Trigger[];
   /** Kept for callers that pass it; the pills read the stored condition. */
@@ -65,6 +67,8 @@ export function TriggerGroups({
   level?: Level;
   /** The page has no Street row for the stock: a rule on a Street variable says so in its popover. */
   streetMissing?: boolean;
+  /** The triggers that put the stock in front of its analyst, by id (lib/thesis/fired-triggers.ts). */
+  fired?: Record<string, FiredMark>;
 }) {
   const grouped = new Map<string, Trigger[]>();
   for (const t of triggers) grouped.set(t.action, [...(grouped.get(t.action) ?? []), t]);
@@ -75,7 +79,7 @@ export function TriggerGroups({
       {TRIGGER_ACTION_ORDER.map((action) => {
         const items = grouped.get(action) ?? [];
         if (items.length === 0) return null;
-        return <TriggerRow key={action} action={action} items={items} pill={pill} />;
+        return <TriggerRow key={action} action={action} items={items} pill={pill} fired={fired} />;
       })}
     </div>
   );
@@ -88,12 +92,14 @@ export const INHERITED_SHOWN = 2;
  * The rules a row shows: every one of the stock's own, then the first
  * `INHERITED_SHOWN` it inherits; the rest wait behind "+N more" until it is
  * clicked (the owner, 2026-12-04: an analyst's and the account's rules ran to
- * a dozen a row). Pure, for the test.
+ * a dozen a row). An inherited rule that fired comes first among them, so its
+ * mark is never hidden. Pure, for the test.
  */
-export function rowShown(items: Trigger[], expanded: boolean): { shown: Trigger[]; hidden: number } {
+export function rowShown(items: Trigger[], expanded: boolean, fired: Record<string, unknown> = {}): { shown: Trigger[]; hidden: number } {
   const own = items.filter((t) => !t.inherited);
-  const inherited = items.filter((t) => t.inherited);
-  const cut = expanded ? inherited.length : Math.min(INHERITED_SHOWN, inherited.length);
+  const inherited = items.filter((t) => t.inherited && fired[t.id]).concat(items.filter((t) => t.inherited && !fired[t.id]));
+  const lit = inherited.filter((t) => fired[t.id]).length;
+  const cut = expanded ? inherited.length : Math.min(Math.max(INHERITED_SHOWN, lit), inherited.length);
   return { shown: [...own, ...inherited.slice(0, cut)], hidden: inherited.length - cut };
 }
 
@@ -102,20 +108,22 @@ function TriggerRow({
   action,
   items,
   pill,
+  fired,
 }: {
   action: string;
   items: Trigger[];
-  pill: Omit<TriggerPillProps, "trigger">;
+  pill: Omit<TriggerPillProps, "trigger" | "fired">;
+  fired: Record<string, FiredMark>;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const { shown, hidden } = rowShown(items, expanded);
+  const { shown, hidden } = rowShown(items, expanded, fired);
   const more = cn(pillFrame(true), "h-7 items-center px-2 text-muted-foreground");
   return (
     <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5">
       {/* Each trim pill leads with its size: "Trim [30% if | above | $150]". */}
       <span className="shrink-0 text-sm leading-7 text-foreground">{rowLabel(action)}</span>
       {shown.map((t) => (
-        <TriggerPill key={t.id} trigger={t} {...pill} />
+        <TriggerPill key={t.id} trigger={t} {...pill} fired={fired[t.id]} />
       ))}
       {hidden > 0 ? (
         <button type="button" className={more} onClick={() => setExpanded(true)}>
@@ -156,6 +164,8 @@ interface Props {
   onChanged?: () => void;
   /** The sheet has no Street row for the stock (Wall Street's targets). */
   streetMissing?: boolean;
+  /** The triggers that put the stock in front of its analyst, by id (lib/thesis/fired-triggers.ts). */
+  fired?: Record<string, FiredMark>;
 }
 
 export function ThesisTriggersSection({
@@ -167,6 +177,7 @@ export function ThesisTriggersSection({
   refreshKey,
   onChanged,
   streetMissing,
+  fired,
 }: Props) {
   const [internalData, setInternalData] = useState<ThesisDossier | null>(null);
   const data = dataProp !== undefined ? dataProp : internalData;
@@ -238,6 +249,7 @@ export function ThesisTriggersSection({
           endpointBase={endpointBase}
           onChanged={onChanged}
           streetMissing={streetMissing}
+          fired={fired}
         />
       )}
     </div>

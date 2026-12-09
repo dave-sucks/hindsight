@@ -318,13 +318,11 @@ export interface QuoteResponse {
   // the resolver couldn't run.
   resolved?: ResolvedEnvelope | null;
   /**
-   * The work-list flag the daily run reads — why this stock is due attention
-   * today, or null when nothing is. Same pure function get_theses calls; the
-   * sheet words it with `needsActionFlag` (DAV-304).
+   * The stock's work list, lead first: why the daily run picks it up today
+   * (`computeNeedsAction`, the same pure function get_theses calls). The
+   * sheet marks the triggers on it (lib/thesis/fired-triggers.ts).
    */
-  needsAction?: NeedsAction | null;
-  /** Every situation the stock is in, lead first (lib/agent/situations.ts `situationLabels`). */
-  situations?: Array<{ code: string; name: string; text: string; lead: boolean }>;
+  needs?: NeedsAction[];
   /** Where the price sits today and over the year: the Company tab's bars (lib/stocks/stock-stats.ts `rangeBars`). */
   ranges?: Array<{ label: string; low: number | null; high: number | null; current: number | null }>;
 }

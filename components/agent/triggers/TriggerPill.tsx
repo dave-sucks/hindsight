@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { TriggerDialog } from "./TriggerDialog";
 import { draftOf, useTriggerRequest, type Level } from "./TriggerFields";
 import type { When } from "@/lib/agent/triggers/condition";
+import { firedMarkWords, type FiredMark } from "@/lib/thesis/fired-triggers";
 
 export interface TriggerPillProps {
   trigger: Trigger;
@@ -48,6 +49,8 @@ export interface TriggerPillProps {
   onChanged?: () => void;
   /** The sheet has no Street row for the stock: a rule on a Street variable can't fire, and the popover says so. */
   streetMissing?: boolean;
+  /** It put the stock in front of its analyst: fired since an agent last wrote, or true now (lib/thesis/fired-triggers.ts). */
+  fired?: FiredMark;
 }
 
 /** A trigger pill's frame: a solid border on the stock's own trigger, dashed on a rule it inherits. The row's "+4 more" wears the dashed one. */
@@ -85,6 +88,12 @@ export function TriggerPill(props: TriggerPillProps) {
           {/* One line when it fits. A combination that doesn't breaks between its conditions, never inside one:
               each condition is one unbroken unit that fills its row, and the pill clips the lines at a row's start and top. */}
           <span className="-ml-px -mt-px flex min-w-0 grow flex-wrap">
+            {/* Fired and waiting for its analyst: the breathing dot, in the flag's blue (yellow is a trade's). */}
+            {props.fired ? (
+              <span className="flex h-[27px] items-center border-l border-t border-border px-2" aria-label="Fired, waiting for its analyst">
+                <span className="proposal-dot size-1.5 rounded-full bg-brand-blue" />
+              </span>
+            ) : null}
             {/* A trim's size leads, so the row reads "Trim 30% if above $150". */}
             {trigger.action === "TRIM" ? (
               <span className="flex h-[27px] grow items-center gap-1 border-l border-t border-border px-2 whitespace-nowrap text-foreground tabular-nums">
@@ -149,6 +158,7 @@ function TriggerCard({
   analystId,
   onChanged,
   streetMissing,
+  fired,
   onEdit,
   onDone,
 }: TriggerPillProps & { onEdit?: () => void; onDone: () => void }) {
@@ -166,7 +176,8 @@ function TriggerCard({
   const readsStreet = w != null && conditionsOf(w).some((c) => c.variable?.startsWith("street_") === true);
   const facts = [
     readsStreet && streetMissing ? "No Street data: this can't fire until a Street row arrives" : null,
-    trigger.lastFiredAt ? `Fired ${fmtFiredAt(trigger.lastFiredAt)}` : null,
+    fired?.why === "fired" ? `Fired ${fmtFiredAt(fired.at)}` : trigger.lastFiredAt ? `Fired ${fmtFiredAt(trigger.lastFiredAt)}` : null,
+    fired ? firedMarkWords(fired) : null,
     // Fired and still true at every close since: when it can fire again.
     firedSinceFalseClose(trigger) ? `fires again ${firesAgainWords(trigger)}` : null,
     fireModeWords(trigger),
