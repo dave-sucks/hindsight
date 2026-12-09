@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useTransition } from "react";
+import { useCallback, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { isMarketOpen } from "@/lib/market-hours";
+import { PROPOSALS_CHANGED } from "@/components/ProposalWatch";
 
 /**
  * Keeps prices on screen current without a manual refresh.
@@ -53,10 +54,11 @@ export function useLivePoll(poll: () => void, intervalMs = LIVE_POLL_MS): void {
 }
 
 /**
- * Re-renders the current server page on the live cadence. `router.refresh()`
- * re-runs the server components and merges the result in place — no scroll
- * jump, client state kept — so every price, P&L and total on the page moves
- * together from the one server computation.
+ * Re-renders the current server page on the live cadence, and whenever the
+ * open proposals change (`PROPOSALS_CHANGED`, from `components/ProposalWatch.tsx`,
+ * at any hour). `router.refresh()` re-runs the server components and merges
+ * the result in place — no scroll jump, client state kept — so every price,
+ * P&L and total on the page moves together from the one server computation.
  */
 export function useLiveRefresh(): void {
   const router = useRouter();
@@ -64,8 +66,15 @@ export function useLiveRefresh(): void {
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
 
-  useLivePoll(() => {
+  const refresh = useCallback(() => {
     if (pendingRef.current) return; // the last refresh hasn't landed yet
     startTransition(() => router.refresh());
-  });
+  }, [router]);
+
+  useLivePoll(refresh);
+
+  useEffect(() => {
+    window.addEventListener(PROPOSALS_CHANGED, refresh);
+    return () => window.removeEventListener(PROPOSALS_CHANGED, refresh);
+  }, [refresh]);
 }
