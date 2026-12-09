@@ -9,8 +9,8 @@
  * before the window opens. It never buys.
  *
  * Built as Second look is (./second-look.ts): its instructions are the
- * analyst, then its own text; its context the analyst's book, its
- * playbooks' Needs and rules, and what a buy on each looks like (the buying
+ * analyst, then its own text; its context the analyst's book and its
+ * playbooks, each in its one text (expert review 1.16-6; the buying
  * window is the run-up playbook's buy trigger, as the owner has it, never a
  * number in code); its tools the FDA calendar, one stock's data, its
  * SEC filings, the analyst's past theses on it, the web and the Writer's
@@ -35,7 +35,7 @@ export const FDA_DATES: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-fda-dates.md"],
-  context: ["the_book", "playbook_rules", "playbook_buys", "message"],
+  context: ["the_book", "playbooks", "message"],
   tools: ["get_catalyst_calendar", "get_stock_data", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many dated decisions landed in its stretch and how many of them are in the analyst's universe, each stock it sent and why, and why it passed the rest.",
 };

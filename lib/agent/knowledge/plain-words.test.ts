@@ -13,14 +13,14 @@ jest.mock("@/lib/agent/knowledge/load-playbook", () => {
   return { loadPlaybook: async (_a: string, id: string) => playbookTemplates(null, id), loadPlaybooks: async () => (id: string) => playbookTemplates(null, id) };
 });
 import { SETUPS } from "./setups";
-import { playbooksBlock, playbookTemplates } from "./playbooks";
+import { playbooksBlock, playbookText, playbookTemplates } from "./playbooks";
 import { setupChecklist } from "./setup-checklist";
-import { playbookChecks } from "@/lib/agent/analyst-brief";
 import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 const NOT_PLAIN = [/\b(chart|Thesis|Position|setup)\.[a-z]/, /DAV-\d+/, /\bPart [A-Z]\d?\b/, /\bruling \d\b/];
-const keyed = (line: string) => /^- [WH]\d+ · /.test(line.trimStart()) || line.trimStart().startsWith("Where each key comes from");
+// A trigger's line, by its reference; a watching playbook's way in, whose buy is the trade playbook's line (expert review 1.16-6); the keys' line.
+const keyed = (line: string) => /^- [WH]\d+ · /.test(line.trimStart()) || /^- .+, onto .+ \([A-Z_0-9]+\): .* Its buy: /.test(line.trimStart()) || line.trimStart().startsWith("Where each key comes from");
 const problems = (text: string) =>
   text.split("\n").flatMap((line) => [
     ...NOT_PLAIN.filter((re) => re.test(line)).map((re) => `${re}: ${line.trim().slice(0, 120)}`),
@@ -33,9 +33,9 @@ describe("a playbook in plain words, everywhere an agent reads one", () => {
     expect(problems(playbooksBlock(SETUPS, (id) => playbookTemplates(null, id)))).toEqual([]);
   });
 
-  it("each playbook's checks, as the analyst and a stock's row carry them", () => {
+  it("each playbook's one text, and its row's checks", () => {
     for (const s of SETUPS) {
-      expect(problems(playbookChecks(s).join("\n"))).toEqual([]);
+      expect(problems(playbookText(s, playbookTemplates(null, s.id)))).toEqual([]);
       expect(problems((setupChecklist(s.id, { templates: playbookTemplates(null, s.id) })?.lines ?? []).join("\n"))).toEqual([]);
     }
   });

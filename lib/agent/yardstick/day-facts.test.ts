@@ -23,7 +23,7 @@ function morning(day: string, opts: { digest?: boolean; rules?: string; message?
       ...(opts.digest === false ? [] : [{ id: "market_digest" as const, text: `The digest of ${day}` }]),
       { id: "portfolio_snapshot", text: `The account on ${day}` },
     ],
-    context: { the_analyst: "The analyst.", the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbook_rules: opts.rules ?? "The rules." },
+    context: { the_analyst: "The analyst.", the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbook_index: opts.rules ?? "The rules." },
   });
 }
 
@@ -44,7 +44,7 @@ describe("the facts a run was sent, read back by id", () => {
       portfolio: "The account on Nov 20",
       the_book: "Our stocks on Nov 20",
       this_week: "The week of Nov 20",
-      playbook_rules: "The rules.",
+      playbook_index: "The rules.",
     });
   });
 
@@ -64,7 +64,7 @@ describe("a replay with the day's facts", () => {
     expect(r.today).toEqual([]);
   });
 
-  it("keeps today's instructions, message and playbooks' rules", () => {
+  it("keeps today's instructions, message and playbooks' index", () => {
     const today = morning("Dec 4", { rules: "Today's rules.", message: "Today's ask." });
     const r = withDayFacts(today, MORNING_RUN, INPUT, sent);
     expect(r.request.instructions).toBe(today.instructions);
@@ -85,7 +85,7 @@ describe("a replay with the day's facts", () => {
   it("a trigger run's stock and market numbers are the day's", () => {
     const fire = (day: string) => composeAgentRequest(TRIGGER_RUN, { ...INPUT, message: "A trigger fired." }, {
       pieces: [{ id: "market_numbers", text: `S&P 500 on ${day}` }],
-      context: { the_analyst: "The analyst.", the_playbook: "Its playbook.", situations: null, the_stock: `## $MU, its row on ${day}` },
+      context: { the_analyst: "The analyst.", the_playbook: "Its playbook.", playbook_index: "Its other playbooks.", situations: null, the_stock: `## $MU, its row on ${day}` },
     });
     const r = withDayFacts(fire("Dec 4"), TRIGGER_RUN, INPUT, factsSentFirst(recordOf(fire("Nov 20"), "responses"))!);
     expect(r.request.message).toBe(fire("Nov 20").message);

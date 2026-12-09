@@ -14,7 +14,7 @@ import { earningsCalendarFact } from "./earnings-calendar";
 import { managerWriteup, managerWriteupToday } from "./manager-writeup";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
-import { holdingPlaybooks, playbookBuys, playbookRules, playbooks, thePlaybook } from "./playbooks";
+import { playbookIndex, playbooks, thePlaybook } from "./playbooks";
 import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
@@ -36,10 +36,8 @@ export const PIECES: readonly ContextId[] = ["market_numbers", "market_digest", 
 export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest" | "portfolio" | "portfolio_digest">, Fact> = {
   the_analyst: theAnalyst,
   playbooks,
-  holding_playbooks: holdingPlaybooks,
-  playbook_buys: playbookBuys,
+  playbook_index: playbookIndex,
   the_playbook: thePlaybook,
-  playbook_rules: playbookRules,
   situations,
   the_stock: theStock,
   stock_data: stockData,

@@ -41,7 +41,7 @@ import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { AnalystCapacity } from "@/lib/agent/capacity";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { analystPlaybooksText, holdingPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText, playbookIndexText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
@@ -363,7 +363,7 @@ export interface WriterResearchPromptOpts {
   theTrade?: string | null;
   /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
   otherAnalysts?: readonly OtherAnalyst[] | null;
-  /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in full (playbookChecks), with its watch triggers. */
+  /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in its one text (playbookText). */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
   playbooks?: ((setupId: string) => Template[]) | null;
@@ -440,9 +440,10 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
   return {
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),
-      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null),
-      holding_playbooks: holdingPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, setup?.id ?? null),
-      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
+      // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
+      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null, opts.analyst.setupOverrides ?? undefined),
+      playbook_index: playbookIndexText(opts.setups ?? [], t ? (setup?.id ?? null) : null),
+      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null, undefined, opts.analyst.setupOverrides ?? undefined) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,

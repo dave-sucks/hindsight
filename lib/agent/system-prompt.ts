@@ -22,7 +22,7 @@ import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest } from "@/lib/agent/engine/types";
-import { playbookRulesText } from "@/lib/agent/context/playbooks";
+import { playbookIndexText } from "@/lib/agent/context/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 
 // ─── Daily-Run System Prompt ──────────────────────────────────────────────────
@@ -57,8 +57,7 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
  * The morning run's request from what a replay or a test has in hand,
  * written as the loaders write it (lib/agent/context/): the analyst with
  * its room, the recorded Market and portfolio reads, its book (the
- * get_theses read a recorded run made first), the week, and its playbooks'
- * needs and rules.
+ * get_theses read a recorded run made first), the week, and its playbooks.
  */
 export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
@@ -74,7 +73,8 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
     context: {
       the_analyst: analystBrief(analyst, capacity),
       the_book: book,
-      playbook_rules: playbookRulesText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined)),
+      // Its playbooks as an index, as the live run's loader writes it (lib/agent/context/playbooks.ts).
+      playbook_index: playbookIndexText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined)),
       this_week: thisWeekText(runInput.earnings, runInput.filings),
     },
   });

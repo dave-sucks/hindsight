@@ -28,10 +28,8 @@ export type InstructionFile = `${string}.md`;
 export type ContextId =
   | "the_analyst"
   | "playbooks"
-  | "holding_playbooks"
-  | "playbook_buys"
+  | "playbook_index"
   | "the_playbook"
-  | "playbook_rules"
   | "situations"
   | "market_numbers"
   | "market_digest"

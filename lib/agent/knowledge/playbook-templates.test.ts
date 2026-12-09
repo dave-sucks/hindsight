@@ -11,7 +11,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { readFileSync } from "fs";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template, type WrittenOn } from "./playbook-templates";
-import { fillValue, holdingLineOps, holdingLinesOff, playbookBuysBlock, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
+import { fillValue, holdingLineOps, holdingLinesOff, playbookText, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
 import { isWatchingPlaybook, PLACEHOLDERS, SETUPS, playbookTitle, templatePlaceholders, type Placeholder } from "./setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -248,33 +248,34 @@ describe("the gap keys read the newest gap up (review 0.3, change 2)", () => {
   });
 });
 
-describe("what a buy on each playbook looks like, for the run that matches a fill to its playbook (expert review F1-29)", () => {
+describe("a watching playbook's ways in, in its one text: each way's buy and floor (expert review 1.16-6)", () => {
   const templates = (id: string) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES] ?? [];
-  const block = playbookBuysBlock(SETUPS, templates);
-  const lines = block.split("\n");
+  const watching = SETUPS.filter(isWatchingPlaybook);
 
-  it("is one line a playbook: its name, its own buy triggers as sentences, and how to read it", () => {
-    expect(lines[0]).toBe("## What a buy on each of your playbooks looks like");
-    // A watching playbook has no buy of its own: its ways are the trade playbooks listed here.
-    const trade = SETUPS.filter((s) => !isWatchingPlaybook(s));
-    expect(lines.slice(1)).toHaveLength(trade.length);
-    for (const [i, s] of trade.entries()) {
-      const line = lines[i + 1];
-      expect(line.startsWith(`- ${playbookTitle(s)}: `)).toBe(true);
-      const buys = templates(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER");
-      for (const t of buys) expect(line).toContain(templateSentence(t));
-      if (!buys.length) expect(line).toContain("no buy trigger of its own");
-      expect(line).toContain("How to read it: ");
+  it("names each way, the trade playbook it moves onto, what starts it, that playbook's buy and its floor's reason", () => {
+    expect(watching.length).toBeGreaterThan(0);
+    for (const s of watching) {
+      const text = playbookText(s, templates(s.id), { templates });
+      expect(text).toContain("The ways in, each onto the trade playbook the stock moves onto when it starts:");
+      const seen = new Set<string>();
+      for (const way of s.words.ways ?? []) {
+        const to = SETUPS.find((x) => x.id === way.playbook)!;
+        const line = text.split("\n").find((l) => l.startsWith(`- ${way.name}, onto ${playbookTitle(to)}: `))!;
+        expect(line).toBeDefined();
+        if (seen.has(way.playbook)) {
+          expect(line).toContain("Its buy and floor: as above.");
+          continue;
+        }
+        seen.add(way.playbook);
+        for (const t of templates(way.playbook).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER")) expect(line).toContain(templateSentence(t));
+        expect(line).toMatch(/ Its floor: .+\.$/);
+      }
     }
   });
 
-  it("carries none of the rest of a playbook: no rules, no failure signs, no sell or review line, no record", () => {
-    expect(block).not.toMatch(/Its rules:|Failure looks like:|Needs:|Our record|Sell if|Review every|Stop watching/);
-    // A third of the watch playbooks it replaced on that run.
-    expect(block.length).toBeLessThan(4000);
-  });
-
-  it("an analyst with no playbooks gets no block", () => {
-    expect(playbookBuysBlock([], templates)).toBe("");
+  it("a trade playbook has no ways, and reads the same in every run: the same text with or without the account's lines given", () => {
+    const breakout = SETUPS.find((s) => s.id === "BASE_BREAKOUT")!;
+    expect(playbookText(breakout, templates("BASE_BREAKOUT"))).not.toContain("The ways in");
+    expect(playbookText(breakout, templates("BASE_BREAKOUT"), { templates })).toBe(playbookText(breakout, templates("BASE_BREAKOUT")));
   });
 });

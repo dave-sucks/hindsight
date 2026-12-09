@@ -61,7 +61,7 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
-import { thePlaybookText } from "@/lib/agent/context/playbooks";
+import { playbookIndexText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
@@ -506,6 +506,7 @@ function tacticalArgs(c: HeroCase): any {
     environment: p.environment ?? undefined,
     // The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts); the write-up reads none.
     playbooks: p.autoTrade ? null : stockPlaybook(saved),
+    playbookIndex: p.autoTrade ? null : playbookIndexText(setupsForAnalyst((a.setupIds as string[] | undefined) ?? []), rowSetupId(saved)),
   };
 }
 

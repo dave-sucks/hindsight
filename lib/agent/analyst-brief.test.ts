@@ -15,10 +15,10 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 
-import { analystBrief, fenceLines, playbookChecks, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import { analystBrief, fenceLines, howToReadLines, playbookLine, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { expectsWords, getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
+import { playbookText } from "@/lib/agent/knowledge/playbooks";
 import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
@@ -105,9 +105,9 @@ describe("the Catalyst Event PM's brief", () => {
         ].join("\n"),
         [
           "Playbooks:",
-          `- ${playbookChecks(getSetup("PRE_CATALYST")!)[0]}`,
-          `- ${playbookChecks(getSetup("BASE_BREAKOUT")!)[0]}`,
-          `- ${playbookChecks(getSetup("MA_PULLBACK")!)[0]}`,
+          `- ${playbookLine(getSetup("PRE_CATALYST")!)}`,
+          `- ${playbookLine(getSetup("BASE_BREAKOUT")!)}`,
+          `- ${playbookLine(getSetup("MA_PULLBACK")!)}`,
         ].join("\n"),
       ].join("\n\n"),
     );
@@ -191,45 +191,42 @@ describe("every door reads the same brief, once", () => {
 
 describe("the writer names a setup by id from the same lines", () => {
   const prompt = DOORS.writer();
-  it("its full block is playbookChecks, every one, then the playbook's watch triggers, for each playbook it writes on", () => {
+  it("its block is each playbook's one text (expert review 1.16-6), for each playbook it writes on", () => {
     for (const id of CATALYST.setupIds) {
-      const lines = [...playbookChecks(getSetup(id)!), ...playbookTriggerText(PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES], "WATCH")];
-      expect(prompt).toContain(lines.join("\n  "));
-      expect(lines[0]).toContain(` (${id}): `);
+      const text = playbookText(getSetup(id)!, PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES], { templates: (x) => PLAYBOOK_TEMPLATES[x as keyof typeof PLAYBOOK_TEMPLATES] });
+      expect(prompt).toContain(text);
+      expect(text.split("\n")[0]).toContain(` (${id}): `);
     }
     // One line per trigger: its reference, its sentence with each key and the key's name, its reason; no JSON.
-    expect(prompt).toContain("\n  - W1 · Buy if above {pivot} (the base's high) and on 1.5× normal volume or more and below {pivotChase} (the chase limit (5% above the base's high)) — The base's pivot plus 0.1–0.3%, and at most 5% past it.");
+    expect(prompt).toContain("\n- W1 · Buy if above {pivot} (the base's high) and on 1.5× normal volume or more and below {pivotChase} (the chase limit (5% above the base's high)) — The base's pivot plus 0.1–0.3%, and at most 5% past it.");
     expect(prompt).toContain("{baseLow} is the low on the chart's Base line");
     expect(prompt).not.toContain('"predicate"');
     // No sell, Trim, trail or time rule in words: those are the playbook's triggers.
     for (const word of ["Stop: ", "Take profit: ", "Manage", "Time: "]) expect([word, prompt.includes(word)]).toEqual([word, false]);
   });
   it("the brief's line for a setup is the full block's first line", () => {
-    const first = playbookChecks(getSetup("MA_PULLBACK")!)[0];
+    const first = playbookLine(getSetup("MA_PULLBACK")!);
     expect(analystBrief(CATALYST).split("\n")).toContain(`- ${first}`);
     expect(prompt.split("\n")).toContain(first);
   });
 });
 
-describe("playbookChecks", () => {
+describe("a playbook's words, in its one text (expert review 1.16-6)", () => {
   const pullback = getSetup("MA_PULLBACK")!;
-  it("cuts of one text, the playbook's words: what it is, what it expects, what qualifies, how to read it, its rules", () => {
+  it("what it is, what it expects, what qualifies a buy, how to read it, its rules", () => {
     const w = pullback.words;
-    const all = playbookChecks(pullback);
-    expect(all).toEqual([
+    expect(playbookText(pullback, null).split("\n")).toEqual([
       `${w.name} (MA_PULLBACK): ${w.about}`,
       `What it expects: a buy expects ${expectsWords(w.expects)}`,
-      `What qualifies: ${w.qualifies.join("; ")}`,
-      `Its rules: ${w.rules.join("; ")}`,
+      `What qualifies a buy: ${w.qualifies.join("; ")}`,
       `How to read it: ${w.howToRead.join("; ")}`,
+      `Its rules: ${w.rules.join("; ")}`,
+      "The playbook couldn't be read: write no trigger from it.",
     ]);
-    expect(playbookChecks(pullback, "about")).toEqual(all.slice(0, 4));
-    expect(playbookChecks(pullback, "held")).toEqual([all[0], all[1], all[3]]);
     // What a row's fire checks, on a watch and on a holding: how to read it.
-    expect(playbookChecks(pullback, "decision")).toEqual([all[4]]);
-    expect(playbookChecks(pullback, "holding")).toEqual([all[4]]);
+    expect(howToReadLines(pullback)).toEqual([`How to read it: ${w.howToRead.join("; ")}`]);
   });
   it("carries no trigger rule in words", () => {
-    expect(playbookChecks(pullback).filter((l) => /^(Entry|Stop|Take profit|Manage|Time)/.test(l))).toEqual([]);
+    expect(playbookText(pullback, null).split("\n").filter((l) => /^(Entry|Stop|Take profit|Manage|Time)/.test(l))).toEqual([]);
   });
 });

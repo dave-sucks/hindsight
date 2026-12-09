@@ -65,7 +65,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-07: +81, the second read of the same: How you write's example note is four sentences of one thought each, with no semicolon, and its first sentence says what you are doing even when you can't find why it moved (+44); the compounder's flush sale is put on at the look that finds it far under its floor (+37).
   // 2026-12-07: −55, the lead's read of #1334: How you write's example note ends on what would change the mind in the business (a weak quarter in its own orders), not a close under the stop or a second report.
   // 2026-12-08: +134, review 1.16 piece 1: Reading a stock says the research's date is in front of the agent, to send a stock back for research when what it knows is out of date for the decision (the stale label dropped, the owner's call).
-  daily: 20_992,
+  // 2026-12-09: −7,571, expert review 1.16-6: the morning run reads its playbooks as an index (each by its name and what it is) in place of their needs and rules; any one in full is read_knowledge_library, the same text a run on a stock reads (this sample names no playbooks, so it lists all of them). Its words say it has its playbooks by name and reads one before a buy on it (+61).
+  daily: 13_482,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -288,7 +289,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
   // 2026-12-09: +191, expert review 1.16-4: the playbook ids the tools take gain the four watching playbooks, and a % move can be down from the 20-day high.
   // 2026-12-09: +315, expert review 1.16-5: edit_triggers' setup_id says what naming another playbook does on a watch (the move).
-  "research-run": 28_580,
+  // 2026-12-09: +961, expert review 1.16-6: the morning run has read_knowledge_library, a playbook in full on demand, the same one text, read before a buy on it or a move onto it.
+  "research-run": 29_541,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -353,7 +355,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
   // 2026-12-09: +191, expert review 1.16-4: the playbook ids the tools take gain the four watching playbooks, and a % move can be down from the 20-day high.
   // 2026-12-09: +315, expert review 1.16-5: edit_triggers' setup_id says what naming another playbook does on a watch (the move), and the trigger run's edit_triggers takes it.
-  tactical: 27_969,
+  // 2026-12-09: +961, expert review 1.16-6: the trigger run has read_knowledge_library, a playbook in full on demand, the same one text, read before a buy on it or a move onto it.
+  tactical: 28_930,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -434,7 +437,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-08: +196, review 5.9-R: screen_stocks says again what it doesn't have (estimate revisions, forward estimates, fund holdings; reports from Nov 8; no growth or margins for a foreign filer or a bank).
   // 2026-12-09: +128 / +191 / +191, expert review 1.16-4: the playbook ids the tools take gain the four watching playbooks, and a % move can be down from the 20-day high (the event watch's dip).
   // 2026-12-09: +315, expert review 1.16-5: edit_triggers' setup_id says what naming another playbook does on a watch (the move).
-  principal: 43_320,
+  // 2026-12-09: +124, expert review 1.16-6: read_knowledge_library says a playbook in full is the one text a run on a stock reads, read before a buy on it or a move onto it.
+  principal: 43_444,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

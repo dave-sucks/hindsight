@@ -135,6 +135,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     // existing book; minting NEW coverage is Discovery's job, done in chat.
     // record_thesis intentionally excluded.
     toolAllowlist: [
+      "read_knowledge_library",
       // Read. The account and the market numbers are in its first message, read
       // once: get_portfolio_context and get_market_context left (expert review 5.3-6).
       "get_theses",
@@ -242,6 +243,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     provider: "openai",
     maxSteps: 15,
     toolAllowlist: [
+      "read_knowledge_library",
       // Read-only intel for validation. get_catalyst_calendar, web_search,
       // get_theses and the two writer tools were not called once in 69 runs,
       // and they stay: on the NVDA declined-sale case, taking them off the

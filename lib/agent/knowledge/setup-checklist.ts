@@ -11,13 +11,13 @@ import { getSetup, templatePlaceholders } from "./setups";
 import type { SetupOverrides } from "./setup-overrides";
 import type { Template } from "./playbook-templates";
 import { playbookTriggerText } from "./playbooks";
-import { playbookChecks } from "@/lib/agent/analyst-brief";
+import { howToReadLines } from "@/lib/agent/analyst-brief";
 
 export interface SetupChecklist {
   id: string;
   name: string;
   /** What must still be true for the setup to be working. */
-  /** What a fire checks (playbookChecks' decision cut), and on a watch the playbook's "Sell if below": a row's `playbook_checks`. */
+  /** What a fire checks (how to read it), and on a watch the playbook's "Sell if below": a row's `playbook_checks`. */
   lines: string[];
 }
 
@@ -31,7 +31,7 @@ export function setupChecklist(
   return {
     id: s.id,
     name: s.words.name,
-    lines: [...playbookChecks(s, opts.held ? "holding" : "decision"), ...(opts.held || opts.templates === undefined ? [] : playbookTriggerText(opts.templates && opts.templates.filter(isTheSale), "PROPOSAL"))],
+    lines: [...howToReadLines(s), ...(opts.held || opts.templates === undefined ? [] : playbookTriggerText(opts.templates && opts.templates.filter(isTheSale), "PROPOSAL"))],
   };
 }
 

@@ -51,7 +51,7 @@ import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwit
 import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
-import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
+import { loadPlaybook, loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import {
   acceptedOps,
   applyTriggerOps,
@@ -1222,8 +1222,9 @@ export async function saveThesis(
     // The run that switched read this playbook only as a buy, or as one of a list: the reply gives it as the stock's
     // own, the block a run on the stock opens with (its rules: how it adds, how its floor moves, what it does at a
     // report; then its lines for a holding, each marked on the stock or not). The same for every caller.
-    const setup = named ? getSetup(named, await loadSetupOverrides(ctx.accountId)) : null;
-    if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates);
+    const overrides = await loadSetupOverrides(ctx.accountId);
+    const setup = named ? getSetup(named, overrides) : null;
+    if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates, undefined, { templates: await loadPlaybooks(ctx.accountId), overrides });
   }
 
   // ── A watch moved onto another playbook (expert review 1.16-5) ──────

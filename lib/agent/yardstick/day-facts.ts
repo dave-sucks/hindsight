@@ -18,8 +18,8 @@ import { factsInMessage } from "@/lib/agent/run-requests";
 /** The facts a run was sent in its first message, by id, as `factsSentFirst` reads them. */
 export type DayFacts = Partial<Record<ContextId, string>>;
 
-/** Sent in a first message but training, not a fact of the day: the playbooks' rules are written by today's code. */
-const TRAINING: ReadonlySet<ContextId> = new Set(["playbook_rules"]);
+/** Sent in a first message but training, not a fact of the day: the playbooks are written by today's code. */
+const TRAINING: ReadonlySet<ContextId> = new Set(["playbooks", "playbook_index"]);
 
 export interface WithDayFacts {
   request: BuiltRequest;
