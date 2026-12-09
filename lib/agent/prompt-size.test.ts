@@ -67,7 +67,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-08: +134, review 1.16 piece 1: Reading a stock says the research's date is in front of the agent, to send a stock back for research when what it knows is out of date for the decision (the stale label dropped, the owner's call).
   // 2026-12-09: −7,571, expert review 1.16-6: the morning run reads its playbooks as an index (each by its name and what it is) in place of their needs and rules; any one in full is read_knowledge_library, the same text a run on a stock reads (this sample names no playbooks, so it lists all of them). Its words say it has its playbooks by name and reads one before a buy on it (+61).
   // 2026-12-09: +739, expert review 1.16-7: a stock on the watching playbook, in one import both trading runs read (watching.md): it waits there for a way in, moves onto a way's playbook when one starts and back when it fails, and is bought only once moved or with its floor named.
-  daily: 14_221,
+  // 2026-12-09: +17, Dave's words (a Review trigger, a buy, a setup): watching.md says a stock on the watching playbook waits for a buy, each Review trigger's reason naming the playbook it moves onto (no "way in", no "look").
+  daily: 14_238,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -119,7 +120,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-07: −55, the lead's read of #1334: How you write's example note ends on what would change the mind in the business (a weak quarter in its own orders), not a close under the stop or a second report.
   // 2026-12-08: +134, review 1.16 piece 1: Reading a stock says the research's date is in front of the agent, to send a stock back for research when what it knows is out of date for the decision (the stale label dropped, the owner's call).
   // 2026-12-09: +739, expert review 1.16-7: the same import (watching.md).
-  tactical: 12_262,
+  // 2026-12-09: +17, Dave's words (a Review trigger, a buy, a setup): watching.md says a stock on the watching playbook waits for a buy, each Review trigger's reason naming the playbook it moves onto (no "way in", no "look").
+  tactical: 12_279,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -162,7 +164,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-07: −55, the lead's read of #1334: How you write's example note ends on what would change the mind in the business (a weak quarter in its own orders), not a close under the stop or a second report.
   // 2026-12-08: +134, review 1.16 piece 1: Reading a stock says the research's date is in front of the agent, to send a stock back for research when what it knows is out of date for the decision (the stale label dropped, the owner's call).
   // 2026-12-09: +255, expert review 1.16-7: a stock that fits the watching playbook but gives no way in today is named under it, whose own lines stay looks; "what qualifies" in place of the Needs line.
-  writer: 14_439,
+  // 2026-12-09: +43, Dave's words (a Review trigger, a buy, a setup): a stock that fits the watching playbook but gives no buy today waits there until one of its Review triggers finds a buy starting; the Review trigger that brings the stock back is still put on.
+  writer: 14_482,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.

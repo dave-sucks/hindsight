@@ -520,7 +520,7 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
   });
 
   it("the save prices each from this stock's chart today; one the chart doesn't have yet is not written, and the review that wakes a run is", () => {
-    expect(catalyst).toContain("The save puts the playbook's watch triggers on the stock, each priced from this stock's chart today. One whose price the chart doesn't show yet (an episodic pivot's buy, before the stock has gapped) is left off; the playbook's line that brings the stock back for a look is still put on.");
+    expect(catalyst).toContain("The save puts the playbook's watch triggers on the stock, each priced from this stock's chart today. One whose price the chart doesn't show yet (an episodic pivot's buy, before the stock has gapped) is left off; the playbook's Review trigger that brings the stock back is still put on.");
   });
 
   it("no longer says a view with no buy names no playbook", () => {

@@ -1,6 +1,6 @@
 /**
  * Expert review 1.16-7 (Dec 9, 2026): the agents' words for watching and moving. The Writer names a watching playbook
- * for a watch with no way in today, whose own lines stay looks. Each old text, then the new.
+ * for a watch with no buy today. Each old text, then the new.
  */
 export const WATCH_WORDS: ReadonlyArray<readonly [string, string]> = [
   [
@@ -9,7 +9,12 @@ export const WATCH_WORDS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "When the buy you want is one the stock could give you now, name the playbook whose buy that is.",
-    "When the buy you want is one the stock could give you now, name the playbook whose buy that is. When you have a watching playbook and the stock fits it but gives no way in today, name the watching playbook: the stock waits there, and a look moves it onto a way's playbook when that way starts.",
+    "When the buy you want is one the stock could give you now, name the playbook whose buy that is. When you have a watching playbook and the stock fits it but gives no buy today, name the watching playbook: the stock waits there, and when one of its Review triggers finds a buy starting, that run moves it onto the playbook whose buy it is.",
+  ],
+  // Dec 9: the app's word is Review (Dave): the line that brings a stock back is its Review trigger.
+  [
+    "the playbook's line that brings the stock back for a look is still put on.",
+    "the playbook's Review trigger that brings the stock back is still put on.",
   ],
   [
     "make it the buy, or say why the stock isn't buyable there.",
