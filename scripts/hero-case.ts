@@ -78,7 +78,7 @@ import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsTo
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
 import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerInOldShape, writerOwnCalls, type WriterReplayCase } from "@/lib/agent/yardstick/writer-replay";
-import { nothingCanFire, tailorMessage } from "@/lib/agent/run-thesis-writer";
+import { tailorMessage } from "@/lib/agent/run-thesis-writer";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { casesAsSentToday, type WatchMove } from "@/lib/agent/book";
@@ -302,28 +302,23 @@ async function tailorTurns(o: {
   const invalid: Array<{ tool: string; error: string }> = [];
   const usage = { in: 0, cached: 0, out: 0 };
   let text = "";
-  for (let round = 0; round < 2; round++) {
-    for (let step = 0; step < 4; step++) {
-      const r = await generateText({ model: o.model, system: cachedSystem(o.provider, o.system), messages, tools: cachedTools(o.provider, toolsForModel(o.modelId, undefined, tools)), stopWhen: stepCountIs(1), providerOptions: o.providerOptions });
-      usage.in += r.usage.inputTokens ?? 0;
-      usage.cached += r.usage.inputTokenDetails?.cacheReadTokens ?? r.usage.cachedInputTokens ?? 0;
-      usage.out += r.usage.outputTokens ?? 0;
-      if (r.text.trim()) text += `\n${r.text}`;
-      const all = r.toolCalls as Array<{ toolCallId: string; toolName: string; input: unknown; invalid?: boolean; error?: unknown }>;
-      for (const t of all) {
-        if (t.invalid) invalid.push({ tool: t.toolName, error: String((t.error as Error)?.message ?? t.error).slice(-600) });
-        else calls.push({ toolName: t.toolName, input: t.input });
-      }
-      messages.push(...(r.response.messages as ModelMessage[]));
-      if (!all.length) break;
-      const answered = new Set((r.response.messages as ModelMessage[]).flatMap((m) => (m.role === "tool" ? (m.content as Array<{ toolCallId?: string }>).map((p) => p.toolCallId) : [])));
-      const open = all.filter((t) => !answered.has(t.toolCallId));
-      if (open.length) messages.push({ role: "tool", content: open.map((t) => ({ type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: { type: "json" as const, value: { ok: true, summary: REPLAY_NOT_RUN } } })) });
+  // One pass: a watch the save left with nothing that can fire is told what that means in the message above, once (F7, Dec 9).
+  for (let step = 0; step < 4; step++) {
+    const r = await generateText({ model: o.model, system: cachedSystem(o.provider, o.system), messages, tools: cachedTools(o.provider, toolsForModel(o.modelId, undefined, tools)), stopWhen: stepCountIs(1), providerOptions: o.providerOptions });
+    usage.in += r.usage.inputTokens ?? 0;
+    usage.cached += r.usage.inputTokenDetails?.cacheReadTokens ?? r.usage.cachedInputTokens ?? 0;
+    usage.out += r.usage.outputTokens ?? 0;
+    if (r.text.trim()) text += `\n${r.text}`;
+    const all = r.toolCalls as Array<{ toolCallId: string; toolName: string; input: unknown; invalid?: boolean; error?: unknown }>;
+    for (const t of all) {
+      if (t.invalid) invalid.push({ tool: t.toolName, error: String((t.error as Error)?.message ?? t.error).slice(-600) });
+      else calls.push({ toolName: t.toolName, input: t.input });
     }
-    const left = afterTailoring(o.saved, o.decision, o.wc, calls);
-    const directional = o.saved.direction === "LONG" || o.saved.direction === "SHORT";
-    if (round > 0 || left.length || o.saved.status === "HOLDING" || !directional) break;
-    messages.push({ role: "user", content: nothingCanFire(o.wc.ticker, o.saved.direction!) });
+    messages.push(...(r.response.messages as ModelMessage[]));
+    if (!all.length) break;
+    const answered = new Set((r.response.messages as ModelMessage[]).flatMap((m) => (m.role === "tool" ? (m.content as Array<{ toolCallId?: string }>).map((p) => p.toolCallId) : [])));
+    const open = all.filter((t) => !answered.has(t.toolCallId));
+    if (open.length) messages.push({ role: "tool", content: open.map((t) => ({ type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: { type: "json" as const, value: { ok: true, summary: REPLAY_NOT_RUN } } })) });
   }
   return { calls, text, invalid, usage };
 }

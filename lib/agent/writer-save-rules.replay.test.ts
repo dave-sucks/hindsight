@@ -1,8 +1,9 @@
 /**
  * The Writer's save, three rules from the review of #1051:
- * - A. A LONG or SHORT watch the save would leave with nothing that can fire
- *   is refused, with what to do instead (it had become one reminder after the
- *   save). A watch the save puts its playbook's watch triggers on passes.
+ * - A. A LONG or SHORT watch the save leaves with nothing that can fire is
+ *   saved, and the reply after the save says what that means: it comes back
+ *   when the morning run reads it (the save refused it until the Dec 9
+ *   playbook review, F7: a watch may carry nothing everywhere else).
  * - B. A look-again is the day after the next report or the day after the
  *   stock's event date, never a review clock that every note restarts.
  * - C. A new watch keeps one trigger of each kind, and one left out says so
@@ -22,7 +23,7 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
-import { buildWriterSaveCall, checkDecisionAgainstSave, nothingCanFireRefusal, writerPlaybookWrites, type RunThesisWriterArgs, type StockForSave } from "./run-thesis-writer";
+import { buildWriterSaveCall, nothingCanFire, tailorMessage, writerPlaybookWrites, type RunThesisWriterArgs, type StockForSave } from "./run-thesis-writer";
 import type { ValidatedThesisDecision } from "./thesis-research/decision";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
@@ -63,75 +64,48 @@ const MA_CHART = {
 const MA_CLEARED: StockForSave = { direction: "LONG", status: "WATCHING", setupId: "MA_PULLBACK", triggers: [] };
 const MA = { ...belief, horizon: "TARGET", direction: "LONG", catalyst_date: undefined } as ValidatedThesisDecision;
 
-describe("A. a watch the save would leave with nothing that can fire is refused", () => {
+describe("A. a watch the save leaves with nothing that can fire is saved, and the Writer is told what that means", () => {
   it("SNDK's view with no playbook and its look-again after the January report saves, with that one review", () => {
     const call = buildWriterSaveCall(args("SNDK"), pull(SNDK_CHART), SNDK, null, playbooks);
     expect(said(call.toolArgs.triggers)).toEqual(["Review if within 1 trading day after the report's first trading day"]);
-    expect(nothingCanFireRefusal(call, SNDK, null)).toBeNull();
   });
 
-  it("the same view with no look-again is refused at the check, saying what to do", async () => {
+  it("the same view with no look-again goes to the save with nothing on it, and the reply after the save says when it comes back", () => {
     const { review: _l, ...noLook } = SNDK;
     void _l;
     const call = buildWriterSaveCall(args("SNDK"), pull(SNDK_CHART), noLook as ValidatedThesisDecision, null, playbooks);
+    expect(call.toolName).toBe("record_thesis");
     expect(call.toolArgs.triggers).toEqual([]);
-    const refusal =
-      "This would save a LONG watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. " +
-      "Name the playbook whose watch triggers this chart can price today (setup_id), or give review: after_next_report, or after_event with the event's date in catalyst_date. Or PASS with the reason.";
-    expect(nothingCanFireRefusal(call, noLook as ValidatedThesisDecision, null)).toBe(refusal);
-    // The check is the save's: it says so before the save is tried, and the Writer can fix it.
-    await expect(checkDecisionAgainstSave({ args: args("SNDK"), pull: pull(SNDK_CHART), decision: noLook as ValidatedThesisDecision, ctx: {} as never, existing: null, playbooks })).resolves.toEqual({ thesisId: null, wouldSave: false, error: refusal, fixable: true });
+    const reply = tailorMessage({ ticker: "SNDK", decision: noLook, status: "WATCHING", direction: "LONG", triggers: [], notWritten: [] });
+    expect(reply).toContain(nothingCanFire("SNDK", "LONG"));
+    expect(nothingCanFire("SNDK", "LONG")).toBe(
+      "$SNDK is saved as a LONG watch with no buy, no trigger and no Review, so nothing on it can fire: it comes back only when your morning run reads it with the rest of your watches, on your run days. " +
+        'If you are waiting for a price, a report or a date, add that Review with edit_triggers, with your reason (at a price: {watch:"price", is:"below", value}; on a schedule: {watch:"repeat", value: days}).',
+    );
   });
 
-  it("an old watch the rewrite put its playbook's triggers on (scripts/rewrite-watches.ts) passes: a refresh on the same playbook leaves them", () => {
+  it("an old watch the rewrite put its playbook's triggers on (scripts/rewrite-watches.ts): a refresh on the same playbook leaves them", () => {
     const named = { ...MA, setup_id: "MA_PULLBACK" } as ValidatedThesisDecision;
     const stamped = writerPlaybookWrites(named, { priceStructure: MA_CHART } as never, { ...MA_CLEARED, setupId: null }, playbooks).add.map((t, i) => ({ ...(triggerInputSchema.parse(t) as Trigger), id: `stamp-${i}` }));
     const stock: StockForSave = { ...MA_CLEARED, triggers: stamped };
     const call = buildWriterSaveCall(args("MA", { mode: "refresh", existingThesisId: "cmum2tf9m000d04jfv0szuiap" }), pull(MA_CHART), named, stock, playbooks);
     expect(call.toolArgs.add_triggers).toBeUndefined();
-    expect(nothingCanFireRefusal(call, named, stock)).toBeNull();
+    expect(call.toolArgs.playbook_off_ids).toBeUndefined();
   });
 
-  // On a refresh, naming the stock's own playbook puts nothing on (#1065), so the advice is only what can pass there.
-  const REFRESH_FIX =
-    "This would save a LONG watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. " +
-    "Give review: after_next_report, or after_event with the event's date in catalyst_date. A refresh puts a playbook's watch triggers on only when it names another playbook than MA_PULLBACK whose triggers this chart can price today.";
-
-  it("cleared and nothing put on, a refresh naming its own playbook again writes none, so it is refused, and told what can pass", () => {
+  it("cleared and nothing put on, a refresh naming its own playbook again writes none and goes to the save as it is", () => {
     const named = { ...MA, setup_id: "MA_PULLBACK" } as ValidatedThesisDecision;
     const call = buildWriterSaveCall(args("MA", { mode: "refresh", existingThesisId: "cmum2tf9m000d04jfv0szuiap" }), pull(MA_CHART), named, MA_CLEARED, playbooks);
+    expect(call.toolName).toBe("update_thesis");
     expect(call.toolArgs.add_triggers).toBeUndefined();
-    expect(nothingCanFireRefusal(call, named, MA_CLEARED)).toBe(REFRESH_FIX);
   });
 
-  it("the same rewrite naming no playbook and no look-again is refused the same way; a view keeps its direction, so no PASS is offered", () => {
-    const call = buildWriterSaveCall(args("MA", { mode: "refresh", existingThesisId: "cmum2tf9m000d04jfv0szuiap" }), pull(MA_CHART), MA, MA_CLEARED, playbooks);
-    expect(nothingCanFireRefusal(call, MA, MA_CLEARED)).toBe(REFRESH_FIX);
-  });
-
-  it("a refresh that names a playbook with no watch triggers takes the stock's off and puts none on: told to keep its playbook", () => {
-    // Every playbook in the catalog has a watch trigger; an account's own list can have none (Settings → Playbook).
-    const ownList = (id: string) => (id === "PEAD" ? playbooks(id).filter((t) => t.writtenOn !== "WATCH") : playbooks(id));
-    const named = { ...MA, setup_id: "PEAD" } as ValidatedThesisDecision;
-    const onIt = writerPlaybookWrites({ ...MA, setup_id: "MA_PULLBACK" } as ValidatedThesisDecision, { priceStructure: MA_CHART } as never, { ...MA_CLEARED, setupId: null }, playbooks).add.map((t, i) => ({ ...(triggerInputSchema.parse(t) as Trigger), id: `stamp-${i}` }));
-    const stock: StockForSave = { ...MA_CLEARED, triggers: onIt };
-    const call = buildWriterSaveCall(args("MA", { mode: "refresh", existingThesisId: "cmum2tf9m000d04jfv0szuiap" }), pull(MA_CHART), named, stock, ownList);
-    expect(call.toolArgs.playbook_off_ids).toHaveLength(3);
-    expect(nothingCanFireRefusal(call, named, stock)).toBe(
-      "This would save a LONG watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. " +
-        "Keep its playbook (MA_PULLBACK): naming another takes its triggers off, and the one named puts none on that this chart can price today. Or give review: after_next_report, or after_event with the event's date in catalyst_date.",
-    );
-  });
-
-  it("a PASS, a stock we hold, or a refresh that leaves the stock's own triggers on are not refused", () => {
-    const pass = { ...MA, direction: "PASS" } as ValidatedThesisDecision;
-    const refresh = args("MA", { mode: "refresh", existingThesisId: "x" });
-    expect(nothingCanFireRefusal(buildWriterSaveCall(refresh, pull(MA_CHART), pass, MA_CLEARED, playbooks), pass, MA_CLEARED)).toBeNull();
-    const held: StockForSave = { ...MA_CLEARED, status: "HOLDING" };
-    expect(nothingCanFireRefusal(buildWriterSaveCall(refresh, pull(MA_CHART), MA, held, playbooks), MA, held)).toBeNull();
+  it("a stock we hold, a PASS, or a watch with something on it hears none of it", () => {
     const own = { id: "own", action: "REVIEW", predicate: { watch: "report", is: "before", value: 3 }, rationale: "Before the print." } as Trigger;
-    const kept: StockForSave = { ...MA_CLEARED, triggers: [own] };
-    expect(nothingCanFireRefusal(buildWriterSaveCall(refresh, pull(MA_CHART), MA, kept, playbooks), MA, kept)).toBeNull();
+    const reply = (status: string, direction: string, triggers: Trigger[]) => tailorMessage({ ticker: "MA", decision: MA, status, direction, triggers, notWritten: [] });
+    expect(reply("HOLDING", "LONG", [])).not.toContain("nothing on it can fire");
+    expect(reply("WATCHING", "PASS", [])).not.toContain("nothing on it can fire");
+    expect(reply("WATCHING", "LONG", [own])).not.toContain("nothing on it can fire");
   });
 });
 
