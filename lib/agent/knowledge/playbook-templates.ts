@@ -53,7 +53,7 @@ const every = (days: number): TemplatePredicate => ({ watch: "repeat", value: da
 // Trading days after the buy, the unit the playbooks think in (gap g-session-counts).
 const afterBuy = (days: number): TemplateCondition => ({ watch: "from_date", is: "after", value: days, variable: "buy" });
 const sell: TemplatePredicate = { watch: "price", is: "below", value: "{sellPrice}" };
-// A pre-catalyst buy fires only in the run-up: 70 to 21 days before the event (expert review 1.8).
+// A pre-catalyst buy fires only in the run-up: 70 to 21 calendar days before the event (expert review 1.8).
 const inTheRunUp: TemplateCondition = { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 21 } };
 const trimAtHigh = (why: string, high: "{priorHigh}" | "{priorHighOrTwiceRisk}" = "{priorHigh}"): Template => ({ action: "TRIM", trimPct: 50, predicate: { watch: "price", is: "above", value: high }, rationale: why, writtenOn: "PROPOSAL" });
 const clock = (days: number, why: string): Template[] => [
@@ -70,6 +70,13 @@ const onCloseOver = (variable: VariableId): TemplateCondition => ({ watch: "pric
 export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   PRE_CATALYST: [
     { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, inTheRunUp] }, rationale: "A new 20-day high, read live: the market has started pricing the event up.", writtenOn: "WATCH" },
+    // Expert review 1.16 (hub row 1.16-2, the event dip): the second way in, a pullback inside the window bought on the day it turns up.
+    {
+      action: "ENTER",
+      predicate: { match: "all", conditions: [{ watch: "move", is: "below", value: 10, variable: "high20" }, upOnTheDay, inTheRunUp] },
+      rationale: "The dip: 10% or more under its 20-day high and turning up on the day, inside the window: the run-up bought cheaper.",
+      writtenOn: "WATCH",
+    },
     // Four days, so a window that opens on a weekend or a holiday still gets its session; a watch filed inside the window was just researched and gets none.
     { action: "REVIEW", predicate: { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 66 } }, rationale: "The buying window opens.", writtenOn: "WATCH" },
     { action: "STOP_WATCHING", predicate: onClose("below", "{swingLow}"), rationale: "The last swing low.", writtenOn: "WATCH" },

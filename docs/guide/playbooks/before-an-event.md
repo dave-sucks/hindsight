@@ -1,12 +1,12 @@
 # Before an event
 
-**The run-up into a dated yes-or-no decision: an FDA decision, an advisory committee vote, a dated trial readout.** The stock is bought on a new 20-day high in the 70 to 21 days before the decision, at half the normal risk, and sold a week before it. Holding through the decision is the agent's call when that sale fires, at a size a no can't hurt. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
+**The run-up into a dated yes-or-no decision: an FDA decision, an advisory committee vote, a dated trial readout.** The stock is bought in the 70 to 21 calendar days before the decision, on a new 20-day high or on a dip 10% or more under it the day it turns up, at half the trade size, and sold a week before it. Holding through the decision is the agent's call when that sale fires, at a size a no can't hurt. The rules below are the code's; the rest of this page is why they are what they are, the dated decisions, and what is still open.
 
 ## The rules
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no decision, and sell 7 days before it, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer.
+Buy at half size 70 to 21 calendar days before the date of a yes-or-no decision, on a new 20-day high or on a dip 10% or more under it the day it turns up, and sell 7 days before the date, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer, and a dip inside the window is the same run-up bought cheaper.
 
 **What qualifies:**
 
@@ -20,6 +20,7 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 - Nothing in the stock's own news since the watch was written that changes the odds of a yes
 - No peer's decision on the same kind of drug went against it: a read-across from a peer's no is the run-up failing
 - A buy more than 5% past the new 20-day high is a chase
+- A dip is bought only after its own news is read: a dip on the company's own news or a peer's bad decision on the same kind of drug changes the odds, and more than 15% under the 20-day high needs a reason found first
 - A run-up that stalls inside the window is one that isn't coming
 
 **Its rules:**
@@ -33,6 +34,7 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 **Triggers on a watch:**
 
 - Buy if above the 20-day high and within 70 to 21 days before the event date. A new 20-day high, read live: the market has started pricing the event up.
+- Buy if down 10% from the 20-day high and up 1% from yesterday's close and within 70 to 21 days before the event date. The dip: 10% or more under its 20-day high and turning up on the day, inside the window: the run-up bought cheaper.
 - Review 70 to 66 days before the event date. The buying window opens.
 - Stop watching if below {swingLow} · only on the close. The last swing low.
 - Review 1 day after the event date. The decision is out: an approval often starts the next trade.
@@ -62,7 +64,16 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 | Held through the decision instead | mean +2.8%, worst −87.5% |
 | Rejections, the next day | median −62.5% |
 
-**Buying.** One buy: the price over its 20-day high, read live, 70 to 21 days before the event. A run-up trader wants proof the market has started pricing a yes, and a new 20-day high is that proof; a stock sitting on its 50-day weeks before a decision is often the market pricing a no. A window opening 70 days out beat 56 days (+1.5%) and 42 days (+0.9%). The buy stops 21 days out: by then the run-up happened or it didn't, and a late buy has little run left and the full decision ahead. Requiring the stock above its 50-day as well added nothing (+6.7%).
+**Buying.** Two ways in, both 70 to 21 calendar days before the event. The run-up: the price over its 20-day high, read live. A run-up trader wants proof the market has started pricing a yes, and a new 20-day high is that proof; a stock sitting on its 50-day weeks before a decision is often the market pricing a no. A window opening 70 days out beat 56 days (+1.5%) and 42 days (+0.9%). The buy stops 21 days out: by then the run-up happened or it didn't, and a late buy has little run left and the full decision ahead. Requiring the stock above its 50-day as well added nothing (+6.7%).
+
+**The dip** (Dec 9, 2026, hub row 1.16-2). The second way in: 10% or more under its 20-day high, up 1% on the day, inside the same window. Event traders buy a pullback in the run-up as well as the new high; the turn up on the day keeps it from buying a stock still falling, and its own news is read first (a dip on a peer's bad decision on the same kind of drug changes the odds). Replayed with the repo's replay engine on the same 40 decisions, sold 7 days before the date, first buy per decision:
+
+| | Run-up only | Run-up and the dip |
+|---|---|---|
+| On the playbook's own floor | 33 trades, 67% up, mean +8.6% | 40 trades, 57% up, mean +10.9% |
+| On a 10% stop (Catalyst Event PM's since Dec 9) | 33 trades, 39% up, mean +0.3%, worst −24.7% | 40 trades, 43% up, mean +8.9%, worst −31.9% |
+
+On a 10% stop the run-up buys alone barely pay (their floor sits a median 16% under the buy, so the stop sells them in a shake-out); the dip buys do, because the dip's own floor sits close (often 4 to 7% under the buy) and a 10% stop rarely cuts it. Without its three best trades the dip set still averages +4.1% against the run-up's −3.0%. The worst losses are gaps through the stop: CAPR's early rejection (−31.9%) and URGN (−50%, a re-buy after a first dip was sold). On the book's own four event watches from Sep 1 to Dec 7, 2026 the dip did not help: IBRX fell 40% into its date and the replay bought every dip; a trader reads the news and lets it go.
 
 **Selling.** Out 7 days before the decision. Selling 3 days before made +5.8%, 14 days before +2.6%. Held through, REPL went from +22% sold to −67%, ATRA from +39% to −45%, ALDX in 2025 from +13% to −66%. The floor is the last swing low, at least 1 ATR under the buy: a median 16% under it, because small biotechs shake out. Capping the floor at 15% cut the average to +4.3%, at 10% to +1.4%. Half the normal risk keeps the dollars at a normal trade's half. No trim: a trim at the prior high cut the winners in half (TGTX, INSM and GERN rose 30 to 55%) and lowered the average (+6.9%). Cutting a slow run-up after 10 sessions lost money too (+3.2%), because run-ups often start late.
 
@@ -76,6 +87,7 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 
 ## Decisions
 
+- **Dec 9, 2026 (hub row 1.16-2, the event dip).** A second buy: 10% or more under its 20-day high and up 1% on the day, 70 to 21 calendar days before the event, the run-up bought cheaper. A dip is bought only after its own news is read. Replayed above.
 - **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** "Sub-$1B single-asset names: supplemental approvals and label expansions only" is a full sentence: a company worth under $1B with a single drug qualifies only on a supplemental approval or a label expansion, never its first approval.
 - **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a bet into a yes-or-no decision is now this playbook's first rule, "Buys half", which the run reads and follows, in place of the code's × 0.5 on the risk.
 - **Dec 3, 2026 (expert review 1.8).** One buy, the live 20-day high, in a window 70 to 21 days before the event; the breakout buy, the weekly look that moved a typed 20-day high, the Stop watching at 21 days and the trim at the prior high are gone. A look when the window opens and one the day after the decision. Who belongs is a yes-or-no decision on a set date. Held through, the position is sized for a 60% fall. A buy expects +20% by 7 days before the event. The card's words say what its lines do, once. To end a window before the event, a date line can now name both ends ("70 to 21 days before the event date").
