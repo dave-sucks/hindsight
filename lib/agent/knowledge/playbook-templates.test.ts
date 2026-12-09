@@ -208,9 +208,10 @@ describe("a playbook's buy reads during the day", () => {
     return c.settings?.close === true || (c.conditions ?? []).some(closeOnly);
   };
   // #1100: a buy reads during the day. A playbook whose buy is a close (the leader after a sector sell-off, expert review 1.15:
-  // an intraday reclaim in a sell-off that fails by the bell is the trap) says so in its own rules, which every run reads.
-  it("a buy waits for the close only where its playbook's rules say it is bought on the close, and its reason says so", () => {
-    const buys = SETUPS.flatMap((s) => s.triggers.filter((t) => t.action === "ENTER").map((t) => ({ id: s.id, t, saysClose: s.words.rules.some((r) => /^Bought on the close\b/.test(r)) })));
+  // an intraday reclaim in a sell-off that fails by the bell is the trap) says so in what it is, which every run reads
+  // (expert review 1.16, Dec 9: how it's bought is the plan, the first words of what it is).
+  it("a buy waits for the close only where what its playbook is says it is bought on the close, and its reason says so", () => {
+    const buys = SETUPS.flatMap((s) => s.triggers.filter((t) => t.action === "ENTER").map((t) => ({ id: s.id, t, saysClose: /^Buy\b[^.]*\bon the close\b/.test(s.words.about) })));
     expect(buys.length).toBeGreaterThan(0);
     expect(buys.filter((b) => closeOnly(b.t.predicate) !== b.saysClose).map((b) => b.id)).toEqual([]);
     expect(buys.filter((b) => /\bclose\b/i.test(b.t.rationale) !== closeOnly(b.t.predicate)).map((b) => b.id)).toEqual([]);

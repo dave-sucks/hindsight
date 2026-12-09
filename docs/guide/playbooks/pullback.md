@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor a normal day's move under that average. A trade of weeks to a few months; a close under the 50-day on heavy volume ends it.
+Buy the day a leader in a long uptrend turns up off the rising average its pullbacks have held. Sell a normal day's move under that average, or on a heavy-volume down day that closes under the 50-day, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the average its pullbacks have held is where they step in again.
 
 **What qualifies:**
 
@@ -18,17 +18,16 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **How to read it:**
 
 - The 50-day still rising, and the pullback on below-average volume
-- A buy more than 5% past the price its buy trigger fired at is a chase
+- A buy more than 5% above the price its buy line fired at is a chase
 - A pullback on rising volume is the pullback failing
 
 **Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
-- Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone
 - Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - As it works, the floor moves up under each higher low on the average, keeping part of the gain
-- A broken floor, or a close below the 50-day on heavy volume on a down day, sells, a market flush included
+- A broken floor sells at the floor, a market flush included
 - After a sale, it is watched again at its next pullback to a rising average
 
 **Triggers on a watch:**
@@ -81,7 +80,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 ## Open questions
 
-- **Does breaking the setup end the watch?** Yes, on volume. The setup is the rising average, so a close under the 50-day on 1.5× volume ends the watch: that is distribution, O'Neil's sell signal. A close under it on light volume does not: leaders undercut the line and reclaim it. A stock that keeps sliding is bought by nothing, since the buy needs it within 2% of the 50-day and above the 200-day, and the 7-day look decides whether it still belongs. On the compounder, by contrast, the business ends the watch, never the price.
+- **Does breaking the setup end the watch?** Yes, on volume. The setup is the rising average, so a close under the 50-day on 1.5× volume ends the watch: that is distribution, O'Neil's sell signal. A close under it on light volume does not: leaders undercut the line and reclaim it. A stock that keeps sliding is bought by nothing, since the buy needs it within 2% of the 50-day and above the 200-day, and the 7-day Review decides whether it still belongs. On the compounder, by contrast, the business ends the watch, never the price.
 - **A rising 50-day.** No measure reads an average's slope, so "the 50-day still rising" is a check the run makes. When unit 1.2 gives an average a rising setting, it moves into the buy.
 - **A turn that gaps out of the band.** CPA and LUXE turned on Nov 23 with gaps that opened 6% and 14% over their 50-day averages, and the buy didn't fire. That is the price of waiting for the turn; a breakout or a reclaim is another playbook's buy.
 - **MA and NDAQ** are compounders on this playbook. Each moves at its next rewrite, when the owner sends it to the Writer.

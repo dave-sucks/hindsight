@@ -112,7 +112,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
     expect(prompt).not.toContain("- Trim 50% if above {priorHigh}: ");
     // The summary and the preconditions are the brief's and the writer's, not the row's.
     expect(prompt).not.toContain(JSON.stringify(`${getSetup("PEAD")!.words.name} (PEAD): ${getSetup("PEAD")!.words.about}`));
-    expect(prompt).toContain("How to read it: The surprise and the guidance confirmed from the release or the transcript; A buy more than 10% past the report day's middle is a chase");
+    expect(prompt).toContain("How to read it: The surprise and the guidance confirmed from the release or the transcript; A 20% report day is the best of it, not too late; A buy more than 10% past the report day's middle is a chase");
     expect(prompt).not.toContain("THE SETUP THIS PLAN WAS WRITTEN ON");
     expect(prompt).not.toContain("Volume — horizon-conditional");
   });

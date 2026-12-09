@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. A few runs pay for many small losses.
+Buy at half size, on the close, the day a leader knocked down with its whole group, on no news of its own, closes back over its 20-day after a higher low, once its group's fund has closed back over its own 20-day too. Sell under that higher low; add half on its close back over the 50-day; held for weeks to months. A fall that is the group's and not the company's tends to come back, and the few big runs pay for many small losses.
 
 **What qualifies:**
 
@@ -14,21 +14,20 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 - 20% or more under that high since
 - Its group's fund (its GICS industry's, else its sector's) fell 10% or more from its own high over the same weeks, and the stock fell no more than 2.5 times as much: it fell with its group, not alone
 - Its 200-day average not falling: under a falling 200-day it is a downtrend, not a sell-off
-- No bad news of its own: a guidance cut, a lost customer, an accounting question or a probe makes the fall the company's, and this playbook doesn't buy it
+- No bad news of its own: a guidance cut, a lost customer, an accounting question or a probe makes the fall the company's, and the stock no longer qualifies
 
 **How to read it:**
 
-- Nothing in the stock's own news since the watch was written that makes the fall the company's: news of its own turns the group's fall into the company's
+- Nothing in the stock's own news since the watch was written that makes the fall the company's
 - The group's fund turning with it, not the stock alone
 - A buy more than 5% past the close back over the 20-day is a chase
 
 **Its rules:**
 
 - Buys half the analyst's trade size until 20 of our own buys on it beat the market: the playbook is still proving itself here
-- Bought on the close back over the 20-day, only once the stock has made a higher low since its low and its group's fund has closed back over its own 20-day; never on the way down
-- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it; the floor stays where the buy put it
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
-- Back over its 50-day, the analyst's own sale rules for a leader take over; not back over it 30 trading days after the buy, it gets a look
+- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
+- Back over its 50-day, the analyst's own sale rules for a leader take over
 - A broken floor sells at the floor, a market flush included
 - After a sale, it is watched again only after a new fall with its group
 
@@ -74,7 +73,7 @@ The engine buys again after every floor, where the review allowed two tries per 
 
 **The floor** is the higher low, at least 1 ATR under the buy and never wider than the analyst's stop (8% on Tech Leaders). It is the low the stock held as the selling ended, so a trade under it means the turn failed.
 
-**What it expects.** +20% from the buy within about 40 trading days, wrong under the higher low. A holding that isn't back over its 50-day 30 trading days after the buy gets a look. The stock's row shows the expectation in numbers at the buy; nothing trades on it.
+**What it expects.** +20% from the buy within about 40 trading days, wrong under the higher low. A holding that isn't back over its 50-day 30 trading days after the buy gets a Review. The stock's row shows the expectation in numbers at the buy; nothing trades on it.
 
 **The add.** Half the trade size, once, on the first close back over the 50-day on 1.5 times normal volume, 5 or more trading days after the buy and above it. That close is where a corrected leader shows the big buyers are back. In the review's replay, the add lifted the average buy from +2.7% to +4.5%.
 

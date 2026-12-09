@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week.
+Buy above the gap day's high, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.
 
 **What qualifies:**
 
@@ -17,15 +17,14 @@ A neglected stock reprices on unexpected news with volume many times average; in
 **How to read it:**
 
 - It trades above the gap day's high within 10 trading days, without a close under the gap day's low
-- A buy more than 5% past the gap day's high is a chase: wait for the next line
-- The gap filling is the gap failing
+- A buy more than 5% past the gap day's high is a chase
+- A breakaway earnings gap fills within a month less than 30% of the time: the gap filling is the gap failing
 
 **Its rules:**
 
 - Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here
-- The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold
-- Adds nothing: the gap is bought once, and a third comes off once it works
-- Bought after its news; its next report is a new event, gone through only when up at least its risk
+- Adds nothing: the gap is bought once
+- Its next report is a new event: it goes through only when up at least its risk; otherwise it is sold before it
 - Once the third comes off, the floor moves up to the buy
 - A broken floor sells at the floor, a market flush included
 - After a sale, it is watched again only on a new gap of its own
@@ -34,7 +33,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - Review if gapped up 8% or more and on 3× normal volume or more. The run reads the news and writes the triggers below.
 - Buy if above {gapDayHigh}. The gap day's high.
-- Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
+- Review every 7 days. The first Review moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
 
 **Triggers with the buy:**
@@ -55,16 +54,17 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 **What it expects.** +25% from the buy within 30 trading days, wrong under the gap day's low. A real gap works early: the buys that made +25% before their floor took a median 14 trading days, and three in four took under 27. The stock's row shows it in numbers at the buy; nothing trades on it.
 
-**Selling.** The floor is the gap day's low, at least 1 ATR under the buy, written with the buy. Five trading days in, the run looks again. Buys above their buy by then reached +25% before the floor 49% of the time, and buys under it 12%, with 79% of those hitting the floor first. Above the buy, a third comes off, and the run moves the floor up to the buy. Kullamägi sells a third to half into strength on day 3 to 5 and moves the stop to break-even, because most gaps fail and this turns the failures into scratches. On the whole market, with Tech Leaders' sale behind it, that moved the median gap buy from −7% to 0% at the same average. A close under the gap day's middle on a holding sends it to the agent.
+**Selling.** The floor is the gap day's low, at least 1 ATR under the buy, written with the buy. Five trading days in, a Review brings the run back. Buys above their buy by then reached +25% before the floor 49% of the time, and buys under it 12%, with 79% of those hitting the floor first. Above the buy, a third comes off, and the run moves the floor up to the buy. Kullamägi sells a third to half into strength on day 3 to 5 and moves the stop to break-even, because most gaps fail and this turns the failures into scratches. On the whole market, with Tech Leaders' sale behind it, that moved the median gap buy from −7% to 0% at the same average. A close under the gap day's middle on a holding sends it to the agent.
 
-**The watch.** The first weekly look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base with a tighter floor: the run writes the stock on another of the analyst's playbooks that fits (the base breakout or the momentum flag where the analyst has them), or lets it go. On a drift seat that has neither, a gap that has rested two weeks has spent its news: it goes, or comes back on the pullback when it returns to a rising average. The chart's gap line only reaches back 10 trading days. A close under the gap day's low ends the watch.
+**The watch.** The first weekly Review moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base with a tighter floor: the run writes the stock on another of the analyst's playbooks that fits (the base breakout or the momentum flag where the analyst has them), or lets it go. On a drift seat that has neither, a gap that has rested two weeks has spent its news: it goes, or comes back on the pullback when it returns to a rising average. The chart's gap line only reaches back 10 trading days. A close under the gap day's low ends the watch.
 
 **The whole market, Sep 2, 2025 to Dec 1, 2026** (S&P +14.6%, `docs/plans/market-replay/2025-09-02_2026-12-01_EPISODIC_PIVOT.md`). On its own triggers the playbook bought 591 times: 465 sold at the floor (−13.1% on average), 126 still held (+31.3%), and all picks averaged −3.6% with a median of −9.3%. As the account and Tech Leaders run it, 724 buys averaged −0.5%. No buy, floor, sale or filter we tested beat zero by more than noise. The checkable rules carry no edge by themselves; any edge is the agent's reading of the news.
 
-**A crash day and a rally day.** On Nov 5, 2026 (S&P −4.4%), of 32 gap buys held, the floor sold 5, the trim fired on 1 and the 5-day look on 2. Of 23 gap watches, 10 stopped watching and none was bought. On Nov 23 (S&P +4.7%), of 18 held the floor sold 1, and of 2 watches 1 was bought.
+**A crash day and a rally day.** On Nov 5, 2026 (S&P −4.4%), of 32 gap buys held, the floor sold 5, the trim fired on 1 and the 5-day Review on 2. Of 23 gap watches, 10 stopped watching and none was bought. On Nov 23 (S&P +4.7%), of 18 held the floor sold 1, and of 2 watches 1 was bought.
 
 ## Decisions
 
+- **Dec 9, 2026 (expert review 1.16, your yes: the playbooks' words).** Every playbook's "What it is" opens with its plan, how it is bought, how it is sold and how long it is held, then one sentence on why it works; its rules keep only size, adds, reports, how the floor moves and after a sale. Where a buy after a report sits is now the first words of Post-earnings drift and Episodic pivot. The sentence on a % move from yesterday's close left their rules: the trigger tool's reply still gives such a buy its line today and tomorrow.
 - **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a playbook still proving itself is now this playbook's first rule, "Buys half until 20 of our own gap buys beat the market", which the run reads and follows, in place of the code's × 0.5 on the risk.
 - **Dec 3, 2026 (expert review 1.7).**
   - **What a buy expects:** +25% from the buy in about 30 trading days, wrong under the gap day's low. A playbook's expectation can now be a gain from the buy in percent as well as a chart level.

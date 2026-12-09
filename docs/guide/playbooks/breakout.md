@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months; a close back under the pivot is a failed breakout.
+Buy the day a stock in a long uptrend clears the high of a tight base of 4 or more weeks on heavy volume, at most 5% past it. Sell on a close back under the base's high, or the moment it trades under the base's low, and trim a third on the way up; held for weeks to months. A base that tightens under a clear ceiling means the sellers are used up, and a breakout on heavy volume is the big funds buying what is left.
 
 **What qualifies:**
 
@@ -17,17 +17,17 @@ A stock in a long uptrend that has moved sideways for 4 or more weeks in a tight
 
 **How to read it:**
 
-- A real breakout is above the pivot and holding, not a poke that slips back
+- A real breakout holds above the base's high; a poke that slips back is not one
 - Breakout-day volume below average is a breakout that may not hold
 
 **Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
 - Adds on strength only: a second buy on a new base above the first, never below what we paid
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - As it works, the floor moves up under each new tight stretch, keeping part of the gain
 - A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again for a new base and its pivot
+- After a sale, it is watched again for a new base
 
 **Triggers on a watch:**
 

@@ -6,31 +6,31 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
+Buy while the stock holds above the middle of a strong report day, sell under that day's low, and hold to the next report with no trim; held for weeks. The market takes weeks to price a big surprise, so a report it bought hard on heavy volume keeps drifting, and the bigger that day's move, the further it drifts.
 
 **What qualifies:**
 
-- Reported 1 to 3 trading days ago: the drift's buy is made in those days, and past them the setup no longer applies
+- Reported 1 to 3 trading days ago: the buy is made in those days, and past them the playbook no longer applies
 - An EPS surprise of 5% or more and a revenue beat; guidance raised
-- The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet
+- The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judge it only once that day has closed
 - Not already 10% or more past the report day's middle
 - Never a beat the market sold: a beat that gaps down is a fade signal, not a buy
 
 **How to read it:**
 
 - The surprise and the guidance confirmed from the release or the transcript
+- A 20% report day is the best of it, not too late
 - A buy more than 10% past the report day's middle is a chase
 - A beat with flat or vague guidance is a weak drift
+- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
 - Estimates not revised up in the 1–10 days after the report is a drift that isn't coming
 
 **Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy
-- The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold
 - Adds nothing: the drift is bought once and held to the next report
-- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
-- Goes through the next report only when up at least its risk, else it is sold before it
-- After a report, a gap down on heavy volume that closes near the day's low is a sale, beat or miss: a drift reverses that way
+- Goes through the next report only when up at least its risk; otherwise it is sold before it
+- After a report, a gap down on heavy volume that closes near the day's low sells, beat or miss: that is how a drift reverses
 - The floor stays at the report day's low until new structure forms above it
 - A broken floor sells at the floor, a market flush included
 - After a sale, it is let go until its next report
@@ -73,12 +73,13 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 **What a buy expects.** Twice its risk above the buy in about 60 trading days, wrong under the floor. The drift scales with the report day's move (best move in 60 days: a median 11%, 14% and 22% for report days up 0–10%, 10–20% and 20%+), and so does the floor's distance, so twice the risk is reached about as often whatever the size (35–40%), where a flat +10% is reached 33% to 57%.
 
-**Selling.** No trim: the drift pays through its few big winners while most buys end at the floor. Holding returned +0.27 times the risk; trimming half at the prior high or twice the risk, +0.18; the account's 6% give-back, +0.01; a 20% one, +0.23. So PEAD Specialist's Triggers tab has its own give-back, sent to the analyst: "Sell if down 20% from the high since we bought and up 1% from what we paid". It shares the account's 6% give-back's slot, so it replaces that line on this analyst's stocks, as Tech Leaders' 20% does; it fires only while the stock is still up on the buy, and the sale goes through your approval switch like any other. The drift runs to the next report, a median 61 trading days after the buy, and the account's look before a report is the moment. A holding up at least its risk may be held through it, since part of the drift comes at the next reports (Bernard and Thomas 1990): holding through beat selling before in every band (up one to three times the risk: +2.6 against +2.0). One that isn't is sold before: 17% of next reports opened under the floor, and without a cushion the worst cost four times the risk (O'Neil holds through a report only with a cushion).
+**Selling.** No trim: the drift pays through its few big winners while most buys end at the floor. Holding returned +0.27 times the risk; trimming half at the prior high or twice the risk, +0.18; the account's 6% give-back, +0.01; a 20% one, +0.23. So PEAD Specialist's Triggers tab has its own give-back, sent to the analyst: "Sell if down 20% from the high since we bought and up 1% from what we paid". It shares the account's 6% give-back's slot, so it replaces that line on this analyst's stocks, as Tech Leaders' 20% does; it fires only while the stock is still up on the buy, and the sale goes through your approval switch like any other. The drift runs to the next report, a median 61 trading days after the buy, and the account's Review before a report is the moment. A holding up at least its risk may be held through it, since part of the drift comes at the next reports (Bernard and Thomas 1990): holding through beat selling before in every band (up one to three times the risk: +2.6 against +2.0). One that isn't is sold before: 17% of next reports opened under the floor, and without a cushion the worst cost four times the risk (O'Neil holds through a report only with a cushion).
 
 **Adding.** None of its own. A second strong report is a new drift, decided at the look after it.
 
 ## Decisions
 
+- **Dec 9, 2026 (expert review 1.16, your yes: the playbooks' words).** Every playbook's "What it is" opens with its plan, how it is bought, how it is sold and how long it is held, then one sentence on why it works; its rules keep only size, adds, reports, how the floor moves and after a sale. Where a buy after a report sits is now the first words of Post-earnings drift and Episodic pivot. The sentence on a % move from yesterday's close left their rules: the trigger tool's reply still gives such a buy its line today and tomorrow.
 - **Dec 3, 2026 (expert review 1.9c, the owner's yes).** The estimate-revision playbook is deleted. It was a screen that handed its buy to this playbook or the pullback, and no stock was ever saved on it. Earnings traders read rising estimates as a qualifier on a stock that still needs its own buy, and the research measures them across many stocks over months. Each followed stock's row keeps its revisions (up and down in 4 weeks).
 - **Dec 3, 2026 (expert review 1.6).** The keys are the report day's, not the newest 3% gap. The buy expects twice its risk in about 60 trading days. No trim; no 60-day look of its own (it came at about 42 trading days); the drift runs to the next report, held through it only with a cushion of the risk. The playbook says its edge is the size of the reaction. Each stock's row and the Writer's chart say the report day. PEAD Specialist's text loses the lines the playbook owns or contradicts (with 1.7: "already gapped 10%+", "don't chase day-of gap ups", "don't hold into the next print", "exit on a reversal candle", "revisions up within 72 hours"); its sizing paragraph waits for its own review (1.0c). Replayed on the Nov 20 fall (S&P −3.6%) and the Nov 23 bounce (+4.7%): PANW's numbers are the same either way (low $350.52, middle $360.26; its buy line crossed Nov 20 and the close under its low ended the watch); KEYS had no numbers until the Nov 23 market gap gave it that day's, and now has its report day's (low $260.41, middle $272.98), which failed the test; AS's numbers stay its Nov 17 report's instead of moving to its Nov 23 open. No drift holding was on the book, so the trim and the review change fired nothing either way.
 - **Dec 3, 2026 (expert review 1.6-7, your yes: "Yes, 20%").** PEAD Specialist's Triggers tab gets a 20% give-back from the high, sent to the analyst, never Auto, the same rule as Tech Leaders'; the account's 6% no longer reaches its stocks. Written with the text edit by `scripts/expert-review-1-6-pead-specialist-text.ts` after the merge.

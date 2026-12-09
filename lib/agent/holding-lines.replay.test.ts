@@ -40,7 +40,7 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
     for (const s of TECH_LEADERS) expect(text).toContain(`${s.words.name} (${s.id}): `);
     expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(4);
     expect(text).toContain("\n- H1 · ");
-    expect(text).toContain("How to read it: A real breakout is above the pivot and holding");
+    expect(text).toContain("How to read it: A real breakout holds above the base's high");
     expect(text).toContain("Its rules: Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half; Adds on strength only");
     // What MU was judged on at 7:02 PM is now said as what a buy needs, not what a holding needs.
     expect(text).not.toContain("What qualifies:");
