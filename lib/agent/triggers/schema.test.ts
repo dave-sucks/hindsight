@@ -182,7 +182,7 @@ describe("the condition a model writes", () => {
     });
     it("a line the measure can't read comes back with its own lines", () => {
       expect(refusal({ watch: "move", is: "below", value: 5, variable: "sma100" })).toBe(
-        'For move, "sma100" isn\'t a line it reads. Its lines: prev_close, close_5d, close_20d, entry, peak, sma20, sma50, sma150, sma200, high52.',
+        'For move, "sma100" isn\'t a line it reads. Its lines: prev_close, close_5d, close_20d, entry, peak, sma20, sma50, sma150, sma200, high20, high52.',
       );
       expect(refusal({ watch: "price", is: "below", value: "sma100" })).toContain('For price, "sma100" is neither a line nor a chart key');
     });

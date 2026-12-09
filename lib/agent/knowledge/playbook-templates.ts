@@ -16,6 +16,7 @@ import type { FireMode } from "@/lib/agent/triggers/fire-mode";
 import type { TriggerAction } from "@/lib/agent/triggers/types";
 import type { VariableId } from "@/lib/agent/triggers/condition";
 import type { FloorLine, SetupId, TemplateCondition, TemplatePredicate } from "./setups";
+import { WATCHING_TEMPLATES } from "./watching-playbooks";
 
 export const WRITTEN_ON = ["WATCH", "PROPOSAL", "FILL"] as const;
 export type WrittenOn = (typeof WRITTEN_ON)[number];
@@ -68,6 +69,7 @@ export const SELLOFF_LOOK_SESSIONS = 30;
 const onCloseOver = (variable: VariableId): TemplateCondition => ({ watch: "price", is: "above", variable, settings: { close: true } });
 
 export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
+  ...WATCHING_TEMPLATES,
   PRE_CATALYST: [
     { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, inTheRunUp] }, rationale: "A new 20-day high, read live: the market has started pricing the event up.", writtenOn: "WATCH" },
     // Four days, so a window that opens on a weekend or a holiday still gets its session; a watch filed inside the window was just researched and gets none.

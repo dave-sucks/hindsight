@@ -60,6 +60,11 @@ export function lineToday(c: Condition, ctx: LineContext): number | null {
   if (c.watch !== "move" || c.value == null || !c.variable || c.settings?.at === "peak") return null;
   if (c.is === "near") return snapshotLevel(c.variable, ctx);
   if (c.variable === "peak") return trailFireLevel(c.value, { peak: ctx.position?.peakPrice, isLong: long });
+  // Down from the 20-day high: the line sits that % under it.
+  if (c.variable === "high20" && c.is === "below") {
+    const high = snapshotLevel("high20", ctx);
+    return high == null ? null : high * (1 - c.value / 100);
+  }
   if (c.variable === "entry") {
     const avg = ctx.position?.avgCost;
     if (avg == null || avg <= 0 || (c.is !== "above" && c.is !== "below")) return null;
@@ -189,6 +194,7 @@ export function lineState(c: Condition, ctx: LineContext): LineState | null {
   // Up on the entry fires when the position gains the % (a long's price rises, a short's falls); a trail fires against the side.
   if (c.variable === "entry") return single(price, lineToday(c, ctx), long === (c.is === "above") ? "above" : "below", true);
   if (c.variable === "peak") return single(price, lineToday(c, ctx), long ? "below" : "above", true);
+  if (c.variable === "high20") return single(price, lineToday(c, ctx), "below", true);
   const base = pastClose(c.variable, ctx);
   if (base == null || !(base > 0)) return null;
   return single(price, c.is === "above" ? base * (1 + c.value / 100) : base * (1 - c.value / 100), c.is, true);

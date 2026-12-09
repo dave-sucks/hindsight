@@ -286,7 +286,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-07: +279, expert review F3 (g-trail-refused): edit_triggers' % move says which line takes which direction, and its `variable` and `settings.at` fields say what they hold (a trail is variable "peak").
   // 2026-12-07: −9, tracker note-tool-takes-ticker: a run's write_note names the stock by its ticker; code finds its thesis.
   // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
-  "research-run": 28_074,
+  // 2026-12-09: +191, expert review 1.16-4: the playbook ids the tools take gain the four watching playbooks, and a % move can be down from the 20-day high.
+  "research-run": 28_265,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -349,7 +350,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-07: +279, expert review F3 (g-trail-refused): edit_triggers' % move says which line takes which direction, and its `variable` and `settings.at` fields say what they hold (a trail is variable "peak").
   // 2026-12-07: −9, the same write_note.
   // 2026-12-08: −4, expert review 5.10-6: stop_watching says the stock shows as Stopped watching with the reason as its closing note.
-  tactical: 27_463,
+  // 2026-12-09: +191, expert review 1.16-4: the playbook ids the tools take gain the four watching playbooks, and a % move can be down from the 20-day high.
+  tactical: 27_654,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -428,7 +430,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-08: +2,655, review 5.9-1/5.9-2: screen_stocks gains the SEC figures' eight growth, margin and return filters. The tool's shape is redone next (one filter list, not a field per column).
   // 2026-12-08: −10,553, review 5.9-2: screen_stocks takes one filter list ({column, min, max} or {column, is}) with each column named once, grouped, in its description, where each of 44 columns was its own field with its own {min, max} and description (13,561 → 3,008 characters).
   // 2026-12-08: +196, review 5.9-R: screen_stocks says again what it doesn't have (estimate revisions, forward estimates, fund holdings; reports from Nov 8; no growth or margins for a foreign filer or a bank).
-  principal: 42_877,
+  // 2026-12-09: +128 / +191 / +191, expert review 1.16-4: the playbook ids the tools take gain the four watching playbooks, and a % move can be down from the 20-day high (the event watch's dip).
+  principal: 43_005,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

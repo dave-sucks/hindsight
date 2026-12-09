@@ -8,7 +8,7 @@
 import { DIALOG_ACTIONS, MEASURES, TRIGGER_TYPES, directionWords, sentenceOf, type Condition, type MeasureDef } from "@/lib/agent/triggers/condition";
 import { rangeWords, valueRange } from "@/lib/agent/triggers/condition/range";
 import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
-import { SETUPS, type Setup } from "@/lib/agent/knowledge/setups";
+import { SETUPS, isWatchingPlaybook, type Setup } from "@/lib/agent/knowledge/setups";
 import { TRIGGER_TYPE_DOCS } from "./trigger-examples";
 
 const ACTION_WORD: Record<TriggerAction, string> = { ENTER: "buy", ADD: "add", TRIM: "trim", EXIT: "sell", STOP_WATCHING: "stop watching", REVIEW: "review", RUN_PORTFOLIO_MANAGER: "run the Portfolio Manager" };
@@ -98,8 +98,9 @@ function setupSection(s: Setup): string[] {
   const w = s.words;
   const out = [`## ${w.name}`, "", `\`${s.id}\``, "", w.about, ""];
   if (w.qualifies.length) out.push("**What qualifies:**", "", ...w.qualifies.map((p) => `- ${p}`), "");
+  if (w.ways?.length) out.push("**The ways in** (each moves the stock onto a trade playbook):", "", ...w.ways.map((x) => `- ${x.name}, onto ${SETUPS.find((t) => t.id === x.playbook)?.words.name ?? x.playbook}: ${x.starts}`), "");
   if (w.howToRead.length) out.push("**How to read it:**", "", ...w.howToRead.map((c) => `- ${c}`), "");
-  if (w.rules.length) out.push("**Its rules** (size, adds, a report, the floor, a flush, after a sale):", "", ...w.rules.map((r) => `- ${r}`), "");
+  if (w.rules.length) out.push(w.ways?.length ? "**When it's done:**" : "**Its rules** (size, adds, a report, the floor, a flush, after a sale):", "", ...w.rules.map((r) => `- ${r}`), "");
   for (const [on, label] of [["WATCH", "on a watch"], ["PROPOSAL", "with the buy"], ["FILL", "at the fill"]] as const) {
     const lines = s.triggers.filter((t) => t.writtenOn === on);
     if (lines.length) out.push(`**Triggers ${label}:**`, "", ...lines.map((t) => `- ${sentenceOf(t as unknown as Trigger)}. ${t.rationale}`), "");
@@ -130,16 +131,20 @@ export function withPlaybookRules(page: string, id: string): string {
 }
 
 export function setupsMarkdown(): string {
+  const watching = SETUPS.filter(isWatchingPlaybook);
+  const trade = SETUPS.filter((s) => !isWatchingPlaybook(s));
   const out: string[] = [
     "# Playbooks",
     "",
-    `**Every playbook, with its rules.** The ${SETUPS.length} kinds of trade an analyst can take. Each is two parts: its words (what it is, what qualifies, how to read it, its rules) and its triggers.`,
+    `**Every playbook, with its rules.** The ${trade.length} trade playbooks, the kinds of trade an analyst can take, then the ${watching.length} watching playbooks, one per analyst, that a watched stock waits on until a way in starts. Each is two parts: its words (what it is, what qualifies, how to read it, its rules) and its triggers.`,
     "",
     "This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its floor trigger's closest distance there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).",
     "",
-    "Each playbook carries its own buy condition.",
+    "Each trade playbook carries its own buy condition. A watching playbook's triggers only ask for a look: when one decides a way has started, the stock moves onto that way's trade playbook.",
     "",
   ];
-  for (const s of SETUPS) out.push(...setupSection(s));
+  for (const s of trade) out.push(...setupSection(s));
+  out.push("# Watching playbooks", "");
+  for (const s of watching) out.push(...setupSection(s));
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }

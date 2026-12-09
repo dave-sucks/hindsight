@@ -16,7 +16,7 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, isWatchingPlaybook, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
@@ -128,7 +128,9 @@ export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: s
  * not how each is watched (expert review F1-29; it read every playbook in
  * full, 11,487 characters). What each playbook is, is a line of the analyst.
  */
-export function playbookBuysBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null): string {
+export function playbookBuysBlock(all: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null): string {
+  // A watching playbook has no buy: its ways are the trade playbooks listed here.
+  const setups = all.filter((s) => !isWatchingPlaybook(s));
   if (!setups.length) return "";
   const one = (s: Setup) => {
     const buys = playbooks ? playbooks(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER").map(templateSentence) : [];

@@ -46,7 +46,7 @@ import {
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { actionProblem, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
-import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup, isWatchingPlaybook } from "@/lib/agent/knowledge/setups";
 import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
 import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
@@ -634,6 +634,16 @@ export async function saveThesis(
     return {
       summary: `Thesis ${args.thesis_id} belongs to a different analyst.`,
       data: { ok: false, error: "analyst_mismatch" },
+      sources: [],
+    };
+  }
+
+  // A stock we hold is traded on a trade playbook: a watching playbook has no lines for a holding (expert review 1.16).
+  const watchingAsked = isNamedSetup(args.setup_id) ? getSetup(args.setup_id) : undefined;
+  if (existing.status === "HOLDING" && watchingAsked && isWatchingPlaybook(watchingAsked)) {
+    return {
+      summary: `$${existing.ticker} is held, and ${watchingAsked.words.name} is a watching playbook: it has no lines for a holding. Name the trade playbook the trade is on.`,
+      data: { ok: false, error: "watching_playbook_on_holding" },
       sources: [],
     };
   }

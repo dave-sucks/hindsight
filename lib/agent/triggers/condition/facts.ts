@@ -52,6 +52,9 @@ const FACTS: Partial<Record<Watch, Facts>> = {
   },
   move: (c, snap, px) => {
     if (smaPeriod(c.variable)) return average(c, snap, px, null);
+    if (c.variable === "high20") {
+      return px == null ? null : `prior 20-day high ${$(snap.high20)}; price ${$(px)} (${(((snap.high20 - px) / snap.high20) * 100).toFixed(1)}% below)`;
+    }
     if (c.variable === "high52") {
       return px == null ? null : `52-week high ${$(snap.high52w)}; price ${$(px)} (${(((snap.high52w - px) / snap.high52w) * 100).toFixed(1)}% below)`;
     }

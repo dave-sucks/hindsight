@@ -98,6 +98,12 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
         const gain = gainFrom(avg, at, ctx);
         return c.is === "above" ? gain >= v : gain <= -v;
       }
+      // Down from the 20-day high: how far under it the price is now (a dip inside a run-up, expert review 1.16).
+      if (variable === "high20" && c.is === "below") {
+        const high = snapshotLevel(variable, ctx);
+        if (high == null || high <= 0 || price == null) return false;
+        return ((high - price) / high) * 100 >= v;
+      }
       if (variable === "peak") {
         const peak = ctx.position?.peakPrice;
         if (peak == null || peak <= 0 || price == null) return false;

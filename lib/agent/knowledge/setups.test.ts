@@ -17,15 +17,22 @@ import {
   getSetup,
   setupIndex,
   templatePlaceholders,
+  TRADE_SETUP_IDS,
+  isWatchingPlaybook,
 } from "./setups";
+import { WATCHING_IDS } from "./watching-playbooks";
+
+const TRADE = SETUPS.filter((s) => !isWatchingPlaybook(s));
 import { STRATEGY_ARCHETYPES } from "./strategy-archetypes";
 import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 describe("the setup catalog", () => {
-  it("has the eight playbooks, each id once (expert review 1.9b–f deleted five; 1.15 added the sell-off leader)", () => {
-    expect(SETUPS).toHaveLength(8);
-    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(8);
+  it("has the eight trade playbooks and the four watching playbooks, each id once (expert review 1.9b–f deleted five; 1.15 added the sell-off leader; 1.16 the watching playbooks)", () => {
+    expect(SETUPS).toHaveLength(12);
+    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(12);
+    expect(TRADE.map((s) => s.id)).toEqual([...TRADE_SETUP_IDS]);
+    expect(SETUPS.filter(isWatchingPlaybook).map((s) => s.id)).toEqual([...WATCHING_IDS]);
     expect(SETUPS.map((s) => s.id)).toEqual([...SETUP_IDS]);
   });
 
@@ -43,7 +50,7 @@ describe("the setup catalog", () => {
   // sentence, failure signs, a code, the constants at the top of this file) went into a trigger or the words.
   it("is exactly two parts, its words and its triggers: no third part, and no field only one playbook uses", () => {
     for (const s of SETUPS) expect([s.id, Object.keys(s).sort()]).toEqual([s.id, ["id", "triggers", "words"]]);
-    expect([...new Set(SETUPS.flatMap((s) => Object.keys(s.words)))].sort()).toEqual(["about", "expects", "howToRead", "name", "qualifies", "rules"]);
+    expect([...new Set(SETUPS.flatMap((s) => Object.keys(s.words)))].sort()).toEqual(["about", "expects", "howToRead", "name", "qualifies", "rules", "ways"]);
     // Every field and every field inside one (what a buy expects, the floor trigger's line), by path. A value with two
     // shapes (a chart key or the average's ATR; trading days or days before the event) is one field's value, not two
     // fields; a trigger's condition is the one condition shape every trigger shares (lib/agent/triggers/condition).
@@ -60,7 +67,8 @@ describe("the setup catalog", () => {
   });
 
   it("each floor trigger carries its own chart line and closest distance; no other trigger does", () => {
-    for (const s of SETUPS) {
+    for (const s of SETUPS) if (isWatchingPlaybook(s)) expect([s.id, s.triggers.filter((t) => t.floor).length]).toEqual([s.id, 0]);
+    for (const s of TRADE) {
       const floors = s.triggers.filter((t) => t.floor);
       expect([s.id, floors.length, floors[0]?.action, floors[0]?.writtenOn]).toEqual([s.id, 1, "EXIT", "PROPOSAL"]);
       expect([s.id, floorOf(s) === floors[0].floor, closestAtrOf(s)]).toEqual([s.id, true, 1]);
@@ -100,8 +108,8 @@ describe("the setup catalog", () => {
     ]);
   });
 
-  it("every playbook writes a buy of its own: no playbook is only a screen (gap g-screen-playbooks)", () => {
-    for (const s of SETUPS) expect({ id: s.id, buys: s.triggers.some((t) => t.action === "ENTER") }).toEqual({ id: s.id, buys: true });
+  it("every trade playbook writes a buy of its own: no playbook is only a screen (gap g-screen-playbooks)", () => {
+    for (const s of TRADE) expect({ id: s.id, buys: s.triggers.some((t) => t.action === "ENTER") }).toEqual({ id: s.id, buys: true });
   });
 
   it("every placeholder a template uses is defined", () => {
@@ -122,7 +130,7 @@ describe("the setup catalog", () => {
     // The gap playbook is half until our own gap buys show an edge (the owner's call, expert review 1.7-10).
     expect(getSetup("EPISODIC_PIVOT")?.words.rules[0]).toBe("Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here");
     expect(getSetup("COMPOUNDER_ACCUMULATION")?.words.rules[0]).toMatch(/^Buys in two equal halves/);
-    for (const s of SETUPS) expect([s.id, /^(Sized at|Buys half|Buys in two)/.test(s.words.rules[0])]).toEqual([s.id, true]);
+    for (const s of TRADE) expect([s.id, /^(Sized at|Buys half|Buys in two)/.test(s.words.rules[0])]).toEqual([s.id, true]);
   });
 
   it("the two playbooks that buy on a report say where the buy sits, in their own rules (expert review F1-35)", () => {
@@ -135,15 +143,29 @@ describe("the setup catalog", () => {
     for (const s of SETUPS) if (!["EPISODIC_PIVOT", "PEAD"].includes(s.id)) expect([s.id, s.words.rules.some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
   });
 
-  it("an analyst's setups are its own setting, in its order; none chosen = the whole catalog; an unknown id is ignored (DAV-280)", () => {
+  it("an analyst's setups are its own setting, in its order; none chosen = every trade playbook; an unknown id is ignored (DAV-280)", () => {
     expect(setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]).map((s) => s.id)).toEqual(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]);
-    expect(setupsForAnalyst([]).map((s) => s.id)).toEqual(SETUPS.map((s) => s.id));
+    expect(setupsForAnalyst([]).map((s) => s.id)).toEqual([...TRADE_SETUP_IDS]);
+    expect(setupsForAnalyst(["LEADER_WATCH", "BASE_BREAKOUT"]).map((s) => s.id)).toEqual(["LEADER_WATCH", "BASE_BREAKOUT"]);
     expect(setupsForAnalyst(["GONE", "PRE_CATALYST"]).map((s) => s.id)).toEqual(["PRE_CATALYST"]);
   });
 
-  it("looks up case-insensitively and indexes all eight", () => {
+  it("looks up case-insensitively and indexes all twelve", () => {
     expect(getSetup("base_breakout")?.id).toBe("BASE_BREAKOUT");
-    expect(setupIndex()).toHaveLength(8);
+    expect(setupIndex()).toHaveLength(12);
+  });
+
+  // The watching playbooks (expert review 1.16, piece 4): every trigger asks for a look, and each way in names a trade playbook.
+  it("a watching playbook's triggers only ask for a look, on a watch, priced from no chart key", () => {
+    for (const s of SETUPS.filter(isWatchingPlaybook)) {
+      for (const t of s.triggers) expect([s.id, t.action, t.writtenOn, templatePlaceholders(t.predicate)]).toEqual([s.id, "REVIEW", "WATCH", []]);
+    }
+  });
+  it("each way in moves the stock onto a trade playbook", () => {
+    for (const s of SETUPS.filter(isWatchingPlaybook)) {
+      expect(s.words.ways!.length).toBeGreaterThan(0);
+      for (const w of s.words.ways!) expect([s.id, w.name, (TRADE_SETUP_IDS as readonly string[]).includes(w.playbook)]).toEqual([s.id, w.name, true]);
+    }
   });
 });
 
@@ -152,11 +174,11 @@ describe("read_knowledge_library — topic 'setup'", () => {
   const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
   const opts = { toolCallId: "t", messages: [] };
 
-  it("returns the index of eight", async () => {
+  it("returns the index of twelve", async () => {
     const r = await tool.execute({ topic: "setup" }, opts);
     expect(r.ok).toBe(true);
-    expect(r.data.count).toBe(8);
-    expect(r.summary).toMatch(/^8 playbooks:/);
+    expect(r.data.count).toBe(12);
+    expect(r.summary).toMatch(/^12 playbooks:/);
   });
 
   it("returns a full entry with readable content: the playbook's words, then its triggers", async () => {
