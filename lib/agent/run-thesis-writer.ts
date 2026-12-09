@@ -978,7 +978,7 @@ export function buildWriterSaveCall(
   if (args.mode === "mint") {
     const look = lookAgainTrigger(d.review);
     const review = args.reviewCadenceDays
-      ? [{ predicate: { watch: "repeat", value: args.reviewCadenceDays }, action: "REVIEW", rationale: `Look at this every ${args.reviewCadenceDays} day(s), from the last review.` }]
+      ? [{ predicate: { watch: "repeat", value: args.reviewCadenceDays }, action: "REVIEW", rationale: `Review every ${args.reviewCadenceDays} day(s), from the last review.` }]
       : [];
     // The save keeps one of each kind: the clock the stock was sent with first, then the playbook's, then the save's Review.
     const sent = oneOfEachKind([

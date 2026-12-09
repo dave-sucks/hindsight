@@ -103,8 +103,14 @@ export const FAST_FALL_PCT = 10;
 /** A gain that's gone: our best gain since the buy was at least this %, and the price is now under what we paid. */
 export const GAIN_GONE_PCT = 10;
 
-/** Notes these rules carried before Dec 3, 2026: still code's on the rows that hold them (templateNotes). */
-const OLD_NOTES = ["A big day up on heavy volume: something happened.", "A big day down on heavy volume: something happened."];
+/** Notes these rules carried before (Dec 3, 2026; the "look" ones until Dec 9): still code's on the rows that hold them (templateNotes). */
+const OLD_NOTES = [
+  "A big day up on heavy volume: something happened.",
+  "A big day down on heavy volume: something happened.",
+  "5% under what we paid: a look at whether the case still holds.",
+  "Look at this every day.",
+  "Look at this every 2 days, counting from the last real review.",
+];
 
 function bigDayTrigger(is: "above" | "below"): Trigger {
   return {
@@ -177,7 +183,7 @@ export function accountStandingRules(): Trigger[] {
 }
 
 /**
- * "Look at this again every N days", counted from the last actual review.
+ * "Review every N days", counted from the last actual review.
  *
  * The review clock, and the ONLY thing that decides whether an analyst
  * spends money reviewing a watched name (DAV-209). With one, the daily run
@@ -195,8 +201,8 @@ export function reviewCadenceTrigger(days: number): Trigger {
     action: "REVIEW",
     rationale:
       days === 1
-        ? `Look at this every day.`
-        : `Look at this every ${days} days, counting from the last real review.`,
+        ? `Review every day.`
+        : `Review every ${days} days, counting from the last real review.`,
   };
 }
 

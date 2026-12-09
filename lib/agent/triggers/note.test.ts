@@ -39,6 +39,10 @@ describe("a trigger's note", () => {
     for (const t of [...ceg.thesisBefore.triggers, ...ceg.analyst.triggers.filter((r) => stillOn.has(r.id))]) expect(writtenNote(t)).toBeNull();
     expect(ceg.analyst.triggers.filter((t) => t.source === "PRINCIPAL" && t.rationale?.includes("DAV-279"))).toHaveLength(2);
     expect(writtenNote({ rationale: "Look at this every 7 days, counting from the last real review." })).toBeNull();
+    // Dec 9: the defaults say Review, not "a look"; rows saved with the old words are still code's.
+    expect(writtenNote({ rationale: "Review every 7 days, counting from the last real review." })).toBeNull();
+    expect(writtenNote({ rationale: "5% under what we paid: a look at whether the case still holds." })).toBeNull();
+    expect(writtenNote({ rationale: "5% under what we paid: a Review of whether the case still holds." })).toBeNull();
     expect(writtenNote({ rationale: "I buy when it breaks above $331.00.", source: "AGENT" })).toBeNull();
   });
   it("the notes the analyst wrote on CEG's floor and target are kept (10-08)", () => {
