@@ -74,6 +74,11 @@ export interface Base {
   endDate: string;
   /** Range of the base's final LAST_CONTRACTION_BARS sessions, percent of their high. */
   lastContractionPct: number;
+  /**
+   * The low of those final sessions: the last tight area's low, where a breakout is wrong (expert review 1.16-2).
+   * Absent on a chart built before it was kept.
+   */
+  lastContractionLow?: number;
   /** Live price above the pivot — the base has been broken out of. */
   brokenOut: boolean;
 }
@@ -402,6 +407,7 @@ export function detectBase(bars: DailyBar[], price: number): Base | null {
     startDate: bars[best.start].date,
     endDate: bars[best.end].date,
     lastContractionPct: round1(((tHi - tLo) / tHi) * 100),
+    lastContractionLow: round2(tLo),
     brokenOut: price > best.hi,
   };
 }

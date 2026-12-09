@@ -325,6 +325,7 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
     "{higherLow}": c?.flush?.higherLow?.price,
     "{high20}": c?.range.high20,
     "{baseLow}": c?.base?.low,
+    "{tightLow}": c?.base?.lastContractionLow,
     "{priorHigh}": above,
     // With no chart, whether a prior high is above the buy is unknown: no number.
     "{priorHighOrTwiceRisk}": !c || buy == null ? null : above ?? (at.sale != null && at.sale < buy ? buy + 2 * (buy - at.sale) : null),
@@ -343,7 +344,7 @@ export function noNumberWhy(name: Placeholder, at: FillPrices): string {
   if (["{sellPrice}", "{priorHigh}", "{priorHighOrTwiceRisk}", "{twiceRisk}"].includes(name) && at.buy == null) return "it is measured from our buy, and we don't own the stock";
   if (name === "{twiceRisk}") return "the stock has no sell price under the buy";
   if (!at.chart && name !== "{sellPrice}") return "the chart couldn't be read";
-  if (["{pivot}", "{pivotChase}", "{pivotExpected}", "{baseLow}"].includes(name)) return "the chart has no base";
+  if (["{pivot}", "{pivotChase}", "{pivotExpected}", "{baseLow}", "{tightLow}"].includes(name)) return "the chart has no base";
   if (name.startsWith("{gapDay")) return "the chart has no gap up of 3% or more in the last 10 sessions";
   if (name.startsWith("{reportDay")) return "the chart has no report day in the last 10 sessions: no report, its session hasn't closed yet, or the calendar couldn't be read";
   if (name === "{swingLow}") return "the chart has no confirmed swing low";
