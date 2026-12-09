@@ -74,7 +74,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +164, which playbook fits now: the morning run reads each watch as it trades today, not through the playbook it was filed under, and moves one its buy has left behind onto the playbook of the analyst's that fits what it is doing now, or leaves it where it is and says why (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // 2026-12-09: +110, the work list finishes each stock (its decision and its note) before the next, and the watches are read after every stock started is finished (scored: three morning runs made the right call and ran out of turns before the note).
-  daily: 14_513,
+  // 2026-12-09: +22,869, the reviewers' fixes (#1393, Dave's yes): the analyst's playbooks in full, as the trigger run gets them, in place of the index (+22,266 on the sample's analyst); what-holds says when a trader moves a stock, carries a second buy, adds a Review or only updates the thesis (+490); a watch with no playbook and a Review to bring it back waits, let go only when nothing would ever make a playbook fit (+113).
+  daily: 37_382,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -129,7 +130,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +17, Dave's words (a Review trigger, a buy, a setup): watching.md says a stock on the watching playbook waits for a buy, each Review trigger's reason naming the playbook it moves onto (no "way in", no "look").
   // 2026-12-09: −662, the playbooks review (words): watching.md is gone (it named a kind of playbook and put a condition on buying a stock on it); what-holds says the run that sees a different trade moves the stock onto the playbook that fits it, the Writer only for a case that needs rewriting; a Review is called a Review (how-a-review-ends.md).
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
-  tactical: 11_817,
+  // 2026-12-09: +490, the reviewers' fixes (#1393): what-holds says when a trader moves a stock, carries a second buy beside the first, adds a Review or only updates the thesis.
+  tactical: 12_307,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -317,7 +319,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −126, Dave's yes (the four watching playbooks deleted): the playbook ids the tools take lose the four.
   // 2026-12-09: +130, playbook review §8 item 1 (Dave's yes): the trigger add field says buys at prices stack and a second floor or upside sale replaces the first.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
-  "research-run": 29_392,
+  // 2026-12-09: +65, the reviewers' fixes (#1393): propose_move says a playbook switch within the same analyst is the run that sees the stock, not the Writer.
+  "research-run": 29_504,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -390,7 +393,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −126, Dave's yes (the four watching playbooks deleted): the playbook ids the tools take lose the four.
   // 2026-12-09: +130, the same.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
-  tactical: 28_783,
+  // 2026-12-09: +65, the same.
+  tactical: 28_895,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.

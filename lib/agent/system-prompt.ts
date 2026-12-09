@@ -22,7 +22,8 @@ import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest } from "@/lib/agent/engine/types";
-import { playbookIndexText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
+import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 
 // ─── Daily-Run System Prompt ──────────────────────────────────────────────────
@@ -73,8 +74,8 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
     context: {
       the_analyst: analystBrief(analyst, capacity),
       the_book: book,
-      // Its playbooks as an index, as the live run's loader writes it (lib/agent/context/playbooks.ts).
-      playbook_index: playbookIndexText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined)),
+      // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
+      playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
       this_week: thisWeekText(runInput.earnings, runInput.filings),
     },
   });

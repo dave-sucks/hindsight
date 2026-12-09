@@ -23,7 +23,7 @@ function morning(day: string, opts: { digest?: boolean; rules?: string; message?
       ...(opts.digest === false ? [] : [{ id: "market_digest" as const, text: `The digest of ${day}` }]),
       { id: "portfolio_snapshot", text: `The account on ${day}` },
     ],
-    context: { the_analyst: "The analyst.", the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbook_index: opts.rules ?? "The rules." },
+    context: { the_analyst: "The analyst.", the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbooks: opts.rules ?? "The rules." },
   });
 }
 
@@ -44,7 +44,7 @@ describe("the facts a run was sent, read back by id", () => {
       portfolio: "The account on Nov 20",
       the_book: "Our stocks on Nov 20",
       this_week: "The week of Nov 20",
-      playbook_index: "The rules.",
+      playbooks: "The rules.",
     });
   });
 

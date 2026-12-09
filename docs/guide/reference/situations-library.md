@@ -227,7 +227,7 @@ A report is out: its report trigger fired, and it reported in the last few days.
 
 A stock we hold. A broken KPI is a sale: propose it. A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss: do what the playbook's rules say, a sale or a stay floored under that day's low. A miss the stock shrugged off stays, floored under structure: say what would change your mind. A beat on both lines, guidance raised: set the floor where the playbook's rules put it; add if the playbook adds. A profit beat with revenue short came from costs: raise nothing on it. A beat the stock fell on: the floor moves up where the playbook's rules move it.
 
-A stock we watch. Which of your playbooks' buys is it nearest now? Another's: move it onto that one. The case is stronger and the playbook's buy is true today: propose the buy. A KPI broke: stop watching, or send it to the Writer. Otherwise move the buy to where the chart now puts it, or leave it.
+A stock we watch. Read it as it trades after the report: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Another one fits it now: move it onto that one. The case is stronger and the playbook's buy is true today: propose the buy. A KPI broke: stop watching, or send it to the Writer. Otherwise move the buy to where the chart now puts it, or leave it.
 
 A beat alone is no reason to buy, nor a miss alone to sell. Done: one note with the report against the bar, how the stock took it, and the verdict.
 ```
@@ -280,7 +280,7 @@ News or a big move: company news or a day far outside its normal. Activity says 
 
 A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it; say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move.
 
-A stock we watch. Which of your playbooks' buys is it nearest now? Broke the case: stop watching. Ended its playbook's wait, or another's buy is nearer: move it onto that one. Stronger, its own buy true today: propose the buy. Otherwise move the buy to where the chart puts it, or leave it.
+A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Broke the case: stop watching. Another playbook fits it now: move it onto that one. Stronger, its own buy true today: propose the buy. Otherwise move the buy to where the chart puts it, or leave it.
 
 No line touched: do nothing and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
 ```
@@ -332,7 +332,7 @@ A Review you set ahead of time came due. Its reason says what to answer.
 
 A stock we hold. A KPI broke, a failure sign of its playbook happened, or its time limit came with the stock not working: propose the playbook's planned sale; hold only on new evidence. The stock is working: raise the floor or add as its playbook says. Slipping, nothing broken: name what you wait for, and set the sale at the price that ends the wait. Would you buy it today? If not, what holds it?
 
-A stock we watch. Which of your playbooks' buys is it nearest now? Its own buy is true today, the case holds: propose the buy. Another's, or the setup its reason names is starting: move it onto that playbook. The case broke: stop watching. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
+A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Its own buy is true today, the case holds: propose the buy. Another playbook fits it, or the setup its reason names is starting: move it onto that one. The case broke: stop watching. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
 
 A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer.
 ```

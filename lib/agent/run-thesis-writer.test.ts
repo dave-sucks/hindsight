@@ -127,7 +127,8 @@ describe("buildWriterResearchPrompt — status branching", () => {
     it("is the Holding refresh's, with a holding's triggers", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("HOLDING") }).id).toBe("holding_refresh");
       expect(prompt).toContain("## Its triggers");
-      expect(prompt).toContain("The playbook's triggers for a watched stock don't apply to a stock we own: put none of them on.");
+      // Its buys only: a watch's Reviews stay through the fill (#1400).
+      expect(prompt).toContain("The playbook's buys for a watched stock don't apply to a stock we own: put none of them on.");
     });
 
     it("keeps the sale it has, and is not told to write a playbook's watch triggers (2026-11-17)", () => {
@@ -545,15 +546,15 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbook_index", "stock_data"]));
+    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbooks", "stock_data"]));
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
     // Its own playbook in its block, its lines for a holding marked; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
     expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
     expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
     expect(r.instructions).toContain("## Your other playbooks\nPullback to a rising moving average (MA_PULLBACK) is the stock's own, in its block.");
-    expect(r.instructions).toContain("\n- Base breakout (BASE_BREAKOUT): ");
-    // The others as an index: any one in full is the library tool's (1.16-6).
-    expect(r.instructions).not.toContain("Its lines for a stock we hold:\n");
+    // The others in full, as the trigger run reads them (#1393, Dec 9).
+    expect(r.instructions).toContain("\nBase breakout (BASE_BREAKOUT): ");
+    expect(r.instructions).toContain("Its lines for a stock we hold:\n");
     // What a buy needs is said as a buy's (g-holding-none).
     expect(r.instructions).not.toContain("What qualifies: ");
     // The returns are a section of the stock's data (2.5-4).

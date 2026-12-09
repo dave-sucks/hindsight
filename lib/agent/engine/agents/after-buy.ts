@@ -8,8 +8,8 @@
  * Its instructions: after-buy.md, the same on every run (it imports the
  * rules); the analyst is sent before it. Its context: the stock, its data
  * and chart, its playbook in full (its lines for a holding each marked on
- * the stock or not), and the analyst's others as an index, any one in full
- * through read_knowledge_library (expert review 1.16-6). Its message
+ * the stock or not), and the analyst's playbooks in full, the stock's own
+ * named, as the trigger run gets them. Its message
  * is the trade, from the fill.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -26,10 +26,10 @@ export const AFTER_BUY: RunnableRecord = {
   maxSteps: MODES["tactical"].maxSteps,
   timeoutMs: (MODES["tactical"].maxDuration - 30) * 1000,
   instructions: ["the_analyst", "after-buy.md"],
-  // How the playbook adds and what it does with the floor are its rules (gap g-style-rules-shared). The analyst's other
-  // playbooks as an index, any one in full through read_knowledge_library, so it can file the holding under the playbook
-  // the buy actually was (g-csco-wrong-playbook; expert review 1.16-6).
-  context: ["the_stock", "stock_data", "the_playbook", "playbook_index", "message"],
+  // How the playbook adds and what it does with the floor are its rules (gap g-style-rules-shared). The analyst's playbooks
+  // in full, the stock's own named, as the trigger run gets them, so it can file the holding under the playbook the buy
+  // actually was (g-csco-wrong-playbook); the analyst block already names them, so no index.
+  context: ["the_stock", "stock_data", "the_playbook", "playbooks", "message"],
   tools: ["get_stock_data", "get_earnings_data", "get_sec_filings", "get_catalyst_calendar", "web_search", "get_theses", "read_knowledge_library", "edit_triggers", "write_note"],
   output: "The holding's triggers, through edit_triggers; the trade's note when it had none, or a note to the owner when the holding needs them; then one closing line.",
 };

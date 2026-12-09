@@ -33,6 +33,7 @@ import { withSectorNames, withReview114Manager } from "./__fixtures__/review-1-1
 import { withWhoMovesManager } from "./__fixtures__/who-moves-text";
 import { withReview57Manager } from "./__fixtures__/review-5-7-text";
 import { withApprovalSwitchManager } from "./__fixtures__/approval-switch-text";
+import { withFitsNowManager } from "./__fixtures__/fits-now-text";
 import { withManagerWithdraw } from "./__fixtures__/manager-withdraw-text";
 import { withQueueNotes } from "./__fixtures__/queue-notes-text";
 import GOLDEN from "./__fixtures__/portfolio-manager.golden.json";
@@ -170,7 +171,8 @@ describe("the Portfolio Manager", () => {
     // Expert review 5.7: its whole job section (./__fixtures__/review-5-7-text.ts).
     // Expert review F1's second read (Dec 6): its facts are the sectors and the industry funds against the S&P (F1-12, ./__fixtures__/review-f1-rules-text.ts);
     // the rules it imports were rewritten whole (How you write, Reading a stock), so they are their file's.
-    const oldText = withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`)))))))));
+    // Dec 9 (#1393): a playbook switch is the analyst's run that sees the stock (./__fixtures__/fits-now-text.ts).
+    const oldText = withFitsNowManager(withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))))));
     const rulesAt = oldText.indexOf("What the owner decides is final");
     expect(rulesAt).toBeGreaterThan(0);
     expect(built.instructions).toBe(`${withF1ManagerOwn(oldText.slice(0, rulesAt))}${instructionText("rules.md")}`);

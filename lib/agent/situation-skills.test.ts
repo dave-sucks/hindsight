@@ -20,8 +20,9 @@ describe("eleven skills, one file each", () => {
     expect(readdirSync(SKILLS_DIR).sort()).toEqual(SKILLS.map((c) => SITUATIONS[c].skill).sort());
     expect(skillIndex().map((x) => x.id)).toEqual(SKILLS);
   });
-  it("none is over 1,500 characters", () => {
-    for (const c of SKILLS) expect([c, file(c).length <= 1_500]).toEqual([c, true]);
+  // 2026-12-09: 1,500 to 1,650: a watch's question, what setup it is forming and which playbook fits it, in full sentences (#1393).
+  it("none is over 1,650 characters", () => {
+    for (const c of SKILLS) expect([c, file(c).length <= 1_650]).toEqual([c, true]);
   });
   it("each asks numbered questions and says what done looks like", () => {
     for (const c of SKILLS) {
@@ -126,8 +127,8 @@ describe("what the skills say", () => {
     const review = file("REVIEW_DUE");
     for (const words of [
       "A Review you set ahead of time came due. Its reason says what to answer.",
-      "Which of your playbooks' buys is it nearest now?",
-      "Another's, or the setup its reason names is starting: move it onto that playbook.",
+      "Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it?",
+      "Another playbook fits it, or the setup its reason names is starting: move it onto that one.",
       "1. What did the stock do since your last note that set off nothing?",
       "5. What is coming, and is a trigger set for it",
       "propose the playbook's planned sale; hold only on new evidence.",

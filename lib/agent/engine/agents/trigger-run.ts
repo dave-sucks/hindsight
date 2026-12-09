@@ -28,13 +28,13 @@ export const TRIGGER_RUN: AgentRecord = {
   // The stock's own playbook, its lines for where the stock is (a holding's on a holding, so a fire on one is judged
   // against the plan written for it: MU's add fire, Dec 1, unit 5.4), each marked on the stock or not; a stock with
   // none is told so (expert review 2.5-1). Then the analyst's playbooks in full, the stock's own named, so a run that asks
-  // which one the stock is nearest today reads each one's buy: 0 of 247 trigger runs since Nov 1 opened one from the index
+  // which one fits what the stock is forming today reads each one's buy: 0 of 247 trigger runs since Nov 1 opened one from the index
   // (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md). The stock's situations end the instructions.
   instructions: ["the_analyst", "trigger-run.md", "the_playbook", "playbooks", "situations"],
   // The market numbers alone: the snapshot and the digests are the rest of the account (2026-11-18). The stock's
   // position is on its row, the analyst's room in its text, and code sizes a buy.
   // The stock's data and chart after its row (stock_data, pulled by the runner as After the buy's is), so a run that asks which
-  // playbook's buy the stock is nearest reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
+  // playbook fits what the stock is forming reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
   context: ["market_numbers", "the_stock", "stock_data", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), and at most one trade proposal.",
