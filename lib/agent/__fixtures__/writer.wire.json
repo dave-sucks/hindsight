@@ -154,15 +154,15 @@
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
          "look_again": {
-          "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+          "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
           "type": "object",
           "properties": {
            "after_next_report": {
-            "description": "Look again the day after the stock's next report.",
+            "description": "A Review the day after the stock's next report.",
             "type": "boolean"
            },
            "after_event": {
-            "description": "Look again the day after the stock's event date: give that date in catalyst_date.",
+            "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
             "type": "boolean"
            },
            "why": {
@@ -437,15 +437,15 @@
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
           "look_again": {
-           "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+           "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
            "type": "object",
            "properties": {
             "after_next_report": {
-             "description": "Look again the day after the stock's next report.",
+             "description": "A Review the day after the stock's next report.",
              "type": "boolean"
             },
             "after_event": {
-             "description": "Look again the day after the stock's event date: give that date in catalyst_date.",
+             "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
              "type": "boolean"
             },
             "why": {
@@ -794,15 +794,15 @@
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
          "look_again": {
-          "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+          "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
           "type": "object",
           "properties": {
            "after_next_report": {
-            "description": "Look again the day after the stock's next report.",
+            "description": "A Review the day after the stock's next report.",
             "type": "boolean"
            },
            "after_event": {
-            "description": "Look again the day after the stock's event date: give that date in catalyst_date.",
+            "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
             "type": "boolean"
            },
            "why": {
@@ -1106,15 +1106,15 @@
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
           "look_again": {
-           "description": "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+           "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
            "type": "object",
            "properties": {
             "after_next_report": {
-             "description": "Look again the day after the stock's next report.",
+             "description": "A Review the day after the stock's next report.",
              "type": "boolean"
             },
             "after_event": {
-             "description": "Look again the day after the stock's event date: give that date in catalyst_date.",
+             "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
              "type": "boolean"
             },
             "why": {

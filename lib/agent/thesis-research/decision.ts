@@ -57,13 +57,13 @@ export const thesisDecisionSchema = z.object({
   prior_exit_acknowledgment: W.prior_exit.optional(),
   look_again: z
     .object({
-      after_next_report: z.boolean().optional().describe("Look again the day after the stock's next report."),
-      after_event: z.boolean().optional().describe("Look again the day after the stock's event date: give that date in catalyst_date."),
+      after_next_report: z.boolean().optional().describe("A Review the day after the stock's next report."),
+      after_event: z.boolean().optional().describe("A Review the day after the stock's event date: give that date in catalyst_date."),
       why: z.string().describe("What you'd look for then, in a sentence."),
     })
     .optional()
     .describe(
-      "Keep a view with no buy yet and say when to look again, instead of a pass. A look-again is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+      "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
     ),
 });
 

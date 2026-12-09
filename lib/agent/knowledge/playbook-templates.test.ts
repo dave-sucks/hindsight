@@ -77,7 +77,7 @@ describe("the seed is the spec's tables, row for row", () => {
     });
   }
 
-  it("a gap's middle is a look on the holding only, and comes with the buy (review 1.7)", () => {
+  it("a gap's middle is a Review on the holding only, and comes with the buy (review 1.7)", () => {
     const ep = PLAYBOOK_TEMPLATES.EPISODIC_PIVOT;
     expect(ep.filter((t) => t.writtenOn === "WATCH").map((t) => rendered("EPISODIC_PIVOT", t))).not.toContain("Review if below $M on the close");
     expect(ep.filter((t) => t.writtenOn === "PROPOSAL").map((t) => rendered("EPISODIC_PIVOT", t))).toContain("Review if below $M on the close");
@@ -143,7 +143,7 @@ describe("an account's playbooks", () => {
     const floor: Trigger = { id: "floor", predicate: { watch: "price", is: "below", value: 90 }, action: "EXIT", rationale: "Under the base.", playbook: "PROPOSAL" };
     const look: Trigger = { id: "look", predicate: { watch: "repeat", value: 30 }, action: "REVIEW", rationale: "A month.", playbook: "FILL" };
     const mine: Trigger = { id: "mine", predicate: { watch: "repeat", value: 7 }, action: "REVIEW", rationale: "Weekly.", playbook: "FILL", source: "PRINCIPAL" };
-    const own: Trigger = { id: "own", predicate: { watch: "price", is: "above", value: 130 }, action: "REVIEW", rationale: "A look at $130." };
+    const own: Trigger = { id: "own", predicate: { watch: "price", is: "above", value: 130 }, action: "REVIEW", rationale: "A Review at $130." };
     expect(holdingLinesOff([floor, look, mine, own], "LONG").map((t) => t.id)).toEqual(["look"]);
   });
 

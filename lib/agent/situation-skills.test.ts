@@ -125,7 +125,8 @@ describe("what the skills say", () => {
   it("the review is a full check set ahead of time: what no trigger caught, what is coming, and whether a watch still earns its place (expert review 3.4, 3.4-5)", () => {
     const review = file("REVIEW_DUE");
     for (const words of [
-      "A look you set ahead of time came due. Read its reason first: it says what this look must answer.",
+      "A Review you set ahead of time came due. Its reason says what to answer.",
+      "The setup its reason names is starting, or another playbook fits: move it onto that playbook.",
       "1. What did the stock do since your last note that set off nothing?",
       "5. What is coming, and is a trigger set for it",
       "propose the playbook's planned sale; hold only on new evidence.",
@@ -135,7 +136,7 @@ describe("what the skills say", () => {
       "Would you buy it today? If not, what holds it?",
       "No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching.",
       "Otherwise move its buy to where the chart now puts it, or leave it.",
-      "A price look that gives the same answer twice: move it to the price that would change your answer, or take it off.",
+      "A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off.",
       "Its month against the S&P and its sector",
       "no change is an answer",
     ]) expect([words, review.includes(words)]).toEqual([words, true]);
