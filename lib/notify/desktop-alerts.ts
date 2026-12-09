@@ -32,17 +32,31 @@ export async function setDesktopAlerts(on: boolean): Promise<DesktopAlertState> 
   return desktopAlertState();
 }
 
-/** Shows one notification if alerts are on; the click brings the tab forward. */
-export function showDesktopAlert(title: string, body: string, tag: string, onClick: () => void): void {
-  if (desktopAlertState() !== "on") return;
+/**
+ * Shows one notification if alerts are on; the click brings the tab forward.
+ * No `requireInteraction`: on a Mac, Chrome sends those through its separate
+ * "Google Chrome Helper (Alerts)" app, which macOS often keeps off while
+ * plain Chrome notifications show. Returns whether it was handed to the browser.
+ */
+export function showDesktopAlert(
+  title: string,
+  body: string,
+  tag: string,
+  onClick: () => void,
+  onError?: () => void,
+): boolean {
+  if (desktopAlertState() !== "on") return false;
   try {
-    const n = new Notification(title, { body, tag, requireInteraction: true });
+    const n = new Notification(title, { body, tag });
     n.onclick = () => {
       window.focus();
       onClick();
       n.close();
     };
+    if (onError) n.onerror = onError;
+    return true;
   } catch {
     // Some browsers (Android Chrome) only notify from a service worker.
+    return false;
   }
 }

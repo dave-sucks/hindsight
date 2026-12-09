@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { InfoRow } from "@/components/ui/info-row";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { desktopAlertState, setDesktopAlerts, showDesktopAlert, type DesktopAlertState } from "@/lib/notify/desktop-alerts";
 
 const DESCRIPTION: Record<DesktopAlertState, string> = {
@@ -31,7 +32,10 @@ export function DesktopAlertsForm() {
   }
 
   function test() {
-    showDesktopAlert("Proposal · Buy AAPL", "A test alert from Hindsight.", "hindsight-test", () => {});
+    const failed = () => toast.error("Chrome couldn't show it.");
+    const sent = showDesktopAlert("Proposal · Buy AAPL", "A test alert from Hindsight.", `hindsight-test-${Date.now()}`, () => {}, failed);
+    if (sent) toast("Test sent. If nothing popped up, check System Settings → Notifications → Google Chrome.");
+    else failed();
   }
 
   return (
