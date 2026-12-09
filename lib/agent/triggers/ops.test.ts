@@ -10,7 +10,7 @@
  */
 
 import type { Condition } from "@/lib/agent/triggers/condition";
-import { applyTriggerOps, checkLadder, describeTrigger } from "./ops";
+import { applyTriggerOps, checkLadder, describeTrigger, nameOf } from "./ops";
 import type { Trigger } from "./types";
 
 let seq = 0;
@@ -77,6 +77,13 @@ describe("applyTriggerOps — one trigger per bucket", () => {
       predicate: { watch: "price", is: "below", value: 175 },
       rationale: "Buy the pullback to $175 instead.",
     });
+  });
+
+  it("an Activity line calls only the review clock \"Review cadence\"; another repeat says its action", () => {
+    const every = (action: Trigger["action"]) => ({ id: "r", predicate: { watch: "repeat", value: 30 }, action, rationale: "" }) as Trigger;
+    expect(nameOf(every("REVIEW"), "LONG")).toBe("Review cadence");
+    expect(nameOf(every("EXIT"), "LONG")).toBe("Sell every 30 days");
+    expect(nameOf(every("STOP_WATCHING"), "LONG")).toBe("Stop watching");
   });
 
   it("a second review cadence becomes an edit of the existing one", () => {
