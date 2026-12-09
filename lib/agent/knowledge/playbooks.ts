@@ -16,9 +16,7 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, expectsWords, getSetup, isWatchingPlaybook, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
-import type { SetupOverrides } from "./setup-overrides";
-import type { WayIn } from "./watching-playbooks";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, expectsWords, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
@@ -110,39 +108,22 @@ export const isTheFloorTemplate = isFloorTemplate;
 
 /**
  * A playbook, as every run reads it (expert review 1.16-6): one text, the same wherever it is read, as Settings →
- * Playbook shows it. What it is and what a buy expects, what qualifies, its ways in (a watching playbook: each onto
- * the trade playbook a look moves the stock onto, with that playbook's buy and floor), how to read it, its rules, then
- * its lines for a stock we watch and for a stock we hold, each by its reference, and where each key comes from. What
- * differs between runs is which playbooks a run gets, never how one reads. Read for one stock, the lines for where
- * the stock is are each marked on it or not (`onStockBySlot`). Pure.
+ * Playbook shows it, and the same shape for every playbook (Dave, Dec 9: a playbook is its words and its triggers).
+ * What it is and what a buy expects, what qualifies, how to read it, its rules, then its lines for a stock we watch and
+ * for a stock we hold, each by its reference, and where each key comes from. A Review trigger's
+ * reason can name the playbook the stock moves onto, read from the index, or in full on demand. What differs between runs is which playbooks a run gets, never how one reads. Read for one stock, the lines
+ * for where the stock is are each marked on it or not (`onStockBySlot`). Pure.
  */
 export function playbookText(setup: Setup, templates: Template[] | null, read: PlaybookRead = {}): string {
   const w = setup.words;
-  const watching = isWatchingPlaybook(setup);
   const expects = expectsWords(w.expects);
-  // Not given: the catalog's. Given as null, the account's couldn't be read: no way's buy is said from the catalog in their place.
-  const tpl = read.templates === undefined ? (id: string) => playbookTemplates(null, id) : read.templates;
   const shown: Array<{ ref: string; template: Template }> = [];
-  const seen = new Set<string>();
-  const way = (x: WayIn): string => {
-    const s = getSetup(x.playbook, read.overrides);
-    const head = `- ${x.name}, onto ${s ? playbookTitle(s) : x.playbook}: ${x.starts}.`;
-    if (seen.has(x.playbook)) return `${head} Its buy and floor: as above.`;
-    seen.add(x.playbook);
-    const lines = tpl ? tpl(x.playbook) : null;
-    if (!s || lines == null) return `${head} Its playbook couldn't be read.`;
-    const buys = lines.filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER");
-    const floor = lines.find(isFloorTemplate);
-    shown.push(...buys.map((template) => ({ ref: "", template })));
-    return `${head} Its buy: ${buys.length ? buys.map(templateSentence).join("; ") : "none of its own"}. Its floor: ${floor ? floor.rationale.replace(/\.$/, "") : "the analyst's widest stop"}.`;
-  };
   const words = [
     `${playbookTitle(setup)}: ${w.about}`,
     ...(expects ? [`What it expects: a buy expects ${expects}`] : []),
-    ...(w.qualifies.length ? [`${watching ? "What qualifies" : "What qualifies a buy"}: ${w.qualifies.join("; ")}`] : []),
-    ...(w.ways?.length ? ["The ways in, each onto the trade playbook the stock moves onto when it starts:", ...w.ways.map(way)] : []),
+    ...(w.qualifies.length ? [`What qualifies a buy: ${w.qualifies.join("; ")}`] : []),
     ...(w.howToRead.length ? [`How to read it: ${w.howToRead.join("; ")}`] : []),
-    ...(w.rules.length ? [`${watching ? "When it's done" : "Its rules"}: ${w.rules.join("; ")}`] : []),
+    ...(w.rules.length ? [`Its rules: ${w.rules.join("; ")}`] : []),
   ];
   if (templates == null) return [...words, "The playbook couldn't be read: write no trigger from it."].join("\n");
   const refs = playbookRefs(templates);
@@ -164,14 +145,9 @@ export function playbookText(setup: Setup, templates: Template[] | null, read: P
   return [...words, ...side(false), ...side(true), ...keysLine(shown)].join("\n");
 }
 
-/** How a playbook is read: for one stock (its lines marked on it), and the account's playbooks its ways name. */
+/** How a playbook is read: for one stock, its lines for where the stock is each marked on it or not. */
 export interface PlaybookRead {
-  /** The stock it is read for: its lines for where the stock is are each marked on it or not. */
   stock?: { held: boolean; mark: LineOnStock };
-  /** The account's playbooks, for each way's buy and floor; the catalog's when not given. */
-  templates?: ((setupId: string) => Template[] | null) | null;
-  /** The account's numbers in a playbook's words. */
-  overrides?: SetupOverrides;
 }
 
 /**
@@ -185,13 +161,12 @@ export function playbooksBlock(
   playbooks: ((setupId: string) => Template[]) | null,
   record: Record<string, string> | null = null,
   own: string | null = null,
-  overrides?: SetupOverrides,
 ): string {
   if (!setups.length) return "";
   const recordLine = (s: Setup) => (record ? [record[s.id] ?? NO_RECORD_LINE] : []);
   const mine = own ? setups.find((s) => s.id === own.toUpperCase()) : undefined;
   const others = setups.filter((s) => s !== mine);
-  const one = (s: Setup) => [playbookText(s, playbooks ? playbooks(s.id) : null, { templates: playbooks, overrides }), ...recordLine(s)].join("\n");
+  const one = (s: Setup) => [playbookText(s, playbooks ? playbooks(s.id) : null), ...recordLine(s)].join("\n");
   const head = mine ? [`## Your other playbooks\n${[`${playbookTitle(mine)} is the stock's own, in its block.`, ...recordLine(mine)].join(" ")}`] : ["## Your playbooks"];
   return [...head, ...others.map(one)].join("\n\n");
 }
@@ -246,11 +221,10 @@ export function stockPlaybookText(
   setup: Setup | null,
   templates: Template[] | null,
   onStock: LineOnStock = onStockBySlot(stock.triggers),
-  read: Omit<PlaybookRead, "stock"> = {},
 ): string {
   const T = stock.ticker.toUpperCase();
   if (!setup) return `$${T} has no playbook.`;
-  return [`## $${T}'s playbook`, playbookText(setup, templates, { ...read, stock: { held: stock.held, mark: onStock } })].join("\n");
+  return [`## $${T}'s playbook`, playbookText(setup, templates, { stock: { held: stock.held, mark: onStock } })].join("\n");
 }
 
 /**

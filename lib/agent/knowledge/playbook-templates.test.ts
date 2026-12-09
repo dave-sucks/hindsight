@@ -11,10 +11,12 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { readFileSync } from "fs";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template, type WrittenOn } from "./playbook-templates";
-import { fillValue, holdingLineOps, holdingLinesOff, playbookText, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
-import { isWatchingPlaybook, PLACEHOLDERS, SETUPS, playbookTitle, templatePlaceholders, type Placeholder } from "./setups";
+import { fillValue, holdingLineOps, holdingLinesOff, playbookText, playbookRefs, playbookSwitchLine, playbookTemplates, playbookWatchTriggers, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
+import { PLACEHOLDERS, SETUPS, playbookTitle, templatePlaceholders, type Placeholder } from "./setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { triggerInputSchema } from "@/lib/agent/triggers/schema";
+import { lineStates } from "@/lib/agent/triggers/distance";
 
 const SPEC = readFileSync("docs/plans/PLAYBOOK_TRIGGERS.md", "utf8");
 
@@ -248,34 +250,37 @@ describe("the gap keys read the newest gap up (review 0.3, change 2)", () => {
   });
 });
 
-describe("a watching playbook's ways in, in its one text: each way's buy and floor (expert review 1.16-6)", () => {
+describe("a playbook's one text is the same shape for every playbook (Dave, Dec 9)", () => {
   const templates = (id: string) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES] ?? [];
-  const watching = SETUPS.filter(isWatchingPlaybook);
 
-  it("names each way, the trade playbook it moves onto, what starts it, that playbook's buy and its floor's reason", () => {
-    expect(watching.length).toBeGreaterThan(0);
-    for (const s of watching) {
-      const text = playbookText(s, templates(s.id), { templates });
-      expect(text).toContain("The ways in, each onto the trade playbook the stock moves onto when it starts:");
-      const seen = new Set<string>();
-      for (const way of s.words.ways ?? []) {
-        const to = SETUPS.find((x) => x.id === way.playbook)!;
-        const line = text.split("\n").find((l) => l.startsWith(`- ${way.name}, onto ${playbookTitle(to)}: `))!;
-        expect(line).toBeDefined();
-        if (seen.has(way.playbook)) {
-          expect(line).toContain("Its buy and floor: as above.");
-          continue;
-        }
-        seen.add(way.playbook);
-        for (const t of templates(way.playbook).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER")) expect(line).toContain(templateSentence(t));
-        expect(line).toMatch(/ Its floor: .+\.$/);
-      }
+  it("a playbook whose triggers are all Reviews names in their reasons the playbook each moves onto; no other playbook's buy or floor is printed", () => {
+    for (const s of SETUPS.filter((x) => x.triggers.every((t) => t.action === "REVIEW"))) {
+      const text = playbookText(s, templates(s.id));
+      expect(text).toContain(" move it onto ");
+      expect([s.id, /Its buy:|Its floor:|The ways in/.test(text)]).toEqual([s.id, false]);
     }
   });
 
-  it("a trade playbook has no ways, and reads the same in every run: the same text with or without the account's lines given", () => {
-    const breakout = SETUPS.find((s) => s.id === "BASE_BREAKOUT")!;
-    expect(playbookText(breakout, templates("BASE_BREAKOUT"))).not.toContain("The ways in");
-    expect(playbookText(breakout, templates("BASE_BREAKOUT"), { templates })).toBe(playbookText(breakout, templates("BASE_BREAKOUT")));
+  it("every playbook's words come under the same labels", () => {
+    for (const s of SETUPS) {
+      const labels = playbookText(s, templates(s.id)).split("\n").map((l) => /^(What it expects|What qualifies a buy|How to read it|Its rules):/.exec(l)?.[1]).filter(Boolean);
+      expect([s.id, labels.filter((l) => l !== "What it expects")]).toEqual([s.id, ["What qualifies a buy", "How to read it", "Its rules"]]);
+    }
+  });
+});
+
+describe("a playbook's triggers with no chart key", () => {
+  it.each(SETUPS.map((s) => [s.id] as const))("%s: each watch trigger with no chart key is written with no chart, and saves as a stock's trigger", (id) => {
+    const templates = SETUPS.find((s) => s.id === id)!.triggers.filter((t) => t.writtenOn === "WATCH" && !JSON.stringify(t.predicate).includes("{"));
+    const { triggers, notWritten } = playbookWatchTriggers(templates, null);
+    expect(notWritten).toEqual([]);
+    expect(triggers).toHaveLength(templates.length);
+    for (const t of triggers) expect([id, t.predicate, triggerInputSchema.safeParse(t).success]).toEqual([id, t.predicate, true]);
+  });
+
+  it("the event watch's dip draws its line 10% under the 20-day high", () => {
+    const ctx = { latestQuote: { price: 94, changePct: 1.5 }, indicators: { high20: 105, high52w: 120, sma: { 20: 100, 50: 98, 150: 95, 200: 90 }, closes: [100] }, street: null, position: null, thesis: { direction: "LONG" } };
+    const states = lineStates(PLAYBOOK_TEMPLATES.EVENT_WATCH[2].predicate as never, ctx as never);
+    expect(states.map((s) => Number(s.low.toFixed(2)))).toContain(94.5);
   });
 });

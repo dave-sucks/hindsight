@@ -9,6 +9,7 @@
  * $1,126.86, high $1,153.19; no base. The call goes through the tool's own
  * input schema, as the SDK parses a model's call, then the real save.
  */
+import { SELL_ON_A_WATCH } from "@/lib/agent/triggers/condition/actions";
 import type { z } from "zod";
 import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, triggerSentences, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -63,9 +64,15 @@ describe("a playbook trigger by its reference", () => {
     expect(stored(r).triggers).toEqual([]);
   });
 
-  it("a holding's trigger on a stock we only watch is refused, saying a watch takes the W triggers", async () => {
+  // The general rule (Dave, Dec 9): only what's impossible on this stock is refused, never which list a trigger is on.
+  it("a sale on a stock we only watch is refused by the general rule: no shares to sell", async () => {
     const r = await edit({ add: [{ playbook_trigger: "H1" }] });
-    expect(ops(r)[0].reason).toMatch(/H1 is a holding's trigger, and we only watch \$SNDK: a watch takes the W triggers\./);
+    expect(ops(r)[0].reason).toBe(SELL_ON_A_WATCH);
+  });
+
+  it("a Review from the holding's list goes on a watch: a Review is possible on any stock", async () => {
+    const r = await edit({ add: [{ playbook_trigger: "H2" }] });
+    expect((stored(r).triggers as Array<{ action: string }>).map((t) => t.action)).toEqual(["REVIEW"]);
   });
 
   it("on a stock with no playbook it is refused, with what to do instead", async () => {

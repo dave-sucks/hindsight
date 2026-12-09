@@ -57,6 +57,7 @@ import { isCloseSaleLine, triggerSlot } from "./condition/slot";
 import { samePredicate } from "./condition/stored";
 import {
   actionProblem,
+  actionLabel,
   conditionSentence,
   conditionsOf,
   isGroup,
@@ -83,6 +84,7 @@ import { validateEnterTriggerRequired } from "./enter-guard";
 import {
   isSaleSlot,
   levelSlotOf,
+  typedLevel,
   typedPriceOf,
   moveNumberInText,
   predicateFor,
@@ -207,12 +209,13 @@ const SLOT_LABEL: Record<LevelSlot, string> = {
 
 const money = (n: number) => `$${n % 1 === 0 ? n : n.toFixed(2)}`;
 
-/** "Buy", "Stop", "Stop watching", "Upside", "Review cadence", or the condition in words. */
-/** What an edit's line calls a trigger: Buy, Stop, Upside, Review cadence, or its sentence. */
+/** What an edit's line calls a trigger: Buy, Stop, Upside (a sale over the price), its action at a price (Review, Trim, Add), Review cadence, or its sentence. */
 export function nameOf(t: Trigger, direction: string | null): string {
   const slot = levelSlotOf(t, direction);
   if (t.action === "STOP_WATCHING") return "Stop watching";
   if (slot) return SLOT_LABEL[slot];
+  // A trigger at a price with no slot of its own is named by its action, like the slots: its price is on the line.
+  if (typedLevel(t, direction)) return actionLabel(t.action).replace(/ if$/, "");
   const w = shapeOf(t.predicate);
   if (w && reviewClockDays(w) != null) return "Review cadence";
   return sentenceOf(t);

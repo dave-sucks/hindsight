@@ -21,7 +21,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - A buy more than 5% past the price its buy trigger fired at is a chase
 - A pullback on rising volume is the pullback failing
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
 - Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone

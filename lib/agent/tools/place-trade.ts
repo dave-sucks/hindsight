@@ -8,7 +8,7 @@
 
 import { slotCount } from "@/lib/agent/slots";
 import { z } from "zod";
-import { floorOf, getSetup, preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
+import { eventWindowLine, floorOf, getSetup } from "@/lib/agent/knowledge/setups";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -606,9 +606,9 @@ export const placeTrade = defineTool({
       }
       if (direction === "SHORT") sizingNotes.push(SHORT_CASH_LINE);
       if (accountRisk?.regime) sizingNotes.push(accountRisk.regime.line);
-      // Where the event date sits against a pre-catalyst setup's buying
-      // window (DAV-338): a line the agent reads, never a refusal.
-      const windowLine = sizingThesis ? preCatalystWindowLine(sizingThesis) : null;
+      // Where the event date sits against its playbook's buying window
+      // (DAV-338): a line the agent reads, never a refusal.
+      const windowLine = sizingThesis ? eventWindowLine(sizingThesis) : null;
       if (windowLine) sizingNotes.push(windowLine);
       // How far the stock is from its own buy triggers: a line the agent reads, never a refusal.
       const buyLine = await buyTriggersLine(args.thesis_id, { userId: ctx.userId, analystId: effectiveAnalystId, alpacaCreds: ctx.alpacaCreds });

@@ -46,7 +46,7 @@ export const isSaleSlot = (slot: LevelSlot | null): boolean => slot === "FLOOR" 
 export type SettableSlot = Exclude<LevelSlot, "CLOSE_SALE">;
 
 /** A typed price level's number and side of the trade, or null when the trigger isn't one. */
-function typedLevel(t: Pick<Trigger, "predicate">, direction: string | null) {
+export function typedLevel(t: Pick<Trigger, "predicate">, direction: string | null) {
   const w = shapeOf(t.predicate);
   const level = w == null ? null : levelOf(w);
   return level ? { ...level, side: level.above === isLong(direction) ? ("UPSIDE" as const) : ("DOWNSIDE" as const) } : null;
@@ -82,8 +82,8 @@ export function priceLines(triggers: readonly Pick<Trigger, "id" | "action" | "p
  * Which slot an absolute price trigger occupies, if any: the buy (ENTER), the
  * floor (a downside EXIT on a holding, STOP_WATCHING on a watch), the sale on
  * the close (the playbook's failure line, `isCloseSaleLine`) or the upside
- * rule (an upside EXIT or REVIEW). One trigger per slot is the rule every
- * write path keeps.
+ * sale (an upside EXIT). A Review takes no slot: it never blocks a sale (Dave,
+ * Dec 9). One trigger per slot is the rule every write path keeps.
  */
 export function levelSlotOf(t: Trigger, direction: string | null): LevelSlot | null {
   const level = typedLevel(t, direction);
@@ -91,7 +91,7 @@ export function levelSlotOf(t: Trigger, direction: string | null): LevelSlot | n
   if (t.action === "ENTER") return "ENTRY";
   if (level.side === "DOWNSIDE" && isCloseSaleLine(t)) return "CLOSE_SALE";
   if (level.side === "DOWNSIDE") return t.action === "EXIT" || t.action === "STOP_WATCHING" ? "FLOOR" : null;
-  return t.action === "EXIT" || t.action === "REVIEW" ? "TARGET" : null;
+  return t.action === "EXIT" ? "TARGET" : null;
 }
 
 // ── Price lines ────────────────────────────────────────────────────────

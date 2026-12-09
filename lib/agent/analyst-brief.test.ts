@@ -193,7 +193,7 @@ describe("the writer names a setup by id from the same lines", () => {
   const prompt = DOORS.writer();
   it("its block is each playbook's one text (expert review 1.16-6), for each playbook it writes on", () => {
     for (const id of CATALYST.setupIds) {
-      const text = playbookText(getSetup(id)!, PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES], { templates: (x) => PLAYBOOK_TEMPLATES[x as keyof typeof PLAYBOOK_TEMPLATES] });
+      const text = playbookText(getSetup(id)!, PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES]);
       expect(prompt).toContain(text);
       expect(text.split("\n")[0]).toContain(` (${id}): `);
     }

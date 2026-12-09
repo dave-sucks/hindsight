@@ -1,8 +1,9 @@
 /**
  * The move on a watch (expert review 1.16-5): the playbook choice on a watch does what it does on a stock we hold.
  * The old playbook's lines come off and the new one's go on, priced from today's chart, by the Writer's own rule
- * (watchMoveWrites); one Activity line says the move. A buy code can't price today refuses the move with the reason,
- * and nothing is saved. The call goes through the tool's own input schema, then the real save.
+ * (watchMoveWrites); one Activity line says the move. A line code can't price today is left off and named with why,
+ * as the Writer's save does (Dave, Dec 9: one rule for both). The call goes through the tool's own input schema, then
+ * the real save.
  */
 import type { z } from "zod";
 import { replayTool, thesisRow, agentConfigRow, accountRow, triggerSentences, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
@@ -74,12 +75,24 @@ describe("the move on a watch", () => {
     expect(now.every((t) => t.action === "REVIEW")).toBe(true);
   });
 
-  it("a buy code can't price today refuses the move: the reason, and nothing saved", async () => {
+  it("a buy code can't price today is left off: the stock moves, and the reply names the line and why, as the Writer's save does", async () => {
     const r = await move("BASE_BREAKOUT", "LEADER_WATCH", null);
-    expect(r.result.data?.ok).toBe(false);
-    expect(r.result.summary).toMatch(/^Not moved: \$AXGN stays on Tech leader watch\. Base breakout's buy can't be priced today: W1 .*A buy now at the market is still yours to make\.$/);
-    expect(stored(r).setupId).toBe("LEADER_WATCH");
-    expect((stored(r).triggers as Trigger[]).length).toBe(linesOf("LEADER_WATCH").length);
+    expect(r.result.data?.ok).not.toBe(false);
+    expect(stored(r).setupId).toBe("BASE_BREAKOUT");
+    const now = stored(r).triggers as Trigger[];
+    expect(now.some((t) => t.id.startsWith("leader_watch-"))).toBe(false);
+    expect(now.some((t) => t.action === "ENTER")).toBe(false);
+    const said = JSON.stringify(r.result);
+    expect(said).toMatch(/W1 · .* not written: /);
+    expect(said).toContain("$AXGN is on Base breakout with no buy line: the chart doesn't give its price today.");
+  });
+
+  // The fresh review: a playbook with two buys where one prices still has a buy line, so the reply doesn't say it has none.
+  it("onto a playbook with two buys, one priced: the priced buy goes on and the reply doesn't say there is no buy line", async () => {
+    const r = await move("COMPOUNDER_ACCUMULATION", "COMPOUNDER_WATCH", { ...CHART, base: null });
+    expect(stored(r).setupId).toBe("COMPOUNDER_ACCUMULATION");
+    expect((stored(r).triggers as Trigger[]).some((t) => t.action === "ENTER")).toBe(true);
+    expect(JSON.stringify(r.result)).not.toContain("with no buy line");
   });
 
   it("the same playbook named again moves nothing", async () => {

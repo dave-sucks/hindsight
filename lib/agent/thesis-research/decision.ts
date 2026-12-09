@@ -22,7 +22,7 @@
 import { z } from "zod";
 import { zodSchema, type Schema } from "ai";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
-import { NO_SETUP_FITS, SETUP_IDS } from "@/lib/agent/knowledge/setups";
+import { NO_SETUP_FITS, SETUP_IDS, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { closestGicsSubIndustries, gicsSubIndustriesBySectorText, gicsSubIndustryNamed } from "@/lib/universe/gics";
 
 /** The fields the writer shares with record_thesis and update_thesis, defined once. */
@@ -198,10 +198,10 @@ export function validateThesisDecision(
     errors.push(`sub_industry: the owner set this stock's sub-industry to "${opts.ownerSubIndustry}", and the save keeps theirs; send "${opts.ownerSubIndustry}".`);
   }
 
-  // ── The before-an-event playbook is built on its date ──────────────
+  // ── A playbook whose triggers read the event date is built on it ───
   // A filing on file fills a missing date at the save, so only a date nobody has is refused. A PASS has no plan.
-  if (directional && d.setup_id === "PRE_CATALYST" && !d.catalyst_date && !opts.eventDateOnFile) {
-    errors.push("catalyst_date: the before-an-event playbook is built on its event's date; give it, or name another playbook. If you don't know the day, it isn't this playbook.");
+  if (directional && triggersReadEventDate(d.setup_id) && !d.catalyst_date && !opts.eventDateOnFile) {
+    errors.push("catalyst_date: this playbook's triggers read the event date; give it, or name another playbook. If you don't know the day, it isn't this playbook.");
   }
   if (d.catalyst_date && Number.isNaN(Date.parse(d.catalyst_date))) {
     errors.push(`catalyst_date: "${d.catalyst_date}" is not a parseable date — use ISO YYYY-MM-DD.`);

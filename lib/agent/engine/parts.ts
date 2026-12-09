@@ -28,12 +28,12 @@ const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "playbook_ind
   },
   playbooks: {
     title: "The analyst's playbooks",
-    about: "Each of the analyst's playbooks in its one text, the same in every run: what it is and what a buy expects, what qualifies, its ways in (a watching playbook), how to read it, its rules, and its lines for a stock we watch and for a stock we hold; with this analyst's record on each. On a stock, its own is named: it is the stock's playbook block.",
+    about: "Each of the analyst's playbooks in its one text, the same in every run: what it is and what a buy expects, what qualifies, how to read it, its rules, and its lines for a stock we watch and for a stock we hold; with this analyst's record on each. On a stock, its own is named: it is the stock's playbook block.",
     source: "lib/agent/knowledge/playbooks.ts (playbookText, playbooksBlock; Settings → Playbooks)",
   },
   the_playbook: {
     title: "The stock's playbook",
-    about: "The playbook the stock is on, in its one text (a watching playbook's ways in with each way's buy and floor), its lines for where the stock is each marked on the stock or not. A stock with none is told so in a line.",
+    about: "The playbook the stock is on, in its one text, its lines for where the stock is each marked on the stock or not. A stock with none is told so in a line.",
     source: "lib/agent/knowledge/playbooks.ts (playbookText, stockPlaybookText; Settings → Playbooks)",
   },
   situations: {

@@ -16,6 +16,7 @@
  * lib/agent/triggers/true-now.ts): each line's distance, which already hold,
  * and a watch left with no buy or a holding with no working floor.
  */
+import { actionProblem } from "@/lib/agent/triggers/condition/actions";
 import { dayWords, namedDayOf } from "@/lib/agent/triggers/condition/measures/schedule";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -26,7 +27,7 @@ import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
-import { loadPlaybook, loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
+import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
@@ -100,7 +101,7 @@ const schema = z.object({
     .optional()
     .describe(
       "The playbook the stock is traded on. On a watch, NONE when none fits. On a stock we hold, the playbook that manages the trade we're in; NONE only when none can and your note says how it is managed until it is sold or moved. Send it alone, before the triggers you fit to it. " +
-        "On a watch, naming another moves it: the old playbook's lines come off and the new one's go on, priced from today's chart (onto a trade playbook, its buy; back onto a watching playbook, its looks). If its buy can't be priced today the move is refused with the reason and nothing changes. NONE leaves a watch's lines as they are. " +
+        "On a watch, naming another playbook takes the old one's lines off and puts the new one's on, each priced from today's chart; a line that can't be priced today is left off, and the reply says which. NONE leaves a watch's lines as they are. " +
         "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays. The reply gives the new playbook: its rules and its lines, each marked on the stock or not.",
     ),
 });
@@ -219,9 +220,10 @@ export interface AddPricing {
 
 /**
  * A watch's move onto another playbook, as edit_triggers sends it to the save: the old playbook's lines off, each with
- * its reason, and the new one's on, priced from today's chart (`watchMoveWrites`). Refused, with the reason, when the
- * playbook can't be read or one of its buys has no number today: the stock stays where it is, and a buy now at the
- * market is still the agent's to make. Pure.
+ * its reason, and the new one's on, priced from today's chart (`watchMoveWrites`). A line with no number today is left
+ * off and named with why, as the Writer's save does (Dave, Dec 9: one rule for both); a buy left off says the stock
+ * waits on the playbook with no buy line, and a buy now at the market is still the agent's to make. Refused only when
+ * the playbook can't be read. Pure.
  */
 export function watchMove(
   p: AddPricing,
@@ -231,20 +233,16 @@ export function watchMove(
   const from = p.onSetupId ? (getSetup(p.onSetupId)?.words.name ?? p.onSetupId) : null;
   if (!p.templates) return { refused: `Not moved: $${p.ticker} stays on ${from ?? "no playbook"}. ${name} couldn't be read: ${PLAYBOOK_UNREAD}` };
   const w = watchMoveWrites(p.templates, p.stored ?? [], p.at.chart);
-  const buys = w.notWritten.filter((n) => n.action === "ENTER");
-  if (buys.length) {
-    return {
-      refused:
-        `Not moved: $${p.ticker} stays on ${from ?? "no playbook"}. ${name}'s buy can't be priced today: ` +
-        `${buys.map((b) => `${b.ref} (${b.sentence}): ${b.why}`).join("; ")}. A buy now at the market is still yours to make.`,
-    };
-  }
+  // The stock has no buy line after the move only when none of the new playbook's buys went on and none it kept is one.
+  const kept = (p.stored ?? []).filter((t) => !w.remove.includes(t.id));
+  const noBuy = w.notWritten.some((n) => n.action === "ENTER") && !w.add.some((t) => t.action === "ENTER") && !kept.some((t) => t.action === "ENTER");
   return {
     add: w.add,
     remove: w.remove.map((id) => ({ id, reason: `The old playbook's line: $${p.ticker} moved onto ${name}.` })),
     // Each of the new playbook's lines not written, and why: one with no number today, one beside a line of its kind.
     notWritten: [
       ...w.notWritten.map((n) => `${n.ref} · ${n.sentence} not written: ${n.why}`),
+      ...(noBuy ? [`$${p.ticker} is on ${name} with no buy line: the chart doesn't give its price today.`] : []),
       ...w.besides.map((b) => `Kept ${sentenceOf(b.there)}; the playbook's ${sentenceOf(b.trigger as unknown as Trigger)} not written`),
     ],
     templates: p.templates,
@@ -341,8 +339,9 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
       if (!templates) { refuse(text, `${PLAYBOOK_UNREAD}. Write the trigger yourself.`); continue; }
       const found = refs.find((r) => r.ref === ref);
       if (!found) { refuse(text, `$${ticker}'s playbook (${getSetup(setupId)?.words.name ?? setupId}) has no ${ref}: its triggers are ${refs.map((r) => r.ref).join(", ") || "none"}.`); continue; }
-      const watchRef = found.template.writtenOn === "WATCH";
-      if (watchRef === held) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, held ? `${ref} is a watch's trigger, and we own $${ticker}: a holding takes the H triggers.` : `${ref} is a holding's trigger, and we only watch $${ticker}: a watch takes the W triggers.`); continue; }
+      // The general rule, the same for every trigger (Dave, Dec 9): only what's impossible on this stock is refused, never which list it's on.
+      const problem = actionProblem(found.template.action, { held });
+      if (problem) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, problem); continue; }
       const priced = pricedTemplate(found.template, at);
       if ("missing" in priced) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, `Not written: ${missingKeys(priced.missing, at)}. Write the trigger yourself with a price from the chart, or leave it.`); continue; }
       // The line already on the stock under another action is that line, kept (CSCO's pivot look, written before it became a sale).
@@ -401,9 +400,9 @@ export const editTriggers = defineTool({
     const loaded = needChart || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
     // The move on a watch (expert review 1.16-5): the playbook choice does what it does on a stock we hold. The old
     // playbook's lines come off and the new one's go on, priced from today's chart, by the Writer's own rule
-    // (watchMoveWrites). A buy code can't price today refuses the move with the reason; nothing is saved.
+    // (watchMoveWrites). A line code can't price today is left off and named, as the Writer's save does.
     const move = loaded && moving && loaded.p.status === "WATCHING" && loaded.p.onSetupId !== args.setup_id ? watchMove(loaded.p, args.setup_id!) : null;
-    if (move && "refused" in move) return { summary: move.refused, data: { ok: false, error: "move_not_priced", message: move.refused }, sources: [] };
+    if (move && "refused" in move) return { summary: move.refused, data: { ok: false, error: "move_not_read", message: move.refused }, sources: [] };
     const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], refused: [] };
     const editsPriced = loaded ? priceEditsWith(edits, loaded.p, loaded.stored, writer) : { edits, refused: [] };
     // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
@@ -462,7 +461,7 @@ export const editTriggers = defineTool({
     if (move && data.ok !== false && now) {
       const overrides = await loadSetupOverrides(ctx.accountId);
       const setup = getSetup(args.setup_id!, overrides);
-      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates, undefined, { templates: await loadPlaybooks(ctx.accountId), overrides });
+      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
     }
     if (now && Array.isArray(reply.trigger_ops)) {
       const list = reply.trigger_ops as TriggerOpResult[];

@@ -86,7 +86,8 @@ describe("validateThesisDecision — the event date", () => {
   it("the before-an-event playbook needs its date; another playbook doesn't", () => {
     const v = validateThesisDecision(ratedNow({ ...validLong, setup_id: "PRE_CATALYST", catalyst_date: undefined }), mintOpts);
     expect(v.ok).toBe(false);
-    expect(v.errors.join(" ")).toContain("catalyst_date: the before-an-event playbook is built on its event's date");
+    // Said of the fact, not one playbook (Dave, Dec 9): its triggers read the event date.
+    expect(v.errors.join(" ")).toContain("catalyst_date: this playbook's triggers read the event date");
     expect(validateThesisDecision(ratedNow({ ...validLong, setup_id: "PRE_CATALYST", catalyst_date: "2027-03-03" }), mintOpts).ok).toBe(true);
     expect(validateThesisDecision(ratedNow({ ...validLong, setup_id: "BASE_BREAKOUT", catalyst_date: undefined }), mintOpts).ok).toBe(true);
   });

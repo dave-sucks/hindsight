@@ -85,7 +85,7 @@ import {
   type ValidatedThesisDecision,
 } from "@/lib/agent/thesis-research/decision";
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
-import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
+import { eventDateOnFile, resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
 import { stockRowText } from "@/lib/agent/system-prompts/intraday-tactical";
 import { situationsText } from "@/lib/agent/context/situations";
@@ -441,9 +441,9 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
-      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null, opts.analyst.setupOverrides ?? undefined),
+      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
       playbook_index: playbookIndexText(opts.setups ?? [], t ? (setup?.id ?? null) : null),
-      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null, undefined, opts.analyst.setupOverrides ?? undefined) : null,
+      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
@@ -676,7 +676,7 @@ export async function writerResearchPhase(
         existingStatus: existingThesis?.status ?? null,
         currentPrice,
         // The company's filing fills a missing event date at the save (buildWriterSaveCall), so the check reads it first.
-        eventDateOnFile: resolveEventDate({ setup_id: "PRE_CATALYST" }, pullOutput.pull).iso ?? null,
+        eventDateOnFile: eventDateOnFile(pullOutput.pull),
         // The owner's classification is kept: a different pick is refused with theirs (expert review 1.14-3).
         ownerSubIndustry: pullOutput.pull?.gics?.setBy === "OWNER" ? pullOutput.pull.gics.place.subIndustry.name : null,
       },

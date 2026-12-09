@@ -20,7 +20,7 @@ A stock in a long uptrend that has moved sideways for 4 or more weeks in a tight
 - A real breakout is above the pivot and holding, not a poke that slips back
 - Breakout-day volume below average is a breakout that may not hold
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
 - Adds on strength only: a second buy on a new base above the first, never below what we paid

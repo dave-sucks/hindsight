@@ -19,7 +19,6 @@ import { etTradingDayDate } from "@/lib/market-hours";
 import { applySetupOverride, type SetupOverrides } from "./setup-overrides";
 import type { Condition, When } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template } from "./playbook-templates";
-import { WATCHING_IDS, WATCHING_WORDS, type WayIn } from "./watching-playbooks";
 
 // ── The numbers code prices ───────────────────────────────────────────────
 // A playbook's numbers live where they act: in a trigger's condition, or in its words. These two are the only ones
@@ -56,6 +55,11 @@ export type SaleFloor =
 export interface FloorLine {
   line: SaleFloor;
   closestAtr: number;
+}
+
+/** Where the floor goes when a buy names none, in words: "the higher low", "a normal day's move (1 ATR) under the average its buy names". */
+export function floorLineWords(line: SaleFloor): string {
+  return "key" in line ? (PLACEHOLDER_NAMES[line.key] ?? line.key) : "a normal day's move (1 ATR) under the average its buy names, or under the buy if that is lower";
 }
 
 /** Where a buy should get to: a chart key priced at the buy, or a % above the buy. */
@@ -100,8 +104,6 @@ export interface PlaybookWords {
    * when. Priced at the buy and kept on its Order (lib/agent/expectation.ts); nothing trades on it.
    */
   expects?: { to: ExpectedTo; by: ExpectedBy };
-  /** A watching playbook's ways in, each onto the trade playbook a look moves the stock onto when it starts (./watching-playbooks). */
-  ways?: WayIn[];
 }
 
 /**
@@ -174,8 +176,8 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
 
 // ── The catalog ───────────────────────────────────────────────────────────
 
-/** The trade playbooks: each brings one buy, its floor and its sells. */
-export const TRADE_SETUP_IDS = [
+/** Every playbook. */
+export const SETUP_IDS = [
   "BASE_BREAKOUT",
   "MOMENTUM_FLAG",
   "EPISODIC_PIVOT",
@@ -184,9 +186,11 @@ export const TRADE_SETUP_IDS = [
   "PRE_CATALYST",
   "COMPOUNDER_ACCUMULATION",
   "SECTOR_SELLOFF_LEADER",
+  "LEADER_WATCH",
+  "REPORT_WATCH",
+  "COMPOUNDER_WATCH",
+  "EVENT_WATCH",
 ] as const;
-/** Every playbook: the trade playbooks, then the watching playbooks a watch waits on (expert review 1.16). */
-export const SETUP_IDS = [...TRADE_SETUP_IDS, ...WATCHING_IDS] as const;
 export type SetupId = (typeof SETUP_IDS)[number];
 
 /**
@@ -201,43 +205,58 @@ export function isNamedSetup(id: string | null | undefined): id is SetupId {
   return !!id && (SETUP_IDS as readonly string[]).includes(id);
 }
 
+const conditionsOf = (p: TemplatePredicate): TemplateCondition[] => ("match" in p ? p.conditions : [p]);
+
 type BinaryRow = {
   setupId?: string | null;
   catalystDate?: Date | string | null;
 };
 
 /**
- * A pre-catalyst play: a stock on the before-an-event playbook. These live by
- * the buying window — parked until it opens, no buy armed inside the cutoff.
+ * True when a playbook's triggers read the stock's event date (a condition on `variable: "event"`): they can't be
+ * priced without it. Read off the playbook's own triggers, the account's where the caller has them, the catalog's
+ * otherwise (Dave, Dec 9: no code branches on one playbook by its id).
  */
-export function isPreCatalystPlay(row: BinaryRow): boolean {
-  return row.setupId === "PRE_CATALYST";
+export function triggersReadEventDate(setupId: string | null | undefined, templates?: readonly Template[] | null): boolean {
+  const triggers = templates ?? (isNamedSetup(setupId) ? PLAYBOOK_TEMPLATES[setupId] : []);
+  return triggers.some((t) => conditionsOf(t.predicate).some((c) => c.variable === "event"));
 }
 
 
 /**
- * Where a pre-catalyst stock's event date sits against this setup's buying
- * window, in one plain line (DAV-338). The trigger run deciding a buy is
- * told it, and the proposal Dave approves carries it. It is information,
- * never a gate: a buy that fires outside the window still goes to the run,
- * which decides.
- *
- * The window is the playbook's buy trigger's own two numbers
- * (CATALYST_WINDOW_DAYS, read off it): it opens 70 days before the event,
- * and a buy stops being one inside the last 21. CORT, 2026-09-29, the FDA date Dec 17:
- * "79 days to the event date (Dec 17), 9 days before this setup's window
- * opens (Oct 8)." Its trigger run was told nothing of the kind and proposed
- * a buy.
- *
- * Null for a stock that doesn't live by the window, or has no date.
+ * The buying window a playbook's buy trigger reads on the event date, in days before it, [closes, opens]: "from 70 days
+ * before the event, until 21" is [21, 70]. Read off the triggers given (the account's, or the catalog's); null when no
+ * buy reads a window on the date.
  */
-export function preCatalystWindowLine(row: BinaryRow, asOf: Date = new Date()): string | null {
-  if (!isPreCatalystPlay(row) || !row.catalystDate) return null;
+export function eventWindowOf(templates: readonly Template[]): [number, number] | null {
+  for (const t of templates.filter((x) => x.action === "ENTER")) {
+    const c = conditionsOf(t.predicate).find((x) => x.watch === "from_date" && x.variable === "event" && x.is === "before");
+    const until = (c?.settings as { until?: unknown } | undefined)?.until;
+    if (typeof c?.value === "number" && typeof until === "number") return [until, c.value];
+  }
+  return null;
+}
+
+/**
+ * Where a stock's event date sits against its own playbook's buying window, in one plain line (DAV-338). The trigger
+ * run deciding a buy is told it, and the proposal Dave approves carries it. It is information, never a gate: a buy that
+ * fires outside the window still goes to the run, which decides.
+ *
+ * The window is the stock's playbook's buy trigger's own two numbers (eventWindowOf), the account's triggers where the
+ * caller passes them, the catalog's otherwise. CORT, 2026-09-29, the FDA date Dec 17: "79 days to the event date
+ * (Dec 17), 9 days before this setup's window opens (Oct 8)." Its trigger run was told nothing of the kind and
+ * proposed a buy.
+ *
+ * Null when its playbook's buy reads no window on the date, or the stock has no date.
+ */
+export function eventWindowLine(row: BinaryRow, asOf: Date = new Date(), templates?: readonly Template[] | null): string | null {
+  const window = eventWindowOf(templates ?? (isNamedSetup(row.setupId) ? PLAYBOOK_TEMPLATES[row.setupId] : []));
+  if (!window || !row.catalystDate) return null;
   const DAY = 86_400_000;
   const event = new Date(row.catalystDate);
   // Both are 00:00 UTC of a calendar date (the ET trading day for today).
   const daysOut = Math.round((event.getTime() - etTradingDayDate(asOf).getTime()) / DAY);
-  const [closes, opens] = CATALYST_WINDOW_DAYS;
+  const [closes, opens] = window;
   const on = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const before = (n: number) => new Date(event.getTime() - n * DAY);
   const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
@@ -254,14 +273,14 @@ export function preCatalystWindowLine(row: BinaryRow, asOf: Date = new Date()): 
 }
 
 /**
- * The days to a pre-catalyst stock's event, as a fact and nothing else: the
+ * The days to a stock's event, on a playbook whose triggers read the date, as a fact and nothing else: the
  * line a trigger run's buy fire carries (unit 5.4, Dec 2). The window is the
  * playbook's rule, and the run is sent its playbook in full, so the message
- * says only where the date is. The proposal keeps `preCatalystWindowLine`.
- * Null for the same stocks that line is null for.
+ * says only where the date is. The proposal keeps `eventWindowLine`.
+ * Null when its playbook's triggers don't read the date, or the stock has no date.
  */
 export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string | null {
-  if (!isPreCatalystPlay(row) || !row.catalystDate) return null;
+  if (!triggersReadEventDate(row.setupId) || !row.catalystDate) return null;
   const event = new Date(row.catalystDate);
   const daysOut = Math.round((event.getTime() - etTradingDayDate(asOf).getTime()) / 86_400_000);
   const on = event.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -508,38 +527,92 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       expects: { to: { pct: 20 }, by: { tradingDays: 40 } },
     },
   },
+  {
+    id: "LEADER_WATCH",
+    words: {
+      name: "Tech leader watch",
+      about:
+        "The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us a buy: a breakout from a base, a flag after a run, a gap on news, a pullback to a rising average, or the end of its group's sell-off. Which one it gives decides the playbook it moves onto, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.",
+      qualifies: [
+        "Sales up 20% or more on a year ago, and growing faster than a year ago",
+        "Above its 200-day average, with the 200-day rising",
+        "Within 25% of its 52-week high",
+        "Ahead of the S&P over 3 months",
+        "For a buy after its group's sell-off, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off",
+      ],
+      howToRead: [
+        "Read the chart line on its row (basing, running, pulled back, gapped) and the trigger that fired",
+        "A stock already 5% past its buy point is not a buy: wait for the next one, a flag, a new base, a pullback",
+        "When two of these happen at once, take the one whose floor is closer",
+      ],
+      rules: ["Done when the reason it led is gone: growth slows two quarters in a row, the product that carried it fades, or its group stops leading"],
+    },
+  },
+  {
+    id: "REPORT_WATCH",
+    words: {
+      name: "Report watch",
+      about:
+        "Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that gives us no buy leaves the stock waiting for the next one.",
+      qualifies: [
+        "Beat earnings estimates by 5% or more, beat on sales, and raised guidance",
+        "The report day closed up, beat the S&P that day, and traded at least 2× normal volume; a 15–20% day is the best of it, not too late",
+        "Not already 5% past the report day's high at the first Review",
+      ],
+      howToRead: [
+        "The size of the report day is the edge: a day under 5% is the weakest drift, worth half size or a pass",
+        "A close under the report day's middle says the report isn't holding yet",
+      ],
+      rules: [
+        "Ten trading days before the next report, decide: keep it through the report (a new report day can start a new drift) or let it go",
+        "Done when the case breaks, any day",
+      ],
+    },
+  },
+  {
+    id: "COMPOUNDER_WATCH",
+    words: {
+      name: "Compounder watch",
+      about: "Businesses that compound for years. We wait for the price to give us a buy, and buy in two halves. The price picks the day; the business decides whether we keep watching.",
+      qualifies: [
+        "Return on capital averaged 20% or more over five years, with no year under 15%",
+        "Free cash flow at least 80% of net income over those years",
+        "Gross margin within 5 points of its five-year high",
+        "A business that will be worth more in 3 to 5 years, said in the thesis",
+      ],
+      howToRead: ["A great business at new highs is working, not extended", "A stock under a falling 200-day is not a buy: wait"],
+      rules: ["Done when the business breaks (the reason we named, a guidance cut, a margin break), never on a price"],
+    },
+  },
+  {
+    id: "EVENT_WATCH",
+    words: {
+      name: "Event watch",
+      about:
+        "Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. We buy the rise or a dip, both inside the run-up window. Days here are calendar days.",
+      qualifies: [
+        "An FDA decision date, an advisory vote or a dated readout in the company's own filings; never a guided window",
+        "21 to 70 days away when we buy",
+        "Cash to last past the decision",
+        "A positive advisory vote, if there was one",
+      ],
+      howToRead: [
+        "Read the stock's own news before buying a dip: a dip on a peer's bad decision on the same kind of drug is not a dip to buy",
+        "More than 15% under its high, find out why first",
+      ],
+      rules: [
+        "Done when the decision is out (unless another dated one follows), or the date slips out of the window",
+        "Done earlier when the case breaks: the FDA asks for more, an advisory committee votes against it, a peer's drug of the same kind is turned down, or the company has to raise money before the decision",
+      ],
+    },
+  },
 ];
 
-const WATCHING_CATALOG = WATCHING_IDS.map((id) => ({ id, words: WATCHING_WORDS[id] }));
-export const SETUPS: Setup[] = [...CATALOG, ...WATCHING_CATALOG].map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
-
-/** A watching playbook: one with ways in, whose triggers only ask for a look. */
-export const isWatchingPlaybook = (s: Pick<Setup, "words">): boolean => !!s.words.ways?.length;
+export const SETUPS: Setup[] = CATALOG.map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
 
 
 // ── Read off the triggers ─────────────────────────────────────────────────
 
-const conditionsOf = (p: TemplatePredicate): TemplateCondition[] => ("match" in p ? p.conditions : [p]);
-
-/**
- * The run-up's buying window, in days before the event, [closes, opens]: read off the Before an event playbook's buy
- * trigger ("from 70 days before the event, until 21"), its one home (QB ruling on DAV-338: one window).
- */
-export const CATALYST_WINDOW_DAYS: [number, number] = (() => {
-  for (const t of PLAYBOOK_TEMPLATES.PRE_CATALYST.filter((x) => x.action === "ENTER")) {
-    const c = conditionsOf(t.predicate).find((x) => x.watch === "from_date" && x.variable === "event" && x.is === "before");
-    const until = (c?.settings as { until?: unknown } | undefined)?.until;
-    if (typeof c?.value === "number" && typeof until === "number") return [until, c.value];
-  }
-  throw new Error("The Before an event playbook's buy trigger names no window.");
-})();
-
-/** How many days before its event a run-up buy is sold: read off the Before an event playbook's sale on the date. */
-export const PRE_CATALYST_SELL_DAYS: number = (() => {
-  const c = PLAYBOOK_TEMPLATES.PRE_CATALYST.filter((x) => x.action === "EXIT").flatMap((x) => conditionsOf(x.predicate)).find((x) => x.watch === "from_date" && x.variable === "event" && x.is === "before");
-  if (typeof c?.value !== "number") throw new Error("The Before an event playbook has no sale before the event.");
-  return c.value;
-})();
 
 /** The playbook's floor trigger, "Sell if below the sell price", the sale the buy names. */
 export const isFloorTemplate = (t: Template): boolean => t.action === "EXIT" && conditionsOf(t.predicate).some((c) => c.value === "{sellPrice}");
@@ -555,6 +628,9 @@ export const closestAtrOf = (s: Pick<Setup, "triggers">): number => floorOf(s)?.
 
 // ── The analyst's setups (DAV-280) ────────────────────────────────────────
 
+/** The playbooks of an analyst with none chosen: the owner's default, a list like any analyst's (Dave, Dec 9). */
+export const NONE_CHOSEN: readonly SetupId[] = ["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "PEAD", "MA_PULLBACK", "PRE_CATALYST", "COMPOUNDER_ACCUMULATION", "SECTOR_SELLOFF_LEADER"];
+
 /**
  * The setups an analyst may write on: `AgentConfig.setupIds`, a setting on
  * the analyst (the builder proposes it, the analyst page edits it). An
@@ -564,8 +640,7 @@ export const closestAtrOf = (s: Pick<Setup, "triggers">): number => floorOf(s)?.
  */
 export function setupsForAnalyst(setupIds: readonly string[] | null | undefined, overrides?: SetupOverrides): Setup[] {
   const chosen = (setupIds ?? []).filter(isNamedSetup);
-  // A blank list gets the trade playbooks: a watching playbook is the analyst's own, chosen by its owner.
-  const list = chosen.length ? chosen.map((id) => SETUPS.find((s) => s.id === id)!) : SETUPS.filter((s) => !isWatchingPlaybook(s));
+  const list = (chosen.length ? chosen : NONE_CHOSEN).map((id) => SETUPS.find((s) => s.id === id)!);
   return overrides ? list.map((s) => applySetupOverride(s, overrides[s.id])) : list;
 }
 

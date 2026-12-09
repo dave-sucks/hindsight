@@ -46,12 +46,12 @@ import {
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { actionProblem, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
-import { getSetup, isNamedSetup, isWatchingPlaybook } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
 import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
-import { loadPlaybook, loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
+import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import {
   acceptedOps,
   applyTriggerOps,
@@ -647,16 +647,6 @@ export async function saveThesis(
     };
   }
 
-  // A stock we hold is traded on a trade playbook: a watching playbook has no lines for a holding (expert review 1.16).
-  const watchingAsked = isNamedSetup(args.setup_id) ? getSetup(args.setup_id) : undefined;
-  if (existing.status === "HOLDING" && watchingAsked && isWatchingPlaybook(watchingAsked)) {
-    return {
-      summary: `$${existing.ticker} is held, and ${watchingAsked.words.name} is a watching playbook: it has no lines for a holding. Name the trade playbook the trade is on.`,
-      data: { ok: false, error: "watching_playbook_on_holding" },
-      sources: [],
-    };
-  }
-
   // ── Status-transition law (DAV-210) ──────────────────────────────────
   // Terminal rows, the PROMOTED state machine, and the writer role gate —
   // one readable table in lib/agent/thesis-transitions.ts. Codes and
@@ -1224,7 +1214,7 @@ export async function saveThesis(
     // report; then its lines for a holding, each marked on the stock or not). The same for every caller.
     const overrides = await loadSetupOverrides(ctx.accountId);
     const setup = named ? getSetup(named, overrides) : null;
-    if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates, undefined, { templates: await loadPlaybooks(ctx.accountId), overrides });
+    if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates);
   }
 
   // ── A watch moved onto another playbook (expert review 1.16-5) ──────
@@ -1678,15 +1668,15 @@ export async function saveThesis(
 
 /**
  * A dated event with no date (step 12, part 3): information, never a refusal.
- * A stock on the before-an-event playbook with no event date can't be scheduled around: the
- * pre-catalyst window line (setups.ts) has no day to count to. No row on the book
+ * A stock on a playbook whose triggers read the event date, with no date, can't be scheduled around: the
+ * window line (setups.ts) has no day to count to. No row on the book
  * was in this state in the 90 days to 2026-10-09; the line is for the save
  * that would put one there.
  */
 function catalystDateMissing(row: Record<string, unknown>): string[] {
   const live = row.status !== "RETIRED" && row.status !== "PASSED";
-  return live && row.setupId === "PRE_CATALYST" && row.catalystDate == null
-    ? [`${row.ticker}: the catalyst date is missing, so the pre-catalyst check cannot schedule around the event. Set catalyst_date to the date the company announced.`]
+  return live && triggersReadEventDate(row.setupId as string | null) && row.catalystDate == null
+    ? [`${row.ticker}: the catalyst date is missing, and this playbook's triggers read the event date, so they cannot schedule around the event. Set catalyst_date to the date the company announced.`]
     : [];
 }
 

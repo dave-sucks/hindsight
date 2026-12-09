@@ -61,8 +61,8 @@ import { getSessionUser } from "@/lib/auth/session";
 const shortName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "");
 
 /**
- * The stock's playbook as the Thesis tab shows it: its name, what it is, what a buy on it expects, a watching
- * playbook's ways in, and on a holding this trade's expectation as its buy priced it.
+ * The stock's playbook as the Thesis tab shows it: its name, what it is, what a buy on it expects, and on a holding
+ * this trade's expectation as its buy priced it.
  */
 function playbookOf(setupId: string | null, trade: NonNullable<ThesisDossier["playbook"]>["trade"]): ThesisDossier["playbook"] {
   const setup = setupId ? getSetup(setupId) : undefined;
@@ -72,7 +72,6 @@ function playbookOf(setupId: string | null, trade: NonNullable<ThesisDossier["pl
     name: shortName(setup.words.name),
     about: setup.words.about,
     expects: expectsWords(setup.words.expects),
-    ways: (setup.words.ways ?? []).map((w) => ({ name: w.name, playbook: shortName(getSetup(w.playbook)?.words.name ?? w.playbook) })),
     trade,
   };
 }
