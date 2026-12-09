@@ -67,6 +67,8 @@ interface TacticalPromptArgs {
   playbooks?: string | null;
   /** The analyst's playbooks in full, the stock's own named (lib/agent/context/playbooks.ts, analystPlaybooksText). Null: none. */
   analystPlaybooks?: string | null;
+  /** The stock's data and chart, as the runner's pull writes it (lib/agent/context/stock-data.ts). Null: none (a recorded case saved none). */
+  stockData?: string | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -182,6 +184,7 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
       the_analyst: analystBrief(args.analyst, args.capacity),
       the_playbook: args.playbooks || null,
       playbooks: args.analystPlaybooks || null,
+      stock_data: args.stockData || null,
       situations: situationsText(args.stock.ticker, args.situations),
       the_stock: stockRowText(args.stock),
     },

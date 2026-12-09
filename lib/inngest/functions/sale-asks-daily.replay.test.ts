@@ -106,6 +106,8 @@ async function trigger(db: PrismaDouble, at: string, data: Sent["data"]) {
       jest.doMock("ai", () => ({ generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
       jest.doMock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
+      // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
+      jest.doMock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
       jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: { execute: async () => ({ ok: false }) } }) }));
       await import("@/lib/inngest/functions/tactical-run");
       returned = await handler!({ event: { data }, step: { run: async (_n: string, fn: () => Promise<unknown>) => JSON.parse(JSON.stringify((await fn()) ?? null)), sendEvent: jest.fn() } }).catch(endedFailed);

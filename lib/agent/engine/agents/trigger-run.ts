@@ -9,7 +9,8 @@
  * rules). Sent with them: the analyst it works for before, the stock's
  * playbook after, then the analyst's playbooks in full, and the stock's situations last, because among the facts
  * they were followed less (the NVDA declined sale went from 6 of 6 to 3 of 6,
- * docs/plans/AGENT_ENGINE.md). Its context: the market numbers and the stock.
+ * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the stock, and its
+ * data and chart (the base, flag, swing, gap and report-day lines every playbook's buy is priced from).
  * Its message is the fire, from the trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -32,7 +33,9 @@ export const TRIGGER_RUN: AgentRecord = {
   instructions: ["the_analyst", "trigger-run.md", "the_playbook", "playbooks", "situations"],
   // The market numbers alone: the snapshot and the digests are the rest of the account (2026-11-18). The stock's
   // position is on its row, the analyst's room in its text, and code sizes a buy.
-  context: ["market_numbers", "the_stock", "message"],
+  // The stock's data and chart after its row (stock_data, pulled by the runner as After the buy's is), so a run that asks which
+  // playbook's buy the stock is nearest reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
+  context: ["market_numbers", "the_stock", "stock_data", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), and at most one trade proposal.",
 };

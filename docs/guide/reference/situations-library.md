@@ -280,7 +280,7 @@ News or a big move: company news or a day far outside its normal. Activity says 
 
 A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it; say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move.
 
-A stock we watch. Which of your playbooks' buys is it nearest now? Broke the case: stop watching. Ended what its playbook waited for, or another's buy is nearer: move it onto that one. Stronger, its own buy true today: propose the buy. Otherwise move the buy to where the chart puts it.
+A stock we watch. Which of your playbooks' buys is it nearest now? Broke the case: stop watching. Ended its playbook's wait, or another's buy is nearer: move it onto that one. Stronger, its own buy true today: propose the buy. Otherwise move the buy to where the chart puts it, or leave it.
 
 No line touched: do nothing and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
 ```
