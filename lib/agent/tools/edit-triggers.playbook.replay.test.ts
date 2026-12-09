@@ -73,9 +73,9 @@ describe("a playbook trigger by its reference", () => {
     expect(ops(r)[0].reason).toMatch(/has no playbook\. Name one with setup_id, or write the trigger yourself\./);
   });
 
-  it("the same call may name the playbook it reads from", async () => {
+  it("the same call may name the playbook it reads from: naming it on a watch writes its watch lines (expert review 1.16-5)", async () => {
     const r = await edit({ setup_id: "PEAD", add: [{ playbook_trigger: "W1" }] }, { setupId: null });
-    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1126.86"]);
+    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1126.86", "Review every 7 days", "Stop watching if below $1100.53 · only on the close"]);
   });
 });
 

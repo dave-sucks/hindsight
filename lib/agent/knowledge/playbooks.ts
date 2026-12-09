@@ -21,7 +21,7 @@ import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
-import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
+import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
@@ -251,7 +251,7 @@ export function holdingLinesOff(stored: Trigger[], direction: string | null): Tr
  * on, the floor that stayed, and any old line that couldn't come off: a sale stays while the owner's "Agents can
  * only tighten a stop" is on, and only the owner removes it (the second read of #1320). Pure.
  */
-export function playbookSwitchLine(s: { from: string | null | undefined; to: string | null; off: number; on: number; floor: string | null; stayed?: string[] }): string {
+export function playbookSwitchLine(s: { from: string | null | undefined; to: string | null; off: number; on: number; floor: string | null; stayed?: string[]; watch?: boolean }): string {
   const name = (id: string | null | undefined) => (id && SETUPS.find((x) => x.id === id)?.words.name) || null;
   const from = name(s.from);
   const to = name(s.to);
@@ -259,7 +259,8 @@ export function playbookSwitchLine(s: { from: string | null | undefined; to: str
   const head = to ? `Playbook now ${to}${from ? `, was ${from}` : ""}` : `No playbook now${from ? `, was ${from}` : ""}`;
   const moved = [s.off ? `${lines(s.off)} of the old playbook's came off` : null, s.on ? `${lines(s.on)} of ${to}'s went on` : null].filter(Boolean).join("; ");
   const stayed = s.stayed?.length ? ` Still on it from the old playbook, and only the owner can remove it: ${s.stayed.map((x) => `"${x}"`).join(", ")}.` : "";
-  return `${head}${moved ? `: ${moved}` : ""}. ${s.floor ? `The floor stays: ${s.floor}.` : "The stock has no floor."}${stayed}`;
+  const floor = s.watch ? "" : ` ${s.floor ? `The floor stays: ${s.floor}.` : "The stock has no floor."}`;
+  return `${head}${moved ? `: ${moved}` : ""}.${floor}${stayed}`;
 }
 
 /** True when a playbook's lines for a holding name a chart key, so writing them reads the chart. */
@@ -381,17 +382,50 @@ export function missingKeys(missing: Placeholder[], at: FillPrices): string {
  * them (`asWritten`), each marked `playbook: "WATCH"`. One whose key the chart
  * doesn't have today is not written, and `notWritten` says which and why.
  */
-export function playbookWatchTriggers(templates: Template[], chart: PriceStructure | null): { triggers: Array<Record<string, unknown>>; notWritten: Array<{ ref: string; sentence: string; why: string }> } {
+export function playbookWatchTriggers(templates: Template[], chart: PriceStructure | null): { triggers: Array<Record<string, unknown>>; notWritten: Array<{ ref: string; sentence: string; why: string; action: string }> } {
   const at: FillPrices = { chart, buy: null, sale: null };
   const triggers: Array<Record<string, unknown>> = [];
-  const notWritten: Array<{ ref: string; sentence: string; why: string }> = [];
+  const notWritten: Array<{ ref: string; sentence: string; why: string; action: string }> = [];
   for (const { ref, template } of playbookRefs(templates)) {
     if (template.writtenOn !== "WATCH") continue;
     const priced = pricedTemplate(template, at);
-    if ("missing" in priced) notWritten.push({ ref, sentence: sentenceOf(template as unknown as Trigger), why: missingKeys(priced.missing, at) });
+    if ("missing" in priced) notWritten.push({ ref, sentence: sentenceOf(template as unknown as Trigger), why: missingKeys(priced.missing, at), action: template.action });
     else triggers.push({ ...priced.trigger, predicate: asWritten(priced.trigger.predicate as When) });
   }
   return { triggers, notWritten };
+}
+
+/**
+ * A watch's lines when its playbook is chosen or changed, one rule whatever moves it (the Writer's save, and the
+ * playbook choice on a watch in edit_triggers, expert review 1.16-5): every line a playbook put on the watch (marked
+ * `playbook: "WATCH"`) comes off, except one `keep` names; the new playbook's watch lines go on, priced from today's
+ * chart (`playbookWatchTriggers`), except one whose kind the stock already holds, which stays (`besides`). From a
+ * watching playbook onto a trade playbook that is the way's buy; back onto the watching playbook, its looks.
+ * `notWritten` is each line code couldn't price, with why. Pure.
+ */
+export function watchMoveWrites(
+  templates: Template[],
+  stored: Trigger[],
+  chart: PriceStructure | null,
+  keep: ReadonlySet<string> = new Set(),
+): {
+  add: Array<Record<string, unknown>>;
+  remove: string[];
+  notWritten: Array<{ ref: string; sentence: string; why: string; action: string }>;
+  besides: Array<{ trigger: Record<string, unknown>; there: Trigger }>;
+} {
+  const { triggers, notWritten } = playbookWatchTriggers(templates, chart);
+  const remove = stored.filter((t) => t.playbook === "WATCH" && !keep.has(t.id)).map((t) => t.id);
+  const taken = new Map(stored.filter((t) => !remove.includes(t.id)).map((t) => [triggerSlot(t), t]));
+  const add: Array<Record<string, unknown>> = [];
+  const besides: Array<{ trigger: Record<string, unknown>; there: Trigger }> = [];
+  for (const t of triggers) {
+    const asStored = triggerInputSchema.safeParse(t);
+    const there = asStored.success ? taken.get(triggerSlot(asStored.data as Trigger)) : undefined;
+    if (there) besides.push({ trigger: t, there });
+    else add.push(t);
+  }
+  return { add, remove, notWritten, besides };
 }
 
 /** A buy trigger's average, by its variable, on the chart. */

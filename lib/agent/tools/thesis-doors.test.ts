@@ -59,7 +59,7 @@ const EXPECTED: Record<string, Record<string, string[]>> = {
   },
   "trigger run": {
     write_note: ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "verdict"],
-    edit_triggers: ["add", "edit", "remove"],
+    edit_triggers: ["add", "edit", "remove", "setup_id"],
     // Its own stock: code fills the thesis.
     stop_watching: ["reason"],
   },

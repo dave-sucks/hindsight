@@ -25,7 +25,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, templateSentence, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
@@ -99,7 +99,8 @@ const schema = z.object({
     .optional()
     .describe(
       "The playbook the stock is traded on. On a watch, NONE when none fits. On a stock we hold, the playbook that manages the trade we're in; NONE only when none can and your note says how it is managed until it is sold or moved. Send it alone, before the triggers you fit to it. " +
-        "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays. The reply gives the new playbook: its rules and its lines for a holding, each marked on the stock or not.",
+        "On a watch, naming another moves it: the old playbook's lines come off and the new one's go on, priced from today's chart (onto a trade playbook, its buy; back onto a watching playbook, its looks). If its buy can't be priced today the move is refused with the reason and nothing changes. NONE leaves a watch's lines as they are. " +
+        "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays. The reply gives the new playbook: its rules and its lines, each marked on the stock or not.",
     ),
 });
 
@@ -119,10 +120,14 @@ const keyedSchema = schema.extend({
     ),
   edit: z.array(writerEdit).optional().describe(TRIGGER_EDITS.edit),
 });
-/** A run with its stock (a trigger run, the Writer): the stock and its playbook are the run's. */
+/** The Writer: the stock is the run's, and its decision names the playbook (its save writes the lines). */
 const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
-/** After the buy names the playbook the buy actually was (g-csco-wrong-playbook): its stock is the run's, its playbook its own call. */
-const afterBuySchema = keyedSchema.omit({ thesis_id: true });
+/**
+ * Any other run with its stock (a trigger run, After the buy): the stock is the run's, its playbook the agent's call.
+ * After the buy names the playbook the buy actually was (g-csco-wrong-playbook); a look on a watch moves it onto the
+ * way it sees, or back (expert review 1.16-5).
+ */
+const stockRunSchema = keyedSchema.omit({ thesis_id: true });
 
 /** Every agent run prices from the chart; the owner's chat types a price from the owner's words. */
 const pricesFromTheChart = (ctx: ToolContext) => ctx.runMode !== "PRINCIPAL_CHAT";
@@ -206,6 +211,43 @@ export interface AddPricing {
   direction?: string | null;
   /** The stock's triggers: a playbook line already on it under another action is that line (`playbookLineKey`). */
   stored?: Trigger[];
+  /** The stock's status, and the playbook it is on before this call: a watch's move reads both. */
+  status?: string;
+  onSetupId?: string | null;
+}
+
+/**
+ * A watch's move onto another playbook, as edit_triggers sends it to the save: the old playbook's lines off, each with
+ * its reason, and the new one's on, priced from today's chart (`watchMoveWrites`). Refused, with the reason, when the
+ * playbook can't be read or one of its buys has no number today: the stock stays where it is, and a buy now at the
+ * market is still the agent's to make. Pure.
+ */
+export function watchMove(
+  p: AddPricing,
+  to: string,
+): { add: Array<Record<string, unknown>>; remove: Array<{ id: string; reason: string }>; notWritten: string[]; templates: Template[] } | { refused: string } {
+  const name = getSetup(to)?.words.name ?? to;
+  const from = p.onSetupId ? (getSetup(p.onSetupId)?.words.name ?? p.onSetupId) : null;
+  if (!p.templates) return { refused: `Not moved: $${p.ticker} stays on ${from ?? "no playbook"}. ${name} couldn't be read: ${PLAYBOOK_UNREAD}` };
+  const w = watchMoveWrites(p.templates, p.stored ?? [], p.at.chart);
+  const buys = w.notWritten.filter((n) => n.action === "ENTER");
+  if (buys.length) {
+    return {
+      refused:
+        `Not moved: $${p.ticker} stays on ${from ?? "no playbook"}. ${name}'s buy can't be priced today: ` +
+        `${buys.map((b) => `${b.ref} (${b.sentence}): ${b.why}`).join("; ")}. A buy now at the market is still yours to make.`,
+    };
+  }
+  return {
+    add: w.add,
+    remove: w.remove.map((id) => ({ id, reason: `The old playbook's line: $${p.ticker} moved onto ${name}.` })),
+    // Each of the new playbook's lines not written, and why: one with no number today, one beside a line of its kind.
+    notWritten: [
+      ...w.notWritten.map((n) => `${n.ref} · ${n.sentence} not written: ${n.why}`),
+      ...w.besides.map((b) => `Kept ${sentenceOf(b.there)}; the playbook's ${sentenceOf(b.trigger as unknown as Trigger)} not written`),
+    ],
+    templates: p.templates,
+  };
 }
 
 /** True when an add names a playbook trigger or a key, so pricing has something to read. */
@@ -225,7 +267,7 @@ async function loadPricing(args: { thesis_id: string; setup_id?: string }, ctx: 
     : null;
   const at: FillPrices = { chart: needChart ? await loadFillChart(thesis.ticker) : null, buy: position?.avgCost != null ? Number(position.avgCost) : null, sale: floor ? typedPriceOf(floor) : null };
   const templates = isNamedSetup(setupId) ? await loadPlaybook(ctx.accountId, setupId) : null;
-  return { p: { ticker: thesis.ticker, held, setupId, templates, at, owners: stored.filter((t) => t.source === "PRINCIPAL"), direction: thesis.direction, stored }, stored };
+  return { p: { ticker: thesis.ticker, held, setupId, templates, at, owners: stored.filter((t) => t.source === "PRINCIPAL"), direction: thesis.direction, stored, status: thesis.status, onSetupId: thesis.setupId }, stored };
 }
 
 /**
@@ -334,10 +376,11 @@ export const editTriggers = defineTool({
     "When a change is refused, keep the trigger and say what you'd change in your note.",
   schema,
   // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run, the chat
-  // and After the buy, which files the holding under the playbook its buy was; the Writer names it in its save, and a trigger run asks the Writer (dispatch_thesis_research).
+  // and After the buy, which files the holding under the playbook its buy was, and a trigger run, whose look may move a watch onto the way it sees
+  // (expert review 1.16-5); the Writer names it in its save.
   // Every agent run prices from the chart (keyedSchema); the chat types the owner's prices (chatSchema).
   schemaFor: (ctx) =>
-    !pricesFromTheChart(ctx) ? (ctx.runStock ? chatSchema.omit({ thesis_id: true, setup_id: true }) : chatSchema) : ctx.runStock ? (ctx.runMode === "AFTER_BUY" ? afterBuySchema : writerSchema) : keyedSchema,
+    !pricesFromTheChart(ctx) ? (ctx.runStock ? chatSchema.omit({ thesis_id: true, setup_id: true }) : chatSchema) : ctx.runStock ? (ctx.runMode === "THESIS_WRITER" ? writerSchema : stockRunSchema) : keyedSchema,
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
   ui: "thesis-card" as const,
   gateLog: "edit_triggers",
@@ -352,23 +395,48 @@ export const editTriggers = defineTool({
     const writer = pricesFromTheChart(ctx);
     const edits = (args.edit ?? []) as Edit[];
     const keyedEdit = edits.some((e) => typeof e.price === "string" || keysIn(e.condition).length > 0);
-    const needChart = needsPricing(args.add ?? []) || keyedEdit;
+    const moving = isNamedSetup(args.setup_id);
+    const needChart = needsPricing(args.add ?? []) || keyedEdit || moving;
     const loaded = needChart || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
+    // The move on a watch (expert review 1.16-5): the playbook choice does what it does on a stock we hold. The old
+    // playbook's lines come off and the new one's go on, priced from today's chart, by the Writer's own rule
+    // (watchMoveWrites). A buy code can't price today refuses the move with the reason; nothing is saved.
+    const move = loaded && moving && loaded.p.status === "WATCHING" && loaded.p.onSetupId !== args.setup_id ? watchMove(loaded.p, args.setup_id!) : null;
+    if (move && "refused" in move) return { summary: move.refused, data: { ok: false, error: "move_not_priced", message: move.refused }, sources: [] };
     const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], refused: [] };
     const editsPriced = loaded ? priceEditsWith(edits, loaded.p, loaded.stored, writer) : { edits, refused: [] };
     // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
-    const priced = addsPriced.adds;
-    const removes = args.remove ?? [];
-    const refused = [...addsPriced.refused, ...editsPriced.refused];
-    const nothingElse = !priced.length && !editsPriced.edits.length && !removes.length && args.setup_id === undefined;
+    const priced = [...(move?.add ?? []), ...addsPriced.adds];
+    // A line the move takes off: the agent's own removal of it is the move's, and an edit of it can't land.
+    const moveOff = new Set(move?.remove.map((r) => r.id) ?? []);
+    const offByMove = (ref: string) => moveOff.has(resolveTriggerId(ref, moveOff));
+    const removes = (args.remove ?? []).filter((r) => !offByMove(r.id));
+    const editsKept = editsPriced.edits.filter((e) => !offByMove((e as { id: string }).id));
+    const offRefused = editsPriced.edits
+      .filter((e) => offByMove((e as { id: string }).id))
+      .map((e) => ({ op: "edit" as const, id: (e as { id: string }).id, ok: false, text: `Edit trigger ${(e as { id: string }).id}`, reason: "It is the old playbook's line, and it comes off with the move." }));
+    const refused = [...addsPriced.refused, ...editsPriced.refused, ...offRefused];
+    const nothingElse = !priced.length && !editsKept.length && !removes.length && args.setup_id === undefined;
     if (refused.length && nothingElse) {
       return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };
     }
     // On a trigger run the fire's price stands in when the quote fails.
     const saved = await saveThesis(
-      { thesis_id: args.thesis_id, trigger_id: ctx.runStock?.triggerId || undefined, add_triggers: priced as never, edit_triggers: editsPriced.edits as never, remove_trigger_ids: removes.map((r) => r.id), setup_id: args.setup_id },
+      {
+        thesis_id: args.thesis_id,
+        trigger_id: ctx.runStock?.triggerId || undefined,
+        add_triggers: priced as never,
+        edit_triggers: editsKept as never,
+        remove_trigger_ids: removes.map((r) => r.id),
+        // The old playbook's lines come off as the playbook's, the way the Writer's save takes them off.
+        ...(move?.remove.length ? { playbook_off_ids: move.remove.map((r) => r.id) } : {}),
+        setup_id: args.setup_id,
+      },
       ctx,
-      { removeReasons: Object.fromEntries(removes.flatMap((r) => (r.reason?.trim() ? [[r.id, r.reason.trim()]] : []))) },
+      {
+        removeReasons: Object.fromEntries([...(move?.remove ?? []), ...removes].flatMap((r) => (r.reason?.trim() ? [[r.id, r.reason.trim()]] : []))),
+        ...(move ? { watchMove: { off: move.remove.map((r) => r.id), notWritten: move.notWritten } } : {}),
+      },
     );
     const data = saved.data as Record<string, unknown>;
     const ops = refused.length ? { trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] } : {};
@@ -389,6 +457,11 @@ export const editTriggers = defineTool({
     const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
     // Each trigger the reply names by the short id the agent is shown (short-id.ts), among the stock's triggers as saved.
     const reply: Record<string, unknown> = { ...data, ...ops };
+    // The playbook a watch moved onto, as a run on the stock reads it: the reply gives it whole, as on a holding.
+    if (move && data.ok !== false && now) {
+      const setup = getSetup(args.setup_id!);
+      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
+    }
     if (now && Array.isArray(reply.trigger_ops)) {
       const list = reply.trigger_ops as TriggerOpResult[];
       const short = shortIds([...now.stored.map((t) => t.id), ...list.map((r) => r.id)]);
