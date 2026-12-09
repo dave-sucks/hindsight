@@ -7,7 +7,8 @@
  *
  * Its instructions: post-trade-writeup.md, the same on every run (it imports
  * the rules); the analyst is sent before it. Its context: the market
- * numbers and the stock. Its message is the trade, from the trigger check.
+ * numbers, the stock and its playbook. Its message is the trade, from the
+ * trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
 import type { AgentRecord } from "../types";
@@ -25,7 +26,8 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   model: MODES["tactical"].model,
   maxSteps: MODES["tactical"].maxSteps,
   instructions: ["the_analyst", "post-trade-writeup.md"],
-  context: ["market_numbers", "the_stock", "message"],
+  // The stock's playbook: the trade came from one of its triggers, and the note says the case for it (the Dec 9 playbook review, F11).
+  context: ["market_numbers", "the_stock", "the_playbook", "message"],
   tools: (MODES["tactical"].toolAllowlist ?? []).filter((name) => !NOT_ITS_TOOLS.has(name)),
   output: "One write_note on the stock, which becomes the reason on the trade.",
 };

@@ -19,6 +19,9 @@ import { acceptedOps, applyTriggerOps } from "./ops";
 import { parseTriggersResilient } from "./schema";
 import type { Trigger } from "./types";
 
+/** The Activity line a filled trim or add writes, before the lines it took off (After the buy reads it, lib/proposals/after-buy.ts). */
+export const CAME_OFF_AT_FILL = "Its order filled, so it came off";
+
 /** Take the triggers a filled trim or add used up off the stock. Returns how many came off. */
 export async function takeOffFilled(args: { thesisId: string; intent: "PARTIAL_CLOSE" | "ADD"; triggerIds: readonly string[]; priceAtTime?: number | null }): Promise<number> {
   const action = args.intent === "ADD" ? "ADD" : "TRIM";
@@ -42,7 +45,7 @@ export async function takeOffFilled(args: { thesisId: string; intent: "PARTIAL_C
   await writeThesisUpdate({
     thesisId: done.thesisId,
     type: "UPDATED",
-    summary: `Its order filled, so it came off: ${done.used.map((t) => sentenceOf(t)).join("; ")}`,
+    summary: `${CAME_OFF_AT_FILL}: ${done.used.map((t) => sentenceOf(t)).join("; ")}`,
     fieldChanges: { triggerOps: { from: null, to: acceptedOps(done.applied.results) } },
     triggerId: done.used[0].id,
     runId: null,

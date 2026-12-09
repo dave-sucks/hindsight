@@ -96,6 +96,27 @@ describe("loadAfterBuyFacts and the message, PANW's fill", () => {
     ]);
   });
 
+  it("names the lines the fill took off, read from the fill's own Activity row (the Dec 9 playbook review, F11)", async () => {
+    afterTheFill({ createdAt: new Date("2026-11-19T15:40:00Z") } as Partial<Row>);
+    // The row armHeldLadderOnFill writes when the stock moves onto Holding: the buy and the Stop watching line came off.
+    await (db as unknown as { thesisUpdate: { create: (a: { data: Row }) => Promise<unknown> } }).thesisUpdate.create({
+      data: {
+        id: "flip",
+        thesisId: THESIS,
+        type: "STATUS_CHANGED",
+        summary: "Promoted PANW LONG WATCHING → HOLDING on approved proposal",
+        timestamp: new Date("2026-11-19T16:03:30Z"),
+        fieldChanges: {
+          status: { from: "WATCHING", to: "HOLDING" },
+          triggerOps: { from: null, to: [{ op: "remove", id: "b1", text: "Removed: Buy if above $361.20" }, { op: "remove", id: "s1", text: "Removed: Stop watching if below $340.10" }, { op: "add", id: "f1", text: "Added: Sell if below $336.01" }] },
+        },
+      } as unknown as Row,
+    });
+    const facts = await loadAfterBuyFacts(ORDER);
+    expect(facts!.cameOff).toEqual(["Buy if above $361.20", "Stop watching if below $340.10"]);
+    expect(afterBuyMessage(facts!).split("\n")).toContain('The fill took these off the stock: "Buy if above $361.20"; "Stop watching if below $340.10".');
+  });
+
   it.each([
     ["an order not filled", { status: "PENDING" }],
     ["a sale", { side: "SELL", intent: "CLOSE" }],
