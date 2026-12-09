@@ -144,7 +144,7 @@ describe("replayMarket on the pullback playbook", () => {
 
 describe("replayMarket on the compounder playbook", () => {
   // Up 0.2% a day for 300 sessions, four days down 1% to the rising 50-day, then up 1% a day to new highs:
-  // the pullback buys on the dip, not on the day the watch is written, then the second half adds near the high.
+  // the pullback buys on the dip, not on the day the watch is written, then an add near the high.
   const closes: number[] = [];
   let c = 50;
   for (let i = 0; i < 300; i++) closes.push((c *= 1.002));
@@ -161,11 +161,12 @@ describe("replayMarket on the compounder playbook", () => {
     expect(run.picks[0].boughtOn <= dates[303]).toBe(true);
   });
 
-  it("adds the second half, the same dollars, once it is up 7% from the buy and near its 52-week high (expert review 1.0a-4)", () => {
+  it("adds once it is up 7% from the buy and near its 52-week high (expert review 1.0a-4), half the size the replay is given, as every add is (Dave, Dec 9)", () => {
     const p = run.picks[0];
     const add = p.fills.find((f) => f.action === "ADD")!;
     expect(add.price).toBeCloseTo(p.buyPrice * 1.07, 1);
-    expect(add.price * add.shares).toBeCloseTo(p.fills[0].price * p.fills[0].shares, 6);
+    // No playbook is sized by its name in the replay: the buy is the size it is given, the add half of it.
+    expect(add.price * add.shares).toBeCloseTo((p.fills[0].price * p.fills[0].shares) / 2, 6);
     expect(p.fills.filter((f) => f.action === "ADD")).toHaveLength(1);
     expect(p.endedBy).toBe("open");
     expect(p.returnPct).toBeGreaterThan(0);
