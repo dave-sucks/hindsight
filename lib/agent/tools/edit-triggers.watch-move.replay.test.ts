@@ -120,7 +120,7 @@ describe("the move on a watch", () => {
 describe("onto a playbook whose lines read the event date", () => {
   const readsEvent = (t: Trigger) => JSON.stringify(t.predicate).includes('"event"');
   it("on a stock with no date the stock moves, those lines stay off, and the reply names them and what puts them on", async () => {
-    const r = await move("PRE_CATALYST", "LEADER_WATCH", CHART, { catalystDate: null });
+    const r = await move("PRE_CATALYST", "BASE_BREAKOUT", CHART, { catalystDate: null });
     expect(r.result.data?.ok).not.toBe(false);
     expect(stored(r).setupId).toBe("PRE_CATALYST");
     expect((stored(r).triggers as Trigger[]).some(readsEvent)).toBe(false);
@@ -129,7 +129,7 @@ describe("onto a playbook whose lines read the event date", () => {
   });
 
   it("on a stock with its date they go on", async () => {
-    const r = await move("PRE_CATALYST", "LEADER_WATCH", CHART, { catalystDate: new Date("2027-01-21T00:00:00Z") });
+    const r = await move("PRE_CATALYST", "BASE_BREAKOUT", CHART, { catalystDate: new Date("2027-01-21T00:00:00Z") });
     expect((stored(r).triggers as Trigger[]).some(readsEvent)).toBe(true);
   });
 });
@@ -138,7 +138,7 @@ describe("the analyst's playbooks", () => {
   async function onList(to: string, setupIds: string[]) {
     return replayTool("edit-triggers", "editTriggers", {
       seed: {
-        thesis: [thesisRow({ id: THESIS, ticker: "AXGN", status: "WATCHING", direction: "LONG", setupId: "LEADER_WATCH", analystId: REPLAY_ANALYST_ID, triggers: linesOf("LEADER_WATCH") })],
+        thesis: [thesisRow({ id: THESIS, ticker: "AXGN", status: "WATCHING", direction: "LONG", setupId: "MOMENTUM_FLAG", analystId: REPLAY_ANALYST_ID, triggers: linesOf("MOMENTUM_FLAG") })],
         agentConfig: [agentConfigRow({ setupIds })],
         account: [accountRow()],
       },
@@ -150,14 +150,14 @@ describe("the analyst's playbooks", () => {
   }
 
   it("a playbook off the analyst's list is refused, as the Writer's is: the setting, and the playbooks on it", async () => {
-    const r = await onList("BASE_BREAKOUT", ["LEADER_WATCH", "MA_PULLBACK"]);
+    const r = await onList("BASE_BREAKOUT", ["MOMENTUM_FLAG", "MA_PULLBACK"]);
     expect(r.result.data?.ok).toBe(false);
-    expect(r.result.summary).toBe("setup_id BASE_BREAKOUT: Your analyst's playbooks are MA_PULLBACK, LEADER_WATCH, NONE, the owner's Setups setting on the analyst; name one of them.");
-    expect(stored(r).setupId).toBe("LEADER_WATCH");
+    expect(r.result.summary).toBe("setup_id BASE_BREAKOUT: Your analyst's playbooks are MOMENTUM_FLAG, MA_PULLBACK, NONE, the owner's Setups setting on the analyst; name one of them.");
+    expect(stored(r).setupId).toBe("MOMENTUM_FLAG");
   });
 
   it("one on the list moves the stock; with no list set, any playbook does", async () => {
-    expect(stored(await onList("MA_PULLBACK", ["LEADER_WATCH", "MA_PULLBACK"])).setupId).toBe("MA_PULLBACK");
+    expect(stored(await onList("MA_PULLBACK", ["MOMENTUM_FLAG", "MA_PULLBACK"])).setupId).toBe("MA_PULLBACK");
     expect(stored(await onList("BASE_BREAKOUT", [])).setupId).toBe("BASE_BREAKOUT");
   });
 });
