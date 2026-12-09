@@ -38,3 +38,18 @@ export function useAutoSend({
     return () => clearTimeout(timer);
   }, [message, delay, threadRuntime]);
 }
+
+/**
+ * Put a message in the composer once, unsent: the owner reads it, edits it
+ * and sends it himself (the chat opened from a suggested chat, ?message=).
+ */
+export function useComposerDraft(message?: string) {
+  const threadRuntime = useThreadRuntime();
+  const hasSet = useRef(false);
+
+  useEffect(() => {
+    if (!message || hasSet.current) return;
+    hasSet.current = true;
+    threadRuntime.composer.setText(message);
+  }, [message, threadRuntime]);
+}

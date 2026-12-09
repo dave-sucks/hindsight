@@ -25,7 +25,7 @@ export const OUTCOME_LABEL: Record<Outcome | "pending", string> = {
 export const MODE_LABEL: Record<string, string> = {
   MORNING_PLAN: "Morning", INTRADAY_TACTICAL: "Trigger", THESIS_WRITER: "Writer", PRINCIPAL_CHAT: "Chat",
   PORTFOLIO_DIGEST: "Portfolio Digest", MARKET_REVIEWER: "Market Reviewer", AFTER_BUY: "After the buy",
-  PORTFOLIO_MANAGER: "Portfolio Manager", DISCOVERY: "Discovery",
+  PORTFOLIO_MANAGER: "Portfolio Manager", LOOK_BACK: "Look back", DISCOVERY: "Discovery",
 };
 
 /** A run that finished, and a failed run from before reasons were kept (December 2026), as the run's ending reads. */

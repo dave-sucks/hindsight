@@ -23,7 +23,7 @@ import type { CallView } from "@/lib/agent/run-requests";
 import type { HindsightComposerFeatures } from "@/components/assistant-ui/hindsight-composer";
 import { HindsightComposer } from "@/components/assistant-ui/hindsight-composer";
 import { ToolUICallbacksProvider } from "@/components/assistant-ui/tool-uis";
-import { useAutoSend } from "@/hooks/useAutoSend";
+import { useAutoSend, useComposerDraft } from "@/hooks/useAutoSend";
 import { useSavedAnswerRecovery } from "@/hooks/useSavedAnswerRecovery";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -176,6 +176,9 @@ interface AgentChatProps {
   /** Auto-send initial message (builder/editor) */
   initialPrompt?: string;
 
+  /** A message put in the composer unsent, for the owner to send himself (the chat's ?message=, a suggested chat). */
+  initialDraft?: string;
+
   /**
    * Called when the AI suggests a config — opens the preview panel.
    * The `onConfirm` callback accepts an optional override so the panel
@@ -217,6 +220,7 @@ export function AgentChat({
   composerSlot,
   principalScope,
   initialPrompt,
+  initialDraft,
   onConfigSuggested,
   onPodcastConfigSuggested,
   onMutatingChange,
@@ -308,6 +312,7 @@ export function AgentChat({
         composerSlot={composerSlot}
         principalScope={principalScope}
         initialPrompt={recovered ? undefined : initialPrompt}
+        initialDraft={recovered ? undefined : initialDraft}
         onConfigSuggested={onConfigSuggested}
         onPodcastConfigSuggested={onPodcastConfigSuggested}
         onMutatingChange={onMutatingChange}
@@ -348,6 +353,7 @@ interface InnerProps {
   composerSlot?: ReactNode;
   principalScope?: AgentChatProps["principalScope"];
   initialPrompt?: string;
+  initialDraft?: string;
   onConfigSuggested?: (
     config: AgentConfigData,
     onConfirm: (override?: AgentConfigData) => void,
@@ -375,6 +381,7 @@ function AgentChatInner({
   composerSlot,
   principalScope,
   initialPrompt,
+  initialDraft,
   onConfigSuggested,
   onPodcastConfigSuggested,
   onMutatingChange,
@@ -388,6 +395,8 @@ function AgentChatInner({
 
   // research-run: auto-send "Run" to kick off the agent
   useAutoSend({ message: autoStart ? "Run" : initialPrompt, delay: autoStart ? 500 : 300 });
+  // The chat opened with a message in its box: put there, not sent.
+  useComposerDraft(initialDraft);
 
   // Principal chat saves every turn by chatSessionId, so a dropped
   // connection can be recovered from the saved thread.

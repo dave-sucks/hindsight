@@ -195,10 +195,12 @@ ToolProgressContent.displayName = "ToolProgressContent";
 
 export type ToolProgressItemProps = ComponentProps<"div"> & {
   active?: boolean;
+  /** Trailing slot to the right of the text, as on the ticker row (a generic row's link). */
+  trailing?: ReactNode;
 };
 
 export const ToolProgressItem = memo(
-  ({ className, active, children, ...props }: ToolProgressItemProps) => (
+  ({ className, active, children, trailing, ...props }: ToolProgressItemProps) => (
     <div
       className={cn(
         "flex items-start gap-2 text-sm",
@@ -211,6 +213,7 @@ export const ToolProgressItem = memo(
         <DotIcon className="size-5" />
       </div>
       <span className={cn("flex-1 min-w-0", active && "shimmer-text")}>{children}</span>
+      {trailing && <div className="shrink-0 ml-2">{trailing}</div>}
     </div>
   )
 );

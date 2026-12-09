@@ -34,6 +34,7 @@ export type DocSlug =
   | "chat"
   | "portfolio-digest"
   | "portfolio-manager"
+  | "look-back"
   | "analyst-builder"
   | "analysts"
   | "theses"
@@ -79,6 +80,7 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "chat", title: "Chat", group: "Agents", icon: MessageCircle, blurb: "Talk to one analyst, or to the whole account." },
   { slug: "portfolio-digest", title: "The Portfolio Digest", group: "Agents", icon: FileText, blurb: "At 8 PM, your account's day, written from one snapshot of your portfolio." },
   { slug: "portfolio-manager", title: "Portfolio Manager", group: "Agents", icon: FileText, blurb: "Once a week, reads the whole account and decides where the money belongs." },
+  { slug: "look-back", title: "The look back", group: "Agents", icon: Eye, blurb: "Fridays after the close, reads what the desk did and what happened after, and suggests what to change." },
   { slug: "analyst-builder", title: "Analyst builder", group: "Agents", icon: UserRound, blurb: "Interviews you and proposes a whole analyst, checked against today's market." },
   { slug: "theses", title: "Theses", group: "Concepts", icon: FileText, blurb: "A belief we can be wrong about, and the triggers that act on it." },
   { slug: "triggers", title: "Triggers", group: "Concepts", icon: Zap, blurb: "One sentence each: sell below, add above, review every 30 days." },

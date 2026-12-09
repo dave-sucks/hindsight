@@ -50,6 +50,8 @@ interface Props {
    */
   kickoffAnalystId?: string | null;
   kickoffMessage?: string | null;
+  /** ?message=: put in the composer of a fresh chat, not sent (a suggested chat's "Open in chat"). */
+  draftMessage?: string | null;
 }
 
 export function ChatPageClient({
@@ -61,6 +63,7 @@ export function ChatPageClient({
   requests = [],
   kickoffAnalystId,
   kickoffMessage,
+  draftMessage,
 }: Props) {
   // Initial scope precedence: resume > kickoff entry-point > unscoped.
   const [scopedAnalystId, setScopedAnalystId] = useState<string | null>(
@@ -122,6 +125,8 @@ export function ChatPageClient({
           initialPrompt={
             !resumedMessages && kickoffMessage ? kickoffMessage : undefined
           }
+          // A suggested chat: its message waits in the box for the owner to send.
+          initialDraft={!resumedMessages && draftMessage ? draftMessage : undefined}
         />
 
         <RecentChatsSidebar

@@ -83,7 +83,7 @@ export interface TradeFact {
 /** The agent whose step limit a run of this type runs under. A run type not here (a chat, a seed) is not counted as a run. */
 const AGENT_OF_MODE: Readonly<Record<string, string>> = {
   MORNING_PLAN: "morning_run", INTRADAY_TACTICAL: "trigger_run", THESIS_WRITER: "writer", PORTFOLIO_DIGEST: "portfolio_digest",
-  MARKET_REVIEWER: "market_reviewer", PORTFOLIO_MANAGER: "portfolio_manager", AFTER_BUY: "after_buy", DISCOVERY: "discovery_earnings_winners",
+  MARKET_REVIEWER: "market_reviewer", PORTFOLIO_MANAGER: "portfolio_manager", LOOK_BACK: "look_back", AFTER_BUY: "after_buy", DISCOVERY: "discovery_earnings_winners",
 };
 const stepLimitOf = (mode: string): number | null => AGENTS.find((a) => a.id === AGENT_OF_MODE[mode])?.maxSteps ?? null;
 

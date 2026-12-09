@@ -13,7 +13,7 @@ This folder is the guide, and this page is where to start. The /docs pages in th
 
 The folders match the sidebar:
 
-- `agents/`: one doc per agent: Discovery, the Writer, the morning and trigger runs, After the buy, chat, the Market Reviewer, the Portfolio Digest, the Portfolio Manager and the analyst builder.
+- `agents/`: one doc per agent: Discovery, the Writer, the morning and trigger runs, After the buy, chat, the Market Reviewer, the Portfolio Digest, the Portfolio Manager, the look back and the analyst builder.
 - `concepts/`: how an agent is built, theses, triggers, analysts, situations, how a review works, approvals and price targets.
 - `deep-dives/`: one mechanism or workflow end to end, like [saving a thesis](deep-dives/saving-a-thesis.md).
 - `reference/`: exact lists built from the code, like the [Situations library](reference/situations-library.md).
@@ -38,7 +38,7 @@ The folders match the sidebar:
 
 ## The agents
 
-The agents that work on a stock have the same five sections, in the same order: **What it does** (the job, and why it works that way), **When it runs**, **What it reads**, **What it decides** and **What happens next** (where the stock goes from there). Read them in that order and you can follow a stock from one agent to the next. The Market Reviewer, the Portfolio Digest and the Portfolio Manager work on the account, and their docs are shaped to it. [How an agent is built](concepts/agents.md) says what every agent is made of.
+The agents that work on a stock have the same five sections, in the same order: **What it does** (the job, and why it works that way), **When it runs**, **What it reads**, **What it decides** and **What happens next** (where the stock goes from there). Read them in that order and you can follow a stock from one agent to the next. The Market Reviewer, the Portfolio Digest, the Portfolio Manager and the look back work on the account, and their docs are shaped to it. [How an agent is built](concepts/agents.md) says what every agent is made of.
 
 - **[Discovery](agents/discovery.md):** screens earnings, movers and the web for stocks that fit an analyst, and sends the best to the Writer.
 - **[The Writer](agents/writer.md):** researches one stock in depth and writes its thesis and its first triggers.
@@ -49,6 +49,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Market Reviewer](agents/market-reviewer.md):** every weekday at 9:00, researches the market itself and writes the market digest and notes on the stocks it touches.
 - **[The Portfolio Digest](agents/portfolio-digest.md):** at 8 PM, your account's day, written from one snapshot of your portfolio.
 - **[Portfolio Manager](agents/portfolio-manager.md):** once a week, reads the whole account and decides where the money belongs.
+- **[The look back](agents/look-back.md):** Fridays after the close, reads what the desk did and what happened after, and suggests what to change.
 - **[The analyst builder](agents/analyst-builder.md):** interviews you and proposes a whole analyst, checked against today's market. It sets up the analysts the other agents work for.
 
 ## The concepts

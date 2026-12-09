@@ -225,6 +225,11 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("pinned_until", "JUDGED", { note: "At most two weeks; a later date is moved in and said (shared-notes.server.ts)." }),
     f("about_date", "TEXT"),
   ],
+  /** The look back's suggested change (suggest-chat.ts): saves nothing; the owner sends the message from the chat, or doesn't. */
+  suggest_chat: [
+    f("message", "TEXT", { note: "The message the owner would send the chat, naming the analyst and the change; the chat opens with it in its box, unsent." }),
+    f("why", "TEXT", { note: "One sentence with the evidence, shown beside the message." }),
+  ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [
     f("playbook", "CHOSEN", { note: "The builder's only: its setups, hold, confidence, slots and fence are filled in from the playbook (playbookFields)." }),
@@ -259,6 +264,7 @@ export const WRITE_TOOL_EXPORTS: Record<string, string> = {
   watch_again: "watchAgain",
   pass_on_stock: "passOnStock",
   dispatch_thesis_research: "dispatchThesisResearch",
+  suggest_chat: "suggestChat",
 };
 
 export const MODE_PROMPTS: Array<{ mode: string; runMode: string; prompt: PromptName }> = [

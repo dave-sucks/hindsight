@@ -14,6 +14,7 @@ const BY_RUN: Readonly<Record<string, string>> = {
   INTRADAY_TACTICAL: "its analyst",
   THESIS_WRITER: "the Writer",
   PORTFOLIO_MANAGER: "the Portfolio Manager",
+  LOOK_BACK: "the look back",
   PRINCIPAL_CHAT: "the chat",
 };
 
