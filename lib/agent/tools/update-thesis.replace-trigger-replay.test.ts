@@ -126,10 +126,11 @@ describe("the fixture is the production call", () => {
     };
     // Two of its adds asked for "only on the close" and landed on a trigger
     // already there; the save dropped the setting then and carries it now
-    // (2026-10-09), so these four lines say so.
+    // (2026-10-09), so these four lines say so. A Review at a price takes no slot (Dave, Dec 9: a Review never blocks a
+    // sale), so an edit's line names it by its action, as a slot's line names the slot: "Review", not "Upside".
     const ON_THE_CLOSE: Record<string, string> = {
-      "Target $210 → $146": "Upside $210 → $146; Upside: fires on the close",
-      "Review if below $132: wording updated": "Review if below $132: fires on the close",
+      "Target $210 → $146": "Review $210 → $146; Review: fires on the close",
+      "Review if below $132: wording updated": "Review: fires on the close",
       "Removed: Review if below $132": "Removed: Review if below $132 · only on the close",
       "Removed: Review if above $146": "Removed: Review if above $146 · only on the close",
     };

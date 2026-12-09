@@ -51,9 +51,10 @@ describe("levelSlotOf: which slot a price trigger sits in, for the one-per-slot 
     expect(levelSlotOf(trig(above(120), "EXIT"), "SHORT")).toBe("FLOOR");
     expect(levelSlotOf(trig(below(80), "EXIT"), "SHORT")).toBe("TARGET");
   });
-  it("a Stop watching line sits under the price; an upside review over it; a buy is the buy", () => {
+  // A Review never blocks a sale (Dave, Dec 9): it takes no slot, so "sell if above" and "review if above" both stand.
+  it("a Stop watching line sits under the price; an upside Review takes no slot; a buy is the buy", () => {
     expect(levelSlotOf(trig(below(46.5), "STOP_WATCHING"), "LONG")).toBe("FLOOR");
-    expect(levelSlotOf(trig(above(150), "REVIEW"), "LONG")).toBe("TARGET");
+    expect(levelSlotOf(trig(above(150), "REVIEW"), "LONG")).toBeNull();
     expect(levelSlotOf(trig(above(100), "ENTER"), "LONG")).toBe("ENTRY");
   });
   it("an ADD or TRIM level, a downside review, a move or a clock take no slot", () => {
