@@ -752,7 +752,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
       void _f;
       void _ff;
       void _fr;
-      // A playbook's trigger edited into another kind is still the playbook's: the fill takes it off with the rest.
+      // A playbook's trigger edited into another kind is still the playbook's: a playbook move takes it off with the rest.
       replaced = { ...fresh, id: mintId(), source: stamp(trigger), ...(target.playbook ? { playbook: target.playbook } : {}) };
     }
     const next = stored.map((t) => (t.id === id ? replaced : t));

@@ -323,14 +323,17 @@ and adds from 2026-12-03; none was stored either time, so nothing was migrated.
   trim would fire on every stock under it. None is stored (2026-10-22).
 
 **A trade a trigger leads to uses it up**, like a filled order, in every mode.
-When a trim fills, the stock's trim triggers behind it come off through
+When a trim fills, the trim trigger behind it comes off through
 `applyTriggerOps` (actor SYSTEM) with one Activity line, "Its order filled, so it
 came off: Trim 30% if above $150" (`takeOffFilled`, `lib/agent/triggers/filled.ts`,
-on every trim or add fill; an add's add triggers). Behind it: the ones its
-proposal named (`Order.triggerIds`), and any of the stock's own of that action
-that fired and haven't been found false at a close since (a trim the morning run
-or chat made). Never another action: a trim answering a floor's fire leaves the
-floor. A buy's fill already takes off the buy triggers, and a sale closes the
+on every trim or add fill; an add's add trigger). Behind it: the one its
+proposal named (`Order.triggerIds`), and nothing else; an order that names none
+(an Auto trade sent with no card, or a trim the morning run or chat made) uses
+the stock's own of that action that fired and hasn't been found false at a close
+since (2026-12-09: before, a named order also took off every other trim that had
+fired). Never another action: a trim answering a floor's fire leaves the
+floor. A buy's fill takes off only the buy and Stop watching triggers (every
+Review stays, 2026-12-09), and a sale closes the
 position. The row is locked (`FOR UPDATE`) before the list is read, as in the
 close pass's stamp. Only the stock's own triggers come off: an analyst or
 account rule stays, and is ready again after a close finds it false. A declined,

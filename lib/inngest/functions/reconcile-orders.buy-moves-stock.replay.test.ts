@@ -84,18 +84,20 @@ function seed(opts: { thesis?: Partial<Row>; position?: Partial<Row>; order?: Pa
 const fill = (over: Record<string, unknown> = {}) => reconcile.applyFill(order(over) as never, PAID, 28, FILLED_AT);
 const stock = () => (db.store.thesis as Row[])[0];
 const position = () => (db.store.position as Row[])[0];
+const sale = () => (stock().triggers as Trigger[]).find((t) => t.action === "EXIT");
 const promotions = () => ((db.store.thesisUpdate ?? []) as Row[]).filter((u) => u.type === "STATUS_CHANGED");
 const afterBuySent = () => (inngest.send as jest.Mock).mock.calls.filter(([e]) => e?.name === "app/buy.filled");
 
 beforeEach(() => (inngest.send as jest.Mock).mockClear());
 
 describe("KEYS 2026-11-23: an approved buy whose send timed out fills in the order check", () => {
-  it("the stock becomes a holding at the fill: the watch lines off, the sale on 6% under what was paid", async () => {
+  it("the stock becomes a holding at the fill: the buy and Stop watching lines off, the watch's Review kept, the sale on 6% under what was paid", async () => {
     seed();
     expect(await fill()).toBe(true);
     expect(stock()).toMatchObject({ status: "HOLDING" });
-    expect(triggerSentences(stock())).toEqual(["Sell if below $272.25"]);
-    expect((stock().triggers as Trigger[])[0]).toMatchObject({ action: "EXIT", fireMode: "DO_IT", source: "PRINCIPAL" });
+    // The fill used the buy, and there is no watch left to end; the weekly look is After the buy's to keep or remove (Dave, Dec 9).
+    expect(triggerSentences(stock())).toEqual(["Review every 7 days", "Sell if below $272.25"]);
+    expect(sale()).toMatchObject({ action: "EXIT", fireMode: "DO_IT", source: "PRINCIPAL" });
     expect(position()).toMatchObject({ status: "OPEN", avgCost: PAID });
     expect(position()).not.toHaveProperty("stopLoss");
     expect(promotions()).toHaveLength(1);
@@ -120,22 +122,22 @@ describe("KEYS 2026-11-23: an approved buy whose send timed out fills in the ord
   it("made up: a Trade-ticket buy keeps your tighter $280 sale as yours", async () => {
     seed({ position: { initialStop: 280 }, order: { floor: 280, floorReason: null } });
     await fill({ rationale: MANUAL_RATIONALE });
-    expect(triggerSentences(stock())).toEqual(["Sell if below $280"]);
-    expect((stock().triggers as Trigger[])[0]).toMatchObject({ source: "PRINCIPAL" });
+    expect(triggerSentences(stock())).toEqual(["Review every 7 days", "Sell if below $280"]);
+    expect(sale()).toMatchObject({ source: "PRINCIPAL" });
   });
 
   it("made up: a $280 sale you typed in Edit & Approve stays yours when the send timed out (review of #1248)", async () => {
     // The approval replaced the analyst's floor with yours and dropped its reason; the buy note is still the analyst's.
     seed({ position: { initialStop: 280 }, order: { floor: 280, floorReason: null, floorIsOwners: true } });
     await fill();
-    expect(triggerSentences(stock())).toEqual(["Sell if below $280"]);
-    expect((stock().triggers as Trigger[])[0]).toMatchObject({ source: "PRINCIPAL" });
+    expect(triggerSentences(stock())).toEqual(["Review every 7 days", "Sell if below $280"]);
+    expect(sale()).toMatchObject({ source: "PRINCIPAL" });
   });
 
   it("a floor priced by code (no reason, not yours) is not written as yours", async () => {
     seed({ position: { initialStop: 280 }, order: { floor: 280, floorReason: null, floorIsOwners: false } });
     await fill();
-    expect((stock().triggers as Trigger[])[0]?.source).not.toBe("PRINCIPAL");
+    expect(sale()?.source).not.toBe("PRINCIPAL");
   });
 
   it("a fill already applied moves nothing", async () => {

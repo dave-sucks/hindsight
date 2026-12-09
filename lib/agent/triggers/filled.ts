@@ -1,9 +1,10 @@
 /**
  * A trade a trigger led to uses it up, like a filled order: when a trim fills,
- * the stock's trim triggers behind it come off (an add's add triggers), with
- * one Activity line. Behind it: the ones its proposal answered, and any of the
- * stock's own of that action that fired and haven't been found false at a
- * close since (a trim the morning run or the chat made answers those too).
+ * the trim trigger behind it comes off (an add's add trigger), with one
+ * Activity line, and nothing else (Dave, Dec 9). Behind it: the trigger its
+ * proposal answered; an order that names none (an Auto trade sent with no
+ * card, or a trim the morning run or the chat made) used the stock's own of
+ * that action that fired and hasn't been found false at a close since.
  * Never another action: a trim answering a floor's fire leaves the floor. A
  * buy's triggers come off at its fill (armHeldLadderOnFill); a sale closes the
  * position. A declined, expired or withdrawn proposal uses nothing up. A rule
@@ -27,7 +28,10 @@ export async function takeOffFilled(args: { thesisId: string; intent: "PARTIAL_C
     const thesis = await tx.thesis.findUnique({ where: { id: args.thesisId }, select: { id: true, direction: true, status: true, triggers: true } });
     if (!thesis) return null;
     const stored = parseTriggersResilient(thesis.triggers).triggers as Trigger[];
-    const used = stored.filter((t) => t.action === action && (args.triggerIds.includes(t.id) || firedSinceFalseClose(t)));
+    // The trigger whose fire the order answered; an order that names none (sent straight off an Auto fire, or made by a run
+    // or the chat) used the stock's trigger of its action that fired, if any. Others of the same action stay.
+    const named = args.triggerIds.length > 0;
+    const used = stored.filter((t) => t.action === action && (named ? args.triggerIds.includes(t.id) : firedSinceFalseClose(t)));
     if (!used.length) return null;
     const applied = applyTriggerOps({ stored, ops: used.map((t) => ({ op: "remove" as const, id: t.id })), direction: thesis.direction, status: thesis.status, actor: "SYSTEM", mintId: () => randomUUID() });
     if (!applied.results.some((r) => r.ok)) return null;

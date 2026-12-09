@@ -115,7 +115,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     },
     { action: "STOP_WATCHING", predicate: onClose("below", "{gapDayLow}"), rationale: "The gap day's low.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The gap day's low, at least a normal day's move (1 ATR) under the buy.", writtenOn: "PROPOSAL", floor: { line: { key: "{gapDayLow}" }, closestAtr: 1 } },
-    // The watch triggers come off at the fill, so the holding's own copy comes with the buy.
+    // The holding's own Review, written with the buy.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: onClose("below", "{gapDayMid}"), rationale: "The gap day's middle, on the holding.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(5), rationale: "A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.", writtenOn: "FILL" },
     {

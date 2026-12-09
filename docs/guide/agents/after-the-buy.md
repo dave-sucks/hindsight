@@ -14,7 +14,7 @@ Saves: the holding's triggers, and the trade's note when it has none, or a note 
 
 ## What it does
 
-At the fill, code takes the watch triggers off and puts the floor on: the "Sell if below" the buy came with ([From proposal to fill](../deep-dives/proposal-to-fill.md#what-it-does-to-the-thesis)). Nothing else is stamped. The rest of a holding's triggers, the ones its [playbook](../reference/setups.md) lists for a holding (a review clock, a business checkpoint, an add once it works, a Trim at the prior high), are this run's to put on.
+At the fill, code takes the buy and the Stop watching line off and puts the floor on: the "Sell if below" the buy came with ([From proposal to fill](../deep-dives/proposal-to-fill.md#what-it-does-to-the-thesis)). Every Review stays, the watch's included; this run removes one, with its reason, when it no longer fits the holding. Nothing else is stamped. The rest of a holding's triggers, the ones its [playbook](../reference/setups.md) lists for a holding (a review clock, a business checkpoint, an add once it works, a Trim at the prior high), are this run's to put on.
 
 Why a run and not a stamp? A playbook's line is a template. This stock has its own thesis, its own report date and its own chart, so the run reads them and fits each line to the stock, or leaves one off and says why.
 
