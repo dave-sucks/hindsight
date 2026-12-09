@@ -387,13 +387,14 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 
 /**
  * The stock's playbook in one line, "Compounder accumulation",
- * with its sentence under it: where its triggers came from, under them.
+ * with what it is under it, the paragraph the agents read: where its
+ * triggers came from, under them.
  */
-function PlaybookLine({ name, line }: { name: string; line: string | null }) {
+function PlaybookLine({ name, about }: { name: string; about: string }) {
   return (
     <div className="space-y-0.5">
       <p className={READING_TEXT.body}>{name}</p>
-      {line ? <p className={READING_TEXT.body}>{line}</p> : null}
+      <p className={READING_TEXT.body}>{about}</p>
     </div>
   );
 }
@@ -433,7 +434,7 @@ function ThesisView({
 
       {state.playbook ? (
         <Section label="Playbook">
-          <PlaybookLine name={state.playbook.name} line={state.playbook.line} />
+          <PlaybookLine name={state.playbook.name} about={state.playbook.about} />
         </Section>
       ) : null}
 

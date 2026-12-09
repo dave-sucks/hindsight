@@ -63,7 +63,7 @@ export interface TradeFacts {
   changes: readonly TradeChange[];
 }
 
-const named = (id: string | null | undefined): string | null => (id && id !== "NONE" ? (getSetup(id)?.name ?? id) : null);
+const named = (id: string | null | undefined): string | null => (id && id !== "NONE" ? (getSetup(id)?.words.name ?? id) : null);
 const day = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const count = (n: number) => `${Number(n.toFixed(4))} share${n === 1 ? "" : "s"}`;

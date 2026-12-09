@@ -123,7 +123,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
   const setupId = named && theirs.includes(named) ? named : null;
   const notes = [
     named && !setupId
-      ? `${getSetup(named)?.name ?? named} isn't a playbook ${to.name} trades (it trades ${theirs.map((id) => getSetup(id)?.name ?? id).join(", ") || "none"}), so the card names none, and the Writer picks one for ${to.name}.`
+      ? `${getSetup(named)?.words.name ?? named} isn't a playbook ${to.name} trades (it trades ${theirs.map((id) => getSetup(id)?.words.name ?? id).join(", ") || "none"}), so the card names none, and the Writer picks one for ${to.name}.`
       : null,
     stake.watchId ? `${to.name} watches $${T}: once the move is approved, that watch is retired, replaced by the holding.` : null,
   ].filter(Boolean);

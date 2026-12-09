@@ -52,7 +52,7 @@ describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads th
     expect(text).toContain("### Secular Compounder · already holds CSCO\n");
     expect(text).toMatch(/### Tech Leaders\n[^\n]+\nPlaybooks:\n- Base breakout \(BASE_BREAKOUT\): [^\n]+\n- Momentum-leader flag \(MOMENTUM_FLAG\): /);
     // Each playbook is its one line: what it is and how it is bought; what a buy needs is left to that analyst's own runs.
-    expect(text).not.toContain("Needs: ");
+    expect(text).not.toContain("What qualifies: ");
   });
 
   it("what an analyst owns is its strategy's What counts paragraph, else its first", () => {

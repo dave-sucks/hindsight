@@ -18,7 +18,7 @@
 
 import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
 import { withFireMode, type FireMode } from "@/lib/agent/triggers/fire-mode";
-import { BINARY_MAX_GAP_LOSS_PCT, COMPOUNDER_GIVEBACK_PCT, HOLD_THROUGH_GAP_PCT, isNamedSetup, type SetupId } from "./setups";
+import { isNamedSetup, type SetupId } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 
 export interface SeatRule {
@@ -47,8 +47,8 @@ const CATALYST_RULES: SeatRule[] = [
   {
     action: "REVIEW",
     predicate: { watch: "from_date", is: "before", value: 10, variable: "event" },
-    // One number for the drop (expert review 1.8): the playbook's own.
-    rationale: `10 days before the company's event: the size into the decision. Held through, a ${HOLD_THROUGH_GAP_PCT}% fall on a no may cost at most ${BINARY_MAX_GAP_LOSS_PCT}% of the account; the run-up's own sale comes a week before.`,
+    // The same numbers as the Before an event playbook's rule (expert review 1.8: rejections fell a median 62% the next day).
+    rationale: "10 days before the company's event: the size into the decision. Held through, a 60% fall on a no may cost at most 0.5% of the account; the run-up's own sale comes a week before.",
   },
   {
     action: "REVIEW",
@@ -74,8 +74,8 @@ const CATALYST_RULES: SeatRule[] = [
 const COMPOUNDER_RULES: SeatRule[] = [
   {
     action: "EXIT",
-    predicate: { match: "all", conditions: [{ watch: "move", is: "below", value: COMPOUNDER_GIVEBACK_PCT, variable: "peak" }, { watch: "move", is: "above", value: 1, variable: "entry" }] },
-    rationale: `The give-back on a winner: ${COMPOUNDER_GIVEBACK_PCT}% off the high since we bought, while we are still up on the buy.`,
+    predicate: { match: "all", conditions: [{ watch: "move", is: "below", value: 15, variable: "peak" }, { watch: "move", is: "above", value: 1, variable: "entry" }] },
+    rationale: "The give-back on a winner: 15% off the high since we bought, while we are still up on the buy.",
     fireMode: "ASK_NOW",
   },
 ];

@@ -6,21 +6,30 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`MA_PULLBACK` · playbook D5 · research stale after 14 days
+A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor a normal day's move under that average. A trade of weeks to a few months: it expects the prior high in about 10 trading days, where half comes off, and a close under the 50-day on heavy volume ends it.
 
-A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor just under that average. A trade of weeks to a few months: half comes off at the prior high, and a close under the 50-day on heavy volume ends it.
-
-**Before it applies:**
+**What qualifies:**
 
 - A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months
 - Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
 - The first or second pullback to the average since the stock broke out
 - The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling
 
-**A buy is confirmed by:**
+**How to read it:**
 
-- The 50-day still rising
-- The pullback came on below-average volume
+- The 50-day still rising, and the pullback on below-average volume
+- A buy more than 5% past the turn up is a chase
+- A pullback on rising volume is the pullback failing
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
+- Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone
+- Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each higher low on the average, keeping part of the gain
+- A broken floor, or a close below the 50-day on heavy volume on a down day, sells, a market flush included
+- After a sale, it is watched again at its next pullback to a rising average
 
 **Triggers on a watch:**
 
@@ -38,20 +47,6 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 - Review every 7 days. The watch's clock, kept on the holding.
 - Sell if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
 - Review 10 trading days after the buy. 10 sessions to reclaim the prior high.
-
-**When it's failing:**
-
-- Closes below the 50-day on heavy volume
-- The pullback comes on rising volume
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone
-- Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
-- As it works, the floor moves up under each higher low on the average, keeping part of the gain
-- A broken floor, or a close below the 50-day on heavy volume on a down day, sells, a market flush included
-- After a sale, it is watched again at its next pullback to a rising average
 
 ## Why
 

@@ -95,24 +95,15 @@ export function triggerMeasuresMarkdown(): string {
 }
 
 function setupSection(s: Setup): string[] {
-  const out = [
-    `## ${s.name}`,
-    "",
-    [`\`${s.id}\``, `playbook ${s.code}`, `research stale after ${s.researchAgeDays} days`]
-      .filter(Boolean)
-      .join(" · "),
-    "",
-    s.summary,
-    "",
-  ];
-  if (s.preconditions.length) out.push("**Before it applies:**", "", ...s.preconditions.map((p) => `- ${p}`), "");
-  if (s.entry.confirmation.length) out.push("**A buy is confirmed by:**", "", ...s.entry.confirmation.map((c) => `- ${c}`), "");
+  const w = s.words;
+  const out = [`## ${w.name}`, "", `\`${s.id}\``, "", w.about, ""];
+  if (w.qualifies.length) out.push("**What qualifies:**", "", ...w.qualifies.map((p) => `- ${p}`), "");
+  if (w.howToRead.length) out.push("**How to read it:**", "", ...w.howToRead.map((c) => `- ${c}`), "");
+  if (w.rules.length) out.push("**Its rules** (size, adds, a report, the floor, a flush, after a sale):", "", ...w.rules.map((r) => `- ${r}`), "");
   for (const [on, label] of [["WATCH", "on a watch"], ["PROPOSAL", "with the buy"], ["FILL", "at the fill"]] as const) {
     const lines = s.triggers.filter((t) => t.writtenOn === on);
     if (lines.length) out.push(`**Triggers ${label}:**`, "", ...lines.map((t) => `- ${sentenceOf(t as unknown as Trigger)}. ${t.rationale}`), "");
   }
-  if (s.failureSigns.length) out.push("**When it's failing:**", "", ...s.failureSigns.map((f) => `- ${f}`), "");
-  if (s.rules?.length) out.push("**Its rules** (how it adds, a report, the floor, a flush, after a sale):", "", ...s.rules.map((r) => `- ${r}`), "");
   return out;
 }
 
@@ -123,7 +114,7 @@ function setupSection(s: Setup): string[] {
 export function playbookRulesMarkdown(id: string): string {
   const s = SETUPS.find((x) => x.id === id);
   if (!s) throw new Error(`No playbook ${id}`);
-  const [, , ...rest] = setupSection(s);
+  const [, , , , ...rest] = setupSection(s);
   return ["Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.", "", ...rest].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
 
@@ -142,9 +133,9 @@ export function setupsMarkdown(): string {
   const out: string[] = [
     "# Playbooks",
     "",
-    `**Every playbook, with its rules.** The ${SETUPS.length} kinds of trade an analyst can take: what must be true first, the triggers each writes, and when it has failed.`,
+    `**Every playbook, with its rules.** The ${SETUPS.length} kinds of trade an analyst can take. Each is two parts: its words (what it is, what qualifies, how to read it, its rules) and its triggers.`,
     "",
-    "This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its sell distance numbers there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).",
+    "This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its floor trigger's closest distance there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).",
     "",
     "Each playbook carries its own buy condition.",
     "",

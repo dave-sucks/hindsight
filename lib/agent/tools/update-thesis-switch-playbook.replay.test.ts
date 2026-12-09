@@ -119,10 +119,10 @@ describe("a holding switched to the playbook it fits", () => {
     // (second review of expert review F1-29). Its rules, then its lines for a holding, each marked on the stock.
     const playbook = String(result.data.playbook);
     const breakout = getSetup("BASE_BREAKOUT")!;
-    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.summary}`, `Its rules: ${breakout.rules!.join("; ")}`]);
+    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `Its rules: ${breakout.words.rules.join("; ")}`]);
     expect(playbook).toContain("Its lines for a stock we hold");
     expect(playbook).toMatch(/- H\d · .*On the stock/);
-    expect(playbook).not.toContain("Needs:");
+    expect(playbook).not.toContain("What qualifies:");
   });
 
   it("naming NONE takes the old playbook's holding lines off and puts nothing on; the floor stays", async () => {

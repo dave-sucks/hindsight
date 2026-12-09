@@ -94,7 +94,7 @@ Each part has its writers, and each agent gets what its job needs. An agent that
 | **Conviction** | The Writer and the Holding refresh; a look; chat at your word | Each write-up; a look whose evidence moved it, with its reason | The stock table, every row; it sizes a buy |
 | **Verdict** | A look's note | Every look | The next look, in the stock's Activity |
 | **Notes** | Every run on the stock, and you | Each run that acts on the stock | The stock's Activity, and the next run |
-| **Playbook line** | Nobody at run time: one fixed sentence per playbook | | You, on the Thesis tab. No agent reads it |
+| **Playbook** | The playbook's own words and triggers, the same text everywhere (`lib/agent/knowledge/setups.ts`) | | You, on the Thesis tab (its name and what it is); every agent that works the stock |
 
 Agent by agent:
 

@@ -586,7 +586,7 @@ export const getTheses = defineTool({
     };
     await Promise.all(
       fullTheses
-        .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.expectation)
+        .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.words.expects)
         .map(async (t) => {
           const setup = getSetup(t.setupId!, setupOverrides)!;
           const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
@@ -636,7 +636,7 @@ export const getTheses = defineTool({
         buyBlockedByFull: blockedByThesisId.get(t.id)?.text ?? null,
         researchRun: undefined,
         // Agent must see freshness of the deep research without doing date
-        // math. Tuned to its playbook's researchAgeDays. Soft input to the
+        // math. Tuned to its playbook's watch clock trigger. Soft input to the
         // agent's REVIEW decision — no Layer-1 gate keys off it.
         researchAge: classifyResearchAge(
           t.researchUpdatedAt,

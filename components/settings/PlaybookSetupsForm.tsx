@@ -3,18 +3,19 @@
 /**
  * The playbook, as a list of setups.
  *
- * One row per setup — code, name, how long its research stays fresh, and its numbers in
- * a sentence — and a sheet behind each row for the detail and the editing.
+ * One row per playbook — its name and how many triggers it has — and a sheet
+ * behind each row for the detail and the editing. A playbook is its words and
+ * its triggers, nothing else, and the sheet shows exactly those.
  * Same shape as every other list in the app: the row carries what you scan
  * for, the sheet carries everything else (see the thesis sheet and the
  * analyst configuration sheet). The row never edits.
  *
  * The words in the sheet are the playbook's and read-only, and so are its
  * triggers for now: the pills the thesis sheet draws, grouped by when each is
- * written. The numbers are the account's: each one sits on its own label-left
- * / value-right row (`InfoRow`, the same rows the thesis sheet uses), shows
- * the playbook's value underneath when this account has changed it, and
- * Save / Reset sit at the bottom of the sheet.
+ * written. The floor trigger's closest distance is the account's: it sits on
+ * its own label-left / value-right row (`InfoRow`, the same rows the thesis
+ * sheet uses), shows the playbook's value underneath when this account has
+ * changed it, and Save / Reset sit at the bottom of the sheet.
  */
 
 import { useState, useTransition } from "react";
@@ -55,9 +56,9 @@ interface NumberField {
 const NUMBER_FIELDS: NumberField[] = [
   {
     key: "minAtr",
-    label: "Closest stop",
+    label: "Closest to the buy",
     suffix: "ATR",
-    help: "A stop closer than this many days' typical range is inside the noise.",
+    help: "The floor trigger's closest distance under the buy: a floor closer than this many normal days' moves is inside the noise.",
     nullable: false,
     step: 0.25,
   },
@@ -94,8 +95,8 @@ function PlaybookTriggers({ setup }: { setup: PlaybookSetupView }) {
 }
 
 // ── Row ──────────────────────────────────────────────────────────────────────
-// Code + name on top, research age + numbers underneath, "Changed" when this
-// account has moved something. The whole row opens the sheet.
+// Name on top, its triggers underneath, "Changed" when this account has moved
+// something. The whole row opens the sheet.
 
 function SetupRow({
   setup,
@@ -112,14 +113,13 @@ function SetupRow({
     >
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center gap-2">
-          <span className="text-xs tabular-nums text-muted-foreground">{setup.code}</span>
-          <span className="truncate text-sm font-medium">{setup.name}</span>
+          <span className="truncate text-sm font-medium">{setup.words.name}</span>
           {setup.overridden.length > 0 ? (
             <Badge variant="secondary">Changed</Badge>
           ) : null}
         </div>
         <p className="truncate text-xs text-muted-foreground tabular-nums">
-          Research stale after {setup.researchAgeDays} days — {numbersSentence(setup)}
+          {numbersSentence(setup)}
         </p>
       </div>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -194,7 +194,7 @@ function SetupSheet({
             ]),
           ),
         );
-        toast.success(`${setup.name}: saved`);
+        toast.success(`${setup.words.name}: saved`);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));
       }
@@ -223,41 +223,35 @@ function SetupSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" size="lg" floating>
         <SheetHeader>
-          <SheetTitle>{setup.name}</SheetTitle>
-          <SheetDescription>{setup.summary}</SheetDescription>
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <Badge variant="outline">{setup.code}</Badge>
-            <Badge variant="secondary">
-              Research stale after {setup.researchAgeDays} days
-            </Badge>
-          </div>
+          <SheetTitle>{setup.words.name}</SheetTitle>
+          <SheetDescription>{setup.words.about}</SheetDescription>
         </SheetHeader>
 
         <div className="space-y-6 px-4 pb-6">
           {/* ── The playbook's words — read-only ───────────────────────── */}
           <div className="space-y-4">
-            {setup.preconditions.length > 0 ? (
-              <PlaybookBlock label="Only when">
-                <Bullets items={setup.preconditions} />
+            {setup.words.qualifies.length > 0 ? (
+              <PlaybookBlock label="What qualifies">
+                <Bullets items={setup.words.qualifies} />
               </PlaybookBlock>
             ) : null}
-            {setup.confirmation.length > 0 ? (
-              <PlaybookBlock label="A buy is confirmed by">
-                <Bullets items={setup.confirmation} />
+            {setup.words.howToRead.length > 0 ? (
+              <PlaybookBlock label="How to read it">
+                <Bullets items={setup.words.howToRead} />
               </PlaybookBlock>
             ) : null}
-            {setup.failureSigns.length > 0 ? (
-              <PlaybookBlock label="It failed when">
-                <Bullets items={setup.failureSigns} />
+            {setup.words.rules.length > 0 ? (
+              <PlaybookBlock label="Its rules">
+                <Bullets items={setup.words.rules} />
               </PlaybookBlock>
             ) : null}
             <PlaybookTriggers setup={setup} />
           </div>
 
-          {/* ── The numbers — this account's ──────────────────────────── */}
+          {/* ── The floor trigger's closest distance — this account's ──── */}
           <div className="space-y-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Numbers
+              The floor trigger
             </p>
             <div>
               {NUMBER_FIELDS.map((f) => {

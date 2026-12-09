@@ -120,9 +120,9 @@ describe("no playbook carries a size multiplier", () => {
     for (const s of SETUPS) {
       expect(s).not.toHaveProperty("riskMultiplier");
       expect(s).not.toHaveProperty("addSize");
-      expect(s.sizing).toMatch(/trade size/);
+      expect(s.words.rules[0]).toMatch(/trade size/);
     }
-    const half = SETUPS.filter((s) => (s.rules ?? []).some((r) => /^Buys (half|in two halves)/.test(r))).map((s) => s.id).sort();
+    const half = SETUPS.filter((s) => /^Buys (half|in two equal halves)/.test(s.words.rules[0])).map((s) => s.id).sort();
     expect(half).toEqual(["COMPOUNDER_ACCUMULATION", "EPISODIC_PIVOT", "PRE_CATALYST", "SECTOR_SELLOFF_LEADER"]);
   });
 });

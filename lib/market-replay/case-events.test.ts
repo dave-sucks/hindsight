@@ -66,7 +66,7 @@ describe("each case through its playbook's test", () => {
   });
 
   it("a beat the market sold fails on the report day: FIVE closed down 1.3% on a 5.7% gap, KEYS down 7.1%", () => {
-    expect(failing("five-2026-09-10-stay-away")).toEqual(["Reported in the last", "The report day"]);
+    expect(failing("five-2026-09-10-stay-away")).toEqual(["Reported 1 to 3 trading days ago", "The report day"]);
     expect(failing("keys-2026-11-23-stay-away")).toEqual(["The report day"]);
   });
 
@@ -79,7 +79,7 @@ describe("each case through its playbook's test", () => {
   });
 
   it("PANW, Nov 25, 2026, the buy-back on the fifth session, is outside the drift's 1-3 session window: the case and the playbook disagree", () => {
-    expect(failing("panw-2026-11-25-buy")).toEqual(["Reported in the last"]);
+    expect(failing("panw-2026-11-25-buy")).toEqual(["Reported 1 to 3 trading days ago"]);
   });
 
   it("PRAX, Nov 27, 2026: an FDA decision set for Dec 27 is ahead of the day", () => {

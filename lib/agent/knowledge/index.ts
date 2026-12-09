@@ -56,6 +56,7 @@ export {
   setupsForAnalyst,
   getSetup,
   setupIndex,
+  playbookTitle,
   type Setup,
   type SetupId,
 } from "./setups";

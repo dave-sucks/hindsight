@@ -34,7 +34,7 @@ const ANALYSTS = [
   },
 ] as const;
 
-/** The playbooks with a buy of their own, one accordion each: what it is, what it needs, how it fails, and its triggers. */
+/** The playbooks with a buy of their own, one accordion each: its words (what it is, what qualifies, how to read it, its rules) and its triggers. */
 export function Playbook() {
   const setups = useDocsSetups();
   if (setups.length === 0) return null;
@@ -42,30 +42,18 @@ export function Playbook() {
     <DocAccordions>
       {setups.map((s) => (
         <DocAccordion key={s.id} title={s.name}>
-          <P>{s.summary}</P>
-          <DocFact label="What it needs">
-            <Ul>
-              {s.preconditions.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </Ul>
-          </DocFact>
-          <DocFact label="How it fails">
-            <Ul>
-              {s.failureSigns.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </Ul>
-          </DocFact>
-          {s.confirmation.length ? (
-            <DocFact label="A buy is confirmed by">
-              <Ul>
-                {s.confirmation.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </Ul>
-            </DocFact>
-          ) : null}
+          <P>{s.about}</P>
+          {([["What qualifies", s.qualifies], ["How to read it", s.howToRead], ["Its rules", s.rules]] as const).map(([label, items]) =>
+            items.length ? (
+              <DocFact key={label} label={label}>
+                <Ul>
+                  {items.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </Ul>
+              </DocFact>
+            ) : null,
+          )}
           {s.triggers.map((g) => (
             <DocFact key={g.label} label={g.label}>
               <Ul>

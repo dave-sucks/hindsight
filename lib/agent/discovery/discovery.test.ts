@@ -40,7 +40,7 @@ describe("Earnings winners: its request", () => {
 
   it("starts with the date line, its book and its playbooks' rules (the test it screens with), then the schedule's kickoff", () => {
     expect(KICKOFF).toBe("Work today's earnings reports for this analyst.");
-    expect(RULES).toContain("Needs:");
+    expect(RULES).toContain("What qualifies:");
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, RULES, KICKOFF].join("\n\n"));
   });
 

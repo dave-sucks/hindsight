@@ -173,8 +173,8 @@ export interface ThesisDossier {
   // P1-24 B3: reason a thesis reached RETIRED — "SOLD"|"INVALIDATED"|
   // "DROPPED"|"REPLACED"|null. Drives the terminal-status banner.
   retiredReason: string | null;
-  /** The stock's playbook: its name and its one sentence (how long we hold, how we buy, how we sell). Null when it names none. */
-  playbook?: { name: string; line: string | null } | null;
+  /** The stock's playbook: its name and what it is (its words' one paragraph, the one the agents read). Null when it names none. */
+  playbook?: { name: string; about: string } | null;
   /** One line per trigger at a typed price, labelled with its sentence (`priceLines`). What the chart draws. */
   priceLines: PriceLine[];
   catalystDate: string | null;

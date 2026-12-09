@@ -37,7 +37,7 @@ export const withStyleManager = (text: string) => apply(STYLE_MANAGER, text);
 /** A playbook block with each playbook's rules under its Needs line, as `playbookChecks` prints them. */
 export function withStyleRules(text: string): string {
   return text.replace(/(^|\n)(\s*)([A-Z_]+) — [^\n]*\n(\s*)Needs: [^\n]*/g, (block: string, _lead: string, _indent: string, id: string, needsIndent: string) => {
-    const rules = getSetup(id)?.rules;
+    const rules = getSetup(id)?.words.rules;
     return rules?.length ? `${block}\n${needsIndent}Its rules: ${rules.join("; ")}` : block;
   });
 }

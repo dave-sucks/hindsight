@@ -6,21 +6,28 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`COMPOUNDER_ACCUMULATION` · playbook D11 · research stale after 90 days
-
 A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
 
-**Before it applies:**
+**What qualifies:**
 
 - Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%
 - Free cash flow at least 80% of net income over those five years
 - The latest gross margin within 5 points of its five-year high, where the company reports one
 - A business that will be structurally more valuable in 3–5 years
 
-**A buy is confirmed by:**
+**How to read it:**
 
-- The thesis intact
-- A stock at new highs on a working thesis is working, not extended
+- The case intact: a stock at new highs on a working case is working, not extended
+- Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high
+- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor
+- Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
+- Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
+- In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock at the look that finds it far under its floor
+- After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
 
 **Triggers on a watch:**
 
@@ -37,22 +44,6 @@ A great business held for years, bought in two equal halves while it is in a lon
 - Review every 30 days. The watch's clock, kept on the holding.
 - Review 42 trading days after the buy. The business checkpoint.
 - Add if up 7% from what we paid and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
-
-**When it's failing:**
-
-- The named invalidation happens
-- Guidance cut
-- Margin break
-- Failure is the business, never the price: a watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- Buys in two halves: the first buy is half, and its add on strength is the second half, where its add trigger says
-- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor
-- Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
-- Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
-- In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock at the look that finds it far under its floor
-- After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
 
 ## Why
 

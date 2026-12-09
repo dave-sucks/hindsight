@@ -297,7 +297,7 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
       if (!isNamedSetup(setupId)) { refuse(text, `${ref} names a playbook trigger, and $${ticker} has no playbook. Name one with setup_id, or write the trigger yourself.`); continue; }
       if (!templates) { refuse(text, `${PLAYBOOK_UNREAD}. Write the trigger yourself.`); continue; }
       const found = refs.find((r) => r.ref === ref);
-      if (!found) { refuse(text, `$${ticker}'s playbook (${getSetup(setupId)?.name ?? setupId}) has no ${ref}: its triggers are ${refs.map((r) => r.ref).join(", ") || "none"}.`); continue; }
+      if (!found) { refuse(text, `$${ticker}'s playbook (${getSetup(setupId)?.words.name ?? setupId}) has no ${ref}: its triggers are ${refs.map((r) => r.ref).join(", ") || "none"}.`); continue; }
       const watchRef = found.template.writtenOn === "WATCH";
       if (watchRef === held) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, held ? `${ref} is a watch's trigger, and we own $${ticker}: a holding takes the H triggers.` : `${ref} is a holding's trigger, and we only watch $${ticker}: a watch takes the W triggers.`); continue; }
       const priced = pricedTemplate(found.template, at);

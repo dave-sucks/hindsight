@@ -63,7 +63,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason | one waits |
 | `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor | one waits |
 | `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
-| `setup` | Its playbook's name and failure signs, in one line | its playbook has no checks to list |
+| `setup` | Its playbook's name | its playbook has no checks to list |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
 | `heldThroughFloor` | The owner declined its sale or let it lapse: how often, their words, the low since | it is held, that happened in the last 7 days and the price is still past the floor |
 | `repeat` | That the same trigger has fired again with nothing changed since | it has |

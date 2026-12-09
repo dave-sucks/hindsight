@@ -8,7 +8,7 @@
 
 import { slotCount } from "@/lib/agent/slots";
 import { z } from "zod";
-import { getSetup, preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
+import { floorOf, getSetup, preCatalystWindowLine } from "@/lib/agent/knowledge/setups";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -184,7 +184,8 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
   }
   const [chart, snapshots, templates] = await Promise.all([loadFillChart(a.ticker), loadIndicatorSnapshots([a.ticker]).catch(() => null), loadPlaybook(a.accountId, setup.id)]);
   const atr = snapshots?.get(a.ticker)?.atr14 ?? null;
-  if (setup.sale.floor && "atrUnderBuyAverage" in setup.sale.floor && templates == null) return { refused: `${PLAYBOOK_UNREAD}, so its buy trigger's average can't be read.` };
+  const floorLine = floorOf(setup)?.line;
+  if (floorLine && "atrUnderBuyAverage" in floorLine && templates == null) return { refused: `${PLAYBOOK_UNREAD}, so its buy trigger's average can't be read.` };
   return playbookFloor({ setup, entry: a.entry, chart, atr: atr != null ? Math.round(atr * 100) / 100 : null, buyAverage: buyAverageOf(templates), widestPct: a.widestPct });
 }
 
@@ -526,7 +527,7 @@ export const placeTrade = defineTool({
         return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: the sale $${stop.toFixed(2)} is ${(((args.entry_price - stop) / args.entry_price) * 100).toFixed(1)}% under the buy, and this analyst's widest stop is ${widestPct}% (the owner's setting): no lower than $${lowest.toFixed(2)}. Name one at or above it, or leave sell_if_below out for the widest, then call place_trade again.`);
       }
       // What the buy expects (expert review 2.4): its playbook's price, in its trading days, wrong under the floor, priced from today's chart and kept on the order.
-      const expectation = setup?.expectation && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker), event: sizingThesis?.catalystDate ?? null }) : null;
+      const expectation = setup?.words.expects && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker), event: sizingThesis?.catalystDate ?? null }) : null;
 
       let resolvedShares: number | undefined;
       let resolvedNotional: number | undefined;

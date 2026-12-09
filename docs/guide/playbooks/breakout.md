@@ -6,20 +6,28 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`BASE_BREAKOUT` · playbook D1 · research stale after 30 days
+A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, where a third comes off, and a close back under the pivot is a failed breakout.
 
-A stock in a long uptrend that has moved sideways for 4+ weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, and a close back under the pivot is a failed breakout.
-
-**Before it applies:**
+**What qualifies:**
 
 - A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months
 - A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base
 - The next report at least 10 trading days away
 - The market in an uptrend: the S&P over its 50-day, or turned up (its first close back over its 20-day since its low); breakouts fail most in a falling market
 
-**A buy is confirmed by:**
+**How to read it:**
 
-- Above the pivot and holding, not a poke that slips back
+- A real breakout is above the pivot and holding, not a poke that slips back
+- Breakout-day volume below average is a breakout that may not hold
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
+- Adds on strength only: a second buy on a new base above the first, never below what we paid
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each new tight stretch, keeping part of the gain
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again for a new base and its pivot
 
 **Triggers on a watch:**
 
@@ -37,19 +45,6 @@ A stock in a long uptrend that has moved sideways for 4+ weeks in a tightening r
 
 - Review every 7 days. The watch's clock, kept on the holding.
 - Review 20 trading days after the buy. No progress in 10–20 sessions is a failed breakout.
-
-**When it's failing:**
-
-- Closes back under the pivot
-- Breakout-day volume below average
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- Adds on strength only: a second buy on a new base above the first, never below what we paid
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
-- As it works, the floor moves up under each new tight stretch, keeping part of the gain
-- A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again for a new base and its pivot
 
 ## Why
 

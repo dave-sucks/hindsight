@@ -6,22 +6,34 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`PEAD` · playbook D4 · research stale after 30 days
+A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, about 60 trading days, with no trim on the way. A buy expects twice its risk in that time. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
-A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. The drift runs to the next report, about 60 trading days, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
+**What qualifies:**
 
-**Before it applies:**
-
-- Reported in the last 1–3 sessions
-- EPS surprise ≥ 5% and a revenue beat; guidance raised
+- Reported 1 to 3 trading days ago: the drift's buy is made in those days, and past them the setup no longer applies
+- An EPS surprise of 5% or more and a revenue beat; guidance raised
 - The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet
-- Not already 10%+ past the report day's middle
+- Not already 10% or more past the report day's middle
 - Never a beat the market sold: a beat that gaps down is a fade signal, not a buy
 
-**A buy is confirmed by:**
+**How to read it:**
 
-- The report day closed up, beat the S&P and traded at least 2× its volume
-- Surprise and guidance confirmed from the release or transcript
+- The surprise and the guidance confirmed from the release or the transcript
+- A buy more than 10% past the report day's middle is a chase
+- A beat with flat or vague guidance is a weak drift
+- Estimates not revised up in the 1–10 days after the report is a drift that isn't coming
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Sized at the analyst's trade size, full or half, the analyst's call on each buy
+- The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold
+- Adds nothing: the drift is bought once and held to the next report
+- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
+- Goes through the next report only when up at least its risk, else it is sold before it
+- After a report, a gap down on heavy volume that closes near the day's low is a sale, beat or miss: a drift reverses that way
+- The floor stays at the report day's low until new structure forms above it
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is let go until its next report
 
 **Triggers on a watch:**
 
@@ -36,23 +48,6 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-
-**When it's failing:**
-
-- The report day's low breaks
-- A beat with flat or vague guidance
-- Revisions don't follow in the 1–10 days after the report
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold
-- Adds nothing: the drift is bought once and held to the next report
-- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
-- Goes through the next report only when up at least its risk, else it is sold before it
-- After a report, a gap down on heavy volume that closes near the day's low is a sale, beat or miss: a drift reverses that way
-- The floor stays at the report day's low until new structure forms above it
-- A broken floor sells at the floor, a market flush included
-- After a sale, it is let go until its next report
 
 ## Why
 

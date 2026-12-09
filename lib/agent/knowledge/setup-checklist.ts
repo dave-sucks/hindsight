@@ -17,7 +17,6 @@ export interface SetupChecklist {
   id: string;
   name: string;
   /** What must still be true for the setup to be working. */
-  failureSigns: string[];
   /** What a fire checks (playbookChecks' decision cut), and on a watch the playbook's "Sell if below": a row's `playbook_checks`. */
   lines: string[];
 }
@@ -31,8 +30,7 @@ export function setupChecklist(
   if (!s) return null;
   return {
     id: s.id,
-    name: s.name,
-    failureSigns: s.failureSigns,
+    name: s.words.name,
     lines: [...playbookChecks(s, opts.held ? "holding" : "decision"), ...(opts.held || opts.templates === undefined ? [] : playbookTriggerText(opts.templates && opts.templates.filter(isTheSale), "PROPOSAL"))],
   };
 }

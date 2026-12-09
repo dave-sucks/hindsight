@@ -45,7 +45,7 @@ export function reseedDiff(setupIds: readonly string[], existing: Trigger[], min
     else toAdd.push(t);
   }
   const foreign = existing.filter((t) => !templateBuckets.has(triggerSlot(t)));
-  return { setupName: sig ? (getSetup(sig)?.name ?? sig) : null, toAdd, present, foreign };
+  return { setupName: sig ? (getSetup(sig)?.words.name ?? sig) : null, toAdd, present, foreign };
 }
 
 /** One line per rule, for the dialog and the audit log. */

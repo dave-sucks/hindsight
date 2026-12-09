@@ -29,7 +29,7 @@ export function moveOf(raw: unknown): MoveCard | null {
   };
 }
 
-const playbookName = (id: string | null) => (id ? (SETUPS.find((s) => s.id === id)?.name ?? id) : null);
+const playbookName = (id: string | null) => (id ? (SETUPS.find((s) => s.id === id)?.words.name ?? id) : null);
 
 /** The card in words: "Move MU to Tech Leaders, on the Breakout playbook". Pure. */
 export function moveWords(m: MoveCard, ticker: string): string {

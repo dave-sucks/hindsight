@@ -26,7 +26,7 @@
  * `WATCHLIST_STALE_DAYS_CAP` on top.
  */
 
-import { getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS } from "@/lib/agent/knowledge/setups";
+import { getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS, researchAgeDays } from "@/lib/agent/knowledge/setups";
 
 /**
  * Hard cap on research age for a stock we do NOT own yet.
@@ -80,7 +80,7 @@ export interface ResearchAge {
  * Classify the age of a thesis's deep research from its
  * `researchUpdatedAt` column. Pure function; safe to call in any layer.
  *
- * Pass the thesis's playbook (`setupId`): its `researchAgeDays` is the
+ * Pass the thesis's playbook (`setupId`): its watch clock trigger (`researchAgeDays`, setups.ts) is the
  * threshold. No playbook (or one that no longer exists) uses
  * `NO_PLAYBOOK_RESEARCH_AGE_DAYS`.
  *
@@ -113,7 +113,8 @@ export function classifyResearchAge(
   const daysOld = Math.floor(
     (Date.now() - researchUpdatedAt.getTime()) / 86_400_000,
   );
-  const base = (setupId ? getSetup(setupId)?.researchAgeDays : undefined) ?? NO_PLAYBOOK_RESEARCH_AGE_DAYS;
+  const playbook = setupId ? getSetup(setupId) : undefined;
+  const base = playbook ? researchAgeDays(playbook) : NO_PLAYBOOK_RESEARCH_AGE_DAYS;
   // Held names decay on their playbook's clock; anything we don't own yet is
   // additionally capped, because its next decision is "buy this today?".
   const threshold =

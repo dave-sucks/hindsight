@@ -687,7 +687,7 @@ function SetupsControl({
     chosen.length === 0
       ? "Whole playbook"
       : chosen
-          .map((id) => SETUP_CHOICES.find((s) => s.id === id)?.code ?? id)
+          .map((id) => SETUP_CHOICES.find((s) => s.id === id)?.name ?? id)
           .join(", ");
 
   return (
@@ -699,13 +699,13 @@ function SetupsControl({
       <SelectTrigger size="sm" variant="ghost">
         <SelectValue>{summary}</SelectValue>
       </SelectTrigger>
-      {/* The option labels ("D8 · Breakout continuation") are far wider than
+      {/* The option labels ("Pre-catalyst run-up (PDUFA and dated binaries)") are far wider than
           the trigger, so the popup sizes to its content rather than the
           anchor. Same component, same styling — just not squeezed. */}
       <SelectContent width="content" alignItemWithTrigger={false} align="end">
         {SETUP_CHOICES.map((s) => (
           <SelectItem key={s.id} value={s.id}>
-            {s.code} · {s.name}
+            {s.name}
           </SelectItem>
         ))}
       </SelectContent>

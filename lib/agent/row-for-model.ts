@@ -21,7 +21,7 @@ import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
-import { expectedByWords, expectedToWords, getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS, NO_SETUP_FITS } from "@/lib/agent/knowledge/setups";
+import { expectedByWords, expectedToWords, getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS, NO_SETUP_FITS, researchAgeDays } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
 import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
@@ -120,7 +120,7 @@ function lookAgainWords(row: Row): string {
   if (t == null) return "";
   const setupId = str(row.setupId);
   const playbook = setupId ? getSetup(setupId) : undefined;
-  if (t < (playbook?.researchAgeDays ?? NO_PLAYBOOK_RESEARCH_AGE_DAYS)) return ` (a stock we don't own looks again after ${t})`;
+  if (t < (playbook ? researchAgeDays(playbook) : NO_PLAYBOOK_RESEARCH_AGE_DAYS)) return ` (a stock we don't own looks again after ${t})`;
   return playbook ? ` (its playbook looks again after ${t})` : ` (with no playbook, it looks again after ${t})`;
 }
 
@@ -400,7 +400,7 @@ function expectationLine(row: Row): string | null {
   const price = livePrice(row);
   if (e === "no buy") {
     const s = typeof row.setupId === "string" ? getSetup(row.setupId) : undefined;
-    return s?.expectation ? `Its playbook expects ${expectedToWords(s.expectation.to)} ${expectedByWords(s.expectation.by)}; it has no buy line to measure from.` : null;
+    return s?.words.expects ? `Its playbook expects ${expectedToWords(s.words.expects.to)} ${expectedByWords(s.words.expects.by)}; it has no buy line to measure from.` : null;
   }
   const x = obj(e);
   if (!x) return null;
@@ -415,13 +415,13 @@ function expectationLine(row: Row): string | null {
   const target = (base: number) =>
     to != null
       ? `to ${money(to)} (${pct(((to - base) / base) * 100)}) ${by}`
-      : `its playbook expects ${setup?.expectation ? expectedToWords(setup.expectation.to) : "a move"} ${by}, and the chart had none above the buy`;
+      : `its playbook expects ${setup?.words.expects ? expectedToWords(setup.words.expects.to) : "a move"} ${by}, and the chart had none above the buy`;
   const wrong = floor != null ? `; wrong under ${money(floor)}` : "";
   if (row.status === "HOLDING") {
     const pos = obj(row.position);
     const paid = num(pos?.avgCost) ?? from;
     const opened = date(pos?.openedAt);
-    let line = `Bought${opened ? ` ${shortDate(opened)}` : ""} at ${money(paid)}${setup ? ` on ${setup.name}` : ""}, ${target(paid)}${wrong}.`;
+    let line = `Bought${opened ? ` ${shortDate(opened)}` : ""} at ${money(paid)}${setup ? ` on ${setup.words.name}` : ""}, ${target(paid)}${wrong}.`;
     if (price != null && paid > 0) {
       const gain = ((price - paid) / paid) * 100;
       const share = to != null && to > paid ? `, ${Math.round(((price - paid) / (to - paid)) * 100)}% of the move` : "";
@@ -455,7 +455,7 @@ function priceLine(row: Row): string | null {
 function playbookName(row: Row): string {
   const id = str(row.setupId);
   if (id === NO_SETUP_FITS) return "no playbook fits";
-  return id ? (getSetup(id)?.name ?? id) : "no playbook";
+  return id ? (getSetup(id)?.words.name ?? id) : "no playbook";
 }
 
 /** "outlook bullish" on the stock's line, or that a stock with a view has not been rated yet; nothing on a stock with no view. */
@@ -469,11 +469,9 @@ function outlookWord(row: Row): string | null {
 const catalystDateMissing = (row: Row) => row.setupId === "PRE_CATALYST" && date(row.catalystDate) == null;
 
 function setupLine(row: Row): string | null {
-  const s = obj(row.setup) as { id?: string; name?: string; failureSigns?: string[] } | null;
+  const s = obj(row.setup) as { id?: string; name?: string } | null;
   if (!s) return null;
-  const parts = [`${s.name ?? s.id ?? ""}.`];
-  if (s.failureSigns?.length) parts.push(`Failure looks like: ${s.failureSigns.join("; ")}.`);
-  return parts.join(" ");
+  return `${s.name ?? s.id ?? ""}.`;
 }
 
 
@@ -558,7 +556,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "proposal_waiting", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r) => proposalLine(r) },
   { key: "waiting_elsewhere", what: "A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "playbook_checks", what: "What its playbook checks, and on a watch the triggers that come with the buy", when: "its playbook is named", read: (r) => playbookLines(r) },
-  { key: "setup", what: "Its playbook's name and failure signs, in one line", when: "its playbook has no checks to list", read: (r) => (playbookLines(r).length ? null : setupLine(r)) },
+  { key: "setup", what: "Its playbook's name", when: "its playbook has no checks to list", read: (r) => (playbookLines(r).length ? null : setupLine(r)) },
   { key: "buyBlockedByFull", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "heldThroughFloor", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => r.heldThroughFloor },
   { key: "repeat", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },

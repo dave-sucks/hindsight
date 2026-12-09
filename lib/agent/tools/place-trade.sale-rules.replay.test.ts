@@ -108,7 +108,7 @@ describe("a stock whose minimum distance is past the analyst's widest stop", () 
     const mu = playbookFloor({ setup: compounder, entry: 594.51, chart: null, atr: 61.84, widestPct: 10 });
     expect(mu).toEqual({
       price: 535.06,
-      note: "The stop is this analyst's widest, 10% under the buy at $535.06, the furthest your setting allows. A normal day can reach this stop: $535.06 is 10.0% (0.96 ATR) from the $594.51 buy, the stock moves $61.84 on a normal day (1 ATR, 10.4%), and Accumulation puts its stop at least 2 ATR ($123.68, 20.8%) under the buy.".replace("Accumulation", compounder.name),
+      note: "The stop is this analyst's widest, 10% under the buy at $535.06, the furthest your setting allows. A normal day can reach this stop: $535.06 is 10.0% (0.96 ATR) from the $594.51 buy, the stock moves $61.84 on a normal day (1 ATR, 10.4%), and Accumulation puts its stop at least 2 ATR ($123.68, 20.8%) under the buy.".replace("Accumulation", compounder.words.name),
     });
     expect("note" in playbookFloor({ setup: compounder, entry: 699.33, chart: null, atr: 54.34, widestPct: 10 }) && playbookFloor({ setup: compounder, entry: 699.33, chart: null, atr: 54.34, widestPct: 10 })).toMatchObject({ note: expect.stringContaining("($108.68, 15.5%)") });
     // At the playbook's own 1 ATR, CEG's widest is far enough: no line.

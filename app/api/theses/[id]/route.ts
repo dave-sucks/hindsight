@@ -56,10 +56,10 @@ import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { getSessionUser } from "@/lib/auth/session";
 
-/** The stock's playbook as the Thesis tab shows it: its name without the bracketed aliases, and its one sentence. */
-function playbookOf(setupId: string | null): { name: string; line: string | null } | null {
+/** The stock's playbook as the Thesis tab shows it: its name without the bracketed aliases, and what it is (its words' paragraph). */
+function playbookOf(setupId: string | null): { name: string; about: string } | null {
   const setup = setupId ? getSetup(setupId) : undefined;
-  return setup ? { name: setup.name.replace(/\s*\([^)]*\)\s*$/, ""), line: setup.line ?? null } : null;
+  return setup ? { name: setup.words.name.replace(/\s*\([^)]*\)\s*$/, ""), about: setup.words.about } : null;
 }
 
 export async function GET(

@@ -104,7 +104,7 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 export function setupName(setupId: string | null): string {
   if (!setupId) return "Unlabelled";
   if (setupId === NO_SETUP_FITS) return "No setup fits";
-  return getSetup(setupId)?.name ?? setupId;
+  return getSetup(setupId)?.words.name ?? setupId;
 }
 
 export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[] = []): SetupRow[] {
