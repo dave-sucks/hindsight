@@ -65,7 +65,6 @@ export const repeat: MeasureDef = {
   label: "Repeat",
   word: "Every",
   value: { suffix: "days", placeholder: "30", range: { what: "A repeat", unit: " days", integer: true, min: 1, max: 365 } },
-  actions: ["REVIEW"],
   timed: true,
   clock: true,
   fresh: () => ({ watch: "repeat" }),
@@ -125,7 +124,6 @@ export const fromDate: MeasureDef = {
       looser: (was, now) => isDay(was) && isDay(now) && now > was,
     },
   ],
-  actions: ["TRIM", "EXIT", "STOP_WATCHING", "REVIEW"],
   timed: true,
   says: (c) => {
     const day = namedDayOf(c);

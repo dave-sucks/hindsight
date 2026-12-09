@@ -85,7 +85,7 @@ import {
   type ValidatedThesisDecision,
 } from "@/lib/agent/thesis-research/decision";
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
-import { eventDateOnFile, resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
+import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
 import { stockRowText } from "@/lib/agent/system-prompts/intraday-tactical";
 import { situationsText } from "@/lib/agent/context/situations";
@@ -255,6 +255,8 @@ interface WriterExistingThesis {
   company: string | null;
   /** The playbook it is written on: a refresh that names another changes its watch triggers. */
   setupId?: string | null;
+  /** The event date on file: a playbook line that reads it is written only on a stock that has one. */
+  catalystDate?: Date | null;
   /** The stored triggers, with ids — a refresh edits them one at a time. */
   triggers: Trigger[];
 }
@@ -272,6 +274,7 @@ export async function loadExistingThesis(
       coreBelief: true,
       company: true,
       setupId: true,
+      catalystDate: true,
       triggers: true,
     },
   });
@@ -283,6 +286,7 @@ export async function loadExistingThesis(
     coreBelief: row.coreBelief,
     company: row.company ?? null,
     setupId: row.setupId ?? null,
+    catalystDate: row.catalystDate ?? null,
     triggers: parseTriggersResilient(row.triggers).triggers as Trigger[],
   };
 }
@@ -675,8 +679,6 @@ export async function writerResearchPhase(
         mode: args.mode,
         existingStatus: existingThesis?.status ?? null,
         currentPrice,
-        // The company's filing fills a missing event date at the save (buildWriterSaveCall), so the check reads it first.
-        eventDateOnFile: eventDateOnFile(pullOutput.pull),
         // The owner's classification is kept: a different pick is refused with theirs (expert review 1.14-3).
         ownerSubIndustry: pullOutput.pull?.gics?.setBy === "OWNER" ? pullOutput.pull.gics.place.subIndustry.name : null,
       },
@@ -932,9 +934,9 @@ export type WriterPlaybooks = ((setupId: string) => Template[]) | null;
  * upside line stay as they were set (ruling 2026-10-15).
  */
 export function writerPlaybookWrites(
-  d: Pick<ValidatedThesisDecision, "direction" | "setup_id">,
+  d: Pick<ValidatedThesisDecision, "direction" | "setup_id" | "catalyst_date">,
   pull: Pick<ThesisPullResult, "priceStructure"> | null,
-  existing: { direction: string | null; status: string | null; setupId?: string | null; triggers?: Trigger[]; keep?: Trigger[] } | null,
+  existing: StockForSave | null,
   playbooks: WriterPlaybooks,
 ): { add: Array<Record<string, unknown>>; remove: string[]; notWritten: DroppedItem[] } {
   const none = { add: [], remove: [], notWritten: [] };
@@ -942,7 +944,9 @@ export function writerPlaybookWrites(
   if (existing && (existing.status === "HOLDING" || existing.setupId === d.setup_id)) return none;
   if (!playbooks) return { ...none, notWritten: [{ field: "triggers", why: `the ${d.setup_id} playbook's watch triggers`, reason: PLAYBOOK_UNREAD }] };
   const kept = new Set((existing?.keep ?? []).flatMap((t) => (levelSlotOf(t, existing?.direction ?? null) ? [t.id] : [])));
-  const { add, remove, notWritten, besides } = watchMoveWrites(playbooks(d.setup_id), existing?.triggers ?? [], pull?.priceStructure ?? null, kept);
+  // The date the save leaves on the stock: the one it writes, else the one it has.
+  const eventDate = d.catalyst_date ?? existing?.catalystDate ?? null;
+  const { add, remove, notWritten, besides } = watchMoveWrites(playbooks(d.setup_id), existing?.triggers ?? [], pull?.priceStructure ?? null, eventDate, kept);
   const skipped: DroppedItem[] = besides.map(({ trigger: t, there }) => ({ field: "triggers", why: `the playbook's ${t.action === "ENTER" ? "buy" : "trigger"} beside ${there.rationale ? `"${there.rationale.slice(0, 80)}"` : "the one there"}`, reason: "the stock already has a trigger of that kind, which stays" }));
   return { add, remove, notWritten: [...notWritten.map((n) => notWrittenTrigger(n.ref, n.sentence, n.why)), ...skipped] };
 }
@@ -958,7 +962,7 @@ export function buildWriterSaveCall(
   args: RunThesisWriterArgs,
   pull: WriterPullPhaseOutput["pull"],
   d: ValidatedThesisDecision,
-  existing: { direction: string | null; status: string | null; setupId?: string | null; triggers?: Trigger[]; keep?: Trigger[] } | null,
+  existing: StockForSave | null,
   playbooks: WriterPlaybooks = null,
 ): WriterSaveCall {
   const T = args.ticker.toUpperCase();
@@ -972,7 +976,7 @@ export function buildWriterSaveCall(
   const notes = [...(d.notes ?? []), ...(eventDate.note ? [eventDate.note] : [])];
   const rationale = notes.length ? `${d.rationale}\n\n${notes.map((n) => `[${n}]`).join("\n")}` : d.rationale;
   const sections = sectionArgsFrom(d);
-  const writes = writerPlaybookWrites(d, pull, args.mode === "mint" ? null : existing, playbooks);
+  const writes = writerPlaybookWrites({ ...d, catalyst_date: eventDate.iso }, pull, args.mode === "mint" ? null : existing, playbooks);
   if (args.mode === "mint") {
     const look = lookAgainTrigger(d.look_again);
     const review = args.reviewCadenceDays
@@ -1127,14 +1131,14 @@ export function keepsExistingLevels(args: Pick<RunThesisWriterArgs, "keepLevels"
 }
 
 /** The stock as the save reads it: one read for the check, the save and the tailoring after it. */
-export type StockForSave = { direction: string | null; status: string | null; setupId?: string | null; triggers?: Trigger[]; keep?: Trigger[] };
+export type StockForSave = { direction: string | null; status: string | null; setupId?: string | null; catalystDate?: Date | string | null; triggers?: Trigger[]; keep?: Trigger[] };
 
 /** The stock a refresh saves onto, with the levels that stay on a refresh the chat asked for. */
 export async function stockForSave(args: RunThesisWriterArgs, existing: WriterExistingThesis | null): Promise<StockForSave | null> {
   if (!existing) return null;
   const parentMode = args.keepLevels || !args.parentRunId ? null : ((await prisma.researchRun.findUnique({ where: { id: args.parentRunId }, select: { mode: true } }))?.mode ?? null);
   const fromChat = keepsExistingLevels(args, parentMode);
-  return { direction: existing.direction, status: existing.status, setupId: existing.setupId ?? null, triggers: existing.triggers, keep: fromChat ? existing.triggers : undefined };
+  return { direction: existing.direction, status: existing.status, setupId: existing.setupId ?? null, catalystDate: existing.catalystDate ?? null, triggers: existing.triggers, keep: fromChat ? existing.triggers : undefined };
 }
 
 /** How a save (or a check-only save) came back. */

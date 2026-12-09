@@ -26,7 +26,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -44,6 +44,7 @@ import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
 import { triggersNowFor, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
+import { analystPlaybookIds, notTheAnalystsPlaybook } from "@/lib/agent/thesis-research/decision";
 
 /** One of the stock's playbook triggers, by its reference as the playbook lists it; `reason`, as on any add (an old `rationale` reads). */
 const playbookTrigger = z
@@ -216,6 +217,8 @@ export interface AddPricing {
   /** The stock's status, and the playbook it is on before this call: a watch's move reads both. */
   status?: string;
   onSetupId?: string | null;
+  /** The stock's event date: a playbook line that reads it goes on only when there is one. */
+  eventDate?: Date | null;
 }
 
 /**
@@ -232,7 +235,7 @@ export function watchMove(
   const name = getSetup(to)?.words.name ?? to;
   const from = p.onSetupId ? (getSetup(p.onSetupId)?.words.name ?? p.onSetupId) : null;
   if (!p.templates) return { refused: `Not moved: $${p.ticker} stays on ${from ?? "no playbook"}. ${name} couldn't be read: ${PLAYBOOK_UNREAD}` };
-  const w = watchMoveWrites(p.templates, p.stored ?? [], p.at.chart);
+  const w = watchMoveWrites(p.templates, p.stored ?? [], p.at.chart, p.eventDate ?? null);
   // The stock has no buy line after the move only when none of the new playbook's buys went on and none it kept is one.
   const kept = (p.stored ?? []).filter((t) => !w.remove.includes(t.id));
   const noBuy = w.notWritten.some((n) => n.action === "ENTER") && !w.add.some((t) => t.action === "ENTER") && !kept.some((t) => t.action === "ENTER");
@@ -242,11 +245,24 @@ export function watchMove(
     // Each of the new playbook's lines not written, and why: one with no number today, one beside a line of its kind.
     notWritten: [
       ...w.notWritten.map((n) => `${n.ref} · ${n.sentence} not written: ${n.why}`),
-      ...(noBuy ? [`$${p.ticker} is on ${name} with no buy line: the chart doesn't give its price today.`] : []),
+      ...(noBuy ? [`$${p.ticker} is on ${name} with no buy line: ${w.notWritten.some((n) => n.action === "ENTER" && n.why === NO_EVENT_DATE) ? "its buy reads the event date, and the stock has none" : "the chart doesn't give its price today"}.`] : []),
       ...w.besides.map((b) => `Kept ${sentenceOf(b.there)}; the playbook's ${sentenceOf(b.trigger as unknown as Trigger)} not written`),
     ],
     templates: p.templates,
   };
+}
+
+/** The refusal of a playbook that isn't on the stock's analyst's list (`analystPlaybookIds`), or null. */
+async function playbookOffTheList(thesisId: string, setupId: string, ctx: ToolContext): Promise<string | null> {
+  const thesis = await prisma.thesis.findUnique({ where: { id: thesisId }, select: { userId: true, researchRun: { select: { agentConfigId: true } } } });
+  // A thesis the save can't find or doesn't own refuses the call itself.
+  if (!thesis || thesis.userId !== ctx.userId) return null;
+  const analystId = thesis.researchRun?.agentConfigId ?? ctx.analystId;
+  if (!analystId) return null;
+  const analyst = await prisma.agentConfig.findUnique({ where: { id: analystId }, select: { setupIds: true } });
+  const own = analystPlaybookIds(analyst?.setupIds);
+  if (!own.length || own.includes(setupId)) return null;
+  return `setup_id ${setupId}: ${notTheAnalystsPlaybook([...own, NO_SETUP_FITS])}`;
 }
 
 /** True when an add names a playbook trigger or a key, so pricing has something to read. */
@@ -254,7 +270,7 @@ export const needsPricing = (adds: Add[]) => adds.some((a) => isRef(a) || keysIn
 
 /** The stock, its playbook, its position and (when a key or a reference needs it) the chart, read for priceAddsWith and priceEditsWith. */
 async function loadPricing(args: { thesis_id: string; setup_id?: string }, ctx: ToolContext, needChart: boolean): Promise<{ p: AddPricing; stored: Trigger[] } | null> {
-  const thesis = await prisma.thesis.findUnique({ where: { id: args.thesis_id }, select: { ticker: true, status: true, setupId: true, direction: true, triggers: true, userId: true } });
+  const thesis = await prisma.thesis.findUnique({ where: { id: args.thesis_id }, select: { ticker: true, status: true, setupId: true, direction: true, triggers: true, userId: true, catalystDate: true } });
   // A thesis the save can't find or doesn't own refuses the call itself.
   if (!thesis || thesis.userId !== ctx.userId) return null;
   const held = thesis.status === "HOLDING";
@@ -266,7 +282,7 @@ async function loadPricing(args: { thesis_id: string; setup_id?: string }, ctx: 
     : null;
   const at: FillPrices = { chart: needChart ? await loadFillChart(thesis.ticker) : null, buy: position?.avgCost != null ? Number(position.avgCost) : null, sale: floor ? typedPriceOf(floor) : null };
   const templates = isNamedSetup(setupId) ? await loadPlaybook(ctx.accountId, setupId) : null;
-  return { p: { ticker: thesis.ticker, held, setupId, templates, at, owners: stored.filter((t) => t.source === "PRINCIPAL"), direction: thesis.direction, stored, status: thesis.status, onSetupId: thesis.setupId }, stored };
+  return { p: { ticker: thesis.ticker, held, setupId, templates, at, owners: stored.filter((t) => t.source === "PRINCIPAL"), direction: thesis.direction, stored, status: thesis.status, onSetupId: thesis.setupId, eventDate: thesis.catalystDate }, stored };
 }
 
 /**
@@ -391,6 +407,11 @@ export const editTriggers = defineTool({
     if (!args.add?.length && !args.edit?.length && !args.remove?.length && args.setup_id === undefined) {
       const message = "Nothing to change: send at least one trigger in add, edit (by id) or remove (by id), or the playbook in setup_id.";
       return { summary: message, data: { ok: false, error: "no_trigger_ops", message }, sources: [] };
+    }
+    // The playbook is one of the analyst's, as the Writer's is (submitThesisInput): the owner's Setups setting.
+    if (isNamedSetup(args.setup_id)) {
+      const off = await playbookOffTheList(args.thesis_id, args.setup_id, ctx);
+      if (off) return { summary: off, data: { ok: false, error: "not_the_analysts_playbook", message: off }, sources: [] };
     }
     const writer = pricesFromTheChart(ctx);
     const edits = (args.edit ?? []) as Edit[];

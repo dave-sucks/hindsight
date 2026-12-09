@@ -418,3 +418,15 @@ describe("resolveLadder — position actions never reach an un-held thesis (2026
     expect(resolveLadder({ thesis: [], account: [scaleIn, trim, floor] })).toHaveLength(3);
   });
 });
+
+describe("a Stop watching rule from the analyst or the account", () => {
+  const stopRule = rung({ id: "analyst-stop", action: "STOP_WATCHING", predicate: { watch: "price", is: "below", value: 50, settings: { close: true } } as never });
+  it("a watch inherits it", () => {
+    const resolved = resolveLadder({ thesis: [], analyst: [stopRule], state: "WATCHING" });
+    expect(resolved.map((t) => [t.id, t.level, t.inherited])).toEqual([["analyst-stop", "ANALYST", true]]);
+  });
+
+  it("a holding never does: there is no watch to end", () => {
+    expect(resolveLadder({ thesis: [], analyst: [stopRule], account: [{ ...stopRule, id: "account-stop" }], state: "HELD" })).toEqual([]);
+  });
+});

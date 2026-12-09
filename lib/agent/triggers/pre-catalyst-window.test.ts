@@ -63,13 +63,12 @@ describe("EXEL — 'Buy if above the 20-day high and within 70 to 21 days before
   it("the dialog and the save take it; the morning read counts it as read off the tape", () => {
     const w = shapeOf(buy.predicate)!;
     expect(whenProblem(w, { level: "THESIS", held: false })).toBeNull();
-    expect(allowedActions(w, { held: false, standing: false })).toContain("ENTER");
+    expect(allowedActions({ held: false, standing: false })).toContain("ENTER");
     expect(readsTheTape(w)).toBe(true);
   });
 
-  it("standing alone, a date count before the event is a schedule: it can't buy, and two windows alone are refused", () => {
+  it("standing alone, a date count before the event is a schedule, and two windows alone are refused", () => {
     const lone = { watch: "from_date", is: "before", value: 70, variable: "event" } as When;
-    expect(allowedActions(lone, { held: false, standing: false })).not.toContain("ENTER");
     expect(whenProblem({ match: "all", conditions: [lone, { ...lone, value: 30 }] } as When, { level: "THESIS", held: false })).toBe("A window needs a condition beside it.");
     // A date count after the event (or from the buy) is still a schedule that stands alone.
     expect(whenProblem({ match: "all", conditions: [{ watch: "price", is: "above", value: 60 }, { watch: "from_date", is: "after", value: 10, variable: "event" }] } as When, { level: "THESIS", held: false })).toBe("A schedule stands alone. Add it as its own trigger.");

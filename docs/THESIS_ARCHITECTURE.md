@@ -251,7 +251,7 @@ Each cell is what a `(direction, status)` pair MEANS in plain language. Empty ce
 | **Agent can't mint PENDING** | `record_thesis` | Agent calling `record_thesis(direction: 'PENDING')` — reserved for UI/builder/editor |
 | **PASS has no triggers** | `record_thesis` | Passing `triggers[]` on `direction='PASS'` — PASS is terminal, no wake-up |
 | **PASS requires invalidation_conditions** | `record_thesis` | PASS with no flip-criteria — unreadable as institutional memory |
-| **LONG/SHORT requires full structural belief** | `record_thesis` | LONG/SHORT WATCHING without core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions; the before-an-event playbook also needs catalyst_date (the company's filing fills a missing one on the Writer's save) |
+| **LONG/SHORT requires full structural belief** | `record_thesis` | LONG/SHORT WATCHING without core_belief + ≥2 key_assumptions + ≥2 invalidation_conditions. A playbook whose triggers read the event date saves without one: those triggers stay off and are named (the company's filing fills a missing date on the Writer's save) |
 | **ENTER trigger required on LONG/SHORT WATCHING** | `record_thesis` | A bullish/bearish watchlist thesis with no entry trigger (would sit inert forever) |
 | **Direction change only from PENDING** | `update_thesis` | `update_thesis(direction: …)` when current direction is LONG/SHORT/PASS — those flips must chain via `record_thesis(parent_thesis_id)` |
 | **PENDING update requires direction** | `update_thesis` | Any `update_thesis` on a PENDING that doesn't include `direction` — forces commitment |

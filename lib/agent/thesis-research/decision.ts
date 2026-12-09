@@ -22,7 +22,7 @@
 import { z } from "zod";
 import { zodSchema, type Schema } from "ai";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
-import { NO_SETUP_FITS, SETUP_IDS, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
+import { NO_SETUP_FITS, SETUP_IDS } from "@/lib/agent/knowledge/setups";
 import { closestGicsSubIndustries, gicsSubIndustriesBySectorText, gicsSubIndustryNamed } from "@/lib/universe/gics";
 
 /** The fields the writer shares with record_thesis and update_thesis, defined once. */
@@ -85,17 +85,28 @@ export const heldDecisionSchema = thesisDecisionSchema.extend({
 export type ThesisDecisionInput = Omit<z.input<typeof thesisDecisionSchema>, "setup_id"> & { setup_id?: z.input<typeof heldDecisionSchema>["setup_id"] };
 
 /**
+ * The playbooks an analyst's stocks may be traded on: the owner's Setups setting on the analyst (`AgentConfig.setupIds`),
+ * in catalog order. Empty with none set: the whole catalog. The Writer's submit_thesis and edit_triggers' setup_id
+ * both read it here.
+ */
+export const analystPlaybookIds = (setupIds: readonly string[] | null | undefined): string[] => SETUP_IDS.filter((id) => (setupIds ?? []).includes(id));
+
+/** The refusal of a playbook off the analyst's list: the setting, and the playbooks on it. */
+export const notTheAnalystsPlaybook = (ids: readonly string[]): string =>
+  `Your analyst's playbooks are ${ids.join(", ")}, the owner's Setups setting on the analyst; name one of them.`;
+
+/**
  * submit_thesis's input: the decision schema, the held stock's for the Holding refresh. The SDK parses the call with it,
  * dropping a field it doesn't have. With the analyst's playbooks, setup_id offers only those (and NONE on a holding),
  * and another is refused by name (expert review F3, g-writer-playbook-list). An analyst with none set uses the whole catalog.
  */
 export function submitThesisInput(held = false, setupIds: readonly string[] = []): Schema<ThesisDecisionInput> {
   const base = held ? heldDecisionSchema : thesisDecisionSchema;
-  const own = SETUP_IDS.filter((id) => setupIds.includes(id));
+  const own = analystPlaybookIds(setupIds);
   if (!own.length) return zodSchema(base) as unknown as Schema<ThesisDecisionInput>;
   const ids = held ? [...own, NO_SETUP_FITS] : own;
   const field = z
-    .enum(ids as [string, ...string[]], { error: () => `Your analyst's playbooks are ${ids.join(", ")}; name one of them.` })
+    .enum(ids as [string, ...string[]], { error: () => notTheAnalystsPlaybook(ids) })
     .optional()
     .describe(base.shape.setup_id.description ?? base.shape.setup_id.unwrap().description ?? "");
   return zodSchema(base.extend({ setup_id: field })) as unknown as Schema<ThesisDecisionInput>;
@@ -144,8 +155,6 @@ export interface DecisionValidationOpts {
   existingStatus?: string | null;
   /** Live price from the pull phase, when available. */
   currentPrice?: number | null;
-  /** The event date the company's own filing gives, still ahead (resolveEventDate): the save fills a missing catalyst_date with it. */
-  eventDateOnFile?: string | null;
   /** The sub-industry the owner set on the stock, by name: the save keeps it (expert review 1.14-3). */
   ownerSubIndustry?: string | null;
 }
@@ -198,11 +207,8 @@ export function validateThesisDecision(
     errors.push(`sub_industry: the owner set this stock's sub-industry to "${opts.ownerSubIndustry}", and the save keeps theirs; send "${opts.ownerSubIndustry}".`);
   }
 
-  // ── A playbook whose triggers read the event date is built on it ───
-  // A filing on file fills a missing date at the save, so only a date nobody has is refused. A PASS has no plan.
-  if (directional && triggersReadEventDate(d.setup_id) && !d.catalyst_date && !opts.eventDateOnFile) {
-    errors.push("catalyst_date: this playbook's triggers read the event date; give it, or name another playbook. If you don't know the day, it isn't this playbook.");
-  }
+  // A playbook whose lines read the event date saves with none: those lines stay off, and the save names them
+  // (playbookWatchTriggers), as it names a line the chart can't price.
   if (d.catalyst_date && Number.isNaN(Date.parse(d.catalyst_date))) {
     errors.push(`catalyst_date: "${d.catalyst_date}" is not a parseable date — use ISO YYYY-MM-DD.`);
   }

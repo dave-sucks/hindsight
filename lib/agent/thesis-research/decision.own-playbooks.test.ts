@@ -21,7 +21,7 @@ describe("the Writer's save takes only its analyst's playbooks", () => {
     expect((await parse(s, "COMPOUNDER_ACCUMULATION")).success).toBe(true);
     const r = await parse(s, "MA_PULLBACK");
     expect(r.success).toBe(false);
-    expect(String((r as { error: Error }).error.message)).toContain("Your analyst's playbooks are COMPOUNDER_ACCUMULATION; name one of them.");
+    expect(String((r as { error: Error }).error.message)).toContain("Your analyst's playbooks are COMPOUNDER_ACCUMULATION, the owner's Setups setting on the analyst; name one of them.");
   });
 
   it("keeps the field's description", () => {

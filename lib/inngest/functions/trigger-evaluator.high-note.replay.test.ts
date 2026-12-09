@@ -9,7 +9,7 @@
 import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID } from "@/lib/replay";
 import { sentenceOf, whenValid } from "@/lib/agent/triggers/condition";
 import { conditionProblem } from "@/lib/agent/triggers/condition/check";
-import { MEASURES, TRIGGER_TYPES } from "@/lib/agent/triggers/condition/catalog";
+import { TRIGGER_TYPES } from "@/lib/agent/triggers/condition/catalog";
 
 const ANALYST = "cmmmh0wxu000004js7yoyzvlf";
 const RULE = { id: "rule-high-note", action: "REVIEW", fireMode: "ASK_NOW", predicate: { watch: "note" }, rationale: "Something happened to the company that could change what we do today." };
@@ -77,11 +77,10 @@ async function pass(db: ReturnType<typeof prismaDouble>, at: Date, event?: { nam
 const NOTES_SAVED = { name: "app/market-notes.saved" };
 
 describe("NVDA, Fri 2026-11-13: the Market Reviewer's high note, with the owner's rule saved", () => {
-  it("the rule reads as one sentence, and the form accepts it on the account, an analyst or a stock, as a review only", () => {
+  it("the rule reads as one sentence, and the form accepts it on the account, an analyst or a stock", () => {
     expect(sentenceOf(RULE as never)).toBe("Review if the Market Reviewer writes a high note on it");
     expect(whenValid(RULE.predicate)).toBe(true);
     for (const level of ["ACCOUNT", "ANALYST", "THESIS"] as const) expect([level, conditionProblem({ watch: "note" }, { level, held: false })]).toEqual([level, null]);
-    expect(MEASURES.note.actions).toEqual(["REVIEW"]);
     expect(TRIGGER_TYPES.find((t) => t.id === "news")?.measures.map((m) => m.id)).toEqual(["note"]);
   });
 

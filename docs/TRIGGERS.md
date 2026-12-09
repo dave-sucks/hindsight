@@ -23,11 +23,14 @@ Each thesis carries a `triggers[]` JSONB array. A trigger is a tuple:
   `{ match: "all", conditions }` for two or more that must all hold (one level,
   no group inside a group). "Either one" is two triggers.
 - **action** — what firing means: `ENTER | EXIT | REVIEW | ADD | TRIM | STOP_WATCHING`.
-  A sale (`EXIT`, "Sell if") is only on a stock we hold; `STOP_WATCHING`
-  ("Stop watching if") only on one we don't, and on the stock itself, never
-  an account or analyst rule. The other is refused with the fix, never
-  converted (`actionProblem` in `condition/actions.ts`); a ladder reads a sale
-  only on a holding and a Stop watching line only on a watch (`resolveLadder`).
+  Any condition takes any action: no measure limits which action a trigger
+  carries. A sale (`EXIT`, "Sell if") is only on a stock we hold; `STOP_WATCHING`
+  ("Stop watching if") only on one we don't. On the stock's own line the other
+  is refused with the fix, never converted (`actionProblem` in
+  `condition/actions.ts`), and that is the only refusal of an action. An account
+  or analyst rule may carry any of them, a Stop watching rule included; a ladder
+  reads a sale only on a holding and a Stop watching line only on a watch
+  (`resolveLadder`), so a holding never inherits a Stop watching rule.
   A trigger on our position (a move from our buy price or the high since we
   bought, or a date count from the buy: `readsThePosition` in
   `condition/rules.ts`) is refused at the save on a stock we don't hold, with
@@ -59,8 +62,7 @@ maps the result onto the stored shape. The condition is defined once per tool.
 
 **One catalog entry per measure, no switches** (`lib/agent/triggers/condition/catalog.ts`
 and `condition/measures/*`). Each entry carries everything about its measure:
-its words, its number, its variables and settings, the actions it allows,
-the label a protective sale on it closes with,
+its words, its number, its variables and settings, the label a protective sale on it closes with,
 what the check must load for it, whether it is a typed price
 level, and how the check reads it (`condition/read.ts`). Adding a measure is one
 entry; nothing else switches on it.
@@ -94,7 +96,7 @@ evaluation, so the gate rejects it up front, with the list of measures.
 | `filing` | The company filed something with the SEC. Keyed on the 8-K item or the form, never "a 10-Q was filed": `tier:MATERIAL` / `tier:RED` ("at least" — material matches serious too), `item:8.01`, `form:S-3`. Several events are several triggers, one each. Read live off EDGAR — one search per pass for every name carrying a filing trigger, 4-day lookback. **One fire per filing** (the filing IDs are remembered on the trigger, or in `triggerState` for an inherited rule); whatever its fired state, because filings cluster. A serious filing on a HOLDING spawns a tactical run the same day; everything else goes to the next daily review. The tier table is `lib/market-data/sec-events.ts`. | `variable` |
 | `insiders` | At least N distinct insiders bought on the open market (Form 4 code P; grants and exercises excluded) within 30 or 90 days. Read from the snapshot's `insiderBuys` (Finnhub, refreshed 06:30 ET). The fire's audit row names the buyers. | `value`; `settings.days` |
 | `repeat` | The review clock: N days since the last actual review (`lastReviewedAt`), repeating: it fires when due, and the review it asks for starts the next period (that day's close finds it false). | `value` (days) |
-| `from_date` | N trading days after the buy (false until held; the buy's day is 0 — the playbook's time limits: "sell 20 trading days after the buy if still held"; with `settings.until` it shuts after that many, "the first 3 trading days after the buy", and joins an "and" as a window), or N days before or after the thesis's own `catalystDate` (the FDA decision, the deal close) — read off the thesis, never typed into the trigger. After the buy, or after the event, it stays true, so it fires once; before the event it is a window, and a close past the event makes it ready for the next one. Inside an "and", a count before the event is a window on the other condition (`window` on the entry): it may join one, reads "within N days before the event date", and lets the trigger buy ("Buy if above $H and within 70 days before the event date", the pre-catalyst buys). A window can also shut before the day: `settings.until` is its near end ("within 70 to 21 days before the event date" holds only while the event is 70 days away or fewer and more than 21). Alone it can't buy. Or a named day (`is: "on"`, `settings.date` YYYY-MM-DD, no value, no variable, no `until`; the date goes with On only, and within two years): true from that day on in New York, so it fires once ("Review on Dec 8, 2026", the day after an investor day or a conference; g-look-on-a-day, LLY Dec 1 had shortened its review clock to land near one). The date is part of the trigger's slot (`identity`), so two days are two triggers. Once fired and answered (a run's note or decision on the stock since, `openFires`), the next close pass takes it off the stock with one Activity line (`takeOffSpentDays`, `lib/agent/triggers/spent-days.ts`); a fire still waiting for its run stays. A stock's own only: an analyst's or the account's rule refuses it (`levelProblem`). | `value` (days), `variable` buy / event, `settings.until` (days), `settings.date` (a named day) |
+| `from_date` | N trading days after the buy (false until held; the buy's day is 0 — the playbook's time limits: "sell 20 trading days after the buy if still held"; with `settings.until` it shuts after that many, "the first 3 trading days after the buy", and joins an "and" as a window), or N days before or after the thesis's own `catalystDate` (the FDA decision, the deal close) — read off the thesis, never typed into the trigger. After the buy, or after the event, it stays true, so it fires once; before the event it is a window, and a close past the event makes it ready for the next one. Inside an "and", a count before the event is a window on the other condition (`window` on the entry): it may join one, reads "within N days before the event date", and lets the trigger buy ("Buy if above $H and within 70 days before the event date", the pre-catalyst buys). A window can also shut before the day: `settings.until` is its near end ("within 70 to 21 days before the event date" holds only while the event is 70 days away or fewer and more than 21). Or a named day (`is: "on"`, `settings.date` YYYY-MM-DD, no value, no variable, no `until`; the date goes with On only, and within two years): true from that day on in New York, so it fires once ("Review on Dec 8, 2026", the day after an investor day or a conference; g-look-on-a-day, LLY Dec 1 had shortened its review clock to land near one). The date is part of the trigger's slot (`identity`), so two days are two triggers. Once fired and answered (a run's note or decision on the stock since, `openFires`), the next close pass takes it off the stock with one Activity line (`takeOffSpentDays`, `lib/agent/triggers/spent-days.ts`); a fire still waiting for its run stays. A stock's own only: an analyst's or the account's rule refuses it (`levelProblem`). | `value` (days), `variable` buy / event, `settings.until` (days), `settings.date` (a named day) |
 
 **What a review's look is about** is the measure's (`wakes` on its catalog entry, read by `wakesOf` in `lib/agent/situations.ts`): `report` before → a report coming, `report` after → a report out, `filing` → a filing, `note`, `volume`, `gap`, a `move` above or below, and a `from_date` count after the event date (the day after an FDA decision, expert review 3.4) or on a named day → news or a big move; a `from_date` count before the event (a window opening) or after the buy stays a review; a report or filing in the same trigger takes the place of news. Any other review is a review. A Sell, Trim, Buy or Add fire is its trade's look whatever it watches.
 
@@ -169,7 +171,9 @@ A holding inherits sell rules from its **analyst** (the analyst's Triggers
 tab) and the **account** (Settings → Triggers), through the ordinary cascade:
 thesis beats analyst beats account. A held thesis carries only what is its
 own — the floor, the target, the catalyst exit, the review clock, the earnings
-reviews. The buy fill does not stamp sell rules or scale-ins onto the thesis:
+reviews. A rule may also end a watch ("Stop watching if below the 200-day
+average · only on the close" on an analyst): every watch under it inherits it,
+and no holding does (`resolveLadder`). The buy fill does not stamp sell rules or scale-ins onto the thesis:
 a thesis rung beats every rule above it, so a stamped copy froze one 8% sell
 onto every holding (ASML/CEG/WST carried an automatic 8% sale their
 compounder mandate forbids) and made the rules above powerless.

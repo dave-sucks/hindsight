@@ -82,3 +82,21 @@ describe("a refresh on a watch", () => {
     expect(w.notWritten).toEqual([expect.objectContaining({ reason: "the stock already has a trigger of that kind, which stays" })]);
   });
 });
+
+describe("a playbook whose lines read the event date, on a stock with none", () => {
+  const event = (ts: Array<Record<string, unknown>>) => ts.filter((t) => JSON.stringify(t.predicate).includes('"event"'));
+  it("saves the rest and leaves those lines off, each named with why, as a line the chart can't price is", () => {
+    const w = writerPlaybookWrites({ direction: "LONG", setup_id: "PRE_CATALYST" }, pull, null, playbooks);
+    expect(event(w.add)).toEqual([]);
+    expect(w.add.length).toBeGreaterThan(0);
+    const off = w.notWritten.filter((n) => n.reason.includes("reads the event date"));
+    expect(off.length).toBe(event(playbooks("PRE_CATALYST").filter((t) => t.writtenOn === "WATCH") as never).length);
+    expect(off[0].reason).toBe("it reads the event date, and the stock has none: once the date is set, put it on by its reference");
+  });
+
+  it("with the date the save writes, or the one the stock has, they go on", () => {
+    expect(event(writerPlaybookWrites({ direction: "LONG", setup_id: "PRE_CATALYST", catalyst_date: "2027-01-21" }, pull, null, playbooks).add).length).toBeGreaterThan(0);
+    const has = { direction: "LONG", status: "WATCHING", setupId: "BASE_BREAKOUT", catalystDate: new Date("2027-01-21"), triggers: [] };
+    expect(event(writerPlaybookWrites({ direction: "LONG", setup_id: "PRE_CATALYST" }, pull, has, playbooks).add).length).toBeGreaterThan(0);
+  });
+});

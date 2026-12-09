@@ -8,7 +8,7 @@
  * lib/inngest/functions/trigger-evaluator.watched-floor-replay.test.ts.
  */
 
-import { actionProblem, allowedActions, ADD_OR_TRIM_ON_A_WATCH, BUY_ON_A_HOLDING, SELL_ON_A_WATCH, sentenceOf, STOP_WATCHING_IS_THE_STOCKS, STOP_WATCHING_ON_A_HOLDING } from "./condition";
+import { actionProblem, allowedActions, ADD_OR_TRIM_ON_A_WATCH, BUY_ON_A_HOLDING, SELL_ON_A_WATCH, sentenceOf, STOP_WATCHING_ON_A_HOLDING } from "./condition";
 import { isPlanLevel, isPlanLevelOnList } from "./price-levels";
 import { applyTriggerOps } from "./ops";
 import { resolveLadder } from "./levels";
@@ -39,7 +39,8 @@ describe("a sale is for a holding, Stop watching for a watch", () => {
     expect(actionProblem("EXIT", { held: false })).toBe(SELL_ON_A_WATCH);
     expect(SELL_ON_A_WATCH).toContain("STOP_WATCHING");
     expect(actionProblem("STOP_WATCHING", { held: true })).toBe(STOP_WATCHING_ON_A_HOLDING);
-    expect(actionProblem("STOP_WATCHING", { held: false, standing: true })).toBe(STOP_WATCHING_IS_THE_STOCKS);
+    // An analyst or account rule may say it too: a watch inherits it, a holding never does (resolveLadder).
+    expect(actionProblem("STOP_WATCHING", { held: false, standing: true })).toBeNull();
     expect([actionProblem("EXIT", { held: true }), actionProblem("STOP_WATCHING", { held: false }), actionProblem("EXIT", { held: false, standing: true })]).toEqual([null, null, null]);
   });
 
@@ -55,9 +56,9 @@ describe("a sale is for a holding, Stop watching for a watch", () => {
   });
 
   it("the form's action menu offers Stop watching on a watch and Sell on a holding", () => {
-    expect(allowedActions(below(225), { held: false, standing: false })).toEqual(["ENTER", "STOP_WATCHING", "REVIEW"]);
-    expect(allowedActions(below(225), { held: true, standing: false })).toEqual(["ADD", "TRIM", "EXIT", "REVIEW"]);
-    expect(allowedActions(below(225), { held: false, standing: true })).not.toContain("STOP_WATCHING");
+    expect(allowedActions({ held: false, standing: false })).toEqual(["ENTER", "STOP_WATCHING", "REVIEW"]);
+    expect(allowedActions({ held: true, standing: false })).toEqual(["ADD", "TRIM", "EXIT", "REVIEW"]);
+    expect(allowedActions({ held: false, standing: true })).toContain("STOP_WATCHING");
   });
 
   it("an agent's sale on a watch is refused by id with the fix, and the rest of the call lands", () => {

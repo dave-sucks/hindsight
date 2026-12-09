@@ -272,7 +272,7 @@ describe("a playbook's one text is the same shape for every playbook (Dave, Dec 
 describe("a playbook's triggers with no chart key", () => {
   it.each(SETUPS.map((s) => [s.id] as const))("%s: each watch trigger with no chart key is written with no chart, and saves as a stock's trigger", (id) => {
     const templates = SETUPS.find((s) => s.id === id)!.triggers.filter((t) => t.writtenOn === "WATCH" && !JSON.stringify(t.predicate).includes("{"));
-    const { triggers, notWritten } = playbookWatchTriggers(templates, null);
+    const { triggers, notWritten } = playbookWatchTriggers(templates, null, "2027-01-21");
     expect(notWritten).toEqual([]);
     expect(triggers).toHaveLength(templates.length);
     for (const t of triggers) expect([id, t.predicate, triggerInputSchema.safeParse(t).success]).toEqual([id, t.predicate, true]);

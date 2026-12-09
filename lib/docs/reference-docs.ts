@@ -5,25 +5,21 @@
  * regenerate with `UPDATE_GUIDE=1 npx jest lib/docs/guide`.
  */
 
-import { DIALOG_ACTIONS, MEASURES, TRIGGER_TYPES, directionWords, sentenceOf, type Condition, type MeasureDef } from "@/lib/agent/triggers/condition";
+import { MEASURES, TRIGGER_TYPES, directionWords, sentenceOf, type Condition, type MeasureDef } from "@/lib/agent/triggers/condition";
 import { rangeWords, valueRange } from "@/lib/agent/triggers/condition/range";
-import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
+import type { Trigger } from "@/lib/agent/triggers/types";
 import { SETUPS, type Setup } from "@/lib/agent/knowledge/setups";
 import { TRIGGER_TYPE_DOCS } from "./trigger-examples";
-
-const ACTION_WORD: Record<TriggerAction, string> = { ENTER: "buy", ADD: "add", TRIM: "trim", EXIT: "sell", STOP_WATCHING: "stop watching", REVIEW: "review", RUN_PORTFOLIO_MANAGER: "run the Portfolio Manager" };
 
 const days = (n: number) => (n === 0 ? "none" : n === 1 ? "1 day" : `${n} days`);
 
 function measureSection(m: MeasureDef): string[] {
   const fresh = m.fresh() as Condition;
-  const actions = m.actions ?? DIALOG_ACTIONS;
   const range = valueRange(fresh);
   const facts: string[] = [
     `\`watch: "${m.id}"\``,
     m.buttons ? `is: ${m.buttons.map((b) => `\`${b.is}\``).join(" / ")}` : null,
     m.value.none ? "no number" : range ? `value: ${rangeWords(range)}` : `value: ${[m.value.prefix, m.value.suffix].filter(Boolean).join(" … ") || "a number"}`,
-    `actions: ${actions.map((a) => ACTION_WORD[a]).join(", ")}`,
     m.reads?.length ? `reads: ${m.reads.join(", ")}` : m.timed ? null : "reads: the live quote",
     m.timed ? "a clock, stands alone" : null,
   ].filter((x): x is string => x != null);
@@ -71,7 +67,7 @@ export function triggerMeasuresMarkdown(): string {
     "",
     "A trigger is an action and a condition. A condition is one shape everywhere (the form, the save, the agents' tools): `{ watch, is?, value?, variable?, settings? }`, or `{ match: \"all\", conditions: [...] }` for two or more that must all hold. Either of two is two triggers. `watch` names the measure below; the rest are that measure's own fields. Anything else in a trigger list reads as a removed condition.",
     "",
-    "Actions are `ENTER` (buy), `ADD`, `TRIM`, `EXIT` (sell) and `REVIEW`. Every trigger reads as one sentence, from `describe.ts`.",
+    "Actions are `ENTER` (buy), `ADD`, `TRIM`, `EXIT` (sell), `STOP_WATCHING` and `REVIEW`, and every measure takes any of them: a trigger is a condition and an action. Only what can't happen on the stock is refused (`actionProblem`, `lib/agent/triggers/condition/actions.ts`): a sale, an add or a trim on a stock we only watch, a buy or Stop watching on one we hold. Every trigger reads as one sentence, from `describe.ts`.",
     "",
   ];
   for (const t of TRIGGER_TYPES) {

@@ -72,7 +72,7 @@ describe("HTFL, in the pill and the dialog", () => {
   });
 
   it("the dialog: its action is offered on a watch and named the same, and its timing field shows the saved Only on the close", () => {
-    expect(allowedActions(w, { held: false, standing: false })).toContain("STOP_WATCHING");
+    expect(allowedActions({ held: false, standing: false })).toContain("STOP_WATCHING");
     expect(actionLabel(htfl.action)).toBe("Stop watching if");
     const c = conditionsOf(w)[0] as Condition;
     const close = settingDefs(c).find((d) => d.key === "close")!;

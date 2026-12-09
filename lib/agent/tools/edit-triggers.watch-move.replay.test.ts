@@ -25,7 +25,7 @@ const THESIS = "axgn_watch";
 
 /** A watch's lines as its playbook wrote them, plus one the owner set. */
 const linesOf = (setupId: keyof typeof PLAYBOOK_TEMPLATES): Trigger[] => [
-  ...playbookWatchTriggers(PLAYBOOK_TEMPLATES[setupId], CHART).triggers.map((t, i) => ({ ...triggerInputSchema.parse(t), id: `${setupId.toLowerCase()}-${i}`, source: "DEFAULT", createdAt: "2026-12-01T15:00:00.000Z" }) as unknown as Trigger),
+  ...playbookWatchTriggers(PLAYBOOK_TEMPLATES[setupId], CHART, "2027-01-21").triggers.map((t, i) => ({ ...triggerInputSchema.parse(t), id: `${setupId.toLowerCase()}-${i}`, source: "DEFAULT", createdAt: "2026-12-01T15:00:00.000Z" }) as unknown as Trigger),
   { id: "owner-1", action: "REVIEW", predicate: { watch: "price", is: "below", value: 80 }, rationale: "Mine.", source: "PRINCIPAL", createdAt: "2026-12-01T15:00:00.000Z" } as unknown as Trigger,
 ];
 
@@ -122,5 +122,50 @@ describe("the move on a watch", () => {
     const line = activity(r).find((l) => l.startsWith("Playbook now")) ?? "";
     expect(line).not.toMatch(/Still on it/);
     expect(r.result.summary).not.toMatch(/Refused/);
+  });
+});
+
+describe("onto a playbook whose lines read the event date", () => {
+  const readsEvent = (t: Trigger) => JSON.stringify(t.predicate).includes('"event"');
+  it("on a stock with no date the stock moves, those lines stay off, and the reply names them and what puts them on", async () => {
+    const r = await move("PRE_CATALYST", "LEADER_WATCH", CHART, { catalystDate: null });
+    expect(r.result.data?.ok).not.toBe(false);
+    expect(stored(r).setupId).toBe("PRE_CATALYST");
+    expect((stored(r).triggers as Trigger[]).some(readsEvent)).toBe(false);
+    expect(JSON.stringify(r.result)).toContain("it reads the event date, and the stock has none: once the date is set, put it on by its reference");
+    expect(JSON.stringify(r.result)).toContain("with no buy line: its buy reads the event date, and the stock has none.");
+  });
+
+  it("on a stock with its date they go on", async () => {
+    const r = await move("PRE_CATALYST", "LEADER_WATCH", CHART, { catalystDate: new Date("2027-01-21T00:00:00Z") });
+    expect((stored(r).triggers as Trigger[]).some(readsEvent)).toBe(true);
+  });
+});
+
+describe("the analyst's playbooks", () => {
+  async function onList(to: string, setupIds: string[]) {
+    return replayTool("edit-triggers", "editTriggers", {
+      seed: {
+        thesis: [thesisRow({ id: THESIS, ticker: "AXGN", status: "WATCHING", direction: "LONG", setupId: "LEADER_WATCH", analystId: REPLAY_ANALYST_ID, triggers: linesOf("LEADER_WATCH") })],
+        agentConfig: [agentConfigRow({ setupIds })],
+        account: [accountRow()],
+      },
+      args: { thesis_id: THESIS, setup_id: to },
+      ctx: { runMode: "RESEARCH_RUN", analystId: REPLAY_ANALYST_ID },
+      quotes: { AXGN: 100 },
+      mocks: { "@/lib/proposals/fill-chart": () => ({ loadFillChart: async () => CHART }) },
+    });
+  }
+
+  it("a playbook off the analyst's list is refused, as the Writer's is: the setting, and the playbooks on it", async () => {
+    const r = await onList("BASE_BREAKOUT", ["LEADER_WATCH", "MA_PULLBACK"]);
+    expect(r.result.data?.ok).toBe(false);
+    expect(r.result.summary).toBe("setup_id BASE_BREAKOUT: Your analyst's playbooks are MA_PULLBACK, LEADER_WATCH, NONE, the owner's Setups setting on the analyst; name one of them.");
+    expect(stored(r).setupId).toBe("LEADER_WATCH");
+  });
+
+  it("one on the list moves the stock; with no list set, any playbook does", async () => {
+    expect(stored(await onList("MA_PULLBACK", ["LEADER_WATCH", "MA_PULLBACK"])).setupId).toBe("MA_PULLBACK");
+    expect(stored(await onList("BASE_BREAKOUT", [])).setupId).toBe("BASE_BREAKOUT");
   });
 });
