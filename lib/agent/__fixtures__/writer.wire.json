@@ -578,7 +578,7 @@
       "sections": [
        {
         "label": "@rules.md",
-        "chars": 3654
+        "chars": 3854
        },
        {
         "label": "writer.md",
@@ -590,12 +590,12 @@
        },
        {
         "label": "writer.md",
-        "chars": 4341
+        "chars": 4205
        }
       ],
       "where": "instructions",
       "sep": "\n\n",
-      "chars": 13792
+      "chars": 13856
      },
      {
       "id": "playbooks",
@@ -1275,7 +1275,7 @@
       "sections": [
        {
         "label": "@rules.md",
-        "chars": 3654
+        "chars": 3854
        },
        {
         "label": "holding-refresh.md",
@@ -1292,7 +1292,7 @@
       ],
       "where": "instructions",
       "sep": "\n\n",
-      "chars": 12939
+      "chars": 13139
      },
      {
       "id": "the_playbook",
