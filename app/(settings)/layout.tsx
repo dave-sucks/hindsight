@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/sidebar';
 import { SettingsSidebar } from '@/components/settings/SettingsSidebar';
 import { getSessionUser } from "@/lib/auth/session";
+import { ProposalWatch } from "@/components/ProposalWatch";
 
 /**
  * Settings shell — replaces the main app sidebar (from `(root)/layout.tsx`)
@@ -26,6 +27,7 @@ export default async function SettingsLayout({
 
   return (
     <SidebarProvider>
+      <ProposalWatch />
       <SettingsSidebar />
       <SidebarInset>
         <header className="flex h-12 shrink-0 items-center gap-2 px-4">

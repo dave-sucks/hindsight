@@ -8,6 +8,7 @@ import { ModelPreferenceForm } from "@/components/settings/ModelPreferenceForm";
 import { ApprovalTogglesForm } from "@/components/settings/ApprovalTogglesForm";
 import { TradeCardSettingsForm } from "@/components/settings/TradeCardSettingsForm";
 import { EmailNotificationsForm } from "@/components/settings/EmailNotificationsForm";
+import { DesktopAlertsForm } from "@/components/settings/DesktopAlertsForm";
 import { getAccountApprovalSettings, getTradeCardSettings } from "@/lib/actions/account-settings.actions";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { prisma } from "@/lib/prisma";
@@ -72,6 +73,13 @@ export default async function ProfileSettingsPage() {
           <EmailNotificationsForm userId={user.id} initial={membership} />
         </SettingsSection>
       )}
+
+      <SettingsSection
+        title="Desktop alerts"
+        description="A Chrome notification when a proposal comes in while Hindsight is open in a tab. Set for this browser only."
+      >
+        <DesktopAlertsForm />
+      </SettingsSection>
     </div>
   );
 }

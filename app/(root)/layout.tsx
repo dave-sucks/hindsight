@@ -11,6 +11,7 @@ import { getAccountId } from "@/lib/auth/account";
 import { OnboardingShell } from "@/components/domain/onboarding-shell";
 import { getCurrentEnvironment, shouldExposeLiveEnv } from "@/lib/actions/environment.actions";
 import { getSessionUser } from "@/lib/auth/session";
+import { ProposalWatch } from "@/components/ProposalWatch";
 
 const Layout = async ({ children }: { children: React.ReactNode }) => {
     const user = await getSessionUser();
@@ -56,6 +57,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
 
     return (
         <SidebarProvider>
+            <ProposalWatch />
             <OnboardingShell
                 user={userObj}
                 initialStocks={initialStocks}
