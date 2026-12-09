@@ -1,16 +1,18 @@
 "use client";
 
 /**
- * ReadThesesTable — render get_theses results as a row table. Status-led
- * (Holding / Watching / Closed / Invalidated), because get_theses is a
- * READ — the "what's it doing right now" question.
+ * ReadThesesTable — render get_theses results as rows, laid out like the
+ * book's Activity (components/domain/account-activity.tsx): ticker, one
+ * badge, one line of text.
  *
- * Each row: logo, ticker chip, status badge with dot, summary text
- * right-aligned. The hover card
- * promotes the same data into a wider preview.
+ * The badge is the stock's status (Holding / Watching / …), or, while a
+ * trade waits for the owner's answer on it, that trade ("Proposal · Buy",
+ * lib/trade-tag.ts). The proposals are read live, so a finished run shows
+ * what is waiting now. The line is the stock's situations, then its summary.
+ * The hover card promotes the same data into a wider preview.
  */
 
-import type { ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -18,25 +20,25 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { StockLogo } from "@/components/StockLogo";
 import type { ThesisCardData } from "@/components/agent/sheets/ThesisSheet";
 import { getThesisStatusDisplay } from "@/lib/thesis-status";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
+import { ACTIVITY_ROW } from "@/components/domain/account-activity";
+import { TradeBadge } from "@/components/domain/trade-badge";
+import type { TradeTag } from "@/lib/trade-tag";
+import { getOpenProposalTags } from "@/lib/actions/open-proposals.actions";
 
 // ─── Row ─────────────────────────────────────────────────────────────────────
 
 function ThesisReadRow({
   thesis,
+  proposal,
   onClick,
 }: {
   thesis: ThesisCardData;
+  proposal: TradeTag | null;
   onClick: () => void;
 }) {
   const status = getThesisStatusDisplay(thesis.status);
@@ -45,59 +47,29 @@ function ThesisReadRow({
   const flag = needsAction ? needsActionFlag(needsAction) : null;
   // The situations in their one wording; a run saved before they rode on the card falls back to the flag.
   const said = thesis.situations ?? [];
-  const needsActionLabel = said.length > 0 ? said.join(" · ") : flag ? `${flag.name}${flag.detail ? `: ${flag.detail}` : ""}` : null;
+  const situation = said.length > 0 ? said.join(" · ") : flag ? `${flag.name}${flag.detail ? `: ${flag.detail}` : ""}` : null;
+  // A waiting trade says what the situation would have ("Possible buy"), so its badge stands alone.
+  const line = situation && !proposal ? `${situation}. ${summary}` : summary;
+  const badge = proposal ? (
+    <TradeBadge tag={proposal} />
+  ) : (
+    <Badge variant="status">
+      <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", status.dotClass)} />
+      {status.label}
+    </Badge>
+  );
 
   return (
     <HoverCard>
       <HoverCardTrigger
-        render={
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={onClick}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onClick();
-              }
-            }}
-            className="flex items-center gap-1.5 rounded-md p-2 hover:bg-muted/70 transition-colors cursor-pointer"
-          />
-        }
+        render={<button type="button" onClick={onClick} className={ACTIVITY_ROW} />}
       >
-        <StockLogo ticker={thesis.ticker} size="sm" />
-        <span className="text-sm font-semibold font-brand shrink-0 mr-1">
-          {thesis.ticker}
+        <span className="flex items-center gap-1.5 min-w-0">
+          <StockLogo ticker={thesis.ticker} size="sm" />
+          <span className="text-sm font-semibold font-brand truncate">{thesis.ticker}</span>
         </span>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Badge variant="secondary" className="gap-1.5 font-normal">
-                  <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", status.dotClass)} />
-                  {status.label}
-                </Badge>
-              }
-            />
-            <TooltipContent>{status.tooltip}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-        {/* Needs-action prefix sits INLINE with the summary instead of as a
-            separate outline-badge box. The amber pulsing dot + medium-weight
-            trigger sentence read as the lead of one continuous line that
-            ends in the muted summary, so the eye reads "this is the why,
-            this is the what" instead of treating them as detached chips. */}
-        <span className="flex-1 min-w-0 text-xs text-muted-foreground truncate">
-          {needsActionLabel ? (
-            <>
-              <span className="inline-block size-1.5 rounded-full bg-amber-500 animate-pulse mr-1.5 align-middle" />
-              <span className="font-medium text-foreground">
-                {needsActionLabel}.
-              </span>{" "}
-            </>
-          ) : null}
-          {summary}
-        </span>
+        <span className="min-w-0 overflow-hidden">{badge}</span>
+        <span className="min-w-0 text-xs text-muted-foreground tabular-nums truncate">{line}</span>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="start" className="w-72">
         <div className="flex flex-col gap-2">
@@ -106,19 +78,32 @@ function ThesisReadRow({
             <div className="text-base font-semibold font-brand">{thesis.ticker}</div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="gap-1.5 font-normal">
-              <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", status.dotClass)} />
-              {status.label}
-            </Badge>
+            {badge}
             {thesis.direction ? (
               <span className="text-xs text-muted-foreground">{thesis.direction}</span>
             ) : null}
           </div>
-          <p className="text-sm text-muted-foreground">{summary}</p>
+          <p className="text-sm text-muted-foreground line-clamp-6">{line}</p>
         </div>
       </HoverCardContent>
     </HoverCard>
   );
+}
+
+/** The trade waiting on each thesis, read once per table; none while it loads or if the read fails. */
+function useOpenProposals(theses: ThesisCardData[]): Record<string, TradeTag> {
+  const [tags, setTags] = useState<Record<string, TradeTag>>({});
+  const key = theses.map((t) => t.thesis_id ?? "").join(",");
+  useEffect(() => {
+    const ids = key.split(",").filter(Boolean);
+    if (ids.length === 0) return;
+    let live = true;
+    getOpenProposalTags(ids)
+      .then((r) => { if (live) setTags(r); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [key]);
+  return tags;
 }
 
 // ─── ReadThesesTable ─────────────────────────────────────────────────────────
@@ -134,6 +119,7 @@ export function ReadThesesTable({
   className,
   ...cardProps
 }: ReadThesesTableProps) {
+  const proposals = useOpenProposals(theses);
   return (
     <div className={cn("not-prose w-full", className)}>
       <Card className="p-1 gap-1" {...cardProps}>
@@ -141,6 +127,7 @@ export function ReadThesesTable({
           <ThesisReadRow
             key={t.thesis_id ?? `${t.ticker}-${t.direction}`}
             thesis={t}
+            proposal={t.thesis_id ? proposals[t.thesis_id] ?? null : null}
             onClick={() => onRowClick(t)}
           />
         ))}

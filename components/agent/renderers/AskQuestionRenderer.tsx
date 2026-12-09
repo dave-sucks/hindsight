@@ -1,33 +1,50 @@
 "use client";
 
 /**
- * AskQuestionRenderer — renders an ask_question tool call using the
- * Tool-UI Question Flow library (https://www.tool-ui.com/docs/question-flow).
+ * AskQuestionRenderer: draws an ask_question tool call with shadcn's
+ * Questionnaire (components/ui/questionnaire.tsx) inside a Card.
  *
- * Two emit shapes from the tool, dispatched here:
+ * The tool emits one of two shapes (lib/agent/tools/ask-question.ts):
+ *  - one question: `{ id, title, description?, options, selectionMode }`
+ *  - several: `{ id, steps: [{ id, title, description?, options, selectionMode }] }`
+ * Both become a list of questions here; several show "Question N of M".
  *
- *  - **Progressive** (single question) → one quick-reply card, no step label.
- *  - **Upfront** (multi-step flow) → one card with "Step N of M" + progress
- *    bar; user answers each step inline; on Complete, all answers come
- *    back as one user message ("Q1: a, b. Q2: c.").
+ * Every question also takes a typed answer. On submit the answers go back
+ * as one user message (one question: the answer; several: "Question answer"
+ * per line), and the card turns into a receipt of what was sent.
  *
- * After the user submits, we render the Receipt variant showing the
- * finalized choice(s) so the conversation reads cleanly on replay.
- *
- * If parsing fails we fall back to a bare text line — never crash the
- * thread on a malformed tool emission.
+ * A payload that doesn't parse falls back to the tool's summary line.
  */
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState, type FormEvent } from "react";
 import { useThreadRuntime } from "@assistant-ui/react";
+import { z } from "zod";
 import type { ToolResult } from "@/lib/agent/tool-result";
-import { QuestionFlow } from "@/components/tool-ui/question-flow";
-import { safeParseSerializableQuestionFlow } from "@/components/tool-ui/question-flow/schema";
-import type {
-  SerializableProgressiveMode,
-  SerializableUpfrontMode,
-  QuestionFlowSummaryItem,
-} from "@/components/tool-ui/question-flow/schema";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Questionnaire,
+  QuestionnaireActions,
+  QuestionnaireChoice,
+  QuestionnaireChoiceDescription,
+  QuestionnaireChoices,
+  QuestionnaireDescription,
+  QuestionnaireError,
+  QuestionnaireInput,
+  QuestionnaireItem,
+  QuestionnaireNext,
+  QuestionnairePrevious,
+  QuestionnaireProgress,
+  QuestionnaireSubmit,
+  QuestionnaireTitle,
+} from "@/components/ui/questionnaire";
 
 interface Props {
   toolName: string;
@@ -35,106 +52,167 @@ interface Props {
   loading: boolean;
 }
 
+const optionSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  description: z.string().optional(),
+});
+
+const questionSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  options: z.array(optionSchema).min(1),
+  selectionMode: z.enum(["single", "multi"]).optional(),
+});
+
+const payloadSchema = z.union([
+  z.object({ steps: z.array(questionSchema).min(1) }),
+  questionSchema.omit({ id: true }),
+]);
+
+type Question = z.infer<typeof questionSchema>;
+
+/** The tool's data as a list of questions, or null when it doesn't parse. */
+function toQuestions(data: unknown): Question[] | null {
+  const parsed = payloadSchema.safeParse(data);
+  if (!parsed.success) return null;
+  if ("steps" in parsed.data) return parsed.data.steps;
+  return [{ ...parsed.data, id: "answer" }];
+}
+
+interface Answer {
+  question: string;
+  value: string;
+}
+
 export function AskQuestionRenderer({ result }: Props) {
   const threadRuntime = useThreadRuntime();
-  const [answered, setAnswered] = useState(false);
-  const [receiptSummary, setReceiptSummary] = useState<{
-    title: string;
-    items: QuestionFlowSummaryItem[];
-  } | null>(null);
+  const [answers, setAnswers] = useState<Answer[] | null>(null);
+  const questions = useMemo(() => toQuestions(result.data), [result.data]);
 
-  // Validate the payload against the Question Flow library schema.
-  const parsed = useMemo(
-    () => safeParseSerializableQuestionFlow(result.data),
-    [result.data],
-  );
-
-  if (!parsed) {
+  if (!questions) {
     return <p className="text-sm text-muted-foreground">{result.summary}</p>;
   }
 
-  // Receipt mode — show the finalized answers post-submit.
-  if (answered && receiptSummary) {
+  if (answers) {
     return (
-      <QuestionFlow
-        id={parsed.id}
-        choice={{
-          title: receiptSummary.title,
-          summary: receiptSummary.items,
-        }}
-      />
+      <div className="max-w-lg">
+        <Card size="sm">
+          <CardContent>
+            <dl className="grid gap-3">
+              {answers.map((a) => (
+                <div key={a.question} className="grid gap-0.5">
+                  <dt className="text-muted-foreground">{a.question}</dt>
+                  <dd className="font-medium">{a.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
-  // ── Upfront (multi-step) mode ─────────────────────────────────────────
-  if ("steps" in parsed && Array.isArray(parsed.steps)) {
-    const upfront = parsed as SerializableUpfrontMode;
-
-    const handleComplete = (answers: Record<string, string[]>) => {
-      if (answered) return;
-      const items: QuestionFlowSummaryItem[] = [];
-      const messageLines: string[] = [];
-      for (const step of upfront.steps) {
-        const ids = answers[step.id] ?? [];
-        const labels = ids
-          .map((id) => step.options.find((o) => o.id === id)?.label)
-          .filter((l): l is string => typeof l === "string");
-        if (labels.length === 0) continue;
-        const value = labels.join(", ");
-        items.push({ label: step.title, value });
-        messageLines.push(`${step.title} ${value}`);
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const picked: Answer[] = [];
+    for (const q of questions) {
+      const labels = form
+        .getAll(q.id)
+        .map((v) => String(v).trim())
+        .filter((v) => v.length > 0)
+        // A choice submits its option id; anything else is a typed answer.
+        .map((v) => q.options.find((o) => o.id === v)?.label ?? v);
+      if (labels.length > 0) {
+        picked.push({ question: q.title, value: labels.join(", ") });
       }
-      if (items.length === 0) return;
-      setReceiptSummary({ title: "Your answers", items });
-      setAnswered(true);
-      threadRuntime.append({
-        role: "user",
-        content: [{ type: "text", text: messageLines.join("\n") }],
-      });
-    };
-
-    return (
-      <QuestionFlow
-        id={upfront.id}
-        steps={upfront.steps}
-        onComplete={handleComplete}
-      />
-    );
-  }
-
-  // ── Progressive (single-question) mode ────────────────────────────────
-  if (!("options" in parsed)) {
-    return <p className="text-sm text-muted-foreground">{result.summary}</p>;
-  }
-
-  const progressive = parsed as SerializableProgressiveMode;
-
-  const handleSelect = (optionIds: string[]) => {
-    if (answered) return;
-    const labels = optionIds
-      .map((id) => progressive.options.find((o) => o.id === id)?.label)
-      .filter((l): l is string => typeof l === "string");
-    if (labels.length === 0) return;
-    setReceiptSummary({
-      title: progressive.title,
-      items: [{ label: "Answer", value: labels.join(", ") }],
-    });
-    setAnswered(true);
+    }
+    if (picked.length === 0) return;
+    setAnswers(picked);
+    const text =
+      questions.length === 1
+        ? picked[0].value
+        : picked.map((a) => `${a.question} ${a.value}`).join("\n");
     threadRuntime.append({
       role: "user",
-      content: [{ type: "text", text: labels.join(", ") }],
+      content: [{ type: "text", text }],
     });
   };
 
   return (
-    <QuestionFlow
-      id={progressive.id}
-      step={progressive.step}
-      title={progressive.title}
-      description={progressive.description}
-      options={progressive.options}
-      selectionMode={progressive.selectionMode ?? "single"}
-      onSelect={handleSelect}
-    />
+    <div className="max-w-lg">
+      <Questionnaire
+        items={questions.map((q) => ({
+          name: q.id,
+          required: true,
+          choices: q.options.map((o) => ({ value: o.id })),
+        }))}
+        shortcuts="letters"
+        onSubmit={handleSubmit}
+      >
+        <Card>
+          {questions.map((q) => (
+            <QuestionItem key={q.id} question={q} showProgress={questions.length > 1} />
+          ))}
+          <CardFooter>
+            <QuestionnaireActions>
+              <QuestionnairePrevious size="sm" />
+              <QuestionnaireNext size="sm" />
+              <QuestionnaireSubmit size="sm">Send</QuestionnaireSubmit>
+            </QuestionnaireActions>
+          </CardFooter>
+        </Card>
+      </Questionnaire>
+    </div>
+  );
+}
+
+function QuestionItem({
+  question,
+  showProgress,
+}: {
+  question: Question;
+  showProgress: boolean;
+}) {
+  const titleId = useId();
+  return (
+    <QuestionnaireItem
+      aria-labelledby={titleId}
+      name={question.id}
+      required
+      multiple={question.selectionMode === "multi"}
+    >
+      <CardHeader>
+        <QuestionnaireTitle id={titleId} render={<CardTitle />}>
+          {question.title}
+        </QuestionnaireTitle>
+        {question.description || question.selectionMode === "multi" ? (
+          <QuestionnaireDescription render={<CardDescription />}>
+            {question.description ?? "Pick all that apply."}
+          </QuestionnaireDescription>
+        ) : null}
+        {showProgress ? (
+          <CardAction>
+            <QuestionnaireProgress />
+          </CardAction>
+        ) : null}
+      </CardHeader>
+      <CardContent>
+        <QuestionnaireChoices>
+          {question.options.map((o) => (
+            <QuestionnaireChoice key={o.id} value={o.id}>
+              <span className="font-medium">{o.label}</span>
+              {o.description ? (
+                <QuestionnaireChoiceDescription>{o.description}</QuestionnaireChoiceDescription>
+              ) : null}
+            </QuestionnaireChoice>
+          ))}
+          <QuestionnaireInput aria-label="Your own answer" placeholder="Or type your own answer…" />
+        </QuestionnaireChoices>
+        <QuestionnaireError />
+      </CardContent>
+    </QuestionnaireItem>
   );
 }
