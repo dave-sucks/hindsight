@@ -51,14 +51,16 @@ describe("the Writer's save: the playbook, not a label", () => {
     const r = await save({ ...mint, catalyst_date: "2027-01-21T00:00:00.000Z" });
     expect(r.refusal).toBeNull();
     const row = (r.db.store.thesis as Array<Record<string, unknown>>)[0];
-    expect(row).toMatchObject({ ticker: "DYN", setupId: "PRE_CATALYST", status: "WATCHING", holdDuration: "SWING" });
+    expect(row).toMatchObject({ ticker: "DYN", setupId: "PRE_CATALYST", status: "WATCHING" });
     expect(row).not.toHaveProperty("horizon");
   });
 
-  it("another playbook needs no event date; a compounder's legacy hold label is POSITION", async () => {
+  it("another playbook needs no event date, and no hold label is stored", async () => {
     const r = await save({ ...mint, ticker: "V", company_name: "Visa", setup_id: "COMPOUNDER_ACCUMULATION", current_price: 330 });
     expect(r.refusal).toBeNull();
-    expect((r.db.store.thesis as Array<Record<string, unknown>>)[0]).toMatchObject({ ticker: "V", setupId: "COMPOUNDER_ACCUMULATION", holdDuration: "POSITION", catalystDate: null });
+    const v = (r.db.store.thesis as Array<Record<string, unknown>>)[0];
+    expect(v).toMatchObject({ ticker: "V", setupId: "COMPOUNDER_ACCUMULATION", catalystDate: null });
+    expect(v).not.toHaveProperty("holdDuration");
   });
 
   it("a horizon sent from an old habit is not a field: it is dropped, not stored", async () => {

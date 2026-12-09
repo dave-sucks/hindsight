@@ -86,7 +86,6 @@ export type ThesisCardData = {
   triggers?: string[];
   /** What we paid, on a holding. */
   paid?: number | null;
-  hold_duration?: string;
   signal_types?: string[];
   sources?: SourceChipData[];
   pass_reason?: string;

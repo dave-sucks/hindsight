@@ -35,7 +35,6 @@ export async function mintWatch(a: MintWatchArgs) {
       // No view yet: direction null, a watch.
       direction: null,
       status: "WATCHING",
-      holdDuration: "SWING",
       modelUsed: "manual",
       sourceKind: a.sourceKind,
       sourceRationale: a.reason || "Manual watchlist add",

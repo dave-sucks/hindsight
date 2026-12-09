@@ -30,8 +30,6 @@ export interface ThesisRowData {
   // P1-24: LONG | SHORT | null (a pass/seed stores direction=null).
   direction: string | null;
   reasoningSummary: string;
-  /** The stored hold-duration label (SWING / POSITION). */
-  holdDuration?: string;
   createdAt?: string | null;
   analystName?: string | null;
   analystId?: string | null;
@@ -380,7 +378,6 @@ export function ThesisRow({ thesis: t, showTicker = true }: ThesisRowProps) {
         ticker={t.ticker}
         direction={t.direction === "LONG" || t.direction === "SHORT" ? t.direction : null}
         reasoning_summary={t.reasoningSummary}
-        hold_duration={t.holdDuration}
         company_name={t.companyName}
         status={
           t.status === "HOLDING" ||

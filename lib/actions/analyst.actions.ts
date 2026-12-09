@@ -590,7 +590,6 @@ export async function createAnalystFromBuilder(
               // stays WATCHING. Agent promotes null → LONG/SHORT on first review.
               direction: null,
               status: "WATCHING",
-              holdDuration: "SWING",
               modelUsed: "builder",
               // Seed clock — see the W1 note in watchlist.actions.ts:
               // WATCHING doesn't inherit cadence, so a triggerless seed
@@ -841,7 +840,6 @@ export async function updateAnalystFromBuilder(
               // stays WATCHING. Agent promotes null → LONG/SHORT on first review.
               direction: null,
               status: "WATCHING",
-              holdDuration: "SWING",
               modelUsed: "editor",
               // Seed clock — same W1 rule as the builder seed above.
               triggers: [
@@ -912,7 +910,6 @@ export async function getAnalystTheses(analystId: string) {
       status: true,
       outlookReason: true,
       coreBelief: true,
-      holdDuration: true,
       createdAt: true,
       triggers: true,
     },
@@ -936,7 +933,6 @@ export async function getAnalystTheses(analystId: string) {
       ticker: t.ticker,
       direction: dir,
       reasoning_summary: opinionSummary(t),
-      hold_duration: t.holdDuration ?? undefined,
       status,
       created_at: t.createdAt.toISOString(),
       agent_watch_days: agentWatchDays(t.triggers),
