@@ -44,12 +44,16 @@ describe("the setup catalog", () => {
   // sentence, failure signs, a code, the constants at the top of this file) went into a trigger or the words.
   it("is exactly two parts, its words and its triggers: no third part, and no field only one playbook uses", () => {
     for (const s of SETUPS) expect([s.id, Object.keys(s).sort()]).toEqual([s.id, ["id", "triggers", "words"]]);
-    const words = new Set(SETUPS.flatMap((s) => Object.keys(s.words)));
-    expect([...words].sort()).toEqual(["about", "expects", "howToRead", "name", "qualifies", "rules"]);
-    const triggerFields = new Set(SETUPS.flatMap((s) => s.triggers.flatMap((t) => Object.keys(t))));
-    const usedBy = (field: string, of: (s: (typeof SETUPS)[number]) => object[]) => SETUPS.filter((s) => of(s).some((o) => field in o)).length;
-    for (const f of words) expect([`words.${f}`, usedBy(f, (s) => [s.words]) > 1]).toEqual([`words.${f}`, true]);
-    for (const f of triggerFields) expect([`trigger.${f}`, usedBy(f, (s) => s.triggers) > 1]).toEqual([`trigger.${f}`, true]);
+    expect([...new Set(SETUPS.flatMap((s) => Object.keys(s.words)))].sort()).toEqual(["about", "expects", "howToRead", "name", "qualifies", "rules"]);
+    // Every field and every field inside one (what a buy expects, the floor trigger's line), by path. A value with two
+    // shapes (a chart key or the average's ATR; trading days or days before the event) is one field's value, not two
+    // fields; a trigger's condition is the one condition shape every trigger shares (lib/agent/triggers/condition).
+    const paths = (o: object, at: string): string[] =>
+      Object.entries(o).flatMap(([k, v]) => [`${at}.${k}`, ...(v && typeof v === "object" && !Array.isArray(v) && k !== "predicate" && k !== "line" && k !== "by" && k !== "to" ? paths(v, `${at}.${k}`) : [])]);
+    const of = (s: (typeof SETUPS)[number]) => new Set([...paths(s.words, "words"), ...s.triggers.flatMap((t) => paths(t, "trigger"))]);
+    const all = new Set(SETUPS.flatMap((s) => [...of(s)]));
+    for (const p of all) expect([p, SETUPS.filter((s) => of(s).has(p)).length > 1]).toEqual([p, true]);
+    expect([...all].filter((p) => p.split(".").length > 2).sort()).toEqual(["trigger.floor.closestAtr", "trigger.floor.line", "words.expects.by", "words.expects.to"]);
   });
 
   it("names a playbook in words only: no code, and the name is what every screen shows", () => {

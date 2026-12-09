@@ -400,7 +400,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "The first or second pullback to the average since the stock broke out",
         "The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling",
       ],
-      howToRead: ["The 50-day still rising, and the pullback on below-average volume", "A buy more than 5% past the turn up is a chase", "A pullback on rising volume is the pullback failing"],
+      howToRead: ["The 50-day still rising, and the pullback on below-average volume", "A buy more than 5% past the price its buy trigger fired at is a chase", "A pullback on rising volume is the pullback failing"],
       rules: [
         "Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half",
         "Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone",

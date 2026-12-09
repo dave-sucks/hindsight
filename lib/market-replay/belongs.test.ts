@@ -15,7 +15,7 @@ describe("the who-belongs checks", () => {
   it("each check's numbers are written in the line it decides: the words are their home", () => {
     for (const [id, checks] of Object.entries(CHECK_NUMBERS)) {
       const setup = SETUPS.find((s) => s.id === id)!;
-      for (const c of checks!) for (const n of c.numbers) expect([id, c.need, n, setup.words.qualifies[c.need].includes(String(n))]).toEqual([id, c.need, n, true]);
+      for (const c of checks!) for (const n of c.numbers) expect([id, c.need, n, new RegExp(`(^|[^\\d.])${String(n).replace(".", "\\.")}(?![\\d.]\\d)`).test(setup.words.qualifies[c.need])]).toEqual([id, c.need, n, true]);
     }
   });
 

@@ -203,7 +203,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **How to read it:**
 
 - The 50-day still rising, and the pullback on below-average volume
-- A buy more than 5% past the turn up is a chase
+- A buy more than 5% past the price its buy trigger fired at is a chase
 - A pullback on rising volume is the pullback failing
 
 **Its rules** (size, adds, a report, the floor, a flush, after a sale):
