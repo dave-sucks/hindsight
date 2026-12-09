@@ -36,6 +36,8 @@ export const SCHEDULE: readonly ScheduledAgent[] = [
   // Discovery agents: each runs only for the analysts the owner has it feed, while it is on Trial or On (its sheet on the Agents page).
   // Earnings winners: each trading evening, an hour after the 5:30 PM job builds the screen table (lib/inngest/functions/market-prices.ts).
   { agent: "discovery_earnings_winners", cron: "30 18 * * 1-5", per: "feeds", marketDaysOnly: true, on: true, message: "Work today's earnings reports for this analyst." },
+  // Second look: Mondays at the same hour, the week's look back at the reports of the last few weeks that have pulled back to a rising average.
+  { agent: "discovery_second_look", cron: "30 18 * * 1", per: "feeds", marketDaysOnly: true, on: true, message: "Take a second look at this analyst's recent earnings reports." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */

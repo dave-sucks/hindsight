@@ -15,6 +15,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { composeAgentRequest, dateLine } from "@/lib/agent/engine/engine";
 import { EARNINGS_WINNERS } from "@/lib/agent/engine/agents/earnings-winners";
+import { SECOND_LOOK } from "@/lib/agent/engine/agents/second-look";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { playbookRulesText } from "@/lib/agent/context/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
@@ -55,12 +56,39 @@ describe("Earnings winners: its request", () => {
   });
 });
 
-it("Earnings winners is the discovery agent: the record of the schedule's per-feeds line, run after the 5:30 PM screen table", () => {
-  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners"]);
-  expect(DISCOVERY_AGENTS[0]).toBe(EARNINGS_WINNERS);
-  const line = SCHEDULE.find((s) => s.agent === "discovery_earnings_winners")!;
-  const [minute, hour] = line.cron.split(" ").map(Number);
-  expect(hour * 60 + minute).toBeGreaterThan(17 * 60 + 30);
+describe("Second look: its request", () => {
+  const kickoff = SCHEDULE.find((s) => s.agent === "discovery_second_look")!.message!;
+  const rules = playbookRulesText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!])!;
+  const built = composeAgentRequest(SECOND_LOOK, { now: NOW, environment: "PAPER", message: kickoff }, {
+    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", the_book: BOOK, playbook_rules: rules },
+  });
+
+  it("opens with the analyst, then its own text; starts with the date line, its book and both playbooks' rules (the report's test and the pullback's), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-second-look.md"]);
+    expect(built.instructions).toContain("## How you write");
+    expect(kickoff).toBe("Take a second look at this analyst's recent earnings reports.");
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
+  });
+
+  it("has the screen, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
+  });
+
+  it("names no number of its own and names no tool as a rule", () => {
+    const own = readFileSync(join(__dirname, "../engine/agents/discovery-second-look.md"), "utf8").split("\n@")[0].replace(/^\d+\. /gm, "");
+    expect(own).not.toMatch(/\d/);
+    expect(own).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
+  });
+});
+
+it("the discovery agents are the records of the schedule's per-feeds lines, each run after the 5:30 PM screen table", () => {
+  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look"]);
+  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK]);
+  for (const r of DISCOVERY_AGENTS) {
+    const [minute, hour] = SCHEDULE.find((s) => s.agent === r.id)!.cron.split(" ").map(Number);
+    expect(hour * 60 + minute).toBeGreaterThan(17 * 60 + 30);
+  }
+  expect(SCHEDULE.find((s) => s.agent === "discovery_second_look")!.cron).toBe("30 18 * * 1");
 });
 
 type Out = { ok: boolean; error?: string; summary?: string; data?: { items?: Array<{ ticker: string; text: string }>; childRunId?: string | null } };
