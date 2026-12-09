@@ -37,7 +37,7 @@ describe("applySetupOverride", () => {
   });
   it("an old stored % cap is dropped on read (expert review 1.12-6); a malformed row is dropped, the rest kept", () => {
     expect(parseSetupOverrides({ PEAD: { stopMaxPct: 12, minAtr: 2 } })).toEqual({ PEAD: { minAtr: 2 } });
-    expect(getSetup("PEAD", { PEAD: { stopMaxPct: 12 } } as never)!.sale).toEqual(getSetup("PEAD")!.sale);
+    expect(getSetup("PEAD", { PEAD: { stopMaxPct: 12 } } as never)!.triggers).toEqual(getSetup("PEAD")!.triggers);
     expect(parseSetupOverrides({ PEAD: { minAtr: 2 }, MA_PULLBACK: { minAtr: "lots" } })).toEqual({ PEAD: { minAtr: 2 } });
     expect(parseSetupOverrides(null)).toEqual({});
   });

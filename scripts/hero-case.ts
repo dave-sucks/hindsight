@@ -445,7 +445,7 @@ function recordOf(saved: unknown): Record<string, string> | null {
   const out: Record<string, string> = {};
   for (const line of saved as string[]) {
     const m = /^(.+?): (\d+) trades?, (\d+)% win(?:, ([+-]?[\d.]+)R)?, (\d+)d held/.exec(line);
-    const setup = m && SETUPS.find((s) => s.name === m[1]);
+    const setup = m && SETUPS.find((s) => s.words.name === m[1]);
     if (!m || !setup) continue;
     const trades = Number(m[2]);
     out[setup.id] = recordLine({ trades, wins: Math.round((trades * Number(m[3])) / 100), avgR: m[4] != null ? Number(m[4]) : null, avgHoldDays: Number(m[5]) });

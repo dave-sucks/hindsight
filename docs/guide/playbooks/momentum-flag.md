@@ -6,11 +6,9 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`MOMENTUM_FLAG` · playbook D2 · research stale after 14 days
+A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume, at most 5% past it. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run; a close back inside the flag or the flag's low sells it.
 
-A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run. When a report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
-
-**Before it applies:**
+**What qualifies:**
 
 - Its last leg rose 30% or more in about 3 months
 - Above its 50- and 200-day averages
@@ -18,9 +16,19 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 - An average daily range of 3% or more
 - The next report at least 10 trading days away
 
-**A buy is confirmed by:**
+**How to read it:**
 
-- Clears the flag's high on a day the range widens upward, and holds
+- It clears the flag's high on a day the range widens upward, and holds
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
+- Adds on strength only: half again on its next new high, never below what we paid
+- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up (its first close back over its 20-day since its low) at half, without waiting for risk-on
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- As it works, the floor moves up under each new flag's low, keeping part of the gain
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again for a new flag's high
 
 **Triggers on a watch:**
 
@@ -38,20 +46,6 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 - Review every 7 days. The watch's clock, kept on the holding.
 - Review 20 trading days after the buy. A flag that has gone nowhere in a month has failed; one that is working is held for the run.
 - Add if above the 20-day high and on 1.5× normal volume or more and 10 trading days after the buy and up 1% from what we paid. Half again on the holding's next new high, 10 or more sessions after the buy and above it. The floor stays where the buy put it.
-
-**When it's failing:**
-
-- Closes back inside the flag
-- Gone nowhere a month after the buy
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- Adds on strength only: half again on its next new high, never below what we paid
-- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up (its first close back over its 20-day since its low) at half, without waiting for risk-on
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
-- As it works, the floor moves up under each new flag's low, keeping part of the gain
-- A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again for a new flag's high
 
 ## Why
 

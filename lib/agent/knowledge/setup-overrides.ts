@@ -1,7 +1,7 @@
 /**
  * setup-overrides.ts — the playbook's sell-distance number as a setting
  * (DAV-273). An account carries per-setup overrides of the closest sale (in
- * ATR), and every reader of the catalog applies them through
+ * ATR), laid over the playbook's floor trigger, and every reader of the catalog applies them through
  * getSetup(id, overrides). The widest stop is the analyst's, never the
  * playbook's (expert review 1.12-6): one stored before that is ignored. The chase limit, the partial, the time
  * limit and the beat-and-fade review are trigger templates now
@@ -12,7 +12,7 @@
  */
 
 import { z } from "zod";
-import type { Setup, SetupId } from "./setups";
+import { closestAtrOf, isFloorTemplate, type Setup, type SetupId } from "./setups";
 
 // Not strict: a widest stop an account saved before 1.12-6 is dropped on read, not a reason to lose its other numbers.
 export const setupOverrideSchema = z.object({
@@ -37,19 +37,14 @@ export function parseSetupOverrides(raw: unknown): SetupOverrides {
   return out;
 }
 
-/** The setup with an account's numbers laid over the playbook's. */
+/** The setup with an account's numbers laid over the playbook's: the closest distance rides on its floor trigger. */
 export function applySetupOverride(setup: Setup, o: SetupOverride | undefined): Setup {
-  if (!o) return setup;
-  return {
-    ...setup,
-    sale: {
-      ...setup.sale,
-      minAtr: o.minAtr ?? setup.sale.minAtr,
-    },
-  };
+  if (o?.minAtr == null) return setup;
+  const minAtr = o.minAtr;
+  return { ...setup, triggers: setup.triggers.map((t) => (isFloorTemplate(t) && t.floor ? { ...t, floor: { ...t.floor, closestAtr: minAtr } } : t)) };
 }
 
 /** The numbers a setup exposes as settings, read back off a (possibly overridden) setup. */
 export function setupNumbers(s: Setup): Required<SetupOverride> {
-  return { minAtr: s.sale.minAtr };
+  return { minAtr: closestAtrOf(s) };
 }

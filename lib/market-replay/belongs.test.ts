@@ -1,4 +1,4 @@
-import { WHO_BELONGS, belongs, belongsLines, verdict } from "./belongs";
+import { CHECK_NUMBERS, WHO_BELONGS, belongs, belongsLines, verdict } from "./belongs";
 import { getSetup, SETUPS } from "@/lib/agent/knowledge/setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Quality } from "@/lib/market-data/business-quality";
@@ -8,7 +8,14 @@ describe("the who-belongs checks", () => {
   it("each check decides the playbook line it names: a change to the line's words fails here until its check is read again", () => {
     for (const [id, checks] of Object.entries(WHO_BELONGS)) {
       const setup = SETUPS.find((s) => s.id === id)!;
-      for (const c of checks!) expect(setup.preconditions[c.need]).toMatch(new RegExp(`^${c.says}`));
+      for (const c of checks!) expect(setup.words.qualifies[c.need]).toMatch(new RegExp(`^${c.says}`));
+    }
+  });
+
+  it("each check's numbers are written in the line it decides: the words are their home", () => {
+    for (const [id, checks] of Object.entries(CHECK_NUMBERS)) {
+      const setup = SETUPS.find((s) => s.id === id)!;
+      for (const c of checks!) for (const n of c.numbers) expect([id, c.need, n, new RegExp(`(^|[^\\d.])${String(n).replace(".", "\\.")}(?![\\d.]\\d)`).test(setup.words.qualifies[c.need])]).toEqual([id, c.need, n, true]);
     }
   });
 
@@ -22,7 +29,7 @@ describe("the who-belongs checks", () => {
     expect(belongs(setup, { chart: chart(8, { value: 110, slope: "FALLING" }) })).toBe(false);
     expect(belongs(setup, { chart: chart(8, { value: 90, slope: "FALLING" }) })).toBe(true);
     expect(belongs(setup, { chart: chart(8, null) })).toBe(true);
-    expect(belongsLines(setup).checked).toEqual([setup.preconditions[0], setup.preconditions[1]]);
+    expect(belongsLines(setup).checked).toEqual([setup.words.qualifies[0], setup.words.qualifies[1]]);
     expect(belongsLines(setup).notChecked).toHaveLength(2);
   });
 
@@ -49,7 +56,7 @@ describe("the who-belongs checks", () => {
     // A leg of 20%: nothing under $110 in the last 3 months.
     expect(belongs(setup, { chart: chart(), bars: bars(5).map((b) => ({ ...b, low: Math.max(b.low, 110) })) })).toBe(false);
     expect(belongs(setup, { chart: chart() })).toBe(false);
-    expect(belongsLines(setup).notChecked).toEqual([setup.preconditions[4]]);
+    expect(belongsLines(setup).notChecked).toEqual([setup.words.qualifies[4]]);
   });
 
   it("the leader after a sector sell-off needs a leader's run, a fall of 20%+ with its group's fund, and a 200-day not falling (review 1.15)", () => {
@@ -78,7 +85,7 @@ describe("the who-belongs checks", () => {
     expect(belongs(setup, { chart: chart("FALLING"), bars: stock(), fund: fund() })).toBe(false);
     // No fund bars: the group's line is unknown, not failed.
     expect(verdict(setup, { chart: chart(), bars: stock() })).toBe("no numbers");
-    expect(belongsLines(setup).notChecked).toEqual([setup.preconditions[4]]);
+    expect(belongsLines(setup).notChecked).toEqual([setup.words.qualifies[4]]);
   });
 
   it("the compounder needs five filed years: 20% average return, none under 15%, cash 80% of income, margin within 5 points", () => {

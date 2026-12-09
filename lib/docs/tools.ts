@@ -364,11 +364,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
 export interface DocsSetup {
   id: string;
   name: string;
-  summary: string;
-  preconditions: readonly string[];
-  /** What confirms a buy on the day. */
-  confirmation: readonly string[];
+  /** What it is. */
+  about: string;
+  qualifies: readonly string[];
+  howToRead: readonly string[];
+  rules: readonly string[];
   /** Its playbook's triggers as the catalog seeds them, one list per moment they are written. */
   triggers: ReadonlyArray<{ label: string; sentences: readonly string[] }>;
-  failureSigns: readonly string[];
 }

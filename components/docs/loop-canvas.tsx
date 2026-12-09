@@ -5,8 +5,8 @@
  * (Discovery, the Portfolio Digest, the Market Reviewer). Row 2: the Writer.
  * Row 3: a thesis, the three agents that answer it, and what they leave
  * (run-outputs.tsx), fed through one bus since any of them can leave any of
- * the four: notes, edits and trades land back on the stock, stale research
- * goes back to the Writer. An agent card's bar is what
+ * the four: notes, edits and trades land back on the stock, out-of-date
+ * research goes back to the Writer. An agent card's bar is what
  * wakes it, its schedule is its doc's "Starts", and its chips are the blocks
  * its record gives it, the ones fewest agents get first (built on the server,
  * lib/docs/framework.ts; its doc lists every part). The two digests have no
@@ -132,14 +132,14 @@ export function LoopCanvas({ onOpen }: { onOpen: (slug: DocSlug) => void }) {
     const cards = [note, edit, proposal, research];
     out.push({ key: "bus", d: `M${bus} ${Math.min(...ys, note.cy)} V${Math.max(...ys, research.cy)}` });
     cards.forEach((o, i) => out.push({ key: `bus>${i}`, d: `M${bus} ${o.cy} H${o.l - 2}`, head: right(o.l - 2, o.cy) }));
-    // Notes, edits and trades back to the stock, down the right and along the bottom; stale research
+    // Notes, edits and trades back to the stock, down the right and along the bottom; out-of-date research
     // further out and below that, up the left edge to the Writer (crossing the first once, on the right).
     const y1 = Math.max(thesis.b, outputs.b, R("chat")?.b ?? 0) + 30;
     const y2 = y1 + 34;
     const [x1, x2, gutter] = [note.r + 12, note.r + 26, writer.l - 18];
     [note, edit, proposal].forEach((o, i) => out.push({ key: `back${i}`, d: `M${o.r} ${o.cy} H${x1}` }));
     out.push({ key: "back", d: `M${x1} ${note.cy} V${y1} H${thesis.cx} V${thesis.b + 2}`, head: up(thesis.cx, thesis.b + 2), tag: { x: (x1 + thesis.cx) / 2, y: y1, text: "notes, edits and trades land back on the stock" } });
-    out.push({ key: "r>w", dashed: true, d: `M${research.r} ${research.cy} H${x2} V${y2} H${gutter} V${writer.cy} H${writer.l - 2}`, head: right(writer.l - 2, writer.cy), tag: { x: (x1 + thesis.cx) / 2, y: y2, text: "stale research goes back to the Writer" } });
+    out.push({ key: "r>w", dashed: true, d: `M${research.r} ${research.cy} H${x2} V${y2} H${gutter} V${writer.cy} H${writer.l - 2}`, head: right(writer.l - 2, writer.cy), tag: { x: (x1 + thesis.cx) / 2, y: y2, text: "out-of-date research goes back to the Writer" } });
     setWires(out);
   }, []);
 

@@ -48,10 +48,10 @@ export function thePlaybookText(stock: PlaybookStock, setup: Setup | null, templ
   return stockPlaybookText(stock, setup, setup && templates ? templates(setup.id) : null, onStock);
 }
 
-/** Each playbook's Needs and rules, a block each, under one heading. */
+/** Each playbook's qualifying facts and rules, a block each, under one heading. */
 export function playbookRulesText(setups: readonly Setup[]): string | null {
   if (!setups.length) return null;
-  return (setups.length === 1 ? "## The playbook's rules\n" : "## Your playbooks' rules\n") + setups.map((s) => [playbookTitle(s), `Needs: ${s.preconditions.join("; ")}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : [])].join("\n")).join("\n\n");
+  return (setups.length === 1 ? "## The playbook's rules\n" : "## Your playbooks' rules\n") + setups.map((s) => [playbookTitle(s), `What qualifies: ${s.words.qualifies.join("; ")}`, ...(s.words.rules.length ? [`Its rules: ${s.words.rules.join("; ")}`] : [])].join("\n")).join("\n\n");
 }
 
 const templatesOf = async (accountId: string) => (await import("@/lib/agent/knowledge/load-playbook")).loadPlaybooks(accountId);

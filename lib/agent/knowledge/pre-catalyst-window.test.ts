@@ -6,7 +6,7 @@
  * setup's own numbers (open 70 days out, no buy inside the last 21) are
  * what the setup's confirmation already uses.
  */
-import { getSetup, preCatalystWindowLine } from "./setups";
+import { CATALYST_WINDOW_DAYS, getSetup, PRE_CATALYST_SELL_DAYS, preCatalystWindowLine } from "./setups";
 
 const CORT = { setupId: "PRE_CATALYST", catalystDate: "2026-12-17T00:00:00.000Z" };
 const at = (iso: string) => new Date(iso);
@@ -43,9 +43,11 @@ describe("preCatalystWindowLine", () => {
 
   it("the setup's own text says the same window as the line — one number (QB ruling, 2026-09-29; expert review 1.8)", () => {
     const d8 = getSetup("PRE_CATALYST")!;
-    expect(d8.line).toContain("70 to 21 days before it");
-    expect(d8.summary).toContain("buy 70 to 21 days before, sell 7 before");
-    expect([d8.line, d8.summary, ...d8.preconditions, ...d8.entry.confirmation].join(" ")).not.toMatch(/\b14\b|6–8 weeks|1–2 before/);
+    expect(d8.words.about).toContain("70 to 21 days before the date");
+    expect(d8.words.about).toContain("sell 7 days before it");
+    expect(CATALYST_WINDOW_DAYS).toEqual([21, 70]);
+    expect(PRE_CATALYST_SELL_DAYS).toBe(7);
+    expect([d8.words.about, ...d8.words.qualifies, ...d8.words.howToRead].join(" ")).not.toMatch(/\b14\b|6–8 weeks|1–2 before/);
   });
 
   // The horizon label is retired (g-horizons): the playbook alone says a stock lives by the window.

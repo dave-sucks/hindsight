@@ -34,18 +34,17 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
     expect(CONTEXT.holding_playbooks.title).toBe("The analyst's playbooks, for a stock we hold");
   });
 
-  it("MU's analyst: each playbook's lines for a holding, its rules and its failure, and nothing a buy needs", () => {
+  it("MU's analyst: each playbook's lines for a holding, its rules and how to read it, and not what qualifies for a buy", () => {
     const text = holdingPlaybooksText(TECH_LEADERS, templates, null)!;
     expect(text.startsWith("## Your playbooks, as a stock we hold reads them\nBase breakout (BASE_BREAKOUT): ")).toBe(true);
-    for (const s of TECH_LEADERS) expect(text).toContain(`${s.name} (${s.id}): `);
+    for (const s of TECH_LEADERS) expect(text).toContain(`${s.words.name} (${s.id}): `);
     expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(4);
     expect(text).toContain("  - H1 · ");
-    expect(text).toContain("Failure looks like: Closes back under the pivot");
-    expect(text).toContain("Its rules: Adds on strength only");
+    expect(text).toContain("How to read it: A real breakout is above the pivot and holding");
+    expect(text).toContain("Its rules: Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half; Adds on strength only");
     // What MU was judged on at 7:02 PM, gone from what a holding reads.
-    expect(text).not.toContain("Needs:");
-    expect(text).not.toContain("A long uptrend: the price above its rising");
-    expect(text).not.toContain("Confirm a buy by:");
+    expect(text).not.toContain("What qualifies:");
+    expect(text).not.toContain("A long uptrend: the price above its 50-day");
     expect(text).not.toContain("watch triggers");
     expect(text).not.toMatch(/- W\d ·/);
   });
@@ -58,7 +57,7 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
 
   it("the Writer's block is as it was: what a buy needs and the watch triggers", () => {
     const text = analystPlaybooksText(TECH_LEADERS, templates, null)!;
-    expect(text).toContain("Needs: A long uptrend: the price above");
+    expect(text).toContain("What qualifies: A long uptrend: the price above");
     expect(text).toContain("The playbook's watch triggers:");
   });
 

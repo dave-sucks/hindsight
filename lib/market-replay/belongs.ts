@@ -1,27 +1,42 @@
 /**
- * The who-belongs test a market replay runs for a playbook: its "Needs"
- * (`preconditions`, lib/agent/knowledge/setups.ts) that numbers can decide,
+ * The who-belongs test a market replay runs for a playbook: its "What qualifies"
+ * lines (`words.qualifies`, lib/agent/knowledge/setups.ts) that numbers can decide,
  * each tied to the line it decides by its index. A line with no check here is
  * judgment (a Writer's call) and the replay says it wasn't checked. A line
  * whose numbers aren't filed is neither passed nor failed: the stock has "no
  * numbers", counted apart (expert review 1.0a-7). Pure.
  */
-import {
-  EP_GAP_MIN_PCT,
-  EP_GAP_MIN_VOLUME_RATIO,
-  PEAD_ENTRY_WINDOW,
-  PEAD_MAX_RUN_PAST_GAP_PCT,
-  PEAD_REACTION_VOLUME_RATIO,
-  SELLOFF_GROUP_FALL_PCT,
-  SELLOFF_HIGH_WITHIN_MONTHS,
-  SELLOFF_LEADER_GAIN_PCT,
-  SELLOFF_MAX_TIMES_GROUP,
-  SELLOFF_UNDER_HIGH_PCT,
-  type SetupId,
-  type Setup,
-} from "@/lib/agent/knowledge/setups";
+import type { SetupId, Setup } from "@/lib/agent/knowledge/setups";
 import { M3, reportDayOf, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import type { Quality } from "@/lib/market-data/business-quality";
+
+// The numbers each check reads, as its playbook's own line writes them (a test holds each to the line's words:
+// belongs.test.ts). The words are the home; these are the replay reading them.
+const EP_GAP_MIN_PCT = 8;
+const EP_GAP_MIN_VOLUME_RATIO = 3;
+const PEAD_ENTRY_WINDOW: [number, number] = [1, 3];
+const PEAD_REACTION_VOLUME_RATIO = 2;
+const PEAD_MAX_RUN_PAST_GAP_PCT = 10;
+const SELLOFF_LEADER_GAIN_PCT = 50;
+const SELLOFF_HIGH_WITHIN_MONTHS = 6;
+const SELLOFF_UNDER_HIGH_PCT = 20;
+const SELLOFF_GROUP_FALL_PCT = 10;
+const SELLOFF_MAX_TIMES_GROUP = 2.5;
+
+/** Each check's numbers, for the test that holds them to the words of the line it decides. */
+export const CHECK_NUMBERS: Partial<Record<SetupId, Array<{ need: number; numbers: number[] }>>> = {
+  EPISODIC_PIVOT: [{ need: 1, numbers: [EP_GAP_MIN_PCT, EP_GAP_MIN_VOLUME_RATIO] }],
+  PEAD: [
+    { need: 0, numbers: PEAD_ENTRY_WINDOW },
+    { need: 2, numbers: [PEAD_REACTION_VOLUME_RATIO] },
+    { need: 3, numbers: [PEAD_MAX_RUN_PAST_GAP_PCT] },
+  ],
+  SECTOR_SELLOFF_LEADER: [
+    { need: 0, numbers: [SELLOFF_LEADER_GAIN_PCT, SELLOFF_HIGH_WITHIN_MONTHS] },
+    { need: 1, numbers: [SELLOFF_UNDER_HIGH_PCT] },
+    { need: 2, numbers: [SELLOFF_GROUP_FALL_PCT, SELLOFF_MAX_TIMES_GROUP] },
+  ],
+};
 
 /** What a check reads: the chart through the last completed session, and the filed statements' numbers as of that morning. */
 export interface BelongsFacts {
@@ -41,7 +56,7 @@ export interface BelongsFacts {
 }
 
 interface Check {
-  /** The index of the line in the setup's `preconditions` it decides. */
+  /** The index of the line in the playbook's `words.qualifies` it decides. */
   need: number;
   /** The line's opening words, held to the setup's text by the tests. */
   says: string;
@@ -134,7 +149,7 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   ],
   // The chart's gaps are the last 10 sessions'.
   EPISODIC_PIVOT: [
-    { need: 1, says: "Gap ≥ 8%", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },
+    { need: 1, says: "A gap of 8% or more", pass: (f) => f.chart.gaps.some((g) => g.direction === "UP" && g.pct >= EP_GAP_MIN_PCT && (g.volumeRatio ?? 0) >= EP_GAP_MIN_VOLUME_RATIO) },
   ],
   // Expert review 1.15: every line but the news, which no replay data holds.
   SECTOR_SELLOFF_LEADER: [
@@ -163,7 +178,7 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   PEAD: [
     {
       need: 0,
-      says: "Reported in the last",
+      says: "Reported 1 to 3 trading days ago",
       event: true,
       known: (f) => !!f.reportDay,
       pass: (f) => {
@@ -228,8 +243,8 @@ export function belongsLines(setup: Setup): { checked: string[]; notChecked: str
   const checks = WHO_BELONGS[setup.id] ?? [];
   const checked = new Set(checks.map((c) => c.need));
   return {
-    checked: setup.preconditions.filter((_, i) => checked.has(i)),
-    notChecked: setup.preconditions.filter((_, i) => !checked.has(i)),
+    checked: setup.words.qualifies.filter((_, i) => checked.has(i)),
+    notChecked: setup.words.qualifies.filter((_, i) => !checked.has(i)),
   };
 }
 

@@ -1,8 +1,9 @@
 /**
  * horizons-retired.replay.test.ts — the horizon label is retired (g-horizons,
- * Dec 4, 2026). The playbook says what it used to: how old the research may
- * get (`researchAgeDays`, setups.ts) and whether the stock needs an event date
- * (the before-an-event playbook).
+ * Dec 4, 2026). The playbook says what it used to: when the stock is looked at
+ * again (its look trigger) and whether the stock needs an event date (the
+ * before-an-event playbook). The research's age is a date on the row, never a
+ * verdict (the owner, Dec 8).
  *
  * Before: the Writer chose CATALYST / TRADE / TARGET / COMPOUNDER on every save,
  * beside the playbook. Two labels for one choice disagreed (a breakout saved
@@ -109,11 +110,11 @@ describe("the company's filing fills a missing event date before the check, not 
   });
 });
 
-describe("research age on the read: the playbook's number, the watch cap on top", () => {
+describe("research age on the read: its date and days, the same for every playbook", () => {
   const stock = (id: string, ticker: string, status: string, setupId: string | null, age: number) =>
     thesisRow({ id, ticker, status, direction: "LONG", setupId, analystId: REPLAY_ANALYST_ID, researchUpdatedAt: daysBefore(age) });
 
-  it("a held compounder at 40 days is fresh (90); the same on a watch is stale (35); a before-an-event holding at 8 days is stale (7); no playbook uses 30", async () => {
+  it("every stock's research says how many days ago it was written, and nothing about whether that is too old", async () => {
     fakeNow();
     try {
       const { result } = await replayTool("get-theses", "getTheses", {
@@ -129,9 +130,9 @@ describe("research age on the read: the playbook's number, the watch cap on top"
         ctx: { runMode: "MORNING_PLAN" },
         quotes: { V: 330, MA: 560, DYN: 16.5, IOT: 40 },
       });
-      const theses = (result as unknown as { data: { theses: Array<{ ticker: string; researchAge: { freshness: string; thresholdDays: number } }> } }).data.theses;
-      const age = Object.fromEntries(theses.map((t) => [t.ticker, [t.researchAge.freshness, t.researchAge.thresholdDays]]));
-      expect(age).toEqual({ V: ["fresh", 90], MA: ["stale", 35], DYN: ["stale", 7], IOT: ["stale", 30] });
+      const theses = (result as unknown as { data: { theses: Array<{ ticker: string; researchAge: Record<string, unknown> }> } }).data.theses;
+      const age = Object.fromEntries(theses.map((t) => [t.ticker, [t.researchAge.daysOld, Object.keys(t.researchAge).sort().join(",")]]));
+      expect(age).toEqual({ V: [40, "daysOld,lastWrittenAt"], MA: [40, "daysOld,lastWrittenAt"], DYN: [8, "daysOld,lastWrittenAt"], IOT: [31, "daysOld,lastWrittenAt"] });
     } finally {
       jest.useRealTimers();
     }

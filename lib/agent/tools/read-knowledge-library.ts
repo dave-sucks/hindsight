@@ -31,6 +31,7 @@ import {
   podcastFormatIndex,
   getSetup,
   setupIndex,
+  playbookTitle,
 } from "@/lib/agent/knowledge";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
@@ -200,7 +201,7 @@ export const readKnowledgeLibrary = defineTool({
       // The account's playbook, as Settings → Playbook lists it; unread, none.
       const templates = await loadPlaybook(ctx.accountId, entry.id);
       return {
-        summary: `Loaded the ${entry.name} playbook`,
+        summary: `Loaded the ${entry.words.name} playbook`,
         data: {
           topic: "setup" as const,
           mode: "entry" as const,
@@ -424,23 +425,18 @@ function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>): string {
 
 function formatSetupText(entry: NonNullable<SetupEntry>, templates: Template[] | null): string {
   const lines: string[] = [];
-  lines.push(`${entry.name} (${entry.code})`);
-  lines.push(entry.summary);
-  lines.push("");
-  lines.push(`Research stale after: ${entry.researchAgeDays} days`);
-  lines.push("");
-  lines.push("Must be true first:");
-  entry.preconditions.forEach((p) => lines.push(`  • ${p}`));
-  lines.push("");
-  entry.entry.confirmation.forEach((c) => lines.push(`Confirm: ${c}`));
-  if (entry.entry.chaseLimitPct != null) lines.push(`Chase limit: ${entry.entry.chaseLimitPct}% past the buy trigger's price`);
-  lines.push(`Size: ${entry.sizing}`);
+  const w = entry.words;
+  lines.push(playbookTitle(entry));
+  lines.push(w.about);
+  for (const [label, items] of [["What qualifies", w.qualifies], ["How to read it", w.howToRead], ["Its rules", w.rules]] as const) {
+    if (!items.length) continue;
+    lines.push("");
+    lines.push(`${label}:`);
+    items.forEach((p) => lines.push(`  • ${p}`));
+  }
   lines.push("");
   lines.push("Its triggers (Settings → Playbook):");
   for (const on of templates == null ? (["WATCH"] as const) : WRITTEN_ON) lines.push(...playbookTriggerText(templates, on));
-  lines.push("");
-  lines.push("Failure looks like:");
-  entry.failureSigns.forEach((f) => lines.push(`  • ${f}`));
   return lines.join("\n").trim();
 }
 

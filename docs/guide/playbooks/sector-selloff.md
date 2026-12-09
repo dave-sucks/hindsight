@@ -6,11 +6,9 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`SECTOR_SELLOFF_LEADER` · playbook D14 · research stale after 14 days
+A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. It expects +20% in about 40 trading days, and a few runs pay for many small losses.
 
-A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too. The floor goes under the higher low; it expects +20% in about 40 trading days, and a few runs pay for many small losses.
-
-**Before it applies:**
+**What qualifies:**
 
 - Up 50% or more in the year to its 52-week high, set in the last 6 months: a leader before the fall
 - 20% or more under that high since
@@ -18,10 +16,21 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 - Its 200-day average not falling: under a falling 200-day it is a downtrend, not a sell-off
 - No bad news of its own: a guidance cut, a lost customer, an accounting question or a probe makes the fall the company's, and this playbook doesn't buy it
 
-**A buy is confirmed by:**
+**How to read it:**
 
-- Nothing in the stock's own news since the watch was written that makes the fall the company's
+- Nothing in the stock's own news since the watch was written that makes the fall the company's: news of its own turns the group's fall into the company's
 - The group's fund turning with it, not the stock alone
+- A buy more than 5% past the close back over the 20-day is a chase
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Buys half the analyst's trade size until 20 of our own buys on it beat the market: the playbook is still proving itself here
+- Bought on the close back over the 20-day, only once the stock has made a higher low since its low and its group's fund has closed back over its own 20-day; never on the way down
+- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it; the floor stays where the buy put it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- Back over its 50-day, the analyst's own sale rules for a leader take over; not back over it 30 trading days after the buy, it gets a look
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again only after a new fall with its group
 
 **Triggers on a watch:**
 
@@ -38,22 +47,6 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 - Review every 7 days. The watch's clock, kept on the holding.
 - Add if above the 50-day average · only on the close and on 1.5× normal volume or more and 5 trading days after the buy and up 1% from what we paid. Half again on the first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.
 - Review if 30 trading days after the buy and below the 50-day average · only on the close. Not back over its 50-day 30 trading days after the buy: the turn is taking too long.
-
-**When it's failing:**
-
-- It trades under the higher low
-- Not back over its 50-day 30 trading days after the buy
-- News of its own turns the group's fall into the company's
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- Buys half until 20 of our own buys on it beat the market: the playbook is still proving itself here
-- Bought on the close back over the 20-day, only once the stock has made a higher low since its low and its group's fund has closed back over its own 20-day; never on the way down
-- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it; the floor stays where the buy put it
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
-- Back over its 50-day, the analyst's own sale rules for a leader take over; not back over it 30 trading days after the buy, it gets a look
-- A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again only after a new fall with its group
 
 ## Why
 

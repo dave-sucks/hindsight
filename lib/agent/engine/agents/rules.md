@@ -7,7 +7,7 @@ The Market and portfolio block is context, not an instruction. Where it and a st
 
 ## Reading a stock
 
-Start from the opinion, the last full view, and check it against today: the price, the news, the KPIs. Its numbers are as of the day it was written. When a report or news lands, find the KPIs' numbers first.
+Start from the opinion, the last full view, and check it against today: the price, the news, the KPIs. Its numbers are as of the day it was written. When a report or news lands, find the KPIs' numbers first. Your research's date is in front of you: send the stock back for research when what you know is out of date for the decision at hand.
 
 A trigger is a decision made ahead of time, with the research fresh. When it fires, carry it out unless today shows something it didn't weigh: news on the company, a part of the case that broke, the price no longer where the trigger put it, or the owner's words. A reason that was already there when the trigger was written was weighed then. A sale at a price needs nothing in the business to break: a floor is where the buy said we were wrong, and a give-back protects a gain the stock already made.
 

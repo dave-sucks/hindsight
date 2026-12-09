@@ -59,11 +59,11 @@ export function buildToolCatalog(): CatalogTool[] {
 export function buildSetupList(): DocsSetup[] {
   return SETUPS.map((s) => ({
     id: s.id,
-    name: s.name,
-    summary: s.summary,
-    preconditions: s.preconditions,
-    confirmation: s.entry.confirmation,
+    name: s.words.name,
+    about: s.words.about,
+    qualifies: s.words.qualifies,
+    howToRead: s.words.howToRead,
+    rules: s.words.rules,
     triggers: WRITTEN_ON.map((on) => ({ label: TRIGGER_LIST_NAME[on], sentences: s.triggers.filter((t) => t.writtenOn === on).map((t) => sentenceOf(t as unknown as Trigger)) })).filter((g) => g.sentences.length),
-    failureSigns: s.failureSigns,
   }));
 }

@@ -45,10 +45,10 @@ describe("the row", () => {
     expect("paper_record" in watch).toBe(false);
     expect(rowForModel(mu({ status: "PROMOTED", position: null, paperTenureDays: 41, paperRealizedPnl: 812.5, paperReviewCount: 3 })).paper_record).toBe("held 41 days on paper, realized $812.50, 3 reviews");
     // A playbook with no checks to list is its one line.
-    const bare = rowForModel(mu({ setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation", failureSigns: ["Guidance cut"] } }));
+    const bare = rowForModel(mu({ setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation" } }));
     expect("playbook_checks" in bare).toBe(false);
     // The playbook by its name: the row carries no id (expert review F1-22).
-    expect(bare.setup).toBe("Compounder accumulation. Failure looks like: Guidance cut.");
+    expect(bare.setup).toBe("Compounder accumulation.");
     // A stock filed under none says so in words, never the tools' "NONE"; one never filed says it has none.
     expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).toContain(" · no playbook fits");
     expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).not.toContain("NONE");

@@ -553,7 +553,7 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     // Its own playbook is named there and read in full in its own block, without what a buy needs (expert review F1-28).
     expect(r.instructions).toContain("Pullback to a rising moving average (MA_PULLBACK): the playbook the stock is on, in full below.");
     expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
-    expect(r.instructions.slice(r.instructions.indexOf("## $NVDA's playbook"))).not.toContain("Needs: ");
+    expect(r.instructions.slice(r.instructions.indexOf("## $NVDA's playbook"))).not.toContain("What qualifies: ");
     expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
     // The returns are a section of the stock's data (2.5-4).
     expect(r.message).toContain("DATA\n\nTHE RETURNS");

@@ -10,7 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
-import { SETUPS, SETUP_IDS, type SetupId } from "@/lib/agent/knowledge/setups";
+import { SETUPS, SETUP_IDS, type PlaybookWords, type SetupId } from "@/lib/agent/knowledge/setups";
 import {
   applySetupOverride,
   parseSetupOverrides,
@@ -25,25 +25,16 @@ import { getSessionUser } from "@/lib/auth/session";
 
 export interface PlaybookSetupView {
   id: SetupId;
-  code: string;
-  name: string;
-  summary: string;
-  /** How old its research may get before it counts as stale. */
-  researchAgeDays: number;
-  /** What confirms a buy on the day. */
-  confirmation: string[];
+  /** The playbook's words: its name, what it is, what qualifies, how to read it, its rules. */
+  words: PlaybookWords;
   /** The triggers the playbook writes on a stock: this account's list, else the catalog's. */
   templates: Template[];
-  /** The numbers in force (the catalog's, with this account's overrides applied). */
+  /** The floor trigger's closest distance in force (the catalog's, with this account's override applied). */
   numbers: Required<SetupOverride>;
   /** The catalog's own numbers, for "reset to the playbook". */
   defaults: Required<SetupOverride>;
   /** Which numbers this account changed. */
   overridden: Array<keyof SetupOverride>;
-  /** What has to be true before the setup is even a candidate. */
-  preconditions: string[];
-  /** What says it failed. */
-  failureSigns: string[];
 }
 
 export interface PlaybookSettings {
@@ -68,14 +59,8 @@ function view(overrides: SetupOverrides, account: AccountPlaybooks): PlaybookSet
     const applied = applySetupOverride(s, o);
     return {
       id: s.id,
-      code: s.code,
-      name: s.name,
-      summary: s.summary,
-      researchAgeDays: s.researchAgeDays,
-      confirmation: s.entry.confirmation,
+      words: s.words,
       templates: playbookTemplates(account, s.id),
-      preconditions: s.preconditions,
-      failureSigns: s.failureSigns,
       numbers: setupNumbers(applied),
       defaults: setupNumbers(s),
       overridden: o ? (Object.keys(o) as Array<keyof SetupOverride>) : [],

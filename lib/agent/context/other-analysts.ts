@@ -58,7 +58,7 @@ export function otherAnalystsText(analysts: readonly OtherAnalyst[], own: { tick
       .filter((id) => !ours.has(id))
       .map((id) => getSetup(id, a.setupOverrides ?? undefined))
       .filter((s): s is Setup => s != null);
-    const shared = ids.filter((id) => ours.has(id)).map((id) => getSetup(id)?.name ?? id);
+    const shared = ids.filter((id) => ours.has(id)).map((id) => getSetup(id)?.words.name ?? id);
     const playbooks = setups.map((s) => `- ${playbookChecks(s, "about")[0]}`);
     if (shared.length) playbooks.push(`- Also yours: ${shared.join(", ")}`);
     const owns = whatItOwns(a.analystPrompt);

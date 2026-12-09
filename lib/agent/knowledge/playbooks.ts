@@ -16,7 +16,7 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, fillTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { playbookChecks } from "@/lib/agent/analyst-brief";
@@ -26,9 +26,14 @@ import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
+const floorSchema = z.object({
+  line: z.union([z.object({ key: z.string().regex(/^\{\w+\}$/) }), z.object({ atrUnderBuyAverage: z.literal(true) })]),
+  closestAtr: z.number().min(0).max(5),
+});
+
 export const templateSchema = triggerSchema
   .pick({ action: true, rationale: true, fireMode: true, trimPct: true })
-  .extend({ predicate: z.unknown(), writtenOn: z.enum(WRITTEN_ON) })
+  .extend({ predicate: z.unknown(), writtenOn: z.enum(WRITTEN_ON), floor: floorSchema.optional() })
   .superRefine((t, ctx) => {
     const refuse = (message: string) => ctx.addIssue({ code: "custom", message });
     if (!shapeOf(t.predicate)) return refuse(refusalOf(t.predicate) ?? "Not a condition.");
@@ -100,7 +105,7 @@ function keysLine(refs: Array<{ template: Template }>): string[] {
 }
 
 /** The playbook's own floor: "Sell if below {sellPrice}", the sale the buy names. */
-export const isTheFloorTemplate = (t: Template) => t.action === "EXIT" && templatePlaceholders(t.predicate).includes("{sellPrice}");
+export const isTheFloorTemplate = isFloorTemplate;
 
 /**
  * The analyst's playbooks, each in full as Settings → Playbook lists it: its
@@ -127,7 +132,7 @@ export function playbookBuysBlock(setups: readonly Setup[], playbooks: ((setupId
   if (!setups.length) return "";
   const one = (s: Setup) => {
     const buys = playbooks ? playbooks(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER").map(templateSentence) : [];
-    const confirm = playbookChecks(s, "decision")[0];
+    const confirm = playbookChecks(s, "decision")[0] ?? "";
     return `- ${playbookTitle(s)}: ${buys.length ? buys.join("; ") : "no buy trigger of its own"}. ${confirm}.`;
   };
   return `## What a buy on each of your playbooks looks like\n${setups.map(one).join("\n")}`;
@@ -156,7 +161,7 @@ export function holdingPlaybooksBlock(setups: readonly Setup[], playbooks: ((set
   const one = (s: Setup) =>
     (s.id === own
       ? [`${playbookTitle(s)}: the playbook the stock is on, in full below.`, ...recordLine(s)]
-      : [`${playbookTitle(s)}: ${s.summary}`, ...(s.rules?.length ? [`Its rules: ${s.rules.join("; ")}`] : []), `Failure looks like: ${s.failureSigns.join("; ")}`, ...lines(s), ...recordLine(s)]
+      : [...playbookChecks(s, "held"), ...playbookChecks(s, "holding"), ...lines(s), ...recordLine(s)]
     ).join("\n  ");
   return `## Your playbooks, as a stock we hold reads them\n${setups.map(one).join("\n\n")}`;
 }
@@ -245,7 +250,7 @@ export function holdingLinesOff(stored: Trigger[], direction: string | null): Tr
  * only tighten a stop" is on, and only the owner removes it (the second read of #1320). Pure.
  */
 export function playbookSwitchLine(s: { from: string | null | undefined; to: string | null; off: number; on: number; floor: string | null; stayed?: string[] }): string {
-  const name = (id: string | null | undefined) => (id && SETUPS.find((x) => x.id === id)?.name) || null;
+  const name = (id: string | null | undefined) => (id && SETUPS.find((x) => x.id === id)?.words.name) || null;
   const from = name(s.from);
   const to = name(s.to);
   const lines = (n: number) => `${n} line${n === 1 ? "" : "s"}`;
@@ -358,7 +363,7 @@ export function noNumberWhy(name: Placeholder, at: FillPrices): string {
  * the close is the playbook's failure line, `isCloseSaleLine`).
  */
 export function pricedTemplate(t: Template, at: FillPrices): { trigger: Omit<Trigger, "id"> } | { missing: Placeholder[] } {
-  const { writtenOn, predicate, ...rest } = t;
+  const { writtenOn, predicate, floor: _floor, ...rest } = t;
   const missing = (templatePlaceholders(predicate) as Placeholder[]).filter((m) => fillValue(m, at) == null);
   if (missing.length) return { missing };
   return { trigger: { ...rest, predicate: fillTemplate(predicate, (m) => fillValue(m, at)!) as Trigger["predicate"], ...(isTheFloorTemplate(t) ? {} : { playbook: writtenOn }) } };
@@ -405,19 +410,19 @@ const usd = (n: number) => `$${n.toFixed(2)}`;
 
 /**
  * How a buy's stop sits against a normal day's move, in numbers, when it is
- * closer to the buy than the playbook's closest distance (`sale.minAtr` ATR):
+ * closer to the buy than the playbook's closest distance (its floor trigger's `closestAtr`, in ATR):
  * an ordinary day can reach it. A fact the agent reads, never a refusal
  * (g-audit-too-volatile, Dec 4): whether to buy anyway, buy half, wait for the
  * range to narrow or pass is its call, from its instructions. Null when the
  * stop is far enough, or the ATR is unknown. Pure.
  */
 export function normalDayLine(p: { setup: Setup; entry: number; stop: number; atr: number | null }): string | null {
-  const { minAtr } = p.setup.sale;
+  const minAtr = closestAtrOf(p.setup);
   if (p.atr == null || !(p.atr > 0) || !(p.entry > 0)) return null;
   const dist = Math.abs(p.entry - p.stop);
   if (dist >= minAtr * p.atr) return null;
   const pct = (n: number) => `${((n / p.entry) * 100).toFixed(1)}%`;
-  return `A normal day can reach this stop: ${usd(p.stop)} is ${pct(dist)} (${(dist / p.atr).toFixed(2)} ATR) from the ${usd(p.entry)} buy, the stock moves ${usd(p.atr)} on a normal day (1 ATR, ${pct(p.atr)}), and ${p.setup.name} puts its stop at least ${minAtr} ATR (${usd(minAtr * p.atr)}, ${pct(minAtr * p.atr)}) under the buy.`;
+  return `A normal day can reach this stop: ${usd(p.stop)} is ${pct(dist)} (${(dist / p.atr).toFixed(2)} ATR) from the ${usd(p.entry)} buy, the stock moves ${usd(p.atr)} on a normal day (1 ATR, ${pct(p.atr)}), and ${p.setup.words.name} puts its stop at least ${minAtr} ATR (${usd(minAtr * p.atr)}, ${pct(minAtr * p.atr)}) under the buy.`;
 }
 
 /**
@@ -434,7 +439,7 @@ export function widestStopProblem(p: { entry: number; stop: number; widestPct: n
 
 /**
  * The stop a buy gets when it names none (expert review 1.12-1): its
- * playbook's chart line (`sale.floor`, ./setups.ts) on today's chart, at
+ * playbook's chart line (its floor trigger's `floor`, ./setups.ts floorOf) on today's chart, at
  * least the playbook's closest distance (ATR) under the buy, and never wider
  * than the analyst's widest stop (`widestPct`). No line, or one that can't be
  * read: the stop sits at the widest. A line deeper than the widest: the stop
@@ -451,7 +456,8 @@ export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStru
   // The playbook's closest distance is past the widest: no chart line can be used, and the widest is inside a normal day.
   const tooClose = normalDayLine({ setup: p.setup, entry: p.entry, stop: widest, atr });
   if (tooClose) return { price: widest, note: `The stop is this analyst's widest, ${p.widestPct}% under the buy at $${widest.toFixed(2)}, the furthest your setting allows. ${tooClose}` };
-  const f = p.setup.sale.floor;
+  const f = floorOf(p.setup)?.line;
+  const minAtr = closestAtrOf(p.setup);
   if (!f) return atWidest("the playbook names no chart line for it");
   // The line's distance from the buy is checked in ATR: with no ATR, the widest.
   if (atr == null) return atWidest("the ATR couldn't be read, so the playbook's line can't be checked against a normal day's range");
@@ -472,16 +478,16 @@ export function playbookFloor(p: { setup: Setup; entry: number; chart: PriceStru
   }
   if (level >= p.entry) return { refused: `The playbook's line ${name} is $${level.toFixed(2)}, not under the $${p.entry.toFixed(2)} buy.` };
   // At least the playbook's closest distance under the buy: a line inside a normal day's range moves down to it.
-  const closest = p.entry - p.setup.sale.minAtr * atr;
+  const closest = p.entry - minAtr * atr;
   let price = Math.round(Math.min(level, closest) * 100) / 100;
   // A cent lower when rounding left it inside the closest distance.
-  if (p.entry - price < p.setup.sale.minAtr * atr) price = Math.round(price * 100 - 1) / 100;
+  if (p.entry - price < minAtr * atr) price = Math.round(price * 100 - 1) / 100;
   if (price < widest) {
     const pct = ((p.entry - level) / p.entry) * 100;
     return atWidest(`the playbook's line ${name} is $${level.toFixed(2)}, ${pct.toFixed(1)}% under the buy, so the stop sits $${(widest - level).toFixed(2)} above that line, where a normal swing can reach it. A closer buy keeps the stop on the line`);
   }
   const pct = ((p.entry - price) / p.entry) * 100;
-  if (price < level) return { price, note: `The stop is $${price.toFixed(2)}, ${pct.toFixed(1)}% under the buy: the playbook's line ${name} at $${level.toFixed(2)} is within ${p.setup.sale.minAtr} ATR of the buy, so the stop sits ${p.setup.sale.minAtr} ATR under the buy, inside this analyst's ${p.widestPct}% widest stop.` };
+  if (price < level) return { price, note: `The stop is $${price.toFixed(2)}, ${pct.toFixed(1)}% under the buy: the playbook's line ${name} at $${level.toFixed(2)} is within ${minAtr} ATR of the buy, so the stop sits ${minAtr} ATR under the buy, inside this analyst's ${p.widestPct}% widest stop.` };
   return { price, note: `The stop is the playbook's line ${name}, $${price.toFixed(2)}, ${pct.toFixed(1)}% under the buy, inside this analyst's ${p.widestPct}% widest stop.` };
 }
 

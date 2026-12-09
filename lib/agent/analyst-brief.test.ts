@@ -213,27 +213,22 @@ describe("the writer names a setup by id from the same lines", () => {
 
 describe("playbookChecks", () => {
   const pullback = getSetup("MA_PULLBACK")!;
-  it("two cuts of one text: the brief's first sentence, the writer's all, what a row's fire checks", () => {
+  it("cuts of one text, the playbook's words: what it is, what qualifies, how to read it, its rules", () => {
+    const w = pullback.words;
     const all = playbookChecks(pullback);
-    const decision = playbookChecks(pullback, "decision");
-    expect(all[0]).toBe(`${pullback.name} (MA_PULLBACK): ${pullback.summary}`);
-    expect(all[1]).toBe(`Needs: ${pullback.preconditions.join("; ")}`);
-    // Its own rules, with what it is: how it adds, a report, the floor, a flush, after a sale (gap g-style-rules-shared).
-    expect(all[2]).toBe(`Its rules: ${pullback.rules!.join("; ")}`);
+    expect(all).toEqual([
+      `${w.name} (MA_PULLBACK): ${w.about}`,
+      `What qualifies: ${w.qualifies.join("; ")}`,
+      `Its rules: ${w.rules.join("; ")}`,
+      `How to read it: ${w.howToRead.join("; ")}`,
+    ]);
     expect(playbookChecks(pullback, "about")).toEqual(all.slice(0, 3));
-    expect(decision).toEqual(all.slice(3));
-    expect(decision[0]).toMatch(/^Confirm a buy by: /);
-    // A held stock's row: the same two lines, the first worded for an add too.
-    const holding = playbookChecks(pullback, "holding");
-    expect(holding).toHaveLength(2);
-    expect(holding[0]).toBe(decision[0].replace("Confirm a buy by: ", "Confirm a buy or an add by: "));
-    expect(holding[1]).toBe(decision[1]);
-    expect(decision.at(-1)).toMatch(/^Failure looks like: /);
+    expect(playbookChecks(pullback, "held")).toEqual([all[0], all[2]]);
+    // What a row's fire checks, on a watch and on a holding: how to read it.
+    expect(playbookChecks(pullback, "decision")).toEqual([all[3]]);
+    expect(playbookChecks(pullback, "holding")).toEqual([all[3]]);
   });
-  it("carries the confirmation and the failure signs the trigger run reads, and no trigger rule in words", () => {
-    const lines = playbookChecks(pullback);
-    expect(lines).toContain(`Failure looks like: ${pullback.failureSigns.join("; ")}`);
-    expect(lines.find((l) => l.startsWith("Confirm a buy by: "))).toContain(pullback.entry.confirmation.join("; "));
-    expect(lines.filter((l) => /^(Entry|Stop|Take profit|Manage|Time)/.test(l))).toEqual([]);
+  it("carries no trigger rule in words", () => {
+    expect(playbookChecks(pullback).filter((l) => /^(Entry|Stop|Take profit|Manage|Time)/.test(l))).toEqual([]);
   });
 });

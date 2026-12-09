@@ -8,6 +8,8 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 import { buyAverageOf } from "./playbooks";
 import {
+  closestAtrOf,
+  floorOf,
   PLACEHOLDERS,
   setupsForAnalyst,
   SETUPS,
@@ -21,31 +23,47 @@ import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 describe("the setup catalog", () => {
-  it("has the eight playbook setups, each code once (D6, D7, D9, D10 and D12 were deleted, expert review 1.9b–f; D14 added, 1.15)", () => {
+  it("has the eight playbooks, each id once (expert review 1.9b–f deleted five; 1.15 added the sell-off leader)", () => {
     expect(SETUPS).toHaveLength(8);
-    expect(SETUPS.map((s) => s.code)).toEqual(["D1", "D2", "D3", "D4", "D5", "D8", "D11", "D14"]);
     expect(new Set(SETUPS.map((s) => s.id)).size).toBe(8);
     expect(SETUPS.map((s) => s.id)).toEqual([...SETUP_IDS]);
   });
 
-  it.each(SETUPS.map((s) => [s.id, s] as const))("%s has every field filled", (_id, s) => {
-    expect(s.name.length).toBeGreaterThan(0);
-    expect(s.summary.length).toBeGreaterThan(20);
-    expect(s.researchAgeDays).toBeGreaterThan(0);
-    expect(s.preconditions.length).toBeGreaterThan(0);
-    expect(s.entry.confirmation.length).toBeGreaterThan(0);
-    expect(s.sale.minAtr).toBeGreaterThan(0);
-    expect(s.sizing.length).toBeGreaterThan(0);
-    expect(s.failureSigns.length).toBeGreaterThan(0);
-    expect(Array.isArray(s.triggers)).toBe(true);
+  it.each(SETUPS.map((s) => [s.id, s] as const))("%s has its words filled", (_id, s) => {
+    expect(s.words.name.length).toBeGreaterThan(0);
+    expect(s.words.about.length).toBeGreaterThan(20);
+    expect(s.words.qualifies.length).toBeGreaterThan(0);
+    expect(s.words.howToRead.length).toBeGreaterThan(0);
+    expect(s.words.rules.length).toBeGreaterThan(0);
+    expect(s.triggers.length).toBeGreaterThan(0);
   });
 
-  it("carries no trigger rule in words: the sell price, the Trim, the trail and the time limit are its templates", () => {
+  // The playbook shape (expert review 1.16, piece 1): a playbook is its words and its triggers. Every field that sat
+  // beside them (a second summary, a research age, a report window, a confirmation, a chase limit, a sizing
+  // sentence, failure signs, a code, the constants at the top of this file) went into a trigger or the words.
+  it("is exactly two parts, its words and its triggers: no third part, and no field only one playbook uses", () => {
+    for (const s of SETUPS) expect([s.id, Object.keys(s).sort()]).toEqual([s.id, ["id", "triggers", "words"]]);
+    expect([...new Set(SETUPS.flatMap((s) => Object.keys(s.words)))].sort()).toEqual(["about", "expects", "howToRead", "name", "qualifies", "rules"]);
+    // Every field and every field inside one (what a buy expects, the floor trigger's line), by path. A value with two
+    // shapes (a chart key or the average's ATR; trading days or days before the event) is one field's value, not two
+    // fields; a trigger's condition is the one condition shape every trigger shares (lib/agent/triggers/condition).
+    const paths = (o: object, at: string): string[] =>
+      Object.entries(o).flatMap(([k, v]) => [`${at}.${k}`, ...(v && typeof v === "object" && !Array.isArray(v) && k !== "predicate" && k !== "line" && k !== "by" && k !== "to" ? paths(v, `${at}.${k}`) : [])]);
+    const of = (s: (typeof SETUPS)[number]) => new Set([...paths(s.words, "words"), ...s.triggers.flatMap((t) => paths(t, "trigger"))]);
+    const all = new Set(SETUPS.flatMap((s) => [...of(s)]));
+    for (const p of all) expect([p, SETUPS.filter((s) => of(s).has(p)).length > 1]).toEqual([p, true]);
+    expect([...all].filter((p) => p.split(".").length > 2).sort()).toEqual(["trigger.floor.closestAtr", "trigger.floor.line", "words.expects.by", "words.expects.to"]);
+  });
+
+  it("names a playbook in words only: no code, and the name is what every screen shows", () => {
+    for (const s of SETUPS) expect([s.id, /^D\d+$/.test(s.words.name), /\(D\d+\)/.test(JSON.stringify(s.words))]).toEqual([s.id, false, false]);
+  });
+
+  it("each floor trigger carries its own chart line and closest distance; no other trigger does", () => {
     for (const s of SETUPS) {
-      expect(Object.keys(s).filter((k) => ["stop", "target", "trail", "time", "manage"].includes(k))).toEqual([]);
-      expect("template" in s.entry || "text" in s.entry).toBe(false);
-      // No % cap of its own: how wide a stop goes is the analyst's widest stop (expert review 1.12-6).
-      expect(Object.keys(s.sale).filter((k) => k !== "floor")).toEqual(["minAtr"]);
+      const floors = s.triggers.filter((t) => t.floor);
+      expect([s.id, floors.length, floors[0]?.action, floors[0]?.writtenOn]).toEqual([s.id, 1, "EXIT", "PROPOSAL"]);
+      expect([s.id, floorOf(s) === floors[0].floor, closestAtrOf(s)]).toEqual([s.id, true, 1]);
     }
   });
 
@@ -55,7 +73,7 @@ describe("the setup catalog", () => {
   it("prices the floor only from its own words, and every condition in them is in code", () => {
     const said = SETUPS.flatMap((s) => {
       const words = s.triggers.find((t) => t.action === "EXIT" && JSON.stringify(t.predicate).includes("{sellPrice}"))?.rationale ?? "";
-      const f = s.sale.floor;
+      const f = floorOf(s)?.line;
       if (!f) {
         expect([s.id, Object.values(KEY_WORDS).some((w) => w.test(words))]).toEqual([s.id, false]);
         return [];
@@ -99,21 +117,22 @@ describe("the setup catalog", () => {
     }
   });
 
-  it("the playbooks that buy half say so in their rules, which every run that trades them reads (g-sizing-ways)", () => {
-    expect(getSetup("PRE_CATALYST")?.rules?.[0]).toBe("Buys half: the run-up is a bet into a yes-or-no decision");
+  it("each playbook's size is its first rule, which every run that trades it reads (g-sizing-ways)", () => {
+    expect(getSetup("PRE_CATALYST")?.words.rules[0]).toMatch(/^Buys half the analyst's trade size: the run-up is a bet into a yes-or-no decision/);
     // The gap playbook is half until our own gap buys show an edge (the owner's call, expert review 1.7-10).
-    expect(getSetup("EPISODIC_PIVOT")?.rules?.[0]).toBe("Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here");
-    expect(getSetup("COMPOUNDER_ACCUMULATION")?.rules?.[0]).toMatch(/^Buys in two halves/);
+    expect(getSetup("EPISODIC_PIVOT")?.words.rules[0]).toBe("Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here");
+    expect(getSetup("COMPOUNDER_ACCUMULATION")?.words.rules[0]).toMatch(/^Buys in two equal halves/);
+    for (const s of SETUPS) expect([s.id, /^(Sized at|Buys half|Buys in two)/.test(s.words.rules[0])]).toEqual([s.id, true]);
   });
 
   it("the two playbooks that buy on a report say where the buy sits, in their own rules (expert review F1-35)", () => {
-    expect(getSetup("EPISODIC_PIVOT")?.rules).toContain(
+    expect(getSetup("EPISODIC_PIVOT")?.words.rules).toContain(
       "The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold",
     );
-    expect(getSetup("PEAD")?.rules?.[0]).toBe(
+    expect(getSetup("PEAD")?.words.rules[1]).toBe(
       "The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold",
     );
-    for (const s of SETUPS) if (!["EPISODIC_PIVOT", "PEAD"].includes(s.id)) expect([s.id, (s.rules ?? []).some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
+    for (const s of SETUPS) if (!["EPISODIC_PIVOT", "PEAD"].includes(s.id)) expect([s.id, s.words.rules.some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
   });
 
   it("an analyst's setups are its own setting, in its order; none chosen = the whole catalog; an unknown id is ignored (DAV-280)", () => {
@@ -123,7 +142,7 @@ describe("the setup catalog", () => {
   });
 
   it("looks up case-insensitively and indexes all eight", () => {
-    expect(getSetup("base_breakout")?.code).toBe("D1");
+    expect(getSetup("base_breakout")?.id).toBe("BASE_BREAKOUT");
     expect(setupIndex()).toHaveLength(8);
   });
 });
@@ -144,7 +163,8 @@ describe("read_knowledge_library — topic 'setup'", () => {
     const r = await tool.execute({ topic: "setup", id: "PEAD" }, opts);
     expect(r.data.found).toBe(true);
     const content = String(r.data.content);
-    expect(content).toContain("Post-earnings drift (D4)");
+    expect(content).toContain("Post-earnings drift (PEAD)");
+    expect(content).toContain("What qualifies:\n  • Reported 1 to 3 trading days ago");
     expect(content).toContain("The playbook's watch triggers:\n- W1 · Buy if above {reportDayMid} (the report day's middle) — The report held: above the report day's middle.");
     // A holding's triggers are H1, H2…: those that come with the buy, then those written at the fill.
     expect(content).toContain("The triggers that come with the buy:\n- H1 · Sell if below {sellPrice} (the sell price) — ");
@@ -163,7 +183,7 @@ describe("read_knowledge_library — topic 'setup'", () => {
 
 describe("the pullback and the drift (HPE 2026-09-15)", () => {
   // CPA 2026-11-20: a buy that fired mid-drop was passed and stayed used up through the turn. The turn is in the trigger.
-  it("the pullback's buy is the day it turns up off a rising average, and its confirmation names only what the fire can check", () => {
+  it("the pullback's buy is the day it turns up off a rising average, and its words name only what the fire can check", () => {
     const buy = getSetup("MA_PULLBACK")!.triggers.find((t) => t.action === "ENTER")!;
     expect(buy.predicate).toEqual({
       match: "all",
@@ -173,13 +193,12 @@ describe("the pullback and the drift (HPE 2026-09-15)", () => {
         { watch: "move", is: "above", value: 1, variable: "prev_close" },
       ],
     });
-    expect(getSetup("MA_PULLBACK")!.entry.confirmation).toEqual(["The 50-day still rising", "The pullback came on below-average volume"]);
+    expect(getSetup("MA_PULLBACK")!.words.howToRead[0]).toBe("The 50-day still rising, and the pullback on below-average volume");
   });
 
-  it("PEAD carries its window as data, and only PEAD does", () => {
-    expect(getSetup("PEAD")!.entry.windowDays).toEqual([1, 3]);
+  it("PEAD's window is in its words: what qualifies", () => {
+    expect(getSetup("PEAD")!.words.qualifies[0]).toMatch(/^Reported 1 to 3 trading days ago/);
     // Past the window the stock goes to the pullback playbook: its watch clock's own reason.
     expect(getSetup("PEAD")!.triggers.find((t) => t.writtenOn === "WATCH" && t.action === "REVIEW")!.rationale).toContain("re-writes the stock on the pullback playbook");
-    expect(SETUPS.filter((s) => s.entry.windowDays).map((s) => s.id)).toEqual(["PEAD"]);
   });
 });

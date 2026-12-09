@@ -6,19 +6,29 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`EPISODIC_PIVOT` · playbook D3 · research stale after 14 days
+A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week. A buy expects 25% within about 30 trading days.
 
-A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves. Breakaway earnings gaps fill within a month under 30% of the time.
-
-**Before it applies:**
+**What qualifies:**
 
 - Not up 30% or more in the 3 months before the news
-- Gap ≥ 8% at the open on at least 3× normal volume
+- A gap of 8% or more at the open, on at least 3× normal volume
 - News that changes next year's numbers: a report with sales up 15% or more from a year earlier and guidance raised, an approval, or a contract large against sales; never an offer to buy the company
 
-**A buy is confirmed by:**
+**How to read it:**
 
 - It trades above the gap day's high within 10 trading days, without a close under the gap day's low
+- A buy more than 5% past the gap day's high is a chase: wait for the next line
+- The gap filling is the gap failing
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here
+- The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold
+- Adds nothing: the gap is bought once, and a third comes off once it works
+- Bought after its news; its next report is a new event, gone through only when up at least its risk
+- Once the third comes off, the floor moves up to the buy
+- A broken floor sells at the floor, a market flush included
+- After a sale, it is watched again only on a new gap of its own
 
 **Triggers on a watch:**
 
@@ -36,22 +46,6 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - Review 5 trading days after the buy. A gap buy not above the buy by now has failed more often than not: the run decides whether to sell before the floor.
 - Trim 33% if 5 trading days after the buy and up 1% from what we paid. A third off once the gap has worked for 5 trading days; then the floor moves up to the buy.
-
-**When it's failing:**
-
-- The gap fills
-- A close under the gap day's middle
-- Not above the buy 5 trading days after it
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- Buys half until 20 of our own gap buys beat the market: the playbook is still proving itself here
-- The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold
-- Adds nothing: the gap is bought once, and a third comes off once it works
-- Bought after its news; its next report is a new event, gone through only when up at least its risk
-- Once the third comes off, the floor moves up to the buy
-- A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again only on a new gap of its own
 
 ## Why
 

@@ -45,11 +45,11 @@ The temptation is to collapse "writer + daily run" into one agent. Don't. The wr
 
 There's NO hard gate on `place_trade` that refuses based on research age. The agent's review loop handles freshness via judgment:
 
-1. Every stock's playbook says how old its research may get (`researchAgeDays` in `lib/agent/knowledge/setups.ts`: before an event 7 days, a flag, gap or pullback 14, a breakout or drift 30, a compounder 90; no playbook 30; a stock we don't own capped at 35). Its row says it beside the research's age, and REVIEW triggers (filings, earnings, a review clock) bring the stock back.
+1. A stock's row says when its research was written and how many days ago (`researchAgeOf`, `lib/agent/thesis-research/research-age.ts`): a date, never a verdict. No code says "stale" (the owner, Dec 8, 2026). The playbook's look trigger is the only clock, and REVIEW triggers (filings, earnings, a look) bring the stock back. The agent judges from the date whether what it knows is out of date for the decision at hand (`rules.md`, "Reading a stock").
 2. When a review fires (cadence or trigger), the daily/tactical agent decides:
    - **Thesis intact, no changes** → log REVIEWED (a review clock counts again from the review).
    - **Thesis intact, small tweak warranted** (e.g., agent is more bullish, wants a lower entry price) → `update_thesis` with the patch.
-   - **Materially stale, needs full rewrite** → `dispatch_thesis_research(refresh)`, wait for the writer, then act on the refreshed thesis.
+   - **Out of date for the decision, needs full rewrite** → `dispatch_thesis_research(refresh)`, wait for the writer, then act on the refreshed thesis.
 3. The agent has `dispatch_thesis_research` + `wait_for_thesis_refresh` in its allowlist so refresh-mid-run is cheap.
 4. Result: research is current when the agent decides it should be. No hard gates on execution.
 
@@ -437,7 +437,7 @@ Analyst has been running in paper for a while. Two open paper positions: $NVDA L
 
 The horizon label (CATALYST / TRADE / TARGET / COMPOUNDER) is retired (g-horizons). The playbook (`setupId`) says what it used to:
 
-- **How old the research may get:** each playbook's `researchAgeDays` in `lib/agent/knowledge/setups.ts` (before an event 7, a flag, a gap or a pullback 14, a breakout or drift 30, a compounder 90); a stock with no playbook `NO_PLAYBOOK_RESEARCH_AGE_DAYS` (30); a stock we don't own never past `WATCHLIST_STALE_DAYS_CAP` (35). `classifyResearchAge`, `lib/agent/thesis-research/staleness.ts`.
+- **When the stock is looked at again:** the playbook's look trigger. How old the research is, is a date on the row, with no threshold; the agent judges it (dropped Dec 8, 2026).
 - **The event date:** the before-an-event playbook (`PRE_CATALYST`) needs `catalystDate`; the Writer's save refuses it without one, and the company's filing fills a missing one (`catalyst-on-file.ts`).
 - **How it is held and sold:** the playbook's triggers and its numbers.
 

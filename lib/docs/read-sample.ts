@@ -35,8 +35,7 @@ export const CRWD_ROW: Row = {
   setup: {
     id: "PEAD",
     name: "Post-earnings drift",
-    failureSigns: ["The gap day's low breaks", "Revisions stall"],
-    lines: ["Confirm a buy by: the gap held; surprise and guidance confirmed from the release", "Failure looks like: the gap day's low breaks; revisions stall."],
+    lines: ["How to read it: the gap held; surprise and guidance confirmed from the release; revisions stalling is the drift failing."],
   },
   // What we paid, on a holding: the quiet line names it (the buy on a watch is its trigger's sentence).
   paid: 404.1,

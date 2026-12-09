@@ -63,7 +63,7 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason | one waits |
 | `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor | one waits |
 | `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
-| `setup` | Its playbook's name and failure signs, in one line | its playbook has no checks to list |
+| `setup` | Its playbook's name | its playbook has no checks to list |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
 | `heldThroughFloor` | The owner declined its sale or let it lapse: how often, their words, the low since | it is held, that happened in the last 7 days and the price is still past the floor |
 | `repeat` | That the same trigger has fired again with nothing changed since | it has |
@@ -332,7 +332,7 @@ A look you set ahead of time came due. Read its reason first: it says what this 
 
 A stock we hold. A KPI broke, a failure sign of its playbook happened, or its time limit came with the stock not working: propose the playbook's planned sale; hold only on new evidence. The stock is working: raise the floor or add as its playbook says. Slipping, nothing broken: name what you wait for, and set the sale at the price that ends the wait. Would you buy it today? If not, what holds it?
 
-A stock we watch. Its buy is true today and the case holds: propose the buy. The case broke: stop watching. Another playbook fits, or the research is stale: send it to the Writer. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
+A stock we watch. Its buy is true today and the case holds: propose the buy. The case broke: stop watching. Another playbook fits: send it to the Writer. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
 
 A price look that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer.
 ```

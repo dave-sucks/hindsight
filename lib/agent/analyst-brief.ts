@@ -108,30 +108,28 @@ function chosenSetups(analyst: BriefAnalyst): Setup[] {
 }
 
 /**
- * One playbook's words, written once, in three cuts. "all" (the writer's
- * block): what it is, what must be true, how a buy is confirmed, and what
- * failure looks like, with its own rules (how it adds, a report, the floor,
- * a flush, after a sale: gap g-style-rules-shared). The brief takes the first of them. "decision" (a row's
- * `playbook_checks`): what a fire checks, from the confirmation on. "about"
- * (the stock's own playbook in a one-stock run, whose row carries the
- * checks): what it is, what must be true and its rules, so the checks have one home
+ * One playbook's words, written once, in cuts. "all" (the writer's block):
+ * what it is, what qualifies, how to read it and its rules. The brief takes
+ * the first of them. "decision" and "holding" (a row's `playbook_checks`):
+ * how to read it, what confirms the way and what failing looks like. "about"
+ * (the stock's own playbook in a one-stock run, whose row carries how to read
+ * it): what it is, what qualifies and its rules, so each sentence has one home
  * (expert review gap g-playbook-checks-twice). "held" (the same block on a
- * stock we hold): what it is and its rules, without what a buy needs: the buy
- * is made, and a stock that is down fails every buy's checklist (g-holding-none,
- * expert review F1-28). "holding" (a held stock's row): what confirms a buy or
- * an add, and what failure looks like: the playbooks' adds are buys again (the
- * breakout's second buy on a new base, the pullback's next pullback that holds)
- * and lean on it. Its buy and every other
- * trigger are the playbook's templates, which each door prints beside these
- * (playbookTriggerText).
+ * stock we hold): what it is and its rules, without what qualifies: the buy is
+ * made, and a stock that is down fails every buy's checklist (g-holding-none,
+ * expert review F1-28). Its buy and every other trigger are the playbook's
+ * templates, which each door prints beside these (playbookTriggerText).
  */
 export function playbookChecks(setup: Setup, cut: "all" | "decision" | "holding" | "about" | "held" = "all"): string[] {
-  const confirm = setup.entry.confirmation.length ? setup.entry.confirmation.join("; ") : "the level holding";
-  const chase = setup.entry.chaseLimitPct != null ? `; not more than ${setup.entry.chaseLimitPct}% past the buy trigger's price` : "";
-  return [
-    ...(cut === "decision" || cut === "holding" ? [] : [`${playbookTitle(setup)}: ${setup.summary}`, ...(cut === "held" ? [] : [`Needs: ${setup.preconditions.join("; ")}`]), ...(setup.rules?.length ? [`Its rules: ${setup.rules.join("; ")}`] : [])]),
-    ...(cut === "about" || cut === "held" ? [] : [`${cut === "holding" ? "Confirm a buy or an add by" : "Confirm a buy by"}: ${confirm}${chase}`, `Failure looks like: ${setup.failureSigns.join("; ")}`]),
-  ];
+  const w = setup.words;
+  const about = [`${playbookTitle(setup)}: ${w.about}`];
+  const qualifies = w.qualifies.length ? [`What qualifies: ${w.qualifies.join("; ")}`] : [];
+  const read = w.howToRead.length ? [`How to read it: ${w.howToRead.join("; ")}`] : [];
+  const rules = w.rules.length ? [`Its rules: ${w.rules.join("; ")}`] : [];
+  if (cut === "decision" || cut === "holding") return read;
+  if (cut === "about") return [...about, ...qualifies, ...rules];
+  if (cut === "held") return [...about, ...rules];
+  return [...about, ...qualifies, ...rules, ...read];
 }
 
 /**

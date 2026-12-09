@@ -358,7 +358,7 @@ function render(id: SetupId, setup: Setup, alone: ReplayResult, highFirst: Repla
   const refs = playbookRefs(setup.triggers);
   const rules = ruled?.rules;
   return [
-    `# Market replay: ${setup.name} (${id}), ${days[0]} to ${days.at(-1)}`,
+    `# Market replay: ${setup.words.name} (${id}), ${days[0]} to ${days.at(-1)}`,
     "",
     `What the playbook would have bought on the whole market over ${days.length} trading days, and how each buy ended, from what was known each day. Made by \`scripts/market-replay.ts\` (no model calls). Every pick is listed, not only the winners.`,
     "",
@@ -576,7 +576,7 @@ function renderPeers(
     `- **Peers:** ${PEER_WORDS}, with a market cap of at least $${MIN_MARKET_CAP / 1e9}B and an average dollar volume of at least $${MIN_DOLLAR_VOLUME / 1e6}M over the last ${DOLLAR_VOLUME_SESSIONS} sessions, both as of the session before each day. ${listed.size} listed today; ${bars.size} have bars. Foreign companies' US shares (TSM, ASML, ARM) are not common stock and are left out, as are stocks delisted since 2023. Today's cap is scaled by the price then, which overstates a company that has since issued many shares.`,
     `- **The moments:** ${moments.map((m) => `${m.name} = ${m.from} to ${m.to}`).join("; ")}.`,
     `- **Each playbook** runs as in the market replay (who-belongs where numbers decide it, its triggers priced from the chart, each day walked open, low, high, close and the close pass), twice: as the catalog writes it, and as the account runs it (its playbook list and numbers, its rules, the rules of the analyst whose signature playbook it is, and Stop when buying). Approval is assumed; reviews change nothing.`,
-    `- **Not replayed:** ${NOT_REPLAYABLE.map((s) => `${s.id} ("${s.preconditions[0]}")`).join("; ")}. Their test reads a report day or a decision date, which the whole market has no dated list of here; the case set carries them for its drift and event cases (lib/market-replay/cases.ts, g-case-events).`,
+    `- **Not replayed:** ${NOT_REPLAYABLE.map((s) => `${s.id} ("${s.words.qualifies[0]}")`).join("; ")}. Their test reads a report day or a decision date, which the whole market has no dated list of here; the case set carries them for its drift and event cases (lib/market-replay/cases.ts, g-case-events).`,
     "",
   ];
 

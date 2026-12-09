@@ -55,7 +55,7 @@ import { getSetup } from "@/lib/agent/knowledge/setups";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
-import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
+import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { isManagerRun, managerPick, managerReadSchema } from "@/lib/agent/portfolio-manager/limits";
 
 const STATUS_VALUES = [
@@ -339,9 +339,7 @@ export const getTheses = defineTool({
         paperRealizedPnl: true,
         paperReviewCount: true,
         // `researchUpdatedAt` is ALWAYS selected (cheap timestamp column)
-        // so every response can carry the computed `researchAge` field
-        // for the agent. Daily-run and tactical prompts read it to decide
-        // whether to dispatch a refresh before trading (Phase 2). The
+        // so every row carries its research's date (`researchAge`). The
         // heavy section blobs below stay gated.
         researchUpdatedAt: true,
         setupId: true,
@@ -555,11 +553,7 @@ export const getTheses = defineTool({
       // Resolved ladder, not the stored column — a thesis protected
       // entirely by inherited rungs is not a zero-trigger thesis.
       triggerCount: (ladderByThesisId.get(t.id) ?? []).length,
-      researchAge: classifyResearchAge(
-        t.researchUpdatedAt,
-        t.setupId,
-        t.status,
-      ),
+      researchAge: researchAgeOf(t.researchUpdatedAt),
       resolvedActionability: resolvedByThesisId.get(t.id)?.actionability ?? null,
       needsAction: null,
       situations: situationsOf(t.id),
@@ -586,7 +580,7 @@ export const getTheses = defineTool({
     };
     await Promise.all(
       fullTheses
-        .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.expectation)
+        .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.words.expects)
         .map(async (t) => {
           const setup = getSetup(t.setupId!, setupOverrides)!;
           const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
@@ -635,14 +629,9 @@ export const getTheses = defineTool({
         // decision, on the row (DAV-286). Null otherwise.
         buyBlockedByFull: blockedByThesisId.get(t.id)?.text ?? null,
         researchRun: undefined,
-        // Agent must see freshness of the deep research without doing date
-        // math. Tuned to its playbook's researchAgeDays. Soft input to the
-        // agent's REVIEW decision — no Layer-1 gate keys off it.
-        researchAge: classifyResearchAge(
-          t.researchUpdatedAt,
-          t.setupId,
-          t.status,
-        ),
+        // When the research was written and how many days ago: a fact the
+        // agent weighs, never a verdict.
+        researchAge: researchAgeOf(t.researchUpdatedAt),
         // P1-28 (L2): unapproved close proposals on this held position (Order
         // ledger) — rejected by the user OR left to lapse. Not on the model's
         // row (rowForModel leaves it out); a lapse is "ask me again", never a
@@ -716,9 +705,8 @@ export const getTheses = defineTool({
         needs_action: t.needsAction ?? null,
         // Each situation the stock is in, as its one wording.
         situations: Object.values(t.situationText),
-        // Phase 1 read-side fix: research-age annotation for prompt
-        // rendering + future Phase-2 staleness gate. Snake-case on the
-        // card surface to match other agent-facing fields.
+        // When the research was written. Snake-case on the card surface to
+        // match other agent-facing fields.
         research_age: t.researchAge,
       };
     });

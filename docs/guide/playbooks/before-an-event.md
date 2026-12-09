@@ -6,21 +6,29 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-`PRE_CATALYST` · playbook D8 · research stale after 7 days
+A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 days before the date at half size, and sell 7 days before it, never holding the coin flip by accident; or hold through at a size that survives a 60% fall. A run-up buy expects 20% by its sale.
 
-A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 before, never holding the coin flip by accident) or hold through at a size that survives a 60% fall.
-
-**Before it applies:**
+**What qualifies:**
 
 - A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window ("first half of 2027"), an earnings report, a merger closing or an index change is not one
 - A positive advisory-committee vote if one happened
 - Cash runway past the decision
 - Sub-$1B single-asset names: supplemental approvals and label expansions only
 
-**A buy is confirmed by:**
+**How to read it:**
 
 - Nothing in the stock's own news since the watch was written that changes the odds of a yes
-- No peer's decision on the same kind of drug went against it
+- No peer's decision on the same kind of drug went against it: a read-across from a peer's no is the run-up failing
+- A buy more than 5% past the new 20-day high is a chase
+- A run-up that stalls inside the window is one that isn't coming
+
+**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+
+- Buys half the analyst's trade size: the run-up is a bet into a yes-or-no decision. Held through the decision, a 60% fall may cost at most 0.5% of the account: about a quarter of a run-up position
+- Adds nothing: the run-up is sized once
+- An earnings report inside the window is not the decision: the decision date rules the trade
+- A broken floor sells at the floor, a market flush included
+- After the decision, an approval can start a new trade on another playbook
 
 **Triggers on a watch:**
 
@@ -36,19 +44,6 @@ A dated yes-or-no decision. Trade the run-up (buy 70 to 21 days before, sell 7 b
 **Triggers at the fill:**
 
 - Sell 7 days before the event date. Out before a no can halve the stock overnight. Holding through is the agent's call when it fires.
-
-**When it's failing:**
-
-- Run-up stalls inside the window
-- Negative read-across from a peer's decision
-
-**Its rules** (how it adds, a report, the floor, a flush, after a sale):
-
-- Buys half: the run-up is a bet into a yes-or-no decision
-- Adds nothing: the run-up is sized once
-- An earnings report inside the window is not the decision: the decision date rules the trade
-- A broken floor sells at the floor, a market flush included
-- After the decision, an approval can start a new trade on another playbook
 
 ## Why
 

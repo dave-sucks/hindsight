@@ -208,7 +208,7 @@ describe("a playbook's buy reads during the day", () => {
   // #1100: a buy reads during the day. A playbook whose buy is a close (the leader after a sector sell-off, expert review 1.15:
   // an intraday reclaim in a sell-off that fails by the bell is the trap) says so in its own rules, which every run reads.
   it("a buy waits for the close only where its playbook's rules say it is bought on the close, and its reason says so", () => {
-    const buys = SETUPS.flatMap((s) => s.triggers.filter((t) => t.action === "ENTER").map((t) => ({ id: s.id, t, saysClose: (s.rules ?? []).some((r) => /^Bought on the close\b/.test(r)) })));
+    const buys = SETUPS.flatMap((s) => s.triggers.filter((t) => t.action === "ENTER").map((t) => ({ id: s.id, t, saysClose: s.words.rules.some((r) => /^Bought on the close\b/.test(r)) })));
     expect(buys.length).toBeGreaterThan(0);
     expect(buys.filter((b) => closeOnly(b.t.predicate) !== b.saysClose).map((b) => b.id)).toEqual([]);
     expect(buys.filter((b) => /\bclose\b/i.test(b.t.rationale) !== closeOnly(b.t.predicate)).map((b) => b.id)).toEqual([]);
@@ -253,7 +253,7 @@ describe("what a buy on each playbook looks like, for the run that matches a fil
   const block = playbookBuysBlock(SETUPS, templates);
   const lines = block.split("\n");
 
-  it("is one line a playbook: its name, its own buy triggers as sentences, and what confirms a buy", () => {
+  it("is one line a playbook: its name, its own buy triggers as sentences, and how to read it", () => {
     expect(lines[0]).toBe("## What a buy on each of your playbooks looks like");
     expect(lines.slice(1)).toHaveLength(SETUPS.length);
     for (const [i, s] of SETUPS.entries()) {
@@ -262,7 +262,7 @@ describe("what a buy on each playbook looks like, for the run that matches a fil
       const buys = templates(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER");
       for (const t of buys) expect(line).toContain(templateSentence(t));
       if (!buys.length) expect(line).toContain("no buy trigger of its own");
-      expect(line).toContain("Confirm a buy by: ");
+      expect(line).toContain("How to read it: ");
     }
   });
 
