@@ -180,8 +180,6 @@ export interface ThesisDossier {
     about: string;
     /** What a buy on it expects, in words; null when it names none. */
     expects: string | null;
-    /** A watching playbook's ways in: each way and the trade playbook it moves the stock onto, by name. */
-    ways: Array<{ name: string; playbook: string }>;
     /** On a holding, this trade's expectation as its buy priced it (its Order): from the buy to where, by when. */
     trade: { paid: number; to: number; deadline: string } | null;
   } | null;

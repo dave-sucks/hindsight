@@ -441,9 +441,9 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
     context: {
       the_analyst: analystBrief(opts.analyst, opts.room ?? null),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
-      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null, opts.analyst.setupOverrides ?? undefined),
+      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
       playbook_index: playbookIndexText(opts.setups ?? [], t ? (setup?.id ?? null) : null),
-      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null, undefined, opts.analyst.setupOverrides ?? undefined) : null,
+      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,

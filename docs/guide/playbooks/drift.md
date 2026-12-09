@@ -23,7 +23,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 - A beat with flat or vague guidance is a weak drift
 - Estimates not revised up in the 1–10 days after the report is a drift that isn't coming
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy
 - The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold

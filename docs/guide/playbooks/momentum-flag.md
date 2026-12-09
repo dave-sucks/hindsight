@@ -20,7 +20,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 - It clears the flag's high on a day the range widens upward, and holds
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
 - Adds on strength only: half again on its next new high, never below what we paid

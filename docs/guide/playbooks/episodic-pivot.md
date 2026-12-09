@@ -20,7 +20,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 - A buy more than 5% past the gap day's high is a chase: wait for the next line
 - The gap filling is the gap failing
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here
 - The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold

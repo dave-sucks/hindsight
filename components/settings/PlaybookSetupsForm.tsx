@@ -155,7 +155,7 @@ function Bullets({ items }: { items: string[] }) {
 }
 
 /**
- * One playbook in full: its words, what a buy on it expects, its ways in (a watching playbook), its triggers, and
+ * One playbook in full: its words, what a buy on it expects, its triggers, and
  * the floor trigger's closest distance. The Settings list opens it to edit the number; the Thesis tab opens it
  * read-only (canEdit false), the same sheet.
  */
@@ -241,11 +241,6 @@ export function PlaybookSheet({
                 <Bullets items={setup.words.qualifies} />
               </PlaybookBlock>
             ) : null}
-            {setup.ways.length > 0 ? (
-              <PlaybookBlock label="The ways in">
-                <Bullets items={setup.ways.map((w) => `${w.name}, onto ${w.playbook}: ${w.starts}`)} />
-              </PlaybookBlock>
-            ) : null}
             {setup.expects ? (
               <PlaybookBlock label="What it expects">
                 <p className="tabular-nums">A buy expects {setup.expects}.</p>
@@ -257,14 +252,14 @@ export function PlaybookSheet({
               </PlaybookBlock>
             ) : null}
             {setup.words.rules.length > 0 ? (
-              <PlaybookBlock label={setup.ways.length > 0 ? "When it's done" : "Its rules"}>
+              <PlaybookBlock label="Its rules">
                 <Bullets items={setup.words.rules} />
               </PlaybookBlock>
             ) : null}
             <PlaybookTriggers setup={setup} />
           </div>
 
-          {/* ── The floor trigger's closest distance — this account's; a watching playbook has no floor ── */}
+          {/* ── The floor trigger's closest distance — this account's; a playbook with no floor trigger shows none ── */}
           {setup.templates.some((t) => t.floor) ? (
           <div className="space-y-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

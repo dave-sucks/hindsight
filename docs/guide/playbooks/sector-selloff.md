@@ -22,7 +22,7 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 - The group's fund turning with it, not the stock alone
 - A buy more than 5% past the close back over the 20-day is a chase
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Buys half the analyst's trade size until 20 of our own buys on it beat the market: the playbook is still proving itself here
 - Bought on the close back over the 20-day, only once the stock has made a higher low since its low and its group's fund has closed back over its own 20-day; never on the way down

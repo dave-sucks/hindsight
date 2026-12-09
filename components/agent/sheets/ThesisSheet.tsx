@@ -391,8 +391,7 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 
 /**
  * The stock's playbook: its name, with Open playbook for the whole of it (the Settings sheet, read-only); what it is; on a
- * holding, how far this trade has come toward what its buy expected, else what a buy on it expects; on a watch
- * waiting on a watching playbook, the ways in it is waiting for.
+ * holding, how far this trade has come toward what its buy expected, else what a buy on it expects.
  */
 function PlaybookSection({ playbook, price }: { playbook: NonNullable<ThesisDossier["playbook"]>; price: number | null }) {
   const [view, setView] = useState<PlaybookSetupView | null>(null);
@@ -423,9 +422,6 @@ function PlaybookSection({ playbook, price }: { playbook: NonNullable<ThesisDoss
         <p className={cn(READING_TEXT.body, "tabular-nums")}>{expectationLine(playbook.trade, price, new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }))}</p>
       ) : playbook.expects ? (
         <p className={cn(READING_TEXT.body, "tabular-nums")}>A buy expects {playbook.expects}.</p>
-      ) : null}
-      {playbook.ways.length > 0 ? (
-        <p className={READING_TEXT.body}>Waiting for a way in: {playbook.ways.map((w) => `${w.name} (${w.playbook})`).join("; ")}.</p>
       ) : null}
       {view ? <PlaybookSheet setup={view} canEdit={false} open onOpenChange={(v) => !v && setView(null)} /> : null}
     </div>

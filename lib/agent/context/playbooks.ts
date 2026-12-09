@@ -3,8 +3,7 @@
  * (`playbookText`), the same in every run (expert review 1.16-6). What
  * differs is which playbooks a run gets:
  * - the_playbook: the stock's own, in one block, its lines for where the
- *   stock is each marked on the stock or not. A watching playbook's ways in
- *   carry each way's buy and floor. A stock with none is told so in a line.
+ *   stock is each marked on the stock or not. A stock with none is told so in a line.
  * - playbooks: the analyst's playbooks in full, each with this analyst's
  *   record on it, for the runs that choose among them (the Writer, discovery).
  *   On a stock, the stock's own is named, with its record: it is in its own
@@ -24,7 +23,6 @@
  */
 import { playbooksBlock, stockPlaybookText, type LineOnStock, type PlaybookStock } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
-import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { getSetup, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
 import { playbookLine } from "@/lib/agent/analyst-brief";
 import { playbookTitle } from "@/lib/agent/knowledge/setups";
@@ -34,8 +32,8 @@ import { analystOf, thesisOf } from "./rows";
 type Templates = ((setupId: string) => Template[]) | null;
 
 /** The analyst's playbooks, each in full; `own`, the stock's, named with its record (it is the_playbook). */
-export function analystPlaybooksText(setups: readonly Setup[], templates: Templates, record: Record<string, string> | null, own: string | null = null, overrides?: SetupOverrides): string | null {
-  return playbooksBlock(setups, templates, record, own, overrides) || null;
+export function analystPlaybooksText(setups: readonly Setup[], templates: Templates, record: Record<string, string> | null, own: string | null = null): string | null {
+  return playbooksBlock(setups, templates, record, own) || null;
 }
 
 /** The analyst's playbooks as an index, each by its name and what it is; on a stock, its own is named (it is the_playbook). None besides it: none. */
@@ -52,8 +50,8 @@ export function playbookIndexText(setups: readonly Setup[], own: string | null =
 }
 
 /** The stock's playbook as every one-stock run reads it. */
-export function thePlaybookText(stock: PlaybookStock, setup: Setup | null, templates: Templates, onStock?: LineOnStock, overrides?: SetupOverrides): string {
-  return stockPlaybookText(stock, setup, setup && templates ? templates(setup.id) : null, onStock, { templates, overrides });
+export function thePlaybookText(stock: PlaybookStock, setup: Setup | null, templates: Templates, onStock?: LineOnStock): string {
+  return stockPlaybookText(stock, setup, setup && templates ? templates(setup.id) : null, onStock);
 }
 
 const templatesOf = async (accountId: string) => (await import("@/lib/agent/knowledge/load-playbook")).loadPlaybooks(accountId);
@@ -64,7 +62,7 @@ async function analystPlaybooks(run: ContextRun, analystId: string, own: string 
   if (!a) return null;
   const { loadRecordByPlaybook } = await import("@/lib/performance/load-setup-scorecard");
   const [templates, record] = await Promise.all([templatesOf(a.accountId), loadRecordByPlaybook({ accountId: a.accountId, analystId, environment: run.subject.environment })]);
-  return analystPlaybooksText(setupsForAnalyst(a.setupIds, a.setupOverrides), templates, record, own, a.setupOverrides);
+  return analystPlaybooksText(setupsForAnalyst(a.setupIds, a.setupOverrides), templates, record, own);
 }
 
 export const playbooks: Fact = {
@@ -87,6 +85,6 @@ export const thePlaybook: Fact = {
     const [a, t] = await Promise.all([analystOf(run, run.subject.analystId), thesisOf(run, run.subject.thesisId)]);
     if (!a || !t) return null;
     const setup = t.setupId ? (getSetup(t.setupId, a.setupOverrides) ?? null) : null;
-    return thePlaybookText({ ticker: t.ticker, held: t.status === "HOLDING", triggers: t.triggers }, setup, setup ? await templatesOf(a.accountId) : null, undefined, a.setupOverrides);
+    return thePlaybookText({ ticker: t.ticker, held: t.status === "HOLDING", triggers: t.triggers }, setup, setup ? await templatesOf(a.accountId) : null);
   },
 };

@@ -19,7 +19,6 @@
 import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
 import { withFireMode, type FireMode } from "@/lib/agent/triggers/fire-mode";
 import { isNamedSetup, type SetupId } from "./setups";
-import { WATCHING_IDS } from "./watching-playbooks";
 import type { When } from "@/lib/agent/triggers/condition";
 
 export interface SeatRule {
@@ -110,9 +109,9 @@ const EARLIER_WORDS = [
 // The compounder's words are the owner's on his analyst's row, so they stay a person's note. A seeded copy is DEFAULT, which reads as code's anyway.
 export const SEAT_RULE_NOTES: readonly string[] = [...PEAD_RULES, ...CATALYST_RULES].map((r) => r.rationale).concat(EARLIER_WORDS);
 
-/** The analyst's signature setup: the first of its trade playbooks (a watching playbook carries no standing rules). */
+/** The analyst's signature setup: the first playbook on its list, which the owner orders (Dave, Dec 9). */
 export function signatureSetup(setupIds: readonly string[] | null | undefined): SetupId | null {
-  const first = (setupIds ?? []).find((id): id is SetupId => isNamedSetup(id) && !(WATCHING_IDS as readonly string[]).includes(id));
+  const first = (setupIds ?? []).find((id): id is SetupId => isNamedSetup(id));
   return first ?? null;
 }
 

@@ -22,7 +22,7 @@ A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 day
 - A buy more than 5% past the new 20-day high is a chase
 - A run-up that stalls inside the window is one that isn't coming
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Buys half the analyst's trade size: the run-up is a bet into a yes-or-no decision. Held through the decision, a 60% fall may cost at most 0.5% of the account: about a quarter of a run-up position
 - Adds nothing: the run-up is sized once

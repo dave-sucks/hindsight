@@ -20,7 +20,7 @@ A great business held for years, bought in two equal halves while it is in a lon
 - The case intact: a stock at new highs on a working case is working, not extended
 - Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
 
-**Its rules** (size, adds, a report, the floor, a flush, after a sale):
+**Its rules:**
 
 - Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high
 - Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor

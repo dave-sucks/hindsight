@@ -64,7 +64,7 @@ export const readKnowledgeLibrary = defineTool({
   // deleted, and the podcast formats are the podcast builder's (expert review F1). The builders' text is unchanged.
   descriptionFor: (ctx) =>
     STOCK_RUNS.has(ctx.runMode ?? "")
-      ? "Reads an entry from the library: a playbook in full, the same text a run on a stock reads (what it is, what qualifies, its ways in, how to read it, its rules and its lines); read a playbook in full before you buy on it or move a stock onto it. Or a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry."
+      ? "Reads an entry from the library: a playbook in full, the same text a run on a stock reads (what it is, what qualifies, how to read it, its rules and its lines); read a playbook in full before you buy on it or move a stock onto it. Or a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry."
       : LIBRARY_DESCRIPTION,
   schema,
   schemaFor: (ctx, whole) =>
@@ -213,7 +213,7 @@ export const readKnowledgeLibrary = defineTool({
           mode: "entry" as const,
           found: true,
           entry: { ...entry, triggers: templates },
-          content: playbookText(entry, templates, { templates: all, overrides }),
+          content: playbookText(entry, templates),
         },
         sources: [],
       };
