@@ -67,13 +67,14 @@ describe("DOCU 09-28: the trigger run's call, and the buy moved to the close", (
     expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: expect.stringContaining("fires on the close") })]);
   });
 
-  it("an on-close buy added onto the stock's buy, on its side: the buy it lands on is kept and carries the close", async () => {
+  it("an on-close buy added beside the stock's intraday buy at the same price: both stay, each as written (triggers stack, Dec 9); moving the buy to the close is an edit by its id", async () => {
     const r = await save({ add_triggers: [{ action: "ENTER", predicate: { watch: "price", is: "below", value: 67, settings: { close: true } }, rationale: "Buy a close under $67: the pullback confirmed on the close." }] });
     landed(r);
     const buys = (r.db.store.thesis[0].triggers as Array<Trig & { action: string }>).filter((t) => t.action === "ENTER");
-    expect(buys.map((t) => t.id)).toEqual([BUY]);
-    expect(buys[0].predicate.settings).toEqual({ close: true });
-    expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: expect.stringContaining("fires on the close") })]);
+    expect(buys).toHaveLength(2);
+    expect(stored(r, BUY).predicate).toEqual({ watch: "price", is: "below", value: 67 });
+    expect(buys.find((t) => t.id !== BUY)!.predicate.settings).toEqual({ close: true });
+    expect(opsOf(r)).toEqual([expect.objectContaining({ op: "add", ok: true, text: "Added: Buy if below $67 · only on the close" })]);
   });
 
   it("an on-close buy over the price added beside the pullback buy: both stay (buys at prices stack, Dave, Dec 9)", async () => {

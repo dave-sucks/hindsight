@@ -1,8 +1,8 @@
 /**
  * The cascade slot: which triggers say the same thing at different values.
  *
- * One trigger per slot: a stock's own rule beats its analyst's, which beats
- * the account's. The slot is the measure, its button, its variable and the
+ * A stock's own rules in a slot beat its analyst's, which beat the account's.
+ * The slot is the measure, its button, its variable and the
  * settings its entry marks as identity (the RSI's length), never the typed
  * value, so "$248" and "$256" are the same floor. It gives the same classes
  * the kinds' bucket did. The text is a comparison key: nothing stores it or
@@ -43,13 +43,13 @@ const stampOf = (t: Slotted): string | null | undefined => t.playbook ?? t.writt
 const forAHolding = (t: Slotted) => stampOf(t) === "PROPOSAL" || stampOf(t) === "FILL";
 
 /**
- * The sale on the close (expert review F2-6): a playbook's line for a holding that sells at a typed price on
- * the day's close, the failure line a breakout or a flag keeps beside its floor (a close back under the pivot).
- * A role, not the close flag: the floor stays the floor whether it fires during the day or on the close (the
- * owner's "Sell if below $340 · only on the close" is his floor). Pure.
+ * The sale on the close (expert review F2-6): a sale at a typed price on the day's close, whoever wrote it (a
+ * playbook, an agent, the owner). It sits beside the floor: the floor is the price the stock must never trade
+ * under, the sale on the close the level a failed setup closes back under (a breakout's pivot, a flag's high).
+ * The same "Sell if below $340 · only on the close" is the same line from any hand (Dave, Dec 9). Pure.
  */
 export function isCloseSaleLine(t: Slotted): boolean {
-  if (t.action !== "EXIT" || !forAHolding(t)) return false;
+  if (t.action !== "EXIT") return false;
   const w = shapeOf(t.predicate);
   return !!w && !isGroup(w) && !!measureOf(w).level?.(w) && w.settings?.close === true;
 }
@@ -69,11 +69,11 @@ export function playbookLineKey(t: Slotted): string | null {
 }
 
 /**
- * `(slot, action)` for a trigger. A buy is a kind like any other: a buy under
- * the price and a buy over it (a pullback and a breakout) are two, and both
- * stay. The sale on the close (a playbook's
- * failure line, `isCloseSaleLine`) is a slot of its own beside the floor, so
- * the ladder and the ratchet keep both. A removed condition is its own slot.
+ * `(slot, action)` for a trigger: the kind of rule it is. A stock's own rules
+ * of a kind override its analyst's and the account's of that kind. A stock may carry several of one kind
+ * (two trims at two prices, a buy under the price and one over it): they
+ * stack. The sale on the close (`isCloseSaleLine`) is a kind of its own beside
+ * the floor. A removed condition is its own slot.
  * Takes the structural minimum so a loosely typed client-side rule can use it.
  */
 export function triggerSlot(t: Slotted): string {

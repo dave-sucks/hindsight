@@ -303,3 +303,17 @@ describe("a stop whose sale the owner said No to stays (the owner, Dec 4)", () =
     expect(protectiveRatchetViolations({ direction: "LONG", inherited: [], before: [stop(100)], after: [stop(102)] })).toEqual([]);
   });
 });
+
+describe("protectiveRatchetViolations — stacked stops of one kind (Dec 9: triggers stack)", () => {
+  const loose = trail(15, { id: "loose" });
+  const tight = trail(8, { id: "tight" });
+  it("taking off the tighter of two trails is a loosening, whichever is stored first", () => {
+    for (const before of [[loose, tight], [tight, loose]]) {
+      const v = protectiveRatchetViolations({ direction: "LONG", before, after: [loose], inherited: [] });
+      expect(v.map((x) => x.reason)).toEqual(["LOWERED"]);
+    }
+  });
+  it("taking off the looser one leaves the protection as it was", () => {
+    expect(protectiveRatchetViolations({ direction: "LONG", before: [loose, tight], after: [tight], inherited: [] })).toEqual([]);
+  });
+});

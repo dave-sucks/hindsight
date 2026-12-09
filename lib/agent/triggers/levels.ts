@@ -20,10 +20,11 @@
  *
  * ## Precedence
  *
- * One rung per `triggerSlot` — `(slot, action)` — because two
- * rungs in the same bucket express the same intent at different values.
- * "Exit if price below $60" from the account and "$71" from the thesis are
- * the same stop; the thesis wins and the account rung is not shown twice.
+ * By `triggerSlot` — `(slot, action)`, the kind of rule: the most specific
+ * level with rungs of a kind owns that kind. "Exit if price below $60" from
+ * the account and "$71" from the thesis are the same stop; the thesis wins
+ * and the account rung is not shown twice. Within one level every rung
+ * stays: a stock's two trims at two prices both fire (they stack, ./ops).
  *
  * The corollary the UI depends on: **deleting a thesis rung reveals the
  * inherited rung underneath it.** That is the (only) way to stop
@@ -187,13 +188,13 @@ const POSITION_SCOPED_ACTIONS = new Set(["ADD", "TRIM", "EXIT"]);
 
 /**
  * Order the triggers WITHIN one level so that, when two of them land in the
- * same bucket, the tightest protective one is the one the claim loop keeps.
+ * same bucket, the tightest protective one comes first: the one the ladder
+ * lists first and the ratchet (./ratchet) weighs an agent's edit against.
  *
- * The hazard this closes: two floors on one thesis — "sell below $500" and a
- * stale "sell below $100" — are the same bucket, so exactly one survives
- * resolution, and until now that was whichever happened to come first in the
- * array. Half the time the live floor is the weaker one, and nothing on
- * screen says so. That is the SNOW failure with two numbers instead of one.
+ * The hazard this closed: two floors on one thesis — "sell below $500" and a
+ * stale "sell below $100" — once had exactly one survive resolution, and it
+ * was whichever came first in the array. Both now stay (a stock's rungs of a
+ * kind stack); the tightest is still read first.
  *
  * Only STOP-classified EXITs are reordered (`protectiveExitCloseReason` —
  * the same classifier the ratchet gate uses, so "protective" means one thing
@@ -203,7 +204,7 @@ const POSITION_SCOPED_ACTIONS = new Set(["ADD", "TRIM", "EXIT"]);
  *
  * Stable: equal-priority triggers keep their relative order.
  */
-function protectiveTightestFirst(
+export function protectiveTightestFirst(
   triggers: Trigger[],
   direction: string | null | undefined,
 ): Trigger[] {
@@ -261,7 +262,8 @@ export function resolveLadder(input: LadderLevels): ResolvedTrigger[] {
     ACCOUNT: order(input.account ?? []),
   };
 
-  const claimed = new Set<string>();
+  // Bucket → the level that owns it: the first level with a rung of that kind.
+  const claimed = new Map<string, TriggerLevel>();
   const out: ResolvedTrigger[] = [];
   // Bucket → the winning rung's index in `out`, so a later (lower) level
   // can record itself as the thing that rung overrode.
@@ -313,9 +315,9 @@ export function resolveLadder(input: LadderLevels): ResolvedTrigger[] {
         continue;
       }
       const bucket = triggerSlot(t);
-      // First level to claim a bucket owns it. Also dedupes within a
-      // level, matching mergeTriggers' within-list behavior.
-      if (claimed.has(bucket)) {
+      // First level to claim a bucket owns it; its own rungs of that kind all stay (they stack).
+      const owner = claimed.get(bucket);
+      if (owner !== undefined && owner !== level) {
         // Losing rung: annotate the winner with what it displaced, but
         // only the FIRST one found — "overrides the analyst rule" is what
         // the reader needs, not the whole chain down to the account.
@@ -325,8 +327,10 @@ export function resolveLadder(input: LadderLevels): ResolvedTrigger[] {
         }
         continue;
       }
-      claimed.add(bucket);
-      winnerIndexByBucket.set(bucket, out.length);
+      if (owner === undefined) {
+        claimed.set(bucket, level);
+        winnerIndexByBucket.set(bucket, out.length);
+      }
 
       const inherited = level !== (input.viewLevel ?? "THESIS");
       // Inherited rungs read fire state from the per-thesis map; thesis

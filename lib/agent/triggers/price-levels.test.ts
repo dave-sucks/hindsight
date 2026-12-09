@@ -94,9 +94,8 @@ describe("typedPriceOf and priceLines: a trigger's own price, and one chart line
 });
 
 describe("resolveLadder tie-break", () => {
-  it("keeps the tightest floor when two share a bucket, not the first", () => {
-    // Before this fix the evaluator fired whichever came first in the array,
-    // so the card could show one floor while a weaker one was live.
+  it("keeps both of a stock's floors in one bucket, the tightest first (they stack)", () => {
+    // Once the evaluator kept whichever came first in the array, so a weaker floor could be the live one.
     const out = resolveLadder({
       thesis: [
         trig(below(100), "EXIT", { id: "stale" }),
@@ -104,9 +103,7 @@ describe("resolveLadder tie-break", () => {
       ],
       direction: "LONG",
     });
-    const floors = out.filter((t) => t.action === "EXIT");
-    expect(floors).toHaveLength(1);
-    expect(floors[0].id).toBe("live");
+    expect(out.filter((t) => t.action === "EXIT").map((t) => t.id)).toEqual(["live", "stale"]);
   });
 
   it("still lets a thesis trigger override an inherited one in the same bucket", () => {

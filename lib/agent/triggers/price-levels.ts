@@ -33,9 +33,9 @@ import type { Trigger, TriggerAction } from "./types";
  * The slots the one-per-slot rule keeps: the line under the price (the floor, intraday or on the close), the
  * sale on the close, the upside sale. Two of one can't both matter (the nearer fires first), so a second one
  * replaces the first. A stock we hold may keep a floor and a sale on the close side by side: the floor is the
- * price it must never trade under, the sale on the close the playbook's failure line, the level a failed setup
- * closes back under (a breakout's pivot, a flag's high; `isCloseSaleLine`). A buy takes no slot: buys at prices
- * stack, a pullback buy under the price beside a breakout buy over it (`triggerSlot`).
+ * price it must never trade under, the sale on the close the level a failed setup closes back under (a
+ * breakout's pivot, a flag's high; `isCloseSaleLine`), whoever wrote it. Nothing else takes a slot: buys, adds,
+ * trims and Reviews at prices stack (./ops `collision`).
  */
 export type LevelSlot = "FLOOR" | "CLOSE_SALE" | "TARGET";
 
@@ -44,7 +44,7 @@ const isLong = (d: string | null | undefined) => d !== "SHORT";
 /** A sale at a price under the stock: the floor, or the sale on the close. Both are stops (the widest-stop cap, the owner's stop an agent may only tighten). */
 export const isSaleSlot = (slot: LevelSlot | null): boolean => slot === "FLOOR" || slot === "CLOSE_SALE";
 
-/** The slots code sets by a price (the `level` op): the floor, a target. The sale on the close is a playbook's line, written from its template. */
+/** The slots code sets by a price (the `level` op): the floor, a target. The sale on the close is written as a trigger. */
 export type SettableSlot = Exclude<LevelSlot, "CLOSE_SALE">;
 
 /** A typed price level's number and side of the trade, or null when the trigger isn't one. */
@@ -83,7 +83,7 @@ export function priceLines(triggers: readonly Pick<Trigger, "id" | "action" | "p
 /**
  * Which slot an absolute price trigger occupies, if any: the floor (a
  * downside EXIT on a holding, STOP_WATCHING on a watch), the sale on the close
- * (the playbook's failure line, `isCloseSaleLine`) or the upside sale (an
+ * (`isCloseSaleLine`) or the upside sale (an
  * upside EXIT). A Review takes no slot: it never blocks a sale (Dave, Dec 9);
  * nor does a buy: buys at prices stack (Dave, Dec 9). One trigger per slot is
  * the rule every write path keeps: a second one replaces the first.

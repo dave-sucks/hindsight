@@ -188,7 +188,7 @@ export type LineOnStock = (t: Template) => string | null;
  * (triggerSlot), else the line itself under another action (`playbookLineKey`: CSCO's pivot line written as a
  * Review before it became a sale). Pure.
  */
-function lineThere(stored: Trigger[]): (t: Trigger) => Trigger | undefined {
+export function lineThere(stored: Trigger[]): (t: Trigger) => Trigger | undefined {
   const bySlot = new Map(stored.map((t) => [triggerSlot(t), t]));
   const byLine = new Map(stored.flatMap((t) => {
     const k = playbookLineKey(t);

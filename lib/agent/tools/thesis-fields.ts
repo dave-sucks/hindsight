@@ -36,7 +36,7 @@ const sectionBullets = z
 /** The trigger edits, worded once for update_thesis and the writer's submit_thesis (their shapes come from lib/agent/triggers/schema.ts). */
 export const TRIGGER_EDITS = {
   ladder: "The new thesis's triggers: its buy, its floor and anything else it should act on, one trigger each. A watch gets nothing it is not given here.",
-  add: "Triggers to add. A stock keeps one trigger of a kind (the same measure, side and action): adding one of a kind it already has changes the one it has, so a second floor or upside sale replaces the first, and the reply says so. A holding may also keep its playbook's failure line, a sale on the close, beside its floor. A buy under the price and a buy over it are two kinds: both stay.",
+  add: "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one.",
   edit: "Changes, each by the trigger's id with only what changes: a new number, whether it waits for the close, what it does, who acts, a reason, or a whole new condition. A new number or condition needs a reason.",
   remove: "Triggers to remove, by id.",
 } as const;
