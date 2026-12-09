@@ -69,8 +69,9 @@ export function playbookLineKey(t: Slotted): string | null {
 }
 
 /**
- * `(slot, action)` for a trigger. A buy on a typed price is one slot whichever
- * way it's set: the price you'd start at. The sale on the close (a playbook's
+ * `(slot, action)` for a trigger. A buy is a kind like any other: a buy under
+ * the price and a buy over it (a pullback and a breakout) are two, and both
+ * stay. The sale on the close (a playbook's
  * failure line, `isCloseSaleLine`) is a slot of its own beside the floor, so
  * the ladder and the ratchet keep both. A removed condition is its own slot.
  * Takes the structural minimum so a loosely typed client-side rule can use it.
@@ -78,7 +79,6 @@ export function playbookLineKey(t: Slotted): string | null {
 export function triggerSlot(t: Slotted): string {
   const w = shapeOf(t.predicate);
   if (!w) return `retired:${JSON.stringify(t.predicate)}::${t.action}`;
-  if (t.action === "ENTER" && !isGroup(w) && measureOf(w).level?.(w)) return `${w.watch}:enter::ENTER`;
   if (isCloseSaleLine(t)) return `${whenSlot(w)}:close::EXIT`;
   return `${whenSlot(w)}::${t.action}`;
 }

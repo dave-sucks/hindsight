@@ -11,11 +11,12 @@
  * is none (the entry is the fill). A floor added on a watch is its Stop
  * watching line, on the close, as the Writer writes it now. Test-only.
  */
-import { levelSlotOf, type LevelSlot } from "@/lib/agent/triggers/price-levels";
+import { levelSlotOf, typedPriceOf, type LevelSlot } from "@/lib/agent/triggers/price-levels";
 import { levelOf, shapeOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
-const FIELDS: Array<[string, LevelSlot, string | null]> = [
+// The old `entry_price` edited the stock's buy at a price; a buy has no slot now (buys stack), so it is the first one.
+const FIELDS: Array<[string, LevelSlot | "ENTRY", string | null]> = [
   ["entry_price", "ENTRY", null],
   ["stop_loss", "FLOOR", "stop_basis"],
   ["target_price", "TARGET", "target_basis"],
@@ -40,7 +41,7 @@ export function oldLevelFieldsAsTriggerOps(
     if (typeof value !== "number" || (slot === "ENTRY" && opts.held)) continue;
     const said = basis && typeof call[basis] === "string" ? (call[basis] as string) : null;
     // On a stock the caller says we don't hold, an old Sell line is not the floor to edit: it is a Stop watching line.
-    const own = kept.find((t) => levelSlotOf(t, direction) === slot && !(slot === "FLOOR" && opts.held === false && t.action === "EXIT"));
+    const own = kept.find((t) => (slot === "ENTRY" ? t.action === "ENTER" && typedPriceOf(t) != null : levelSlotOf(t, direction) === slot) && !(slot === "FLOOR" && opts.held === false && t.action === "EXIT"));
     if (own) {
       const w = shapeOf(own.predicate);
       const current = w ? levelOf(w)?.value : undefined;

@@ -595,8 +595,12 @@ function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
 Rules run per op on the resulting list; a refused op is returned by id with
 the reason and the rest of the call lands (`data.trigger_ops` on the tool):
 
-- One trigger per bucket, one per plan slot: adding a second buy trigger,
-  target, floor or review cadence **edits the one that is there**. A
+- One trigger per bucket, one per plan slot: adding a second upside sale,
+  floor or review cadence **edits the one that is there**; a second floor or
+  upside sale says it replaced the first ("Replaced "Sell if below $150" with
+  "Sell if below $155""). Buys at prices stack (Dec 9): a buy under the price
+  and a buy over it are two buckets, so a pullback buy and a breakout buy both
+  stay; a second buy on the same side edits the first. A
   playbook's failure line, a sale at a price on the close marked as a
   holding's playbook line (`CLOSE_SALE`, `isCloseSaleLine`), is its own slot
   beside the floor (expert review F2-6): a holding may keep one of each. A

@@ -30,19 +30,21 @@ import type { Trigger, TriggerAction } from "./types";
 // ── Shape ──────────────────────────────────────────────────────────────
 
 /**
- * The slots the one-per-slot rule keeps: a buy, the line under the price (the floor, intraday or on the close),
- * the sale on the close, an upside rule. A stock we hold may keep a floor and a sale on the close side by side:
- * the floor is the price it must never trade under, the sale on the close the playbook's failure line, the level
- * a failed setup closes back under (a breakout's pivot, a flag's high; `isCloseSaleLine`).
+ * The slots the one-per-slot rule keeps: the line under the price (the floor, intraday or on the close), the
+ * sale on the close, the upside sale. Two of one can't both matter (the nearer fires first), so a second one
+ * replaces the first. A stock we hold may keep a floor and a sale on the close side by side: the floor is the
+ * price it must never trade under, the sale on the close the playbook's failure line, the level a failed setup
+ * closes back under (a breakout's pivot, a flag's high; `isCloseSaleLine`). A buy takes no slot: buys at prices
+ * stack, a pullback buy under the price beside a breakout buy over it (`triggerSlot`).
  */
-export type LevelSlot = "ENTRY" | "FLOOR" | "CLOSE_SALE" | "TARGET";
+export type LevelSlot = "FLOOR" | "CLOSE_SALE" | "TARGET";
 
 const isLong = (d: string | null | undefined) => d !== "SHORT";
 
 /** A sale at a price under the stock: the floor, or the sale on the close. Both are stops (the widest-stop cap, the owner's stop an agent may only tighten). */
 export const isSaleSlot = (slot: LevelSlot | null): boolean => slot === "FLOOR" || slot === "CLOSE_SALE";
 
-/** The slots code sets by a price (the `level` op): a buy, the floor, a target. The sale on the close is a playbook's line, written from its template. */
+/** The slots code sets by a price (the `level` op): the floor, a target. The sale on the close is a playbook's line, written from its template. */
 export type SettableSlot = Exclude<LevelSlot, "CLOSE_SALE">;
 
 /** A typed price level's number and side of the trade, or null when the trigger isn't one. */
@@ -79,16 +81,16 @@ export function priceLines(triggers: readonly Pick<Trigger, "id" | "action" | "p
 }
 
 /**
- * Which slot an absolute price trigger occupies, if any: the buy (ENTER), the
- * floor (a downside EXIT on a holding, STOP_WATCHING on a watch), the sale on
- * the close (the playbook's failure line, `isCloseSaleLine`) or the upside
- * sale (an upside EXIT). A Review takes no slot: it never blocks a sale (Dave,
- * Dec 9). One trigger per slot is the rule every write path keeps.
+ * Which slot an absolute price trigger occupies, if any: the floor (a
+ * downside EXIT on a holding, STOP_WATCHING on a watch), the sale on the close
+ * (the playbook's failure line, `isCloseSaleLine`) or the upside sale (an
+ * upside EXIT). A Review takes no slot: it never blocks a sale (Dave, Dec 9);
+ * nor does a buy: buys at prices stack (Dave, Dec 9). One trigger per slot is
+ * the rule every write path keeps: a second one replaces the first.
  */
 export function levelSlotOf(t: Trigger, direction: string | null): LevelSlot | null {
   const level = typedLevel(t, direction);
   if (!level) return null;
-  if (t.action === "ENTER") return "ENTRY";
   if (level.side === "DOWNSIDE" && isCloseSaleLine(t)) return "CLOSE_SALE";
   if (level.side === "DOWNSIDE") return t.action === "EXIT" || t.action === "STOP_WATCHING" ? "FLOOR" : null;
   return t.action === "EXIT" ? "TARGET" : null;
@@ -167,16 +169,6 @@ export function rationaleFor(
 ): string {
   const long = isLong(direction);
   const p = `$${price.toFixed(2)}`;
-  if (slot === "ENTRY") {
-    if (long) {
-      return above
-        ? `I buy when it breaks above ${p}.`
-        : `I buy when it comes back down to ${p}.`;
-    }
-    return !above
-      ? `I short when it breaks below ${p}.`
-      : `I short when it rallies to ${p}.`;
-  }
   if (slot === "FLOOR") {
     // On a thesis we don't own, the floor is a Stop watching line (DAV-226).
     if (!held) {
@@ -198,7 +190,7 @@ export function rationaleFor(
 
 /** Every note `rationaleFor` writes; a level set with no note of its own carries one (note.ts). */
 export const levelNotes = (): string[] =>
-  (["ENTRY", "FLOOR", "CLOSE_SALE", "TARGET"] as const).flatMap((slot) =>
+  (["FLOOR", "CLOSE_SALE", "TARGET"] as const).flatMap((slot) =>
     ["LONG", "SHORT"].flatMap((d) => [true, false].flatMap((held) => [true, false].map((above) => rationaleFor(slot, 1, d, held, above)))),
   );
 

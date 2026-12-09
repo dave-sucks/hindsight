@@ -20,9 +20,11 @@
  *     removal and its replacement in one call is a
  *     replace; an edit of a trigger the same call deletes comes back by id,
  *     neither applied — say which;
- *   - one trigger per bucket (and one per price slot — one buy, one floor,
- *     one upside rule): adding into an occupied bucket EDITS the trigger
- *     that is there;
+ *   - one trigger per bucket (and one per price slot — one floor, one sale
+ *     on the close, one upside sale): adding into an occupied bucket EDITS
+ *     the trigger that is there, and an add into a price slot says it
+ *     replaced the one there; buys at prices stack (a buy under the price
+ *     and one over it are two buckets);
  *   - an agent's level / pct / days edit carries a rationale, so the
  *     sentence can never disagree with the number again;
  *   - a sale ("Sell if", EXIT) is for a stock we hold and "Stop watching
@@ -200,7 +202,6 @@ export interface ApplyTriggerOpsOutput {
 }
 
 const SLOT_LABEL: Record<LevelSlot, string> = {
-  ENTRY: "Buy",
   FLOOR: "Stop",
   CLOSE_SALE: "Sale on the close",
   TARGET: "Upside",
@@ -427,7 +428,8 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
    * `meta.slotForText`: the slot a fill's level op names, for its line.
    * `meta.above`: the side the caller wrote on an added price trigger that
    * lands on this one. `meta.close`: the caller says whether it waits for
-   * the close.
+   * the close. `meta.replaces`: an add that landed on the trigger in its
+   * price slot (one floor, one upside sale): its line says it replaced it.
    */
   const doEdit = (
     op: Extract<TriggerOp, { op: "edit" }>,
@@ -435,6 +437,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
       slotForText?: LevelSlot;
       above?: boolean;
       close?: boolean;
+      replaces?: boolean;
     } = {},
   ) => {
     const { slotForText } = meta;
@@ -616,7 +619,10 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
       return refuse("edit", op.id, `${name}: no change`, "Nothing to change — the trigger already has these values.", { unchanged: true });
     }
     if (closeNotApplied) parts.push(notOnClose);
-    const text = parts.join("; ");
+    // A second one in a price slot replaces the first, said in words: "Replaced "Sell if below $110" with "Sell if below $105"".
+    const text = meta.replaces
+      ? [`Replaced "${describeTrigger(target)}" with "${describeTrigger(edited)}"`, ...(closeNotApplied ? [notOnClose] : [])].join("; ")
+      : parts.join("; ");
     // An edit that moves it to another kind of trigger (a new condition, a new action, the close setting) takes that
     // kind's place only when the stock has none: one per kind, on an edit as on an add (the second read of #1320: the
     // sale on the close set to sell during the day, beside the floor).
@@ -664,7 +670,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
           ...(trigger.trimPct !== undefined ? { trimPct: trigger.trimPct } : {}),
           ...(close !== undefined ? { close } : {}),
         },
-        { above: typed ? levelOf(typed)?.above : undefined },
+        { above: typed ? levelOf(typed)?.above : undefined, replaces: levelSlotOf(trigger, direction) != null },
       );
     }
     const id = trigger.id || mintId();
@@ -760,11 +766,6 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     price: number,
     extra: { rationale?: string; basis?: "intraday" | "close" } = {},
   ) => {
-    // A buy level on a stock we own would re-arm a purchase (the 2026-05-19
-    // shape: 35 of 36 buy tactical runs were on names already held).
-    if (slot === "ENTRY" && held) {
-      return refuse("edit", "", "Entry", "On a held stock the entry is the fill — it is not a trigger and cannot be edited.");
-    }
     const occupants = stored.filter((t) => levelSlotOf(t, direction) === slot);
     if (!(price > 0) || !Number.isFinite(price)) {
       return refuse("edit", "", SLOT_LABEL[slot], `${SLOT_LABEL[slot].toLowerCase()} must be a positive number.`);
@@ -784,9 +785,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     }
     const sided = predicateFor(slot, price, direction);
     const predicate: Condition = extra.basis === "close" ? { ...sided, settings: { close: true } } : sided;
-    const directional = direction === "LONG" || direction === "SHORT";
-    const action: TriggerAction =
-      slot === "ENTRY" ? (directional ? "ENTER" : "REVIEW") : isSaleSlot(slot) ? "EXIT" : "REVIEW";
+    const action: TriggerAction = isSaleSlot(slot) ? "EXIT" : "REVIEW";
     const id = mintId();
     const text = `${SLOT_LABEL[slot]} set: ${money(price)}`;
     const fresh: Trigger = {

@@ -2,9 +2,9 @@
  * ops.test.ts — the per-trigger edit contract (DAV-242).
  *
  * Every trigger change is one op on one trigger: add, edit by id, remove by
- * id, or a plan level (entry / target / stop) as the same op on the slot's
+ * id, or a plan level (target / stop) as the same op on the slot's
  * trigger. These pin what the replace-all write could never give: a second
- * buy trigger becomes an edit of the first, an edited trigger keeps its id
+ * floor replaces the first, an edited trigger keeps its id
  * and fired state, a refused op is returned by id while the rest lands, and
  * the sentence moves with the number.
  */
@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 
 describe("applyTriggerOps — one trigger per bucket", () => {
-  it("a second buy trigger becomes an edit of the first (GD / VST, DAV-231)", () => {
+  it("a buy on the other side of the price stacks beside the first (Dave, Dec 9: buys at prices stack)", () => {
     const out = watch([
       {
         op: "add",
@@ -68,12 +68,13 @@ describe("applyTriggerOps — one trigger per bucket", () => {
       },
     ]);
     expect(out.results).toEqual([
-      { op: "edit", id: "buy", ok: true, text: "Buy if above $183 → Buy if below $175", saved: "Buy if below $175 · when it fires: Send to Agent: an agent looks right away — Buy the pullback to $175 instead." },
+      { op: "add", id: "new-1", ok: true, text: "Added: Buy if below $175", saved: "Buy if below $175 · when it fires: Send to Agent: an agent looks right away — Buy the pullback to $175 instead." },
     ]);
     const buys = out.triggers.filter((t) => t.action === "ENTER");
-    expect(buys).toHaveLength(1);
-    expect(buys[0]).toMatchObject({
-      id: "buy",
+    expect(buys).toHaveLength(2);
+    expect(buys[0]).toMatchObject({ id: "buy", predicate: { watch: "price", is: "above", value: 183 } });
+    expect(buys[1]).toMatchObject({
+      id: "new-1",
       predicate: { watch: "price", is: "below", value: 175 },
       rationale: "Buy the pullback to $175 instead.",
     });
@@ -217,25 +218,31 @@ describe("applyTriggerOps — the ratchet, per op", () => {
   });
 });
 
-describe("applyTriggerOps — plan levels as ops", () => {
-  it("a buy set by its price alone takes the buy's side; the live price doesn't pick it", () => {
+describe("applyTriggerOps — buys at prices stack; a second floor replaces the first", () => {
+  it("a pullback buy under the price and a breakout buy over it both save", () => {
+    const pullback: Trigger = { id: "", predicate: { watch: "price", is: "below", value: 100 }, action: "ENTER", rationale: "Buy the pullback to $100." };
+    const breakout: Trigger = { id: "", predicate: { watch: "price", is: "above", value: 120 }, action: "ENTER", rationale: "Buy the breakout over $120." };
     const out = applyTriggerOps({
-      stored: [target, floor],
-      ops: [{ op: "level", slot: "ENTRY", price: 175 }],
+      stored: [],
+      ops: [
+        { op: "add", trigger: pullback },
+        { op: "add", trigger: breakout },
+      ],
       direction: "LONG",
       status: "WATCHING",
       actor: "AGENT",
-      currentPrice: 190,
+      currentPrice: 110,
       mintId,
     });
-    expect(out.results[0]).toMatchObject({ op: "add", id: "new-1", ok: true, text: "Buy set: $175" });
-    expect(out.triggers.find((t) => t.id === "new-1")).toMatchObject({ action: "ENTER", predicate: { watch: "price", is: "above", value: 175 } });
+    expect(out.results.map((r) => r.ok)).toEqual([true, true]);
+    expect(out.triggers.filter((t) => t.action === "ENTER").map((t) => t.predicate)).toEqual([pullback.predicate, breakout.predicate]);
   });
 
-  it("entry on a held stock is the fill, not a plan level", () => {
-    const out = applyTriggerOps({ stored: [floor], ops: [{ op: "level", slot: "ENTRY", price: 100 }], direction: "LONG", status: "HOLDING", actor: "AGENT", mintId });
-    expect(out.results[0].ok).toBe(false);
-    expect(out.triggers).toEqual([floor]);
+  it("a second floor replaces the first, and its line says so", () => {
+    const second: Trigger = { id: "", predicate: { watch: "price", is: "below", value: 155 }, action: "EXIT", rationale: "Under the new base low." };
+    const out = applyTriggerOps({ stored: [floor], ops: [{ op: "add", trigger: second }], direction: "LONG", status: "HOLDING", actor: "AGENT", currentPrice: 170, mintId });
+    expect(out.results[0]).toMatchObject({ ok: true, text: `Replaced "${describeTrigger(floor)}" with "${describeTrigger({ ...floor, predicate: second.predicate })}"` });
+    expect(out.triggers.filter((t) => t.action === "EXIT").map((t) => t.predicate)).toEqual([second.predicate]);
   });
 });
 
@@ -315,7 +322,7 @@ describe("applyTriggerOps — a removal and its replacement in one call", () => 
     const tighter = held(155);
     expect(tighter.results.map((r) => [r.op, r.ok, r.text])).toEqual([
       ["remove", false, "Removed: Sell if below $150"],
-      ["edit", true, "Stop $150 → $155 (tightened)"],
+      ["edit", true, 'Replaced "Sell if below $150" with "Sell if below $155"'],
     ]);
     expect(tighter.triggers.find((t) => t.id === "floor")!.predicate).toEqual({ watch: "price", is: "below", value: 155 });
   });
@@ -476,7 +483,7 @@ describe("an edit keeps the side (the live price never picks it)", () => {
     expect(out.results[0]).toMatchObject({ ok: true, text: "Buy: wording updated" });
   });
 
-  it("an add on the other side lands on the buy and takes the side it wrote", () => {
+  it("an add on the other side stacks beside the buy, each keeping the side it wrote", () => {
     const buy: Trigger = { id: "b", action: "ENTER", predicate: { watch: "price", is: "above", value: 350.52 }, rationale: "Back above the gap.", source: "AGENT" };
     const out = applyTriggerOps({
       stored: [buy],
@@ -487,9 +494,10 @@ describe("an edit keeps the side (the live price never picks it)", () => {
       currentPrice: 397,
       mintId,
     });
-    expect(out.triggers).toHaveLength(1);
-    expect(describeTrigger(out.triggers[0])).toMatch(/^Buy if below \$350\.52/);
-    expect(out.results[0]).toMatchObject({ ok: true, text: "Buy if above $350.52 → Buy if below $350.52" });
+    expect(out.triggers).toHaveLength(2);
+    expect(describeTrigger(out.triggers[0])).toMatch(/^Buy if above \$350\.52/);
+    expect(describeTrigger(out.triggers[1])).toMatch(/^Buy if below \$350\.52/);
+    expect(out.results[0]).toMatchObject({ ok: true, text: "Added: Buy if below $350.52" });
   });
 
   it("a floor moved above the price stays a floor (edit_triggers' reply then says it is true now)", () => {

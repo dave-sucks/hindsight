@@ -67,13 +67,20 @@ describe("DOCU 09-28: the trigger run's call, and the buy moved to the close", (
     expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: expect.stringContaining("fires on the close") })]);
   });
 
-  it("an on-close buy added onto the stock's buy: the buy it lands on is kept and carries the close", async () => {
-    const r = await save({ add_triggers: [{ action: "ENTER", predicate: { watch: "price", is: "above", value: 67, settings: { close: true } }, rationale: "Buy a close back above $67: the reversal the pullback setup confirms on." }] });
+  it("an on-close buy added onto the stock's buy, on its side: the buy it lands on is kept and carries the close", async () => {
+    const r = await save({ add_triggers: [{ action: "ENTER", predicate: { watch: "price", is: "below", value: 67, settings: { close: true } }, rationale: "Buy a close under $67: the pullback confirmed on the close." }] });
     landed(r);
     const buys = (r.db.store.thesis[0].triggers as Array<Trig & { action: string }>).filter((t) => t.action === "ENTER");
     expect(buys.map((t) => t.id)).toEqual([BUY]);
     expect(buys[0].predicate.settings).toEqual({ close: true });
-    expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: "Buy if below $67 → Buy if above $67 · only on the close" })]);
+    expect(opsOf(r)).toEqual([expect.objectContaining({ id: BUY, ok: true, text: expect.stringContaining("fires on the close") })]);
+  });
+
+  it("an on-close buy over the price added beside the pullback buy: both stay (buys at prices stack, Dave, Dec 9)", async () => {
+    const r = await save({ add_triggers: [{ action: "ENTER", predicate: { watch: "price", is: "above", value: 67, settings: { close: true } }, rationale: "Buy a close back above $67: the reversal the pullback setup confirms on." }] });
+    landed(r);
+    const buys = (r.db.store.thesis[0].triggers as Array<Trig & { action: string }>).filter((t) => t.action === "ENTER");
+    expect(buys.map((t) => t.predicate)).toEqual([{ watch: "price", is: "below", value: 67 }, { watch: "price", is: "above", value: 67, settings: { close: true } }]);
   });
 
   it("edit_triggers close: false on an on-close buy: the setting comes off and the reply line says it fires intraday", async () => {
