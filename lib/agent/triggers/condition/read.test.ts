@@ -235,3 +235,18 @@ describe("the group's fund against its average (expert review 1.15, g-group-turn
     expect(SHAPE_CHECKER.holds(above, at(410, "INTRADAY", false))).toBe(false);
   });
 });
+
+describe("down from the 20-day high: the event watch's dip (expert review 1.16)", () => {
+  // live(100) has a 20-day high of $105.
+  it.each([
+    [10, 94.5, true],
+    [10, 94.51, false],
+    [10, 110, false],
+    [5, 99.75, true],
+  ])("%s%% or more under the 20-day high at $%s reads %s", (pct, price, holds) => {
+    expect(SHAPE_CHECKER.holds({ watch: "move", is: "below", value: pct, variable: "high20" }, withPrice(live(100), price))).toBe(holds);
+  });
+  it("is only down from it, and reads false with no snapshot", () => {
+    expect(SHAPE_CHECKER.holds({ watch: "move", is: "below", value: 10, variable: "high20" }, { ...live(100), indicators: null })).toBe(false);
+  });
+});

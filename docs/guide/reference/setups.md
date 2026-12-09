@@ -1,10 +1,10 @@
 # Playbooks
 
-**Every playbook, with its rules.** The 8 kinds of trade an analyst can take. Each is two parts: its words (what it is, what qualifies, how to read it, its rules) and its triggers.
+**Every playbook, with its rules.** The 8 trade playbooks, the kinds of trade an analyst can take, then the 4 watching playbooks, one per analyst, that a watched stock waits on until a way in starts. Each is two parts: its words (what it is, what qualifies, how to read it, its rules) and its triggers.
 
 This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its floor trigger's closest distance there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).
 
-Each playbook carries its own buy condition.
+Each trade playbook carries its own buy condition. A watching playbook's triggers only ask for a look: when one decides a way has started, the stock moves onto that way's trade playbook.
 
 ## Base breakout
 
@@ -364,3 +364,153 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 - Review every 7 days. The watch's clock, kept on the holding.
 - Add if above the 50-day average · only on the close and on 1.5× normal volume or more and 5 trading days after the buy and up 1% from what we paid. Half again on the first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.
 - Review if 30 trading days after the buy and below the 50-day average · only on the close. Not back over its 50-day 30 trading days after the buy: the turn is taking too long.
+
+# Watching playbooks
+
+## Tech leader watch
+
+`LEADER_WATCH`
+
+The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; the triggers say when to look.
+
+**What qualifies:**
+
+- Sales up 20% or more on a year ago, and growing faster than a year ago
+- Above its 200-day average, with the 200-day rising
+- Within 25% of its 52-week high
+- Ahead of the S&P over 3 months
+- For the sell-off way, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off
+
+**The ways in** (each moves the stock onto a trade playbook):
+
+- Breakout from a base, onto Base breakout: Four or more weeks sideways (a flat base within about 15%, a cup to a third deep), ending in a tight area on drying volume; it starts on a close above the base's high on heavy volume
+- A flag after a run, onto Momentum-leader flag: Up 30% or more in about 3 months, then 3 to 15 quiet days within 10–15% of the high, on light volume; it starts when the stock clears the flag's high on heavy volume
+- A gap on news, onto Episodic pivot / earnings gap: Opens 8% or more higher on news that changes next year's numbers, trading at 3× its normal pace; it starts above the high of its first 30 minutes, on the gap day or within 10 trading days
+- The first pullback, onto Pullback to a rising moving average: Back to a rising 50-day on light volume after a breakout; it starts the day the stock turns up 1% or more off the average
+- Fell with its group, onto Leader after a sector sell-off: 20% or more under its high because its whole group fell, with no news of its own; it starts on its first close back over its 20-day, once it holds a higher low and its group's fund is back over its own 20-day
+
+**How to read it:**
+
+- Read the chart line on its row (basing, running, pulled back, gapped) and the trigger that fired
+- A stock already 5% past its buy point is not a way in: wait for its next one, a flag, a new base, a pullback
+- When two ways are true at once, take the one whose floor is closer
+
+**When it's done:**
+
+- Done when the reason it led is gone: growth slows two quarters in a row, the product that carried it fades, or its group stops leading
+
+**Triggers on a watch:**
+
+- Review if above the 20-day high and on 1.5× normal volume or more. A base or a flag may be breaking out: check the base, the volume, and how far past the high it is.
+- Review if gapped up 8% or more and on 3× normal volume or more. News is repricing it: read the news; the first 30 minutes' high is the line.
+- Review if within 2% of the 50-day average and the 50-day average is rising. The first pullback: buy the turn up, not the falling day.
+- Review if holding a higher low 3% or more above the 60-day low and its group's fund is above its 20-day average · only on the close. The group's selling may be over: is this the sell-off leader's way in?
+- Review if on the report's first trading day. A report can start a gap, break a base, or end the case.
+- Review every 14 days. Is it still a leader, and which way is it forming?
+
+## Report watch
+
+`REPORT_WATCH`
+
+Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that doesn't give us a way in leaves the stock waiting for the next one.
+
+**What qualifies:**
+
+- Beat earnings estimates by 5% or more, beat on sales, and raised guidance
+- The report day closed up, beat the S&P that day, and traded at least 2× normal volume; a 15–20% day is the best of it, not too late
+- Not already 5% past the report day's high at the first look
+
+**The ways in** (each moves the stock onto a trade playbook):
+
+- The drift, onto Post-earnings drift: It starts when the stock trades above the report day's high within 5 trading days of it
+- A report day that gaps 8% or more, onto Episodic pivot / earnings gap: When the news changes next year's numbers by a lot; it starts above the first 30 minutes' high, that day or within 10 trading days. The drift or this, not both
+- The second look, onto Pullback to a rising moving average: 1 to 6 weeks after the report day, back to its rising 50-day on light volume, turning up, with the next report 10 or more trading days away
+
+**How to read it:**
+
+- The size of the report day is the edge: a day under 5% is the weakest drift, worth half size or a pass
+- A close under the report day's middle says the report isn't holding yet; a close under its low says the drift failed: no drift buy on this report
+
+**When it's done:**
+
+- Ten trading days before the next report, decide: keep it through the report (a new report day can start a new drift) or let it go
+- Done when the case breaks, any day
+
+**Triggers on a watch:**
+
+- Review if within 5 trading days after the report's first trading day and above the 20-day high and on 1.5× normal volume or more. The report may be holding: check it trades above the report day's high, the drift's start.
+- Review if on the report's first trading day and gapped up 8% or more and on 3× normal volume or more. A gap that big may be a pivot, not only a drift.
+- Review if within 2% of the 50-day average and the 50-day average is rising. The second look, if the report day was 1 to 6 weeks ago.
+- Review if within 14 days before earnings. Keep it through the report, or let it go.
+- Review if on the report's first trading day. A new report can start a new drift.
+
+## Compounder watch
+
+`COMPOUNDER_WATCH`
+
+Businesses that compound for years. We wait for one of three ways in and buy in two halves. The price picks the day; the business decides whether we keep watching.
+
+**What qualifies:**
+
+- Return on capital averaged 20% or more over five years, with no year under 15%
+- Free cash flow at least 80% of net income over those years
+- Gross margin within 5 points of its five-year high
+- A business that will be worth more in 3 to 5 years, said in the thesis
+
+**The ways in** (each moves the stock onto a trade playbook):
+
+- A quiet pullback, onto Compounder accumulation: Within 2% of a rising 50-day, above the 200-day, turning up 1% or more on the day
+- A clean breakout, onto Compounder accumulation: Above a base's high on heavy volume, at most 5% past it, above the 200-day
+- A market-wide fall, onto Compounder accumulation: The S&P's first close back over its 20-day after a fall of 5% or more, with the stock above its 200-day and the case intact
+
+**How to read it:**
+
+- A great business at new highs is working, not extended
+- A stock under a falling 200-day is not a way in: wait
+
+**When it's done:**
+
+- Done when the business breaks (the reason we named, a guidance cut, a margin break), never on a price
+
+**Triggers on a watch:**
+
+- Review if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. The quiet pullback may be here: buy the turn up.
+- Review if above the 20-day high and on 1.5× normal volume or more and above the 200-day average. The clean breakout, if it is above its base's high and at most 5% past it.
+- Review if on the report's first trading day. The business checkpoint.
+- Review every 90 days. Is the business still one we want to own?
+
+## Event watch
+
+`EVENT_WATCH`
+
+Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. There are two ways in, both inside the run-up window. Days here are calendar days.
+
+**What qualifies:**
+
+- An FDA decision date, an advisory vote or a dated readout in the company's own filings; never a guided window
+- 21 to 70 days away when we buy
+- Cash to last past the decision
+- A positive advisory vote, if there was one
+
+**The ways in** (each moves the stock onto a trade playbook):
+
+- The run-up, onto Pre-catalyst run-up (PDUFA and dated binaries): A new 20-day high inside the window: the market has started pricing the date
+- The dip, onto Pre-catalyst run-up (PDUFA and dated binaries): 10% or more under its 20-day high inside the window, turning up 1% or more on the day, with nothing in its own news that changes the odds
+
+**How to read it:**
+
+- Read the stock's own news before buying a dip: a dip on a peer's bad decision on the same kind of drug is not a dip to buy
+- More than 15% under its high, find out why first
+
+**When it's done:**
+
+- Done when the decision is out (unless another dated one follows), or the date slips out of the window
+- Done earlier when the case breaks: the FDA asks for more, an advisory committee votes against it, a peer's drug of the same kind is turned down, or the company has to raise money before the decision
+
+**Triggers on a watch:**
+
+- Review 70 to 66 days before the event date. The window opens.
+- Review if above the 20-day high and within 70 to 21 days before the event date. The run-up.
+- Review if down 10% from the 20-day high and up 1% from yesterday's close and within 70 to 21 days before the event date. The dip.
+- Review if the Market Reviewer writes a high note on it. FDA letters and trial results show up first in the news.
+- Review 1 day after the event date. The answer is out: end the watch, or set the next date.

@@ -69,9 +69,9 @@ Takes: is below (a pullback to it) or above (a break through it) the price in va
 
 `watch: "move"` · is: `below` / `near` / `above` · value: more than 0% and under 100% · actions: buy, add, trim, sell, stop watching, review · reads: the live quote
 
-`is`: below fires once the price is down that % or more from the line in variable (from the high since we bought: a trail); near fires once the price is within that % of the line (an average, the 52-week high); above fires once the price is up that % or more from the line.
+`is`: below fires once the price is down that % or more from the line in variable (from the high since we bought: a trail; from the 20-day high: a dip); near fires once the price is within that % of the line (an average, the 52-week high); above fires once the price is up that % or more from the line.
 
-Takes: is near (within) value % of an average or high52; below or above by value % from a recent close or entry; below from peak (the high since we bought: a trail). settings.close, settings.at.
+Takes: is near (within) value % of an average or high52; below or above by value % from a recent close or entry; below from peak (the high since we bought: a trail) or high20 (that % or more under the 20-day high). settings.close, settings.at.
 
 **Variables** (the number is measured from it):
 

@@ -74,7 +74,7 @@ export const move: MeasureDef = {
   type: "price",
   label: "% Move",
   buttons: [
-    { is: "below", label: "Down", means: "the price is down that % or more from the line in variable (from the high since we bought: a trail)" },
+    { is: "below", label: "Down", means: "the price is down that % or more from the line in variable (from the high since we bought: a trail; from the 20-day high: a dip)" },
     { is: "near", label: "Within", means: "the price is within that % of the line (an average, the 52-week high)" },
     { is: "above", label: "Up", means: "the price is up that % or more from the line" },
   ],
@@ -166,7 +166,7 @@ export const move: MeasureDef = {
     if (atPeak(c)) return c.variable === "entry" && c.is === "above" && c.settings?.close !== true;
     if (c.is === "near") return SMA_PERIOD[c.variable] != null || c.variable === "high52";
     if (c.is !== "above" && c.is !== "below") return false;
-    return MOVE_WINDOW[c.variable] != null || c.variable === "entry" || (c.variable === "peak" && c.is === "below");
+    return MOVE_WINDOW[c.variable] != null || c.variable === "entry" || ((c.variable === "peak" || c.variable === "high20") && c.is === "below");
   },
   // What the condition sent wrong, by its field. "peak" names two things: the line a trail falls from (variable) and
   // when a gain is read (settings.at); an agent asking for "10% off the high since we bought" can send either (F3).
@@ -179,6 +179,7 @@ export const move: MeasureDef = {
       return `${sent("settings.at", "peak")} reads our best gain since the buy, so it takes only ${sent("is", "above")} from ${sent("variable", "entry")}, not on the close; ${trail} and no \`settings.at\`.`;
     }
     if (c.variable === "peak" && c.is != null && c.is !== "below") return `From the high since we bought (${sent("variable", "peak")}) a move is only down: ${sent("is", "below")}, not ${sent("is", c.is)}.`;
+    if (c.variable === "high20" && c.is === "above") return `From the 20-day high a move is only down: ${sent("is", "below")} (that % or more under it).`;
     const line = c.variable != null && (SMA_PERIOD[c.variable] != null || c.variable === "high52");
     if (line && (c.is === "above" || c.is === "below")) return `An average or the 52-week high takes only ${sent("is", "near")} (within that % of it); ${trail}.`;
     if (c.is === "near" && c.variable != null && !line) {
@@ -189,8 +190,8 @@ export const move: MeasureDef = {
     }
     return null;
   },
-  takes: 'is near (within) value % of an average or high52; below or above by value % from a recent close or entry; below from peak (the high since we bought: a trail). settings.close, settings.at.',
-  shape: "A % move is within an average or the 52-week high, up or down from a recent close or what we paid, or down from the high since we bought; any of them can wait for the close. Read at the high since we bought, it is only a gain up from what we paid: our best gain since the buy.",
+  takes: 'is near (within) value % of an average or high52; below or above by value % from a recent close or entry; below from peak (the high since we bought: a trail) or high20 (that % or more under the 20-day high). settings.close, settings.at.',
+  shape: "A % move is within an average or the 52-week high, up or down from a recent close or what we paid, or down from the high since we bought or the 20-day high; any of them can wait for the close. Read at the high since we bought, it is only a gain up from what we paid: our best gain since the buy.",
 };
 
 /** "it has been up 10% from what we paid": the value half without the "at the high since we bought" setting, which the tense says. */

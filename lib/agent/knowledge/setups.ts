@@ -19,6 +19,7 @@ import { etTradingDayDate } from "@/lib/market-hours";
 import { applySetupOverride, type SetupOverrides } from "./setup-overrides";
 import type { Condition, When } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template } from "./playbook-templates";
+import { WATCHING_IDS, WATCHING_WORDS, type WayIn } from "./watching-playbooks";
 
 // ── The numbers code prices ───────────────────────────────────────────────
 // A playbook's numbers live where they act: in a trigger's condition, or in its words. These two are the only ones
@@ -94,6 +95,8 @@ export interface PlaybookWords {
    * when. Priced at the buy and kept on its Order (lib/agent/expectation.ts); nothing trades on it.
    */
   expects?: { to: ExpectedTo; by: ExpectedBy };
+  /** A watching playbook's ways in, each onto the trade playbook a look moves the stock onto when it starts (./watching-playbooks). */
+  ways?: WayIn[];
 }
 
 /**
@@ -166,7 +169,8 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
 
 // ── The catalog ───────────────────────────────────────────────────────────
 
-export const SETUP_IDS = [
+/** The trade playbooks: each brings one buy, its floor and its sells. */
+export const TRADE_SETUP_IDS = [
   "BASE_BREAKOUT",
   "MOMENTUM_FLAG",
   "EPISODIC_PIVOT",
@@ -176,6 +180,8 @@ export const SETUP_IDS = [
   "COMPOUNDER_ACCUMULATION",
   "SECTOR_SELLOFF_LEADER",
 ] as const;
+/** Every playbook: the trade playbooks, then the watching playbooks a watch waits on (expert review 1.16). */
+export const SETUP_IDS = [...TRADE_SETUP_IDS, ...WATCHING_IDS] as const;
 export type SetupId = (typeof SETUP_IDS)[number];
 
 /**
@@ -499,7 +505,12 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
   },
 ];
 
-export const SETUPS: Setup[] = CATALOG.map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
+const WATCHING_CATALOG = WATCHING_IDS.map((id) => ({ id, words: WATCHING_WORDS[id] }));
+export const SETUPS: Setup[] = [...CATALOG, ...WATCHING_CATALOG].map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
+
+/** A watching playbook: one with ways in, whose triggers only ask for a look. */
+export const isWatchingPlaybook = (s: Pick<Setup, "words">): boolean => !!s.words.ways?.length;
+
 
 // ── Read off the triggers ─────────────────────────────────────────────────
 
@@ -548,7 +559,8 @@ export const closestAtrOf = (s: Pick<Setup, "triggers">): number => floorOf(s)?.
  */
 export function setupsForAnalyst(setupIds: readonly string[] | null | undefined, overrides?: SetupOverrides): Setup[] {
   const chosen = (setupIds ?? []).filter(isNamedSetup);
-  const list = chosen.length ? chosen.map((id) => SETUPS.find((s) => s.id === id)!) : SETUPS;
+  // A blank list gets the trade playbooks: a watching playbook is the analyst's own, chosen by its owner.
+  const list = chosen.length ? chosen.map((id) => SETUPS.find((s) => s.id === id)!) : SETUPS.filter((s) => !isWatchingPlaybook(s));
   return overrides ? list.map((s) => applySetupOverride(s, overrides[s.id])) : list;
 }
 

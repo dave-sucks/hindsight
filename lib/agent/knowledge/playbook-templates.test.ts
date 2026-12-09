@@ -12,7 +12,7 @@ import { readFileSync } from "fs";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template, type WrittenOn } from "./playbook-templates";
 import { fillValue, holdingLineOps, holdingLinesOff, playbookBuysBlock, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
-import { PLACEHOLDERS, SETUPS, playbookTitle, templatePlaceholders, type Placeholder } from "./setups";
+import { isWatchingPlaybook, PLACEHOLDERS, SETUPS, playbookTitle, templatePlaceholders, type Placeholder } from "./setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
@@ -255,8 +255,10 @@ describe("what a buy on each playbook looks like, for the run that matches a fil
 
   it("is one line a playbook: its name, its own buy triggers as sentences, and how to read it", () => {
     expect(lines[0]).toBe("## What a buy on each of your playbooks looks like");
-    expect(lines.slice(1)).toHaveLength(SETUPS.length);
-    for (const [i, s] of SETUPS.entries()) {
+    // A watching playbook has no buy of its own: its ways are the trade playbooks listed here.
+    const trade = SETUPS.filter((s) => !isWatchingPlaybook(s));
+    expect(lines.slice(1)).toHaveLength(trade.length);
+    for (const [i, s] of trade.entries()) {
       const line = lines[i + 1];
       expect(line.startsWith(`- ${playbookTitle(s)}: `)).toBe(true);
       const buys = templates(s.id).filter((t) => t.writtenOn === "WATCH" && t.action === "ENTER");
