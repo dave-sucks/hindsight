@@ -318,6 +318,7 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
     "{gapDayHigh}": gapUp?.high,
     "{gapDayMid}": gapUp?.mid,
     "{gapDayLow}": gapUp?.low,
+    "{reportDayHigh}": c?.reportDay?.high,
     "{reportDayMid}": c?.reportDay?.mid,
     "{reportDayLow}": c?.reportDay?.low,
     "{swingLow}": c?.swings.lastLow?.price,

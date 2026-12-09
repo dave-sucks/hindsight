@@ -98,7 +98,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 | On a watch | How the level is picked |
 |---|---|
 | None before the report | The account's look after a report wakes a run on the report's first trading day |
-| Buy if above $M and within 3 trading days after the report's first trading day | M: the middle of the report day, the first session that traded the report, gap or no gap (expert review 1.6). Written on days 1–3 after a report with EPS 5%+ over, a revenue beat and guidance raised, on a report day that closed above the close before the report, beat the S&P that day and traded 2×+ its 20-day volume, judged once that day has closed; not already 10% past the report day's middle; already true then, so it fires at the next check. Past day 3 it no longer fires: past them the playbook no longer applies |
+| Buy if above $H and within 3 trading days after the report's first trading day | H: the high of the report day, the first session that traded the report, gap or no gap (expert review 1.6; the high, not the middle, since 1.16-2). Written on days 1–3 after a report with EPS 5%+ over, a revenue beat and guidance raised, on a report day that closed above the close before the report, beat the S&P that day and traded 2×+ its 20-day volume, judged once that day has closed; not already 10% past the report day's middle; already true then, so it fires at the next check. Past day 3 it no longer fires: past them the playbook no longer applies |
 | Review every 7 days | The first one after day 3 re-writes the stock on the pullback playbook or lets it go |
 | Stop watching if below $L on the close | L: the report day's low |
 

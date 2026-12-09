@@ -82,7 +82,7 @@ describe("a playbook trigger by its reference", () => {
 
   it("the same call may name the playbook it reads from: naming it on a watch writes its watch lines (expert review 1.16-5)", async () => {
     const r = await edit({ setup_id: "PEAD", add: [{ playbook_trigger: "W1" }] }, { setupId: null });
-    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1126.86 and within 3 trading days after the report's first trading day", "Review every 7 days", "Stop watching if below $1100.53 · only on the close"]);
+    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1153.19 and within 3 trading days after the report's first trading day", "Review every 7 days", "Stop watching if below $1100.53 · only on the close"]);
   });
 });
 

@@ -148,7 +148,7 @@ describe("the setup catalog", () => {
   // yesterday's close behaves as a buy is the trigger tool's to say (F1-35's sentence came out of the rules).
   it("the two playbooks that buy on a report say where the buy sits, a line the report day drew, in what they are (expert review F1-35)", () => {
     expect(getSetup("EPISODIC_PIVOT")?.words.about).toMatch(/^Buy above the gap day's high\b/);
-    expect(getSetup("PEAD")?.words.about).toMatch(/^Buy while the stock holds above the middle of a strong report day\b/);
+    expect(getSetup("PEAD")?.words.about).toMatch(/^Buy when the stock trades above the high of a strong report day\b/);
     for (const s of SETUPS) expect([s.id, [s.words.about, ...s.words.rules].some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
   });
 
@@ -207,7 +207,7 @@ describe("read_knowledge_library — topic 'setup'", () => {
     expect(content).toContain("Post-earnings drift (PEAD)");
     expect(content).toBe(playbookText(getSetup("PEAD")!, playbookTemplates(null, "PEAD")));
     expect(content).toContain("What qualifies a buy: Reported 1 to 3 trading days ago");
-    expect(content).toContain("Its lines for a stock we watch:\n- W1 · Buy if above {reportDayMid} (the report day's middle) and within 3 trading days after the report's first trading day — The report held: above the report day's middle.");
+    expect(content).toContain("Its lines for a stock we watch:\n- W1 · Buy if above {reportDayHigh} (the report day's high) and within 3 trading days after the report's first trading day — The report kept going: above the report day's high.");
     // A holding's lines are H1, H2…: those that come with the buy, then those written at the fill.
     expect(content).toContain("Its lines for a stock we hold:\n- H1 · Sell if below {sellPrice} (the sell price) — ");
     // No trim and no Review of its own after the buy (review 1.6): the floor, then the kept 7-day clock.

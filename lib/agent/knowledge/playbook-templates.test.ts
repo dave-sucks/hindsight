@@ -25,7 +25,7 @@ const LETTERS: Record<string, Record<string, string>> = {
   PRE_CATALYST: { "{pivot}": "$P", "{pivotChase}": "$C", "{high20}": "$H", "{swingLow}": "$L", "{sellPrice}": "$S", "{priorHigh}": "$H" },
   BASE_BREAKOUT: { "{pivot}": "$P", "{pivotChase}": "$C", "{pivotExpected}": "$E", "{baseLow}": "$L", "{sellPrice}": "$S" },
   MA_PULLBACK: { "{sellPrice}": "$S", "{priorHigh}": "$H" },
-  PEAD: { "{reportDayMid}": "$M", "{reportDayLow}": "$L", "{sellPrice}": "$S" },
+  PEAD: { "{reportDayHigh}": "$H", "{reportDayLow}": "$L", "{sellPrice}": "$S" },
   EPISODIC_PIVOT: { "{gapDayHigh}": "$H", "{gapDayMid}": "$M", "{gapDayLow}": "$L", "{sellPrice}": "$L" },
   COMPOUNDER_ACCUMULATION: { "{pivot}": "$P", "{pivotChase}": "$C", "{sellPrice}": "$S" },
 };

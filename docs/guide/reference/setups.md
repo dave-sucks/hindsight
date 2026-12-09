@@ -143,7 +143,7 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 
 `PEAD`
 
-Buy while the stock holds above the middle of a strong report day, sell under that day's low, and hold to the next report with no trim; held for weeks. The market takes weeks to price a big surprise, so a report it bought hard on heavy volume keeps drifting, and the bigger that day's move, the further it drifts.
+Buy when the stock trades above the high of a strong report day, in the 3 trading days after it, sell under that day's low, and hold to the next report with no trim; held for weeks. The market takes weeks to price a big surprise, so a report it bought hard on heavy volume keeps drifting, and the bigger that day's move, the further it drifts.
 
 **What qualifies:**
 
@@ -174,7 +174,7 @@ Buy while the stock holds above the middle of a strong report day, sell under th
 
 **Triggers on a watch:**
 
-- Buy if above {reportDayMid} and within 3 trading days after the report's first trading day. The report held: above the report day's middle.
+- Buy if above {reportDayHigh} and within 3 trading days after the report's first trading day. The report kept going: above the report day's high.
 - Review every 7 days. The first one after day 3 re-writes the stock on the pullback playbook or lets it go.
 - Stop watching if below {reportDayLow} · only on the close. The report day's low.
 

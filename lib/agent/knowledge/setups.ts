@@ -132,6 +132,7 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{gapDayHigh}": "the high of the newest gap up on the chart's Gaps line",
   "{gapDayMid}": "the middle of that gap day",
   "{gapDayLow}": "the low of that gap day, the market's own line",
+  "{reportDayHigh}": "the high of the report day (the first session that traded the last report) on the chart's Report day line",
   "{reportDayMid}": "the middle of the report day (the first session that traded the last report) on the chart's Report day line",
   "{reportDayLow}": "the low of the report day, the market's own line on the report",
   "{swingLow}": "the last swing low on the chart's Swings line",
@@ -158,6 +159,7 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
   "{gapDayHigh}": "the gap day's high",
   "{gapDayMid}": "the gap day's middle",
   "{gapDayLow}": "the gap day's low",
+  "{reportDayHigh}": "the report day's high",
   "{reportDayMid}": "the report day's middle",
   "{reportDayLow}": "the report day's low",
   "{swingLow}": "the last swing low",
@@ -378,7 +380,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Post-earnings drift",
       about:
-        "Buy while the stock holds above the middle of a strong report day, sell under that day's low, and hold to the next report with no trim; held for weeks. The market takes weeks to price a big surprise, so a report it bought hard on heavy volume keeps drifting, and the bigger that day's move, the further it drifts.",
+        "Buy when the stock trades above the high of a strong report day, in the 3 trading days after it, sell under that day's low, and hold to the next report with no trim; held for weeks. The market takes weeks to price a big surprise, so a report it bought hard on heavy volume keeps drifting, and the bigger that day's move, the further it drifts.",
       qualifies: [
         "Reported 1 to 3 trading days ago: the buy is made in those days, and past them the playbook no longer applies",
         "An EPS surprise of 5% or more and a revenue beat; guidance raised",

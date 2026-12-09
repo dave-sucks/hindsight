@@ -76,7 +76,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +110, the work list finishes each stock (its decision and its note) before the next, and the watches are read after every stock started is finished (scored: three morning runs made the right call and ran out of turns before the note).
   // 2026-12-09: +22,869, the reviewers' fixes (#1393, Dave's yes): the analyst's playbooks in full, as the trigger run gets them, in place of the index (+22,266 on the sample's analyst); what-holds says when a trader moves a stock, carries a second buy, adds a Review or only updates the thesis (+490); a watch with no playbook and a Review to bring it back waits, let go only when nothing would ever make a playbook fit (+113).
   // 2026-12-09: +85, rebased onto #1402: the playbooks' words, now read in full by the morning run.
-  daily: 37_467,
+  // 2026-12-09: +32, expert review 1.16-2: the drift's words say its buy is above the report day's high, in the 3 trading days after it.
+  daily: 37_499,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -321,7 +322,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, playbook review §8 item 1 (Dave's yes): the trigger add field says buys at prices stack and a second floor or upside sale replaces the first.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the reviewers' fixes (#1393): propose_move says a playbook switch within the same analyst is the run that sees the stock, not the Writer.
-  "research-run": 29_457,
+  // 2026-12-09: +17, expert review 1.16-2: edit_triggers names the new chart key {reportDayHigh}.
+  "research-run": 29_474,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -395,7 +397,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, the same.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the same.
-  tactical: 28_848,
+  // 2026-12-09: +17, the same.
+  tactical: 28_865,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.

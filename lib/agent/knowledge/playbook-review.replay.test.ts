@@ -1,11 +1,11 @@
 /**
  * Three playbook fixes from the playbook review (2026-11-17), through the evaluator's cron handler.
  *
- * 1. PEAD's buy is the report holding: "Buy if above {reportDayMid}", in the 3 trading days after the report
+ * 1. PEAD's buy is the report kept going: "Buy if above {reportDayHigh}", in the 3 trading days after the report
  *    day (Dec 9). Written on days 1–3 it is already true, so it fires at the next check (since 2026-11-23; it waited for the close). No stock is on
  *    the PEAD playbook yet; AAOI (PEAD Specialist, WATCHING) stands in with its 2026-11-11 gap as the
- *    11-16 snapshot stores it (+6.8%, low $51.53, middle $54.74) and its closes ($55.86 on 11-11,
- *    $52.85 on 11-12). The buy reads only the gap's middle.
+ *    11-16 snapshot stores it (+6.8%, low $51.53, middle $54.74, so high $57.95) and its closes ($55.86 on 11-11,
+ *    $52.85 on 11-12). The buy reads only the report day's high (1.16-2, Dec 9; it was the middle).
  * 2. The Compounder's watch has no price end (expert review 1.5): a close below the 200-day leaves it
  *    on the list, and every buy waits for the stock above its 200-day. ACN, its 11-16 snapshot
  *    (200-day $190.26).
@@ -74,19 +74,23 @@ async function check(db: PrismaDouble, at: Date, ticker: string, price: number, 
   return sent;
 }
 
-describe("1. PEAD: the buy is the report holding, and it fires at the next check", () => {
-  const triggers = watchTriggers("PEAD", { "{reportDayMid}": 54.74, "{reportDayLow}": 51.53 });
+describe("1. PEAD: the buy is the report kept going, and it fires at the next check", () => {
+  const triggers = watchTriggers("PEAD", { "{reportDayHigh}": 57.95, "{reportDayLow}": 51.53 });
   const buy = triggers.find((t) => t.action === "ENTER")!;
   // Written on the gap day (day 1), so the 7-day clock isn't due.
   const aaoi = () => book({ id: AAOI, ticker: "AAOI", status: "WATCHING", direction: "LONG", createdAt: new Date("2026-11-11T16:00:00Z"), lastReviewedAt: new Date("2026-11-11T16:00:00Z") }, PEAD_ANALYST, triggers);
 
-  it("reads as the report held, in the 3 trading days its words give the buy", () => {
-    expect(sentenceOf(buy)).toBe("Buy if above $54.74 and within 3 trading days after the report's first trading day");
-    expect(buy.rationale).toBe("The report held: above the report day's middle.");
+  it("reads as the report kept going, in the 3 trading days its words give the buy", () => {
+    expect(sentenceOf(buy)).toBe("Buy if above $57.95 and within 3 trading days after the report's first trading day");
+    expect(buy.rationale).toBe("The report kept going: above the report day's high.");
   });
 
-  it("already true at $56.20 at 11:30 ET: the five-minute check fires it", async () => {
-    expect(await check(aaoi(), new Date("2026-11-11T16:30:00Z"), "AAOI", 56.2, 48.32)).toEqual([expect.objectContaining({ triggerId: buy.id, action: "ENTER", firedPrice: 56.2 })]);
+  it("$58.40 at 11:30 ET on 11-12 is above the report day's high: the five-minute check fires it", async () => {
+    expect(await check(aaoi(), new Date("2026-11-12T16:30:00Z"), "AAOI", 58.4, 55.86)).toEqual([expect.objectContaining({ triggerId: buy.id, action: "ENTER", firedPrice: 58.4 })]);
+  });
+
+  it("$56.20, above the middle but under the high, is not the buy: nothing fires", async () => {
+    expect(await check(aaoi(), new Date("2026-11-12T16:30:00Z"), "AAOI", 56.2, 55.86)).toEqual([]);
   });
 
   it("a close under the report day's middle ($52.85 on 11-12) is the report not holding: nothing fires", async () => {
@@ -94,9 +98,9 @@ describe("1. PEAD: the buy is the report holding, and it fires at the next check
   });
 
   // PANW, KEYS, DOCU and IOT, Dec 2026: on the drift past day 3 with their buys still live. Its words end the buy at day 3.
-  it("above the middle on 11-16, the third trading day after the report day, it still fires; on 11-17, the fourth, nothing does", async () => {
-    expect(await check(aaoi(), new Date("2026-11-16T16:30:00Z"), "AAOI", 56.2, 55.0)).toEqual([expect.objectContaining({ triggerId: buy.id, action: "ENTER" })]);
-    expect(await check(aaoi(), new Date("2026-11-17T16:30:00Z"), "AAOI", 56.2, 55.0)).toEqual([]);
+  it("above the high on 11-16, the third trading day after the report day, it still fires; on 11-17, the fourth, nothing does", async () => {
+    expect(await check(aaoi(), new Date("2026-11-16T16:30:00Z"), "AAOI", 58.4, 57.0)).toEqual([expect.objectContaining({ triggerId: buy.id, action: "ENTER" })]);
+    expect(await check(aaoi(), new Date("2026-11-17T16:30:00Z"), "AAOI", 58.4, 57.0)).toEqual([]);
   });
 });
 

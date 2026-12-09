@@ -100,7 +100,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     // Expert review 1.6: priced from the report day (the first session that traded the report), gap or no gap. No trim and no
     // look of its own after the buy: the drift pays through its few big winners and runs to the next report, where the account's look comes.
     // Its words: the buy is made in the 3 trading days after the report day, and past them the playbook no longer applies.
-    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{reportDayMid}" }, { watch: "report", is: "after", value: 3 }] }, rationale: "The report held: above the report day's middle.", writtenOn: "WATCH" },
+    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{reportDayHigh}" }, { watch: "report", is: "after", value: 3 }] }, rationale: "The report kept going: above the report day's high.", writtenOn: "WATCH" },
     ...clock(7, "The first one after day 3 re-writes the stock on the pullback playbook or lets it go."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{reportDayLow}"), rationale: "The report day's low.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "The report day's low, at least a normal day's move (1 ATR) under the buy.", writtenOn: "PROPOSAL", floor: { line: { key: "{reportDayLow}" }, closestAtr: 1 } },
