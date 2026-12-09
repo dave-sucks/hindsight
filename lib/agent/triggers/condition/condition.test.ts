@@ -97,6 +97,9 @@ describe("what people read: the form's words, direction · value", () => {
   it("a watch's line is its own action: Stop watching, whatever the stock's state; a sale is always Sell", () => {
     expect(triggerText("STOP_WATCHING", { watch: "price", is: "below", value: 225, settings: { close: true } })).toBe("Stop watching if below $225 · only on the close");
     expect(triggerText("EXIT", { watch: "price", is: "below", value: 225 })).toBe("Sell if below $225");
+    // A repeat takes any action, and says it: the clock's sentence is its action's word.
+    expect(triggerText("REVIEW", { watch: "repeat", value: 30 })).toBe("Review every 30 days");
+    expect(triggerText("EXIT", { watch: "repeat", value: 30 })).toBe("Sell every 30 days");
   });
 
   it("a row of trim pills says \"Trim\": the pill's own \"50% if\" finishes the sentence", () => {

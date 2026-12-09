@@ -69,9 +69,9 @@ export const repeat: MeasureDef = {
   clock: true,
   fresh: () => ({ watch: "repeat" }),
   fits: (c) => c.value != null,
-  takes: "value: a review every that many calendar days, from the last review.",
+  takes: "value: that many calendar days since the stock's last review.",
   shape: "A repeat takes a number of days.",
-  // Counted from the last review.
+  // Counted from the stock's last review (`lastReviewedAt`), whatever the trigger's action; its sentence comes from describe.ts ("Sell every 30 days").
 };
 
 export const fromDate: MeasureDef = {

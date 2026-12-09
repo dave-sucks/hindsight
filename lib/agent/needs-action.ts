@@ -343,7 +343,8 @@ const REVIEW_DUE_LOOKAHEAD_MS = 24 * 60 * 60 * 1000;
  * overdue (0 = due within the day), or null with no clock or none due yet.
  * The cadence trigger on the resolved ladder is the authority, "review every
  * N days" counted from the last actual review; the first clock on the list
- * decides. Read by the work list (REVIEW_DUE) and by the morning run's save,
+ * decides. A repeat is the review clock only when its action is Review: "Sell
+ * every 30 days" is a sale, not a review coming due. Read by the work list (REVIEW_DUE) and by the morning run's save,
  * which links a note to the clock when nothing fired.
  */
 export function reviewDue(
@@ -351,6 +352,7 @@ export function reviewDue(
   now: Date,
 ): { triggerId: string; clockDays: number; daysOverdue: number } | null {
   for (const t of thesis.triggers) {
+    if (t.action !== "REVIEW") continue;
     const w = shapeOf(t.predicate);
     const clockDays = w == null ? null : reviewClockDays(w);
     if (clockDays == null) continue;

@@ -26,4 +26,9 @@ describe("reviewDue", () => {
     expect(reviewDue({ triggers: [clock("own", 30), clock("inherited", 7)], lastReviewedAt: null, createdAt: ago(10) }, now)).toBeNull();
     expect(reviewDue({ triggers: [clock("own", 30), clock("inherited", 7)], lastReviewedAt: null, createdAt: ago(31) }, now)?.triggerId).toBe("own");
   });
+  it("a repeat with another action is that action, not a review coming due: \"Sell every 30 days\" is a sale", () => {
+    const sellEvery: Trigger = { ...clock("sell30", 30), action: "EXIT" } as Trigger;
+    expect(reviewDue({ triggers: [sellEvery], lastReviewedAt: ago(40), createdAt: ago(60) }, now)).toBeNull();
+    expect(reviewDue({ triggers: [sellEvery, clock("c7", 7)], lastReviewedAt: ago(11), createdAt: ago(60) }, now)?.triggerId).toBe("c7");
+  });
 });

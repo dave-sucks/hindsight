@@ -9,7 +9,6 @@
  */
 
 import { measureOf, settingDefs, settingOf, withSetting } from "./catalog";
-import { namedDayOf } from "./measures/schedule";
 import type { CheckContext } from "./measure";
 import type { Condition, Direction, SettingDef, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
@@ -106,8 +105,6 @@ export function whenProblem(w: When, ctx: CheckContext): string | null {
 /** At an analyst or the account a rule has to mean the same thing on every stock, so it can't hold a typed price. */
 function levelProblem(w: When, ctx: CheckContext): string | null {
   if (ctx.level === "THESIS") return null;
-  // A named day is one stock's day: every stock added later would inherit a day that has passed.
-  if (conditionsOf(w).some((c) => namedDayOf(c) != null)) return "A named day can't be a standing rule: every stock added later would take a day that may have passed. Put it on the stock.";
   if (!conditionsOf(w).some(isLevel)) return null;
   return "That can't be a standing rule: it has to mean the same thing on every stock.";
 }

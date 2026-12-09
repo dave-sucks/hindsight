@@ -199,7 +199,7 @@ function flagDetail(s: SituationSources, f: NeedsAction): Raised[] {
     }
     case "REVIEW_DUE": {
       // The review clock is a trigger ("Review every 30 days"): the first one on the stock, as reviewDue reads it.
-      const clock = s.triggers.find((t) => { const w = shapeOf(t.predicate); return w != null && reviewClockDays(w) != null; });
+      const clock = s.triggers.find((t) => { const w = shapeOf(t.predicate); return t.action === "REVIEW" && w != null && reviewClockDays(w) != null; });
       const late = needsActionFlag(f).detail;
       return [{ codes: flagCodes(s, f), detail: clock ? `${conditionWhy(clock.predicate)}${late ? `, ${late}` : ""}` : late, decision: DECISION.REVIEW }];
     }

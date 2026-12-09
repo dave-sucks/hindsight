@@ -110,7 +110,7 @@ export interface MeasureDef {
    * and no agent's tool offers it, and a save of it on a stock is refused.
    */
   account?: boolean;
-  /** A clock, not a condition: "Review every 30 days." It stands alone, unless it is a window. */
+  /** A clock, not a condition: "Review every 30 days", "Sell every 30 days" (the action's word, from describe.ts). It stands alone, unless it is a window. */
   timed?: boolean;
   /**
    * A schedule that is a window (a date count before the event): inside an "and" it bounds the

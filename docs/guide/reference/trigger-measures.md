@@ -369,7 +369,7 @@ Clocks, not conditions: look again, or leave on time. Every N days counts calend
 
 `watch: "repeat"` · value: a whole number from 1 to 365 days · a clock, stands alone
 
-Takes: value: a review every that many calendar days, from the last review.
+Takes: value: that many calendar days since the stock's last review.
 
 **Examples:**
 

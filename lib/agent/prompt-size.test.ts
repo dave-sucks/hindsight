@@ -299,7 +299,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +961, expert review 1.16-6: the morning run has read_knowledge_library, a playbook in full on demand, the same one text, read before a buy on it or a move onto it.
   // 2026-12-09: +9, Dave's call (the ways field goes): edit_triggers' setup_id says a move puts on what prices and leaves the rest off, naming which and why, as the Writer's save does.
   // 2026-12-09: -112, Dave's call (no kinds of playbook): edit_triggers' setup_id says the move with no kinds (-112).
-  "research-run": 29_438,
+  // 2026-12-09: -7, the review after #1389: edit_triggers' repeat measure says what it counts, not "a review", since it takes any action.
+  "research-run": 29_431,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -367,7 +368,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +961, expert review 1.16-6: the trigger run has read_knowledge_library, a playbook in full on demand, the same one text, read before a buy on it or a move onto it.
   // 2026-12-09: +9, Dave's call (the ways field goes): edit_triggers' setup_id says a move puts on what prices and leaves the rest off, naming which and why, as the Writer's save does.
   // 2026-12-09: -110, Dave's call (no kinds of playbook): edit_triggers' setup_id says the move with no kinds (-112); the catalyst calendar's default is its own 100 days (+2).
-  tactical: 28_829,
+  // 2026-12-09: -7, the review after #1389: edit_triggers' repeat measure says what it counts, not "a review", since it takes any action.
+  tactical: 28_822,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -451,7 +453,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +124, expert review 1.16-6: read_knowledge_library says a playbook in full is the one text a run on a stock reads, read before a buy on it or a move onto it.
   // 2026-12-09: +9, Dave's call (the ways field goes): edit_triggers' setup_id says a move puts on what prices and leaves the rest off, naming which and why, as the Writer's save does.
   // 2026-12-09: -110, Dave's call (no kinds of playbook): edit_triggers' setup_id says the move with no kinds (-112); the catalyst calendar's default is its own 100 days (+2).
-  principal: 43_343,
+  // 2026-12-09: -7, the review after #1389: edit_triggers' repeat measure says what it counts, not "a review", since it takes any action.
+  principal: 43_336,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
