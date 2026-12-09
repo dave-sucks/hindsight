@@ -57,6 +57,11 @@ export interface FloorLine {
   closestAtr: number;
 }
 
+/** Where the floor goes when a buy names none, in words: "the higher low", "a normal day's move (1 ATR) under the average its buy names". */
+export function floorLineWords(line: SaleFloor): string {
+  return "key" in line ? (PLACEHOLDER_NAMES[line.key] ?? line.key) : "a normal day's move (1 ATR) under the average its buy names, or under the buy if that is lower";
+}
+
 /** Where a buy should get to: a chart key priced at the buy, or a % above the buy. */
 export type ExpectedTo = Placeholder | { pct: number };
 /** By when: about N trading days from the buy, or N days before the stock's event date. */

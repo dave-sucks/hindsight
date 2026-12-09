@@ -42,6 +42,20 @@ import {
   type PlaybookSetupView,
 } from "@/lib/actions/playbook-settings.actions";
 import type { SetupOverride } from "@/lib/agent/knowledge/setup-overrides";
+import { floorLineWords } from "@/lib/agent/knowledge/setups";
+
+/**
+ * Every field of a playbook this page shows, by type (Dave, Dec 9: every playbook field shows on Settings → Playbook).
+ * PlaybookSetupsForm.test checks each type has exactly these keys, so a new field fails until it is drawn here:
+ * the words in the sheet; the id beside the name; each trigger's action, condition, reason, On fire and trim size in its
+ * pill, and when it is written as its group's label; the floor trigger's line and closest distance in its own block.
+ */
+export const SHOWN = {
+  words: ["name", "about", "qualifies", "howToRead", "rules", "expects"],
+  setup: ["id", "words", "triggers"],
+  template: ["action", "predicate", "rationale", "writtenOn", "fireMode", "trimPct", "floor"],
+  floorLine: ["line", "closestAtr"],
+} as const;
 
 interface NumberField {
   key: keyof SetupOverride;
@@ -114,6 +128,7 @@ function SetupRow({
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium">{setup.words.name}</span>
+          <span className="shrink-0 font-mono text-xs text-muted-foreground">{setup.id}</span>
           {setup.overridden.length > 0 ? (
             <Badge variant="secondary">Changed</Badge>
           ) : null}
@@ -229,7 +244,10 @@ export function PlaybookSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" size="lg" floating>
         <SheetHeader>
-          <SheetTitle>{setup.words.name}</SheetTitle>
+          <SheetTitle>
+            {setup.words.name}{" "}
+            <span className="font-mono text-xs font-normal text-muted-foreground">{setup.id}</span>
+          </SheetTitle>
           <SheetDescription>{setup.words.about}</SheetDescription>
         </SheetHeader>
 
@@ -266,6 +284,11 @@ export function PlaybookSheet({
               The floor trigger
             </p>
             <div>
+              {setup.templates.flatMap((t) => (t.floor ? [t.floor] : [])).map((f, i) => (
+                <InfoRow key={`line-${i}`} label="If the buy names no floor">
+                  <p className="text-right text-sm">Under {floorLineWords(f.line)}</p>
+                </InfoRow>
+              ))}
               {NUMBER_FIELDS.map((f) => {
                 const changed = setup.numbers[f.key] !== setup.defaults[f.key];
                 const fallback = setup.defaults[f.key];
