@@ -6,7 +6,9 @@ import {
 } from "@/components/settings/SettingsSection";
 import { LevelTriggersSection } from "@/components/settings/LevelTriggersSection";
 import { AutoStopSetting } from "@/components/settings/AutoStopSetting";
-import { AgentsRaiseStopsSetting } from "@/components/settings/AgentsRaiseStopsSetting";
+import { AccountSwitchSetting } from "@/components/settings/AccountSwitchSetting";
+import { saveAgentsOnlyRaiseStops } from "@/lib/actions/stop-raise.actions";
+import { saveHoldingMustCarrySale } from "@/lib/actions/holding-sale.actions";
 import { MarketTriggersSetting } from "@/components/settings/MarketTriggersSetting";
 import { prisma } from "@/lib/prisma";
 import { parseLevelTriggers } from "@/lib/agent/triggers/load-levels";
@@ -28,7 +30,8 @@ export default async function TriggerSettingsPage() {
   if (!role) redirect("/settings");
 
   // The account's own triggers, on the market (lib/agent/triggers/market.ts).
-  const account = await prisma.account.findUnique({ where: { id: accountId }, select: { marketTriggers: true, agentsOnlyRaiseStops: true } });
+  const account = await prisma.account.findUnique({ where: { id: accountId }, select: { marketTriggers: true, agentsOnlyRaiseStops: true, holdingMustCarrySale: true } });
+  const canEdit = role === "OWNER" || role === "EDITOR";
   const marketTriggers = parseLevelTriggers(account?.marketTriggers, `market account=${accountId}`);
 
   return (
@@ -49,7 +52,28 @@ export default async function TriggerSettingsPage() {
         title="Moving a stop"
         description="Who may move a stop on a stock we hold, or a Stop watching line on a stock we watch, the same for every stock and every analyst. After you say No to a stop's sale, the stop stays where it is until you or an agent moves it."
       >
-        <AgentsRaiseStopsSetting initial={account?.agentsOnlyRaiseStops ?? true} canEdit={role === "OWNER" || role === "EDITOR"} />
+        <AccountSwitchSetting
+          id="agents-only-raise-stops"
+          label="Agents can only tighten a stop or a Stop watching line"
+          description="On: an agent may move a stop on a stock we hold up, never down, and never take it off. On a stock we watch, it may move the Stop watching line closer, never further away, and take it off only with the stock's buy. Only you loosen or remove either, from the stock's page. Off: an agent may lower a stop too, inside the analyst's Stop when buying %, and loosen or remove a Stop watching line."
+          initial={account?.agentsOnlyRaiseStops ?? true}
+          canEdit={canEdit}
+          save={saveAgentsOnlyRaiseStops}
+        />
+      </SettingsSection>
+
+      <SettingsSection
+        title="A holding's sale"
+        description="Whether every stock we own must carry a sale, the same for every stock, every analyst and your own edits."
+      >
+        <AccountSwitchSetting
+          id="holding-must-carry-sale"
+          label="A holding must carry a sale"
+          description="On: a change that would leave a stock we own with no sell trigger, its own or one it inherits from its analyst or this account, is refused. Off: it saves, and the agent is told the stock has no sale, so nothing sells it however far it falls."
+          initial={account?.holdingMustCarrySale ?? true}
+          canEdit={canEdit}
+          save={saveHoldingMustCarrySale}
+        />
       </SettingsSection>
 
       <SettingsSection

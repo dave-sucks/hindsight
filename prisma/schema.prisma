@@ -94,6 +94,12 @@ model Account {
   // (lib/agent/triggers/ratchet.ts, run by applyTriggerOps). Every stock and
   // analyst the same way.
   agentsOnlyRaiseStops Boolean @default(true)
+  // A holding must carry a sale (Settings → Triggers): on, a save that would
+  // leave a stock we own with no sell trigger (its own or inherited) is
+  // refused; off, it saves and the reply says the holding has no sale
+  // (lib/agent/triggers/enter-guard.ts, run by checkLadder). Every stock and
+  // analyst the same way.
+  holdingMustCarrySale Boolean @default(true)
   // How long a trade card waits for the owner (expert review 1.13-1): every
   // proposal, a buy, add, trim or sale, whoever made it, ends at the close of
   // this many trading days after the day it was made, unless the owner answers

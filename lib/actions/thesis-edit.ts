@@ -243,12 +243,15 @@ async function runPrincipalOp(
       reason,
     );
   }
+  // The owner's "A holding must carry a sale" binds his own edits as it does an agent's.
+  const account = await prisma.account.findUnique({ where: { id: ctx.accountId }, select: { holdingMustCarrySale: true } });
   const check = checkLadder({
     triggers: applied.triggers,
     inherited: thesis.inherited,
     direction: thesis.direction,
     status: thesis.status,
     actor: "PRINCIPAL",
+    holdingMustCarrySale: account?.holdingMustCarrySale ?? true,
   });
   if (!check.ok) throw new ThesisEditError("INVALID", check.message);
 

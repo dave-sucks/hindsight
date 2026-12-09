@@ -8,8 +8,10 @@
  *   WATCHING (no position yet) — nothing: a watch may carry a buy, a Stop
  *     watching line, reviews, or no triggers at all (DAV-209).
  *
- *   ACTIVE (held position) — needs ≥1 EXIT (the automated stop-loss path),
- *     must not carry any ENTER action (already in, nothing to enter).
+ *   ACTIVE (held position) — needs ≥1 EXIT (the automated stop-loss path)
+ *     while the owner's "A holding must carry a sale" is on (off, it saves
+ *     and says it has none), and must not carry any ENTER action (already
+ *     in, nothing to enter).
  *     Without EXIT the live position has no automated stop. With ENTER on
  *     ACTIVE, the evaluator would spawn orphan tactical ENTER runs on a
  *     position we already hold.
@@ -52,10 +54,15 @@ export interface EnterTriggerGuardArgs {
     | "RETIRED";
   /** The resulting triggers array. */
   triggers: Trigger[];
+  /**
+   * The owner's "A holding must carry a sale" (`Account.holdingMustCarrySale`, Settings → Triggers). On, a
+   * holding with no sale is refused; off, it saves and the result says it has none. Absent means on.
+   */
+  holdingMustCarrySale?: boolean;
 }
 
 export type EnterTriggerGuardResult =
-  | { ok: true }
+  | { ok: true; note?: string }
   | {
       ok: false;
       reason:
@@ -115,6 +122,16 @@ export function validateEnterTriggerRequired(
       };
     }
     const hasExit = args.triggers.some((t) => t.action === "EXIT");
+    // The owner's setting: off, the save goes through and says the holding has no sale.
+    if (!hasExit && args.holdingMustCarrySale === false) {
+      return {
+        ok: true,
+        note:
+          `This stock we own now has no sale: 0 sell triggers (action EXIT), its own or inherited from its analyst ` +
+          `or the account, so nothing sells the position however far the price falls. The owner's ` +
+          `"A holding must carry a sale" is off, so the save went through.`,
+      };
+    }
     if (!hasExit) {
       return {
         ok: false,

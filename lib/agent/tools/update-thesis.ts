@@ -553,8 +553,9 @@ export async function saveThesis(
   const opResults: TriggerOpResult[] = [];
   // A playbook template the setup path left out, and why (lib/agent/knowledge/playbooks.ts).
   const playbookNotes: Array<{ op: string; id: string; text: string }> = [];
-  // A level this call moves while the claim still names the old number:
-  // one sentence each in the reply (claim-names-level.ts).
+  // What the saved triggers mean, one sentence each in the reply: a level this
+  // call moves while the claim still names the old number (claim-names-level.ts),
+  // a holding left with no sale while the owner's "A holding must carry a sale" is off.
   const claimNotes: string[] = [];
   // A holding's playbook switch, in one line for the reply and the stock's Activity.
   let switchNote: string | null = null;
@@ -941,6 +942,8 @@ export async function saveThesis(
   // The owner's "Agents can only tighten a stop or a Stop watching line" (Settings → Triggers), for a holding and a
   // watch alike. A read that fails keeps it on: the line stays.
   let agentsOnlyRaiseStops = true;
+  // The owner's "A holding must carry a sale" (Settings → Triggers). A read that fails keeps it on.
+  let holdingMustCarrySale = true;
   // A holding whose playbook this call changes (to another, or to none): its lines follow the playbook, below.
   const setupOf = (id: string | null | undefined) => (isNamedSetup(id) ? id : null);
   const switchesHolding =
@@ -955,10 +958,12 @@ export async function saveThesis(
       stopCap = await loadStopCap({ analystId, ticker: existing.ticker, direction: existing.direction }).catch(() => null);
     }
     try {
-      const account = await prisma.account.findUnique({ where: { id: ctx.accountId }, select: { agentsOnlyRaiseStops: true } });
+      const account = await prisma.account.findUnique({ where: { id: ctx.accountId }, select: { agentsOnlyRaiseStops: true, holdingMustCarrySale: true } });
       agentsOnlyRaiseStops = account?.agentsOnlyRaiseStops ?? true;
+      holdingMustCarrySale = account?.holdingMustCarrySale ?? true;
     } catch {
       agentsOnlyRaiseStops = true;
+      holdingMustCarrySale = true;
     }
     const levelSources = analystId
       ? (await loadLevelSources([analystId])).get(analystId)
@@ -1112,7 +1117,7 @@ export async function saveThesis(
       const rest = apply(triggerOps);
       const applied = { triggers: rest.triggers, results: [...(off?.results ?? []), ...rest.results] };
       const check = applied.results.some((r) => r.ok)
-        ? checkLadder({ triggers: applied.triggers, inherited: inheritedLadder, direction: levelDirection, status: levelStatus, actor: "AGENT" })
+        ? checkLadder({ triggers: applied.triggers, inherited: inheritedLadder, direction: levelDirection, status: levelStatus, actor: "AGENT", holdingMustCarrySale })
         : null;
       // An op that changes nothing is a no-op here, not a refusal.
       opResults.push(...applied.results.filter((r) => !r.unchanged));
@@ -1143,6 +1148,7 @@ export async function saveThesis(
         );
       } else if (check?.ok) {
         patch.triggers = applied.triggers as unknown as object;
+        if (check.note) claimNotes.push(check.note);
         // The claim may still name a trigger's price this call moved, each trigger against itself.
         claimNotes.push(
           ...claimNamesOldLevel({

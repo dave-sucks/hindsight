@@ -273,6 +273,19 @@ describe("validateEnterTriggerRequired", () => {
     expect(result.note).toMatch(/automated stop-loss/);
   });
 
+  it("the owner's \"A holding must carry a sale\" off: a holding with no sale saves, and the result says it has none", () => {
+    const off = validateEnterTriggerRequired({ direction: "LONG", status: "HOLDING", triggers: [REVIEW_EARNINGS], holdingMustCarrySale: false });
+    expect(off.ok).toBe(true);
+    if (!off.ok) return;
+    expect(off.note).toMatch(/no sale: 0 sell triggers/);
+    // On (or absent) the refusal stands exactly as before.
+    const on = validateEnterTriggerRequired({ direction: "LONG", status: "HOLDING", triggers: [REVIEW_EARNINGS], holdingMustCarrySale: true });
+    expect(on).toMatchObject({ ok: false, reason: "missing-exit-trigger-on-active" });
+    // A holding with a sale has nothing to say, and a buy on a holding is still refused: it can't fire.
+    expect(validateEnterTriggerRequired({ direction: "LONG", status: "HOLDING", triggers: [EXIT_STOP], holdingMustCarrySale: false })).toEqual({ ok: true });
+    expect(validateEnterTriggerRequired({ direction: "LONG", status: "HOLDING", triggers: [ENTER_LONG], holdingMustCarrySale: false })).toMatchObject({ ok: false, reason: "enter-actions-on-active" });
+  });
+
   it("ACTIVE LONG with empty triggers: rejects with missing-exit-trigger-on-active", () => {
     const result = validateEnterTriggerRequired({
       direction: "LONG",
