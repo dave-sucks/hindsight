@@ -227,10 +227,11 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(said).toContain(`Sell if below $${SALE}`);
     expect(triggersOf().find((t) => sentenceOf(t) === `Sell if below $${SALE}`)!.rationale).toBe(SALE_REASON);
     // Nothing else is stamped: MA_PULLBACK's Trim, its reviews and its 50-day sale are After the buy's to put on
-    // (lib/proposals/after-buy.ts); the review written by hand stays, and the watch's clock is gone.
+    // (lib/proposals/after-buy.ts). Every Review stays, the one written by hand and the watch's clock (Dave, Dec 9).
     expect(said.some((s) => s.startsWith("Trim"))).toBe(false);
     expect(said).toContain("Review if above $60.56");
-    expect(triggersOf().filter((t) => t.playbook === "PROPOSAL" || t.playbook === "FILL" || t.playbook === "WATCH")).toEqual([]);
+    expect(triggersOf().filter((t) => t.playbook === "PROPOSAL" || t.playbook === "FILL")).toEqual([]);
+    expect(triggersOf().filter((t) => t.playbook === "WATCH").map((t) => t.action)).toEqual(["REVIEW"]);
     expect(rows("position").find((p) => p.id === order.positionId)).toMatchObject({ status: "OPEN", avgCost: 52.18 });
   });
 

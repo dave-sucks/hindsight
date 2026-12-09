@@ -209,13 +209,13 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
     expect(thesis().status).toBe("WATCHING");
   });
 
-  it("3. filled: the watch triggers come off, the one written by hand stays, Sell if below goes on, and nothing else; After the buy then puts the holding's triggers on from the chart and the fill", async () => {
+  it("3. filled: the buy and Stop watching come off, every Review stays (the watch clock and the one written by hand), Sell if below goes on, and nothing else; After the buy then puts the holding's triggers on from the chart and the fill", async () => {
     jest.useFakeTimers({ now: new Date("2026-11-13T15:00:00Z"), doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
     await approveAndFill(rows("order").find((o) => o.symbol === T && o.intent === "OPEN")!);
     jest.useRealTimers();
     expect(thesis().status).toBe("HOLDING");
-    // The fill: written by hand on the watch (an agent's) stays; the sale goes on; the buy, the Stop watching trigger and the watch clock are gone.
-    expect(triggerSentences(thesis()).sort()).toEqual(["Review if above $406.68", `Sell if below $${SALE}`].sort());
+    // The fill: the buy and the Stop watching trigger are gone; every Review stays, the watch clock and the one written by hand (Dave, Dec 9); the sale goes on.
+    expect(triggerSentences(thesis()).sort()).toEqual(["Review every 7 days", "Review if above $406.68", `Sell if below $${SALE}`].sort());
     expect(triggerFor(`Sell if below $${SALE}`)!.rationale).toBe(fx.aapl.named.stop_basis);
     // After the buy: BASE_BREAKOUT's holding triggers by reference, priced from the chart.
     const r = await afterTheBuy();
@@ -223,8 +223,9 @@ describe("AAPL 2026-11-13: the breakout buy, its proposal and its fill", () => {
     expect(triggerSentences(thesis()).sort()).toEqual(
       ["Review if above $406.68", `Sell if below $${SALE}`, PIVOT_SALE, `Trim 33% if above $${TRIM}`, "Review every 7 days", "Review 20 trading days after the buy"].sort(),
     );
-    expect(stockTriggers().map((t) => t.id)).not.toEqual(expect.arrayContaining(["clock-watch"]));
-    expect(triggerFor("Review every 7 days")).toMatchObject({ playbook: "FILL" });
+    // The holding's clock is in the watch clock's slot: the reference changes that one in place (it keeps its mark), so the stock keeps one clock.
+    expect(triggerFor("Review every 7 days")).toMatchObject({ id: "clock-watch" });
+    expect(stockTriggers().filter((t) => (t.predicate as { watch?: string }).watch === "repeat")).toHaveLength(1);
     // Expert review F2-6: a sale on the close sent to the agent, beside the floor, which stays as the buy set it.
     expect(triggerFor(PIVOT_SALE)).toMatchObject({ action: "EXIT", fireMode: "ASK_NOW", playbook: "PROPOSAL", rationale: PIVOT_SALE_REASON });
     expect(triggerFor(`Sell if below $${SALE}`)).toMatchObject({ action: "EXIT", rationale: fx.aapl.named.stop_basis });
@@ -278,7 +279,7 @@ describe("AAPL 2026-11-13, fixed forward", () => {
   };
   const sale = { sell_if_below: SALE, sell_reason: fx.aapl.named.stop_basis };
 
-  it("a watch trigger of the playbook's, edited (its number, or into another kind by the owner), still comes off at the fill", async () => {
+  it("a watch Review of the playbook's, edited (its number, or into another kind by the owner), stays at the fill like every Review (Dave, Dec 9)", async () => {
     const { applyTriggerOps } = await import("@/lib/agent/triggers/ops");
     const ops = [
       { op: "edit" as const, id: WATCH_CLOCK.id, value: 14, rationale: "Every 14 days." },
@@ -295,7 +296,7 @@ describe("AAPL 2026-11-13, fixed forward", () => {
       fillNow();
       await approveAndFill(order);
       jest.useRealTimers();
-      expect(stockTriggers().some((t) => t.id === was.id)).toBe(false);
+      expect(stockTriggers().some((t) => t.id === was.id)).toBe(true);
     }
   });
 
@@ -359,8 +360,9 @@ describe("AAPL 2026-11-13, fixed forward", () => {
     fillNow();
     await approveAndFill(order);
     jest.useRealTimers();
-    // An agent's clock written before the playbook marks: no mark, the same slot as the playbook's clock.
-    setTriggers([...stockTriggers(), { id: "old-clock", action: "REVIEW", predicate: { watch: "repeat", value: 14 }, rationale: "Every two weeks.", source: "AGENT" }]);
+    // An agent's clock written before the playbook marks: no mark, the same slot as the playbook's clock. A holding from
+    // then has no marked watch clock beside it (one bought today keeps its watch's, which the fill no longer takes off).
+    setTriggers([...stockTriggers().filter((t) => t.id !== WATCH_CLOCK.id), { id: "old-clock", action: "REVIEW", predicate: { watch: "repeat", value: 14 }, rationale: "Every two weeks.", source: "AGENT" }]);
     const clock = playbookRefs(PLAYBOOK_TEMPLATES.BASE_BREAKOUT).find((x) => x.template.writtenOn === "FILL" && (x.template.predicate as { watch?: string }).watch === "repeat")!.ref;
     const r = await afterTheBuy([clock]);
     expect(r.refused).toBe(false);

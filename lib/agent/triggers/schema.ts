@@ -440,7 +440,7 @@ export const triggerInputSchema = triggerSchema
   .extend({
     predicate: predicateInputSchema(),
     action: triggerActionSchema.describe(TRIGGER_ACTION_WORDS),
-    playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. When the stock is bought those come off with the buy; a trigger you write yourself stays. Leave it out on any other trigger."),
+    playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. Moving the stock to another playbook takes those off; a trigger you write yourself stays. Leave it out on any other trigger."),
   });
 
 export const triggersInputArraySchema = z

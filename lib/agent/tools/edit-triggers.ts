@@ -183,7 +183,7 @@ export function tradeNowWarnings(stored: Trigger[], landed: ReadonlySet<string>,
 /** The chat's: its own triggers as #1050 sent them. It writes triggers from the owner's words, so it takes no playbook reference and no chart key. */
 const chatSchema = schema.extend({
   add: z
-    .array(triggerAddSchema(predicateInputSchema(), { playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. When the stock is bought those come off with the buy; a trigger you write yourself stays. Leave it out on any other trigger.") }))
+    .array(triggerAddSchema(predicateInputSchema(), { playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. Moving the stock to another playbook takes those off; a trigger you write yourself stays. Leave it out on any other trigger.") }))
     .max(20)
     .optional()
     .describe(TRIGGER_EDITS.add),
