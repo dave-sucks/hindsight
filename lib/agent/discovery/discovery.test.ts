@@ -17,9 +17,11 @@ import { composeAgentRequest, dateLine } from "@/lib/agent/engine/engine";
 import { EARNINGS_WINNERS } from "@/lib/agent/engine/agents/earnings-winners";
 import { SECOND_LOOK } from "@/lib/agent/engine/agents/second-look";
 import { LEADERS } from "@/lib/agent/engine/agents/leaders";
+import { FDA_DATES } from "@/lib/agent/engine/agents/fda-dates";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
-import { playbookRulesText } from "@/lib/agent/context/playbooks";
-import { getSetup } from "@/lib/agent/knowledge/setups";
+import { playbookBuysText, playbookRulesText } from "@/lib/agent/context/playbooks";
+import { CATALYST_WINDOW_DAYS, getSetup } from "@/lib/agent/knowledge/setups";
+import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { withDiscoverySends, type Pick } from "./run";
 import { DISCOVERY_AGENTS } from "./agents";
 import { earningsCalendar } from "@/lib/agent/context/earnings-calendar";
@@ -107,15 +109,43 @@ describe("Leaders: its request", () => {
   });
 });
 
+describe("FDA dates: its request", () => {
+  const kickoff = SCHEDULE.find((s) => s.agent === "discovery_fda_dates")!.message!;
+  const rules = playbookRulesText([getSetup("PRE_CATALYST")!])!;
+  const buys = playbookBuysText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id))!;
+  const built = composeAgentRequest(FDA_DATES, { now: NOW, environment: "PAPER", message: kickoff }, {
+    context: { the_analyst: "## Analyst: Catalyst Event PM\n\nI trade dated FDA decisions.", the_book: BOOK, playbook_rules: rules, playbook_buys: buys },
+  });
+
+  it("opens with the analyst, then its own text; starts with the date line, its book, its playbooks' rules and what a buy on each looks like (the buying window is the buy's), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-fda-dates.md"]);
+    expect(built.instructions).toContain("## How you write");
+    expect(kickoff).toBe("Find the FDA decisions coming up for this analyst.");
+    expect(buys).toContain(`within ${CATALYST_WINDOW_DAYS[1]} to ${CATALYST_WINDOW_DAYS[0]} days before the event date`);
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, buys, kickoff].join("\n\n"));
+  });
+
+  it("has the FDA calendar, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_catalyst_calendar", "get_sec_filings", "get_stock_data", "get_theses", "web_search"]);
+  });
+
+  it("names no number of its own and names no tool as a rule", () => {
+    const own = readFileSync(join(__dirname, "../engine/agents/discovery-fda-dates.md"), "utf8").split("\n@")[0].replace(/^\d+\. /gm, "");
+    expect(own).not.toMatch(/\d/);
+    expect(own).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
+  });
+});
+
 it("the discovery agents are the records of the schedule's per-feeds lines, each run after the 5:30 PM screen table", () => {
-  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_leaders"]);
-  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK, LEADERS]);
+  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_leaders", "discovery_fda_dates"]);
+  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK, LEADERS, FDA_DATES]);
   for (const r of DISCOVERY_AGENTS) {
     const [minute, hour] = SCHEDULE.find((s) => s.agent === r.id)!.cron.split(" ").map(Number);
     expect(hour * 60 + minute).toBeGreaterThan(17 * 60 + 30);
   }
   expect(SCHEDULE.find((s) => s.agent === "discovery_second_look")!.cron).toBe("30 18 * * 1");
   expect(SCHEDULE.find((s) => s.agent === "discovery_leaders")!.cron).toBe("30 18 * * 5");
+  expect(SCHEDULE.find((s) => s.agent === "discovery_fda_dates")!.cron).toBe("30 18 * * 1");
 });
 
 type Out = { ok: boolean; error?: string; summary?: string; data?: { items?: Array<{ ticker: string; text: string }>; childRunId?: string | null } };

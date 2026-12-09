@@ -10,7 +10,8 @@
  *   (g-holding-none). The stock's own is named there and read in full in
  *   the_playbook, the block after it.
  * - playbook_buys: what a buy on each looks like, a line each, for After
- *   the buy, which says which playbook the buy actually was.
+ *   the buy, which says which playbook the buy actually was, and for FDA
+ *   dates, which reads the run-up's buying window off its buy.
  * - the_playbook: the stock's own, one block (expert review 2.5-1): what it
  *   is, what a buy needs (on a watch) and its rules, then its lines for where
  *   the stock is, each marked on the stock or not. A stock with none is told so in a line.
@@ -78,11 +79,15 @@ export const holdingPlaybooks: Fact = {
   },
 };
 
+/** What a buy on each of the analyst's playbooks looks like: the same for a stock's run and for one about the analyst (FDA dates reads the run-up's buying window off it). */
+async function analystPlaybookBuys(run: ContextRun, analystId: string): Promise<string | null> {
+  const a = await analystOf(run, analystId);
+  return a ? playbookBuysText(setupsForAnalyst(a.setupIds, a.setupOverrides), await templatesOf(a.accountId)) : null;
+}
+
 export const playbookBuys: Fact = {
-  thesis: async (run) => {
-    const a = await analystOf(run, run.subject.analystId);
-    return a ? playbookBuysText(setupsForAnalyst(a.setupIds, a.setupOverrides), await templatesOf(a.accountId)) : null;
-  },
+  thesis: (run) => analystPlaybookBuys(run, run.subject.analystId),
+  analyst: (run) => analystPlaybookBuys(run, run.subject.analystId),
 };
 
 export const thePlaybook: Fact = {

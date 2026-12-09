@@ -211,4 +211,17 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       }),
     }),
   },
+  discovery_fda_dates: {
+    from: "the morning case's analyst and the stand-in book, with the pre-catalyst run-up playbook's rules and its buy, on its schedule's kickoff",
+    build: (record) => ({
+      request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        context: {
+          the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
+          the_book: OUR_STOCKS,
+          playbook_rules: playbookRulesText([getSetup("PRE_CATALYST")!]),
+          playbook_buys: playbookBuysText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id)),
+        },
+      }),
+    }),
+  },
 };

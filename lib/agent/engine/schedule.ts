@@ -40,6 +40,8 @@ export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "discovery_second_look", cron: "30 18 * * 1", per: "feeds", marketDaysOnly: true, on: true, message: "Take a second look at this analyst's recent earnings reports." },
   // Leaders: Fridays at the same hour, the week's list of the strongest stocks in a long uptrend near their highs.
   { agent: "discovery_leaders", cron: "30 18 * * 5", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's leaders this week." },
+  // FDA dates: Mondays at the same hour, the week's read of the FDA decisions dated a little past where the run-up playbook starts buying.
+  { agent: "discovery_fda_dates", cron: "30 18 * * 1", per: "feeds", marketDaysOnly: true, on: true, message: "Find the FDA decisions coming up for this analyst." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */
