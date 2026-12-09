@@ -44,8 +44,8 @@ describe("eventWindowLine", () => {
 
   it("the setup's own text says the same window as the line — one number (QB ruling, 2026-09-29; expert review 1.8)", () => {
     const d8 = getSetup("PRE_CATALYST")!;
-    expect(d8.words.about).toContain("70 to 21 days before the date");
-    expect(d8.words.about).toContain("sell 7 days before it");
+    expect(d8.words.about).toContain("70 to 21 calendar days before the date");
+    expect(d8.words.about).toContain("sell 7 days before the date");
     expect(eventWindowOf(PLAYBOOK_TEMPLATES.PRE_CATALYST)).toEqual([21, 70]);
     expect([d8.words.about, ...d8.words.qualifies, ...d8.words.howToRead].join(" ")).not.toMatch(/\b14\b|6–8 weeks|1–2 before/);
   });

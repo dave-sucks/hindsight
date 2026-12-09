@@ -25,10 +25,11 @@ const ctx = (now: string, price = 63.1) =>
   }) as never;
 
 describe("EXEL — 'Buy if above the 20-day high and within 70 to 21 days before the event date'", () => {
-  it("the playbook's one buy is a new 20-day high, read live, never near the 50-day", () => {
+  it("the playbook's two buys are a new 20-day high, read live, and a dip under it (hub row 1.16-2), never near the 50-day", () => {
     const buys = PLAYBOOK_TEMPLATES.PRE_CATALYST.filter((t) => t.action === "ENTER").map((t) => JSON.stringify(t.predicate));
-    expect(buys).toHaveLength(1);
-    expect(buys[0]).toContain('"variable":"high20"');
+    expect(buys).toHaveLength(2);
+    expect(buys[0]).toContain('{"watch":"price","is":"above","variable":"high20"}');
+    expect(buys[1]).toContain('{"watch":"move","is":"below","value":10,"variable":"high20"}');
     expect(buys.some((b) => b.includes('"sma50"'))).toBe(false);
   });
 

@@ -34,11 +34,12 @@ In the holding tables, "Proposal" means the trigger run fills the price when it 
 
 ### Pre-catalyst run-up (`PRE_CATALYST`): Catalyst Event PM
 
-The stock needs a yes-or-no decision on a set date as its event date (an FDA decision, an advisory committee vote, a dated readout). Its one buy is a new 20-day high, read live, 70 to 21 days before the event: never near the 50-day, where a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down. Expert review 1.8 (2026-12-03) set it this way; the guide's page (`docs/guide/playbooks/before-an-event.md`) has why.
+The stock needs a yes-or-no decision on a set date as its event date (an FDA decision, an advisory committee vote, a dated readout). It has two buys, both 70 to 21 calendar days before the event: a new 20-day high, read live, and a dip 10% or more under the 20-day high on a day it is up 1% (hub row 1.16-2, Dec 9). Never near the 50-day, where a stock sitting on its average weeks before a yes-or-no event is often the market pricing the event down. Expert review 1.8 (2026-12-03) set the run-up this way; the guide's page (`docs/guide/playbooks/before-an-event.md`) has why and the dip's replay.
 
 | On a watch | How the level is picked |
 |---|---|
 | Buy if above the 20-day high and within 70 to 21 days before the event date | The 20-day high, read live |
+| Buy if down 10% from the 20-day high and up 1% from yesterday's close and within 70 to 21 days before the event date | The 20-day high, read live; the turn up on the day |
 | Review 70 to 66 days before the event date | The buying window opens (four days, so a window opening on a weekend still gets a session) |
 | Stop watching if below $L on the close | L: the last swing low |
 | Review 1 day after the event date | The decision is out: an approval often starts the next trade |

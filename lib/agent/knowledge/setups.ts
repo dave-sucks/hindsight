@@ -437,7 +437,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Pre-catalyst run-up (PDUFA and dated binaries)",
       about:
-        "Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no decision, and sell 7 days before it, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer.",
+        "Buy at half size 70 to 21 calendar days before the date of a yes-or-no decision, on a new 20-day high or on a dip 10% or more under it the day it turns up, and sell 7 days before the date, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer, and a dip inside the window is the same run-up bought cheaper.",
       qualifies: [
         // Expert review 1.8: a run-up exists because a binary lands on a known day.
         "A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window (\"first half of 2027\"), an earnings report, a merger closing or an index change is not one",
@@ -450,6 +450,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "Nothing in the stock's own news since the watch was written that changes the odds of a yes",
         "No peer's decision on the same kind of drug went against it: a read-across from a peer's no is the run-up failing",
         "A buy more than 5% past the new 20-day high is a chase",
+        "A dip is bought only after its own news is read: a dip on the company's own news or a peer's bad decision on the same kind of drug changes the odds, and more than 15% under the 20-day high needs a reason found first",
         "A run-up that stalls inside the window is one that isn't coming",
       ],
       rules: [

@@ -235,7 +235,7 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 
 `PRE_CATALYST`
 
-Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no decision, and sell 7 days before it, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer.
+Buy at half size 70 to 21 calendar days before the date of a yes-or-no decision, on a new 20-day high or on a dip 10% or more under it the day it turns up, and sell 7 days before the date, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer, and a dip inside the window is the same run-up bought cheaper.
 
 **What qualifies:**
 
@@ -249,6 +249,7 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 - Nothing in the stock's own news since the watch was written that changes the odds of a yes
 - No peer's decision on the same kind of drug went against it: a read-across from a peer's no is the run-up failing
 - A buy more than 5% past the new 20-day high is a chase
+- A dip is bought only after its own news is read: a dip on the company's own news or a peer's bad decision on the same kind of drug changes the odds, and more than 15% under the 20-day high needs a reason found first
 - A run-up that stalls inside the window is one that isn't coming
 
 **Its rules:**
@@ -262,6 +263,7 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 **Triggers on a watch:**
 
 - Buy if above the 20-day high and within 70 to 21 days before the event date. A new 20-day high, read live: the market has started pricing the event up.
+- Buy if down 10% from the 20-day high and up 1% from yesterday's close and within 70 to 21 days before the event date. The dip: 10% or more under its 20-day high and turning up on the day, inside the window: the run-up bought cheaper.
 - Review 70 to 66 days before the event date. The buying window opens.
 - Stop watching if below {swingLow} · only on the close. The last swing low.
 - Review 1 day after the event date. The decision is out: an approval often starts the next trade.
