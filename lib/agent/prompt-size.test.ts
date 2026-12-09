@@ -76,7 +76,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +110, the work list finishes each stock (its decision and its note) before the next, and the watches are read after every stock started is finished (scored: three morning runs made the right call and ran out of turns before the note).
   // 2026-12-09: +22,869, the reviewers' fixes (#1393, Dave's yes): the analyst's playbooks in full, as the trigger run gets them, in place of the index (+22,266 on the sample's analyst); what-holds says when a trader moves a stock, carries a second buy, adds a Review or only updates the thesis (+490); a watch with no playbook and a Review to bring it back waits, let go only when nothing would ever make a playbook fit (+113).
   // 2026-12-09: +85, rebased onto #1402: the playbooks' words, now read in full by the morning run.
-  daily: 37_467,
+  // 2026-12-09: +192, the Dec 9 playbook reviews' smaller fixes: what-holds says a stock whose call hasn't changed stays on its playbook, and one that ran past its buy gets the buy its new setup needs, or none, never the old buy left standing.
+  daily: 37_659,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -132,7 +133,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: −662, the playbooks review (words): watching.md is gone (it named a kind of playbook and put a condition on buying a stock on it); what-holds says the run that sees a different trade moves the stock onto the playbook that fits it, the Writer only for a case that needs rewriting; a Review is called a Review (how-a-review-ends.md).
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // 2026-12-09: +490, the reviewers' fixes (#1393): what-holds says when a trader moves a stock, carries a second buy beside the first, adds a Review or only updates the thesis.
-  tactical: 12_307,
+  // 2026-12-09: +192, the Dec 9 playbook reviews' smaller fixes: the same sentence in what-holds.
+  tactical: 12_499,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -215,7 +217,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-08: +134, review 1.16 piece 1: Reading a stock says the research's date is in front of the agent, to send a stock back for research when what it knows is out of date for the decision (the stale label dropped, the owner's call).
   // 2026-12-09: −5, the playbooks review (words): its look-again is a Review.
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
-  chat: 15_546,
+  // 2026-12-09: +1,356, the Dec 9 playbook reviews' smaller fixes: chat imports what-holds, the words every analyst run reads on moving a stock between playbooks (+1,164), with its new sentence on the same call and a stock that ran past its buy (+192).
+  chat: 16_902,
 };
 
 /**
@@ -483,7 +486,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −63, Dave's yes (the four watching playbooks deleted): the playbook ids the tools take lose the four.
   // 2026-12-09: +130, the same.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
-  principal: 43_356,
+  // 2026-12-09: −19, the Dec 9 playbook reviews' smaller fixes: watch_stock's look-again is a Review (review_price, review_after_next_report, review_event_date).
+  principal: 43_337,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

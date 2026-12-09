@@ -42,7 +42,7 @@ const SNDK_CHART = {
   range: { high20: 1733.28, low20: 1067.4, high52w: 2354.39, low52w: 183 },
   swings: { lastHigh: { price: 1909.48, date: "2026-09-22" }, lastLow: { price: 1659.02, date: "2026-09-28" } },
 };
-const SNDK = { ...belief, direction: "LONG", catalyst_date: "2027-01-27", look_again: { after_next_report: true, why: "Check whether the January 27 print produces a clean beat-and-raise with the gap held on volume." } } as ValidatedThesisDecision;
+const SNDK = { ...belief, direction: "LONG", catalyst_date: "2027-01-27", review: { after_next_report: true, why: "Check whether the January 27 print produces a clean beat-and-raise with the gap held on volume." } } as ValidatedThesisDecision;
 
 const CORT_CHART = {
   price: 67.79,
@@ -51,7 +51,7 @@ const CORT_CHART = {
   range: { high20: 115.73, low20: 67.09, high52w: 126.38, low52w: 28.66, pctBelow52wHigh: 46.4, pctAbove52wLow: 136.5 },
   swings: { lastHigh: { price: 122.8087, date: "2026-10-13" }, lastLow: { price: 108.412, date: "2026-09-18" } },
 };
-const CORT = { ...belief, direction: "LONG", setup_id: "PRE_CATALYST", catalyst_date: "2026-12-17", look_again: { after_event: true, why: "Review the day after the FDA decision: if approved, price the new setup on the post-approval chart." } } as ValidatedThesisDecision;
+const CORT = { ...belief, direction: "LONG", setup_id: "PRE_CATALYST", catalyst_date: "2026-12-17", review: { after_event: true, why: "Review the day after the FDA decision: if approved, price the new setup on the post-approval chart." } } as ValidatedThesisDecision;
 
 const MA_CHART = {
   price: 643.37,
@@ -71,13 +71,13 @@ describe("A. a watch the save would leave with nothing that can fire is refused"
   });
 
   it("the same view with no look-again is refused at the check, saying what to do", async () => {
-    const { look_again: _l, ...noLook } = SNDK;
+    const { review: _l, ...noLook } = SNDK;
     void _l;
     const call = buildWriterSaveCall(args("SNDK"), pull(SNDK_CHART), noLook as ValidatedThesisDecision, null, playbooks);
     expect(call.toolArgs.triggers).toEqual([]);
     const refusal =
       "This would save a LONG watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. " +
-      "Name the playbook whose watch triggers this chart can price today (setup_id), or give look_again: after_next_report, or after_event with the event's date in catalyst_date. Or PASS with the reason.";
+      "Name the playbook whose watch triggers this chart can price today (setup_id), or give review: after_next_report, or after_event with the event's date in catalyst_date. Or PASS with the reason.";
     expect(nothingCanFireRefusal(call, noLook as ValidatedThesisDecision, null)).toBe(refusal);
     // The check is the save's: it says so before the save is tried, and the Writer can fix it.
     await expect(checkDecisionAgainstSave({ args: args("SNDK"), pull: pull(SNDK_CHART), decision: noLook as ValidatedThesisDecision, ctx: {} as never, existing: null, playbooks })).resolves.toEqual({ thesisId: null, wouldSave: false, error: refusal, fixable: true });
@@ -95,7 +95,7 @@ describe("A. a watch the save would leave with nothing that can fire is refused"
   // On a refresh, naming the stock's own playbook puts nothing on (#1065), so the advice is only what can pass there.
   const REFRESH_FIX =
     "This would save a LONG watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. " +
-    "Give look_again: after_next_report, or after_event with the event's date in catalyst_date. A refresh puts a playbook's watch triggers on only when it names another playbook than MA_PULLBACK whose triggers this chart can price today.";
+    "Give review: after_next_report, or after_event with the event's date in catalyst_date. A refresh puts a playbook's watch triggers on only when it names another playbook than MA_PULLBACK whose triggers this chart can price today.";
 
   it("cleared and nothing put on, a refresh naming its own playbook again writes none, so it is refused, and told what can pass", () => {
     const named = { ...MA, setup_id: "MA_PULLBACK" } as ValidatedThesisDecision;
@@ -119,7 +119,7 @@ describe("A. a watch the save would leave with nothing that can fire is refused"
     expect(call.toolArgs.playbook_off_ids).toHaveLength(3);
     expect(nothingCanFireRefusal(call, named, stock)).toBe(
       "This would save a LONG watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. " +
-        "Keep its playbook (MA_PULLBACK): naming another takes its triggers off, and the one named puts none on that this chart can price today. Or give look_again: after_next_report, or after_event with the event's date in catalyst_date.",
+        "Keep its playbook (MA_PULLBACK): naming another takes its triggers off, and the one named puts none on that this chart can price today. Or give review: after_next_report, or after_event with the event's date in catalyst_date.",
     );
   });
 

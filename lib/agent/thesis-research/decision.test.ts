@@ -104,28 +104,28 @@ describe("submit_thesis carries no trigger language", () => {
   });
 });
 
-describe("look_again: a view with no buy yet says when to look again, instead of a pass (SNDK 2026-11-04)", () => {
+describe("review: a view with no buy yet sets the Review that brings it back, instead of a pass (SNDK 2026-11-04)", () => {
   const opts = mintOpts;
   const view = { ...validLong, setup_id: undefined };
 
   it("after the next report, or after the stock's event date with that date, with why: accepted", () => {
-    expect(validateThesisDecision(ratedNow({ ...view, look_again: { after_next_report: true, why: "Whether the January report confirms NAND pricing." } }), opts).ok).toBe(true);
+    expect(validateThesisDecision(ratedNow({ ...view, review: { after_next_report: true, why: "Whether the January report confirms NAND pricing." } }), opts).ok).toBe(true);
     // CORT 2026-11-19 (local-cort-writer-mint): "Review the day after the FDA decision" on Dec 17.
-    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", look_again: { after_event: true, why: "The day after the FDA decision." } }), opts).ok).toBe(true);
+    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", review: { after_event: true, why: "The day after the FDA decision." } }), opts).ok).toBe(true);
   });
 
   it("neither or both, an event with no date, or no why: sent back with the fix", () => {
-    expect(validateThesisDecision(ratedNow({ ...view, look_again: { why: "w" } }), opts).errors).toEqual(["look_again: give one of after_next_report or after_event, with why."]);
-    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", look_again: { after_next_report: true, after_event: true, why: "w" } }), opts).ok).toBe(false);
-    expect(validateThesisDecision(ratedNow({ ...view, look_again: { after_event: true, why: "w" } }), opts).errors).toEqual([
-      "look_again.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+    expect(validateThesisDecision(ratedNow({ ...view, review: { why: "w" } }), opts).errors).toEqual(["review: give one of after_next_report or after_event, with why."]);
+    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", review: { after_next_report: true, after_event: true, why: "w" } }), opts).ok).toBe(false);
+    expect(validateThesisDecision(ratedNow({ ...view, review: { after_event: true, why: "w" } }), opts).errors).toEqual([
+      "review.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
     ]);
-    expect(validateThesisDecision(ratedNow({ ...view, look_again: { after_next_report: true, why: " " } }), opts).errors[0]).toMatch(/look_again\.why/);
+    expect(validateThesisDecision(ratedNow({ ...view, review: { after_next_report: true, why: " " } }), opts).errors[0]).toMatch(/review\.why/);
   });
 
   it("a PASS takes none: the view it describes is a LONG or SHORT with this look-again", () => {
-    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup today; I would look again after the January report.", look_again: { after_next_report: true, why: "w" } }), opts);
-    expect(v.errors).toEqual(["look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none."]);
+    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup today; I would look again after the January report.", review: { after_next_report: true, why: "w" } }), opts);
+    expect(v.errors).toEqual(["review: a PASS takes none. A view you would come back to is LONG or SHORT with no buy and this Review; or pass with none."]);
   });
 
   it("code writes the one review: the day after the next report, or the day after the event date, never a clock that slides", () => {

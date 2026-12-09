@@ -978,15 +978,15 @@ export function buildWriterSaveCall(
   const sections = sectionArgsFrom(d);
   const writes = writerPlaybookWrites({ ...d, catalyst_date: eventDate.iso }, pull, args.mode === "mint" ? null : existing, playbooks);
   if (args.mode === "mint") {
-    const look = lookAgainTrigger(d.look_again);
+    const look = lookAgainTrigger(d.review);
     const review = args.reviewCadenceDays
       ? [{ predicate: { watch: "repeat", value: args.reviewCadenceDays }, action: "REVIEW", rationale: `Look at this every ${args.reviewCadenceDays} day(s), from the last review.` }]
       : [];
-    // The save keeps one of each kind: the clock the stock was sent with first, then the playbook's, then the look-again.
+    // The save keeps one of each kind: the clock the stock was sent with first, then the playbook's, then the save's Review.
     const sent = oneOfEachKind([
       { whose: "the review clock it was sent with,", triggers: review },
       { whose: "the playbook's", triggers: writes.add },
-      { whose: "the look-again,", triggers: look ? [look] : [] },
+      { whose: "the Review on the save,", triggers: look ? [look] : [] },
     ]);
     return {
       toolName: "record_thesis",
@@ -1034,7 +1034,7 @@ export function buildWriterSaveCall(
       ? `\n\n[The Writer's view is now ${viewWord(d.direction)}, not ${viewWord(existing.direction)}. The stored direction stays; the next run on the stock decides what to do about it.]`
       : "";
   const pass = d.direction === "PASS";
-  const refreshLook = pass ? null : lookAgainTrigger(d.look_again);
+  const refreshLook = pass ? null : lookAgainTrigger(d.review);
   return {
     toolName: "update_thesis",
     notWritten: writes.notWritten,
@@ -1064,7 +1064,7 @@ export function buildWriterSaveCall(
  * One trigger of each kind, as the save keeps them (record_thesis's
  * mergeTriggers keeps the first of a kind): an earlier group's wins, and one
  * left out goes on the stock as a "Not applied" line naming what stays. A
- * look-again used to vanish unseen behind the clock the stock was sent with.
+ * Review on the save used to vanish unseen behind the clock the stock was sent with.
  * Pure.
  */
 export function oneOfEachKind(groups: ReadonlyArray<{ whose: string; triggers: Array<Record<string, unknown>> }>): {
@@ -1113,7 +1113,7 @@ export function nothingCanFireRefusal(call: WriterSaveCall, d: Pick<ValidatedThe
   if (left > 0) return null;
   const refresh = call.toolName === "update_thesis";
   const view = refresh && existing?.direction != null;
-  const look = "look_again: after_next_report, or after_event with the event's date in catalyst_date";
+  const look = "review: after_next_report, or after_event with the event's date in catalyst_date";
   // What can pass: a refresh writes a playbook's triggers only when the playbook changes (#1065).
   const fix = !refresh
     ? `Name the playbook whose watch triggers this chart can price today (setup_id), or give ${look}.`

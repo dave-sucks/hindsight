@@ -55,15 +55,15 @@ export const thesisDecisionSchema = z.object({
   conviction: W.conviction.optional(),
   conviction_rationale: W.conviction_rationale.optional(),
   prior_exit_acknowledgment: W.prior_exit.optional(),
-  look_again: z
+  review: z
     .object({
       after_next_report: z.boolean().optional().describe("A Review the day after the stock's next report."),
       after_event: z.boolean().optional().describe("A Review the day after the stock's event date: give that date in catalyst_date."),
-      why: z.string().describe("What you'd look for then, in a sentence."),
+      why: z.string().describe("What the Review is for: what you would look for then, in a sentence."),
     })
     .optional()
     .describe(
-      "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+      "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
     ),
 });
 
@@ -115,17 +115,17 @@ export function submitThesisInput(held = false, setupIds: readonly string[] = []
 /** What the save asks after refusing fields of a decision (lib/agent/run-thesis-writer.ts). */
 export const FIX_THESE_FIELDS = "Fix these fields and save again; your research note stands as written.";
 
-/** What the save says to a PASS sent with a look-again (and to a recorded PASS with its reviews, in today's words: lib/agent/yardstick/todays-words.ts). */
-export const PASS_TAKES_NO_LOOK = "look_again: a PASS takes none. A view you would look again at is LONG or SHORT with no buy and this look-again; or pass with none.";
+/** What the save says to a PASS sent with a Review (and to a recorded PASS with its reviews, in today's words: lib/agent/yardstick/todays-words.ts). */
+export const PASS_TAKES_NO_LOOK = "review: a PASS takes none. A view you would come back to is LONG or SHORT with no buy and this Review; or pass with none.";
 
 /**
- * The review a look-again writes, as watch_stock writes one: the day after the
+ * The Review the save's `review` field writes (once named look_again), as watch_stock writes one: the day after the
  * next report, or the day after the stock's event date (its catalystDate, so it
  * follows a re-dated event). Each fires once and has a slot of its own: a
  * review clock counts from the last review and slides with every note.
- * Null with no look-again.
+ * Null with none.
  */
-export function lookAgainTrigger(look: ThesisDecisionInput["look_again"]): Record<string, unknown> | null {
+export function lookAgainTrigger(look: ThesisDecisionInput["review"]): Record<string, unknown> | null {
   if (!look) return null;
   const predicate = look.after_next_report ? LOOK_AFTER_REPORT : LOOK_AFTER_EVENT;
   return { action: "REVIEW", predicate, rationale: look.why.trim() };
@@ -223,12 +223,12 @@ export function validateThesisDecision(
   // setup's sale rules are read on the sale the buy names (place_trade's
   // widestStopProblem and normalDayLine), never on a watch's Stop watching line.
 
-  // A look-again keeps a view: one of its two, with why, on a LONG or SHORT.
-  const look = d.look_again;
+  // A Review on the save keeps a view: one of its two, with why, on a LONG or SHORT.
+  const look = d.review;
   if (look) {
-    if (!look.after_next_report === !look.after_event) errors.push("look_again: give one of after_next_report or after_event, with why.");
-    else if (look.after_event && !d.catalyst_date) errors.push("look_again.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).");
-    if (!look.why?.trim()) errors.push("look_again.why: say what you'd look for then, in a sentence.");
+    if (!look.after_next_report === !look.after_event) errors.push("review: give one of after_next_report or after_event, with why.");
+    else if (look.after_event && !d.catalyst_date) errors.push("review.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).");
+    if (!look.why?.trim()) errors.push("review.why: say what the Review is for, in a sentence.");
     if (d.direction === "PASS") errors.push(PASS_TAKES_NO_LOOK);
   }
 

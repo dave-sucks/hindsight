@@ -226,7 +226,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Watch a stock",
     kind: "thesis",
     sources: ["hindsight"],
-    summary: "Puts a stock you want back at a price or on a day on watch, with no view yet, and writes its one look-again review.",
+    summary: "Puts a stock you want back at a price or on a day on watch, with no view yet, and writes its one Review.",
   },
   pass_on_stock: {
     name: "Pass on a stock",

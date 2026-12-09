@@ -153,8 +153,8 @@
           "type": "string",
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
-         "look_again": {
-          "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+         "review": {
+          "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
           "type": "object",
           "properties": {
            "after_next_report": {
@@ -167,7 +167,7 @@
            },
            "why": {
             "type": "string",
-            "description": "What you'd look for then, in a sentence."
+            "description": "What the Review is for: what you would look for then, in a sentence."
            }
           },
           "required": [
@@ -436,8 +436,8 @@
            "type": "string",
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
-          "look_again": {
-           "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+          "review": {
+           "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
            "type": "object",
            "properties": {
             "after_next_report": {
@@ -450,7 +450,7 @@
             },
             "why": {
              "type": "string",
-             "description": "What you'd look for then, in a sentence."
+             "description": "What the Review is for: what you would look for then, in a sentence."
             }
            },
            "required": [
@@ -793,8 +793,8 @@
           "type": "string",
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
-         "look_again": {
-          "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+         "review": {
+          "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
           "type": "object",
           "properties": {
            "after_next_report": {
@@ -807,7 +807,7 @@
            },
            "why": {
             "type": "string",
-            "description": "What you'd look for then, in a sentence."
+            "description": "What the Review is for: what you would look for then, in a sentence."
            }
           },
           "required": [
@@ -1105,8 +1105,8 @@
            "type": "string",
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
-          "look_again": {
-           "description": "Keep a view with no buy yet and set a Review for when to look again, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+          "review": {
+           "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
            "type": "object",
            "properties": {
             "after_next_report": {
@@ -1119,7 +1119,7 @@
             },
             "why": {
              "type": "string",
-             "description": "What you'd look for then, in a sentence."
+             "description": "What the Review is for: what you would look for then, in a sentence."
             }
            },
            "required": [

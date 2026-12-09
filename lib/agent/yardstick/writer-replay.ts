@@ -39,7 +39,7 @@ export function savedByWriter(decision: Decision, c: WriterReplayCase) {
   const pass = d.direction === "PASS";
   const status = c.mode === "mint" ? (pass ? "PASSED" : "WATCHING") : c.existing?.direction == null && pass ? "PASSED" : c.existing?.status ?? "WATCHING";
   const direction = c.mode === "mint" || c.existing?.direction == null ? (pass ? null : d.direction) : c.existing.direction;
-  const look = pass ? null : lookAgainTrigger((decision as { look_again?: never }).look_again);
+  const look = pass ? null : lookAgainTrigger((decision as { review?: never }).review);
   return { status, direction, triggers: pass && c.mode === "mint" ? [] : [...kept, ...writes.add.map(stored), ...(look ? [stored(look)] : [])], writes, notWritten: writes.notWritten as DroppedItem[] };
 }
 
