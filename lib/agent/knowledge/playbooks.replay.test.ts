@@ -14,7 +14,6 @@ jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct-1" }));
 jest.mock("next/cache", () => ({ revalidatePath: () => {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }));
-jest.mock("@/lib/agent/triggers/seed-analyst", () => ({ seedAnalystTriggers: async () => {} }));
 const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: "new-analyst", ...data }));
 jest.mock("@/lib/prisma", () => {
   const tx = { agentConfig: { create: (a: never) => create(a) } };
