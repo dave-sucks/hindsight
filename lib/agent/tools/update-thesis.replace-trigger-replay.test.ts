@@ -91,52 +91,32 @@ const save = (args: Record<string, unknown>, dryRun: boolean) =>
 const opsOf = (r: { result: { data?: Record<string, unknown> } }) => (r.result.data?.trigger_ops ?? []) as Op[];
 
 describe("the fixture is the production call", () => {
-  it("applied one op at a time in the order update_thesis sent them, it writes the nine lines VST's save wrote", () => {
-    // update_thesis's order: adds, edits, removals, then the levels. One op
-    // per call reproduces what one call used to do in that order.
+  it("applied one op at a time in the order update_thesis once sent them, three of the four new triggers now survive: only the exact twin of a removed one lands on it", () => {
+    // update_thesis's old order: adds, then removals. In production three adds
+    // landed on the trigger of their kind (one per kind) and the removals then
+    // deleted them. Triggers stack now (Dec 9): an add lands only on one that
+    // says exactly the same, so only the 30-day clock, the twin of the one
+    // removed, is lost in this order. The save applies removals first (#732).
     const ops: TriggerOp[] = [
       ...(fx.submit.add_triggers ?? []).map((t) => ({ op: "add" as const, trigger: { ...t, id: "" } as unknown as Trigger })),
       ...(fx.submit.remove_trigger_ids ?? []).map((id) => ({ op: "remove" as const, id })),
     ];
     let stored = before;
-    const lines: Array<{ op: string; id: string; text: string }> = [];
+    let n = 0;
+    const lines: Array<{ op: string; text: string }> = [];
     for (const op of ops) {
-      const out = applyTriggerOps({
-        stored,
-        ops: [op],
-        direction: "LONG",
-        status: "WATCHING",
-        actor: "AGENT",
-        currentPrice: fx.currentPrice,
-        mintId: () => fx.savedOps.find((o) => o.op === "add")!.id,
-      });
+      const out = applyTriggerOps({ stored, ops: [op], direction: "LONG", status: "WATCHING", actor: "AGENT", currentPrice: fx.currentPrice, mintId: () => `new-${++n}` });
       stored = out.triggers;
-      lines.push(...out.results.filter((r) => r.ok).map(({ op, id, text }) => ({ op, id, text })));
+      lines.push(...out.results.filter((r) => r.ok).map(({ op, text }) => ({ op, text })));
     }
-    // The same nine lines on the same ids, in the order production wrote
-    // them; each trigger now reads the way its pill does.
-    const SAID_NOW: Record<string, string> = {
-      "Price below $132: wording updated": "Review if below $132: wording updated",
-      "Added: 0–2 days after the report → review": "Added: Review if within 2 trading days after the report's first trading day",
-      "Removed: review every 30 days": "Removed: Review every 30 days",
-      "Removed: buy above $146": "Removed: Buy if above $146 · only on the close",
-      "Removed: Price below $132 → review": "Removed: Review if below $132",
-      "Removed: sell below $132": "Removed: Stop watching if below $132 · only on the close",
-      "Removed: review above $146": "Removed: Review if above $146",
-    };
-    // Two of its adds asked for "only on the close" and landed on a trigger
-    // already there; the save dropped the setting then and carries it now
-    // (2026-10-09), so these four lines say so. A Review at a price takes no slot (Dave, Dec 9: a Review never blocks a
-    // sale), so an edit's line names it by its action, as a slot's line names the slot: "Review", not "Upside".
-    const ON_THE_CLOSE: Record<string, string> = {
-      "Target $210 → $146": "Review $210 → $146; Review: fires on the close",
-      "Review if below $132: wording updated": "Review: fires on the close",
-      "Removed: Review if below $132": "Removed: Review if below $132 · only on the close",
-      "Removed: Review if above $146": "Removed: Review if above $146 · only on the close",
-    };
-    const now = (text: string) => ON_THE_CLOSE[SAID_NOW[text] ?? text] ?? SAID_NOW[text] ?? text;
-    expect(lines).toEqual(fx.savedOps.map(({ op, id, text }) => ({ op, id, text: now(text) })));
-    expect(stored.map((t) => shapeName(t.predicate))).toEqual(["report:after"]);
+    expect(lines.filter((l) => l.op !== "remove")).toEqual([
+      { op: "add", text: "Added: Review if above $146 · only on the close" },
+      { op: "edit", text: "Review cadence: wording updated" },
+      { op: "add", text: "Added: Review if below $132 · only on the close" },
+      { op: "add", text: "Added: Review if within 2 trading days after the report's first trading day" },
+    ]);
+    expect(lines.filter((l) => l.op === "remove")).toHaveLength(5);
+    expect(stored.map((t) => shapeName(t.predicate))).toEqual(["price:above", "price:below", "report:after"]);
   });
 });
 

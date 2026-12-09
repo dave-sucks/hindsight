@@ -103,13 +103,25 @@ describe("the playbooks' failure lines (expert review F2-6)", () => {
   });
 });
 
-// The second read of #1320 (Fable): the sale on the close is a role, the playbook's failure line, not the close flag.
-describe("the floor stays the floor; the sale on the close is the playbook's failure line", () => {
-  it("the owner's or an agent's stop on the close is the floor, and Stop when buying leaves his alone", () => {
+// Dec 9 (the two expert reviews, the owner's yes): a sale on the close is the sale on the close whoever wrote it.
+describe("the sale on the close is the same line from any hand; it sits beside the floor", () => {
+  it("the owner's or an agent's sale on the close is the sale on the close, and Stop when buying puts the floor beside his", () => {
     const his: Trigger = { ...floor, id: "his", source: "PRINCIPAL", predicate: { watch: "price", is: "below", value: 100, settings: { close: true } } };
-    expect(levelSlotOf(his, "LONG")).toBe("FLOOR");
-    expect(levelSlotOf({ ...his, source: "AGENT" }, "LONG")).toBe("FLOOR");
-    expect(autoStopOps({ triggers: [his], direction: "LONG", buyPrice: 106, setting: { on: true, pct: 8 } })).toEqual([]);
+    expect(levelSlotOf(his, "LONG")).toBe("CLOSE_SALE");
+    expect(levelSlotOf({ ...his, source: "AGENT" }, "LONG")).toBe("CLOSE_SALE");
+    const ops = autoStopOps({ triggers: [his], direction: "LONG", buyPrice: 106, setting: { on: true, pct: 8 } });
+    expect(ops).toEqual([expect.objectContaining({ op: "add", trigger: expect.objectContaining({ predicate: { watch: "price", is: "below", value: expect.any(Number) } }) })]);
+  });
+
+  it("an agent's sale on the close goes beside the intraday floor, never in its place", () => {
+    const own = { id: "", action: "EXIT", predicate: { watch: "price", is: "below", value: 104, settings: { close: true } }, rationale: "A close under the pivot." } as Trigger;
+    const r = held([floor], [{ op: "add", trigger: own }]);
+    expect(r.results[0]).toMatchObject({ ok: true, text: "Added: Sell if below $104 · only on the close" });
+    expect(r.triggers.map(sentenceOf)).toEqual(["Sell if below $97.52", "Sell if below $104 · only on the close"]);
+    // The owner's too.
+    const his = held([floor], [{ op: "add", trigger: own }], "PRINCIPAL");
+    expect(his.triggers.find((t) => t.id === "floor")).toMatchObject(floor);
+    expect(his.triggers).toHaveLength(2);
   });
 
   it("the ladder's floor is the floor, not the sale on the close above it", () => {
@@ -124,14 +136,14 @@ describe("the floor stays the floor; the sale on the close is the playbook's fai
     expect(r.triggers.find((t) => t.id === "pivot")).toEqual(closeSale);
   });
 
-  it("the owner sets a playbook-marked floor to wait for the close: it stays the floor, beside the sale on the close", () => {
-    const marked: Trigger = { ...floor, playbook: "PROPOSAL" };
-    const r = held([marked, closeSale], [{ op: "edit", id: "floor", close: true }], "PRINCIPAL");
-    expect(r.results[0].ok).toBe(true);
-    const after = r.triggers.find((t) => t.id === "floor")!;
-    expect(levelSlotOf(after, "LONG")).toBe("FLOOR");
+  it("the owner sets the floor to wait for the close: beside a sale on the close it is refused with that one named; alone, it becomes the sale on the close", () => {
+    const r = held([floor, closeSale], [{ op: "edit", id: "floor", close: true }], "PRINCIPAL");
+    expect(r.results[0]).toMatchObject({ ok: false, reason: expect.stringContaining('already has "Sell if below $105 · only on the close"') });
+    const alone = held([floor], [{ op: "edit", id: "floor", close: true }], "PRINCIPAL");
+    expect(alone.results[0].ok).toBe(true);
+    const after = alone.triggers.find((t) => t.id === "floor")!;
+    expect(levelSlotOf(after, "LONG")).toBe("CLOSE_SALE");
     expect(sentenceOf(after)).toBe("Sell if below $97.52 · only on the close");
-    expect(r.triggers.find((t) => t.id === "pivot")).toEqual(closeSale);
   });
 
   it("the playbook's floor, priced, carries no playbook mark", () => {
@@ -206,7 +218,7 @@ describe("an agent can't swap a stop for another rule under the same id", () => 
   });
 });
 
-describe("code sets a buy, a floor or a target by its price; the sale on the close is a playbook's line (the third read of #1320)", () => {
+describe("code sets a floor or a target by its price; the sale on the close is written as a trigger (the third read of #1320)", () => {
   it("the level op doesn't offer CLOSE_SALE", () => {
     // @ts-expect-error CLOSE_SALE is no slot a level op sets
     const op: Parameters<typeof applyTriggerOps>[0]["ops"][number] = { op: "level", slot: "CLOSE_SALE", price: 100 };

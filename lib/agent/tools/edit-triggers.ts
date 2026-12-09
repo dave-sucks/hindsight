@@ -26,14 +26,14 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { playbookLineKey } from "@/lib/agent/triggers/condition/slot";
-import { conditionsOf, sentenceOf } from "@/lib/agent/triggers/condition";
+import { conditionsOf, sentenceOf, type When } from "@/lib/agent/triggers/condition";
 import { etDay } from "@/lib/agent/triggers/condition/read";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { collision, type TriggerOpResult } from "@/lib/agent/triggers/ops";
@@ -341,10 +341,13 @@ export function priceEditsWith(edits: Edit[], p: Pick<AddPricing, "at">, stored:
  * written as today's number. One that can't be written comes back with why
  * and what to do instead; the rest go to the save. Pure.
  */
-export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; refused: TriggerOpResult[] } {
+export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; edits: Edit[]; refused: TriggerOpResult[] } {
   const { ticker, held, setupId, templates, at } = p;
   const refs = templates ? playbookRefs(templates) : [];
   const out: unknown[] = [];
+  // A reference to a playbook line already on the stock re-prices that trigger, by its id.
+  const reprices: Edit[] = [];
+  const there = lineThere(p.stored ?? []);
   const refused: TriggerOpResult[] = [];
   const refuse = (text: string, reason: string) => refused.push({ op: "add", id: "", ok: false, text, reason });
   for (const a of adds) {
@@ -364,10 +367,19 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
       const key = playbookLineKey(priced.trigger as unknown as Trigger);
       const asWritten = key ? p.stored?.find((t) => playbookLineKey(t) === key && t.action !== priced.trigger.action) : undefined;
       if (asWritten) { refuse(`Added: ${ref} · ${sentenceOf({ ...priced.trigger, id: "" } as Trigger)}`, `$${ticker} already has ${ref} as "${sentenceOf(asWritten)}": that is this line. Change it by its id if you'd change it.`); continue; }
-      // A playbook trigger never replaces one the principal wrote (it would land in the same slot as an edit of theirs).
-      const his = p.owners?.length ? collision(p.owners, { ...priced.trigger, id: "" } as Trigger, p.direction ?? null) : undefined;
+      // A playbook trigger never replaces one the principal wrote (its line's place on the stock, or the price slot it would take).
+      const asTrigger = { ...priced.trigger, id: "" } as Trigger;
+      const his = p.owners?.length ? (lineThere(p.owners)(asTrigger) ?? collision(p.owners, asTrigger, p.direction ?? null)) : undefined;
       if (his) { refuse(`Added: ${ref} · ${sentenceOf({ ...priced.trigger, id: "" } as Trigger)}`, `The owner wrote ${sentenceOf(his)} on $${ticker}, and ${ref} would replace it: theirs stays. A trigger the owner set is theirs: you may only tighten their stop, by its id with your reason; say any other change in your note.`); continue; }
-      out.push({ ...priced.trigger, ...(a.rationale?.trim() ? { rationale: a.rationale.trim() } : {}) });
+      const rationale = a.rationale?.trim() || priced.trigger.rationale;
+      // The playbook keeps one of each of its lines on a stock: its line already there (in its place, as the
+      // playbook block reads it) gets today's price, the same trigger. After the buy re-sends every line after a fill.
+      const onIt = there(asTrigger);
+      if (onIt) {
+        reprices.push({ id: onIt.id, condition: priced.trigger.predicate as When, rationale, ...(priced.trigger.fireMode ? { fire_mode: priced.trigger.fireMode } : {}) });
+        continue;
+      }
+      out.push({ ...priced.trigger, rationale });
       continue;
     }
     const keys = keysIn(a.predicate);
@@ -381,7 +393,7 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
     if (!predicate.success) { refuse(text, predicate.error.issues[0]?.message ?? "The condition can't be read."); continue; }
     out.push({ ...a, predicate: predicate.data });
   }
-  return { adds: out, refused };
+  return { adds: out, edits: reprices, refused };
 }
 
 export const editTriggers = defineTool({
@@ -424,8 +436,8 @@ export const editTriggers = defineTool({
     // (watchMoveWrites). A line code can't price today is left off and named, as the Writer's save does.
     const move = loaded && moving && loaded.p.status === "WATCHING" && loaded.p.onSetupId !== args.setup_id ? watchMove(loaded.p, args.setup_id!) : null;
     if (move && "refused" in move) return { summary: move.refused, data: { ok: false, error: "move_not_read", message: move.refused }, sources: [] };
-    const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], refused: [] };
-    const editsPriced = loaded ? priceEditsWith(edits, loaded.p, loaded.stored, writer) : { edits, refused: [] };
+    const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], edits: [] as Edit[], refused: [] };
+    const editsPriced = loaded ? priceEditsWith([...edits, ...addsPriced.edits], loaded.p, loaded.stored, writer) : { edits, refused: [] };
     // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
     const priced = [...(move?.add ?? []), ...addsPriced.adds];
     // A line the move takes off: the agent's own removal of it is the move's, and an edit of it can't land.

@@ -50,6 +50,7 @@ import { protectiveExitCloseReason } from "./types";
 import { FIRE_MODE_SPEED, fireModeLabel, fireModeOf } from "./fire-mode";
 import { distanceWords } from "./distance";
 import { typedPriceOf } from "./price-levels";
+import { protectiveTightestFirst } from "./levels";
 import type { Trigger } from "./types";
 import type { When } from "@/lib/agent/triggers/condition";
 
@@ -81,13 +82,16 @@ function isWellFormed(t: Trigger | null | undefined): t is Trigger {
 /**
  * First-claim-wins bucket resolution, thesis rungs over inherited — the
  * same precedence resolveLadder applies, without the presentation fields.
+ * A stock's stops of one kind stack, so its tightest stands for the kind:
+ * taking off the tighter of two is a loosening.
  */
 function effectiveByBucket(
   thesis: Trigger[],
   inherited: Trigger[],
+  direction: string | null,
 ): Map<string, Trigger> {
   const out = new Map<string, Trigger>();
-  for (const t of [...thesis, ...inherited]) {
+  for (const t of [...protectiveTightestFirst(thesis.filter(isWellFormed), direction), ...inherited]) {
     if (!isWellFormed(t)) continue;
     const bucket = triggerSlot(t);
     if (!out.has(bucket)) out.set(bucket, t);
@@ -129,8 +133,8 @@ export function protectiveRatchetViolations(args: {
   after: Trigger[];
   inherited: Trigger[];
 }): RatchetViolation[] {
-  const beforeEff = effectiveByBucket(args.before, args.inherited);
-  const afterEff = effectiveByBucket(args.after, args.inherited);
+  const beforeEff = effectiveByBucket(args.before, args.inherited, args.direction);
+  const afterEff = effectiveByBucket(args.after, args.inherited, args.direction);
   const out: RatchetViolation[] = [];
 
   for (const [bucket, prev] of beforeEff) {

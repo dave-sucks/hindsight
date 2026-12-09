@@ -20,11 +20,13 @@
  *     removal and its replacement in one call is a
  *     replace; an edit of a trigger the same call deletes comes back by id,
  *     neither applied — say which;
- *   - one trigger per bucket (and one per price slot — one floor, one sale
- *     on the close, one upside sale): adding into an occupied bucket EDITS
- *     the trigger that is there, and an add into a price slot says it
- *     replaced the one there; buys at prices stack (a buy under the price
- *     and one over it are two buckets);
+ *   - triggers stack: a stock carries as many buys, adds, trims and Reviews
+ *     as a trader would, two of a kind at two prices included. One per price
+ *     slot (one floor, one sale on the close, one upside sale: of two, the
+ *     nearer fires first, so the other can't matter): an add into an occupied
+ *     one replaces it and says so. An add that says exactly what a trigger
+ *     already says (same condition, same action) edits that one: two
+ *     identical lines can't be told apart;
  *   - an agent's level / pct / days edit carries a rationale, so the
  *     sentence can never disagree with the number again;
  *   - a sale ("Sell if", EXIT) is for a stock we hold and "Stop watching
@@ -55,7 +57,7 @@ import { namedDayOf } from "./condition/measures/schedule";
 import { isReviewClock, type ResolvedTrigger } from "./levels";
 import type { Trigger, TriggerAction } from "./types";
 import { defaultFireMode, fireModeOf, fireModeProblem, fireModeWords, onFireMeans, trimPctOf, type FireMode } from "./fire-mode";
-import { isCloseSaleLine, triggerSlot } from "./condition/slot";
+import { triggerSlot } from "./condition/slot";
 import { samePredicate } from "./condition/stored";
 import {
   actionProblem,
@@ -252,7 +254,7 @@ function fmtValue(field: "level" | "pct" | "days", v: number): string {
   return field === "level" ? money(v) : field === "pct" ? `${v}%` : `${v} days`;
 }
 
-/** The trigger an add would collide with: same price slot, else same bucket. */
+/** The trigger an add lands on: the one in its price slot, else one that says exactly the same (condition and action). Anything else stacks. */
 export function collision(
   stored: Trigger[],
   t: Trigger,
@@ -260,8 +262,7 @@ export function collision(
 ): Trigger | undefined {
   const slot = levelSlotOf(t, direction);
   if (slot) return stored.find((s) => levelSlotOf(s, direction) === slot);
-  const bucket = triggerSlot(t);
-  return stored.find((s) => triggerSlot(s) === bucket);
+  return stored.find((s) => s.action === t.action && samePredicate(s.predicate, t.predicate));
 }
 
 const MAX_TRIGGERS = 20;
@@ -557,13 +558,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const watchProblem = onAWatch(predicate);
     if (watchProblem) return refuse("edit", op.id, `Edit ${name}`, watchProblem);
     let rationale = op.rationale?.trim() || target.rationale;
-    // An edit never turns the floor into another kind: a floor set to wait for the close is still the floor, so it
-    // drops a playbook's mark that would read it as the sale on the close (the second read of #1320).
-    const staysFloor = levelSlotOf(target, direction) === "FLOOR" && isCloseSaleLine({ ...target, predicate, action });
-    const { playbook: _mark, ...unmarked } = target;
-    void _mark;
-    const asIs: Trigger = staysFloor ? (unmarked as Trigger) : target;
-    const slot = levelSlotOf({ ...asIs, predicate, action }, direction);
+    const slot = levelSlotOf({ ...target, predicate, action }, direction);
     const level = levelOf(predicate);
     if (!op.rationale?.trim() && wanted && current && wanted.value !== current.value) {
       rationale =
@@ -575,7 +570,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     }
     if (hisRaise) rationale = raisedNote(target.rationale, current!.value, wanted!.value, op.rationale, addedTriggerRationale(action, predicate));
     const edited: Trigger = {
-      ...asIs,
+      ...target,
       predicate,
       action,
       rationale,
@@ -623,9 +618,9 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const text = meta.replaces
       ? [`Replaced "${describeTrigger(target)}" with "${describeTrigger(edited)}"`, ...(closeNotApplied ? [notOnClose] : [])].join("; ")
       : parts.join("; ");
-    // An edit that moves it to another kind of trigger (a new condition, a new action, the close setting) takes that
-    // kind's place only when the stock has none: one per kind, on an edit as on an add (the second read of #1320: the
-    // sale on the close set to sell during the day, beside the floor).
+    // An edit that moves it to another kind (a new condition, a new action, the close setting) lands on the trigger
+    // an add would: a price slot that is taken (the sale on the close set to sell during the day, beside the floor:
+    // the second read of #1320), or a trigger that already says the same.
     const movesKind = swaps || triggerSlot(edited) !== triggerSlot(target) || levelSlotOf(edited, direction) !== levelSlotOf(target, direction);
     const clash = movesKind ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
     if (clash) return refuse("edit", op.id, text, `This stock already has "${describeTrigger(clash)}" (${short(clash.id)}). Edit that one instead, or remove it first.`);
@@ -652,8 +647,8 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     if (wrongAction) return refuse("add", trigger.id || mintId(), `Added: ${describeTrigger(trigger)}`, wrongAction);
     const existing = collision(stored, trigger, direction);
     if (existing) {
-      // One trigger per bucket: the add becomes an edit of the one that is
-      // there, which keeps its id and with it its fired state.
+      // A price slot that is taken, or the same trigger already there: the add
+      // becomes an edit of that one, which keeps its id and its fired state.
       const n = numberOf(trigger.predicate);
       const typed = shapeOf(trigger.predicate);
       // The add's "only on the close" comes with it: dropped here, an on-close
@@ -701,7 +696,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const owners = ownersReason(target);
     if (owners) return refuse("edit", id, `Change: ${describeTrigger(target)}`, owners);
     const sameSlot = triggerSlot(target) === triggerSlot(trigger);
-    const clash = sameSlot ? undefined : stored.find((s) => s.id !== id && triggerSlot(s) === triggerSlot(trigger));
+    const clash = collision(stored.filter((s) => s.id !== id), trigger, direction);
     const text = `Changed: ${describeTrigger(target)} → ${describeTrigger(trigger)}`;
     const wrongAction = actionProblem(trigger.action, { held }) ?? onAWatch(trigger.predicate);
     if (wrongAction) return refuse("edit", id, text, wrongAction);

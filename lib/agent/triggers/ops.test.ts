@@ -54,7 +54,7 @@ beforeEach(() => {
   seq = 0;
 });
 
-describe("applyTriggerOps — one trigger per bucket", () => {
+describe("applyTriggerOps — triggers stack; one per price slot; an exact duplicate edits", () => {
   it("a buy on the other side of the price stacks beside the first (Dave, Dec 9: buys at prices stack)", () => {
     const out = watch([
       {
@@ -87,7 +87,7 @@ describe("applyTriggerOps — one trigger per bucket", () => {
     expect(nameOf(every("STOP_WATCHING"), "LONG")).toBe("Stop watching");
   });
 
-  it("a second review cadence becomes an edit of the existing one", () => {
+  it("a second review cadence stacks beside the first (Dave, Dec 9: triggers stack)", () => {
     const out = watch([
       {
         op: "add",
@@ -95,11 +95,33 @@ describe("applyTriggerOps — one trigger per bucket", () => {
           id: "",
           predicate: { watch: "repeat", value: 14 },
           action: "REVIEW",
-          rationale: "Every two weeks is enough here.",
+          rationale: "Every two weeks too.",
         },
       },
     ]);
-    expect(out.results[0]).toMatchObject({ op: "edit", id: "clock", ok: true, text: "Review cadence 7 days → 14 days" });
+    expect(out.results[0]).toMatchObject({ op: "add", id: "new-1", ok: true });
+    expect(out.triggers.filter((t) => (t.predicate as Condition).watch === "repeat").map((t) => t.id)).toEqual(["clock", "new-1"]);
+  });
+
+  it("two reviews and two buys on one side at two prices stack", () => {
+    const at = (value: number, action: Trigger["action"]) => ({ op: "add" as const, trigger: { id: "", predicate: { watch: "price", is: "above", value }, action, rationale: `At $${value}.` } as Trigger });
+    const out = watch([at(260, "REVIEW"), at(190, "ENTER")]);
+    expect(out.results.map((r) => [r.op, r.ok])).toEqual([["add", true], ["add", true]]);
+    expect(out.triggers.filter((t) => t.action === "REVIEW" && (t.predicate as Condition).watch === "price").map((t) => (t.predicate as Condition).value)).toEqual([250, 260]);
+    expect(out.triggers.filter((t) => t.action === "ENTER").map((t) => (t.predicate as Condition).value)).toEqual([183, 190]);
+  });
+
+  it("two trims at two prices stack on a holding", () => {
+    const trim = (value: number) => ({ id: "", predicate: { watch: "price", is: "above", value }, action: "TRIM", trimPct: 33, rationale: `A third at $${value}.` }) as Trigger;
+    const one = applyTriggerOps({ stored: [floor], ops: [{ op: "add", trigger: trim(220) }], direction: "LONG", status: "HOLDING", actor: "AGENT", mintId: () => "a" });
+    const two = applyTriggerOps({ stored: one.triggers, ops: [{ op: "add", trigger: trim(260) }], direction: "LONG", status: "HOLDING", actor: "AGENT", mintId: () => "b" });
+    expect(two.results[0]).toMatchObject({ op: "add", id: "b", ok: true, text: "Added: Trim 33% if above $260" });
+    expect(two.triggers.filter((t) => t.action === "TRIM").map((t) => t.id)).toEqual(["a", "b"]);
+  });
+
+  it("an add that says exactly what a trigger already says edits that one", () => {
+    const out = watch([{ op: "add", trigger: { id: "", predicate: { watch: "repeat", value: 7 }, action: "REVIEW", rationale: "Weekly, while the report nears." } }]);
+    expect(out.results[0]).toMatchObject({ op: "edit", id: "clock", ok: true, text: "Review cadence: wording updated" });
     expect(out.triggers.filter((t) => (t.predicate as Condition).watch === "repeat")).toHaveLength(1);
   });
 

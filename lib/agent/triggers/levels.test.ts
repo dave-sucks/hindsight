@@ -44,6 +44,15 @@ describe("resolveLadder — precedence", () => {
     expect((resolved[0].predicate as Condition).value).toBe(5);
   });
 
+  it("a stock's stack of one kind all stays, and overrides the analyst's rule of that kind (Dec 9: triggers stack)", () => {
+    const resolved = resolveLadder({
+      thesis: [gainReview(20, "a"), gainReview(40, "b")],
+      analyst: [gainReview(30, "c")],
+    });
+    expect(resolved.map((t) => [t.id, t.level])).toEqual([["a", "THESIS"], ["b", "THESIS"]]);
+    expect(resolved[0].overrides?.level).toBe("ANALYST");
+  });
+
   it("falls through one level at a time as each is removed", () => {
     const levels = [
       { input: { thesis: [trail(5)], analyst: [trail(6)], account: [trail(7)] }, level: "THESIS", pct: 5 },
@@ -92,10 +101,9 @@ describe("resolveLadder — precedence", () => {
     expect(triggerSlot(up)).not.toBe(triggerSlot(down));
   });
 
-  it("dedupes within a single level, keeping the first", () => {
-    const resolved = resolveLadder({ thesis: [trail(5), trail(9)] });
-    expect(resolved).toHaveLength(1);
-    expect((resolved[0].predicate as Condition).value).toBe(5);
+  it("keeps every rung of one level in a bucket, the tightest stop first (they stack)", () => {
+    const resolved = resolveLadder({ thesis: [trail(9), trail(5)] });
+    expect(resolved.map((t) => (t.predicate as Condition).value)).toEqual([5, 9]);
   });
 
   it("returns most-specific level first", () => {

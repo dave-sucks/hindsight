@@ -47,14 +47,15 @@ async function run(args: Record<string, unknown>) {
 const TRAIL = { watch: "move", is: "below", value: 10, variable: "peak" };
 
 describe("a trail off the high, as the NVDA run sent it", () => {
-  it("the call fits; the 12% trail comes off, and the 8% stays because a wider trail is a lower floor, the owner's to set", async () => {
+  it("the call fits; the 12% trail comes off, the 8% stays because a wider trail is a lower floor, the owner's to set, and the 10% stacks beside it (Dec 9)", async () => {
     const r = await run({
       add: [{ action: "EXIT", predicate: TRAIL, rationale: "Revisit an exit only if it gives back 10% from the high since we bought.", fireMode: "ASK_NOW" }],
       remove: [{ id: "e9a2", reason: "The owner declined the 8% sale and asked for the triggers to be adjusted." }, { id: "f552", reason: "Replaced by the one revised trail." }],
     });
     expect(r.crashed).toBe(false);
     const triggers = r.db.store.thesis.find((t) => t.id === THESIS)!.triggers as Trigger[];
-    expect(triggers.map((t) => t.id).sort()).toEqual(["e9a27456", "floor"]);
+    expect(triggers.map((t) => t.id).filter((id) => id !== "e9a27456" && id !== "floor")).toHaveLength(1);
+    expect(triggers.map((t) => (t.predicate as { value?: number }).value).sort((x, y) => (x ?? 0) - (y ?? 0))).toEqual([8, 10, 200.15]);
     expect(String(r.result.summary)).toContain("only the owner lowers a floor on a stock we own");
   });
 

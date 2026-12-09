@@ -1062,7 +1062,7 @@ export async function saveThesis(
   // wants this name looked at more often edits that trigger; it does not
   // type a date. Every surface derives the due date at read time (DAV-221).
   // ── Apply the trigger ops ────────────────────────────────────────────
-  // Rules run per op on the resulting list (one trigger per bucket, the
+  // Rules run per op on the resulting list (one per price slot, the
   // ratchet on a held stock, a rationale on an agent's level change); a
   // refused op is reported by id and the rest lands. Then ONE check on the
   // resulting levels — ordering — replaces the argument gate and the
