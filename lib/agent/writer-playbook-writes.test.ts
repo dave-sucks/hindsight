@@ -71,11 +71,12 @@ describe("a refresh on a watch", () => {
   it("on a playbook change, the old playbook's triggers come off and the new one's go on; one written by hand stays", () => {
     const w = writerPlaybookWrites({ direction: "LONG", setup_id: "PEAD" }, pull, { direction: "LONG", status: "WATCHING", setupId: "MA_PULLBACK", triggers: [pbBuy, own] }, playbooks);
     expect(w.remove).toEqual(["pb_buy"]);
-    expect(said(w.add)).toEqual(["Buy if above $1126.86", "Review every 7 days", "Stop watching if below $1100.53 · only on the close"]);
+    expect(said(w.add)).toEqual(["Buy if above $1126.86 and within 3 trading days after the report's first trading day", "Review every 7 days", "Stop watching if below $1100.53 · only on the close"]);
   });
 
   it("a hand-written trigger of the same kind stays, and the playbook's is not written beside it", () => {
-    const handBuy = { id: "hand_buy", action: "ENTER", predicate: { watch: "price", is: "above", value: 1180 }, rationale: "the owner's buy" } as Trigger;
+    // The same kind as the drift's buy: a price above, within days of the report (the slot is the conditions together, not their numbers).
+    const handBuy = { id: "hand_buy", action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: 1180 }, { watch: "report", is: "after", value: 2 }] }, rationale: "the owner's buy" } as Trigger;
     const w = writerPlaybookWrites({ direction: "LONG", setup_id: "PEAD" }, pull, { direction: "LONG", status: "WATCHING", setupId: null, triggers: [handBuy] }, playbooks);
     expect(w.remove).toEqual([]);
     expect(said(w.add)).toEqual(["Review every 7 days", "Stop watching if below $1100.53 · only on the close"]);
