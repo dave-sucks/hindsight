@@ -106,7 +106,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   playbook_buys: {
     title: "What a buy on each playbook looks like",
-    about: "Each of the analyst's playbooks' buy trigger and what confirms a buy, a line each. After the buy says which playbook the buy actually was from them.",
+    about: "Each of the analyst's playbooks' buy trigger and what confirms a buy, a line each. After the buy says which playbook the buy actually was from them; FDA dates reads the run-up's buying window off it.",
     source: "lib/agent/knowledge/playbooks.ts (playbookBuysBlock; Settings → Playbooks)",
   },
   stock_data: {
