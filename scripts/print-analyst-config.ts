@@ -36,7 +36,6 @@ async function main() {
       name: true,
       enabled: true,
       directionBias: true,
-      holdDurations: true,
       sectors: true,
       marketCapMin: true,
       marketCapMax: true,
@@ -63,7 +62,6 @@ async function main() {
   console.log(`  exclusions:     ${fmtList(config.exclusionList)}`);
   console.log("\nEDGE");
   console.log(`  direction bias: ${config.directionBias ?? "BOTH"}`);
-  console.log(`  hold duration:  ${fmtList(config.holdDurations)}`);
   console.log(`  min confidence: ${config.minConfidence ?? 70}%`);
   console.log(`  max positions:  ${config.maxOpenPositions ?? 5} slots`);
   console.log(`  trade size:     $${config.tradeSize ?? 500}`);

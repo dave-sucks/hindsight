@@ -1,0 +1,5 @@
+-- A new account's two 2% market triggers say what runs: the Portfolio
+-- Manager reviews the whole account ("a look" is retired; the word is
+-- Review). Only the column default changes: the live accounts' stored
+-- reasons are changed by hand, not here.
+ALTER TABLE "Account" ALTER COLUMN "marketTriggers" SET DEFAULT '[{"id":"market-fall","predicate":{"watch":"market","is":"below","value":2},"action":"RUN_PORTFOLIO_MANAGER","rationale":"A broad fall moves every holding at once, so the Portfolio Manager reviews the whole account the same day.","source":"DEFAULT"},{"id":"market-rise","predicate":{"watch":"market","is":"above","value":2},"action":"RUN_PORTFOLIO_MANAGER","rationale":"A broad rise sets off buys on several stocks at once, so the Portfolio Manager reviews the whole account the same day.","source":"DEFAULT"},{"id":"market-turn","predicate":{"watch":"market_turn","value":8},"action":"RUN_PORTFOLIO_MANAGER","rationale":"Traders buy the turn, not the fall: the first close back over the 20-day after a fall is when the account decides how much to put back to work.","source":"DEFAULT"}]';

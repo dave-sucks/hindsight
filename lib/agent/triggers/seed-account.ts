@@ -45,7 +45,7 @@ export function earningsStandingTriggers(): Trigger[] {
       id: "seed:earnings-within",
       predicate: { watch: "report", is: "before", value: 5 },
       action: "REVIEW",
-      rationale: "A look before the report, while there is still time to size for the gap.",
+      rationale: "A Review before the report, while there is still time to size for the gap.",
       source: "DEFAULT",
     },
     // One review on every report, beat or miss: a stock's own after-report review shares its slot and replaces it.

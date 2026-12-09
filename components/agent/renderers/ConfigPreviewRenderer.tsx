@@ -39,7 +39,6 @@ const GROUPS: Record<GroupId, { label: string; fields: FieldSpec[] }> = {
     label: "Trading Rules",
     fields: [
       { key: "directionBias", label: "Direction" },
-      { key: "holdDurations", label: "Hold Duration" },
       { key: "setupIds", label: "Setups" },
       { key: "tradeSize", label: "Trade Size" },
       { key: "maxOpenPositions", label: "Max Positions" },

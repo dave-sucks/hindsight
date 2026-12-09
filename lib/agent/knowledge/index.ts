@@ -17,7 +17,6 @@ export {
   archetypesByDirection,
   archetypeIndex,
   type StrategyArchetype,
-  type HoldDuration,
   type DirectionBias,
 } from "./strategy-archetypes";
 

@@ -69,7 +69,7 @@ export const readAnalystConfig = defineTool({
     const items = [
       {
         kind: "generic" as const,
-        text: `${analyst.name} — ${analyst.enabled ? "enabled" : "disabled"} · ${analyst.directionBias} · holds ${analyst.holdDurations.join(", ") || "—"}`,
+        text: `${analyst.name} — ${analyst.enabled ? "enabled" : "disabled"} · ${analyst.directionBias}`,
       },
       {
         kind: "generic" as const,
@@ -96,7 +96,6 @@ export const readAnalystConfig = defineTool({
           enabled: analyst.enabled,
           analystPrompt: analyst.analystPrompt,
           directionBias: analyst.directionBias,
-          holdDurations: analyst.holdDurations,
           sectors: analyst.sectors,
           marketCapMin: analyst.marketCapMin?.toString() ?? null,
           marketCapMax: analyst.marketCapMax?.toString() ?? null,

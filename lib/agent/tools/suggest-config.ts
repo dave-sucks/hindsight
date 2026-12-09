@@ -1,7 +1,7 @@
 /**
  * suggest_config tool — one schema per mode. The builder's names a playbook
  * and carries the words and the watchlist: the tool fills in the playbook's
- * setups, hold, confidence, slots and fence (playbookFields), and the money
+ * setups, confidence, slots and fence (playbookFields), and the money
  * and direction start from NEW_ANALYST_DEFAULTS (lib/analyst-settings.ts).
  * The owner changes any of them on the panel. The editor's (and the chat's)
  * carries every field, the money only when the owner names an amount, and a
@@ -67,10 +67,6 @@ const wordsShape = {
 
 // The style: the builder takes these from the playbook; the editor changes them on the owner's word.
 const styleShape = {
-  holdDurations: z
-    .array(z.enum(["DAY", "SWING", "POSITION"]))
-    .min(1)
-    .describe("DAY = close same day, SWING = hold 2-10 days, POSITION = hold weeks+"),
   // The playbook patterns this analyst writes plans on (DAV-280). Read them
   // with read_knowledge_library(topic:"setup"). The FIRST is the analyst's
   // signature setup, the one its strategy leads with.
@@ -128,7 +124,7 @@ const editorShape = {
 const builderShape = {
   playbook: z
     .enum(PLAYBOOK_IDS)
-    .describe("The playbook this analyst is built from (read_knowledge_library topic:'archetype'). Its setups, hold, confidence, slots and any market-cap band its edge needs come with it."),
+    .describe("The playbook this analyst is built from (read_knowledge_library topic:'archetype'). Its setups, confidence, slots and any market-cap band its edge needs come with it."),
   ...wordsShape,
 };
 
@@ -140,7 +136,7 @@ export function suggestConfigFor(mode: SuggestConfigMode) {
   return mode === "builder"
     ? tool({
         description:
-          "Propose the new analyst: name the playbook and write the name, description, strategy and watchlist. The playbook's setups, hold, confidence, slots and any market-cap band come with it, and the money and direction start from the defaults; the owner sets the sectors and changes any of them on the panel.",
+          "Propose the new analyst: name the playbook and write the name, description, strategy and watchlist. The playbook's setups, confidence, slots and any market-cap band come with it, and the money and direction start from the defaults; the owner sets the sectors and changes any of them on the panel.",
         inputSchema: builderConfigSchema,
         // The proposal the panel shows and Create saves: the model's words with the playbook's style.
         execute: async (config) => ({ ...config, ...playbookFields(config.playbook) }),

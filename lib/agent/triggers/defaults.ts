@@ -79,10 +79,10 @@ export function scaleInOnPullbackTrigger(): Trigger {
 // - a review on a big day: 4% from yesterday's close on twice the normal
 //   volume, up or down ("either one" is two triggers) (1.11-1, 1.11-2; 7%
 //   down and 8% up, with no volume, until Dec 3).
-// - a look at a holding 5% under what we paid (1.12-5).
-// - a look at a fast fall: a holding down 10% from the close 5 days ago and
+// - a review at a holding 5% under what we paid (1.12-5).
+// - a review at a fast fall: a holding down 10% from the close 5 days ago and
 //   10% under its high since we bought (1.11-3).
-// - a look at a gain that's gone: a holding that was up 10% or more since we
+// - a review at a gain that's gone: a holding that was up 10% or more since we
 //   bought and is now under what we paid (1.11-4).
 // It no longer carries the up-7% add: a one-day spike is a reason to look,
 // not to buy more (an add is the playbook's, on its own line). The rule is
@@ -96,15 +96,21 @@ export const ACCOUNT_TRAIL_PCT = 15;
 export const BIG_DAY_MOVE_PCT = 4;
 /** A big day: at least this many times the normal (20-day average) volume. */
 export const BIG_DAY_VOLUME_X = 2;
-/** A look at a holding this % under what we paid. */
+/** A review at a holding this % under what we paid. */
 export const UNDER_THE_BUY_PCT = 5;
 /** A fast fall: this % from the close 5 days ago, and this % under the high since we bought. */
 export const FAST_FALL_PCT = 10;
 /** A gain that's gone: our best gain since the buy was at least this %, and the price is now under what we paid. */
 export const GAIN_GONE_PCT = 10;
 
-/** Notes these rules carried before Dec 3, 2026: still code's on the rows that hold them (templateNotes). */
-const OLD_NOTES = ["A big day up on heavy volume: something happened.", "A big day down on heavy volume: something happened."];
+/** Notes these rules carried before (Dec 3, 2026; the "look" ones until Dec 9): still code's on the rows that hold them (templateNotes). */
+const OLD_NOTES = [
+  "A big day up on heavy volume: something happened.",
+  "A big day down on heavy volume: something happened.",
+  "5% under what we paid: a look at whether the case still holds.",
+  "Look at this every day.",
+  "Look at this every 2 days, counting from the last real review.",
+];
 
 function bigDayTrigger(is: "above" | "below"): Trigger {
   return {
@@ -126,14 +132,14 @@ function bigDayTrigger(is: "above" | "below"): Trigger {
 }
 
 /** The reviews at a holding that is losing: 5% under the buy, a fast fall, a gain that's gone. */
-function losingLooks(): Trigger[] {
+function losingReviews(): Trigger[] {
   return [
     {
       id: createId(),
       predicate: { watch: "move", is: "below", value: UNDER_THE_BUY_PCT, variable: "entry" },
       action: "REVIEW",
       fireMode: "ASK_NOW",
-      rationale: "5% under what we paid: a look at whether the case still holds.",
+      rationale: "5% under what we paid: a Review of whether the case still holds.",
     },
     {
       id: createId(),
@@ -173,11 +179,11 @@ export function accountStandingRules(): Trigger[] {
     fireMode: "ASK_NOW",
     rationale: "Protects the gain off the high since we bought.",
   };
-  return [trail, bigDayTrigger("above"), bigDayTrigger("below"), ...losingLooks()].map((t) => ({ ...t, source: "DEFAULT" as const }));
+  return [trail, bigDayTrigger("above"), bigDayTrigger("below"), ...losingReviews()].map((t) => ({ ...t, source: "DEFAULT" as const }));
 }
 
 /**
- * "Look at this again every N days", counted from the last actual review.
+ * "Review every N days", counted from the last actual review.
  *
  * The review clock, and the ONLY thing that decides whether an analyst
  * spends money reviewing a watched name (DAV-209). With one, the daily run
@@ -195,8 +201,8 @@ export function reviewCadenceTrigger(days: number): Trigger {
     action: "REVIEW",
     rationale:
       days === 1
-        ? `Look at this every day.`
-        : `Look at this every ${days} days, counting from the last real review.`,
+        ? `Review every day.`
+        : `Review every ${days} days, counting from the last real review.`,
   };
 }
 

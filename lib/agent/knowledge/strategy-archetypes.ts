@@ -2,8 +2,8 @@
  * Strategy archetypes — the playbooks a new analyst is built from.
  *
  * A playbook carries the style as data: the setups an analyst on it runs
- * (signature first), how long it holds, the confidence a buy needs, how many
- * stocks it holds at once, and the market-cap band its edge needs, if any. The builder
+ * (signature first), the confidence a buy needs, how many stocks it holds at
+ * once, and the market-cap band its edge needs, if any. The builder
  * names a playbook in suggest_config and the tool fills those fields in, so
  * the model never types them (playbookFields). Its promptSkeleton is the
  * strategy text in seven parts, with no number a setting, setup or account
@@ -15,7 +15,6 @@
 
 import type { SetupId } from "./setups";
 
-export type HoldDuration = "DAY" | "SWING" | "POSITION";
 export type DirectionBias = "LONG" | "SHORT" | "BOTH";
 export interface StrategyArchetype {
   /** SCREAMING_SNAKE_CASE unique ID */
@@ -28,8 +27,6 @@ export interface StrategyArchetype {
   edge: string;
   /** Best-fit direction bias for this archetype */
   directionBias: DirectionBias;
-  /** How long an analyst on this playbook holds. */
-  holdDurations: HoldDuration[];
   /** The setups it runs, signature first. Empty = the whole catalog. */
   setupIds: SetupId[];
   /** How many stocks it holds at once. */
@@ -56,7 +53,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     tagline: "Own the weeks of buying after a report the market took hard and higher.",
     edge: "When the market takes a report hard and higher on heavy volume, investors keep buying for weeks as they catch up to the new numbers. The bigger the reaction, the stronger the drift.",
     directionBias: "LONG",
-    holdDurations: ["SWING", "POSITION"],
     setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"],
     maxOpenPositions: 6,
     fence: { marketCapMin: 200_000_000 },
@@ -86,7 +82,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     tagline: "Buy 52-week highs with sector leadership and volume confirmation.",
     edge: "Stocks making new highs with broadening volume and sector strength keep trending. The edge is the statistical anomaly of persistent strength vs mean reversion.",
     directionBias: "LONG",
-    holdDurations: ["SWING"],
     setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"],
     maxOpenPositions: 5,
     fence: { marketCapMin: 500_000_000 },
@@ -117,7 +112,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     tagline: "Buy the run-up into a drug or device decision on a set date, and step aside before the answer.",
     edge: "Before a yes-or-no decision on a set date, investors who want to own a yes buy in the weeks ahead, and the price runs up into the date. The edge is knowing the calendar and the evidence, not guessing the answer.",
     directionBias: "LONG",
-    holdDurations: ["SWING", "POSITION"],
     setupIds: ["PRE_CATALYST"],
     maxOpenPositions: 5,
     // A dated decision moves a small or mid cap; a mega cap doesn't run up on one drug.
@@ -148,7 +142,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     tagline: "Trade the macro regime by rotating into leading sectors, avoiding lagging ones.",
     edge: "Sector leadership changes with the macro cycle. The edge is identifying the leader early via relative strength and macro context.",
     directionBias: "LONG",
-    holdDurations: ["SWING", "POSITION"],
     setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"],
     maxOpenPositions: 5,
     primarySignals: ["SECTOR_ROTATION", "MACRO_SHIFT", "ANALYST_REVISION"],
@@ -178,7 +171,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     tagline: "Buy quality businesses priced for crisis when the crisis is temporary.",
     edge: "Markets overreact to temporary problems. The edge is distinguishing temporary pain from structural decay using balance sheet quality and cash flow.",
     directionBias: "LONG",
-    holdDurations: ["POSITION"],
     // No setup in the catalog is a value entry: an analyst on it runs the whole catalog.
     setupIds: [],
     maxOpenPositions: 5,
@@ -209,7 +201,6 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     tagline: "Own best-in-class operators of multi-year themes, and hold them for years.",
     edge: "The market prices a great business for its next quarter and underpays for the years after. The edge is owning the operator that compounds a long theme into value, through volatility.",
     directionBias: "LONG",
-    holdDurations: ["POSITION"],
     setupIds: ["COMPOUNDER_ACCUMULATION"],
     maxOpenPositions: 10,
     primarySignals: ["THEME_MOMENTUM", "EARNINGS_GROWTH", "CAPEX_TREND"],
@@ -236,7 +227,7 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
 
 /**
  * What the builder's suggest_config fills in from a playbook: its setups,
- * hold, confidence and slots, and the cap band its edge needs.
+ * confidence and slots, and the cap band its edge needs.
  * Create saves them through normalizeAnalystPatch like any other field.
  */
 export function playbookFields(id: string) {
@@ -244,7 +235,6 @@ export function playbookFields(id: string) {
   if (!p) return {};
   return {
     setupIds: [...p.setupIds],
-    holdDurations: [...p.holdDurations],
     maxOpenPositions: p.maxOpenPositions,
     ...(p.fence?.marketCapMin != null ? { marketCapMin: p.fence.marketCapMin } : {}),
     ...(p.fence?.marketCapMax != null ? { marketCapMax: p.fence.marketCapMax } : {}),

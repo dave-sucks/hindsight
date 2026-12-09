@@ -390,9 +390,6 @@ function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>): string {
   if (entry.tagline) lines.push(entry.tagline);
   lines.push("");
   lines.push(`Direction: ${humanizeToken(entry.directionBias)}`);
-  if (entry.holdDurations?.length) {
-    lines.push(`Hold durations: ${entry.holdDurations.map(humanizeToken).join(", ")}`);
-  }
   lines.push("");
   if (entry.edge) {
     lines.push("Why the edge exists:");

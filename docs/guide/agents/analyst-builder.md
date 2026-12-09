@@ -41,7 +41,7 @@ When you start one. The builder runs at **New analyst**; the editor runs from **
 ## What it reads
 
 - **Your answers.** `ask_question` asks one question at a time as a card of two to five choices, so you pick rather than type.
-- **The playbook.** `read_knowledge_library` gives the strategy archetypes: each one's strategy and what it comes with, its [playbooks](../reference/setups.md), hold, confidence, slots and any market-cap band its edge needs.
+- **The playbook.** `read_knowledge_library` gives the strategy archetypes: each one's strategy and what it comes with, its [playbooks](../reference/setups.md), confidence, slots and any market-cap band its edge needs.
 - **Today's market.** `get_market_context` first, then real candidates from `get_market_movers` or `get_earnings_calendar`, checked with `get_stock_data` for sector and size. `get_catalyst_calendar`, `get_sec_filings` and `web_search` fill in the rest.
 - **Your other analysts.** `list_analysts`, so the builder can say how the new one differs from each analyst you already have.
 - **The analyst itself,** for the editor: its whole current configuration comes with every request.
@@ -51,7 +51,7 @@ When you start one. The builder runs at **New analyst**; the editor runs from **
 One proposal, through `suggest_config`, shown beside the chat as a side-by-side change you can read before accepting. The builder names a playbook and writes the words; the style comes with the playbook, so the model types no numbers:
 
 - **The strategy:** seven short parts: the edge, what counts, what it skips, when it buys, when it's done, how it sizes in words, and what it never does. Every agent reads it word for word. It names no number a setting, playbook or account rule owns (no stop or take-profit percent, confidence, slot count or trade size), because a number written into the strategy goes stale the day one of them changes.
-- **From the playbook:** the playbooks it writes triggers on, signature first; how long it holds; the confidence a buy needs; how many stocks it holds at once; and a market-cap band only where its edge needs one. The three live analysts were built on three of the playbooks, and each playbook gives its analyst's style exactly; the sectors an analyst covers are the owner's choice on the panel.
+- **From the playbook:** the playbooks it writes triggers on, signature first; the confidence a buy needs; how many stocks it holds at once; and a market-cap band only where its edge needs one. The three live analysts were built on three of the playbooks, and each playbook gives its analyst's style exactly; the sectors an analyst covers are the owner's choice on the panel. (Until Dec 9, 2026 a playbook also set a hold duration, Day, Swing or Position, sent to every run as a "Hold style" line that no instruction explained; it is gone. Each playbook's own words say how long its trade is held.)
 - **The universe:** the playbook's market-cap band where its edge needs one, the sectors you choose on the panel, and an exclusion list. The industries and themes it hunts are words in its strategy.
 - **The money and the direction** aren't in the proposal: a new analyst starts long-only, with an $8,000 trade size and $16,000 in one stock.
 - **A starting watchlist:** names it checked against the universe, never tickers recalled from memory.

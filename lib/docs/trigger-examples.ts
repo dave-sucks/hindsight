@@ -42,7 +42,7 @@ export const TRIGGER_TYPE_DOCS: readonly TriggerTypeDoc[] = [
       { action: "EXIT", when: { watch: "move", is: "below", value: 12, variable: "peak" }, why: "A trail. Its line follows the highest price since the buy and never comes down." },
       { action: "TRIM", when: { watch: "move", is: "above", value: 15.6, variable: "entry" }, why: "Take a partial at twice the risk." },
       { action: "ADD", when: { watch: "move", is: "above", value: 7, variable: "prev_close" }, why: "A big up day on a holding asks whether to press it." },
-      { action: "REVIEW", when: { watch: "price", is: "below", variable: "sma200" }, why: "A long-term holding losing its 200-day is worth a look. A state, so it asks at most weekly." },
+      { action: "REVIEW", when: { watch: "price", is: "below", variable: "sma200" }, why: "A long-term holding losing its 200-day is worth a Review. A state, so it asks at most weekly." },
       {
         action: "ENTER",
         when: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 21 } }] },

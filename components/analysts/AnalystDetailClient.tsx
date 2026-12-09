@@ -346,7 +346,6 @@ export default function AnalystDetailClient({
   const config = useMemo(() => ({
     ...rawConfig,
     sectors: rawConfig.sectors ?? [],
-    holdDurations: rawConfig.holdDurations ?? [],
     watchlist: rawConfig.watchlist ?? [],
     exclusionList: rawConfig.exclusionList ?? [],
   }), [rawConfig]);

@@ -59,7 +59,7 @@ Takes: is below (a pullback to it) or above (a break through it) the price in va
   {"action":"REVIEW","predicate":{"watch":"price","is":"above","variable":"street_avg"}}
   ```
 
-- "Review if below the 200-day average". A long-term holding losing its 200-day is worth a look. A state, so it asks at most weekly.
+- "Review if below the 200-day average". A long-term holding losing its 200-day is worth a Review. A state, so it asks at most weekly.
 
   ```json
   {"action":"REVIEW","predicate":{"watch":"price","is":"below","variable":"sma200"}}

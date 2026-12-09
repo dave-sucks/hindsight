@@ -20,7 +20,7 @@ const LIVE = [
   { id: "catalyst", name: "Catalyst Event PM", setupIds: ["PRE_CATALYST", "BASE_BREAKOUT", "MA_PULLBACK"] },
   { id: "pead", name: "PEAD Specialist", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] },
   { id: "compounder", name: "Secular Compounder", setupIds: ["COMPOUNDER_ACCUMULATION", "BASE_BREAKOUT", "MA_PULLBACK"] },
-].map((a) => ({ ...a, description: "", enabled: true, directionBias: "LONG", holdDurations: ["SWING"], sectors: [], maxOpenPositions: 6, createdAt: new Date() }));
+].map((a) => ({ ...a, description: "", enabled: true, directionBias: "LONG", sectors: [], maxOpenPositions: 6, createdAt: new Date() }));
 
 const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: "new", triggers: [], ...data }));
 const update = jest.fn(async ({ data }: { data: Record<string, unknown> }) => data);

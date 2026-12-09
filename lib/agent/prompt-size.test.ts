@@ -78,7 +78,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +85, rebased onto #1402: the playbooks' words, now read in full by the morning run.
   // 2026-12-09: +192, the Dec 9 playbook reviews' smaller fixes: what-holds says a stock whose call hasn't changed stays on its playbook, and one that ran past its buy gets the buy its new setup needs, or none, never the old buy left standing.
   // 2026-12-09: +594, hub row 1.16-2 (the event dip): the before-an-event playbook, read in full by the morning run, gains its dip buy, a line on reading a dip's news, and calendar days.
-  daily: 38_253,
+  // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
+  daily: 38_233,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -135,7 +136,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // 2026-12-09: +490, the reviewers' fixes (#1393): what-holds says when a trader moves a stock, carries a second buy beside the first, adds a Review or only updates the thesis.
   // 2026-12-09: +192, the Dec 9 playbook reviews' smaller fixes: the same sentence in what-holds.
-  tactical: 12_499,
+  // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
+  tactical: 12_479,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -183,7 +185,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: −178, the playbooks review (words): the Writer names the playbook whose setup is forming on the chart today, even when its buy is still ahead, a broader one when no single setup is forming, or two could; its Reviews are called Reviews, not looks.
   // 2026-12-09: −61, Dave's yes (the four watching playbooks deleted): the Writer's "a broader one when no single setup is forming, or two could" goes; the playbook ids the tools take lose the four.
   // 2026-12-09: +64, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md) (+200 in the rules, −136 out of the Writer's text).
-  writer: 14_348,
+  // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
+  writer: 14_328,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -219,7 +222,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: −5, the playbooks review (words): its look-again is a Review.
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // 2026-12-09: +1,356, the Dec 9 playbook reviews' smaller fixes: chat imports what-holds, the words every analyst run reads on moving a stock between playbooks (+1,164), with its new sentence on the same call and a stock that ran past its buy (+192).
-  chat: 16_902,
+  // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
+  chat: 16_882,
 };
 
 /**

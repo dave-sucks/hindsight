@@ -58,7 +58,7 @@ beforeEach(() => {
 
 const propose = (watchlist: unknown[]) =>
   configSchema.parse({
-    name: "Secular Compounder", analystPrompt: "x", directionBias: "LONG", holdDurations: ["POSITION"],
+    name: "Secular Compounder", analystPrompt: "x", directionBias: "LONG",
     sectors: [], tradeSize: 10000, maxOpenPositions: 10,
     watchlist,
   }) as AgentConfigData;

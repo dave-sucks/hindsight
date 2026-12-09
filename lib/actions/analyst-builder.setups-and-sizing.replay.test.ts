@@ -48,7 +48,6 @@ const PEAD_CALL = {
   description: "Buys clean beat-and-raise earnings prints LONG-only across all sectors.",
   analystPrompt: "Post-earnings drift, long only.",
   directionBias: "LONG",
-  holdDurations: ["SWING", "POSITION"],
   setupIds: SETUPS,
   sectors: [],
   marketCapMin: 200_000_000,

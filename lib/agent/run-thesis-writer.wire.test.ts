@@ -34,7 +34,6 @@ jest.mock("@/lib/prisma", () => ({
         setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"],
         analystPrompt: "I buy the drift after a clean beat-and-raise.",
         directionBias: "LONG",
-        holdDurations: ["SWING"],
         sectors: [],
         exclusionList: [],
         marketCapMin: null,

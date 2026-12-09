@@ -82,7 +82,7 @@ model Account {
   // account starts with three rules: a 2% fall, a 2% rise, and the S&P's turn
   // up after a fall of 8% (expert review 1.10-5); an empty array means they
   // were removed.
-  marketTriggers Json @default("[{\"id\":\"market-fall\",\"predicate\":{\"watch\":\"market\",\"is\":\"below\",\"value\":2},\"action\":\"RUN_PORTFOLIO_MANAGER\",\"rationale\":\"A broad fall moves every holding at once, so the whole account gets a look the same day.\",\"source\":\"DEFAULT\"},{\"id\":\"market-rise\",\"predicate\":{\"watch\":\"market\",\"is\":\"above\",\"value\":2},\"action\":\"RUN_PORTFOLIO_MANAGER\",\"rationale\":\"A broad rise sets off buys on several stocks at once, so the whole account gets a look the same day.\",\"source\":\"DEFAULT\"},{\"id\":\"market-turn\",\"predicate\":{\"watch\":\"market_turn\",\"value\":8},\"action\":\"RUN_PORTFOLIO_MANAGER\",\"rationale\":\"Traders buy the turn, not the fall: the first close back over the 20-day after a fall is when the account decides how much to put back to work.\",\"source\":\"DEFAULT\"}]")
+  marketTriggers Json @default("[{\"id\":\"market-fall\",\"predicate\":{\"watch\":\"market\",\"is\":\"below\",\"value\":2},\"action\":\"RUN_PORTFOLIO_MANAGER\",\"rationale\":\"A broad fall moves every holding at once, so the Portfolio Manager reviews the whole account the same day.\",\"source\":\"DEFAULT\"},{\"id\":\"market-rise\",\"predicate\":{\"watch\":\"market\",\"is\":\"above\",\"value\":2},\"action\":\"RUN_PORTFOLIO_MANAGER\",\"rationale\":\"A broad rise sets off buys on several stocks at once, so the Portfolio Manager reviews the whole account the same day.\",\"source\":\"DEFAULT\"},{\"id\":\"market-turn\",\"predicate\":{\"watch\":\"market_turn\",\"value\":8},\"action\":\"RUN_PORTFOLIO_MANAGER\",\"rationale\":\"Traders buy the turn, not the fall: the first close back over the 20-day after a fall is when the account decides how much to put back to work.\",\"source\":\"DEFAULT\"}]")
   // Stop when buying: a new holding's floor this % under its buy price
   // (lib/trading/auto-stop.ts). An analyst may override both.
   autoStopOnBuy Boolean @default(false)
@@ -608,7 +608,6 @@ model AgentConfig {
   tradeSize              Float                @default(8000)
   maxOpenPositions       Int                  @default(5)
   minConfidence          Int                  @default(60)
-  holdDurations          String[]             @default(["SWING"])
   directionBias          String               @default("LONG")
   // Per-analyst daily-run schedule (daily-run cost control). ISO weekdays,
   // 1=Mon..5=Fri. The morning-research cron only runs an analyst whose

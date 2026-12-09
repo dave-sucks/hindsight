@@ -14,14 +14,14 @@ export const MARKET_TRIGGER_DEFAULTS: readonly Trigger[] = [
     id: "market-fall",
     predicate: { watch: "market", is: "below", value: 2 },
     action: "RUN_PORTFOLIO_MANAGER",
-    rationale: "A broad fall moves every holding at once, so the whole account gets a look the same day.",
+    rationale: "A broad fall moves every holding at once, so the Portfolio Manager reviews the whole account the same day.",
     source: "DEFAULT",
   },
   {
     id: "market-rise",
     predicate: { watch: "market", is: "above", value: 2 },
     action: "RUN_PORTFOLIO_MANAGER",
-    rationale: "A broad rise sets off buys on several stocks at once, so the whole account gets a look the same day.",
+    rationale: "A broad rise sets off buys on several stocks at once, so the Portfolio Manager reviews the whole account the same day.",
     source: "DEFAULT",
   },
   {

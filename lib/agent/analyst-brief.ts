@@ -33,7 +33,6 @@ export interface BriefAnalyst extends UniverseAnalyst {
   name?: string | null;
   analystPrompt?: string | null;
   directionBias?: string | null;
-  holdDurations?: readonly string[] | null;
   tradeSize?: unknown;
   maxPositionTotal?: unknown;
   maxOpenPositions?: number | null;
@@ -54,7 +53,7 @@ export interface UniverseAnalyst {
 
 /** The fields the brief reads, for a script that saves an analyst for a replay. */
 export const BRIEF_FIELDS = [
-  "name", "analystPrompt", "directionBias", "holdDurations",
+  "name", "analystPrompt", "directionBias",
   "tradeSize", "maxPositionTotal", "maxOpenPositions", "setupIds",
   "sectors", "marketCapMin", "marketCapMax", "exclusionList",
 ] as const;
@@ -125,7 +124,6 @@ export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | nul
   const sizes = { tradeSize: amount(analyst.tradeSize), maxPositionTotal: amount(analyst.maxPositionTotal) };
   const rules = [
     `- Direction: ${directionLabel(analyst.directionBias)}`,
-    `- Hold style: ${analyst.holdDurations?.length ? analyst.holdDurations.join(", ") : "SWING"}`,
     ...sizingLines(sizes),
     `- Max open positions: ${analyst.maxOpenPositions ?? 5}`,
     `- ${floorsLine(analyst.agentsOnlyRaiseStops)}`,

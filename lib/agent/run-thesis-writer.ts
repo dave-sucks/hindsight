@@ -210,7 +210,6 @@ interface WriterAnalyst {
   setupIds: string[];
   analystPrompt: string | null;
   directionBias: string;
-  holdDurations: string[];
   maxOpenPositions: number;
   sectors: string[];
   marketCapMin: unknown;
@@ -233,7 +232,6 @@ export async function loadWriterAnalyst(analystId: string): Promise<WriterAnalys
       setupIds: true,
       analystPrompt: true,
       directionBias: true,
-      holdDurations: true,
       maxOpenPositions: true,
       sectors: true,
       marketCapMin: true,
@@ -980,7 +978,7 @@ export function buildWriterSaveCall(
   if (args.mode === "mint") {
     const look = lookAgainTrigger(d.review);
     const review = args.reviewCadenceDays
-      ? [{ predicate: { watch: "repeat", value: args.reviewCadenceDays }, action: "REVIEW", rationale: `Look at this every ${args.reviewCadenceDays} day(s), from the last review.` }]
+      ? [{ predicate: { watch: "repeat", value: args.reviewCadenceDays }, action: "REVIEW", rationale: `Review every ${args.reviewCadenceDays} day(s), from the last review.` }]
       : [];
     // The save keeps one of each kind: the clock the stock was sent with first, then the playbook's, then the save's Review.
     const sent = oneOfEachKind([

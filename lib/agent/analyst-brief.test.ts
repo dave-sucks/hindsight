@@ -39,7 +39,6 @@ const CATALYST = {
   name: "Catalyst Event PM",
   analystPrompt: STRATEGY,
   directionBias: "LONG",
-  holdDurations: ["SWING", "POSITION"],
   tradeSize: "8000",
   maxPositionTotal: "16000",
   maxOpenPositions: 5,
@@ -95,7 +94,6 @@ describe("the Catalyst Event PM's brief", () => {
         [
           "Rules:",
           "- Direction: LONG",
-          "- Hold style: SWING, POSITION",
           "- Trade size: $8,000 a full buy, half of it a half buy; an add is half",
           "- Most in one stock: $16,000, adds included",
           "- Max open positions: 5",
@@ -129,7 +127,7 @@ describe("the Catalyst Event PM's brief", () => {
   });
 
   it("an unset analyst says its money settings are not set: no number from code stands in", () => {
-    expect(analystBrief({})).toContain("## Analyst: Research Analyst\n\nRules:\n- Direction: Long & Short\n- Hold style: SWING\n- Trade size: not set; a buy needs the owner to name its dollars\n- Most in one stock: not set");
+    expect(analystBrief({})).toContain("## Analyst: Research Analyst\n\nRules:\n- Direction: Long & Short\n- Trade size: not set; a buy needs the owner to name its dollars\n- Most in one stock: not set");
   });
 });
 
