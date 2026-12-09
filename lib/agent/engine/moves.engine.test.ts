@@ -112,16 +112,16 @@ describe("the instruction files", () => {
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });
 
-  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time and how a buy's stop is weighed, and the Market Reviewer how you write", () => {
+  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and how a buy's stop is weighed, and the Market Reviewer how you write", () => {
     const imports = Object.fromEntries(AGENTS.map((r) => [r.id, importsOf(ownFile(r)!)]));
     expect(imports).toEqual({
       portfolio_manager: ["rules.md"],
       writer: ["rules.md", "research-rules.md"],
       holding_refresh: ["rules.md", "research-rules.md"],
-      trigger_run: ["what-holds.md", "buying.md", "how-a-look-ends.md", "rules.md"],
+      trigger_run: ["what-holds.md", "watching.md", "buying.md", "how-a-look-ends.md", "rules.md"],
       post_trade_writeup: ["rules.md"],
       after_buy: ["rules.md"],
-      morning_run: ["what-holds.md", "buying.md", "how-a-look-ends.md", "rules.md"],
+      morning_run: ["what-holds.md", "watching.md", "buying.md", "how-a-look-ends.md", "rules.md"],
       // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
       chat: ["rules.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).

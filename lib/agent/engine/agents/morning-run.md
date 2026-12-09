@@ -19,6 +19,8 @@ Idle cash with a watch at its buy (the start of the day names them) is a decisio
 
 @what-holds.md
 
+@watching.md
+
 @buying.md
 
 @how-a-look-ends.md
