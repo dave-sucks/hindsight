@@ -44,7 +44,8 @@ describe("the Writer's save: the playbook, not a label", () => {
   it("the before-an-event playbook with no event date is refused, with the fix", async () => {
     const r = await save(mint);
     expect(r.db.store.thesis ?? []).toHaveLength(0);
-    expect(JSON.stringify(r.result)).toContain("The before-an-event playbook is built on a dated event");
+    // Said of the fact, not one playbook (Dave, Dec 9): its triggers read the event date.
+    expect(JSON.stringify(r.result)).toContain("This playbook's triggers read the event date");
   });
 
   it("with its date it lands, and nothing stores a horizon", async () => {
@@ -95,7 +96,7 @@ describe("the company's filing fills a missing event date before the check, not 
     });
     jest.dontMock("@/lib/prisma");
     jest.dontMock("@/lib/inngest/client");
-    expect(refused.join(" ")).toContain("catalyst_date: the before-an-event playbook is built on its event's date");
+    expect(refused.join(" ")).toContain("catalyst_date: this playbook's triggers read the event date");
     expect(built!.toolArgs.catalyst_date).toBe("2027-01-21T00:00:00.000Z");
     expect(String(built!.toolArgs.reasoning_summary)).toContain("taken from the company's own filing");
     const r = await save(built!.toolArgs);
