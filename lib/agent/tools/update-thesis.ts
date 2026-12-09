@@ -46,7 +46,7 @@ import {
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { actionProblem, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
-import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
 import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
@@ -1668,15 +1668,15 @@ export async function saveThesis(
 
 /**
  * A dated event with no date (step 12, part 3): information, never a refusal.
- * A stock on the before-an-event playbook with no event date can't be scheduled around: the
- * pre-catalyst window line (setups.ts) has no day to count to. No row on the book
+ * A stock on a playbook whose triggers read the event date, with no date, can't be scheduled around: the
+ * window line (setups.ts) has no day to count to. No row on the book
  * was in this state in the 90 days to 2026-10-09; the line is for the save
  * that would put one there.
  */
 function catalystDateMissing(row: Record<string, unknown>): string[] {
   const live = row.status !== "RETIRED" && row.status !== "PASSED";
-  return live && row.setupId === "PRE_CATALYST" && row.catalystDate == null
-    ? [`${row.ticker}: the catalyst date is missing, so the pre-catalyst check cannot schedule around the event. Set catalyst_date to the date the company announced.`]
+  return live && triggersReadEventDate(row.setupId as string | null) && row.catalystDate == null
+    ? [`${row.ticker}: the catalyst date is missing, and this playbook's triggers read the event date, so they cannot schedule around the event. Set catalyst_date to the date the company announced.`]
     : [];
 }
 

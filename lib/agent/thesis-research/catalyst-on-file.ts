@@ -17,6 +17,7 @@
  * a person to read.
  */
 
+import { triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import type { CatalystEvent } from "@/lib/market-data/catalyst-calendar";
 
 export interface CatalystOnFile {
@@ -45,6 +46,12 @@ export function pickCatalystOnFile(events: CatalystEvent[]): CatalystOnFile | nu
   return { kind: e.kind, eventDate: e.eventDate, daysAway: e.daysAway, announcedDate: e.announcedDate, url: e.url, quote: e.quote };
 }
 
+/** The event date the company's own filing gives, when it is today or later; null otherwise. */
+export function eventDateOnFile(pull: { catalystOnFile: CatalystOnFile | null } | null | undefined): string | null {
+  const onFile = pull?.catalystOnFile ?? null;
+  return onFile && (onFile.daysAway ?? 0) >= 0 ? new Date(`${onFile.eventDate}T00:00:00.000Z`).toISOString() : null;
+}
+
 /**
  * The date the save stores, and the note that explains it.
  *
@@ -61,7 +68,7 @@ export function resolveEventDate(
 ): { iso: string | undefined; note: string | null } {
   const own = d.catalyst_date && !Number.isNaN(Date.parse(d.catalyst_date)) ? new Date(d.catalyst_date) : null;
   const onFile = pull?.catalystOnFile ?? null;
-  const dated = d.setup_id === "PRE_CATALYST";
+  const dated = triggersReadEventDate(d.setup_id);
   if (own) {
     const ownDay = own.toISOString().slice(0, 10);
     if (onFile && onFile.eventDate !== ownDay) {
@@ -72,9 +79,10 @@ export function resolveEventDate(
     }
     return { iso: own.toISOString(), note: null };
   }
-  if (dated && onFile && (onFile.daysAway ?? 0) >= 0) {
+  const filed = eventDateOnFile(pull);
+  if (dated && onFile && filed) {
     return {
-      iso: new Date(`${onFile.eventDate}T00:00:00.000Z`).toISOString(),
+      iso: filed,
       note: `Event date ${onFile.eventDate} taken from the company's own filing (${onFile.url}); the note gave none.`,
     };
   }

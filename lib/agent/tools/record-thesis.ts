@@ -5,6 +5,7 @@
  * so the UI can render the full thesis card.
  */
 
+import { triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { getStockQuote } from "@/lib/actions/finnhub.actions";
 import { freshQuotePrice } from "@/lib/market-data/quote-age";
 import { z } from "zod";
@@ -239,22 +240,22 @@ export const recordThesis = defineTool({
         };
       }
 
-      // ── The before-an-event playbook is built on its date ──────────────
-      // Its triggers and its sale before the event key off catalyst_date.
+      // ── A playbook whose triggers read the event date is built on it ───
+      // Its triggers key off catalyst_date.
       // (A save on the Writer's path has the company's filing fill a missing
       // date before it gets here.) PASS theses bypass: no plan.
       const isDirectional = args.direction === "LONG" || args.direction === "SHORT";
-      if (isDirectional && args.setup_id === "PRE_CATALYST" && !args.catalyst_date) {
+      if (isDirectional && triggersReadEventDate(args.setup_id) && !args.catalyst_date) {
         console.warn(
-          `[record-thesis] Analyst=${ctx.analystId} ticker=${args.ticker} REJECTED — the before-an-event playbook without catalyst_date.`,
+          `[record-thesis] Analyst=${ctx.analystId} ticker=${args.ticker} REJECTED — this playbook's triggers read the event date, and there is no catalyst_date.`,
         );
         return {
-          summary: `Thesis rejected for ${args.ticker}: the before-an-event playbook needs catalyst_date.`,
+          summary: `Thesis rejected for ${args.ticker}: this playbook's triggers read the event date, so it needs catalyst_date.`,
           data: {
             thesis_id: null,
             status: "FAILED" as const,
             note:
-              `The before-an-event playbook is built on a dated event (an FDA decision, a scheduled vote, a data readout on a named day): its triggers and its sale before the event key off catalyst_date. ` +
+              `This playbook's triggers read the event date (an FDA decision, a scheduled vote, a data readout on a named day): they key off catalyst_date. ` +
               `Pass catalyst_date as an ISO timestamp. If you don't know the day, it isn't this playbook: name another.`,
           },
           sources: [],

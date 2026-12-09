@@ -18,6 +18,7 @@ import {
   setupIndex,
   templatePlaceholders,
   NONE_CHOSEN,
+  triggersReadEventDate,
   type PlaybookWords,
 } from "./setups";
 // No playbook says what kind it is (Dave, Dec 9): one that only asks for looks is read off its triggers.
@@ -188,6 +189,14 @@ describe("the setup catalog", () => {
       expect([s.id, ways.length > 0]).toEqual([s.id, true]);
       for (const t of ways) expect([s.id, t.rationale, names.some((n) => t.rationale.includes(`onto ${n}`))]).toEqual([s.id, t.rationale, true]);
     }
+  });
+
+  // No code names one playbook for the event date (Dave, Dec 9): a playbook needs the date when its own triggers read it.
+  it("a playbook needs the stock's event date when its triggers read it, the account's triggers where given", () => {
+    expect(SETUPS.filter((s) => triggersReadEventDate(s.id)).map((s) => s.id)).toEqual(["PRE_CATALYST", "EVENT_WATCH"]);
+    expect(triggersReadEventDate("PRE_CATALYST", [])).toBe(false);
+    expect(triggersReadEventDate("BASE_BREAKOUT", SETUPS.find((s) => s.id === "PRE_CATALYST")!.triggers)).toBe(true);
+    expect(triggersReadEventDate(null)).toBe(false);
   });
 
   it("an analyst with no playbooks chosen gets the owner's default list, by id", () => {

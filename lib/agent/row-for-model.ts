@@ -21,7 +21,7 @@ import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
-import { expectedByWords, expectedToWords, getSetup, NO_SETUP_FITS } from "@/lib/agent/knowledge/setups";
+import { expectedByWords, expectedToWords, getSetup, NO_SETUP_FITS, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
 import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
@@ -454,8 +454,8 @@ function outlookWord(row: Row): string | null {
   return outlook ? `outlook ${outlook.toLowerCase()}` : "outlook not rated yet";
 }
 
-/** A dated-event stock with no date: nothing to schedule around (step 12, part 3). */
-const catalystDateMissing = (row: Row) => row.setupId === "PRE_CATALYST" && date(row.catalystDate) == null;
+/** A stock whose playbook's triggers read the event date, with no date: nothing to schedule around (step 12, part 3). */
+const catalystDateMissing = (row: Row) => triggersReadEventDate(typeof row.setupId === "string" ? row.setupId : null) && date(row.catalystDate) == null;
 
 function setupLine(row: Row): string | null {
   const s = obj(row.setup) as { id?: string; name?: string } | null;

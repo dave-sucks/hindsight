@@ -85,7 +85,7 @@ import {
   type ValidatedThesisDecision,
 } from "@/lib/agent/thesis-research/decision";
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
-import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
+import { eventDateOnFile, resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
 import { stockRowText } from "@/lib/agent/system-prompts/intraday-tactical";
 import { situationsText } from "@/lib/agent/context/situations";
@@ -676,7 +676,7 @@ export async function writerResearchPhase(
         existingStatus: existingThesis?.status ?? null,
         currentPrice,
         // The company's filing fills a missing event date at the save (buildWriterSaveCall), so the check reads it first.
-        eventDateOnFile: resolveEventDate({ setup_id: "PRE_CATALYST" }, pullOutput.pull).iso ?? null,
+        eventDateOnFile: eventDateOnFile(pullOutput.pull),
         // The owner's classification is kept: a different pick is refused with theirs (expert review 1.14-3).
         ownerSubIndustry: pullOutput.pull?.gics?.setBy === "OWNER" ? pullOutput.pull.gics.place.subIndustry.name : null,
       },

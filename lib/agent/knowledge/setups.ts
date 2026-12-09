@@ -200,17 +200,21 @@ export function isNamedSetup(id: string | null | undefined): id is SetupId {
   return !!id && (SETUP_IDS as readonly string[]).includes(id);
 }
 
+const conditionsOf = (p: TemplatePredicate): TemplateCondition[] => ("match" in p ? p.conditions : [p]);
+
 type BinaryRow = {
   setupId?: string | null;
   catalystDate?: Date | string | null;
 };
 
 /**
- * A pre-catalyst play: a stock on the before-an-event playbook. These live by
- * the buying window — parked until it opens, no buy armed inside the cutoff.
+ * True when a playbook's triggers read the stock's event date (a condition on `variable: "event"`): they can't be
+ * priced without it. Read off the playbook's own triggers, the account's where the caller has them, the catalog's
+ * otherwise (Dave, Dec 9: no code branches on one playbook by its id).
  */
-export function isPreCatalystPlay(row: BinaryRow): boolean {
-  return row.setupId === "PRE_CATALYST";
+export function triggersReadEventDate(setupId: string | null | undefined, templates?: readonly Template[] | null): boolean {
+  const triggers = templates ?? (isNamedSetup(setupId) ? PLAYBOOK_TEMPLATES[setupId] : []);
+  return triggers.some((t) => conditionsOf(t.predicate).some((c) => c.variable === "event"));
 }
 
 
@@ -231,7 +235,7 @@ export function isPreCatalystPlay(row: BinaryRow): boolean {
  * Null for a stock that doesn't live by the window, or has no date.
  */
 export function preCatalystWindowLine(row: BinaryRow, asOf: Date = new Date()): string | null {
-  if (!isPreCatalystPlay(row) || !row.catalystDate) return null;
+  if (!triggersReadEventDate(row.setupId) || !row.catalystDate) return null;
   const DAY = 86_400_000;
   const event = new Date(row.catalystDate);
   // Both are 00:00 UTC of a calendar date (the ET trading day for today).
@@ -260,7 +264,7 @@ export function preCatalystWindowLine(row: BinaryRow, asOf: Date = new Date()): 
  * Null for the same stocks that line is null for.
  */
 export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string | null {
-  if (!isPreCatalystPlay(row) || !row.catalystDate) return null;
+  if (!triggersReadEventDate(row.setupId) || !row.catalystDate) return null;
   const event = new Date(row.catalystDate);
   const daysOut = Math.round((event.getTime() - etTradingDayDate(asOf).getTime()) / 86_400_000);
   const on = event.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -593,7 +597,6 @@ export const SETUPS: Setup[] = CATALOG.map((s) => ({ ...s, triggers: PLAYBOOK_TE
 
 // ── Read off the triggers ─────────────────────────────────────────────────
 
-const conditionsOf = (p: TemplatePredicate): TemplateCondition[] => ("match" in p ? p.conditions : [p]);
 
 /**
  * The run-up's buying window, in days before the event, [closes, opens]: read off the Before an event playbook's buy
