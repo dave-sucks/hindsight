@@ -71,22 +71,20 @@ describe("mergeTriggers", () => {
   });
 });
 
-// ── ENTER dedup bucket ────────────────────────────────────────────────
+// ── Buys at prices stack ──────────────────────────────────────────────
 
-describe("triggerSlot — ENTER on a price level is one bucket", () => {
-  it("treats breakout and dip entry rungs as the same intent", () => {
-    // An ENTER rung on an absolute price is ONE decision — "where I start
-    // this position" — however it's phrased. Without collapsing them, a
-    // thesis could carry two contradictory ENTERs, one of which can never
-    // be right.
+describe("triggerSlot — a buy under the price and a buy over it are two kinds", () => {
+  it("keeps a breakout buy and a pullback buy side by side (Dave, Dec 9)", () => {
+    // "Buy at $100 on a pullback or $120 on a breakout" is two buys: whichever
+    // the stock does first fires. Two on the same side are still one kind.
     const breakout: Trigger = { id: "buy", predicate: { watch: "price", is: "above", value: 262 }, action: "ENTER", rationale: "I buy the breakout." };
     const dip = {
       ...breakout,
       predicate: { watch: "price", is: "below", value: 262 } as When,
     };
 
-    expect(triggerSlot(breakout)).toBe(triggerSlot(dip));
-    expect(mergeTriggers([dip], [breakout]).filter((t) => t.action === "ENTER")).toHaveLength(1);
+    expect(triggerSlot(breakout)).not.toBe(triggerSlot(dip));
+    expect(mergeTriggers([dip], [breakout]).filter((t) => t.action === "ENTER")).toHaveLength(2);
   });
 });
 

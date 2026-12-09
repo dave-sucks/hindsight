@@ -61,13 +61,14 @@ describe("MU's $710 stop, which the owner set", () => {
 
   it("an agent may raise it, by any way that only moves its price up; it stays his, his words moved and the raise said as the agent's", () => {
     const raised = "Sell if below $720. You set this. An agent raised it from $710: Up under the last low.";
-    for (const ops of [
-      [{ op: "edit", id: FLOOR, value: 720, rationale: "Up under the last low." }],
-      [{ op: "add", trigger: { id: "", action: "EXIT", predicate: { watch: "price", is: "below", value: 720 }, rationale: "Up under the last low." } }],
-      [{ op: "level", slot: "FLOOR", price: 720, rationale: "Up under the last low." }],
-    ] as Ops[]) {
+    // A second floor added replaces the first, and its line says so (Dave, Dec 9).
+    for (const [ops, text] of [
+      [[{ op: "edit", id: FLOOR, value: 720, rationale: "Up under the last low." }], "Stop $710 → $720 (tightened)"],
+      [[{ op: "add", trigger: { id: "", action: "EXIT", predicate: { watch: "price", is: "below", value: 720 }, rationale: "Up under the last low." } }], 'Replaced "Sell if below $710" with "Sell if below $720"'],
+      [[{ op: "level", slot: "FLOOR", price: 720, rationale: "Up under the last low." }], "Stop $710 → $720 (tightened)"],
+    ] as Array<[Ops, string]>) {
       const out = run("AGENT", ops);
-      expect(out.results[0]).toMatchObject({ ok: true, text: "Stop $710 → $720 (tightened)" });
+      expect(out.results[0]).toMatchObject({ ok: true, text });
       expect(floorOf(out)).toMatchObject({ id: FLOOR, source: "PRINCIPAL", rationale: raised });
     }
   });

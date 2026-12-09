@@ -66,6 +66,11 @@ const RETIRED_CODE_NOTES = [
   "Below $1 the setup is wrong, so the plan comes down instead of waiting to buy.",
   "Above $1 the setup is wrong, so the plan comes down instead of waiting to short.",
   "Target $1: when it gets there, I take it, trim, or raise the target.",
+  // The buy slot's notes (until 2026-12-09, when buys at prices began to stack).
+  "I buy when it breaks above $1.",
+  "I buy when it comes back down to $1.",
+  "I short when it breaks below $1.",
+  "I short when it rallies to $1.",
 ];
 
 /** A note's words with its numbers taken out, so a template matches at whatever level it was written. */

@@ -30,10 +30,10 @@ const floor: Trigger = {
 };
 
 describe("a level edit keeps WHEN the level fires", () => {
-  it("moving a close-basis buy level keeps it close-basis (plan-level op)", () => {
+  it("moving a close-basis buy level keeps it close-basis", () => {
     const out = applyTriggerOps({
       stored: [closeBuy, floor],
-      ops: [{ op: "level", slot: "ENTRY", price: 520 }],
+      ops: [{ op: "edit", id: "buy", value: 520 }],
       direction: "LONG",
       status: "WATCHING",
       actor: "PRINCIPAL",

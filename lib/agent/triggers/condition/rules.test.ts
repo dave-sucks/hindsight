@@ -46,8 +46,9 @@ describe("which rules are the same rule (the slot)", () => {
     expect(ladder.map((t) => t.id)).toEqual(["stock"]);
   });
 
-  it("a buy on a typed price is one slot whichever way it's set", () => {
-    expect(slot({ watch: "price", is: "above", value: 60 }, "ENTER")).toBe(slot({ watch: "price", is: "below", value: 55 }, "ENTER"));
+  it("a buy over the price and one under it are two slots, as a sale's are (buys at prices stack, Dave, Dec 9)", () => {
+    expect(slot({ watch: "price", is: "above", value: 60 }, "ENTER")).not.toBe(slot({ watch: "price", is: "below", value: 55 }, "ENTER"));
+    expect(slot({ watch: "price", is: "below", value: 60 }, "ENTER")).toBe(slot({ watch: "price", is: "below", value: 55 }, "ENTER"));
     expect(slot({ watch: "price", is: "above", value: 60 }, "EXIT")).not.toBe(slot({ watch: "price", is: "below", value: 55 }, "EXIT"));
   });
 });

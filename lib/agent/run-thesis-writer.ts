@@ -92,7 +92,7 @@ import { situationsText } from "@/lib/agent/context/situations";
 import type { SituationCode } from "@/lib/agent/situations";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
+import { isPlanLevel } from "@/lib/agent/triggers/price-levels";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { TRUE_NOW, trueNowIds } from "@/lib/agent/triggers/true-now";
@@ -943,7 +943,7 @@ export function writerPlaybookWrites(
   if (d.direction === "PASS" || !isNamedSetup(d.setup_id)) return none;
   if (existing && (existing.status === "HOLDING" || existing.setupId === d.setup_id)) return none;
   if (!playbooks) return { ...none, notWritten: [{ field: "triggers", why: `the ${d.setup_id} playbook's watch triggers`, reason: PLAYBOOK_UNREAD }] };
-  const kept = new Set((existing?.keep ?? []).flatMap((t) => (levelSlotOf(t, existing?.direction ?? null) ? [t.id] : [])));
+  const kept = new Set((existing?.keep ?? []).flatMap((t) => (isPlanLevel(t, existing?.direction ?? null) ? [t.id] : [])));
   // The date the save leaves on the stock: the one it writes, else the one it has.
   const eventDate = d.catalyst_date ?? existing?.catalystDate ?? null;
   const { add, remove, notWritten, besides } = watchMoveWrites(playbooks(d.setup_id), existing?.triggers ?? [], pull?.priceStructure ?? null, eventDate, kept);

@@ -61,7 +61,7 @@ import {
   type TriggerOp,
   type TriggerOpResult,
 } from "@/lib/agent/triggers/ops";
-import { isPlanLevelOnList, levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
+import { isPlanLevel, isPlanLevelOnList, levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import {
   writeThesisUpdate,
   diffThesisFields,
@@ -1643,7 +1643,7 @@ export async function saveThesis(
   // 2026-10-07: put back on watch, its 1.71:1 levels refused, and the reply
   // led with "Updated DOCU: WATCHING" as if the buy had come with it.
   const after = { ...existing, ...patch } as Record<string, unknown>;
-  const sentLevels = triggerOps.some((o) => o.op === "add" && levelSlotOf(o.trigger, (after.direction as string | null) ?? null) != null);
+  const sentLevels = triggerOps.some((o) => o.op === "add" && isPlanLevel(o.trigger, (after.direction as string | null) ?? null));
   const noBuyLeft = !parseTriggersResilient(after.triggers).triggers.some((t) => (t as Trigger).action === "ENTER");
   const backOnWatchNoBuy =
     fieldChanges.status?.to === "WATCHING" && sentLevels && noBuyLeft
