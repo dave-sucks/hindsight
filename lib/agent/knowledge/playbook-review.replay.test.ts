@@ -1,8 +1,8 @@
 /**
  * Three playbook fixes from the playbook review (2026-11-17), through the evaluator's cron handler.
  *
- * 1. PEAD's buy is the gap holding: "Buy if above {gapDayMid}". Written on days 1–3 it is already
- *    true, so it fires at the next check (since 2026-11-23; it waited for the close). No stock is on
+ * 1. PEAD's buy is the report holding: "Buy if above {reportDayMid}", in the 3 trading days after the report
+ *    day (Dec 9). Written on days 1–3 it is already true, so it fires at the next check (since 2026-11-23; it waited for the close). No stock is on
  *    the PEAD playbook yet; AAOI (PEAD Specialist, WATCHING) stands in with its 2026-11-11 gap as the
  *    11-16 snapshot stores it (+6.8%, low $51.53, middle $54.74) and its closes ($55.86 on 11-11,
  *    $52.85 on 11-12). The buy reads only the gap's middle.
@@ -28,6 +28,8 @@ type Row = Record<string, unknown>;
 const acn = raw as unknown as { thesis: Row & { id: string; createdAt: string }; analyst: { id: string; name: string }; migrated: Array<Row & { id: string; action: string }>; snapshot: IndicatorSnapshot };
 const PEAD_ANALYST = "cmnhxpjio000004jvox6kl6c7";
 const AAOI = "cmw99w97q002e08jo16m2w0vk";
+/** AAOI's report as the calendar gives it to the stand-in: after the close on 11-10, so 11-11 is its report day. */
+const AAOI_REPORT = { symbol: "AAOI", reportDate: "2026-11-10", hour: "amc", epsActual: 0.2, epsEstimate: 0.15, surprisePct: 33, revenueActual: null, revenueEstimate: null, quarter: 3, year: 2026 };
 
 /** The playbook's watch triggers, filled the way the Writer fills them. */
 function watchTriggers(id: keyof typeof PLAYBOOK_TEMPLATES, levels: Record<string, number>): Trigger[] {
@@ -61,7 +63,7 @@ async function check(db: PrismaDouble, at: Date, ticker: string, price: number, 
       }));
       jest.doMock("@/lib/alpaca", () => ({ getTodaySessionBars: async () => ({ [ticker]: { close: price, high: price, low: price, volume } }) }));
       jest.doMock("@/lib/market-data/ensure-snapshots", () => ({ ensureIndicatorSnapshots: async () => new Map(snapshot ? [[ticker, snapshot]] : []) }));
-      jest.doMock("@/lib/agent/triggers/earnings", () => ({ ...jest.requireActual("@/lib/agent/triggers/earnings"), fetchEarningsWindow: async () => ({ reported: new Map(), upcoming: new Map() }) }));
+      jest.doMock("@/lib/agent/triggers/earnings", () => ({ ...jest.requireActual("@/lib/agent/triggers/earnings"), fetchEarningsWindow: async () => ({ reported: new Map([["AAOI", AAOI_REPORT]]), upcoming: new Map() }) }));
       jest.doMock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
       await import("@/lib/inngest/functions/trigger-evaluator");
       await handler!({ step: { run: async (_n: string, fn: () => Promise<unknown>) => fn(), sendEvent: async (_id: string, e: { data: Row }) => void sent.push(e.data) } });
@@ -78,8 +80,8 @@ describe("1. PEAD: the buy is the report holding, and it fires at the next check
   // Written on the gap day (day 1), so the 7-day clock isn't due.
   const aaoi = () => book({ id: AAOI, ticker: "AAOI", status: "WATCHING", direction: "LONG", createdAt: new Date("2026-11-11T16:00:00Z"), lastReviewedAt: new Date("2026-11-11T16:00:00Z") }, PEAD_ANALYST, triggers);
 
-  it("reads as the report held", () => {
-    expect(sentenceOf(buy)).toBe("Buy if above $54.74");
+  it("reads as the report held, in the 3 trading days its words give the buy", () => {
+    expect(sentenceOf(buy)).toBe("Buy if above $54.74 and within 3 trading days after the report's first trading day");
     expect(buy.rationale).toBe("The report held: above the report day's middle.");
   });
 
@@ -89,6 +91,12 @@ describe("1. PEAD: the buy is the report holding, and it fires at the next check
 
   it("a close under the report day's middle ($52.85 on 11-12) is the report not holding: nothing fires", async () => {
     expect(await check(aaoi(), new Date("2026-11-12T21:20:05Z"), "AAOI", 52.85, 55.86)).toEqual([]);
+  });
+
+  // PANW, KEYS, DOCU and IOT, Dec 2026: on the drift past day 3 with their buys still live. Its words end the buy at day 3.
+  it("above the middle on 11-16, the third trading day after the report day, it still fires; on 11-17, the fourth, nothing does", async () => {
+    expect(await check(aaoi(), new Date("2026-11-16T16:30:00Z"), "AAOI", 56.2, 55.0)).toEqual([expect.objectContaining({ triggerId: buy.id, action: "ENTER" })]);
+    expect(await check(aaoi(), new Date("2026-11-17T16:30:00Z"), "AAOI", 56.2, 55.0)).toEqual([]);
   });
 });
 

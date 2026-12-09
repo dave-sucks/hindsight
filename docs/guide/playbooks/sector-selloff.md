@@ -24,7 +24,7 @@ Buy at half size, on the close, the day a leader knocked down with its whole gro
 
 **Its rules:**
 
-- Buys half the analyst's trade size until 20 of our own buys on it beat the market: the playbook is still proving itself here
+- Buys half the analyst's trade size: the playbook is still proving itself here
 - Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - Back over its 50-day, the analyst's own sale rules for a leader take over
@@ -81,6 +81,7 @@ The engine buys again after every floor, where the review allowed two tries per 
 
 ## Decisions
 
+- **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** "Buys half until 20 of our own buys on it beat the market" is now "Buys half: the playbook is still proving itself here", for the same reason as the gap playbook's: no agent is sent that count.
 - **Dec 5, 2026 (expert review 1.15, the owner's yes).** The playbook was added with its buy, floor, add and look (1.15-1, 1.15-2), and half size until 20 of our own buys beat the market (1.15-3). Two new trigger measures were built for it: the higher low (`higher_low`, with the chart keys `{flushLow}` and `{higherLow}`) and the group's fund against its own average (`fund`). Tech Leaders trades it as its fifth playbook (1.15-4), and MU moved onto it (1.15-5).
 
 ## Open questions

@@ -139,8 +139,8 @@ describe("the setup catalog", () => {
 
   it("these playbooks' size is their first rule, which every run that trades one reads (g-sizing-ways)", () => {
     expect(getSetup("PRE_CATALYST")?.words.rules[0]).toMatch(/^Buys half the analyst's trade size: the run-up is a bet into a yes-or-no decision/);
-    // The gap playbook is half until our own gap buys show an edge (the owner's call, expert review 1.7-10).
-    expect(getSetup("EPISODIC_PIVOT")?.words.rules[0]).toBe("Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here");
+    // The gap playbook is half while it proves itself (the owner's call, expert review 1.7-10); no agent is sent a count of our own gap buys, so its words name none.
+    expect(getSetup("EPISODIC_PIVOT")?.words.rules[0]).toBe("Buys half the analyst's trade size: the playbook is still proving itself here");
     expect(getSetup("COMPOUNDER_ACCUMULATION")?.words.rules[0]).toMatch(/^Buys in two equal halves/);
   });
 
@@ -207,7 +207,7 @@ describe("read_knowledge_library — topic 'setup'", () => {
     expect(content).toContain("Post-earnings drift (PEAD)");
     expect(content).toBe(playbookText(getSetup("PEAD")!, playbookTemplates(null, "PEAD")));
     expect(content).toContain("What qualifies a buy: Reported 1 to 3 trading days ago");
-    expect(content).toContain("Its lines for a stock we watch:\n- W1 · Buy if above {reportDayMid} (the report day's middle) — The report held: above the report day's middle.");
+    expect(content).toContain("Its lines for a stock we watch:\n- W1 · Buy if above {reportDayMid} (the report day's middle) and within 3 trading days after the report's first trading day — The report held: above the report day's middle.");
     // A holding's lines are H1, H2…: those that come with the buy, then those written at the fill.
     expect(content).toContain("Its lines for a stock we hold:\n- H1 · Sell if below {sellPrice} (the sell price) — ");
     // No trim and no Review of its own after the buy (review 1.6): the floor, then the kept 7-day clock.

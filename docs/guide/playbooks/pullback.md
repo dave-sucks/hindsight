@@ -6,13 +6,13 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-Buy the day a leader in a long uptrend turns up off the rising average its pullbacks have held. Sell a normal day's move under that average, or on a heavy-volume down day that closes under the 50-day, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the average its pullbacks have held is where they step in again.
+Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.
 
 **What qualifies:**
 
 - A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months
 - Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
-- The first or second pullback to the average since the stock broke out
+- The first or second pullback to the 50-day since the stock broke out
 - The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling
 
 **How to read it:**
@@ -24,11 +24,11 @@ Buy the day a leader in a long uptrend turns up off the rising average its pullb
 **Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
-- Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
+- Adds on strength only: the next pullback to the rising 50-day that holds, once the buy is up, never below what we paid
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
-- As it works, the floor moves up under each higher low on the average, keeping part of the gain
+- As it works, the floor moves up under each higher low on the 50-day, keeping part of the gain
 - A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again at its next pullback to a rising average
+- After a sale, it is watched again at its next pullback to a rising 50-day
 
 **Triggers on a watch:**
 
@@ -71,6 +71,7 @@ Buy the day a leader in a long uptrend turns up off the rising average its pullb
 
 ## Decisions
 
+- **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** Its words name the 50-day, the one average its buy reads (within 2% of it, above the 200-day, up 1% on the day), where they said "the rising average".
 - **Dec 3, 2026 (expert review 1.9f, the owner's yes).** The oversold bounce (buy a 2-day RSI under 10 above the 200-day, sell above 65) is deleted, with the builder's Oversold Bounce seat. It is a mechanical trade of one to five days that pays about +0.6% a trade over many trades; here each buy waits for approval and is sized by risk to its floor, so the floor sat as far away as the gain (MU on Nov 2: 0.67 to 1). Buying weakness in a leader is this playbook's job. MU's Nov 2 dip stays in the case set as a stay-away with no playbook.
 - **Dec 3, 2026 (expert review 2.4).** What a buy expects: the prior high the pullback came from, in about 10 trading days, wrong under the floor. Its trim and its 10-session review already said so; now the stock's row says it in numbers. A holding reads "Bought Dec 3 at $108.49 on Pullback to a rising moving average, to $126.50 (+16.6%) in about 10 trading days; wrong under $94.61. So far +0.9%, 5% of the move, in 0 of 10 days." A watch reads the same from its buy line, with the room left above today's price against the risk to the floor. It is a fact on the row, priced by code at the buy and kept with it; nothing trades on it. This is the one playbook whose words already imply an expectation; each other playbook's review writes its own.
 - **Dec 2, 2026 (expert review 1.4).** The horizons are trade and target. The buy waits for the turn (up 1% on the day) and the long uptrend (above the 200-day). "Confirm a buy by" names only what a run can check at the fire. The floor is one ATR under the average, at most 8% under the buy, on every stock on the playbook. A replay of the real trigger check showed the old buy firing CPA at 2:30 PM on Nov 20 at $137.44, down 2.3% on the day, as it did in production, and LUXE at 10:30 AM at $9.88, down 6.4%. The new buy was silent on Nov 20 and Nov 23 and fired on NDAQ's turn on Oct 9 at 10:50 AM, $93.34.
