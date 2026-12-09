@@ -17,7 +17,7 @@ With no analyst's trade size (a stock with no analyst, bought from the unpinned 
 
 ## Full or half
 
-On each buy the agent picks `full` (the trade size) or `half` (half of it). Code turns that into dollars at the live price, never over the room left under most in one stock. When half fits is the analyst's to say, in its strategy's way of sizing, and the playbook's: the episodic pivot buys half until 20 of our own gap buys beat the market, a run-up into an all-or-nothing event buys half, and the compounder buys in two halves. When the agent buys half, its note on the stock says why, and that note is the proposal's reason.
+On each buy the agent picks `full` (the trade size) or `half` (half of it). Code turns that into dollars at the live price, never over the room left under most in one stock. When half fits is the analyst's to say, in its strategy's way of sizing, and the playbook's: the episodic pivot and the leader after a sector sell-off buy half while they prove themselves, a run-up into an all-or-nothing event buys half, and the compounder buys in two halves. When the agent buys half, its note on the stock says why, and that note is the proposal's reason.
 
 An Auto buy (a trigger on Auto, no agent deciding) is a full buy.
 

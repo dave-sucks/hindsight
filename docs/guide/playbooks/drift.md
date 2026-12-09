@@ -37,7 +37,7 @@ Buy while the stock holds above the middle of a strong report day, sell under th
 
 **Triggers on a watch:**
 
-- Buy if above {reportDayMid}. The report held: above the report day's middle.
+- Buy if above {reportDayMid} and within 3 trading days after the report's first trading day. The report held: above the report day's middle.
 - Review every 7 days. The first one after day 3 re-writes the stock on the pullback playbook or lets it go.
 - Stop watching if below {reportDayLow} · only on the close. The report day's low.
 
@@ -79,6 +79,7 @@ Buy while the stock holds above the middle of a strong report day, sell under th
 
 ## Decisions
 
+- **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** The buy is the report holding in the 3 trading days after the report day, as its words already said: "Buy if above {reportDayMid} and within 3 trading days after the report's first trading day". Before, the buy had no end, and PANW, KEYS, DOCU and IOT carried live buys past day 3. A watch written before this keeps its old buy until its next Review moves the stock or lets it go.
 - **Dec 9, 2026 (expert review 1.16, your yes: the playbooks' words).** Every playbook's "What it is" opens with its plan, how it is bought, how it is sold and how long it is held, then one sentence on why it works; its rules keep only size, adds, reports, how the floor moves and after a sale. Where a buy after a report sits is now the first words of Post-earnings drift and Episodic pivot. The sentence on a % move from yesterday's close left their rules: the trigger tool's reply still gives such a buy its line today and tomorrow.
 - **Dec 3, 2026 (expert review 1.9c, the owner's yes).** The estimate-revision playbook is deleted. It was a screen that handed its buy to this playbook or the pullback, and no stock was ever saved on it. Earnings traders read rising estimates as a qualifier on a stock that still needs its own buy, and the research measures them across many stocks over months. Each followed stock's row keeps its revisions (up and down in 4 weeks).
 - **Dec 3, 2026 (expert review 1.6).** The keys are the report day's, not the newest 3% gap. The buy expects twice its risk in about 60 trading days. No trim; no 60-day look of its own (it came at about 42 trading days); the drift runs to the next report, held through it only with a cushion of the risk. The playbook says its edge is the size of the reaction. Each stock's row and the Writer's chart say the report day. PEAD Specialist's text loses the lines the playbook owns or contradicts (with 1.7: "already gapped 10%+", "don't chase day-of gap ups", "don't hold into the next print", "exit on a reversal candle", "revisions up within 72 hours"); its sizing paragraph waits for its own review (1.0c). Replayed on the Nov 20 fall (S&P −3.6%) and the Nov 23 bounce (+4.7%): PANW's numbers are the same either way (low $350.52, middle $360.26; its buy line crossed Nov 20 and the close under its low ended the watch); KEYS had no numbers until the Nov 23 market gap gave it that day's, and now has its report day's (low $260.41, middle $272.98), which failed the test; AS's numbers stay its Nov 17 report's instead of moving to its Nov 23 open. No drift holding was on the book, so the trim and the review change fired nothing either way.

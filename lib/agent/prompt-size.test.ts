@@ -70,7 +70,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +17, Dave's words (a Review trigger, a buy, a setup): watching.md says a stock on the watching playbook waits for a buy, each Review trigger's reason naming the playbook it moves onto (no "way in", no "look").
   // 2026-12-09: +460, expert review 1.16 (Dave's yes): the playbooks' words rewritten, the plan first in what each is (how it's bought, how it's sold, how long it's held, then why it works); its rules keep size, adds, reports, how the floor moves and after a sale; the morning sample's index lines grow with them. Rebased onto #1389 (Dave's words: a buy, a Review trigger): each watching playbook says what it watches and for which buys, and moves it onto the playbook whose buy it is; no "way in", no "look"; Compounder accumulation names only the buys its triggers carry.
   // 2026-12-09: −659, the playbooks review (words): watching.md is gone (it named a kind of playbook and put a condition on buying a stock on it); what-holds says the run that sees a different trade moves the stock onto the playbook that fits it, the Writer only for a case that needs rewriting; a Review is called a Review (how-a-review-ends.md).
-  daily: 14_039,
+  // 2026-12-09: −17, the playbooks' words say what their triggers do: the pullback names the 50-day, the compounder's give-back is its analyst's sale rule, and the gap and sell-off playbooks' half has no count no agent is sent (the morning sample's index lines).
+  daily: 14_022,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.

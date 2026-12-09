@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low, or on a 15% give-back from its high while still up on the buy; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.
+Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.
 
 **What qualifies:**
 
@@ -25,7 +25,7 @@ Buy a great business in two equal halves while it is in a long uptrend, on a qui
 - Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high
 - Adds on weakness too, lowering the average: when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average. Never while it trades under its floor
 - Holds through a report, and may buy before one. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low
-- Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
+- Keeps its playbook's floor: it never raises the floor to lock in a gain. A give-back from the high is sold by its analyst's sale rules, not by this playbook
 - In a market flush that leaves it far under its floor, it sells the first bounce, not the low: the Review that finds it there puts the sale on at once, at the broken floor or the 20-day average, whichever is nearer
 - After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
 
@@ -72,6 +72,7 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 
 ## Decisions
 
+- **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** The 15% give-back from the high is not one of this playbook's triggers: it is the Secular Compounder's own sale rule, on its Triggers tab. What it is no longer promises that sale, and its rule says a give-back is its analyst's sale rules' to sell.
 - **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The two halves are now this playbook's first rule: the first buy is half, and the add on strength (every add is half the trade size) is the second; code's "second half the same dollars as the first" is gone.
 - **Nov 20, 2026.** The watch has no price end: a business leaves the list when it breaks, at a look. Every buy also needs the stock above its 200-day average, read during the day. The floor is at most 15% under the buy, on a floor the run names too; when a stock's minimum distance is already past that, the buy is refused once. The second half is the filled first buy's dollars, halved in a cautious market or into a binary event, never over the largest trade.
 - **Nov 23, 2026.** The Secular Compounder's sale is "Sell if below 15% from the high since we bought and above 1% from our entry", sent to the analyst. It shares the account trail's slot, so it replaces the 6% trail on this analyst's stocks. A replay of the real trigger check on Nov 20 and Nov 23 showed the old line dropping five or six watches at each close and the new playbook dropping none; the 200-day condition blocked no buy on either day.

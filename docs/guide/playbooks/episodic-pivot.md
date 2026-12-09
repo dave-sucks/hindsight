@@ -22,7 +22,7 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 
 **Its rules:**
 
-- Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here
+- Buys half the analyst's trade size: the playbook is still proving itself here
 - Adds nothing: the gap is bought once
 - Its next report is a new event: it goes through only when up at least its risk; otherwise it is sold before it
 - Once the third comes off, the floor moves up to the buy
@@ -64,6 +64,7 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 
 ## Decisions
 
+- **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** "Buys half until 20 of our own gap buys beat the market" is now "Buys half: the playbook is still proving itself here". No agent is sent a count of our own gap buys, so the words promised a check nothing could make; when it is full size again is your call.
 - **Dec 9, 2026 (expert review 1.16, your yes: the playbooks' words).** Every playbook's "What it is" opens with its plan, how it is bought, how it is sold and how long it is held, then one sentence on why it works; its rules keep only size, adds, reports, how the floor moves and after a sale. Where a buy after a report sits is now the first words of Post-earnings drift and Episodic pivot. The sentence on a % move from yesterday's close left their rules: the trigger tool's reply still gives such a buy its line today and tomorrow.
 - **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a playbook still proving itself is now this playbook's first rule, "Buys half until 20 of our own gap buys beat the market", which the run reads and follows, in place of the code's × 0.5 on the risk.
 - **Dec 3, 2026 (expert review 1.7).**

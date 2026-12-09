@@ -13,7 +13,7 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 - A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window ("first half of 2027"), an earnings report, a merger closing or an index change is not one
 - A positive advisory-committee vote if one happened
 - Cash runway past the decision
-- Sub-$1B single-asset names: supplemental approvals and label expansions only
+- A company worth under $1B with a single drug qualifies only when the decision is a supplemental approval or a label expansion, never its first approval
 
 **How to read it:**
 
@@ -76,6 +76,7 @@ Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no 
 
 ## Decisions
 
+- **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** "Sub-$1B single-asset names: supplemental approvals and label expansions only" is a full sentence: a company worth under $1B with a single drug qualifies only on a supplemental approval or a label expansion, never its first approval.
 - **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a bet into a yes-or-no decision is now this playbook's first rule, "Buys half", which the run reads and follows, in place of the code's × 0.5 on the risk.
 - **Dec 3, 2026 (expert review 1.8).** One buy, the live 20-day high, in a window 70 to 21 days before the event; the breakout buy, the weekly look that moved a typed 20-day high, the Stop watching at 21 days and the trim at the prior high are gone. A look when the window opens and one the day after the decision. Who belongs is a yes-or-no decision on a set date. Held through, the position is sized for a 60% fall. A buy expects +20% by 7 days before the event. The card's words say what its lines do, once. To end a window before the event, a date line can now name both ends ("70 to 21 days before the event date").
 - **Dec 3, 2026 (expert review 1.0b).** Catalyst Event PM's strategy is rewritten around this playbook alone: the run-up into a drug or device decision on a set date, out before the answer, with dates only from the company's own words. The pullback comes off it, its universe is Health Care only, and its two standing reviews' reasons say what they ask. Then it is paused, with Mergers and Index Events: no stop up to the 10% ceiling keeps this trade worth making. The analyst builder's event template matches.

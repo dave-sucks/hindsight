@@ -363,7 +363,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "A breakaway earnings gap fills within a month less than 30% of the time: the gap filling is the gap failing",
       ],
       rules: [
-        "Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here",
+        "Buys half the analyst's trade size: the playbook is still proving itself here",
         "Adds nothing: the gap is bought once",
         "Its next report is a new event: it goes through only when up at least its risk; otherwise it is sold before it",
         "Once the third comes off, the floor moves up to the buy",
@@ -412,21 +412,21 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Pullback to a rising moving average",
       about:
-        "Buy the day a leader in a long uptrend turns up off the rising average its pullbacks have held. Sell a normal day's move under that average, or on a heavy-volume down day that closes under the 50-day, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the average its pullbacks have held is where they step in again.",
+        "Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.",
       qualifies: [
         trendTemplate,
         "Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell",
-        "The first or second pullback to the average since the stock broke out",
+        "The first or second pullback to the 50-day since the stock broke out",
         "The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling",
       ],
       howToRead: ["The 50-day still rising, and the pullback on below-average volume", "A buy more than 5% above the price its buy line fired at is a chase", "A pullback on rising volume is the pullback failing"],
       rules: [
         "Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half",
-        "Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid",
+        "Adds on strength only: the next pullback to the rising 50-day that holds, once the buy is up, never below what we paid",
         "A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it",
-        "As it works, the floor moves up under each higher low on the average, keeping part of the gain",
+        "As it works, the floor moves up under each higher low on the 50-day, keeping part of the gain",
         "A broken floor sells at the floor, a market flush included",
-        "After a sale, it is watched again at its next pullback to a rising average",
+        "After a sale, it is watched again at its next pullback to a rising 50-day",
       ],
       // Its trim and its 10-session review: back to the prior high the pullback came from.
       expects: { to: "{priorHigh}", by: { tradingDays: 10 } },
@@ -443,7 +443,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window (\"first half of 2027\"), an earnings report, a merger closing or an index change is not one",
         "A positive advisory-committee vote if one happened",
         "Cash runway past the decision",
-        "Sub-$1B single-asset names: supplemental approvals and label expansions only",
+        "A company worth under $1B with a single drug qualifies only when the decision is a supplemental approval or a label expansion, never its first approval",
       ],
       // What the buy line can't see; the window, the new high and the price above today's are the line itself.
       howToRead: [
@@ -467,7 +467,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Compounder accumulation",
       about:
-        "Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low, or on a 15% give-back from its high while still up on the buy; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.",
+        "Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.",
       qualifies: [
         "Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%",
         "Free cash flow at least 80% of net income over those five years",
@@ -482,7 +482,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high",
         "Adds on weakness too, lowering the average: when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average. Never while it trades under its floor",
         "Holds through a report, and may buy before one. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low",
-        "Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up",
+        "Keeps its playbook's floor: it never raises the floor to lock in a gain. A give-back from the high is sold by its analyst's sale rules, not by this playbook",
         "In a market flush that leaves it far under its floor, it sells the first bounce, not the low: the Review that finds it there puts the sale on at once, at the broken floor or the 20-day average, whichever is nearer",
         "After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average",
       ],
@@ -509,8 +509,8 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "A buy more than 5% past the close back over the 20-day is a chase",
       ],
       rules: [
-        // The owner's call (expert review 1.15-3): half, until 20 of our own buys on it beat the market.
-        "Buys half the analyst's trade size until 20 of our own buys on it beat the market: the playbook is still proving itself here",
+        // The owner's call (expert review 1.15-3): half.
+        "Buys half the analyst's trade size: the playbook is still proving itself here",
         "Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it",
         "A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it",
         "Back over its 50-day, the analyst's own sale rules for a leader take over",
