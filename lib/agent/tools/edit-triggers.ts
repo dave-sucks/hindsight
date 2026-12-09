@@ -16,6 +16,7 @@
  * lib/agent/triggers/true-now.ts): each line's distance, which already hold,
  * and a watch left with no buy or a holding with no working floor.
  */
+import { actionProblem } from "@/lib/agent/triggers/condition/actions";
 import { dayWords, namedDayOf } from "@/lib/agent/triggers/condition/measures/schedule";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -338,8 +339,9 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; re
       if (!templates) { refuse(text, `${PLAYBOOK_UNREAD}. Write the trigger yourself.`); continue; }
       const found = refs.find((r) => r.ref === ref);
       if (!found) { refuse(text, `$${ticker}'s playbook (${getSetup(setupId)?.words.name ?? setupId}) has no ${ref}: its triggers are ${refs.map((r) => r.ref).join(", ") || "none"}.`); continue; }
-      const watchRef = found.template.writtenOn === "WATCH";
-      if (watchRef === held) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, held ? `${ref} is a watch's trigger, and we own $${ticker}: a holding takes the H triggers.` : `${ref} is a holding's trigger, and we only watch $${ticker}: a watch takes the W triggers.`); continue; }
+      // The general rule, the same for every trigger (Dave, Dec 9): only what's impossible on this stock is refused, never which list it's on.
+      const problem = actionProblem(found.template.action, { held });
+      if (problem) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, problem); continue; }
       const priced = pricedTemplate(found.template, at);
       if ("missing" in priced) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, `Not written: ${missingKeys(priced.missing, at)}. Write the trigger yourself with a price from the chart, or leave it.`); continue; }
       // The line already on the stock under another action is that line, kept (CSCO's pivot look, written before it became a sale).
