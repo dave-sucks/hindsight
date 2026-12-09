@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { InfoRow } from "@/components/ui/info-row";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { desktopAlertState, setDesktopAlerts, type DesktopAlertState } from "@/lib/notify/desktop-alerts";
+import { desktopAlertState, setDesktopAlerts, showDesktopAlert, type DesktopAlertState } from "@/lib/notify/desktop-alerts";
 
 const DESCRIPTION: Record<DesktopAlertState, string> = {
   on: "On. A proposal that comes in while Hindsight is open in a tab you're not looking at pops up on your desktop.",
@@ -31,7 +31,7 @@ export function DesktopAlertsForm() {
   }
 
   function test() {
-    new Notification("Proposal · Buy AAPL", { body: "A test alert from Hindsight." });
+    showDesktopAlert("Proposal · Buy AAPL", "A test alert from Hindsight.", "hindsight-test", () => {});
   }
 
   return (
