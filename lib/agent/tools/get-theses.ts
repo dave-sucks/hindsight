@@ -683,7 +683,6 @@ export const getTheses = defineTool({
         // The stock's own triggers, each as its sentence, and what we paid on a holding.
         triggers: t.triggers.map((x) => x.says),
         paid: t.status === "HOLDING" ? (load.positions.get(t.id)?.avgCost ?? null) : null,
-        hold_duration: undefined,
         signal_types: [],
         company_name: null,
         status: t.status as

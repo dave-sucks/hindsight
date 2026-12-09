@@ -90,11 +90,6 @@ const recordFields = z.object({
   bear_case: F.bear_case.optional(),
 });
 
-/** The legacy hold-duration label (a NOT NULL column nothing decides on): the compounder playbook holds for years, the rest swing. */
-function holdDurationOf(setupId: string | null | undefined): "SWING" | "POSITION" {
-  return setupId === "COMPOUNDER_ACCUMULATION" ? "POSITION" : "SWING";
-}
-
 function refineThesis(val: { source_kind?: string; source_rationale?: string }, ctx: z.RefinementCtx) {
   if (val.source_kind) {
     // A kind needs its rationale.
@@ -449,9 +444,6 @@ export const recordThesis = defineTool({
         accountId: ctx.accountId,
         ticker: args.ticker,
         direction: directionToStore,
-        // Legacy holdDuration column (NOT NULL, no reader that decides
-        // anything): the compounder playbook is a long hold, the rest swing.
-        holdDuration: holdDurationOf(args.setup_id),
         sourceKind: inferredSourceKind,
         sourceRationale: sourceRationale.length > 0 ? sourceRationale : null,
         // `fullResearch` is no longer written. `source` + `modelUsed` are kept
@@ -929,7 +921,6 @@ export const recordThesis = defineTool({
                 // section blocks (the note is the event's message).
                 bull_case: bullCasePayload,
                 bear_case: bearCasePayload,
-                hold_duration: holdDurationOf(args.setup_id),
               },
               ...(evType === "skip" ? { reason: narrativeText } : {}),
             } as object,

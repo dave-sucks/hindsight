@@ -361,7 +361,6 @@ function collectWriteTheses(
       reasoning_summary: display.reasoning_summary as string | undefined,
       triggers: Array.isArray(data.triggers) ? (data.triggers as string[]) : undefined,
       paid: typeof data.paid === "number" ? data.paid : null,
-      hold_duration: display.hold_duration as string | undefined,
       signal_types: (display.signal_types as string[]) ?? [],
       company_name: display.company_name as string | null | undefined,
       status: (data.status as ThesisCardData["status"]) ?? "WATCHING",
