@@ -94,7 +94,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   REPORT_WATCH: [
     reviewNow(all([{ watch: "report", is: "after", value: 5 }, ...newHighOnVolume]), "The drift may be starting above the report day's high: if it's real, move it onto Post-earnings drift."),
     reviewNow(all([{ watch: "report", is: "after", value: 0 }, ...gapOnVolume]), "A report-day gap this big may be a pivot: if it's real, move it onto Episodic pivot / earnings gap, not the drift."),
-    reviewNextMorning(all([near50, rising50]), "The second look may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average."),
+    reviewNextMorning(all([near50, rising50]), "A second way in may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average."),
     reviewNextMorning({ watch: "report", is: "before", value: 14 }, "Keep it through the report, or let it go."),
     reviewNextMorning(reportDay, "A new report can start a new drift."),
   ],

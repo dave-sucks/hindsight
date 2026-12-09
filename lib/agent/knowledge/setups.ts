@@ -527,7 +527,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Tech leader watch",
       about:
-        "The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; the triggers say when to look.",
+        "The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.",
       qualifies: [
         "Sales up 20% or more on a year ago, and growing faster than a year ago",
         "Above its 200-day average, with the 200-day rising",
@@ -552,7 +552,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       qualifies: [
         "Beat earnings estimates by 5% or more, beat on sales, and raised guidance",
         "The report day closed up, beat the S&P that day, and traded at least 2× normal volume; a 15–20% day is the best of it, not too late",
-        "Not already 5% past the report day's high at the first look",
+        "Not already 5% past the report day's high at the first Review",
       ],
       howToRead: [
         "The size of the report day is the edge: a day under 5% is the weakest drift, worth half size or a pass",
@@ -623,10 +623,7 @@ export const closestAtrOf = (s: Pick<Setup, "triggers">): number => floorOf(s)?.
 
 // ── The analyst's setups (DAV-280) ────────────────────────────────────────
 
-/**
- * The playbooks of an analyst with none chosen: the owner's default, a list like any analyst's (Dave, Dec 9). A
- * watching playbook is one an owner picks for an analyst, so it isn't on it.
- */
+/** The playbooks of an analyst with none chosen: the owner's default, a list like any analyst's (Dave, Dec 9). */
 export const NONE_CHOSEN: readonly SetupId[] = ["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "PEAD", "MA_PULLBACK", "PRE_CATALYST", "COMPOUNDER_ACCUMULATION", "SECTOR_SELLOFF_LEADER"];
 
 /**

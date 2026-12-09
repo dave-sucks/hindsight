@@ -4,7 +4,7 @@
 
 This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its floor trigger's closest distance there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).
 
-A playbook whose triggers buy carries its own buy and floor. A watching playbook's triggers only ask for a look, and each way in is one of them: its reason names the playbook the stock moves onto if the way is real.
+A playbook's triggers say what it is looking for. A Review trigger's reason can name the playbook the stock moves onto when what it sees is real: naming another playbook takes the old one's lines off and puts the new one's on, each priced from today's chart; a line that can't be priced today is left off, and the reply says which.
 
 ## Base breakout
 
@@ -369,7 +369,7 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 
 `LEADER_WATCH`
 
-The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; the triggers say when to look.
+The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.
 
 **What qualifies:**
 
@@ -408,7 +408,7 @@ Companies whose latest report the market bought on heavy volume. The drift after
 
 - Beat earnings estimates by 5% or more, beat on sales, and raised guidance
 - The report day closed up, beat the S&P that day, and traded at least 2× normal volume; a 15–20% day is the best of it, not too late
-- Not already 5% past the report day's high at the first look
+- Not already 5% past the report day's high at the first Review
 
 **How to read it:**
 
@@ -424,7 +424,7 @@ Companies whose latest report the market bought on heavy volume. The drift after
 
 - Review if within 5 trading days after the report's first trading day and above the 20-day high and on 1.5× normal volume or more. The drift may be starting above the report day's high: if it's real, move it onto Post-earnings drift.
 - Review if on the report's first trading day and gapped up 8% or more and on 3× normal volume or more. A report-day gap this big may be a pivot: if it's real, move it onto Episodic pivot / earnings gap, not the drift.
-- Review if within 2% of the 50-day average and the 50-day average is rising. The second look may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average.
+- Review if within 2% of the 50-day average and the 50-day average is rising. A second way in may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average.
 - Review if within 14 days before earnings. Keep it through the report, or let it go.
 - Review if on the report's first trading day. A new report can start a new drift.
 

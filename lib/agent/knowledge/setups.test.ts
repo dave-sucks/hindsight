@@ -21,7 +21,7 @@ import {
   triggersReadEventDate,
   type PlaybookWords,
 } from "./setups";
-// No playbook says what kind it is (Dave, Dec 9): one that only asks for looks is read off its triggers.
+// No playbook says what kind it is (Dave, Dec 9): these tests read a playbook's triggers, all Reviews or not.
 const looksOnly = (s: (typeof SETUPS)[number]) => s.triggers.every((t) => t.action === "REVIEW");
 const TRADE = SETUPS.filter((s) => !looksOnly(s));
 const WATCHING = SETUPS.filter(looksOnly);
@@ -71,7 +71,7 @@ describe("the setup catalog", () => {
   // the union of the words' keys against a list, so a field four playbooks filled (the ways in, 1.16-4) passed once the
   // list was extended with it, and no test asked whether every playbook had it. Now the type itself is checked: a new
   // key on PlaybookWords fails to compile here, and each playbook's words have the five every playbook has, plus what a
-  // buy expects, which only a playbook that buys can price.
+  // buy expects, which only a playbook with a buy trigger can price.
   it("its words are exactly a name, what it is, what qualifies, how to read it, its rules and what a buy expects", () => {
     const noOtherKey: [Exclude<keyof PlaybookWords, (typeof WORDS)[number]>] extends [never] ? true : false = true;
     expect(noOtherKey).toBe(true);
@@ -181,8 +181,8 @@ describe("the setup catalog", () => {
       for (const t of s.triggers) expect([s.id, t.action, t.writtenOn, templatePlaceholders(t.predicate)]).toEqual([s.id, "REVIEW", "WATCH", []]);
     }
   });
-  // A way in is a trigger (Dave, Dec 9): a look whose reason names, by its name, the playbook the stock moves onto.
-  it("a look that is a way in names the playbook it moves onto by that playbook's name", () => {
+  // A way in is a trigger (Dave, Dec 9): a Review whose reason names, by its name, the playbook the stock moves onto.
+  it("a Review that is a way in names the playbook it moves onto by that playbook's name", () => {
     const names = SETUPS.map((s) => s.words.name);
     for (const s of WATCHING) {
       const ways = s.triggers.filter((t) => / move it onto /.test(t.rationale));

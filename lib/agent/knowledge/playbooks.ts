@@ -110,8 +110,8 @@ export const isTheFloorTemplate = isFloorTemplate;
  * A playbook, as every run reads it (expert review 1.16-6): one text, the same wherever it is read, as Settings →
  * Playbook shows it, and the same shape for every playbook (Dave, Dec 9: a playbook is its words and its triggers).
  * What it is and what a buy expects, what qualifies, how to read it, its rules, then its lines for a stock we watch and
- * for a stock we hold, each by its reference, and where each key comes from. A watching playbook's ways in are its
- * looks: each look's reason names the playbook the stock moves onto, read from the index, or in full on demand. What differs between runs is which playbooks a run gets, never how one reads. Read for one stock, the lines
+ * for a stock we hold, each by its reference, and where each key comes from. A Review trigger's
+ * reason can name the playbook the stock moves onto, read from the index, or in full on demand. What differs between runs is which playbooks a run gets, never how one reads. Read for one stock, the lines
  * for where the stock is are each marked on it or not (`onStockBySlot`). Pure.
  */
 export function playbookText(setup: Setup, templates: Template[] | null, read: PlaybookRead = {}): string {

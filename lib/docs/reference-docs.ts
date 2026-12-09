@@ -137,7 +137,8 @@ export function setupsMarkdown(): string {
     "",
     "This file is built from `SETUPS` in `lib/agent/knowledge/setups.ts`; don't edit it by hand. These are the defaults: an account sees each playbook's triggers in Settings → Playbook (`lib/agent/knowledge/playbooks.ts`; the seed is `playbook-templates.ts`), and can change its floor trigger's closest distance there (`setup-overrides.ts`). A `{name}` in a trigger is a chart price the run fills when it writes the trigger. How an analyst picks its playbooks is [Analysts](../concepts/analysts.md); how the Writer uses one is [the Writer](../agents/writer.md).",
     "",
-    "A playbook whose triggers buy carries its own buy and floor. A watching playbook's triggers only ask for a look, and each way in is one of them: its reason names the playbook the stock moves onto if the way is real.",
+    "A playbook's triggers say what it is looking for. A Review trigger's reason can name the playbook the stock moves onto when what it sees is real: " +
+      "naming another playbook takes the old one's lines off and puts the new one's on, each priced from today's chart; a line that can't be priced today is left off, and the reply says which.",
     "",
   ];
   for (const s of SETUPS) out.push(...setupSection(s));
