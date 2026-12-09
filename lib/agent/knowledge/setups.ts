@@ -19,7 +19,6 @@ import { etTradingDayDate } from "@/lib/market-hours";
 import { applySetupOverride, type SetupOverrides } from "./setup-overrides";
 import type { Condition, When } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template } from "./playbook-templates";
-import { WATCHING_WORDS } from "./watching-playbooks";
 
 // ── The numbers code prices ───────────────────────────────────────────────
 // A playbook's numbers live where they act: in a trigger's condition, or in its words. These two are the only ones
@@ -172,7 +171,7 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
 
 // ── The catalog ───────────────────────────────────────────────────────────
 
-/** Every playbook, each id once: the ones that buy, then the ones a watch waits on (expert review 1.16). */
+/** Every playbook. */
 export const SETUP_IDS = [
   "BASE_BREAKOUT",
   "MOMENTUM_FLAG",
@@ -508,10 +507,88 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       expects: { to: { pct: 20 }, by: { tradingDays: 40 } },
     },
   },
+  {
+    id: "LEADER_WATCH",
+    words: {
+      name: "Tech leader watch",
+      about:
+        "The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; the triggers say when to look.",
+      qualifies: [
+        "Sales up 20% or more on a year ago, and growing faster than a year ago",
+        "Above its 200-day average, with the 200-day rising",
+        "Within 25% of its 52-week high",
+        "Ahead of the S&P over 3 months",
+        "For the sell-off way, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off",
+      ],
+      howToRead: [
+        "Read the chart line on its row (basing, running, pulled back, gapped) and the trigger that fired",
+        "A stock already 5% past its buy point is not a way in: wait for its next one, a flag, a new base, a pullback",
+        "When two ways are true at once, take the one whose floor is closer",
+      ],
+      rules: ["Done when the reason it led is gone: growth slows two quarters in a row, the product that carried it fades, or its group stops leading"],
+    },
+  },
+  {
+    id: "REPORT_WATCH",
+    words: {
+      name: "Report watch",
+      about:
+        "Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that doesn't give us a way in leaves the stock waiting for the next one.",
+      qualifies: [
+        "Beat earnings estimates by 5% or more, beat on sales, and raised guidance",
+        "The report day closed up, beat the S&P that day, and traded at least 2× normal volume; a 15–20% day is the best of it, not too late",
+        "Not already 5% past the report day's high at the first look",
+      ],
+      howToRead: [
+        "The size of the report day is the edge: a day under 5% is the weakest drift, worth half size or a pass",
+        "A close under the report day's middle says the report isn't holding yet",
+      ],
+      rules: [
+        "Ten trading days before the next report, decide: keep it through the report (a new report day can start a new drift) or let it go",
+        "Done when the case breaks, any day",
+      ],
+    },
+  },
+  {
+    id: "COMPOUNDER_WATCH",
+    words: {
+      name: "Compounder watch",
+      about: "Businesses that compound for years. We wait for a way in and buy in two halves. The price picks the day; the business decides whether we keep watching.",
+      qualifies: [
+        "Return on capital averaged 20% or more over five years, with no year under 15%",
+        "Free cash flow at least 80% of net income over those years",
+        "Gross margin within 5 points of its five-year high",
+        "A business that will be worth more in 3 to 5 years, said in the thesis",
+      ],
+      howToRead: ["A great business at new highs is working, not extended", "A stock under a falling 200-day is not a way in: wait"],
+      rules: ["Done when the business breaks (the reason we named, a guidance cut, a margin break), never on a price"],
+    },
+  },
+  {
+    id: "EVENT_WATCH",
+    words: {
+      name: "Event watch",
+      about:
+        "Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. There are two ways in, both inside the run-up window. Days here are calendar days.",
+      qualifies: [
+        "An FDA decision date, an advisory vote or a dated readout in the company's own filings; never a guided window",
+        "21 to 70 days away when we buy",
+        "Cash to last past the decision",
+        "A positive advisory vote, if there was one",
+      ],
+      howToRead: [
+        "Read the stock's own news before buying a dip: a dip on a peer's bad decision on the same kind of drug is not a dip to buy",
+        "More than 15% under its high, find out why first",
+      ],
+      rules: [
+        "Done when the decision is out (unless another dated one follows), or the date slips out of the window",
+        "Done earlier when the case breaks: the FDA asks for more, an advisory committee votes against it, a peer's drug of the same kind is turned down, or the company has to raise money before the decision",
+      ],
+    },
+  },
 ];
 
-const WATCHING_CATALOG = (Object.keys(WATCHING_WORDS) as Array<keyof typeof WATCHING_WORDS>).map((id) => ({ id, words: WATCHING_WORDS[id] }));
-export const SETUPS: Setup[] = [...CATALOG, ...WATCHING_CATALOG].map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
+export const SETUPS: Setup[] = CATALOG.map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
 
 
 // ── Read off the triggers ─────────────────────────────────────────────────

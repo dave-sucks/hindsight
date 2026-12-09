@@ -11,10 +11,12 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { readFileSync } from "fs";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { PLAYBOOK_TEMPLATES, type Template, type WrittenOn } from "./playbook-templates";
-import { fillValue, holdingLineOps, holdingLinesOff, playbookText, playbookRefs, playbookSwitchLine, playbookTemplates, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
+import { fillValue, holdingLineOps, holdingLinesOff, playbookText, playbookRefs, playbookSwitchLine, playbookTemplates, playbookWatchTriggers, pricedTemplate, templateSchema, templateSentence } from "./playbooks";
 import { PLACEHOLDERS, SETUPS, playbookTitle, templatePlaceholders, type Placeholder } from "./setups";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { triggerInputSchema } from "@/lib/agent/triggers/schema";
+import { lineStates } from "@/lib/agent/triggers/distance";
 
 const SPEC = readFileSync("docs/plans/PLAYBOOK_TRIGGERS.md", "utf8");
 
@@ -264,5 +266,21 @@ describe("a playbook's one text is the same shape for every playbook (Dave, Dec 
       const labels = playbookText(s, templates(s.id)).split("\n").map((l) => /^(What it expects|What qualifies a buy|How to read it|Its rules):/.exec(l)?.[1]).filter(Boolean);
       expect([s.id, labels.filter((l) => l !== "What it expects")]).toEqual([s.id, ["What qualifies a buy", "How to read it", "Its rules"]]);
     }
+  });
+});
+
+describe("a playbook's triggers with no chart key", () => {
+  it.each(SETUPS.map((s) => [s.id] as const))("%s: each watch trigger with no chart key is written with no chart, and saves as a stock's trigger", (id) => {
+    const templates = SETUPS.find((s) => s.id === id)!.triggers.filter((t) => t.writtenOn === "WATCH" && !JSON.stringify(t.predicate).includes("{"));
+    const { triggers, notWritten } = playbookWatchTriggers(templates, null);
+    expect(notWritten).toEqual([]);
+    expect(triggers).toHaveLength(templates.length);
+    for (const t of triggers) expect([id, t.predicate, triggerInputSchema.safeParse(t).success]).toEqual([id, t.predicate, true]);
+  });
+
+  it("the event watch's dip draws its line 10% under the 20-day high", () => {
+    const ctx = { latestQuote: { price: 94, changePct: 1.5 }, indicators: { high20: 105, high52w: 120, sma: { 20: 100, 50: 98, 150: 95, 200: 90 }, closes: [100] }, street: null, position: null, thesis: { direction: "LONG" } };
+    const states = lineStates(PLAYBOOK_TEMPLATES.EVENT_WATCH[2].predicate as never, ctx as never);
+    expect(states.map((s) => Number(s.low.toFixed(2)))).toContain(94.5);
   });
 });
