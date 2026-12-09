@@ -167,6 +167,7 @@ export function stockTableFromFacts(
       move5dPct: snap && price != null ? movePctOverSessions(snap, price, 5) : null,
       vsSpy1M: snap?.rsVsSpy?.["1M"] ?? null,
       vsSpy3M: snap?.rsVsSpy?.["3M"] ?? null,
+      vs20dPct: pct(price, snap?.sma?.[20]),
       vs50dPct: pct(price, snap?.sma?.[50]),
       offHighPct: pct(price, snap?.high52w),
       buy: held ? null : buyCell(ladder, x, t.catalystDate, now),

@@ -30,6 +30,7 @@ import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agen
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
+import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { fireMessage, recordFor } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
@@ -406,8 +407,8 @@ export const tacticalRun = inngest.createFunction(
     const triggerTrade = firedTrigger(thesis.ticker, trigger as Trigger, coFired, fired.firedLine);
 
     // The analyst's limits and keys, as every tool reads them: the same for the agent's run and an Auto trade.
-    const toolsFor = async (extra: { protectiveExitReason?: "STOP" | "TARGET"; protectiveExitTriggerLabel?: string; firedTrim?: { ticker: string; pct: number }; afterAutoTrade?: boolean } = {}) =>
-      createResearchTools({
+    const toolContext = async (extra: { protectiveExitReason?: "STOP" | "TARGET"; protectiveExitTriggerLabel?: string; firedTrim?: { ticker: string; pct: number }; afterAutoTrade?: boolean } = {}) =>
+      ({
         firedTrigger: triggerTrade,
         runStock: { ticker: thesis.ticker, thesisId: thesis.id, triggerId: fired.triggerId },
         runId: run.id,
@@ -425,6 +426,7 @@ export const tacticalRun = inngest.createFunction(
         alpacaCreds: (await resolveAlpacaCredentials(agentConfig.userId, runEnvironment)) ?? undefined,
         runEnvironment,
       });
+    const toolsFor = async (extra: Parameters<typeof toolContext>[0] = {}) => createResearchTools(await toolContext(extra));
 
     // ── On fire "Auto": the trade, then the analyst's write-up ─────────
     // Still through maybeAwaitApproval: with the account's approval switch on
@@ -602,10 +604,14 @@ export const tacticalRun = inngest.createFunction(
       // the fire.
       const record = recordFor({ autoTrade: auto });
       const environment = agentConfig.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
+      // The stock's data and chart (stock_data), pulled the way After the buy pulls it, for a record that reads it:
+      // the base, flag, swing, gap and report-day lines every playbook's buy is priced from. Fail-soft: none, and the run reads get_stock_data.
+      const pull = record.context.includes("stock_data") ? await pullThesisData(thesis.ticker, (await toolContext()) as never).catch(() => null) : null;
       const contextRun: ContextRun = {
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },
         now: new Date(),
         toolset: allTools as ToolSet,
+        given: pull ? { stockData: pull.rawDataBlock } : undefined,
       };
       // The fire's message names the trigger's note only when the row (which carries it) couldn't be read.
       const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>);

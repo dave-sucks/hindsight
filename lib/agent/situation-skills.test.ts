@@ -20,8 +20,9 @@ describe("eleven skills, one file each", () => {
     expect(readdirSync(SKILLS_DIR).sort()).toEqual(SKILLS.map((c) => SITUATIONS[c].skill).sort());
     expect(skillIndex().map((x) => x.id)).toEqual(SKILLS);
   });
-  it("none is over 1,500 characters", () => {
-    for (const c of SKILLS) expect([c, file(c).length <= 1_500]).toEqual([c, true]);
+  // 2026-12-09: 1,500 to 1,650: a watch's question, what setup it is forming and which playbook fits it, in full sentences (#1393).
+  it("none is over 1,650 characters", () => {
+    for (const c of SKILLS) expect([c, file(c).length <= 1_650]).toEqual([c, true]);
   });
   it("each asks numbered questions and says what done looks like", () => {
     for (const c of SKILLS) {
@@ -94,7 +95,7 @@ describe("what the skills say", () => {
   it("on a watch, a review, a report and news can each end in a buy: the case holding or stronger and the playbook's buy true today", () => {
     for (const c of ["REVIEW_DUE", "REPORT", "NEWS"] as const) {
       const watch = situationText(c, false);
-      expect([c, watch.includes("the case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("The case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("Its buy is true today and the case holds: propose the buy")]).toEqual([c, true]);
+      expect([c, watch.includes("the case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("The case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("Its own buy is true today, the case holds: propose the buy") || watch.includes("Stronger, its own buy true today: propose the buy")]).toEqual([c, true]);
       expect([c, situationText(c, true).includes("propose the buy")]).toEqual([c, false]);
     }
   });
@@ -126,7 +127,8 @@ describe("what the skills say", () => {
     const review = file("REVIEW_DUE");
     for (const words of [
       "A Review you set ahead of time came due. Its reason says what to answer.",
-      "The setup its reason names is starting, or another playbook fits: move it onto that playbook.",
+      "Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it?",
+      "Another playbook fits it, or the setup its reason names is starting: move it onto that one.",
       "1. What did the stock do since your last note that set off nothing?",
       "5. What is coming, and is a trigger set for it",
       "propose the playbook's planned sale; hold only on new evidence.",

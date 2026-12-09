@@ -154,7 +154,9 @@ describe("who reads it, and what they are told", () => {
     expect(md).toContain("The playbook is the one of yours whose exits fit that trade: its rules and its lines for a stock we hold, never what its buy needs.");
     // Decided afresh from how the trade was bought.
     expect(md).toContain("Decide it afresh on every refresh, starting from how the trade was bought (the trade we're in gives the playbook it was bought on and the buy's own reason).");
-    expect(md).toContain("It changes when the stock has become another kind of stock, not when it is having a bad month: a weak chart is what the playbook's sell lines are for.");
+    // When a playbook changes is every run's (what-holds.md, #1393); the refresh keeps what a weak chart is for.
+    expect(md).toContain("A weak chart is what the playbook's sell lines are for.");
+    expect(readFileSync(join(__dirname, "engine/agents/what-holds.md"), "utf8")).toContain("A playbook changes when the stock has become another kind of stock, not when it is having a bad month.");
     expect(md).toContain("Name none only when no playbook can manage the trade, with your note saying how it is managed until it is sold or moved.");
     expect(md).not.toContain("or NONE when none of yours does");
     // Said once: the sentences the three earlier passes added, one per case, are gone.

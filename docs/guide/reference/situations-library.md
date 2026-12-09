@@ -149,7 +149,7 @@ A buy trigger fired: one written in advance to buy this stock fired or is true n
 4. Is a report due before the trade can build a cushion? The playbook's rules say whether a buy waits it out.
 5. Was this buy passed or declined before? If that reason hasn't changed, pass again.
 
-A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and how sure the case is decide a full or half buy, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near: keep the buy, add a review after it. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: buy a pullback at a chart level. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
+A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and how sure the case is decide a full or half buy, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near: keep the buy, add a review after it. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: read what it is doing now (a base, a flag, a gap that held, a pullback) and move it onto the playbook of yours that fits. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
 
 Done: one note. With the buy, it is the buy's reason, by "A trade's reason" in How you write; without it, what is new and what you wait for.
 ```
@@ -218,16 +218,16 @@ Done: one note that names the bar the report must clear and the move this stock 
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-A report is out. A trigger on this company's earnings report fired: it reported in the last few days.
+A report is out: its report trigger fired, and it reported in the last few days.
 
 1. What did they report against expectations? Judge a surprise on an estimate under $0.05 a share in dollars.
 2. What did management say comes next? Read the call before trusting a number.
 3. How did the stock take it: the gap, the volume, and where it closed in the day's range?
 4. Which KPI does it touch, and did it clear the bar your note set before the report?
 
-A stock we hold. A broken KPI is a sale: propose it. A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss: do what the playbook's rules say, a sale or a stay floored under that day's low. A miss the stock shrugged off stays, floored under structure: say what would change your mind. A beat on both lines, guidance raised: set the floor where the playbook's rules put it, and add if the playbook adds. A profit beat with revenue short came from costs: raise nothing on it. A beat the stock fell on: the floor moves up where the playbook's rules move it.
+A stock we hold. A broken KPI is a sale: propose it. A gap down on heavy volume that closes near the day's low tends to keep falling for weeks, beat or miss: do what the playbook's rules say, a sale or a stay floored under that day's low. A miss the stock shrugged off stays, floored under structure: say what would change your mind. A beat on both lines, guidance raised: set the floor where the playbook's rules put it; add if the playbook adds. A profit beat with revenue short came from costs: raise nothing on it. A beat the stock fell on: the floor moves up where the playbook's rules move it.
 
-A stock we watch. The case is stronger and the playbook's buy is true today: propose the buy. A KPI broke: stop watching, or send it to the Writer. Otherwise move the buy price to where the chart now puts it, or leave it.
+A stock we watch. Read it as it trades after the report: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Another one fits it now: move it onto that one. The case is stronger and the playbook's buy is true today: propose the buy. A KPI broke: stop watching, or send it to the Writer. Otherwise move the buy to where the chart now puts it, or leave it.
 
 A beat alone is no reason to buy, nor a miss alone to sell. Done: one note with the report against the bar, how the stock took it, and the verdict.
 ```
@@ -271,18 +271,18 @@ It touches no line: do nothing, and say why in a sentence. Done: one note that s
 **Its text goes to:** the morning run's list, or the trigger run with the fire; a part for a stock we hold, a part for a stock we watch.
 
 ```text
-News or a big move: company news, or a day far outside its normal. Activity says what woke you.
+News or a big move: company news or a day far outside its normal. Activity says what woke you.
 
-1. What happened, and when? Check the source against the stock's price and volume since. A report or filing since the last close is usually why. If it repeats Activity, or you can't confirm it, say so and stop.
+1. What happened, and when? Check the source against the stock's price and volume since. A report or filing since the last close is usually why. Repeats Activity or can't be confirmed: say so and stop.
 2. Whose move was it? Set the stock's day beside its group's and the S&P's. A move far past its group's is the company's own, headline or not. Heavy volume with no news still means big holders are trading.
 3. Which line of the case does it touch? Name it, or say none.
 4. What follows?
 
-A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it, and say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move.
+A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the floor where the playbook's rules put it; say what would make it a sale. Strengthened it: add if the playbook adds on strength. A fall with its group touches no line: the floor and sell triggers stand. Where the playbook adds on weakness and the case holds, it may add. Otherwise a fall ends in a hold, triggers reset to today's price, or a sale if a line broke; trim only at the playbook's trim or a spent move.
 
-A stock we watch. Broke the case: stop watching. Ended what the playbook waited for: move it onto the playbook that fits it now. The case is stronger and the playbook's buy is true today: propose the buy. Otherwise move the buy to where the chart puts it.
+A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Broke the case: stop watching. Another playbook fits it now: move it onto that one. Stronger, its own buy true today: propose the buy. Otherwise move the buy to where the chart puts it, or leave it.
 
-No line touched: do nothing, and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
+No line touched: do nothing and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
 ```
 
 ## Floor to fix
@@ -324,15 +324,15 @@ Done: one note on how the stock got here and what drives it now, with the new fl
 ```text
 A Review you set ahead of time came due. Its reason says what to answer.
 
-1. What did the stock do since your last note that set off nothing? Its month against the S&P and its sector, its volume, the 50-day and its high.
+1. What did the stock do since your last note that set off nothing? Its month against the S&P and its sector, its volume, its 50-day and high.
 2. What happened to the company: news, filings, estimates?
 3. Does the case hold, KPI by KPI?
-4. Is the playbook working? On a holding, how much of the expected move came in the days used.
-5. What is coming, and is a trigger set for it: the next report or event, the price that proves the case or breaks it?
+4. On a holding: how much of its expected move came in the days used?
+5. What is coming, and is a trigger set for it: the report or event, the price that proves or breaks the case?
 
 A stock we hold. A KPI broke, a failure sign of its playbook happened, or its time limit came with the stock not working: propose the playbook's planned sale; hold only on new evidence. The stock is working: raise the floor or add as its playbook says. Slipping, nothing broken: name what you wait for, and set the sale at the price that ends the wait. Would you buy it today? If not, what holds it?
 
-A stock we watch. Its buy is true today and the case holds: propose the buy. The case broke: stop watching. The setup its reason names is starting, or another playbook fits: move it onto that playbook. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
+A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Its own buy is true today, the case holds: propose the buy. Another playbook fits it, or the setup its reason names is starting: move it onto that one. The case broke: stop watching. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
 
 A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer.
 ```

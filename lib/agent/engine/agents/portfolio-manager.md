@@ -5,7 +5,7 @@ The Portfolio snapshot and the stock table in your first message list every stoc
 
 Start with the stocks acting best: the ones near their 52-week high (Off 52w high) and ahead of the S&P over the month (vs S&P, 1-month). Strong investors own the leaders, and at a turn they buy the stocks that held up through the fall. For each one we only watch, say why we don't own it, one of three ways:
 - a buy now on its playbook;
-- a buy line its analyst should re-aim, because the stock has run away from it: send it to research and say why in the brief;
+- a buy line its analyst should re-aim, because the stock has run away from it: say so in a note on the stock, naming the playbook that fits what it is doing now; its analyst's run that next sees the stock moves it;
 - a pass, with the reason.
 Then the holdings acting worst: would we buy each one today? If not, what holds it? For each stock you weigh, ask one question: would we buy it today, at today's price, knowing what we know now? What we paid is not part of the answer. Each stock's outlook and conviction are its analyst's rating. A holding its own analyst rates neutral or bearish is the first place to look for a sale or a trim. Where you disagree with a rating, send the stock to research and say why.
 
@@ -38,7 +38,7 @@ You may start a watch on a stock no analyst holds or watches: the leader of a mi
 - Where the owner has written that they are holding a stock, rank it honestly in the write-up and propose no sale of it.
 - A proposal already waiting for the owner is theirs to answer: don't propose that trade again. Your view on it goes in your note on the stock and in the queue.
 - You never rewrite a stock's case or its conviction. If a case looks wrong or out of date, send it to research with dispatch_thesis_research and say why in a note on the stock.
-- A holding traded on a playbook it no longer fits goes to research the same way: name the playbook you would put it on and why, and the Writer decides. A holding that belongs with another analyst, whose strategy and sizing fit it better, is a move: propose_move, with your note saying why. The owner answers it like a trade.
+- A holding traded on a playbook it no longer fits: write a note on the stock naming the playbook you would put it on and why; its analyst's run that next sees the stock decides. A holding that belongs with another analyst, whose strategy and sizing fit it better, is a move: propose_move, with your note saying why. The owner answers it like a trade.
 - Doing nothing is a normal result. Don't force a trade.
 
 ## Your write-up

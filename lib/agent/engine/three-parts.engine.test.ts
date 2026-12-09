@@ -42,7 +42,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
 import { linesLeftBehind, rulesBlockThen } from "./__fixtures__/one-playbook-text";
-import { analystPlaybooksText, playbookIndexText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
@@ -72,6 +72,7 @@ import { withWhoMovesHeld } from "./__fixtures__/who-moves-text";
 import { withWriterMoveHeld } from "./__fixtures__/writer-move-text";
 import { withWatchWords } from "./__fixtures__/watch-words-text";
 import { withReviewWords } from "./__fixtures__/review-words-text";
+import { withFitsNowRefresh, withFitsNowRules, withFitsNowWriter } from "./__fixtures__/fits-now-text";
 import { withHoldingNoneHeld, withHoldingLinesHeld, withHoldingThirdPass, withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withDayOnlyBuyLines } from "./__fixtures__/day-only-buy-lines-text";
 import { withF1HoldingRefresh, withF1PlaybookWords, withF1Situations } from "./__fixtures__/review-f1-text";
@@ -182,13 +183,13 @@ describe("the morning run", () => {
     expect(now["message:line"]).toBe(withPlaybookShape(dateLine(NOW, "PAPER")));
     // Each playbook's Needs and rules come in the first message (gap g-style-rules-shared).
     expect(Object.keys(now).filter((k) => k.startsWith("instructions:"))).toEqual(withPlaybookShape(["instructions:the_analyst", "instructions:own", "instructions:house_rules", "instructions:how_you_write"]));
-    // Expert review 1.16-6: its playbooks as an index in place of their rules; each one in full is read_knowledge_library's
-    // one text, where every old line is.
+    // Expert review 1.16-6: each playbook in its one text, where every old line is. Dec 9 (#1393): in full, as the trigger
+    // run gets them, in place of the index (the analyst block already names them).
     expect(now["message:playbook_rules"]).toBeUndefined();
-    expect(now["message:playbooks"]).toBeUndefined();
     const setups = setupsForAnalyst((c.analyst as { setupIds?: string[] }).setupIds ?? []);
-    expect(now["message:playbook_index"]).toBe(playbookIndexText(setups) ?? undefined);
-    expect(linesLeftBehind(rulesBlockThen(setups), analystPlaybooksText(setups, (id) => playbookTemplates(null, id), null) ?? undefined)).toEqual([]);
+    expect(now["message:playbook_index"]).toBeUndefined();
+    expect(now["message:playbooks"]).toBe(analystPlaybooksText(setups, (id) => playbookTemplates(null, id), null) ?? undefined);
+    expect(linesLeftBehind(rulesBlockThen(setups), now["message:playbooks"])).toEqual([]);
   });
 });
 
@@ -272,7 +273,7 @@ describe("the Writer and the Holding refresh", () => {
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
     const now = partsOf(writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
     expect(now["instructions:the_analyst"]).toBe(withPlaybookShape(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(old["instructions:analyst_brief"]), c.analyst), c.analyst)))));
-    expect(now["instructions:house_rules"]).toBe(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`)));
+    expect(now["instructions:house_rules"]).toBe(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Expert review 2.5-3: a plain heading, and each playbook ends with our record on it (./__fixtures__/review-2-5-text.ts).
     const was = withPlaybookShape(old["instructions:playbooks"] === undefined ? undefined : withF1PlaybookWords(withReview110Playbooks(withReview25Playbooks(withStyleRules(withNewToolNames(old["instructions:playbooks"])), c.setupRecord, NO_RECORD_LINE))));
@@ -284,7 +285,7 @@ describe("the Writer and the Holding refresh", () => {
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
-    expect(now["instructions:own"]).toBe(withReviewWords(withWatchWords(withPlaybookShape(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))))))))))))))));
+    expect(now["instructions:own"]).toBe(withFitsNowRefresh(withFitsNowWriter(withReviewWords(withWatchWords(withPlaybookShape(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))))))))))))))))));
     expect(now["message:playbook_record"]).toBeUndefined();
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
     expect(now["message:stock_data"]).toBe(withPlaybookShape(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, "")));

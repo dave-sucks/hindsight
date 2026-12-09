@@ -31,6 +31,8 @@ export interface StockTableRow {
   /** The stock's month and three months against the S&P's, in points. */
   vsSpy1M: number | null;
   vsSpy3M: number | null;
+  /** The price against its 20-day average, in %: a leader that runs shows on it long before the 50-day. A watch's column. */
+  vs20dPct?: number | null;
   /** The price against its 50-day average, in %. */
   vs50dPct: number | null;
   /** The price against its 52-week high, in %. */
@@ -93,6 +95,7 @@ const DAY: StockColumn = { key: "dayPct", label: "Day", kind: "pct" };
 const VOLUME: StockColumn = { key: "volume", label: "Volume", kind: "times" };
 const VS_SPY_1M: StockColumn = { key: "vsSpy1M", label: "vs S&P, 1-month", kind: "pct" };
 const VS_SPY_3M: StockColumn = { key: "vsSpy3M", label: "vs S&P, 3-month", kind: "pct" };
+const VS_20D: StockColumn = { key: "vs20dPct", label: "vs 20-day", kind: "pct" };
 const VS_50D: StockColumn = { key: "vs50dPct", label: "vs 50-day", kind: "pct" };
 const OUTLOOK: StockColumn = { key: "outlook", label: "Outlook", kind: "text" };
 const CONVICTION: StockColumn = { key: "conviction", label: "Conviction", kind: "text" };
@@ -110,7 +113,7 @@ export const WATCH_COLUMNS: readonly StockColumn[] = [
   { key: "buy", label: "Buy", kind: "text" },
   { key: "sinceWatchPct", label: "Since watch", kind: "pct", cell: (r) => (r.sinceWatchPct == null ? null : `${signedPct(r.sinceWatchPct)}${r.watchDays != null ? ` · ${r.watchDays}d` : ""}`) },
   { key: "move5dPct", label: "5-day", kind: "pct" },
-  VS_SPY_1M, VS_SPY_3M, VS_50D,
+  VS_SPY_1M, VS_SPY_3M, VS_20D, VS_50D,
   { key: "offHighPct", label: "Off 52w high", kind: "pct" },
   OUTLOOK, CONVICTION, NEXT_REPORT, WAITING,
 ];

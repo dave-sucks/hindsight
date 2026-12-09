@@ -31,7 +31,7 @@ import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { analystPlaybooksText, playbookIndexText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
@@ -136,8 +136,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       const c = TRIGGER_CASES.buy_on_watch;
       // The watch's playbook, each of its watch lines marked on the stock or not (expert review 2.5-1).
       const playbooks = thePlaybookText({ ticker: c.stock.ticker, held: false, triggers: [c.trigger] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id));
-      const playbookIndex = playbookIndexText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], "BASE_BREAKOUT");
-      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks, playbookIndex }, { more: "" }, SAMPLE_NOW) };
+      const analystPlaybooks = analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null, "BASE_BREAKOUT");
+      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks, analystPlaybooks }, { more: "" }, SAMPLE_NOW) };
     },
   },
   post_trade_writeup: {
@@ -158,8 +158,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
             the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
-            // The analyst's other playbooks as an index, to file the holding under the one the buy was (g-csco-wrong-playbook).
-            playbook_index: playbookIndexText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], "BASE_BREAKOUT"),
+            // The analyst's playbooks in full, the stock's own named, to file the holding under the one the buy was (g-csco-wrong-playbook).
+            playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null, "BASE_BREAKOUT"),
           },
         }),
       };

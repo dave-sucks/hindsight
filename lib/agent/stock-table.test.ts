@@ -27,7 +27,7 @@ describe("the stock table", () => {
       nextReport: "2026-12-17", reportDays: 15, waiting: "sell 31",
     });
     const ndaq = row({
-      ticker: "NDAQ", playbook: "MA_PULLBACK", price: 112.79, dayPct: 0.8, volume: 1.1, move5dPct: 2.1, vsSpy1M: 7, vsSpy3M: 17.1, vs50dPct: 11.9, offHighPct: 0.9,
+      ticker: "NDAQ", playbook: "MA_PULLBACK", price: 112.79, dayPct: 0.8, volume: 1.1, move5dPct: 2.1, vsSpy1M: 7, vsSpy3M: 17.1, vs20dPct: 3.2, vs50dPct: 11.9, offHighPct: 0.9,
       buy: "$102.86 · -8.8%", sinceWatchPct: 24.6, watchDays: 65, outlook: "BULLISH", conviction: "HIGH",
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRows([ndaq, mu]) });
@@ -35,8 +35,8 @@ describe("the stock table", () => {
     expect(lines[2]).toBe("Stock | Industry | Situation | Playbook | Price | Day | Volume | Weight | Held | Since buy | Floor | Off high since buy | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Outlook | Conviction | Next report | Waiting for you");
     expect(lines[3]).toBe("MU | not classified | — | Compounder accumulation | $741.83 | +1.4% | 2.5x | 21.4% | 48d | +7.7% | $804.00 · price 7.7% under it | -25.1% | -15.1% | -20.3% | -15.3% | neutral | low | Dec 17 · 15d | sell 31");
     expect(lines[4]).toBe("Watching (1)");
-    expect(lines[5]).toBe("Stock | Industry | Situation | Playbook | Price | Day | Volume | Buy | Since watch | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Off 52w high | Outlook | Conviction | Next report | Waiting for you");
-    expect(lines[6]).toBe("NDAQ | not classified | — | Pullback to a rising moving average | $112.79 | +0.8% | 1.1x | $102.86 · -8.8% | +24.6% · 65d | +2.1% | +7.0% | +17.1% | +11.9% | +0.9% | bullish | high | — | —");
+    expect(lines[5]).toBe("Stock | Industry | Situation | Playbook | Price | Day | Volume | Buy | Since watch | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 20-day | vs 50-day | Off 52w high | Outlook | Conviction | Next report | Waiting for you");
+    expect(lines[6]).toBe("NDAQ | not classified | — | Pullback to a rising moving average | $112.79 | +0.8% | 1.1x | $102.86 · -8.8% | +24.6% · 65d | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | bullish | high | — | —");
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
   });
 

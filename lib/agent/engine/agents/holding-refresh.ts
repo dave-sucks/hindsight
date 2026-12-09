@@ -8,7 +8,7 @@
  *
  * Its instructions: holding-refresh.md, which imports the rules and the
  * research rules; the analyst is sent before it, and the stock's playbook in
- * full and the analyst's others as an index after it (expert review 1.16-6), so it can say whether the holding
+ * full and the analyst's playbooks in full after it, as the trigger run gets them, so it can say whether the holding
  * still fits and which playbook fits better (expert reviews 5.5, 2.5). Its
  * message is the Writer's; its context is the Writer's and the other
  * analysts in the book, and after its save it may propose moving the stock to
@@ -29,9 +29,10 @@ export const HOLDING_REFRESH: AgentRecord = {
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
   // The stock's playbook in full, its lines for a holding each marked on the stock or not, which it can put back by reference;
-  // then the analyst's others as an index, any one in full through read_knowledge_library (expert review 1.16-6). Shown each
-  // playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none on Dec 4 (g-holding-none).
-  instructions: ["the_analyst", "holding-refresh.md", "the_playbook", "playbook_index"],
+  // then the analyst's playbooks in full, the stock's own named, as the trigger run gets them (the analyst block already
+  // names them, so no index). Shown each playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none
+  // on Dec 4 (g-holding-none): each one's text now has its lines for a stock we hold apart from its buy.
+  instructions: ["the_analyst", "holding-refresh.md", "the_playbook", "playbooks"],
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
