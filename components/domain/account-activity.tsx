@@ -130,6 +130,13 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
   failed:             { label: 'Failed',           dotClass: 'bg-negative' },
 };
 
+/**
+ * The row's columns: ticker, label, sentence, gain, fixed so every row lines
+ * up. On a phone the label column sizes to its badge. The chat's thesis rows
+ * (components/domain/read-theses-table.tsx) use the same columns.
+ */
+export const ACTIVITY_ROW = 'grid w-full text-left grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors';
+
 function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () => void }) {
   const kind = { ...ACTIVITY_KIND[item.kind], label: item.label ?? ACTIVITY_KIND[item.kind].label };
   const gain = item.gain;
@@ -143,8 +150,7 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
       {kind.label}
     </Badge>
   );
-  // Fixed columns so every row lines up: ticker, label, sentence, gain. On a phone the label column sizes to its badge.
-  const row = 'grid w-full text-left grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors';
+  const row = ACTIVITY_ROW;
 
   // The row opens its stock's Thesis Sheet; a line with no thesis (an attempt on a stock never written up) opens the stock's page.
   // prefetch={false}: Next fetches every link as it scrolls into view (2026-09-29), and the early fetch saved nothing on the click.
