@@ -10,7 +10,7 @@ Each trade playbook carries its own buy condition. A watching playbook's trigger
 
 `BASE_BREAKOUT`
 
-A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, where a third comes off, and a close back under the pivot is a failed breakout.
+A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months; a close back under the pivot is a failed breakout.
 
 **What qualifies:**
 
@@ -54,7 +54,7 @@ A stock in a long uptrend that has moved sideways for 4 or more weeks in a tight
 
 `MOMENTUM_FLAG`
 
-A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume, at most 5% past it. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run; a close back inside the flag or the flag's low sells it.
+A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume, at most 5% past it. Most flags fail small and a few run for months, so it takes no trim and is held for the run; a close back inside the flag or the flag's low sells it.
 
 **What qualifies:**
 
@@ -99,7 +99,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 `EPISODIC_PIVOT`
 
-A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week. A buy expects 25% within about 30 trading days.
+A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week.
 
 **What qualifies:**
 
@@ -144,7 +144,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 `PEAD`
 
-A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, about 60 trading days, with no trim on the way. A buy expects twice its risk in that time. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
+A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
 **What qualifies:**
 
@@ -191,7 +191,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 `MA_PULLBACK`
 
-A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor a normal day's move under that average. A trade of weeks to a few months: it expects the prior high in about 10 trading days, where half comes off, and a close under the 50-day on heavy volume ends it.
+A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor a normal day's move under that average. A trade of weeks to a few months; a close under the 50-day on heavy volume ends it.
 
 **What qualifies:**
 
@@ -237,7 +237,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 `PRE_CATALYST`
 
-A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 days before the date at half size, and sell 7 days before it, never holding the coin flip by accident; or hold through at a size that survives a 60% fall. A run-up buy expects 20% by its sale.
+A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 days before the date at half size, and sell 7 days before it, never holding the coin flip by accident; or hold through at a size that survives a 60% fall.
 
 **What qualifies:**
 
@@ -323,7 +323,7 @@ A great business held for years, bought in two equal halves while it is in a lon
 
 `SECTOR_SELLOFF_LEADER`
 
-A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. It expects +20% in about 40 trading days, and a few runs pay for many small losses.
+A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. A few runs pay for many small losses.
 
 **What qualifies:**
 

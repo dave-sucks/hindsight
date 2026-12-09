@@ -40,7 +40,7 @@ jest.mock("@/lib/proposals/fill-chart", () => ({ loadFillChart: mockLoadFillChar
 import { updateThesis } from "./update-thesis";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
-import { getSetup } from "@/lib/agent/knowledge/setups";
+import { expectsWords, getSetup } from "@/lib/agent/knowledge/setups";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 /** CSCO's holding lines from the gap playbook, as the fill and After the buy wrote them; one look of the owner's. */
@@ -119,7 +119,7 @@ describe("a holding switched to the playbook it fits", () => {
     // (second review of expert review F1-29). Its rules, then its lines for a holding, each marked on the stock.
     const playbook = String(result.data.playbook);
     const breakout = getSetup("BASE_BREAKOUT")!;
-    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `Its rules: ${breakout.words.rules.join("; ")}`]);
+    expect(playbook.split("\n").slice(0, 4)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `What it expects: a buy expects ${expectsWords(breakout.words.expects)}`, `Its rules: ${breakout.words.rules.join("; ")}`]);
     expect(playbook).toContain("Its lines for a stock we hold");
     expect(playbook).toMatch(/- H\d · .*On the stock/);
     expect(playbook).not.toContain("What qualifies:");

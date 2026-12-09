@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. It expects +20% in about 40 trading days, and a few runs pay for many small losses.
+A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. A few runs pay for many small losses.
 
 **What qualifies:**
 

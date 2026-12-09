@@ -18,7 +18,7 @@
  * renders the brief for the chat.
  */
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { getSetup, isNamedSetup, playbookTitle, type Setup } from "@/lib/agent/knowledge/setups";
+import { expectsWords, getSetup, isNamedSetup, playbookTitle, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
@@ -122,7 +122,8 @@ function chosenSetups(analyst: BriefAnalyst): Setup[] {
  */
 export function playbookChecks(setup: Setup, cut: "all" | "decision" | "holding" | "about" | "held" = "all"): string[] {
   const w = setup.words;
-  const about = [`${playbookTitle(setup)}: ${w.about}`];
+  const expects = expectsWords(w.expects);
+  const about = [`${playbookTitle(setup)}: ${w.about}`, ...(expects ? [`What it expects: a buy expects ${expects}`] : [])];
   const qualifies = w.qualifies.length ? [`What qualifies: ${w.qualifies.join("; ")}`] : [];
   const read = w.howToRead.length ? [`How to read it: ${w.howToRead.join("; ")}`] : [];
   const rules = w.rules.length ? [`Its rules: ${w.rules.join("; ")}`] : [];

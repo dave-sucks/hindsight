@@ -10,7 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
-import { SETUPS, SETUP_IDS, type PlaybookWords, type SetupId } from "@/lib/agent/knowledge/setups";
+import { SETUPS, SETUP_IDS, expectsWords, getSetup, type PlaybookWords, type SetupId } from "@/lib/agent/knowledge/setups";
 import {
   applySetupOverride,
   parseSetupOverrides,
@@ -35,6 +35,10 @@ export interface PlaybookSetupView {
   defaults: Required<SetupOverride>;
   /** Which numbers this account changed. */
   overridden: Array<keyof SetupOverride>;
+  /** What a buy on it expects, in words (its `expects`); null when it names none. */
+  expects: string | null;
+  /** A watching playbook's ways in, each with the trade playbook it moves the stock onto, by name. */
+  ways: Array<{ name: string; playbook: string; starts: string }>;
 }
 
 export interface PlaybookSettings {
@@ -64,6 +68,8 @@ function view(overrides: SetupOverrides, account: AccountPlaybooks): PlaybookSet
       numbers: setupNumbers(applied),
       defaults: setupNumbers(s),
       overridden: o ? (Object.keys(o) as Array<keyof SetupOverride>) : [],
+      expects: expectsWords(s.words.expects),
+      ways: (s.words.ways ?? []).map((w) => ({ name: w.name, playbook: getSetup(w.playbook)?.words.name ?? w.playbook, starts: w.starts })),
     };
   });
 }

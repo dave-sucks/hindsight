@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, about 60 trading days, with no trim on the way. A buy expects twice its risk in that time. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
+A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
 
 **What qualifies:**
 

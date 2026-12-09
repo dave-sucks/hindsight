@@ -28,6 +28,7 @@ import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { daysLeftWords } from "@/lib/proposals/card-life";
 import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
+import { shareOfMove } from "@/lib/agent/expectation";
 
 /** The facts a row carries beside the thesis's own columns; the builder reads them, the model never sees them raw. */
 export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedTriggers"] as const;
@@ -411,7 +412,8 @@ function expectationLine(row: Row): string | null {
     let line = `Bought${opened ? ` ${shortDate(opened)}` : ""} at ${money(paid)}${setup ? ` on ${setup.words.name}` : ""}, ${target(paid)}${wrong}.`;
     if (price != null && paid > 0) {
       const gain = ((price - paid) / paid) * 100;
-      const share = to != null && to > paid ? `, ${Math.round(((price - paid) / (to - paid)) * 100)}% of the move` : "";
+      const moved = to != null ? shareOfMove(paid, to, price) : null;
+      const share = moved != null ? `, ${moved}% of the move` : "";
       const used = opened ? `, in ${tradingDaysBetween(opened, readAt(row))} of ${days} days` : "";
       line += ` So far ${pct(gain)}${share}${used}.`;
     }

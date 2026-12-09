@@ -5,7 +5,7 @@
  * the day before (the catalog on main at 7aea4a525), and the one transform that turns a text that quotes them
  * into the text as it reads now: what it is, what qualifies, its rules (its size first), how to read it.
  */
-import { getSetup, playbookTitle, type SetupId } from "@/lib/agent/knowledge/setups";
+import { expectsWords, getSetup, playbookTitle, type SetupId } from "@/lib/agent/knowledge/setups";
 
 interface OldWords {
   id: SetupId;
@@ -250,6 +250,13 @@ function shapeText(text: string): string {
     t = t.split(`Confirm a buy by: ${o.confirm}`).join(read);
     // A holding's block read its failure signs alone: how to read it now.
     t = t.split(`Failure looks like: ${fail}`).join(read);
+    // What it is, and since the Screen PR (review 1.16) what a buy expects as its own line under it, at the next line's indent.
+    const expects = expectsWords(w.expects);
+    t = t.replace(
+      new RegExp(`^([^\\S\\n]*)${esc(`${playbookTitle({ id: o.id, words: { ...w, name: o.name } })}: ${o.summary}`)}$(\\n[^\\S\\n]*)?`, "gm"),
+      (_m, lead: string, next: string | undefined) =>
+        `${lead}${playbookTitle(s)}: ${w.about}${expects ? `${next ?? `\n${lead}`}What it expects: a buy expects ${expects}` : ""}${next ?? ""}`,
+    );
     t = t.split(`${playbookTitle({ id: o.id, words: { ...w, name: o.name } })}: ${o.summary}`).join(`${playbookTitle(s)}: ${w.about}`);
     t = t.split(`Needs: ${o.needs.join("; ")}`).join(`What qualifies: ${w.qualifies.join("; ")}`);
     if (o.rules.length) t = t.split(`Its rules: ${o.rules.join("; ")}`).join(`Its rules: ${w.rules.join("; ")}`);

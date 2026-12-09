@@ -174,7 +174,17 @@ export interface ThesisDossier {
   // "DROPPED"|"REPLACED"|null. Drives the terminal-status banner.
   retiredReason: string | null;
   /** The stock's playbook: its name and what it is (its words' one paragraph, the one the agents read). Null when it names none. */
-  playbook?: { name: string; about: string } | null;
+  playbook?: {
+    id: string;
+    name: string;
+    about: string;
+    /** What a buy on it expects, in words; null when it names none. */
+    expects: string | null;
+    /** A watching playbook's ways in: each way and the trade playbook it moves the stock onto, by name. */
+    ways: Array<{ name: string; playbook: string }>;
+    /** On a holding, this trade's expectation as its buy priced it (its Order): from the buy to where, by when. */
+    trade: { paid: number; to: number; deadline: string } | null;
+  } | null;
   /** One line per trigger at a typed price, labelled with its sentence (`priceLines`). What the chart draws. */
   priceLines: PriceLine[];
   catalystDate: string | null;

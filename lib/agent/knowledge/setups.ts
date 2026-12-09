@@ -68,6 +68,11 @@ export function expectedToWords(to: ExpectedTo): string {
   return typeof to === "string" ? (PLACEHOLDER_NAMES[to as keyof typeof PLACEHOLDER_NAMES] ?? "a move") : `+${to.pct}% from the buy`;
 }
 
+/** What a buy on a playbook expects, in words: "20% above the base's high in about 40 trading days". Null when it names none. */
+export function expectsWords(e: PlaybookWords["expects"]): string | null {
+  return e ? `${expectedToWords(e.to)} ${expectedByWords(e.by)}` : null;
+}
+
 /** An expectation's deadline in words: "in about 10 trading days", "by 7 days before the event". */
 export function expectedByWords(by: ExpectedBy): string {
   return "tradingDays" in by ? `in about ${by.tradingDays} trading days` : `by ${by.daysBeforeEvent} days before the event`;
@@ -278,7 +283,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Base breakout",
       about:
-        "A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, where a third comes off, and a close back under the pivot is a failed breakout.",
+        "A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months; a close back under the pivot is a failed breakout.",
       qualifies: [
         trendTemplate,
         "A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base",
@@ -303,7 +308,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Momentum-leader flag",
       about:
-        "A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume, at most 5% past it. A buy expects 20% within about 6 weeks. Most flags fail small and a few run for months, so it takes no trim and is held for the run; a close back inside the flag or the flag's low sells it.",
+        "A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume, at most 5% past it. Most flags fail small and a few run for months, so it takes no trim and is held for the run; a close back inside the flag or the flag's low sells it.",
       // Expert review 1.9a: five facts the chart can check (Kullamägi's flag, Minervini's leader).
       qualifies: [
         "Its last leg rose 30% or more in about 3 months",
@@ -331,7 +336,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Episodic pivot / earnings gap",
       about:
-        "A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week. A buy expects 25% within about 30 trading days.",
+        "A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week.",
       qualifies: [
         "Not up 30% or more in the 3 months before the news",
         "A gap of 8% or more at the open, on at least 3× normal volume",
@@ -359,7 +364,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Post-earnings drift",
       about:
-        "A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, about 60 trading days, with no trim on the way. A buy expects twice its risk in that time. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.",
+        "A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.",
       qualifies: [
         "Reported 1 to 3 trading days ago: the drift's buy is made in those days, and past them the setup no longer applies",
         "An EPS surprise of 5% or more and a revenue beat; guidance raised",
@@ -393,7 +398,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Pullback to a rising moving average",
       about:
-        "A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor a normal day's move under that average. A trade of weeks to a few months: it expects the prior high in about 10 trading days, where half comes off, and a close under the 50-day on heavy volume ends it.",
+        "A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor a normal day's move under that average. A trade of weeks to a few months; a close under the 50-day on heavy volume ends it.",
       qualifies: [
         trendTemplate,
         "Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell",
@@ -419,7 +424,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Pre-catalyst run-up (PDUFA and dated binaries)",
       about:
-        "A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 days before the date at half size, and sell 7 days before it, never holding the coin flip by accident; or hold through at a size that survives a 60% fall. A run-up buy expects 20% by its sale.",
+        "A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 days before the date at half size, and sell 7 days before it, never holding the coin flip by accident; or hold through at a size that survives a 60% fall.",
       qualifies: [
         // Expert review 1.8: a run-up exists because a binary lands on a known day.
         "A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window (\"first half of 2027\"), an earnings report, a merger closing or an index change is not one",
@@ -477,7 +482,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Leader after a sector sell-off",
       about:
-        "A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. It expects +20% in about 40 trading days, and a few runs pay for many small losses.",
+        "A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. A few runs pay for many small losses.",
       qualifies: [
         "Up 50% or more in the year to its 52-week high, set in the last 6 months: a leader before the fall",
         "20% or more under that high since",
