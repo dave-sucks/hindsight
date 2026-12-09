@@ -89,12 +89,12 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     reviewNextMorning(all([near50, rising50]), "The first pullback to a rising 50-day may be here: if it turns up, move it onto Pullback to a rising moving average."),
     reviewNextMorning(all([{ watch: "higher_low", value: 3 }, { watch: "fund", is: "above", variable: "sma20", settings: { close: true } }]), "Its group's selling may be over: if it's real, move it onto Leader after a sector sell-off."),
     reviewNextMorning(reportDay, "A report can start a gap, break a base, or end the case."),
-    reviewNextMorning({ watch: "repeat", value: 14 }, "Is it still a leader, and which way is it forming?"),
+    reviewNextMorning({ watch: "repeat", value: 14 }, "Is it still a leader, and which setup is it forming?"),
   ],
   REPORT_WATCH: [
     reviewNow(all([{ watch: "report", is: "after", value: 5 }, ...newHighOnVolume]), "The drift may be starting above the report day's high: if it's real, move it onto Post-earnings drift."),
     reviewNow(all([{ watch: "report", is: "after", value: 0 }, ...gapOnVolume]), "A report-day gap this big may be a pivot: if it's real, move it onto Episodic pivot / earnings gap, not the drift."),
-    reviewNextMorning(all([near50, rising50]), "A second way in may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average."),
+    reviewNextMorning(all([near50, rising50]), "A second buy may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average."),
     reviewNextMorning({ watch: "report", is: "before", value: 14 }, "Keep it through the report, or let it go."),
     reviewNextMorning(reportDay, "A new report can start a new drift."),
   ],
@@ -107,7 +107,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   EVENT_WATCH: [
     reviewNextMorning({ watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 66 } }, "The window opens."),
     reviewNow(all([{ watch: "price", is: "above", variable: "high20" }, inTheRunUp]), "The run-up may be starting: if it's real, move it onto Pre-catalyst run-up (PDUFA and dated binaries)."),
-    reviewNow(all([{ watch: "move", is: "below", value: 10, variable: "high20" }, { watch: "move", is: "above", value: 1, variable: "prev_close" }, inTheRunUp]), "The dip may be a way in: if its own news hasn't changed the odds, move it onto Pre-catalyst run-up (PDUFA and dated binaries)."),
+    reviewNow(all([{ watch: "move", is: "below", value: 10, variable: "high20" }, { watch: "move", is: "above", value: 1, variable: "prev_close" }, inTheRunUp]), "The dip may be a buy: if its own news hasn't changed the odds, move it onto Pre-catalyst run-up (PDUFA and dated binaries)."),
     reviewNow({ watch: "note" }, "FDA letters and trial results show up first in the news."),
     reviewNextMorning({ watch: "from_date", is: "after", value: 1, variable: "event" }, "The answer is out: end the watch, or set the next date."),
   ],

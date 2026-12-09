@@ -369,7 +369,7 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 
 `LEADER_WATCH`
 
-The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.
+The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us a buy: a breakout from a base, a flag after a run, a gap on news, a pullback to a rising average, or the end of its group's sell-off. Which one it gives decides the playbook it moves onto, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.
 
 **What qualifies:**
 
@@ -377,13 +377,13 @@ The leaders of a new technology cycle, and the companies that supply it, that we
 - Above its 200-day average, with the 200-day rising
 - Within 25% of its 52-week high
 - Ahead of the S&P over 3 months
-- For the sell-off way, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off
+- For a buy after its group's sell-off, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off
 
 **How to read it:**
 
 - Read the chart line on its row (basing, running, pulled back, gapped) and the trigger that fired
-- A stock already 5% past its buy point is not a way in: wait for its next one, a flag, a new base, a pullback
-- When two ways are true at once, take the one whose floor is closer
+- A stock already 5% past its buy point is not a buy: wait for the next one, a flag, a new base, a pullback
+- When two of these happen at once, take the one whose floor is closer
 
 **Its rules:**
 
@@ -396,13 +396,13 @@ The leaders of a new technology cycle, and the companies that supply it, that we
 - Review if within 2% of the 50-day average and the 50-day average is rising. The first pullback to a rising 50-day may be here: if it turns up, move it onto Pullback to a rising moving average.
 - Review if holding a higher low 3% or more above the 60-day low and its group's fund is above its 20-day average · only on the close. Its group's selling may be over: if it's real, move it onto Leader after a sector sell-off.
 - Review if on the report's first trading day. A report can start a gap, break a base, or end the case.
-- Review every 14 days. Is it still a leader, and which way is it forming?
+- Review every 14 days. Is it still a leader, and which setup is it forming?
 
 ## Report watch
 
 `REPORT_WATCH`
 
-Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that doesn't give us a way in leaves the stock waiting for the next one.
+Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that gives us no buy leaves the stock waiting for the next one.
 
 **What qualifies:**
 
@@ -424,7 +424,7 @@ Companies whose latest report the market bought on heavy volume. The drift after
 
 - Review if within 5 trading days after the report's first trading day and above the 20-day high and on 1.5× normal volume or more. The drift may be starting above the report day's high: if it's real, move it onto Post-earnings drift.
 - Review if on the report's first trading day and gapped up 8% or more and on 3× normal volume or more. A report-day gap this big may be a pivot: if it's real, move it onto Episodic pivot / earnings gap, not the drift.
-- Review if within 2% of the 50-day average and the 50-day average is rising. A second way in may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average.
+- Review if within 2% of the 50-day average and the 50-day average is rising. A second buy may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average.
 - Review if within 14 days before earnings. Keep it through the report, or let it go.
 - Review if on the report's first trading day. A new report can start a new drift.
 
@@ -432,7 +432,7 @@ Companies whose latest report the market bought on heavy volume. The drift after
 
 `COMPOUNDER_WATCH`
 
-Businesses that compound for years. We wait for a way in and buy in two halves. The price picks the day; the business decides whether we keep watching.
+Businesses that compound for years. We wait for the price to give us a buy, and buy in two halves. The price picks the day; the business decides whether we keep watching.
 
 **What qualifies:**
 
@@ -444,7 +444,7 @@ Businesses that compound for years. We wait for a way in and buy in two halves. 
 **How to read it:**
 
 - A great business at new highs is working, not extended
-- A stock under a falling 200-day is not a way in: wait
+- A stock under a falling 200-day is not a buy: wait
 
 **Its rules:**
 
@@ -461,7 +461,7 @@ Businesses that compound for years. We wait for a way in and buy in two halves. 
 
 `EVENT_WATCH`
 
-Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. There are two ways in, both inside the run-up window. Days here are calendar days.
+Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. We buy the rise or a dip, both inside the run-up window. Days here are calendar days.
 
 **What qualifies:**
 
@@ -484,6 +484,6 @@ Small and mid-size drug and device companies with a yes-or-no decision on a date
 
 - Review 70 to 66 days before the event date. The window opens.
 - Review if above the 20-day high and within 70 to 21 days before the event date. The run-up may be starting: if it's real, move it onto Pre-catalyst run-up (PDUFA and dated binaries).
-- Review if down 10% from the 20-day high and up 1% from yesterday's close and within 70 to 21 days before the event date. The dip may be a way in: if its own news hasn't changed the odds, move it onto Pre-catalyst run-up (PDUFA and dated binaries).
+- Review if down 10% from the 20-day high and up 1% from yesterday's close and within 70 to 21 days before the event date. The dip may be a buy: if its own news hasn't changed the odds, move it onto Pre-catalyst run-up (PDUFA and dated binaries).
 - Review if the Market Reviewer writes a high note on it. FDA letters and trial results show up first in the news.
 - Review 1 day after the event date. The answer is out: end the watch, or set the next date.

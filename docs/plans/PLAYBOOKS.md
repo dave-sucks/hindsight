@@ -68,7 +68,7 @@ Anything else is the agent's call, stated in numbers by the tool, and visible in
 ## 7. What this PR changes
 
 - **No kinds of playbook.** The `ways` field, its type, the "is it a watching playbook" check and every branch on it
-  are gone (seven places). A watching playbook's ways in are its Review triggers: each reason says what may be starting
+  are gone (seven places). What a watching playbook waits for is its Review triggers: each reason says what may be starting
   and the playbook the stock moves onto if it's real.
 - **Every field on the screen.** Settings → Playbook shows the last hidden one (the floor's chart line) and the
   playbook's id, and a test fails if the schema ever gets a part the screen doesn't show.

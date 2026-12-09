@@ -532,18 +532,18 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Tech leader watch",
       about:
-        "The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us one of five ways in, and the way it gives decides the trade, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.",
+        "The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us a buy: a breakout from a base, a flag after a run, a gap on news, a pullback to a rising average, or the end of its group's sell-off. Which one it gives decides the playbook it moves onto, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.",
       qualifies: [
         "Sales up 20% or more on a year ago, and growing faster than a year ago",
         "Above its 200-day average, with the 200-day rising",
         "Within 25% of its 52-week high",
         "Ahead of the S&P over 3 months",
-        "For the sell-off way, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off",
+        "For a buy after its group's sell-off, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off",
       ],
       howToRead: [
         "Read the chart line on its row (basing, running, pulled back, gapped) and the trigger that fired",
-        "A stock already 5% past its buy point is not a way in: wait for its next one, a flag, a new base, a pullback",
-        "When two ways are true at once, take the one whose floor is closer",
+        "A stock already 5% past its buy point is not a buy: wait for the next one, a flag, a new base, a pullback",
+        "When two of these happen at once, take the one whose floor is closer",
       ],
       rules: ["Done when the reason it led is gone: growth slows two quarters in a row, the product that carried it fades, or its group stops leading"],
     },
@@ -553,7 +553,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Report watch",
       about:
-        "Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that doesn't give us a way in leaves the stock waiting for the next one.",
+        "Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that gives us no buy leaves the stock waiting for the next one.",
       qualifies: [
         "Beat earnings estimates by 5% or more, beat on sales, and raised guidance",
         "The report day closed up, beat the S&P that day, and traded at least 2× normal volume; a 15–20% day is the best of it, not too late",
@@ -573,14 +573,14 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     id: "COMPOUNDER_WATCH",
     words: {
       name: "Compounder watch",
-      about: "Businesses that compound for years. We wait for a way in and buy in two halves. The price picks the day; the business decides whether we keep watching.",
+      about: "Businesses that compound for years. We wait for the price to give us a buy, and buy in two halves. The price picks the day; the business decides whether we keep watching.",
       qualifies: [
         "Return on capital averaged 20% or more over five years, with no year under 15%",
         "Free cash flow at least 80% of net income over those years",
         "Gross margin within 5 points of its five-year high",
         "A business that will be worth more in 3 to 5 years, said in the thesis",
       ],
-      howToRead: ["A great business at new highs is working, not extended", "A stock under a falling 200-day is not a way in: wait"],
+      howToRead: ["A great business at new highs is working, not extended", "A stock under a falling 200-day is not a buy: wait"],
       rules: ["Done when the business breaks (the reason we named, a guidance cut, a margin break), never on a price"],
     },
   },
@@ -589,7 +589,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Event watch",
       about:
-        "Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. There are two ways in, both inside the run-up window. Days here are calendar days.",
+        "Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. We buy the rise or a dip, both inside the run-up window. Days here are calendar days.",
       qualifies: [
         "An FDA decision date, an advisory vote or a dated readout in the company's own filings; never a guided window",
         "21 to 70 days away when we buy",
