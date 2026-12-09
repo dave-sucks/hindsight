@@ -7,7 +7,7 @@
  *
  * Its instructions: trigger-run.md, the same on every run (it imports the
  * rules). Sent with them: the analyst it works for before, the stock's
- * playbook after, and the stock's situations last, because among the facts
+ * playbook after, then the analyst's playbooks in full, and the stock's situations last, because among the facts
  * they were followed less (the NVDA declined sale went from 6 of 6 to 3 of 6,
  * docs/plans/AGENT_ENGINE.md). Its context: the market numbers and the stock.
  * Its message is the fire, from the trigger check.
@@ -26,8 +26,10 @@ export const TRIGGER_RUN: AgentRecord = {
   maxSteps: MODES["tactical"].maxSteps,
   // The stock's own playbook, its lines for where the stock is (a holding's on a holding, so a fire on one is judged
   // against the plan written for it: MU's add fire, Dec 1, unit 5.4), each marked on the stock or not; a stock with
-  // none is told so (expert review 2.5-1). The stock's situations end the instructions.
-  instructions: ["the_analyst", "trigger-run.md", "the_playbook", "playbook_index", "situations"],
+  // none is told so (expert review 2.5-1). Then the analyst's playbooks in full, the stock's own named, so a run that asks
+  // which one the stock is nearest today reads each one's buy: 0 of 247 trigger runs since Nov 1 opened one from the index
+  // (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md). The stock's situations end the instructions.
+  instructions: ["the_analyst", "trigger-run.md", "the_playbook", "playbooks", "situations"],
   // The market numbers alone: the snapshot and the digests are the rest of the account (2026-11-18). The stock's
   // position is on its row, the analyst's room in its text, and code sizes a buy.
   context: ["market_numbers", "the_stock", "message"],

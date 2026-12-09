@@ -94,7 +94,7 @@ describe("what the skills say", () => {
   it("on a watch, a review, a report and news can each end in a buy: the case holding or stronger and the playbook's buy true today", () => {
     for (const c of ["REVIEW_DUE", "REPORT", "NEWS"] as const) {
       const watch = situationText(c, false);
-      expect([c, watch.includes("the case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("The case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("Its buy is true today and the case holds: propose the buy")]).toEqual([c, true]);
+      expect([c, watch.includes("the case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("The case is stronger and the playbook's buy is true today: propose the buy") || watch.includes("Its own buy is true today, the case holds: propose the buy") || watch.includes("Stronger, its own buy true today: propose the buy")]).toEqual([c, true]);
       expect([c, situationText(c, true).includes("propose the buy")]).toEqual([c, false]);
     }
   });
@@ -126,7 +126,8 @@ describe("what the skills say", () => {
     const review = file("REVIEW_DUE");
     for (const words of [
       "A Review you set ahead of time came due. Its reason says what to answer.",
-      "The setup its reason names is starting, or another playbook fits: move it onto that playbook.",
+      "Which of your playbooks' buys is it nearest now?",
+      "Another's, or the setup its reason names is starting: move it onto that playbook.",
       "1. What did the stock do since your last note that set off nothing?",
       "5. What is coming, and is a trigger set for it",
       "propose the playbook's planned sale; hold only on new evidence.",

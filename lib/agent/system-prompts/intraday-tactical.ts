@@ -65,8 +65,8 @@ interface TacticalPromptArgs {
   portfolioPieces?: PortfolioPiece[] | null;
   /** The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts, thePlaybookText). Null: none. */
   playbooks?: string | null;
-  /** The analyst's other playbooks as an index (lib/agent/context/playbooks.ts, playbookIndexText). Null: none. */
-  playbookIndex?: string | null;
+  /** The analyst's playbooks in full, the stock's own named (lib/agent/context/playbooks.ts, analystPlaybooksText). Null: none. */
+  analystPlaybooks?: string | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -181,7 +181,7 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
     context: {
       the_analyst: analystBrief(args.analyst, args.capacity),
       the_playbook: args.playbooks || null,
-      playbook_index: args.playbookIndex || null,
+      playbooks: args.analystPlaybooks || null,
       situations: situationsText(args.stock.ticker, args.situations),
       the_stock: stockRowText(args.stock),
     },

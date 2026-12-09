@@ -136,8 +136,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       const c = TRIGGER_CASES.buy_on_watch;
       // The watch's playbook, each of its watch lines marked on the stock or not (expert review 2.5-1).
       const playbooks = thePlaybookText({ ticker: c.stock.ticker, held: false, triggers: [c.trigger] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id));
-      const playbookIndex = playbookIndexText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], "BASE_BREAKOUT");
-      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks, playbookIndex }, { more: "" }, SAMPLE_NOW) };
+      const analystPlaybooks = analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null, "BASE_BREAKOUT");
+      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks, analystPlaybooks }, { more: "" }, SAMPLE_NOW) };
     },
   },
   post_trade_writeup: {
