@@ -109,6 +109,7 @@ That evening the three refreshes still filed none. Each was told to name the pla
 
 ## Decisions
 
+- **Dec 9, 2026 (your yes: the watching playbooks deleted).** Tech leader watch, Report watch, Compounder watch and Event watch are gone: they were kinds of playbook, and every run re-reads a watch. The Writer names the playbook whose setup is forming, even when its buy is still ahead; there is no broader one to name.
 - **Dec 9, 2026 (the review after #1389, Dave's rule: no code decides which playbook a stock may use).** A playbook whose lines read the event date saves with no date, like any playbook whose lines the chart can't price today: the save writes the rest, leaves those lines off and names each, with why. Before, the whole save was refused ("If you don't know the day, it isn't this playbook"), so code chose the playbook. The playbook choice in `edit_triggers` is now held to the analyst's own playbooks, as this save's is.
 - **Dec 9, 2026 (the playbooks review, words).** The Writer names the playbook whose setup is forming on the chart today, even when its buy is still ahead; a broader one when no single setup is forming, or two could. It no longer reads of a watching playbook. Its triggers with no buy are called Reviews, not looks.
 - **Dec 9, 2026 (expert review 1.16-7).** A stock with no buy today could be named under a broader playbook, where it waits; when one of its Review triggers finds a setup starting, that run moves it onto the playbook whose buy it is. What a playbook needs is read as "what qualifies".
