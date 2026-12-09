@@ -25,7 +25,6 @@ import { getStockGics, gicsChip } from "@/lib/universe/stock-gics";
 import { rangeBars } from "@/lib/stocks/stock-stats";
 import { getAccountId } from "@/lib/auth/account";
 import { loadStockFacts } from "@/lib/agent/stock-facts";
-import { situationLabels } from "@/lib/agent/situations";
 import { getSessionUser } from "@/lib/auth/session";
 
 export async function GET(
@@ -118,9 +117,8 @@ export async function GET(
     };
   }
 
-  // The work-list flag is the lead of the stock's list (DAV-304); a stock no
-  // longer live has none. The situations are every one the stock is in.
-  const sources = facts.sources.get(thesis.id);
+  // The stock's whole work list (DAV-304), lead first; a stock no longer live
+  // has none. The sheet marks the triggers on it (lib/thesis/fired-triggers.ts).
   return NextResponse.json({
     currentPrice,
     dayChange,
@@ -131,8 +129,7 @@ export async function GET(
     gics: gicsChip(gics.get(thesis.ticker.toUpperCase())),
     website: profile?.weburl || null,
     resolved: facts.resolved.get(thesis.id) ?? null,
-    needsAction: facts.needs.get(thesis.id)?.[0] ?? null,
-    situations: sources ? situationLabels(sources) : [],
+    needs: facts.needs.get(thesis.id) ?? [],
     ranges: rangeBars(liveQuote, metrics),
   });
 }

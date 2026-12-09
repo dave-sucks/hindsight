@@ -36,9 +36,7 @@ import type { RangeMove } from "@/components/stocks/StockPriceChart";
 import { formatCurrency } from "@/lib/format";
 import type { SourceChipData } from "@/components/chat/SourceChip";
 import { RecentActivity, ThesisTimelineSection } from "@/components/agent/sheets/ThesisTimelineSection";
-import { needsActionFlag } from "@/lib/agent/needs-action-line";
-import { FlagNotificationIcon } from "@/components/ui/flag-notification-icon";
-import { latestNoteView } from "@/lib/thesis/latest-note";
+import { firedMarks } from "@/lib/thesis/fired-triggers";
 import { caseBullets, type CaseBullet } from "@/lib/thesis/case-bullets";
 import { stripCitationTags } from "@/lib/thesis/clean-text";
 import type { NeedsAction } from "@/lib/agent/needs-action";
@@ -141,67 +139,6 @@ export type ThesisCardData = {
 // Next review was a row of derived restatements: the review clock is a
 // review-clock trigger and shows in the trigger list, and "Status" was an internal actionability enum nobody
 // could name. Nothing here had a reader.
-
-/**
- * The work flag over the stock's Activity: why a run will pick it up today,
- * named (`needsActionFlag`), with the other situations it is in. Absent when
- * nothing is flagged. The analysts' notes are the Activity rows below it.
- */
-function WorkFlagLine({
-  status,
-  needsAction,
-  situations,
-  quoteLoading,
-  quoteFailed,
-}: {
-  status: string;
-  needsAction: NeedsAction | null;
-  /** Every situation the stock is in, lead first; the ones the lead didn't put it in follow the flag. */
-  situations: Array<{ name: string; text?: string; lead: boolean }>;
-  quoteLoading: boolean;
-  /** The live layer came back empty — we do not KNOW whether anything is flagged. */
-  quoteFailed: boolean;
-}) {
-
-  // ONE flag line.
-  // Each situation in the one wording the stock table and an agent's row print (situationLabels); the flag alone when a read carries no situations.
-  const flag = needsAction ? needsActionFlag(needsAction) : null;
-  const said = [...new Set(situations.map((x) => x.text ?? x.name))];
-  const view = latestNoteView({
-    status,
-    hasNote: false,
-    hasReasons: flag != null || said.length > 0,
-    quoteLoading,
-    quoteFailed,
-  });
-  if (!view) return null;
-  // Nothing while the live layer loads, and no wrapper when there is nothing
-  // to say: an empty element still takes a slot in the stack's spacing, which
-  // read as a double gap under the chips (2026-11-04).
-  if (view.flags === "hidden" || view.flags === "loading") return null;
-
-  return (
-    <>
-      {view.flags === "reasons" ? (
-        // The lead flag, then the other situations the stock is in. With no
-        // work flag, the situations alone are why the morning read lists it.
-        <p className="flex items-center gap-1.5 text-sm text-foreground">
-          <FlagNotificationIcon className="size-4 shrink-0" />
-          <span>
-            Flagged for review — {said.length > 0 ? said.join(" · ") : flag ? `${flag.name}${flag.detail ? `: ${flag.detail}` : ""}` : null}
-          </span>
-        </p>
-      ) : view.flags === "unchecked" ? (
-        // The flags are computed against the live price. Without one we do
-        // not know whether this stock is flagged, and saying "nothing" would
-        // be a clean-looking answer to a question we could not ask.
-        <p className="text-sm text-muted-foreground">
-          Couldn&apos;t reach the live price, so the work flags couldn&apos;t be checked.
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 /**
  * "Nov 25 at $569.30": when a part of the thesis was written and the stock's
@@ -438,7 +375,6 @@ function PlaybookSection({ playbook, price }: { playbook: NonNullable<ThesisDoss
  */
 function ThesisView({
   state,
-  flag,
   triggers,
   insights,
   price,
@@ -446,8 +382,6 @@ function ThesisView({
   state: ThesisDossier;
   /** Today's price, for how far a holding has come toward what its buy expected. */
   price: number | null;
-  /** The work flag line. */
-  flag: ReactNode;
   /** The stock's triggers. */
   triggers: ReactNode;
   /** The newest Activity lines with a paragraph. */
@@ -458,7 +392,6 @@ function ThesisView({
   return (
     <>
       <div className="space-y-4">
-        {flag}
         {viewed ? <ThesisFold state={state} /> : <p className="text-sm text-muted-foreground">No research on this stock yet.</p>}
       </div>
 
@@ -974,16 +907,6 @@ export function ThesisBody({
         ) : null}
       </div>
     ) : null;
-  // Whether it needs work today (DAV-304): the one line, at the top of the Thesis tab.
-  const workFlag = (
-    <WorkFlagLine
-      status={state.status}
-      needsAction={quote?.needsAction ?? null}
-      situations={quote?.situations ?? []}
-      quoteLoading={quoteLoading}
-      quoteFailed={!quoteLoading && quote == null}
-    />
-  );
   const sideColumn =
     surface === "page" ? (
       <div className="hidden lg:block space-y-4">
@@ -1002,13 +925,13 @@ export function ThesisBody({
       editable={!isPass && (liveStatus === "HOLDING" || liveStatus === "WATCHING")}
       onChanged={refresh}
       streetMissing={!coverageLoading && coverage?.priceTargets == null}
+      fired={firedMarks(quote?.needs ?? [], state.triggers)}
     />
   ) : null;
   const thesisContent = (
     <ThesisView
       price={quote?.currentPrice ?? null}
       state={state}
-      flag={workFlag}
       triggers={triggers}
       insights={
         // Agent insights: the newest 5 Activity lines with a written paragraph, in the Activity tab's own design.

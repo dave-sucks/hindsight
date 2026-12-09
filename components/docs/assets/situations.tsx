@@ -13,7 +13,6 @@ import { StockLogo } from "@/components/StockLogo";
 import { Mono } from "../primitives";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { FlagNotificationIcon } from "@/components/ui/flag-notification-icon";
 import { SITUATIONS, situationSaid, type SituationCode } from "@/lib/agent/situations";
 
 const INPUTS: readonly { title: string; sub: string }[] = [
@@ -165,6 +164,9 @@ const EXAMPLE: Record<SituationCode, string> = {
   SOLD_ONE_REVIEW: "Just sold",
 };
 
+/** Situations a check in the code raises, never a trigger: the stock's page has no pill to mark for them. */
+const NO_TRIGGER = new Set<SituationCode>(["PROMOTED_AWAITING", "PROTECTION"]);
+
 function NamedRow({ where, children }: { where: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:gap-4">
@@ -189,11 +191,13 @@ export function SituationNamed({ arg }: { arg?: string }) {
           </NamedRow>
           <NamedRow where="On the stock's page">
             {sold ? (
-              <span className="text-muted-foreground">Nothing: the stock is sold, so it has no flag line.</span>
+              <span className="text-muted-foreground">Nothing: the stock is sold.</span>
+            ) : NO_TRIGGER.has(code) ? (
+              <span className="text-muted-foreground">Nothing: no trigger raised it, so there is no pill to mark.</span>
             ) : (
               <span className="flex items-center gap-1.5">
-                <FlagNotificationIcon className="size-4 shrink-0" />
-                <span>Flagged for review — {said}</span>
+                <span className="proposal-dot size-1.5 shrink-0 rounded-full bg-brand-blue" />
+                <span>A breathing dot on the pill of the trigger that raised it</span>
               </span>
             )}
           </NamedRow>
