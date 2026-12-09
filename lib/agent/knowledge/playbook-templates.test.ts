@@ -270,10 +270,4 @@ describe("a playbook's triggers with no chart key", () => {
     expect(triggers).toHaveLength(templates.length);
     for (const t of triggers) expect([id, t.predicate, triggerInputSchema.safeParse(t).success]).toEqual([id, t.predicate, true]);
   });
-
-  it("the event watch's dip draws its line 10% under the 20-day high", () => {
-    const ctx = { latestQuote: { price: 94, changePct: 1.5 }, indicators: { high20: 105, high52w: 120, sma: { 20: 100, 50: 98, 150: 95, 200: 90 }, closes: [100] }, street: null, position: null, thesis: { direction: "LONG" } };
-    const states = lineStates(PLAYBOOK_TEMPLATES.EVENT_WATCH[2].predicate as never, ctx as never);
-    expect(states.map((s) => Number(s.low.toFixed(2)))).toContain(94.5);
-  });
 });

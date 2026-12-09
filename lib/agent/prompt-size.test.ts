@@ -170,7 +170,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +43, Dave's words (a Review trigger, a buy, a setup): a stock that fits the watching playbook but gives no buy today waits there until one of its Review triggers finds a buy starting; the Review trigger that brings the stock back is still put on.
   // 2026-12-09: +41, Dave's call (no carve-out for one kind of playbook): a Review trigger at the price you would buy is a buy you didn't write, for every playbook; when you don't know yet which buy the stock will give, a Review trigger whose reason says what you are waiting to see.
   // 2026-12-09: −178, the playbooks review (words): the Writer names the playbook whose setup is forming on the chart today, even when its buy is still ahead, a broader one when no single setup is forming, or two could; its Reviews are called Reviews, not looks.
-  writer: 14_345,
+  // 2026-12-09: −61, Dave's yes (the four watching playbooks deleted): the Writer's "a broader one when no single setup is forming, or two could" goes; the playbook ids the tools take lose the four.
+  writer: 14_284,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -306,7 +307,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: -112, Dave's call (no kinds of playbook): edit_triggers' setup_id says the move with no kinds (-112).
   // 2026-12-09: -7, the review after #1389: edit_triggers' repeat measure says what it counts, not "a review", since it takes any action.
   // 2026-12-09: +4, the playbooks review (words): thesis_fields' conviction says "How a review ends" and "the last review".
-  "research-run": 29_435,
+  // 2026-12-09: −126, Dave's yes (the four watching playbooks deleted): the playbook ids the tools take lose the four.
+  "research-run": 29_309,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -376,7 +378,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: -110, Dave's call (no kinds of playbook): edit_triggers' setup_id says the move with no kinds (-112); the catalyst calendar's default is its own 100 days (+2).
   // 2026-12-09: -7, the review after #1389: edit_triggers' repeat measure says what it counts, not "a review", since it takes any action.
   // 2026-12-09: +4, the playbooks review (words): thesis_fields' conviction says "How a review ends" and "the last review".
-  tactical: 28_826,
+  // 2026-12-09: −126, Dave's yes (the four watching playbooks deleted): the playbook ids the tools take lose the four.
+  tactical: 28_700,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -461,7 +464,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +9, Dave's call (the ways field goes): edit_triggers' setup_id says a move puts on what prices and leaves the rest off, naming which and why, as the Writer's save does.
   // 2026-12-09: -110, Dave's call (no kinds of playbook): edit_triggers' setup_id says the move with no kinds (-112); the catalyst calendar's default is its own 100 days (+2).
   // 2026-12-09: -7, the review after #1389: edit_triggers' repeat measure says what it counts, not "a review", since it takes any action.
-  principal: 43_336,
+  // 2026-12-09: −63, Dave's yes (the four watching playbooks deleted): the playbook ids the tools take lose the four.
+  principal: 43_273,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

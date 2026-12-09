@@ -30,9 +30,9 @@ const WORDS = ["name", "about", "qualifies", "howToRead", "rules", "expects"] as
 
 describe("the setup catalog", () => {
   // One list, no kinds (Dave, Dec 9): a playbook is its words and its triggers.
-  it("has twelve playbooks, each id once (expert review 1.9b–f deleted five; 1.15 added the sell-off leader; 1.16 four more)", () => {
-    expect(SETUPS).toHaveLength(12);
-    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(12);
+  it("has eight playbooks, each id once (expert review 1.9b–f deleted five; 1.15 added the sell-off leader; 1.16 added four watching playbooks, deleted Dec 9)", () => {
+    expect(SETUPS).toHaveLength(8);
+    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(8);
     expect(SETUPS.map((s) => s.id)).toEqual([...SETUP_IDS]);
   });
 
@@ -155,13 +155,13 @@ describe("the setup catalog", () => {
   it("an analyst's setups are its own setting, in its order; none chosen = the owner's default list; an unknown id is ignored (DAV-280)", () => {
     expect(setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]).map((s) => s.id)).toEqual(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]);
     expect(setupsForAnalyst([]).map((s) => s.id)).toEqual([...NONE_CHOSEN]);
-    expect(setupsForAnalyst(["LEADER_WATCH", "BASE_BREAKOUT"]).map((s) => s.id)).toEqual(["LEADER_WATCH", "BASE_BREAKOUT"]);
+    expect(setupsForAnalyst(["MOMENTUM_FLAG", "BASE_BREAKOUT"]).map((s) => s.id)).toEqual(["MOMENTUM_FLAG", "BASE_BREAKOUT"]);
     expect(setupsForAnalyst(["GONE", "PRE_CATALYST"]).map((s) => s.id)).toEqual(["PRE_CATALYST"]);
   });
 
-  it("looks up case-insensitively and indexes all twelve", () => {
+  it("looks up case-insensitively and indexes all eight", () => {
     expect(getSetup("base_breakout")?.id).toBe("BASE_BREAKOUT");
-    expect(setupIndex()).toHaveLength(12);
+    expect(setupIndex()).toHaveLength(8);
   });
 
   // A trigger's reason that moves the stock names a playbook that exists, by its name (Dave, Dec 9).
@@ -176,7 +176,7 @@ describe("the setup catalog", () => {
 
   // No code names one playbook for the event date (Dave, Dec 9): a playbook needs the date when its own triggers read it.
   it("a playbook needs the stock's event date when its triggers read it, the account's triggers where given", () => {
-    expect(SETUPS.filter((s) => triggersReadEventDate(s.id)).map((s) => s.id)).toEqual(["PRE_CATALYST", "EVENT_WATCH"]);
+    expect(SETUPS.filter((s) => triggersReadEventDate(s.id)).map((s) => s.id)).toEqual(["PRE_CATALYST"]);
     expect(triggersReadEventDate("PRE_CATALYST", [])).toBe(false);
     expect(triggersReadEventDate("BASE_BREAKOUT", SETUPS.find((s) => s.id === "PRE_CATALYST")!.triggers)).toBe(true);
     expect(triggersReadEventDate(null)).toBe(false);
@@ -193,11 +193,11 @@ describe("read_knowledge_library — topic 'setup'", () => {
   const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
   const opts = { toolCallId: "t", messages: [] };
 
-  it("returns the index of twelve", async () => {
+  it("returns the index of eight", async () => {
     const r = await tool.execute({ topic: "setup" }, opts);
     expect(r.ok).toBe(true);
-    expect(r.data.count).toBe(12);
-    expect(r.summary).toMatch(/^12 playbooks:/);
+    expect(r.data.count).toBe(8);
+    expect(r.summary).toMatch(/^8 playbooks:/);
   });
 
   it("returns a full entry: the playbook's one text, the same a run on a stock reads (expert review 1.16-6)", async () => {

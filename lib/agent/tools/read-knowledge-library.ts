@@ -5,7 +5,7 @@
  * Topic modes:
  *   - "archetype" → full StrategyArchetype by ID (or index if id omitted)
  *   - "setup"     → full Setup (a buy pattern, TRADING_PLAYBOOK.md Part D)
- *                   by ID, or the index of all twelve (DAV-244)
+ *                   by ID, or the index of all of them (DAV-244)
  *   - "source"    → full SourceEntry by ID (or index if id omitted)
  *   - "signal"    → full SignalType by ID (or index if id omitted)
  *   - "situation" → a situation's skill by its code (or the list): what to

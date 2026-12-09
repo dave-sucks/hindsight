@@ -393,11 +393,7 @@
           "MA_PULLBACK",
           "PRE_CATALYST",
           "COMPOUNDER_ACCUMULATION",
-          "SECTOR_SELLOFF_LEADER",
-          "LEADER_WATCH",
-          "REPORT_WATCH",
-          "COMPOUNDER_WATCH",
-          "EVENT_WATCH"
+          "SECTOR_SELLOFF_LEADER"
          ]
         }
        },
@@ -813,11 +809,7 @@
            "MA_PULLBACK",
            "PRE_CATALYST",
            "COMPOUNDER_ACCUMULATION",
-           "SECTOR_SELLOFF_LEADER",
-           "LEADER_WATCH",
-           "REPORT_WATCH",
-           "COMPOUNDER_WATCH",
-           "EVENT_WATCH"
+           "SECTOR_SELLOFF_LEADER"
           ]
          }
         },

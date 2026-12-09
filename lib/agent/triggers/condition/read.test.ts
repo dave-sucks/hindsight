@@ -236,7 +236,7 @@ describe("the group's fund against its average (expert review 1.15, g-group-turn
   });
 });
 
-describe("down from the 20-day high: the event watch's dip (expert review 1.16)", () => {
+describe("down from the 20-day high: a dip (expert review 1.16)", () => {
   // live(100) has a 20-day high of $105.
   it.each([
     [10, 94.5, true],

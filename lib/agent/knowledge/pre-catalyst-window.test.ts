@@ -63,6 +63,5 @@ describe("eventWindowLine", () => {
     );
     expect(eventWindowLine(CORT, at("2026-10-08T14:00:00Z"), own)).toMatch(/so the buying window opens in 10 days .* buy reads 60 to 14 days before the event\.$/);
     expect(eventWindowLine(CORT, at("2026-10-08T14:00:00Z"), [])).toBeNull();
-    expect(eventWindowLine({ ...CORT, setupId: "EVENT_WATCH" }, at("2026-10-08T14:00:00Z"))).toBeNull();
   });
 });
