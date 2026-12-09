@@ -11,7 +11,6 @@ import {
   closestAtrOf,
   floorOf,
   PLACEHOLDERS,
-  researchAgeDays,
   setupsForAnalyst,
   SETUPS,
   SETUP_IDS,
@@ -66,20 +65,6 @@ describe("the setup catalog", () => {
       expect([s.id, floors.length, floors[0]?.action, floors[0]?.writtenOn]).toEqual([s.id, 1, "EXIT", "PROPOSAL"]);
       expect([s.id, floorOf(s) === floors[0].floor, closestAtrOf(s)]).toEqual([s.id, true, 1]);
     }
-  });
-
-  it("reads each playbook's research age off its watch clock trigger (a look on a cadence is a trigger)", () => {
-    expect(Object.fromEntries(SETUPS.map((s) => [s.id, researchAgeDays(s)]))).toEqual({
-      BASE_BREAKOUT: 7,
-      MOMENTUM_FLAG: 7,
-      EPISODIC_PIVOT: 7,
-      PEAD: 7,
-      MA_PULLBACK: 7,
-      // No clock: its looks are dated by the event (expert review 1.8), so the default.
-      PRE_CATALYST: 30,
-      COMPOUNDER_ACCUMULATION: 30,
-      SECTOR_SELLOFF_LEADER: 7,
-    });
   });
 
   // The stop a buy gets when it names none (playbookFloor) is its playbook's chart line in code: the key its words

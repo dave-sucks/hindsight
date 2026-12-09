@@ -21,7 +21,7 @@ import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
-import { expectedByWords, expectedToWords, getSetup, NO_PLAYBOOK_RESEARCH_AGE_DAYS, NO_SETUP_FITS, researchAgeDays } from "@/lib/agent/knowledge/setups";
+import { expectedByWords, expectedToWords, getSetup, NO_SETUP_FITS } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
 import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
@@ -111,20 +111,7 @@ function writeUp(row: Row): { noClaim: boolean; failedOn: Date | null } {
   return { noClaim: row.direction === null && !str(row.coreBelief), failedOn: w?.status === "FAILED" ? date(w.startedAt) : null };
 }
 
-/**
- * " (its playbook looks again after 14)": the age the row's research is read against (classifyResearchAge), and whose
- * number it is. A stock we don't own is capped below a slower playbook's.
- */
-function lookAgainWords(row: Row): string {
-  const t = num(obj(row.researchAge)?.thresholdDays);
-  if (t == null) return "";
-  const setupId = str(row.setupId);
-  const playbook = setupId ? getSetup(setupId) : undefined;
-  if (t < (playbook ? researchAgeDays(playbook) : NO_PLAYBOOK_RESEARCH_AGE_DAYS)) return ` (a stock we don't own looks again after ${t})`;
-  return playbook ? ` (its playbook looks again after ${t})` : ` (with no playbook, it looks again after ${t})`;
-}
-
-/** When the research was written and at what price, and when its playbook looks again; how to get the whole thing. */
+/** When the research was written and at what price; how to get the whole thing. */
 function researchLine(row: Row): string {
   const ago = (n: number) => `${n} day${n === 1 ? "" : "s"} ago`;
   const updatedAt = date(row.researchUpdatedAt);
@@ -136,9 +123,9 @@ function researchLine(row: Row): string {
   let line: string;
   if (w?.on && num(w.price) != null) {
     // The writer's save gives the date and the price together; a later edit of a research field is said as an edit, never as the date of the writing.
-    line = `Written ${w.on} at ${money(w.price!)}${num(w.daysAgo) != null ? `, ${ago(w.daysAgo!)}${lookAgainWords(row)}` : ""}${updated && updated > w.on ? `, edited ${updated}` : ""}.`;
+    line = `Written ${w.on} at ${money(w.price!)}${num(w.daysAgo) != null ? `, ${ago(w.daysAgo!)}` : ""}${updated && updated > w.on ? `, edited ${updated}` : ""}.`;
   } else if (updated && !noClaim) {
-    line = `Written ${updated}${priceThen != null ? ` at ${money(priceThen)}` : ""}${age != null ? `, ${ago(age)}${lookAgainWords(row)}` : ""}.`;
+    line = `Written ${updated}${priceThen != null ? ` at ${money(priceThen)}` : ""}${age != null ? `, ${ago(age)}` : ""}.`;
   } else if (noClaim) {
     line = failedOn ? `No write-up yet; the last write-up failed ${isoDay(failedOn)}.` : "No write-up yet.";
   } else {

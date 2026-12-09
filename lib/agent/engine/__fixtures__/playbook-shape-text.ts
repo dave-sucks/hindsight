@@ -232,7 +232,6 @@ export const OLD_PLAYBOOK_WORDS: readonly OldWords[] = [
 ];
 
 /** Each old research age, by playbook. */
-export const OLD_RESEARCH_AGE_DAYS = Object.fromEntries(OLD_PLAYBOOK_WORDS.map((o) => [o.id, o.researchAgeDays])) as Record<SetupId, number>;
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

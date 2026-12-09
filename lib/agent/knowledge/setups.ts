@@ -31,12 +31,6 @@ export const CHASE_LIMIT_PCT = 5;
 export const BREAKOUT_EXPECTED_PCT = 20;
 /** The closest a floor sits under the buy when no playbook's floor trigger says otherwise, in normal days' moves (ATR). */
 export const DEFAULT_CLOSEST_ATR = 1;
-/**
- * How old a stock's research may get before a fresh look, in days, for a stock
- * on no playbook. A stock on a playbook is looked at again on its playbook's own
- * clock, the "Review every N days" trigger on a watch (`researchAgeDays`).
- */
-export const NO_PLAYBOOK_RESEARCH_AGE_DAYS = 30;
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -530,19 +524,6 @@ export const PRE_CATALYST_SELL_DAYS: number = (() => {
   if (typeof c?.value !== "number") throw new Error("The Before an event playbook has no sale before the event.");
   return c.value;
 })();
-
-/**
- * How old a stock's research may get before a fresh look, in days: its playbook's own clock, the "Review every N days"
- * trigger on a watch. A playbook with none uses NO_PLAYBOOK_RESEARCH_AGE_DAYS: the before-an-event one, whose looks
- * are dated by its event instead (expert review 1.8). The stock's row says it beside the
- * research's age, get_theses marks the research stale past it (classifyResearchAge), and the agent decides whether to
- * send it to the Writer.
- */
-export function researchAgeDays(s: Pick<Setup, "triggers">): number {
-  const clock = s.triggers.find((t) => t.writtenOn === "WATCH" && t.action === "REVIEW" && !("match" in t.predicate) && t.predicate.watch === "repeat");
-  const days = clock && !("match" in clock.predicate) ? clock.predicate.value : undefined;
-  return typeof days === "number" ? days : NO_PLAYBOOK_RESEARCH_AGE_DAYS;
-}
 
 /** The playbook's floor trigger, "Sell if below the sell price", the sale the buy names. */
 export const isFloorTemplate = (t: Template): boolean => t.action === "EXIT" && conditionsOf(t.predicate).some((c) => c.value === "{sellPrice}");

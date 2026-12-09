@@ -382,8 +382,8 @@ export const placeTrade = defineTool({
       // place-trade.test.ts "rejects a null-direction (unresearched) seed".
       // Note: there is NO staleness gate here. Research-age decisions
       // belong to the REVIEW flow, not the TRADE flow — the agent's
-      // prompt teaches it to refresh stale research during review, and
-      // the review clock on the ladder drives that work.
+      // research's date is on its row, it judges whether it is out of date
+      // for the decision, and the playbook's look trigger drives that work.
       // See docs/plans/REVIEW_REFRESH_CADENCE.md (P1-1).
       if (research && research.direction !== "LONG" && research.direction !== "SHORT") {
         const msg = `${ticker} has no research yet: send it to the Writer (dispatch_thesis_research) to write it first, then buy it on the same thesis.`;

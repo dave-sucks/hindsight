@@ -103,7 +103,7 @@ describe("get_theses — the read", () => {
     expect(modelRow.stock).toBe("SYK · watch · long · Base breakout · outlook bullish · conviction MEDIUM");
     // The bull and bear cases and the research summary come only when the read asks for the research.
     for (const k of ["snapshot", "bull_case", "bear_case"]) expect([k, k in modelRow]).toEqual([k, false]);
-    expect(String(modelRow.research)).toMatch(/^Written \d{4}-\d{2}-\d{2} at \$348\.00, 51 days ago \(its playbook looks again after 7\)\.$/);
+    expect(String(modelRow.research)).toMatch(/^Written \d{4}-\d{2}-\d{2} at \$348\.00, 51 days ago\.$/);
     expect(modelRow).not.toHaveProperty("triggerState");
     expect(String(model.historyNote)).toMatch(/named stocks/);
   });

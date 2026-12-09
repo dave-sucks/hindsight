@@ -19,10 +19,7 @@ import {
   getThesisBullCaseBullets,
   opinionSummary,
 } from "@/lib/agent/thesis-narrative";
-import {
-  classifyResearchAge,
-  type ResearchAge,
-} from "@/lib/agent/thesis-research/staleness";
+import { researchAgeOf, type ResearchAge } from "@/lib/agent/thesis-research/research-age";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { FilingsOnBook } from "@/lib/agent/filings-on-book";
@@ -97,7 +94,7 @@ export interface RunInput {
     // turn without a get_theses round-trip. snapshotText is the
     // narrative paragraph; bullCase/bearCase are the top bullets
     // (capped per render to keep the prompt tight); researchAge is
-    // the freshness annotation that Phase 2's staleness gate keys off.
+    // when the research was written.
     snapshotText: string | null;
     bullCaseBullets: string[];
     bearCaseBullets: string[];
@@ -577,16 +574,12 @@ export async function buildRunInput(
         // helper) so prompt renderers reading either field show the
         // narrative; bullCase/bearCase bullet arrays let the prompt
         // print the top 2-3 cited claims per thesis without a
-        // get_theses round-trip. researchAge is the playbook-tuned
-        // freshness annotation the REVIEW flow reads.
+        // get_theses round-trip. researchAge is when the research was
+        // written.
         snapshotText: snapshotText || null,
         bullCaseBullets: getThesisBullCaseBullets(t),
         bearCaseBullets: getThesisBearCaseBullets(t),
-        researchAge: classifyResearchAge(
-          t.researchUpdatedAt,
-          t.setupId,
-          t.status,
-        ),
+        researchAge: researchAgeOf(t.researchUpdatedAt),
       };
     }),
     triggersFiredSinceLastRun,

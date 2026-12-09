@@ -28,7 +28,7 @@ const held = (): Row => ({
   convictionRationale: "All four signals clean [STRUCTURED:Earnings History].",
   researchUpdatedAt: "2026-10-05T13:35:48.491Z",
   researchPriceThen: 39.55,
-  researchAge: { daysOld: 2, freshness: "fresh", horizonThreshold: 30 },
+  researchAge: { daysOld: 2 },
   context: "WHAT'S BEEN SAID ON $IOT\nLast look: morning run, 10-06 08:00.",
   triggers: [
     { id: "t_floor", says: "Sell if below $40.80", rationale: "Under the breakout shelf.", fireMode: "ASK_NOW", lastFiredAt: "2026-10-07T14:40:15.751Z", setBy: "AGENT" },

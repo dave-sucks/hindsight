@@ -5,15 +5,15 @@
  * Pattern: dispatch_thesis_research returns a childRunId immediately and
  * fires `app/thesis.write.requested`. The actual research typically takes ~3-4 minutes (V2 pipeline).
  * If the caller's next action depends on fresh research being on the
- * Thesis row (e.g. place_trade on a thesis whose researchUpdatedAt was
- * stale), it must wait for the worker to land first. This tool is the
+ * Thesis row (e.g. place_trade on a thesis whose research is out of date
+ * for the decision), it must wait for the worker to land first. This tool is the
  * wait primitive — it polls ResearchRun.status until the row leaves the
  * PENDING (waiting to start) and RUNNING states.
  *
  * Used by:
- *   - Daily run: stale thesis about to be traded → dispatch refresh →
+ *   - Daily run: out-of-date research on a stock about to be traded → dispatch refresh →
  *     wait → place_trade.
- *   - Tactical run: trigger fires on stale thesis → dispatch → wait →
+ *   - Tactical run: trigger fires on out-of-date research → dispatch → wait →
  *     execute the declared action.
  *   - Discovery run: immediate-buy path on a hot catalyst → dispatch
  *     mint → wait → place_trade (the worker writes WATCHING, the auto-
@@ -33,7 +33,7 @@ import { z } from "zod";
 import { SHOWN_EVENT } from "@/lib/agent/book-card";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
-import { classifyResearchAge } from "@/lib/agent/thesis-research/staleness";
+import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
@@ -189,7 +189,7 @@ export const waitForThesisRefresh = defineTool({
       conviction: string | null;
       opinion: string | null;
       kpis: string[];
-      researchAge: ReturnType<typeof classifyResearchAge>;
+      researchAge: ReturnType<typeof researchAgeOf>;
       /**
        * The triggers the refresh left, and the levels it moved (DAV-301). Without
        * this the excerpt was prose only, and the run that commissioned the
@@ -210,8 +210,6 @@ export const waitForThesisRefresh = defineTool({
             kpis: true,
             triggers: true,
             researchUpdatedAt: true,
-            setupId: true,
-            status: true,
           },
         }),
         // The writer's own audit row — the one-line list of what it changed,
@@ -232,11 +230,7 @@ export const waitForThesisRefresh = defineTool({
           conviction: thesis.conviction,
           opinion: thesis.outlookReason ? stripCitationTags(thesis.outlookReason) : null,
           kpis: (thesis.kpis ?? []).map(stripCitationTags),
-          researchAge: classifyResearchAge(
-            thesis.researchUpdatedAt,
-            thesis.setupId,
-            thesis.status,
-          ),
+          researchAge: researchAgeOf(thesis.researchUpdatedAt),
           wrote: writerHandoff({
             ticker: thesis.ticker,
             update: writerUpdate,
@@ -248,7 +242,6 @@ export const waitForThesisRefresh = defineTool({
 
     // Outcome branching.
     if (lastStatus === "COMPLETE") {
-      const freshness = thesisExcerpt?.researchAge.freshness ?? "missing";
       return {
         summary:
           ticker && thesisExcerpt
@@ -265,7 +258,7 @@ export const waitForThesisRefresh = defineTool({
                   {
                     kind: "ticker" as const,
                     ticker,
-                    tag: `research ${freshness}`,
+                    tag: "research refreshed",
                     // The plan, not a bullet count: the row shows the same
                     // line the model receives (DAV-301).
                     text: thesisExcerpt
@@ -308,13 +301,13 @@ export const waitForThesisRefresh = defineTool({
                     kind: "ticker" as const,
                     ticker,
                     tag: "refresh failed",
-                    text: `Worker failed — research age unchanged${thesisExcerpt ? ` (${thesisExcerpt.researchAge.freshness}, ${thesisExcerpt.researchAge.daysOld ?? "?"}d)` : ""}.`,
+                    text: `Worker failed — the research is as it was${thesisExcerpt?.researchAge.daysOld != null ? `, written ${thesisExcerpt.researchAge.daysOld} days ago` : ""}.`,
                   },
                 ]
               : []),
             {
               kind: "generic" as const,
-              text: `Investigate at /runs/${childRunId}. Acknowledge the failure explicitly if you proceed off stale research.`,
+              text: `Investigate at /runs/${childRunId}. Acknowledge the failure explicitly if you proceed on the research as it was.`,
             },
           ],
         },
