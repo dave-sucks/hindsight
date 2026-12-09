@@ -199,4 +199,16 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       }),
     }),
   },
+  discovery_leaders: {
+    from: "the morning case's analyst and the stand-in book, with the base breakout, momentum flag and pullback playbooks' rules, on its schedule's kickoff",
+    build: (record) => ({
+      request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        context: {
+          the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
+          the_book: OUR_STOCKS,
+          playbook_rules: playbookRulesText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!]),
+        },
+      }),
+    }),
+  },
 };

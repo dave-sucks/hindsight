@@ -15,6 +15,7 @@ import { MORNING_RUN } from "./morning-run";
 import { CHAT } from "./chat";
 import { EARNINGS_WINNERS } from "./earnings-winners";
 import { SECOND_LOOK } from "./second-look";
+import { LEADERS } from "./leaders";
 
 /** In the order they moved onto the engine. */
-export const AGENTS: readonly AgentRecord[] = [PORTFOLIO_MANAGER, MARKET_REVIEWER, PORTFOLIO_DIGEST, WRITER, HOLDING_REFRESH, TRIGGER_RUN, POST_TRADE_WRITEUP, MORNING_RUN, CHAT, EARNINGS_WINNERS, AFTER_BUY, SECOND_LOOK];
+export const AGENTS: readonly AgentRecord[] = [PORTFOLIO_MANAGER, MARKET_REVIEWER, PORTFOLIO_DIGEST, WRITER, HOLDING_REFRESH, TRIGGER_RUN, POST_TRADE_WRITEUP, MORNING_RUN, CHAT, EARNINGS_WINNERS, AFTER_BUY, SECOND_LOOK, LEADERS];
