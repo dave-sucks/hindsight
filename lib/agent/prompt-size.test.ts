@@ -73,7 +73,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: −17, the playbooks' words say what their triggers do: the pullback names the 50-day, the compounder's give-back is its analyst's sale rule, and the gap and sell-off playbooks' half has no count no agent is sent (the morning sample's index lines).
   // 2026-12-09: +164, which playbook fits now: the morning run reads each watch as it trades today, not through the playbook it was filed under, and moves one its buy has left behind onto the playbook of the analyst's that fits what it is doing now, or leaves it where it is and says why (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // 2026-12-09: +200, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
-  daily: 14_403,
+  // 2026-12-09: +110, the work list finishes each stock (its decision and its note) before the next, and the watches are read after every stock started is finished (scored: three morning runs made the right call and ran out of turns before the note).
+  daily: 14_513,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.

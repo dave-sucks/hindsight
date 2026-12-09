@@ -57,7 +57,7 @@ describe("the built prompt names the sold-stock review; the answers arrive as gu
   // The paragraph it sits in still has to say what it said before.
   it("leaves the rest of the book paragraph intact", () => {
     const p = prompt();
-    expect(p).toContain("Take them one at a time: each situation's text says what to find out and what can follow.");
+    expect(p).toContain("Take them one at a time, and finish each, its decision and its note, before you read the next: each situation's text says what to find out and what can follow.");
     expect(p).toContain("The other lines are quiet stocks, not today's work.");
   });
 });
