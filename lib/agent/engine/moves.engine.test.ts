@@ -77,6 +77,7 @@ const NEW: Record<string, string> = {
   "sample.discovery_second_look": "Second look is a new agent (review 5.9-5, 2026-12-09): main never sent it",
   "sample.discovery_leaders": "Leaders is a new agent (review 5.9-6, 2026-12-09): main never sent it",
   "sample.discovery_fda_dates": "FDA dates is a new agent (review 5.9-7, 2026-12-09): main never sent it",
+  "sample.discovery_quality_bench": "Quality bench is a new agent (review 5.9-8, 2026-12-09): main never sent it",
 };
 
 describe("instructions are markdown files: a move, not an edit", () => {
@@ -131,6 +132,7 @@ describe("the instruction files", () => {
       discovery_second_look: ["how-you-write.md"],
       discovery_leaders: ["how-you-write.md"],
       discovery_fda_dates: ["how-you-write.md"],
+      discovery_quality_bench: ["how-you-write.md"],
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
     expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}`)).toBe(true);
@@ -152,6 +154,7 @@ describe("the instruction files", () => {
     expect(instructionText("discovery-second-look.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("discovery-leaders.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("discovery-fda-dates.md")).not.toMatch(/send at most \d/i);
+    expect(instructionText("discovery-quality-bench.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
     expect(instructionText("market-reviewer.md")).toContain(`About ${DIGEST_CHARS.toLocaleString("en-US")} characters in all`);
   });

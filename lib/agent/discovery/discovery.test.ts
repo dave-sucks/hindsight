@@ -18,6 +18,7 @@ import { EARNINGS_WINNERS } from "@/lib/agent/engine/agents/earnings-winners";
 import { SECOND_LOOK } from "@/lib/agent/engine/agents/second-look";
 import { LEADERS } from "@/lib/agent/engine/agents/leaders";
 import { FDA_DATES } from "@/lib/agent/engine/agents/fda-dates";
+import { QUALITY_BENCH } from "@/lib/agent/engine/agents/quality-bench";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { playbookBuysText, playbookRulesText } from "@/lib/agent/context/playbooks";
 import { CATALYST_WINDOW_DAYS, getSetup } from "@/lib/agent/knowledge/setups";
@@ -136,9 +137,37 @@ describe("FDA dates: its request", () => {
   });
 });
 
+describe("Quality bench: its request", () => {
+  const kickoff = SCHEDULE.find((s) => s.agent === "discovery_quality_bench")!.message!;
+  const rules = playbookRulesText([getSetup("COMPOUNDER_ACCUMULATION")!])!;
+  const buys = playbookBuysText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id))!;
+  const built = composeAgentRequest(QUALITY_BENCH, { now: NOW, environment: "PAPER", message: kickoff }, {
+    context: { the_analyst: "## Analyst: Secular Compounder\n\nI own great businesses riding long themes.", the_book: BOOK, playbook_rules: rules, playbook_buys: buys },
+  });
+
+  it("opens with the analyst, then its own text; starts with the date line, its book, its playbooks' rules (the test of the business is theirs) and what a buy on each looks like (where the price must be is the buy's), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-quality-bench.md"]);
+    expect(built.instructions).toContain("## How you write");
+    expect(kickoff).toBe("Refresh this analyst's bench of quality businesses.");
+    expect(rules).toContain("Return on capital");
+    expect(buys).toContain("above the 200-day average");
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, buys, kickoff].join("\n\n"));
+  });
+
+  it("has the screen, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
+  });
+
+  it("names no number of its own and names no tool as a rule", () => {
+    const own = readFileSync(join(__dirname, "../engine/agents/discovery-quality-bench.md"), "utf8").split("\n@")[0].replace(/^\d+\. /gm, "");
+    expect(own).not.toMatch(/\d/);
+    expect(own).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
+  });
+});
+
 it("the discovery agents are the records of the schedule's per-feeds lines, each run after the 5:30 PM screen table", () => {
-  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_leaders", "discovery_fda_dates"]);
-  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK, LEADERS, FDA_DATES]);
+  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_leaders", "discovery_fda_dates", "discovery_quality_bench"]);
+  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK, LEADERS, FDA_DATES, QUALITY_BENCH]);
   for (const r of DISCOVERY_AGENTS) {
     const [minute, hour] = SCHEDULE.find((s) => s.agent === r.id)!.cron.split(" ").map(Number);
     expect(hour * 60 + minute).toBeGreaterThan(17 * 60 + 30);
@@ -146,6 +175,7 @@ it("the discovery agents are the records of the schedule's per-feeds lines, each
   expect(SCHEDULE.find((s) => s.agent === "discovery_second_look")!.cron).toBe("30 18 * * 1");
   expect(SCHEDULE.find((s) => s.agent === "discovery_leaders")!.cron).toBe("30 18 * * 5");
   expect(SCHEDULE.find((s) => s.agent === "discovery_fda_dates")!.cron).toBe("30 18 * * 1");
+  expect(SCHEDULE.find((s) => s.agent === "discovery_quality_bench")!.cron).toBe("30 18 1 * *");
 });
 
 type Out = { ok: boolean; error?: string; summary?: string; data?: { items?: Array<{ ticker: string; text: string }>; childRunId?: string | null } };

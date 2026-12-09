@@ -15,7 +15,11 @@ import type { AgentId, AgentRecord } from "./types";
 
 export interface ScheduledAgent {
   agent: AgentId;
-  /** When, in New York time, as a cron: minute, hour, day of the month, month, day of the week (0 Sunday). */
+  /**
+   * When, in New York time, as a cron: minute, hour, day of the month, month, day of the week (0 Sunday).
+   * Set the day of the month or the day of the week, never both: a cron with both runs on either one
+   * ("30 18 1-7 * 1" is every Monday and also days 1 to 7), in Inngest as in standard cron.
+   */
   cron: string;
   /**
    * One run per traded book, one per enabled analyst, or one per enabled
@@ -42,6 +46,10 @@ export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "discovery_leaders", cron: "30 18 * * 5", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's leaders this week." },
   // FDA dates: Mondays at the same hour, the week's read of the FDA decisions dated a little past where the run-up playbook starts buying.
   { agent: "discovery_fda_dates", cron: "30 18 * * 1", per: "feeds", marketDaysOnly: true, on: true, message: "Find the FDA decisions coming up for this analyst." },
+  // Quality bench: the 1st of each month at the same hour, the month's refresh of the bench of quality businesses. It runs on a
+  // closed day too, on the last close: a bench of businesses held for years doesn't turn on a day, and a 1st on a weekend or
+  // New Year's Day would otherwise skip that month (four or five months a year).
+  { agent: "discovery_quality_bench", cron: "30 18 1 * *", per: "feeds", marketDaysOnly: false, on: true, message: "Refresh this analyst's bench of quality businesses." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */
@@ -65,17 +73,22 @@ const range = (d: string) => {
   return Array.from({ length: b - a + 1 }, (_, i) => a + i);
 };
 
-/** A schedule's cron in words: "Tuesday and Thursday at 10:00 AM ET". Written for the shapes the schedule uses: one time, and every day, weekdays, or a list or range of days. */
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
+/** A schedule's cron in words: "Tuesday and Thursday at 10:00 AM ET", "The 1st of each month at 6:30 PM ET". Written for the shapes the schedule uses: one time, and every day, weekdays, a list or range of days of the week, or of days of the month. */
 export function cronInWords(cron: string): string {
-  const [minute, hour, , , dow] = cron.trim().split(/\s+/);
+  const [minute, hour, dom, , dow] = cron.trim().split(/\s+/);
   const h = Number(hour);
   const time = `${h % 12 || 12}:${minute.padStart(2, "0")} ${h < 12 ? "AM" : "PM"} ET`;
+  const listed = (field: string) => field.split(",").flatMap((d) => (d.includes("-") ? range(d) : [Number(d)]));
   const days =
-    dow === "*"
-      ? "Every day"
-      : dow === "1-5"
-        ? "Weekdays"
-        : inWords(dow.split(",").flatMap((d) => (d.includes("-") ? range(d) : [Number(d)])).map((d) => DAYS[d % 7]));
+    dom !== "*"
+      ? `The ${inWords(listed(dom).map(ordinal))} of each month`
+      : dow === "*"
+        ? "Every day"
+        : dow === "1-5"
+          ? "Weekdays"
+          : inWords(listed(dow).map((d) => DAYS[d % 7]));
   return `${days} at ${time}`;
 }
 

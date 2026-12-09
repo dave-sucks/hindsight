@@ -17,6 +17,7 @@ import { EARNINGS_WINNERS } from "./earnings-winners";
 import { SECOND_LOOK } from "./second-look";
 import { LEADERS } from "./leaders";
 import { FDA_DATES } from "./fda-dates";
+import { QUALITY_BENCH } from "./quality-bench";
 
 /** In the order they moved onto the engine. */
-export const AGENTS: readonly AgentRecord[] = [PORTFOLIO_MANAGER, MARKET_REVIEWER, PORTFOLIO_DIGEST, WRITER, HOLDING_REFRESH, TRIGGER_RUN, POST_TRADE_WRITEUP, MORNING_RUN, CHAT, EARNINGS_WINNERS, AFTER_BUY, SECOND_LOOK, LEADERS, FDA_DATES];
+export const AGENTS: readonly AgentRecord[] = [PORTFOLIO_MANAGER, MARKET_REVIEWER, PORTFOLIO_DIGEST, WRITER, HOLDING_REFRESH, TRIGGER_RUN, POST_TRADE_WRITEUP, MORNING_RUN, CHAT, EARNINGS_WINNERS, AFTER_BUY, SECOND_LOOK, LEADERS, FDA_DATES, QUALITY_BENCH];
