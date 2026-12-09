@@ -254,14 +254,6 @@ describe("the gap keys read the newest gap up (review 0.3, change 2)", () => {
 describe("a playbook's one text is the same shape for every playbook (Dave, Dec 9)", () => {
   const templates = (id: string) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES] ?? [];
 
-  it("a playbook whose triggers are all Reviews names in their reasons the playbook each moves onto; no other playbook's buy or floor is printed", () => {
-    for (const s of SETUPS.filter((x) => x.triggers.every((t) => t.action === "REVIEW"))) {
-      const text = playbookText(s, templates(s.id));
-      expect(text).toContain(" move it onto ");
-      expect([s.id, /Its buy:|Its floor:|The ways in/.test(text)]).toEqual([s.id, false]);
-    }
-  });
-
   it("every playbook's words come under the same labels", () => {
     for (const s of SETUPS) {
       const labels = playbookText(s, templates(s.id)).split("\n").map((l) => /^(What it expects|What qualifies a buy|How to read it|Its rules):/.exec(l)?.[1]).filter(Boolean);

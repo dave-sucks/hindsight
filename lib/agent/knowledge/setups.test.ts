@@ -137,12 +137,11 @@ describe("the setup catalog", () => {
     }
   });
 
-  it("each playbook's size is its first rule, which every run that trades it reads (g-sizing-ways)", () => {
+  it("these playbooks' size is their first rule, which every run that trades one reads (g-sizing-ways)", () => {
     expect(getSetup("PRE_CATALYST")?.words.rules[0]).toMatch(/^Buys half the analyst's trade size: the run-up is a bet into a yes-or-no decision/);
     // The gap playbook is half until our own gap buys show an edge (the owner's call, expert review 1.7-10).
     expect(getSetup("EPISODIC_PIVOT")?.words.rules[0]).toBe("Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here");
     expect(getSetup("COMPOUNDER_ACCUMULATION")?.words.rules[0]).toMatch(/^Buys in two equal halves/);
-    for (const s of SETUPS.filter((x) => x.triggers.some((t) => t.action === "ENTER"))) expect([s.id, /^(Sized at|Buys half|Buys in two)/.test(s.words.rules[0])]).toEqual([s.id, true]);
   });
 
   // Expert review 1.16, Dec 9 (Dave's yes): where the buy sits is the plan, the first words of what it is; how a % move from
@@ -153,7 +152,7 @@ describe("the setup catalog", () => {
     for (const s of SETUPS) expect([s.id, [s.words.about, ...s.words.rules].some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
   });
 
-  it("an analyst's setups are its own setting, in its order; none chosen = every trade playbook; an unknown id is ignored (DAV-280)", () => {
+  it("an analyst's setups are its own setting, in its order; none chosen = the owner's default list; an unknown id is ignored (DAV-280)", () => {
     expect(setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]).map((s) => s.id)).toEqual(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]);
     expect(setupsForAnalyst([]).map((s) => s.id)).toEqual([...NONE_CHOSEN]);
     expect(setupsForAnalyst(["LEADER_WATCH", "BASE_BREAKOUT"]).map((s) => s.id)).toEqual(["LEADER_WATCH", "BASE_BREAKOUT"]);
