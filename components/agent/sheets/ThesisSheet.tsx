@@ -10,7 +10,11 @@
  *    programmatically without the card trigger.
  */
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { PlaybookSheet } from "@/components/settings/PlaybookSetupsForm";
+import { toast } from "sonner";
+import { expectationLine } from "@/lib/thesis/expectation-line";
+import { getPlaybookSettings, type PlaybookSetupView } from "@/lib/actions/playbook-settings.actions";
 import { useLivePoll } from "@/hooks/useLivePoll";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { EarningsCard } from "@/components/domain/earnings-card";
@@ -386,15 +390,44 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 }
 
 /**
- * The stock's playbook in one line, "Compounder accumulation",
- * with what it is under it, the paragraph the agents read: where its
- * triggers came from, under them.
+ * The stock's playbook: its name, with Open playbook for the whole of it (the Settings sheet, read-only); what it is; on a
+ * holding, how far this trade has come toward what its buy expected, else what a buy on it expects; on a watch
+ * waiting on a watching playbook, the ways in it is waiting for.
  */
-function PlaybookLine({ name, about }: { name: string; about: string }) {
+function PlaybookSection({ playbook, price }: { playbook: NonNullable<ThesisDossier["playbook"]>; price: number | null }) {
+  const [view, setView] = useState<PlaybookSetupView | null>(null);
+  const [opening, start] = useTransition();
+  const open = () =>
+    start(async () => {
+      try {
+        const settings = await getPlaybookSettings();
+        setView(settings.setups.find((s) => s.id === playbook.id) ?? null);
+      } catch {
+        toast.error("Couldn't open the playbook. Try again.");
+      }
+    });
   return (
-    <div className="space-y-0.5">
-      <p className={READING_TEXT.body}>{name}</p>
-      <p className={READING_TEXT.body}>{about}</p>
+    <div className="space-y-2">
+      <SectionLabel
+        action={
+          <Button size="xs" variant="outline" onClick={open} disabled={opening}>
+            Open playbook
+          </Button>
+        }
+      >
+        Playbook
+      </SectionLabel>
+      <p className={cn(READING_TEXT.body, "font-medium")}>{playbook.name}</p>
+      <p className={READING_TEXT.body}>{playbook.about}</p>
+      {playbook.trade ? (
+        <p className={cn(READING_TEXT.body, "tabular-nums")}>{expectationLine(playbook.trade, price, new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }))}</p>
+      ) : playbook.expects ? (
+        <p className={cn(READING_TEXT.body, "tabular-nums")}>A buy expects {playbook.expects}.</p>
+      ) : null}
+      {playbook.ways.length > 0 ? (
+        <p className={READING_TEXT.body}>Waiting for a way in: {playbook.ways.map((w) => `${w.name} (${w.playbook})`).join("; ")}.</p>
+      ) : null}
+      {view ? <PlaybookSheet setup={view} canEdit={false} open onOpenChange={(v) => !v && setView(null)} /> : null}
     </div>
   );
 }
@@ -412,8 +445,11 @@ function ThesisView({
   flag,
   triggers,
   insights,
+  price,
 }: {
   state: ThesisDossier;
+  /** Today's price, for how far a holding has come toward what its buy expected. */
+  price: number | null;
   /** The work flag line. */
   flag: ReactNode;
   /** The stock's triggers. */
@@ -433,9 +469,7 @@ function ThesisView({
       {triggers}
 
       {state.playbook ? (
-        <Section label="Playbook">
-          <PlaybookLine name={state.playbook.name} about={state.playbook.about} />
-        </Section>
+        <PlaybookSection playbook={state.playbook} price={price} />
       ) : null}
 
       {insights}
@@ -997,6 +1031,7 @@ export function ThesisBody({
   ) : null;
   const thesisContent = (
     <ThesisView
+      price={quote?.currentPrice ?? null}
       state={state}
       flag={workFlag}
       triggers={triggers}

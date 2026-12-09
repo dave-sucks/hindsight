@@ -154,7 +154,12 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
-function SetupSheet({
+/**
+ * One playbook in full: its words, what a buy on it expects, its ways in (a watching playbook), its triggers, and
+ * the floor trigger's closest distance. The Settings list opens it to edit the number; the Thesis tab opens it
+ * read-only (canEdit false), the same sheet.
+ */
+export function PlaybookSheet({
   setup,
   canEdit,
   open,
@@ -165,7 +170,8 @@ function SetupSheet({
   canEdit: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSaved: (v: PlaybookSetupView) => void;
+  /** Absent: read-only (the Thesis tab), no save. */
+  onSaved?: (v: PlaybookSetupView) => void;
 }) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -185,7 +191,7 @@ function SetupSheet({
     start(async () => {
       try {
         const saved = await savePlaybookSetup({ setupId: setup.id, numbers });
-        onSaved(saved);
+        onSaved?.(saved);
         setValues(
           Object.fromEntries(
             NUMBER_FIELDS.map((f) => [
@@ -235,20 +241,31 @@ function SetupSheet({
                 <Bullets items={setup.words.qualifies} />
               </PlaybookBlock>
             ) : null}
+            {setup.ways.length > 0 ? (
+              <PlaybookBlock label="The ways in">
+                <Bullets items={setup.ways.map((w) => `${w.name}, onto ${w.playbook}: ${w.starts}`)} />
+              </PlaybookBlock>
+            ) : null}
+            {setup.expects ? (
+              <PlaybookBlock label="What it expects">
+                <p className="tabular-nums">A buy expects {setup.expects}.</p>
+              </PlaybookBlock>
+            ) : null}
             {setup.words.howToRead.length > 0 ? (
               <PlaybookBlock label="How to read it">
                 <Bullets items={setup.words.howToRead} />
               </PlaybookBlock>
             ) : null}
             {setup.words.rules.length > 0 ? (
-              <PlaybookBlock label="Its rules">
+              <PlaybookBlock label={setup.ways.length > 0 ? "When it's done" : "Its rules"}>
                 <Bullets items={setup.words.rules} />
               </PlaybookBlock>
             ) : null}
             <PlaybookTriggers setup={setup} />
           </div>
 
-          {/* ── The floor trigger's closest distance — this account's ──── */}
+          {/* ── The floor trigger's closest distance — this account's; a watching playbook has no floor ── */}
+          {setup.templates.some((t) => t.floor) ? (
           <div className="space-y-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               The floor trigger
@@ -276,7 +293,7 @@ function SetupSheet({
                         step={f.step}
                         value={values[f.key]}
                         placeholder={f.nullable ? "none" : ""}
-                        disabled={!canEdit || pending}
+                        disabled={!canEdit || !onSaved || pending}
                         className={cn(GHOST_INPUT, "w-24 text-right tabular-nums")}
                         onChange={(e) =>
                           setValues((v) => ({ ...v, [f.key]: e.target.value }))
@@ -293,7 +310,9 @@ function SetupSheet({
             </div>
           </div>
 
-          {canEdit ? (
+          ) : null}
+
+          {!onSaved || !setup.templates.some((t) => t.floor) ? null : canEdit ? (
             <div className="flex items-center justify-end gap-2">
               <Button
                 variant="ghost"
@@ -337,7 +356,7 @@ export function PlaybookSetupsForm({
         <SetupRow key={s.id} setup={s} onOpen={() => setOpenId(s.id)} />
       ))}
       {open ? (
-        <SetupSheet
+        <PlaybookSheet
           // Remount on setup change so the inputs start from that setup's values.
           key={open.id}
           setup={open}

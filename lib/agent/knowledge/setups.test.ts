@@ -224,3 +224,14 @@ describe("the pullback and the drift (HPE 2026-09-15)", () => {
     expect(getSetup("PEAD")!.triggers.find((t) => t.writtenOn === "WATCH" && t.action === "REVIEW")!.rationale).toContain("re-writes the stock on the pullback playbook");
   });
 });
+
+// One home for what a buy expects: its `expects`, shown as its own line on the Settings sheet and the Thesis tab. What
+// it is never says it again in other words (Dave, Dec 9: the sheet showed the number twice, in two wordings).
+describe("what a buy expects has one home", () => {
+  it.each(SETUPS.filter((s) => s.words.expects).map((s) => [s.id, s] as const))("%s: what it is doesn't restate it", (_id, s) => {
+    const { to, by } = s.words.expects!;
+    expect(s.words.about).not.toMatch(/\bexpects?\b/i);
+    if (typeof to !== "string") expect(s.words.about).not.toContain(`${to.pct}%`);
+    if ("tradingDays" in by) expect(s.words.about).not.toContain(`${by.tradingDays} trading days`);
+  });
+});

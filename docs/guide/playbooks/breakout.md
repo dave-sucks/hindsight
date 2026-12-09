@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months: it expects 20% above the pivot in about 8 weeks, where a third comes off, and a close back under the pivot is a failed breakout.
+A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months; a close back under the pivot is a failed breakout.
 
 **What qualifies:**
 

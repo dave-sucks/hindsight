@@ -12,7 +12,7 @@
  */
 import { buyAverageOf, fillValue, playbookFloor } from "@/lib/agent/knowledge/playbooks";
 import type { Setup } from "@/lib/agent/knowledge/setups";
-import { tradingDaysBetween } from "@/lib/market-hours";
+import { isTradingDay, tradingDaysBetween } from "@/lib/market-hours";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { edgeOf, lineStates, type LineContext } from "@/lib/agent/triggers/distance";
@@ -34,6 +34,28 @@ export interface Expectation {
 }
 
 const DAY = 86_400_000;
+
+/**
+ * The day a buy's expectation comes due, YYYY-MM-DD: its own date when the playbook set one off the event, else
+ * that many trading days after the fill. Pure.
+ */
+export function expectationDeadline(e: Pick<Expectation, "tradingDays" | "by">, boughtAt: Date): string {
+  if (e.by) return e.by;
+  let d = new Date(boughtAt.getTime());
+  for (let n = 0; n < e.tradingDays; ) {
+    d = new Date(d.getTime() + DAY);
+    if (isTradingDay(d)) n++;
+  }
+  return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+}
+
+/**
+ * How much of the expected move a holding has made, in whole %: from what we paid to the expectation's price. Null
+ * when the price is not above what we paid. The one rule: the agent's row and the Thesis tab both call it. Pure.
+ */
+export function shareOfMove(paid: number, to: number, price: number): number | null {
+  return to > paid ? Math.floor(((price - paid) / (to - paid)) * 100) : null;
+}
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 

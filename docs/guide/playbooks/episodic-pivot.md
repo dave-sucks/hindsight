@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week. A buy expects 25% within about 30 trading days.
+A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week.
 
 **What qualifies:**
 

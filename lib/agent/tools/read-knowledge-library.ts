@@ -35,6 +35,7 @@ import {
 } from "@/lib/agent/knowledge";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
+import { expectsWords } from "@/lib/agent/knowledge/setups";
 import { WRITTEN_ON, type Template } from "@/lib/agent/knowledge/playbook-templates";
 import { SITUATIONS, situationNamed } from "@/lib/agent/situations";
 import { situationText, skillIndex } from "@/lib/agent/situation-skills";
@@ -428,6 +429,11 @@ function formatSetupText(entry: NonNullable<SetupEntry>, templates: Template[] |
   const w = entry.words;
   lines.push(playbookTitle(entry));
   lines.push(w.about);
+  const expects = expectsWords(w.expects);
+  if (expects) {
+    lines.push("");
+    lines.push(`What it expects: a buy expects ${expects}.`);
+  }
   for (const [label, items] of [["What qualifies", w.qualifies], ["How to read it", w.howToRead], ["Its rules", w.rules]] as const) {
     if (!items.length) continue;
     lines.push("");

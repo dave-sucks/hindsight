@@ -23,7 +23,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { asFiredLine } from "@/lib/proposals/staged";
-import { getSetup } from "@/lib/agent/knowledge/setups";
+import { expectsWords, getSetup } from "@/lib/agent/knowledge/setups";
 import { getAccountId } from "@/lib/auth/account";
 import {
   loadLevelSources,
@@ -34,7 +34,7 @@ import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { pickProposalOrder } from "@/lib/trade-status";
 import { endedWord } from "@/lib/trade-tag";
 import { moveOf } from "@/lib/proposals/move-card";
-import type { ThesisPendingProposal } from "@/lib/types/thesis-sheet";
+import type { ThesisDossier, ThesisPendingProposal } from "@/lib/types/thesis-sheet";
 import { foldLooks, notedItems, serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { fillFacts } from "@/lib/stocks/stock-history";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
@@ -48,6 +48,7 @@ function moveTo(raw: unknown): ThesisPendingProposal["move"] {
 /** How far back the sheet reads the feed: enough lines to find the newest 5 with a paragraph. */
 const FEED_WINDOW = 60;
 import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
+import { expectationDeadline, parseExpectation } from "@/lib/agent/expectation";
 import { writeupComing } from "@/lib/proposals/auto-writeup";
 import { cardReview } from "@/lib/proposals/card-review";
 import { writtenUpPrice } from "@/lib/thesis/written-up";
@@ -56,10 +57,24 @@ import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { getSessionUser } from "@/lib/auth/session";
 
-/** The stock's playbook as the Thesis tab shows it: its name without the bracketed aliases, and what it is (its words' paragraph). */
-function playbookOf(setupId: string | null): { name: string; about: string } | null {
+/** A playbook's name as the Thesis tab shows it: without the bracketed aliases. */
+const shortName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "");
+
+/**
+ * The stock's playbook as the Thesis tab shows it: its name, what it is, what a buy on it expects, a watching
+ * playbook's ways in, and on a holding this trade's expectation as its buy priced it.
+ */
+function playbookOf(setupId: string | null, trade: NonNullable<ThesisDossier["playbook"]>["trade"]): ThesisDossier["playbook"] {
   const setup = setupId ? getSetup(setupId) : undefined;
-  return setup ? { name: setup.words.name.replace(/\s*\([^)]*\)\s*$/, ""), about: setup.words.about } : null;
+  if (!setup) return null;
+  return {
+    id: setup.id,
+    name: shortName(setup.words.name),
+    about: setup.words.about,
+    expects: expectsWords(setup.words.expects),
+    ways: (setup.words.ways ?? []).map((w) => ({ name: w.name, playbook: shortName(getSetup(w.playbook)?.words.name ?? w.playbook) })),
+    trade,
+  };
 }
 
 export async function GET(
@@ -219,6 +234,8 @@ export async function GET(
       : writtenUp;
 
   let position: PositionInfo | null = null;
+  // On a holding: this trade's expectation, as its buy priced it (the opening Order's, lib/agent/expectation.ts).
+  let tradeExpectation: { paid: number; to: number; deadline: string } | null = null;
   // The trade page pins its own row (`?position=`): the one trade it is
   // about, whatever the thesis's status has since become. The sheet takes
   // the thesis's current trade: open or proposed first, else the last one
@@ -290,6 +307,18 @@ export async function GET(
     }
     if (pos) {
       const closed = pos.status === "CLOSED";
+      if (!closed) {
+        const opened = await prisma.order.findFirst({
+          where: { positionId: pos.id, intent: "OPEN", status: "FILLED" },
+          orderBy: { createdAt: "asc" },
+          select: { expectation: true, filledAt: true },
+        });
+        const e = parseExpectation(opened?.expectation);
+        // Only the playbook the stock is on now: a buy made on another one expected something else.
+        if (e && e.to != null && e.setupId === thesis.setupId && pos.avgCost != null) {
+          tradeExpectation = { paid: Number(pos.avgCost), to: e.to, deadline: expectationDeadline(e, opened?.filledAt ?? pos.openedAt) };
+        }
+      }
       const traded = pos._count.orders > 0;
       // A buy that never filled and waits on nothing: how its order ended, from the order itself.
       const opening = !traded && !(pos.orders ?? []).length
@@ -423,7 +452,7 @@ export async function GET(
     invalidatedAt: thesis.invalidatedAt,
     invalidReason: thesis.invalidReason,
     retiredReason: thesis.retiredReason,
-    playbook: playbookOf(thesis.setupId),
+    playbook: playbookOf(thesis.setupId, tradeExpectation),
     // One chart line per trigger at a typed price, labelled with its own
     // sentence. Nothing stores a level: a stock has triggers and nothing else.
     priceLines: priceLines(triggers),

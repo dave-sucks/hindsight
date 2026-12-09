@@ -16,7 +16,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 
 import { analystBrief, fenceLines, playbookChecks, type BriefAnalyst } from "@/lib/agent/analyst-brief";
-import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { expectsWords, getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
 import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
@@ -213,20 +213,21 @@ describe("the writer names a setup by id from the same lines", () => {
 
 describe("playbookChecks", () => {
   const pullback = getSetup("MA_PULLBACK")!;
-  it("cuts of one text, the playbook's words: what it is, what qualifies, how to read it, its rules", () => {
+  it("cuts of one text, the playbook's words: what it is, what it expects, what qualifies, how to read it, its rules", () => {
     const w = pullback.words;
     const all = playbookChecks(pullback);
     expect(all).toEqual([
       `${w.name} (MA_PULLBACK): ${w.about}`,
+      `What it expects: a buy expects ${expectsWords(w.expects)}`,
       `What qualifies: ${w.qualifies.join("; ")}`,
       `Its rules: ${w.rules.join("; ")}`,
       `How to read it: ${w.howToRead.join("; ")}`,
     ]);
-    expect(playbookChecks(pullback, "about")).toEqual(all.slice(0, 3));
-    expect(playbookChecks(pullback, "held")).toEqual([all[0], all[2]]);
+    expect(playbookChecks(pullback, "about")).toEqual(all.slice(0, 4));
+    expect(playbookChecks(pullback, "held")).toEqual([all[0], all[1], all[3]]);
     // What a row's fire checks, on a watch and on a holding: how to read it.
-    expect(playbookChecks(pullback, "decision")).toEqual([all[3]]);
-    expect(playbookChecks(pullback, "holding")).toEqual([all[3]]);
+    expect(playbookChecks(pullback, "decision")).toEqual([all[4]]);
+    expect(playbookChecks(pullback, "holding")).toEqual([all[4]]);
   });
   it("carries no trigger rule in words", () => {
     expect(playbookChecks(pullback).filter((l) => /^(Entry|Stop|Take profit|Manage|Time)/.test(l))).toEqual([]);
