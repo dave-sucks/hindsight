@@ -5,7 +5,7 @@
  *   LONG / SHORT: core_belief (not empty) and kpis (two or more lines).
  *   PASS and an unresearched seed: no belief contract here.
  *
- * Why: without a belief and the KPIs that test it, a look can't tell whether
+ * Why: without a belief and the KPIs that test it, a review can't tell whether
  * news or a fired trigger touches the reason we own the stock, and the trade
  * evaluator can't grade a closed trade against what we claimed.
  */

@@ -222,7 +222,7 @@ describe("a playbook line already on the stock under another action", () => {
   const floor: Trigger = { id: "floor123", action: "EXIT", source: "AGENT", predicate: { watch: "price", is: "below", value: 1050 }, rationale: "The base's low." };
   const based = { ...SNDK_CHART, base: { pivot: 1110, low: 1060 } };
 
-  it("H2, the close under the pivot, is refused and named as the look the stock has", async () => {
+  it("H2, the close under the pivot, is refused and named as the review the stock has", async () => {
     const r = await edit({ add: [{ playbook_trigger: "H2" }] }, { status: "HOLDING", setupId: "BASE_BREAKOUT", triggers: [floor, look] }, based);
     expect(ops(r)[0]).toMatchObject({ ok: false });
     expect(ops(r)[0].reason).toContain('already has H2 as "Review if below $1105 · only on the close": that is this line');

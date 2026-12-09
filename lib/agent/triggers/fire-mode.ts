@@ -101,7 +101,7 @@ export function fireModeWords(t: { action: string; fireMode?: FireMode | null })
 /**
  * What a fire does, said to the agent that wrote the trigger beside its sentence: "when it fires: the stock
  * leaves the watchlist and no agent looks". BWXT 2026-11-19: a Stop watching line saved with "worth reviewing immediately" as its reason, and
- * nothing said a fire ends the watch with no look.
+ * nothing said a fire ends the watch with no review.
  */
 export function onFireMeans(t: { action: string; fireMode?: FireMode | null }): string {
   if (t.action === "STOP_WATCHING") return "the stock leaves the watchlist and no agent looks";

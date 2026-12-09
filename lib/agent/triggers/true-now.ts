@@ -76,7 +76,7 @@ export async function readNow(
 
 /**
  * The triggers that hold at today's price or chart. A clock is left out: it is
- * due by the date, and its run is the look it asks for (MA's 7-day review was
+ * due by the date, and its run is the review it asks for (MA's 7-day review was
  * due on its first check). One that can't be read holds nothing. Pure.
  */
 export function holdingNow(triggers: Trigger[], read: EvaluationContext): Trigger[] {

@@ -1,7 +1,7 @@
 /**
  * The column names an agent's text quotes are the stock table's own
  * (lib/agent/stock-table.ts): a renamed column fails here, not silently in a
- * run that looks for a column that is gone (the #1250 review).
+ * run that reviews for a column that is gone (the #1250 review).
  */
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";

@@ -56,6 +56,6 @@ export async function GET(
     { id: thesis.id, ticker: thesis.ticker, createdAt: thesis.createdAt, closedAt: thesis.closedAt, invalidatedAt: thesis.invalidatedAt, analystId: thesis.researchRun?.agentConfigId ?? null },
     limit,
   );
-  // One item per look on the screen: its fire and trigger edits inside it (foldLooks).
+  // One item per review on the screen: its fire and trigger edits inside it (foldLooks).
   return NextResponse.json({ updates: foldLooks(feed).map(serializeFeedItem) });
 }

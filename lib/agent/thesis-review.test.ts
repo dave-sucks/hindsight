@@ -42,13 +42,13 @@ describe("how a review of a thesis ends", () => {
     ok({ verdict: "UNCHANGED", outlookTo: "NEUTRAL", convictionFrom: "HIGH" });
   });
 
-  it("a stock with a view and no outlook yet gets one at its first look; a seed has none to rate", () => {
+  it("a stock with a view and no outlook yet gets one at its first review; a seed has none to rate", () => {
     refused({ outlookFrom: null }, "has no outlook yet");
     ok({ outlookFrom: null, outlookTo: "NEUTRAL" });
     ok({ outlookFrom: null, hasView: false });
   });
 
-  it("a new conviction or outlook with no reason refuses the whole note, so one look is one line", () => {
+  it("a new conviction or outlook with no reason refuses the whole note, so one review is one line", () => {
     refused({ verdict: "WEAKER", convictionTo: "LOW", convictionReason: undefined }, "Send conviction_rationale");
     refused({ outlookTo: "NEUTRAL", outlookReason: " " }, "Send your rewritten opinion");
     // The level it already has, sent again, is no change and needs no reason.

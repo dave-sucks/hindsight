@@ -196,7 +196,7 @@ describe("a stock is not sent twice", () => {
 });
 
 describe("a write-up that completed but left no view is paid for once a week, not every morning", () => {
-  it("COGT's run, completed 2 days ago: COGT waits, and the log says it needs a look", async () => {
+  it("COGT's run, completed 2 days ago: COGT waits, and the log says it needs a review", async () => {
     const m = await morning({ thesis: watchRows(), researchRun: [cogtRun(daysAgo(2, MORNING))] });
     expect(sentTickers(m)).toEqual(["ABBV", "MA"]);
     expect(m.writeups?.skipped).toContain("COGT (written up 2026-10-13 but no view — needs a look)");

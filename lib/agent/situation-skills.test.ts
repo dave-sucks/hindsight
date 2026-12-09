@@ -140,10 +140,10 @@ describe("what the skills say", () => {
       "Its month against the S&P and its sector",
       "no change is an answer",
     ]) expect([words, review.includes(words)]).toEqual([words, true]);
-    // A report or a filing is a thing to read here, never the look's kind: those looks go to their own skills.
+    // A report or a filing is a thing to read here, never the review's kind: those reviews go to their own skills.
     expect(review.match(/report (came|is out|day)|filing (came|landed)|no view|write-up|Writer reads|restatement|Nothing may have happened|change a trigger or say/gi)).toBeNull();
   });
-  it("a sale: that the trigger was the decision is Reading a stock's, once (expert review F1-19); the look says why we planned to sell there, holds only on evidence the stock should go well higher; after the owner declines the sale the stop stays: raise it or sell again, never lower it (the owner, Dec 4)", () => {
+  it("a sale: that the trigger was the decision is Reading a stock's, once (expert review F1-19); the review says why we planned to sell there, holds only on evidence the stock should go well higher; after the owner declines the sale the stop stays: raise it or sell again, never lower it (the owner, Dec 4)", () => {
     for (const words of ["1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "Did the owner decline this sale? Read their words.", "After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it.", "Far under the floor in a market flush, sell as the playbook's rules say"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
     expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse|made while calm|Nothing in the business broke/);
     expect(instructionText("rules.md")).toContain("A sale at a price needs nothing in the business to break: a floor is where the buy said we were wrong, and a give-back protects a gain the stock already made.");

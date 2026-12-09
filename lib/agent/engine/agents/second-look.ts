@@ -1,5 +1,5 @@
 /**
- * Second look (expert review 5.9-5): a discovery agent. Each Monday after the
+ * Second review (expert review 5.9-5): a discovery agent. Each Monday after the
  * close, it screens one analyst's universe for the stocks that reported a few
  * weeks ago, passed its report playbook's test on the report day, and have
  * since pulled back to a rising average the way its pullback playbook buys:

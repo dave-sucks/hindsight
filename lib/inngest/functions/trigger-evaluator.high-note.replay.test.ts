@@ -1,5 +1,5 @@
 /**
- * A high note from the Market Reviewer starts a look through a trigger the
+ * A high note from the Market Reviewer starts a review through a trigger the
  * owner saved, and only through one. The case: Friday 2026-11-13, the 7:30 AM
  * note on NVDA (its CEO resigned), marked high, with the account rule "Review
  * if the Market Reviewer writes a high note on it" set to Send to Agent. The

@@ -21,7 +21,7 @@
  * six, because "and the plan has not changed since" is the half that
  * matters.
  *
- * A written answer does NOT reset the count. A run that looks and says
+ * A written answer does NOT reset the count. A run that reviews and says
  * "I checked, the plan stands" has answered that day's fire, but the plan
  * did not move, so the next line still says how long this has run. That is
  * the point: the tenth "I checked" should look different from the first.
@@ -151,7 +151,7 @@ function buildLine(
   const what = lastChangedAt
     ? `its triggers have not changed since ${day}`
     : `its triggers have not changed since it started firing on ${day}`;
-  // The fact only: what a look does with a repeat is its skill's (review.md: no change is an answer; a price look
+  // The fact only: what a review does with a repeat is its skill's (review.md: no change is an answer; a price review
   // that brings the same answer twice moves). Expert review 3.4-4.
   return `This has fired ${fireCount} times and ${what} (${daysUnchanged}d).`;
 }

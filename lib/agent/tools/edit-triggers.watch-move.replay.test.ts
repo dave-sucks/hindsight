@@ -53,7 +53,7 @@ const activity = (r: Awaited<ReturnType<typeof move>>) =>
   r.db.store.thesisUpdate.flatMap((u) => ((u.fieldChanges as { triggerOps?: { to: Array<{ text: string }> } })?.triggerOps?.to ?? []).map((o) => o.text));
 
 describe("the move on a watch", () => {
-  it("from its watching playbook onto a way: the looks come off, the way's lines go on, the owner's line stays", async () => {
+  it("from its watching playbook onto a way: the reviews come off, the way's lines go on, the owner's line stays", async () => {
     const r = await move("BASE_BREAKOUT", "LEADER_WATCH");
     expect(r.refused).toBe(false);
     expect(stored(r).setupId).toBe("BASE_BREAKOUT");
@@ -67,7 +67,7 @@ describe("the move on a watch", () => {
     expect((r.result.summary ?? "").split("Playbook now").length - 1).toBe(1);
   });
 
-  it("back onto the watching playbook: the way's lines come off and its looks go on, no buy among them", async () => {
+  it("back onto the watching playbook: the way's lines come off and its reviews go on, no buy among them", async () => {
     const r = await move("LEADER_WATCH", "BASE_BREAKOUT");
     expect(r.refused).toBe(false);
     const now = (stored(r).triggers as Trigger[]).filter((t) => t.id !== "owner-1");

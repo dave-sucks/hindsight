@@ -83,7 +83,7 @@ describe("three days of real rows", () => {
     expect(tally(f.looks, (l) => l.outcome)).toEqual({ note: 9, trade: 6, plan: 1, refused: 1 });
     expect(tally(f.looks, (l) => l.situations)).toEqual({ review: 8, "possible sell": 6, "floor to fix": 2, "possible buy": 2, "just sold": 1 });
     expect(unanswered(f.looks)).toEqual([]);
-    // MU moved from one analyst to another on the 3rd: a look is its run's analyst's.
+    // MU moved from one analyst to another on the 3rd: a review is its run's analyst's.
     expect(f.looks.filter((l) => l.ticker === "MU" && l.by === "Morning run").map((l) => [l.date, l.analyst])).toEqual([
       ["2026-12-02", "Secular Compounder"], ["2026-12-04", "Tech Leaders"],
     ]);
@@ -158,7 +158,7 @@ describe("how a run ended", () => {
     expect(ended({ status: "PENDING", startedAt: at("2026-12-04T21:25:00Z") })).toEqual({ end: "Waiting to start", failed: false });
   });
 
-  it("carries a failed run's reason and its one line onto its row, and onto the looks it owed", () => {
+  it("carries a failed run's reason and its one line onto its row, and onto the reviews it owed", () => {
     const f = facts({
       runs: [run("m1", { status: "FAILED", endReason: "step_limit", endNote: "Stopped at step 65 with 4 stocks unanswered." }), run("c1", { mode: "PRINCIPAL_CHAT" })],
       reads: [{ runId: "m1", list: "read", thesisId: null, ticker: null, codes: [] }, { runId: "m1", list: "work", thesisId: "t1", ticker: "CEG", codes: ["PROTECTIVE_SALE", "STALE_RESEARCH"] }],
@@ -243,7 +243,7 @@ describe("what a fire led to", () => {
     expect(f.looks.map((l) => [l.by, l.kind, l.situations])).toEqual([["Trigger run", "Sell", ["possible sell"]], ["Trigger run", "Sell", ["possible sell"]]]);
   });
 
-  it("names what a morning look was about from its situations", () => {
+  it("names what a morning review was about from its situations", () => {
     expect(lookKind(["REVIEW_DUE", "SALE_FIRED"])).toBe("Sell");
     expect(lookKind(["BUY_FIRED"])).toBe("Buy");
     expect(lookKind(["ADD_FIRED", "REVIEW_DUE"])).toBe("Add");

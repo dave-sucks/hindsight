@@ -54,7 +54,7 @@ describe("Dec 3: the floor each holding shows is its own trigger, not the copy s
     expect(Object.fromEntries(floors)).toEqual({ pos_nvda: 148, pos_iot: 41, pos_pltr: 172.23 });
   });
 
-  it("a review line under the price is a look, not a floor; of two sales the tighter one is the floor", () => {
+  it("a review line under the price is a review, not a floor; of two sales the tighter one is the floor", () => {
     expect(holdingFloor({ direction: "LONG", avgCost: 205.4, triggers: [look("l", 190)] })).toBeNull();
     expect(holdingFloor({ direction: "LONG", avgCost: 192.01, triggers: [sale("a", 160), sale("b", 172.23)] })).toBe(172.23);
   });

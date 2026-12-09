@@ -17,7 +17,7 @@ export const volume: MeasureDef = {
   // "on 2× normal volume or more"
   word: "On",
   value: { suffix: "× normal volume or more", placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
-  // Heavy volume is a sign something happened: its look is news.
+  // Heavy volume is a sign something happened: its review is news.
   wakes: () => "NEWS",
   fresh: () => ({ watch: "volume" }),
   fits: (c) => c.value != null,

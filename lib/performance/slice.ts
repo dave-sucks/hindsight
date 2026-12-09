@@ -180,7 +180,7 @@ export function byTrigger(fires: readonly FireFact[], proposal: ReadonlyMap<stri
 
 export interface StockRow { thesisId: string; ticker: string; analyst: string; fires: number; looks: number; proposals: number; filled: number; expired: number; waiting: number }
 
-/** Each stock with anything on it: its fires, the looks it got, its proposals and how they ended. Busiest first. */
+/** Each stock with anything on it: its fires, the reviews it got, its proposals and how they ended. Busiest first. */
 export function byStock(fires: readonly FireFact[], looks: readonly LookFact[], proposals: readonly ProposalFact[]): StockRow[] {
   const out = new Map<string, StockRow>();
   const row = (x: { thesisId: string; ticker: string; analyst: string }) => {

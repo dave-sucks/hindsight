@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The one section label — "Recent activity", "Core thesis", "Triggers",
- * "Price targets". Its look lives here and nowhere else, so changing it
+ * "Price targets". Its review lives here and nowhere else, so changing it
  * changes every surface at once. Regular case since 2026-11-05 (the owner:
  * no uppercase anywhere on these pages). `action` is the small control at the
  * right edge of the same row (Add, View all).

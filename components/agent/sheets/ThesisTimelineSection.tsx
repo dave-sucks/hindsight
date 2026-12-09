@@ -211,8 +211,8 @@ function assembleRows(updates: TimelineUpdate[], filter: TimelineFilter, open: S
       return { ...r, description: r.description ? `${r.description} ${sourced}` : sourced };
     }),
   );
-  // A look is titled "Reviewed", why and its verdict; everything else that
-  // happened keeps its own title. A proposal or a trade that carries a look
+  // A review is titled "Reviewed", why and its verdict; everything else that
+  // happened keeps its own title. A proposal or a trade that carries a review
   // says the trigger whole at the head of the line under its title. Every row
   // has a title line, so the paragraph always sits under it, never beside the
   // price and the actions.

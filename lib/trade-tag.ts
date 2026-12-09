@@ -36,7 +36,7 @@ export type TradeAction = "BUY" | "ADD" | "TRIM" | "SELL" | "SHORT" | "COVER" | 
 export type TradeState = "proposed" | "placed" | "filled" | "ended" | "blocked";
 /** What the line is: something asked of you, an order sent, a trade that happened, or a trigger's trade the analyst let go (the owner, 2026-12-08). */
 export type TradeKind = "Proposal" | "Order" | "Trade" | "Skipped";
-/** The look, by where it stands: the one table every surface draws from. */
+/** The review, by where it stands: the one table every surface draws from. */
 export type TradeTone = "open" | "working" | "done" | "ended";
 
 export interface TradeTag {
@@ -111,7 +111,7 @@ export function tradeLabel(tag: TradeTag): string {
   return `${kindOf(tag)} · ${TRADE_ACTION_WORD[tag.action]}`;
 }
 
-/** Everything the look needs, from the tag alone. */
+/** Everything the review needs, from the tag alone. */
 export function tradeLook(tag: TradeTag): { tone: TradeTone; dot: string; faded: boolean; shimmer: boolean; label: string; kind: TradeKind } {
   const tone = toneOf(tag);
   return { tone, dot: TRADE_DOT[tone], faded: tone === "ended", shimmer: tone === "open", label: tradeLabel(tag), kind: kindOf(tag) };

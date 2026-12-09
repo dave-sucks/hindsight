@@ -2,7 +2,7 @@
  * A reviewed change says why on the stock's Activity line (expert review 1.8).
  *
  * Bringing PRAX's watch onto the new Before an event playbook changes its buy,
- * adds a look the day after the decision and takes its old lines off, each
+ * adds a review the day after the decision and takes its old lines off, each
  * through the owner's own trigger edit. Bare, those lines read as the owner
  * clicking; with the review's reason after them, the owner and the look-back
  * read why. A click in the dialog is logged as it always was.

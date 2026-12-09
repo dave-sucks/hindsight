@@ -82,7 +82,7 @@ describe("the sale on the close is its own slot, beside the floor", () => {
     const toClose = { ...floor, predicate: { watch: "price", is: "below", value: 97.52, settings: { close: true } } } as Trigger;
     expect(protectiveRatchetViolations({ direction: "LONG", before: [floor], after: [toClose], inherited: [] }).map((v) => v.reason)).toEqual(["LOWERED"]);
     expect(protectiveRatchetViolations({ direction: "LONG", before: [toClose], after: [floor], inherited: [] })).toEqual([]);
-    // Turned into a look, it is gone as a stop.
+    // Turned into a review, it is gone as a stop.
     expect(protectiveRatchetViolations({ direction: "LONG", before: [closeSale], after: [{ ...closeSale, action: "REVIEW" }], inherited: [] }).map((v) => v.reason)).toEqual(["REMOVED"]);
   });
 });
@@ -98,7 +98,7 @@ describe("the playbooks' failure lines (expert review F2-6)", () => {
     }
   });
 
-  it("the gap day's middle stays a look", () => {
+  it("the gap day's middle stays a review", () => {
     expect(line("EPISODIC_PIVOT", "{gapDayMid}")).toMatchObject({ action: "REVIEW", fireMode: "ASK_NOW" });
   });
 });
@@ -159,7 +159,7 @@ describe("CSCO's pivot look counts as the breakout's line (the second read of #1
   });
 
   // The third read of #1320: the owner's look on the close is his, never the breakout's line.
-  it("the owner's own look on the close is no stand-in: the sale is written and the block says it's not on the stock", () => {
+  it("the owner's own review on the close is no stand-in: the sale is written and the block says it's not on the stock", () => {
     const his: Trigger = { ...look, id: "his", source: "PRINCIPAL", predicate: { watch: "price", is: "below", value: 70.2, settings: { close: true } } };
     expect(onStockBySlot([cscoFloor, his])(pivotLine)).toBeNull();
     const { ops } = holdingLineOps(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, [cscoFloor, his], { chart: chart as never, buy: 106, sale: 101.98 });

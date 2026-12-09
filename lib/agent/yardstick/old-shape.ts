@@ -201,7 +201,7 @@ export function todayWithNoteless(calls: Call[], run: OldShapeRun | boolean = {}
 }
 
 /**
- * Whether a run's thesis edits or trades so far still wait for their note: a look ends
+ * Whether a run's thesis edits or trades so far still wait for their note: a review ends
  * with its note, and since 2026-11-18 the note and a trigger edit or a trade are two
  * calls where one carried both. A replay that stopped at the edit graded
  * a run that was about to write its note as one that never did.

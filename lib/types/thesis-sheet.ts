@@ -187,7 +187,7 @@ export interface ThesisDossier {
   priceLines: PriceLine[];
   catalystDate: string | null;
   /**
-   * When this thesis next comes due for a look — DERIVED at read time from
+   * When this thesis next comes due for a review — DERIVED at read time from
    * the last actual review + the cadence on the resolved ladder (DAV-221;
    * there is no stored column). Null = no scheduled review.
    */
@@ -413,7 +413,7 @@ export interface FilingEntry {
   items: string[];
   /** YYYY-MM-DD */
   filedDate: string;
-  /** How urgent a look it deserves. */
+  /** How urgent a review it deserves. */
   tier: "RED" | "MATERIAL" | "CONTEXT";
   /** The document on sec.gov. */
   url: string;

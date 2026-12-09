@@ -105,7 +105,7 @@ describe("the instruction files", () => {
       const own = r.instructions.filter(isFile);
       expect([r.id, own.length]).toEqual([r.id, 1]);
       expect([r.id, ownFile(r)]).toEqual([r.id, `${r.id.replace(/_/g, "-")}.md`]);
-      // A file imported by an imported file counts too (how-you-write.md by the rules; opinion-rules.md by the research rules; conviction.md by how a look ends and the opinion rules).
+      // A file imported by an imported file counts too (how-you-write.md by the rules; opinion-rules.md by the research rules; conviction.md by how a review ends and the opinion rules).
       const deep = (f: string): string[] => [f, ...importsOf(f).flatMap(deep)];
       for (const e of r.instructions) if (isFile(e)) for (const f of deep(e)) named.add(f);
     }

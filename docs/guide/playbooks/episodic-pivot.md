@@ -70,13 +70,13 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
   - **What a buy expects:** +25% from the buy in about 30 trading days, wrong under the gap day's low. A playbook's expectation can now be a gain from the buy in percent as well as a chart level.
   - **The buy:** one buy, above the gap day's high. The day-2 clause left its reason.
   - **Taking profit:** a third comes off, sent to the agent, once the stock is up 1% or more on the buy five trading days in. Its reason says the floor moves up to the buy. The 1% is the smallest move the % measure takes, the same gate as the account's give-back.
-  - **The 5-day look:** it now says what it is for: a gap with no follow-through has failed.
-  - **The weekly look:** it says that two weeks with no buy means a base. It is on the watch only; a holding has nothing to re-price.
-  - **The middle of the gap day:** the watch's look at a close under it is gone. It is a failure sign the run weighs at its looks, and the holding keeps its own look at the middle.
+  - **The 5-day review:** it now says what it is for: a gap with no follow-through has failed.
+  - **The weekly review:** it says that two weeks with no buy means a base. It is on the watch only; a holding has nothing to re-price.
+  - **The middle of the gap day:** the watch's look at a close under it is gone. It is a failure sign the run weighs at its reviews, and the holding keeps its own look at the middle.
   - **Who belongs:** three lines replace five. "Ideally 10× volume" made no difference, and the universe already handles liquidity.
   - **Half the risk (the owner's call).** A gap buy risks half the usual amount, the way a bet into an all-or-nothing event does, until 20 of our own gap buys show they beat the market. Then the owner restores it or deletes the playbook. A desk sizes a setup with no measured edge as a starter, and on the whole market this one's checkable rules made nothing. The buy's sizing line says "× 0.5 for a gap buy, until 20 of our own beat the market".
   - **Confirmation and failure:** the words now match the triggers. "Volume fades on day 2" went because day-2 volume is always lower than the gap day's.
-  - **The weekly look's way out (gap g-ep-two-week-look):** it names no playbook. It says "another of the analyst's playbooks that fits, or let it go", since PEAD Specialist has neither the base breakout nor the momentum flag.
+  - **The weekly review's way out (gap g-ep-two-week-look):** it names no playbook. It says "another of the analyst's playbooks that fits, or let it go", since PEAD Specialist has neither the base breakout nor the momentum flag.
 
 ## Open questions
 

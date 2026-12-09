@@ -40,7 +40,7 @@ describe("every sale retires the stock; the Just sold look decides what comes ne
 
       const row = (db.store.thesis as Array<Record<string, unknown>>)[0];
       expect(row).toMatchObject({ status: "RETIRED", retiredReason: "SOLD", closeReason: sale.closeReason });
-      // Its triggers are left as they were: watch_again takes the sale lines off if the look watches it again.
+      // Its triggers are left as they were: watch_again takes the sale lines off if the review watches it again.
       expect(row.triggers).toEqual([floor]);
       const closed = (db.store.thesisUpdate ?? []).filter((u) => u.type === "CLOSED");
       expect(closed).toEqual([expect.objectContaining({ fieldChanges: expect.objectContaining({ status: { from: "HOLDING", to: "RETIRED" } }) })]);

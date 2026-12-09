@@ -48,7 +48,7 @@ export function measuresOf(predicate: unknown): MeasureDef[] {
   return out;
 }
 
-/** What a look on this condition is about, each once, in the condition's order: a report coming or out, a filing, or news and a big move (each measure's `wakes`). */
+/** What a review on this condition is about, each once, in the condition's order: a report coming or out, a filing, or news and a big move (each measure's `wakes`). */
 export function wakesOf(predicate: unknown): Wake[] {
   const out: Wake[] = [];
   const walk = (w: When): void => {
@@ -64,7 +64,7 @@ export function wakesOf(predicate: unknown): Wake[] {
 
 /**
  * A fire or a match. A trade the trigger was written for is that trade's situation: the decision was made
- * when it was written. A look is what its trigger watches: a report coming or out, a filing, news or a big
+ * when it was written. A review is what its trigger watches: a report coming or out, a filing, news or a big
  * move (expert review 3.3); anything else, the clock or a price reaching a level, is a review.
  */
 function fireCodes(s: SituationSources, triggerId: string, action: string): SituationCode[] {
@@ -120,7 +120,7 @@ export const SITUATIONS: Record<SituationCode, { name: string; skill: string }> 
   REPORT_AHEAD: { name: "report coming", skill: "report-ahead.md" },
   REPORT: { name: "report out", skill: "report.md" },
   FILING: { name: "SEC filing", skill: "filing.md" },
-  // A look woken by the Market Reviewer's high note, a sharp move or heavy volume.
+  // A review woken by the Market Reviewer's high note, a sharp move or heavy volume.
   NEWS: { name: "news or big move", skill: "news.md" },
   PROTECTION: { name: "floor to fix", skill: "floor-to-fix.md" },
   REVIEW_DUE: { name: "review", skill: "review.md" },
@@ -168,7 +168,7 @@ export interface SituationLabel {
   lead: boolean;
 }
 
-/** The decision a trigger puts on the table, by its action. A review names no direction: the look decides. */
+/** The decision a trigger puts on the table, by its action. A review names no direction: the review decides. */
 const DECISION: Record<string, string> = { EXIT: "Possible sell", TRIM: "Possible trim", ENTER: "Possible buy", ADD: "Possible add", REVIEW: "Review" };
 /** A trim says its size: "Possible trim 30%". */
 const decisionOf = (action: string, t?: { trimPct?: number | null }) => (action === "TRIM" && t ? `${DECISION.TRIM} ${trimPctOf(t)}%` : (DECISION[action] ?? actionLabel(action)));

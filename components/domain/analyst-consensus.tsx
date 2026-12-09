@@ -29,7 +29,7 @@
  *     targets" card drew our own plan here; the plan is the triggers and
  *     the chart's lines, and the word "target" means what the Street expects.
  *
- * One look for every gauge (the owner, 2026-11-05): the ruler, the ratings
+ * One review for every gauge (the owner, 2026-11-05): the ruler, the ratings
  * bar and the Company tab's range bars are all the range bar's height, with
  * square ends, on one muted color (`muted-foreground/25`); a price on any
  * of them is a white line.

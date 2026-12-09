@@ -48,7 +48,7 @@ export interface FireFact {
 export interface LookFact {
   runId: string; date: string; thesisId: string; ticker: string; analystId: string | null; analyst: string;
   by: "Morning run" | "Trigger run";
-  /** What the look was about: Sell, Trim, Buy, Add or Review. */
+  /** What the review was about: Sell, Trim, Buy, Add or Review. */
   kind: string; situations: string[]; outcome: Outcome;
   /** How its run ended. */
   runEnd: string; orders: string[];
@@ -97,7 +97,7 @@ export function runEndOf(r: Pick<RunRow, "status" | "startedAt" | "createdAt" | 
   return { end: r.status === "PENDING" ? "Waiting to start" : "Running", failed: false };
 }
 
-/** What a morning look was about, from its situations: a fired sale, buy or add, else a review. */
+/** What a morning review was about, from its situations: a fired sale, buy or add, else a review. */
 export function lookKind(codes: readonly string[]): string {
   if (codes.includes("SALE_FIRED")) return "Sell";
   if (codes.includes("BUY_FIRED")) return "Buy";

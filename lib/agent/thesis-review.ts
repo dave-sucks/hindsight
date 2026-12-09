@@ -1,11 +1,11 @@
 /**
- * How a review of a thesis ends (roadmap 21). A look by the stock's analyst
+ * How a review of a thesis ends (roadmap 21). A review by the stock's analyst
  * ends with one note, and the note's last word is its verdict: what the
- * evidence since the last look did to the belief as written. Outlook,
+ * evidence since the last review did to the belief as written. Outlook,
  * conviction and the opinion are the thesis's state; they change only in
  * that note's save, and nothing adds verdicts up.
  *
- * Five things send a look's note back whole, each with what to send:
+ * Five things send a review's note back whole, each with what to send:
  * 1. no verdict;
  * 2. conviction rising without STRONGER, or falling without WEAKER or BROKEN;
  * 3. a new conviction with no reason, or a new outlook with no rewritten opinion;
@@ -15,7 +15,7 @@
  *    current view, the next run starts from it, and a broken case always
  *    changes it.
  *
- * Otherwise an opinion sent is saved. A look sends one when its call
+ * Otherwise an opinion sent is saved. A review sends one when its call
  * changed, whether the case or the price changed it: the analyst's judgment
  * (how-a-review-ends.md), never checked here. The verdict is about the case
  * alone, so it can't tell (MU, Dec 1: an UNCHANGED look that proposed the

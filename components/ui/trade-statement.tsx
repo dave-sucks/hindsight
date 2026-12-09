@@ -13,7 +13,7 @@
  * says "Bought" / "Sold" (event log) with the sentence as muted secondary text.
  * The trade detail header + thesis sheet pass NO label, so the sentence itself
  * is the primary font-medium line ("● Bought 7 shares at $X, now trading at
- * $Y ...... −$Z"). Same component, one look.
+ * $Y ...... −$Z"). Same component, one review.
  *
  * This component is chrome-agnostic: it renders just the flex row. Callers
  * wrap it however they need — a rounded muted box (thesis card / sheet), a

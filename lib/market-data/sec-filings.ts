@@ -8,7 +8,7 @@
  * A filing is an event with a code. Every 8-K carries SEC item codes — a
  * fixed government list (`5.02` an officer leaving or joining, `4.02` past
  * financials can't be relied on). The code IS the event; no AI classifies
- * it. The tier table below decides how urgent a look it deserves. It lives
+ * it. The tier table below decides how urgent a review it deserves. It lives
  * here, in code, so no prompt has to memorize the codes.
  *
  * Two EDGAR endpoints:

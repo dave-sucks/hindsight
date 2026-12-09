@@ -7,7 +7,7 @@
  * and every note the Market Reviewer writes (on one stock or several, with
  * its impact and effect), is one SharedNote row, and each covered stock reads it.
  * A note puts no stock on a run's list. A Market Reviewer note marked high can
- * start a look through a trigger that watches notes (condition/measures/news.ts).
+ * start a review through a trigger that watches notes (condition/measures/news.ts).
  *
  * Audiences:
  * - STOCKS: the stocks it names. A note in each one's Activity.

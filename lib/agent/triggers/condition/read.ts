@@ -233,7 +233,7 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
   },
 
   note: {
-    // A high note on the stock, written since this trigger last fired: one look per note.
+    // A high note on the stock, written since this trigger last fired: one review per note.
     holds: (_c, ctx) => (ctx.notes ?? []).some((n) => ctx.firedAt == null || n.createdAt.getTime() > ctx.firedAt.getTime()),
     oncePerEvent: () => true,
   },

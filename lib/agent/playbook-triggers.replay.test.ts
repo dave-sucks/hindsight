@@ -382,7 +382,7 @@ describe("AAPL 2026-11-13, fixed forward", () => {
     await onStore(430, async () =>
       (await import("@/lib/proposals/thesis-flips")).closeThesisForPosition({ analystId: REPLAY_ANALYST_ID, ticker: T, positionId: String(position.id), closeReason: "TARGET", rationale: null, priceAtTime: 430 }),
     );
-    // A sale at a target is a sale like any other: the look decides whether it is watched again (watch_again takes the sale lines off then).
+    // A sale at a target is a sale like any other: the review decides whether it is watched again (watch_again takes the sale lines off then).
     expect(thesis()).toMatchObject({ status: "RETIRED", retiredReason: "SOLD" });
     expect(stockTriggers()).toEqual(before);
   });

@@ -142,7 +142,7 @@ export const getTheses = defineTool({
   // morning read on 2026-10-02, and the row's `context` already sums it up.
   // The bull and bear cases come with
   // include_research. A run left to ask for more rarely does
-  // (now-needs-research, 0/12), so what a look needs is on the row itself.
+  // (now-needs-research, 0/12), so what a review needs is on the row itself.
   forModel: (result, input, ctx) => {
     if (!result.ok) return result;
     const data = result.data as Record<string, unknown> | undefined;
@@ -541,7 +541,7 @@ export const getTheses = defineTool({
       // resolver already fetched it, so this costs a fetch of nothing.
       currentPrice: resolvedByThesisId.get(t.id)?.currentPrice ?? null,
       proposals: load.proposals.get(t.id) ?? [],
-      // Derived, not stored (DAV-221): last actual look + the cadence on
+      // Derived, not stored (DAV-221): last actual review + the cadence on
       // the resolved ladder. Null = no scheduled review (soft watch).
       reviewDueAt: derivedNextReviewAt({
         status: t.status,
@@ -711,7 +711,7 @@ export const getTheses = defineTool({
       };
     });
 
-    // ── The one look a sold stock gets (DAV-240) ────────────────────────
+    // ── The one review a sold stock gets (DAV-240) ────────────────────────
     // A sale joins this run's work list once, with its own facts, and the run
     // answers with the verbs it already has: keep watching with a re-entry
     // level, keep watching on a cadence, keep watching with nothing, or let it
@@ -884,7 +884,7 @@ export const getTheses = defineTool({
         quiet_theses: quietRows,
         ...(stocks ? { stocks } : {}),
         // Stocks sold in the last two weeks that no run has answered for
-        // yet (DAV-240). One look each, then they clear.
+        // yet (DAV-240). One review each, then they clear.
         ...(soldToReview.length > 0 ? { sold_to_review: soldToReview } : {}),
         ...(leftOut > 0
           ? { left_out: `${leftOut} more stock${leftOut === 1 ? "" : "s"} match${leftOut === 1 ? "es" : ""} this read and ${leftOut === 1 ? "is" : "are"} not shown; ask for ${leftOut === 1 ? "it" : "them"} by ticker or status.` }

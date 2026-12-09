@@ -90,7 +90,7 @@ const OUTLOOK_DOT: Record<string, string> = { BULLISH: "bg-positive", NEUTRAL: "
 // What we expect of the stock from here, as a fact chip at the right of the
 // opinion's label beside the conviction (the owner, 2026-12-04): "Bullish",
 // with its dot; the opinion under the label is its reason, so no tooltip.
-// Nothing until a look or the Writer has set it.
+// Nothing until a review or the Writer has set it.
 export function OutlookChip({ outlook }: { outlook: string | null | undefined }) {
   if (!outlook || !OUTLOOK_DOT[outlook]) return null;
   return (

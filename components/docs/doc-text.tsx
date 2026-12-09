@@ -86,7 +86,7 @@ const REFS: Record<DocSlug, { title: string; icon: LucideIcon }> = {
   triggers: { title: "triggers", icon: Zap },
   analysts: { title: "analysts", icon: UserRound },
   situations: { title: "situations", icon: Flag },
-  looks: { title: "how a look works", icon: Eye },
+  reviews: { title: "how a review works", icon: Eye },
   approvals: { title: "approvals", icon: CheckCircle2 },
   agents: { title: "how an agent is built", icon: Bot },
   "price-targets": { title: "price targets", icon: Target },

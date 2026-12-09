@@ -2,7 +2,7 @@
  * Schedule: every N days, N days from a date, and a named day. docs/plans/TRIGGER_TYPES.md §3.3.
  *
  * Days after the buy are trading sessions, the unit every playbook thinks in
- * ("20 sessions to work"): a holiday week doesn't shift the look (gap g-session-counts).
+ * ("20 sessions to work"): a holiday week doesn't shift the review (gap g-session-counts).
  * The review clock and the event date count calendar days.
  *
  * A named day ("Review on Dec 7, 2026": an investor day, a conference) is true
@@ -47,7 +47,7 @@ export function dayWords(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 }
 
-/** How far ahead a named day may be: a look past two years out is a guess, not a date. */
+/** How far ahead a named day may be: a review past two years out is a guess, not a date. */
 export const NAMED_DAY_MAX_YEARS = 2;
 
 /** True when the day is no more than two years from now. */
@@ -168,6 +168,6 @@ export const fromDate: MeasureDef = {
   window: (c) => (c.variable === "event" && c.is === "before") || afterBuyUntilOf(c) != null,
   fromTheBuy: (c) => c.variable === "buy",
   // The day after an event (an FDA decision, a vote) is that stock's news; a window opening before it, or a count from the buy, is a review (expert review 3.4-3).
-  // A named day is a day something happens on (an investor day, a conference): the same look as the day after an event.
+  // A named day is a day something happens on (an investor day, a conference): the same review as the day after an event.
   wakes: (c) => ((c.variable === "event" && c.is === "after") || namedDayOf(c) != null ? "NEWS" : null),
 };

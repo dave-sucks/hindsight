@@ -206,7 +206,7 @@ describe("a sale, an add and a take-back ask for a note on their stock, as their
     expect(waitsForNote([buy, note("t-panw")], run)).toBe(false);
   });
 
-  it("a sale with no note yet keeps the look going", () => {
+  it("a sale with no note yet keeps the review going", () => {
     expect(waitsForNote([sell], run)).toBe(true);
     expect(waitsForNote([sell, note("t-mu")], run)).toBe(false);
   });

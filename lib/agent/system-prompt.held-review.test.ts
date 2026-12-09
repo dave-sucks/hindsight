@@ -51,7 +51,7 @@ describe("answering a review: its skill, which the read carries with the stock",
     expect(review).toContain("Done: one note, what changed and the verdict; no change is an answer.");
   });
 
-  it("says what to do when a price look brings the same answer again (expert review 3.4-4)", () => {
+  it("says what to do when a price review brings the same answer again (expert review 3.4-4)", () => {
     expect(review).toContain("A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off.");
   });
 

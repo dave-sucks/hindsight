@@ -39,7 +39,7 @@ export type DocSlug =
   | "theses"
   | "triggers"
   | "situations"
-  | "looks"
+  | "reviews"
   | "approvals"
   | "agents"
   | "price-targets"
@@ -84,7 +84,7 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "triggers", title: "Triggers", group: "Concepts", icon: Zap, blurb: "One sentence each: sell below, add above, review every 30 days." },
   { slug: "analysts", title: "Analysts", group: "Concepts", icon: UserRound, blurb: "A trading style with its own universe, sizing and sell rules." },
   { slug: "situations", title: "Situations", group: "Concepts", icon: Flag, blurb: "The eight reasons a stock needs an answer today." },
-  { slug: "looks", title: "How a look works", group: "Concepts", icon: Eye, blurb: "One analyst answers one stock: what the news did to the case, what the stock is worth now, and whether to act, saved as one note." },
+  { slug: "reviews", title: "How a review works", group: "Concepts", icon: Eye, blurb: "One analyst answers one stock: what the news did to the case, what the stock is worth now, and whether to act, saved as one note." },
   { slug: "approvals", title: "Approvals", group: "Concepts", icon: CheckCircle2, blurb: "Analysts propose. You approve. Proposals expire after a day." },
   { slug: "agents", title: "How an agent is built", group: "Concepts", icon: Bot, blurb: "The five parts of every agent, how to change one, and how a change is checked." },
   { slug: "price-targets", title: "Price targets", group: "Concepts", icon: Target, blurb: "The house sets none, and there is no plan. A stock has its triggers; the Street's targets are a card and a price a trigger can watch." },

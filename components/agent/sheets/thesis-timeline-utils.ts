@@ -7,7 +7,7 @@
  *   - NO badges. Every row is one consistently-worded title in two tones:
  *     `primary` (medium weight — the core event) + `secondary` (light
  *     weight — the variable values). titleSegments() owns that grammar.
- *   - One item per look (the owner's design, 2026-12-03): a title that says
+ *   - One item per review (the owner's design, 2026-12-03): a title that says
  *     what happened and why ("Reviewed · Before earnings"), a quieter line
  *     with the verdict and what it changed ("Thesis weaker · Outlook now
  *     Bullish · Opinion updated · 3 triggers changed", the owner,
@@ -60,7 +60,7 @@ export interface TimelineUpdate {
   triggerCondition?: unknown;
   /** On a step that carries a run's note: what the note changed (lib/thesis/activity-feed.ts). */
   noteChanges?: unknown;
-  /** On a look: its run's fire and trigger edits, folded into it (`foldLooks`, lib/thesis/activity-feed.ts). */
+  /** On a review: its run's fire and trigger edits, folded into it (`foldLooks`, lib/thesis/activity-feed.ts). */
   folded?: TimelineUpdate[];
 }
 
@@ -289,7 +289,7 @@ export function eventKind(u: TimelineUpdate): EventKind {
  */
 const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => string); secondary: (u: TimelineUpdate) => string | null }> = {
   fired:              { primary: "Trigger:",         secondary: (u) => triggerPhrase(u.summary) },
-  // A look's reason and verdict are reviewTitle's; what it changed is the line under the title (movedParts).
+  // A review's reason and verdict are reviewTitle's; what it changed is the line under the title (movedParts).
   reviewed:           { primary: "Reviewed",         secondary: () => null },
   note:               { primary: "Note added",       secondary: (u) => stripTicker(u.summary) || null },
   // Its summary names who wrote it and to whom; titleSegments splits it ("Your note" + "to the whole account").
@@ -419,7 +419,7 @@ export function fireTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigg
   return { ...t, secondary: `${t.secondary ?? ""} (since removed)`.trim() };
 }
 
-/** Why a look happened, for a review trigger on a measure that has a plain name. Any other condition says itself. */
+/** Why a review happened, for a review trigger on a measure that has a plain name. Any other condition says itself. */
 const REVIEW_KINDS: Partial<Record<Watch, (c: Condition) => string>> = {
   report: (c) => (c.is === "after" ? "After earnings" : "Before earnings"),
   repeat: () => "On schedule",
@@ -427,7 +427,7 @@ const REVIEW_KINDS: Partial<Record<Watch, (c: Condition) => string>> = {
   note: () => "News",
 };
 
-/** The trigger a look answered: its own line's, as it stood then; else by id in the live list; else the fire folded into it. */
+/** The trigger a review answered: its own line's, as it stood then; else by id in the live list; else the fire folded into it. */
 export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): { action: string; when: When } | null {
   for (const line of [u, ...(u.folded ?? [])]) {
     const kept = line.triggerAction && line.triggerCondition != null ? { action: line.triggerAction, predicate: line.triggerCondition } : null;
@@ -439,12 +439,12 @@ export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
 }
 
 /**
- * A look's title: "Reviewed", why, and its verdict, the way a person says
+ * A review's title: "Reviewed", why, and its verdict, the way a person says
  * it. Why is the trigger in its own words: a review trigger says its
  * condition ("Reviewed · Up 8% from yesterday's close"), or its plain
  * name on an earnings, schedule, filing or news measure ("Reviewed · Before
  * earnings", "Reviewed · On schedule"); any other trigger says itself whole
- * ("Reviewed · Sell if below $42.70"). A look no trigger started (a morning
+ * ("Reviewed · Sell if below $42.70"). A review no trigger started (a morning
  * run, an older line whose rule is gone) is "Reviewed" and its verdict.
  * Who wrote it comes first, from the run: "Reviewed by Tech Leaders · Before
  * earnings", "Reviewed by the Portfolio Manager" (the owner, 2026-12-05: the
@@ -456,7 +456,7 @@ export function reviewTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
   return { primary: "Reviewed", secondary: [byline(u), t ? dotted(lookReason(t)) : null].filter(Boolean).join(" ") || null };
 }
 
-/** "by the Portfolio Manager": who wrote a look or a news note, right after its title's word (lib/thesis/writers.ts); null when the line says no writer. */
+/** "by the Portfolio Manager": who wrote a review or a news note, right after its title's word (lib/thesis/writers.ts); null when the line says no writer. */
 function byline(u: TimelineUpdate): string | null {
   const who = writerOnScreen(u);
   return who ? `by ${who}` : null;
@@ -478,7 +478,7 @@ export function lookTriggerText(u: TimelineUpdate, triggers?: ReadonlyArray<Titl
   return t ? triggerText(t.action, t.when) : null;
 }
 
-/** A look's verdict, or a news note's effect, on the thesis: "Thesis weaker", the first words of the line under the title (the owner, 2026-12-04). */
+/** A review's verdict, or a news note's effect, on the thesis: "Thesis weaker", the first words of the line under the title (the owner, 2026-12-04). */
 export function verdictWord(u: TimelineUpdate): string | null {
   return thesisWord(u.verdict) ?? thesisWord(newsOf(u)?.effect);
 }
@@ -536,10 +536,10 @@ function closedSecondary(u: TimelineUpdate): string | null {
 }
 
 /**
- * What a look or an edit changed, for the quieter line under its title (the
+ * What a review or an edit changed, for the quieter line under its title (the
  * owner's design, 2026-12-03): "Outlook now Bullish · Conviction now Medium ·
  * Opinion updated · 3 triggers changed". Read from the line, the note a
- * proposal carries, and the lines folded into a look. Empty when nothing
+ * proposal carries, and the lines folded into a review. Empty when nothing
  * changed: a kept opinion leaves the line off. Which triggers changed are the
  * chips, once the row is open.
  */
@@ -656,7 +656,7 @@ function rowMatchesFilter(row: TimelineUpdate, filter: TimelineFilter): boolean 
     );
   return (
     row.type === "TRIGGER_FIRED" ||
-    // A look a fire folded into, a proposal or a trade as much as a review.
+    // A review a fire folded into, a proposal or a trade as much as a review.
     (row.folded ?? []).some((f) => f.type === "TRIGGER_FIRED") ||
     // Keep the response rows too, so fire→decision episodes survive the
     // filter instead of collapsing to bare conditions.
@@ -933,9 +933,9 @@ export interface TimelineRow {
   type: string;
   dot: DotKind;
   title: TitleSegments;
-  /** The quieter line under the title: what a look or an edit changed ("Outlook now Bullish · Opinion updated"); null when nothing did. */
+  /** The quieter line under the title: what a review or an edit changed ("Outlook now Bullish · Opinion updated"); null when nothing did. */
   moved: string | null;
-  /** The fires folded into a look, each its trigger and the check's figures ("Review if within 1 day after earnings: Reported …"), shown once it is opened. */
+  /** The fires folded into a review, each its trigger and the check's figures ("Review if within 1 day after earnings: Reported …"), shown once it is opened. */
   fired: string[];
   chips: LadderChange[];
   /** Quote at the moment of the event. Null when unknown, and null on
@@ -964,7 +964,7 @@ export interface TimelineRow {
 }
 
 /**
- * The check's figures on each fire folded into a look. One fire's need no
+ * The check's figures on each fire folded into a review. One fire's need no
  * name: the title or the line under it already says the trigger. Two or more
  * each lead with their own ("Buy if above the 50-day average: 50-day $244.08; …").
  */
@@ -973,7 +973,7 @@ function firedFigures(u: TimelineUpdate): string[] {
   return fires.map((f) => (fires.length > 1 ? `${triggerPhrase(f.summary)}: ${f.rationale!.trim()}` : f.rationale!.trim()));
 }
 
-/** The kinds whose changes are said on the line under the title; any other row says it there only when it carries a look. */
+/** The kinds whose changes are said on the line under the title; any other row says it there only when it carries a review. */
 const SAYS_CHANGES: ReadonlySet<EventKind> = new Set(["reviewed", "updated", "edited-by-you"]);
 
 /** An edit you made by hand: the trigger popover marks it in fieldChanges; older rows carry a [USER] tag on the note. */
@@ -1060,13 +1060,13 @@ export function toRow(item: TimelineItem): TimelineRow {
 }
 
 /**
- * A look: the line a run ended its look at the stock with, carrying its
+ * A review: the line a run ended its look at the stock with, carrying its
  * verdict; or, on a line saved before verdicts, a review that changed
  * nothing. It is titled by reviewTitle ("Reviewed · Before earnings · Thesis
  * weaker"), and what it changed is the line under the title. Everything else
- * that happened (a fire no look followed, a proposal, a trade, your edit,
+ * that happened (a fire no review followed, a proposal, a trade, your edit,
  * your note, an edit saved with no note) keeps its own title. A proposal or
- * a trade that carries a look keeps its title and takes the verdict. Every
+ * a trade that carries a review keeps its title and takes the verdict. Every
  * row has a title line (the owner, 2026-10-30: the paragraph never sits
  * beside the price and the actions).
  */

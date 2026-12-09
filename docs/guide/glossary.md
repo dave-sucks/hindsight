@@ -17,16 +17,15 @@ When the code, a prompt or a doc uses one of these words, it means this.
 
 - **Thesis:** one analyst's view of one stock, and its triggers. Every stock on the book has one. See [Theses](concepts/theses.md).
 - **Belief:** one sentence we can be wrong about, with an outcome, a timeframe and the reason.
-- **Opinion:** the analyst's full view of the stock at today's price, with the outlook. Rewritten when a look changes the call. See [How a look works](concepts/looks.md).
+- **Opinion:** the analyst's full view of the stock at today's price, with the outlook. Rewritten when a review changes the call. See [How a review works](concepts/reviews.md).
 - **KPIs:** two to four readings, each a number the company reports or a named event, that would prove the belief right or wrong, written before the buy.
 - **Playbook:** the kind of trade, one of eight (post-earnings drift, a pullback to a rising average, a run-up into a dated event…). Each has what must be true first and how a buy is confirmed, and its triggers: its watch triggers, written when the Writer names it, and its holding triggers, put on after the buy (Settings → Playbook). The code calls it a setup (`setupId`).
 - **Conviction:** how strongly the analyst holds the belief. It scales the size of the buy.
 - **Research age:** when a stock's research was written and how many days ago, on its row. A date, never a verdict: nothing marks research stale. The playbook's look trigger says when the stock is looked at again, and the agent decides whether what it knows is out of date for the decision at hand. There is no horizon label: it was retired on Dec 4, 2026, and the playbook says what it used to.
-- **Look:** one analyst answering one stock in a morning run or a trigger run: what the news did to the case, what the stock is worth now, whether to act. It ends with one note. See [How a look works](concepts/looks.md).
 - **Verdict:** how a review leaves the thesis: stronger, unchanged, weaker or broken, the last word of its note.
 - **Plan:** not a thing. A stock has its triggers and nothing else; "the buy" and "the floor" are names for kinds of trigger.
 - **Seed:** a stock put on the watchlist with no view yet, by you or the analyst builder. It has no case to review, so when its review clock or one of its triggers comes due, code sends it to the Writer.
-- **Wake:** a review trigger on a watch with no buy, like a price or a date, that brings the stock back for a fresh look.
+- **Wake:** a review trigger on a watch with no buy, like a price or a date, that brings the stock back for a fresh review.
 - **Watching:** on the watchlist, waiting for its buy.
 - **Agent Watch:** a watch with its own review clock, so its analyst looks at it on a schedule. A plain watch waits for its triggers.
 - **Holding:** bought. A watch turns into a holding when the broker takes the buy.
@@ -48,7 +47,8 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Buy level:** the price a watched stock's buy trigger waits for.
 - **Fire:** a trigger coming true. It's written into Activity with the price that fired it.
 - **Fires like an order:** every trigger fires when it becomes true, then again only after a market close finds it false. A trade it leads to uses it up: it comes off the stock when the order fills.
-- **Review clock:** a review that repeats, like "Review every 30 days". When it comes round, the stock is due a fresh look.
+- **Review:** one analyst answering one stock in a morning run or a trigger run: what the news did to the case, what the stock is worth now, whether to act. It ends with one note; a Review trigger is one way it starts. See [How a review works](concepts/reviews.md).
+- **Review clock:** a review that repeats, like "Review every 30 days". When it comes round, the stock is due a fresh review.
 - **On fire:** what a trigger does when it comes true: Auto (the trade, no agent: Auto-sell, Auto-trim, Auto-buy, Auto-add), Send to Agent (a trigger run), or Flag for Review (the next morning run; a review's only).
 - **Fired:** a trigger that came true and hasn't been found false at a close since. Its card says so: "Fired Nov 18 · fires again after a close back above $150". There are no waits.
 - **Inherited rule:** a trigger that comes from the analyst or the account, not the thesis. Never copied onto the thesis; the closest rule wins.
@@ -64,7 +64,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **The Writer:** the only agent that writes a whole thesis, from in-depth research. See [the Writer](agents/writer.md).
 - **After the buy:** the run on a stock right after a buy or an add fills. See [After the buy](agents/after-the-buy.md).
 - **Post-trade write-up:** the agent that writes the note on a trade an Auto trigger made, with no trade tools. See [Trigger runs](agents/trigger-runs.md).
-- **Portfolio Manager:** the agent that looks at the whole account once a week, on Thursday, ranks the trades waiting for you and may propose trades. See [Portfolio Manager](agents/portfolio-manager.md).
+- **Portfolio Manager:** the agent that reviews at the whole account once a week, on Thursday, ranks the trades waiting for you and may propose trades. See [Portfolio Manager](agents/portfolio-manager.md).
 - **Market Reviewer:** the 9:00 AM agent that researches the market and writes the market digest and notes on stocks. See [Market Reviewer](agents/market-reviewer.md).
 - **Agent:** its instructions, its context, its tools, its message and the moment it runs. See [How an agent is built](concepts/agents.md).
 - **Record:** one agent's definition in code: its model, steps, the facts it reads and the tools it may call (`lib/agent/engine/agents/`).
