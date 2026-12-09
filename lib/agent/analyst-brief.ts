@@ -11,14 +11,14 @@
  * instruction text "the_analyst" (lib/agent/engine/parts.ts). Nothing else:
  * the job, the stock and the house rules are each agent's own.
  *
- * A playbook is written once, by `playbookChecks`. The brief takes its first sentence;
- * the writer takes all of them, with the playbook's watch triggers.
+ * A playbook is written once, by `playbookText` (lib/agent/knowledge/playbooks.ts). The brief
+ * takes its first line.
  *
  * Pure and safe in the browser: modes.ts, which client components import,
  * renders the brief for the chat.
  */
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { expectsWords, getSetup, isNamedSetup, playbookTitle, type Setup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup, playbookTitle, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
@@ -107,30 +107,14 @@ function chosenSetups(analyst: BriefAnalyst): Setup[] {
     .filter((s): s is Setup => s != null);
 }
 
-/**
- * One playbook's words, written once, in cuts. "all" (the writer's block):
- * what it is, what qualifies, how to read it and its rules. The brief takes
- * the first of them. "decision" and "holding" (a row's `playbook_checks`):
- * how to read it, what confirms the way and what failing looks like. "about"
- * (the stock's own playbook in a one-stock run, whose row carries how to read
- * it): what it is, what qualifies and its rules, so each sentence has one home
- * (expert review gap g-playbook-checks-twice). "held" (the same block on a
- * stock we hold): what it is and its rules, without what qualifies: the buy is
- * made, and a stock that is down fails every buy's checklist (g-holding-none,
- * expert review F1-28). Its buy and every other trigger are the playbook's
- * templates, which each door prints beside these (playbookTriggerText).
- */
-export function playbookChecks(setup: Setup, cut: "all" | "decision" | "holding" | "about" | "held" = "all"): string[] {
-  const w = setup.words;
-  const expects = expectsWords(w.expects);
-  const about = [`${playbookTitle(setup)}: ${w.about}`, ...(expects ? [`What it expects: a buy expects ${expects}`] : [])];
-  const qualifies = w.qualifies.length ? [`What qualifies: ${w.qualifies.join("; ")}`] : [];
-  const read = w.howToRead.length ? [`How to read it: ${w.howToRead.join("; ")}`] : [];
-  const rules = w.rules.length ? [`Its rules: ${w.rules.join("; ")}`] : [];
-  if (cut === "decision" || cut === "holding") return read;
-  if (cut === "about") return [...about, ...qualifies, ...rules];
-  if (cut === "held") return [...about, ...rules];
-  return [...about, ...qualifies, ...rules, ...read];
+/** A playbook's first line, its name and what it is: the brief and the other analysts list each playbook by it. */
+export function playbookLine(setup: Setup): string {
+  return `${playbookTitle(setup)}: ${setup.words.about}`;
+}
+
+/** How to read a playbook, a stock row's check on what a fire reads (lib/agent/knowledge/setup-checklist.ts). */
+export function howToReadLines(setup: Setup): string[] {
+  return setup.words.howToRead.length ? [`How to read it: ${setup.words.howToRead.join("; ")}`] : [];
 }
 
 /**
@@ -154,7 +138,7 @@ export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | nul
     `## Analyst: ${analyst.name || "Research Analyst"}`,
     ...(analyst.analystPrompt ? [analyst.analystPrompt] : []),
     ["Rules:", ...rules].join("\n"),
-    ...(setups.length ? [["Playbooks:", ...setups.map((s) => `- ${playbookChecks(s)[0]}`)].join("\n")] : []),
+    ...(setups.length ? [["Playbooks:", ...setups.map((s) => `- ${playbookLine(s)}`)].join("\n")] : []),
   ].join("\n\n");
 }
 

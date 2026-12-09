@@ -26,7 +26,8 @@ import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_UNREAD, fillValue, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
-import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
+import { loadPlaybook, loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
+import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
@@ -459,8 +460,9 @@ export const editTriggers = defineTool({
     const reply: Record<string, unknown> = { ...data, ...ops };
     // The playbook a watch moved onto, as a run on the stock reads it: the reply gives it whole, as on a holding.
     if (move && data.ok !== false && now) {
-      const setup = getSetup(args.setup_id!);
-      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
+      const overrides = await loadSetupOverrides(ctx.accountId);
+      const setup = getSetup(args.setup_id!, overrides);
+      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates, undefined, { templates: await loadPlaybooks(ctx.accountId), overrides });
     }
     if (now && Array.isArray(reply.trigger_ops)) {
       const list = reply.trigger_ops as TriggerOpResult[];

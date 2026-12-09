@@ -8,7 +8,7 @@
  *
  * Built as Earnings winners is (./earnings-winners.ts): its instructions are
  * the analyst, then its own text; its context the analyst's book and its
- * playbooks' Needs and rules (both tests it screens with: the report's and
+ * playbooks, each in its one text (both tests it screens with: the report's and
  * the pullback's); its tools the screen, one stock's data, its SEC filings,
  * the analyst's past theses on it, the web and the Writer's dispatch. Its
  * message is its schedule line's kickoff (lib/agent/engine/schedule.ts). The
@@ -30,7 +30,7 @@ export const SECOND_LOOK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-second-look.md"],
-  context: ["the_book", "playbook_rules", "message"],
+  context: ["the_book", "playbooks", "message"],
   tools: ["screen_stocks", "get_stock_data", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many recent reports passed both tests and sat on their average, each stock it sent and why, and why it passed the rest near the top.",
 };

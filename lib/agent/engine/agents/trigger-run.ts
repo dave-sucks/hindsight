@@ -27,7 +27,7 @@ export const TRIGGER_RUN: AgentRecord = {
   // The stock's own playbook, its lines for where the stock is (a holding's on a holding, so a fire on one is judged
   // against the plan written for it: MU's add fire, Dec 1, unit 5.4), each marked on the stock or not; a stock with
   // none is told so (expert review 2.5-1). The stock's situations end the instructions.
-  instructions: ["the_analyst", "trigger-run.md", "the_playbook", "situations"],
+  instructions: ["the_analyst", "trigger-run.md", "the_playbook", "playbook_index", "situations"],
   // The market numbers alone: the snapshot and the digests are the rest of the account (2026-11-18). The stock's
   // position is on its row, the analyst's room in its text, and code sizes a buy.
   context: ["market_numbers", "the_stock", "message"],

@@ -415,8 +415,8 @@ describe("buildWriterResearchPrompt — setup first (DAV-249)", () => {
     setups: setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]),
   });
 
-  it("lists the analyst's playbooks with their words and their watch triggers", () => {
-    expect(prompt).toContain("## Your playbooks: the ones you write a stock's triggers from");
+  it("lists the analyst's playbooks, each in its one text (expert review 1.16-6)", () => {
+    expect(prompt).toContain("## Your playbooks\n\n");
     expect(prompt).not.toContain("YOUR SETUPS");
     expect(prompt).toMatch(/^Post-earnings drift \(PEAD\): /m);
     expect(prompt).toMatch(/^Pullback to a rising moving average \(MA_PULLBACK\): /m);
@@ -545,24 +545,25 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["holding_playbooks", "the_playbook", "stock_data"]));
+    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbook_index", "stock_data"]));
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
-    // The analyst's playbooks as a stock we hold reads them (2.5-2, g-holding-none), then its own, marked.
-    expect(r.instructions).toContain("## Your playbooks, as a stock we hold reads them\n");
-    expect(r.instructions).toContain("\nBase breakout (BASE_BREAKOUT): ");
-    // Its own playbook is named there and read in full in its own block, without what a buy needs (expert review F1-28).
-    expect(r.instructions).toContain("Pullback to a rising moving average (MA_PULLBACK): the playbook the stock is on, in full below.");
+    // Its own playbook in its block, its lines for a holding marked; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
     expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
-    expect(r.instructions.slice(r.instructions.indexOf("## $NVDA's playbook"))).not.toContain("What qualifies: ");
     expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
+    expect(r.instructions).toContain("## Your other playbooks\nPullback to a rising moving average (MA_PULLBACK) is the stock's own, in its block.");
+    expect(r.instructions).toContain("\n- Base breakout (BASE_BREAKOUT): ");
+    // The others as an index: any one in full is the library tool's (1.16-6).
+    expect(r.instructions).not.toContain("Its lines for a stock we hold:\n");
+    // What a buy needs is said as a buy's (g-holding-none).
+    expect(r.instructions).not.toContain("What qualifies: ");
     // The returns are a section of the stock's data (2.5-4).
     expect(r.message).toContain("DATA\n\nTHE RETURNS");
   });
 
-  it("the Writer's own parts are as they were", () => {
+  it("the Writer reads a watch's own playbook in its block, as every run with a stock does (expert review 1.16-6)", () => {
     const r = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA", quality: "THE RETURNS" });
     const ids = r.parts.map((p) => p.id);
-    expect(ids).not.toContain("the_playbook");
+    expect(ids).toContain("the_playbook");
   });
 
   // g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged with Tech Leaders' base breakout, and no run could say so.

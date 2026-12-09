@@ -8,7 +8,7 @@
  * The text is one pure function of the rows, so a replay or a test that has
  * them in hand writes it the same way (run-thesis-writer.ts `writerTexts`).
  */
-import { playbookChecks } from "@/lib/agent/analyst-brief";
+import { playbookLine } from "@/lib/agent/analyst-brief";
 import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import type { Fact } from "./fact";
@@ -59,7 +59,7 @@ export function otherAnalystsText(analysts: readonly OtherAnalyst[], own: { tick
       .map((id) => getSetup(id, a.setupOverrides ?? undefined))
       .filter((s): s is Setup => s != null);
     const shared = ids.filter((id) => ours.has(id)).map((id) => getSetup(id)?.words.name ?? id);
-    const playbooks = setups.map((s) => `- ${playbookChecks(s, "about")[0]}`);
+    const playbooks = setups.map((s) => `- ${playbookLine(s)}`);
     if (shared.length) playbooks.push(`- Also yours: ${shared.join(", ")}`);
     const owns = whatItOwns(a.analystPrompt);
     return [`### ${a.name}${holds(a)}`, ...(owns ? [owns] : []), playbooks.length ? ["Playbooks:", ...playbooks].join("\n") : "Playbooks: none chosen"].join("\n");

@@ -33,8 +33,8 @@ import {
   setupIndex,
   playbookTitle,
 } from "@/lib/agent/knowledge";
-import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
-import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
+import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
+import { playbookText } from "@/lib/agent/knowledge/playbooks";
 import { expectsWords } from "@/lib/agent/knowledge/setups";
 import { WRITTEN_ON, type Template } from "@/lib/agent/knowledge/playbook-templates";
 import { SITUATIONS, situationNamed } from "@/lib/agent/situations";
@@ -55,17 +55,20 @@ const LIBRARY_DESCRIPTION =
     "Trading builders/editors: use this BEFORE suggest_config to ground in a real archetype. " +
     "Podcast builders/editors: use this with topic:'podcast-format' BEFORE suggest_podcast_config to pick a structural format (Daily News Brief, Weekly Roundup, Interview Show, Essay & Analysis, Recap & Reaction, Daily Tracker, Explainer Deep Dive) and adapt it to the user's pitch.";
 
+/** The runs on stocks and analysts (the chat, the agents): the library they can use, without the builders' catalogs. */
+const STOCK_RUNS = new Set(["PRINCIPAL_CHAT", "MORNING_PLAN", "INTRADAY_TACTICAL", "THESIS_WRITER", "AFTER_BUY"]);
+
 export const readKnowledgeLibrary = defineTool({
   description: LIBRARY_DESCRIPTION,
   // The chat reads what it can use on a stock or an analyst: the signal types belonged to the news pipeline that was
   // deleted, and the podcast formats are the podcast builder's (expert review F1). The builders' text is unchanged.
   descriptionFor: (ctx) =>
-    ctx.runMode === "PRINCIPAL_CHAT"
-      ? "Reads an entry from the library: a playbook (what a buy needs, how it is confirmed, its rules and the triggers it writes), a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry."
+    STOCK_RUNS.has(ctx.runMode ?? "")
+      ? "Reads an entry from the library: a playbook in full, the same text a run on a stock reads (what it is, what qualifies, its ways in, how to read it, its rules and its lines); read a playbook in full before you buy on it or move a stock onto it. Or a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry."
       : LIBRARY_DESCRIPTION,
   schema,
   schemaFor: (ctx, whole) =>
-    ctx.runMode === "PRINCIPAL_CHAT"
+    STOCK_RUNS.has(ctx.runMode ?? "")
       ? whole.extend({
           topic: z
             .enum(["setup", "situation", "archetype", "source"])
@@ -185,7 +188,8 @@ export const readKnowledgeLibrary = defineTool({
           sources: [],
         };
       }
-      const entry = getSetup(id, await loadSetupOverrides(ctx.accountId));
+      const overrides = await loadSetupOverrides(ctx.accountId);
+      const entry = getSetup(id, overrides);
       if (!entry) {
         return {
           summary: `Unknown playbook: ${id}`,
@@ -200,7 +204,8 @@ export const readKnowledgeLibrary = defineTool({
         };
       }
       // The account's playbook, as Settings → Playbook lists it; unread, none.
-      const templates = await loadPlaybook(ctx.accountId, entry.id);
+      const all = await loadPlaybooks(ctx.accountId);
+      const templates = all ? all(entry.id) : null;
       return {
         summary: `Loaded the ${entry.words.name} playbook`,
         data: {
@@ -208,7 +213,7 @@ export const readKnowledgeLibrary = defineTool({
           mode: "entry" as const,
           found: true,
           entry: { ...entry, triggers: templates },
-          content: formatSetupText(entry, templates),
+          content: playbookText(entry, templates, { templates: all, overrides }),
         },
         sources: [],
       };
@@ -424,27 +429,6 @@ function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>): string {
   return lines.join("\n").trim();
 }
 
-function formatSetupText(entry: NonNullable<SetupEntry>, templates: Template[] | null): string {
-  const lines: string[] = [];
-  const w = entry.words;
-  lines.push(playbookTitle(entry));
-  lines.push(w.about);
-  const expects = expectsWords(w.expects);
-  if (expects) {
-    lines.push("");
-    lines.push(`What it expects: a buy expects ${expects}.`);
-  }
-  for (const [label, items] of [["What qualifies", w.qualifies], ["How to read it", w.howToRead], ["Its rules", w.rules]] as const) {
-    if (!items.length) continue;
-    lines.push("");
-    lines.push(`${label}:`);
-    items.forEach((p) => lines.push(`  • ${p}`));
-  }
-  lines.push("");
-  lines.push("Its triggers (Settings → Playbook):");
-  for (const on of templates == null ? (["WATCH"] as const) : WRITTEN_ON) lines.push(...playbookTriggerText(templates, on));
-  return lines.join("\n").trim();
-}
 
 function formatSourceMarkdown(entry: NonNullable<SourceEntryType>): string {
   const lines: string[] = [];

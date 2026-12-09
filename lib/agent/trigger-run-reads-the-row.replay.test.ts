@@ -18,7 +18,7 @@ import raw from "@/lib/agent/__fixtures__/trigger-run-reads-2026-10.json";
 import { replayTool, thesisRow, positionRow, agentConfigRow, REPLAY_ANALYST_ID } from "@/lib/replay";
 import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
-import { playbookChecks } from "@/lib/agent/analyst-brief";
+import { howToReadLines } from "@/lib/agent/analyst-brief";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { situationText } from "@/lib/agent/situation-skills";
 import { rowForModel } from "@/lib/agent/row-for-model";
@@ -107,7 +107,7 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
     expect(stock!.situations.codes[0]).toBe("BUY_FIRED");
     // A watch: what a fire checks, then the playbook's "Sell if below", the one trigger that comes with the buy the run names.
     const sale = PLAYBOOK_TEMPLATES.MA_PULLBACK.filter((t) => t.writtenOn === "PROPOSAL" && t.action === "EXIT");
-    expect(row.playbook_checks).toEqual([...playbookChecks(getSetup("MA_PULLBACK")!, "decision"), ...playbookTriggerText(sale, "PROPOSAL")]);
+    expect(row.playbook_checks).toEqual([...howToReadLines(getSetup("MA_PULLBACK")!), ...playbookTriggerText(sale, "PROPOSAL")]);
     // A buy reads the chart numbers and the Street (the replay seeds no snapshot and no Street row, so those two are absent here), not its KPIs alone.
     // Plan checks were deleted (2026-11-13): no plan_checks line, and the writer's own read of the case waits for the review clock.
     shortRow(row, saved, ["kpis"], ["position", "plan_checks"]);
@@ -128,7 +128,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
     expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730, 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
     // A holding: its triggers are on the stock. How to read the playbook stays: the playbooks' adds lean on it.
-    expect(row.playbook_checks).toEqual(playbookChecks(getSetup("PEAD")!, "holding"));
+    expect(row.playbook_checks).toEqual(howToReadLines(getSetup("PEAD")!));
     expect((row.playbook_checks as string[])[0]).toMatch(/^How to read it: /);
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
     shortRow(row, saved, ["position", "kpis"], []);

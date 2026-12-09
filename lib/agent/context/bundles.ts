@@ -36,12 +36,12 @@ export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
    * A thesis: the row, the stock's data (its returns a section of it), the
    * analyst, the stock's playbook, its situations, and the market numbers;
    * and the analyst's playbooks, with its record on each, which the Writer
-   * and the Holding refresh pick the stock's from (After the buy reads what a buy on each looks like); and the other analysts in the book,
+   * and the Holding refresh pick the stock's from, and After the buy files a holding by, each in its one text; and the other analysts in the book,
    * which the Holding refresh names when a stock we hold belongs with one.
    */
-  thesis: ["the_stock", "stock_data", "the_analyst", "the_playbook", "playbooks", "holding_playbooks", "playbook_buys", "situations", "market_numbers", "the_trade", "other_analysts"],
-  /** An analyst: the analyst, its playbooks (in full, their rules, and what a buy on each looks like), its stocks, the market and the portfolio, what came out on its stocks this week, and the earnings calendar outside them. */
-  analyst: ["the_analyst", "playbooks", "playbook_rules", "playbook_buys", "the_book", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "this_week", "earnings_calendar"],
+  thesis: ["the_stock", "stock_data", "the_analyst", "the_playbook", "playbooks", "playbook_index", "situations", "market_numbers", "the_trade", "other_analysts"],
+  /** An analyst: the analyst, its playbooks, its stocks, the market and the portfolio, what came out on its stocks this week, and the earnings calendar outside them. */
+  analyst: ["the_analyst", "playbooks", "playbook_index", "the_book", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "this_week", "earnings_calendar"],
   /** The account: each analyst's room, the market, the portfolio, our stocks, what each case rests on, what came out on them this week and their headlines since the last close, the industries leading the market, and what the Portfolio Manager and the Market Reviewer wrote last (the Portfolio Manager's also on its own, only on the day it was written). */
   account: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "the_cases", "this_week", "headlines", "industries", "manager_writeup", "manager_writeup_today", "reviewer_last"],
   /** The chat: the market and the portfolio; pinned, the analyst and its stocks; at the portfolio level, each analyst's room. */

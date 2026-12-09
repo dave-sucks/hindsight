@@ -15,26 +15,26 @@ export interface PartDef {
 }
 
 /** The facts a record may send with an agent's instructions, where they were measured: the analyst, the playbooks, the stock's situations. */
-const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "holding_playbooks" | "the_playbook" | "situations", PartDef> = {
+const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "playbook_index" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
     about: "The analyst it works for: its strategy in its own words, its rules (direction, hold style, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
     source: "lib/agent/analyst-brief.ts",
   },
+  playbook_index: {
+    title: "The analyst's playbooks, an index",
+    about: "Each of the analyst's other playbooks by its name and what it is, the stock's own named; any one in full is read_knowledge_library, which gives the same text the_playbook does.",
+    source: "lib/agent/context/playbooks.ts (playbookIndexText; Settings → Playbooks)",
+  },
   playbooks: {
     title: "The analyst's playbooks",
-    about: "Each of the analyst's playbooks in full: when it applies, what confirms a buy, its watch triggers, and this analyst's record on it. The Writer picks a stock's playbook from them.",
-    source: "lib/agent/knowledge/playbooks.ts (playbooksBlock; Settings → Playbooks)",
-  },
-  holding_playbooks: {
-    title: "The analyst's playbooks, for a stock we hold",
-    about: "Each of the analyst's playbooks as a stock we hold reads them: what it is, its own rules, what failure looks like, its lines for a holding, and this analyst's record on it. The Holding refresh names the one that manages the trade we're in from them; what a buy needs and its watch triggers are left out, since a stock that is down fails every buy's checklist.",
-    source: "lib/agent/knowledge/playbooks.ts (holdingPlaybooksBlock; Settings → Playbooks)",
+    about: "Each of the analyst's playbooks in its one text, the same in every run: what it is and what a buy expects, what qualifies, its ways in (a watching playbook), how to read it, its rules, and its lines for a stock we watch and for a stock we hold; with this analyst's record on each. On a stock, its own is named: it is the stock's playbook block.",
+    source: "lib/agent/knowledge/playbooks.ts (playbookText, playbooksBlock; Settings → Playbooks)",
   },
   the_playbook: {
     title: "The stock's playbook",
-    about: "The playbook the stock is on: what it is, what it needs and its own rules, then its lines for a holding or a watch, whichever the stock is, each marked on the stock or not. A stock with none is told so in a line.",
-    source: "lib/agent/knowledge/playbooks.ts (stockPlaybookText; Settings → Playbooks)",
+    about: "The playbook the stock is on, in its one text (a watching playbook's ways in with each way's buy and floor), its lines for where the stock is each marked on the stock or not. A stock with none is told so in a line.",
+    source: "lib/agent/knowledge/playbooks.ts (playbookText, stockPlaybookText; Settings → Playbooks)",
   },
   situations: {
     title: "The stock's situations",
@@ -98,16 +98,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     title: "The stock",
     about: "The stock as every run reads it (get_theses): the belief, its triggers with ids, the position, the last notes, the chart and the Street, and what its playbook checks before a buy.",
     source: "lib/agent/row-for-model.ts (stockFromRead)",
-  },
-  playbook_rules: {
-    title: "The playbooks' rules",
-    about: "Each of the analyst's playbooks' needs and its own rules: how it adds (on strength, on weakness, or not at all), a report, the floor as the stock works, a market flush, and after a sale.",
-    source: "lib/agent/context/playbooks.ts (playbookRulesText)",
-  },
-  playbook_buys: {
-    title: "What a buy on each playbook looks like",
-    about: "Each of the analyst's playbooks' buy trigger and what confirms a buy, a line each. After the buy says which playbook the buy actually was from them; FDA dates reads the run-up's buying window off it.",
-    source: "lib/agent/knowledge/playbooks.ts (playbookBuysBlock; Settings → Playbooks)",
   },
   stock_data: {
     title: "The stock's data",

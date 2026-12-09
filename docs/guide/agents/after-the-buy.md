@@ -8,7 +8,7 @@ It reads the stock's playbook's holding triggers and puts them on the stock, eac
 Model: gpt-5.4
 Starts: Minutes after a buy or an add fills
 Steps: Up to 15
-Tools: 8
+Tools: 9
 Saves: the holding's triggers, and the trade's note when it has none, or a note to you
 ```
 
@@ -39,7 +39,7 @@ Its message is the trade, from the fill:
 - the trade's note, if anyone wrote one;
 - after an add, the holding now.
 
-Its context is the stock's row (the same one `get_theses` gives every agent, with the floor just written and each trigger's id), the stock's data and chart, and the stock's playbook: what it is and its rules, then its holding lines by reference, H1, H2…, each with its reason, marked on the stock (the stock's own line is said only where it reads differently from the playbook's, a priced key) or not, and where each chart key's number comes from. The floor that came with the buy shows as on the stock. After it comes what a buy on each of its analyst's playbooks looks like, a line each: the playbook's name, its own buy triggers and what confirms a buy. That is all the run needs to say which playbook the buy that filled was made on. When it names another playbook, the trigger tool's reply gives that playbook as a stock we hold reads it (its rules: how it adds, how its floor moves, what it does at a report; then its lines for a holding, each marked on the stock or not), so the triggers it fits next are fitted to the playbook it switched to. The rest of every other playbook (its rules, its sell lines, its record) and the market numbers are not sent up front (expert review F1, Dec 6: this run read every watch playbook whole, about 11,500 characters on the live book, to answer it).
+Its context is the stock's row (the same one `get_theses` gives every agent, with the floor just written and each trigger's id), the stock's data and chart, and the stock's playbook, in its one text (what it is, what qualifies a buy, how to read it, its rules, its lines for a watch, then its holding lines by reference, H1, H2…, each with its reason, marked on the stock (the stock's own line is said only where it reads differently from the playbook's, a priced key) or not, and where each chart key's number comes from). The floor that came with the buy shows as on the stock. After it come its analyst's other playbooks as an index, each by its name and what it is; any one in full is `read_knowledge_library`, which gives the same text a run on a stock reads: what the run reads to say which playbook the buy that filled was made on. When it names another playbook, the trigger tool's reply gives that playbook whole, its lines for a holding each marked on the stock or not, so the triggers it fits next are fitted to the playbook it switched to. The market numbers are not sent up front (expert review F1, Dec 6). The other playbooks were a buy line each from that review until 1.16-6 (Dec 9).
 
 ## What it decides
 
@@ -70,11 +70,12 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Decisions
 
+- **Dec 9, 2026 (expert review 1.16-6).** It reads its analyst's other playbooks as an index (each by its name and what it is), any one in full through `read_knowledge_library`, in place of a line each of what its buy looks like (expert review F1-29's cut). One text a playbook: what the run files a holding by is the same text the buy was made from.
 - **Dec 3, 2026 (expert review unit 5.6).** You said yes to all eight changes: the floor's own block is gone (the general rule stays); the message says where the floor sits against the price paid; `write_note` is on every run, for a note to you when the holding needs you; the instructions name the plan for a holding and say each line does one job; the Auto write-up backs an Auto line unless something new, in plain words; its message names the Auto trade by its label.
 
 ## Tools
 
-`get_stock_data`, `get_earnings_data`, `get_sec_filings`, `get_catalyst_calendar`, `web_search`, `get_theses`, `edit_triggers` and `write_note`. No trade tools.
+`get_stock_data`, `get_earnings_data`, `get_sec_filings`, `get_catalyst_calendar`, `web_search`, `get_theses`, `read_knowledge_library`, `edit_triggers` and `write_note`. No trade tools.
 
 <details>
 <summary>Technical details</summary>
@@ -86,7 +87,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 Through the agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`), as a run of mode `AFTER_BUY`, on the trigger run's model and steps (`tactical` in `lib/agent/modes.ts`). Its page is read-only. Above the conversation it draws the stock's row the run's first message carried, labelled "Given at the start", saved on the run as one event when the run starts (`book_shown`, `saveShown` in `lib/agent/book-card.ts`); it is not a tool call. A note it writes on a trade with no note goes on the order (`putNotesOnRunProposals` with the order's id, `lib/proposals/auto-writeup.ts`); a note to you on a trade that had one stays on the stock.
 
 #### Prompt
-Its record, `AFTER_BUY` (`lib/agent/engine/agents/after-buy.ts`), whose run is about the thesis. Its instructions are one document, `after-buy.md`, which imports the rules (`@rules.md`); the analyst is sent before it. Its context: the stock's row, its data block (`pullThesisData`), the stock's playbook (`the_playbook`, `lib/agent/context/playbooks.ts`, each line matched to the stock's triggers by `triggerSlot`), and what a buy on each of its analyst's playbooks looks like (`playbook_buys`, `playbookBuysBlock`, `lib/agent/knowledge/playbooks.ts`). Its `edit_triggers` takes `setup_id` (`afterBuySchema`, `lib/agent/tools/edit-triggers.ts`); the save switches the holding's lines (`switchesHolding` in `update_thesis`: `holdingLinesOff` off as an agent edit, so the ratchet keeps a protective line, then `holdingLineOps` on, `lib/agent/knowledge/playbooks.ts`). Its message is `afterBuyMessage` (`lib/proposals/after-buy.ts`), the fill's facts and nothing after them; the floor's distance is `floorDistance`, with the ATR from `loadIndicatorSnapshots` (`TickerIndicators`).
+Its record, `AFTER_BUY` (`lib/agent/engine/agents/after-buy.ts`), whose run is about the thesis. Its instructions are one document, `after-buy.md`, which imports the rules (`@rules.md`); the analyst is sent before it. Its context: the stock's row, its data block (`pullThesisData`), the stock's playbook (`the_playbook`, `lib/agent/context/playbooks.ts`, each line matched to the stock's triggers by `triggerSlot`), and its analyst's other playbooks as an index (`playbook_index`, `playbookIndexText`), any one in full through `read_knowledge_library` in its one text, the same in every run (`playbookText`, `lib/agent/knowledge/playbooks.ts`), to file the holding under the one the buy was. Its `edit_triggers` takes `setup_id` (`afterBuySchema`, `lib/agent/tools/edit-triggers.ts`); the save switches the holding's lines (`switchesHolding` in `update_thesis`: `holdingLinesOff` off as an agent edit, so the ratchet keeps a protective line, then `holdingLineOps` on, `lib/agent/knowledge/playbooks.ts`). Its message is `afterBuyMessage` (`lib/proposals/after-buy.ts`), the fill's facts and nothing after them; the floor's distance is `floorDistance`, with the ATR from `loadIndicatorSnapshots` (`TickerIndicators`).
 
 #### The floor
 `edit_triggers` has no block of its own for this run: the ratchet (`lib/agent/triggers/ratchet.ts`, run in `applyTriggerOps` for every agent) refuses lowering or removing a floor on a stock we hold. The yardstick (`lib/agent/yardstick/after-buy.ts`) counts each edit, removal or add on the floor, and wants a note when the floor is already passed.

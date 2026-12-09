@@ -31,7 +31,7 @@ import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { playbookBuysText, playbookRulesText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText, playbookIndexText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
@@ -136,7 +136,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       const c = TRIGGER_CASES.buy_on_watch;
       // The watch's playbook, each of its watch lines marked on the stock or not (expert review 2.5-1).
       const playbooks = thePlaybookText({ ticker: c.stock.ticker, held: false, triggers: [c.trigger] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id));
-      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks }, { more: "" }, SAMPLE_NOW) };
+      const playbookIndex = playbookIndexText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], "BASE_BREAKOUT");
+      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks, playbookIndex }, { more: "" }, SAMPLE_NOW) };
     },
   },
   post_trade_writeup: {
@@ -157,8 +158,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
             the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
-            // What a buy on each of the analyst's playbooks looks like, to file the holding under the one the buy was (g-csco-wrong-playbook).
-            playbook_buys: playbookBuysText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id)),
+            // The analyst's other playbooks as an index, to file the holding under the one the buy was (g-csco-wrong-playbook).
+            playbook_index: playbookIndexText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], "BASE_BREAKOUT"),
           },
         }),
       };
@@ -176,63 +177,61 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: () => ({ request: chatRequest(CHAT_CASES.pinned as never), newest: chatNewest(SAMPLE_NOW, PIECES, "PAPER", { book: OUR_STOCKS }) }),
   },
   discovery_earnings_winners: {
-    from: "the morning case's analyst and the stand-in book, with the post-earnings drift playbook's rules, on its schedule's kickoff",
+    from: "the morning case's analyst and the stand-in book, with the post-earnings drift playbook, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           the_book: OUR_STOCKS,
-          playbook_rules: playbookRulesText([getSetup("PEAD")!]),
+          playbooks: analystPlaybooksText([getSetup("PEAD")!], (id) => playbookTemplates(null, id), null),
         },
       }),
     }),
   },
   discovery_second_look: {
-    from: "the morning case's analyst and the stand-in book, with the post-earnings drift and pullback playbooks' rules, on its schedule's kickoff",
+    from: "the morning case's analyst and the stand-in book, with the post-earnings drift and pullback playbooks, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           the_book: OUR_STOCKS,
-          playbook_rules: playbookRulesText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!]),
+          playbooks: analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
     }),
   },
   discovery_leaders: {
-    from: "the morning case's analyst and the stand-in book, with the base breakout, momentum flag and pullback playbooks' rules, on its schedule's kickoff",
+    from: "the morning case's analyst and the stand-in book, with the base breakout, momentum flag and pullback playbooks, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           the_book: OUR_STOCKS,
-          playbook_rules: playbookRulesText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!]),
+          playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
     }),
   },
   discovery_fda_dates: {
-    from: "the morning case's analyst and the stand-in book, with the pre-catalyst run-up playbook's rules and its buy, on its schedule's kickoff",
+    from: "the morning case's analyst and the stand-in book, with the pre-catalyst run-up playbook in its one text, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           the_book: OUR_STOCKS,
-          playbook_rules: playbookRulesText([getSetup("PRE_CATALYST")!]),
-          playbook_buys: playbookBuysText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id)),
+          playbooks: analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null),
         },
       }),
     }),
   },
   discovery_quality_bench: {
-    from: "the morning case's analyst and the stand-in book, with the compounder playbook's rules and its buy, on its schedule's kickoff",
+    from: "the morning case's analyst and the stand-in book, with the compounder playbook in its one text, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
         context: {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           the_book: OUR_STOCKS,
-          playbook_rules: playbookRulesText([getSetup("COMPOUNDER_ACCUMULATION")!]),
-          playbook_buys: playbookBuysText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id)),
+          playbooks: analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null),
         },
       }),
     }),

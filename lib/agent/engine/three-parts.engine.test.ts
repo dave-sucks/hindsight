@@ -41,6 +41,10 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
+import { linesLeftBehind, rulesBlockThen } from "./__fixtures__/one-playbook-text";
+import { analystPlaybooksText, playbookIndexText } from "@/lib/agent/context/playbooks";
+import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
 import { withReview25Playbooks } from "./__fixtures__/review-2-5-text";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
@@ -176,7 +180,13 @@ describe("the morning run", () => {
     expect(now["message:line"]).toBe(withPlaybookShape(dateLine(NOW, "PAPER")));
     // Each playbook's Needs and rules come in the first message (gap g-style-rules-shared).
     expect(Object.keys(now).filter((k) => k.startsWith("instructions:"))).toEqual(withPlaybookShape(["instructions:the_analyst", "instructions:own", "instructions:house_rules", "instructions:how_you_write"]));
-    expect(now["message:playbook_rules"]).toMatch(/Its rules: /);
+    // Expert review 1.16-6: its playbooks as an index in place of their rules; each one in full is read_knowledge_library's
+    // one text, where every old line is.
+    expect(now["message:playbook_rules"]).toBeUndefined();
+    expect(now["message:playbooks"]).toBeUndefined();
+    const setups = setupsForAnalyst((c.analyst as { setupIds?: string[] }).setupIds ?? []);
+    expect(now["message:playbook_index"]).toBe(playbookIndexText(setups) ?? undefined);
+    expect(linesLeftBehind(rulesBlockThen(setups), analystPlaybooksText(setups, (id) => playbookTemplates(null, id), null) ?? undefined)).toEqual([]);
   });
 });
 
@@ -263,7 +273,12 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`)));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Expert review 2.5-3: a plain heading, and each playbook ends with our record on it (./__fixtures__/review-2-5-text.ts).
-    expect(now["instructions:playbooks"]).toBe(withPlaybookShape(old["instructions:playbooks"] === undefined ? undefined : withF1PlaybookWords(withReview110Playbooks(withReview25Playbooks(withStyleRules(withNewToolNames(old["instructions:playbooks"])), c.setupRecord, NO_RECORD_LINE)))));
+    const was = withPlaybookShape(old["instructions:playbooks"] === undefined ? undefined : withF1PlaybookWords(withReview110Playbooks(withReview25Playbooks(withStyleRules(withNewToolNames(old["instructions:playbooks"])), c.setupRecord, NO_RECORD_LINE))));
+    // Expert review 1.16-6: each playbook in its one text, as every run reads it; every line of the old block came along,
+    // and a watch's own is named among them (it is in its own block).
+    // On a refresh the stock's own is in its block (the_playbook): the old lines are looked for in both.
+    expect(linesLeftBehind(was, was === undefined ? undefined : [now["instructions:the_playbook"], now["instructions:playbooks"]].filter(Boolean).join("\n"))).toEqual([]);
+    expect(now["instructions:playbooks"]).toBe(was === undefined ? undefined : analystPlaybooksText(c.setups ?? [], c.playbooks ?? null, c.setupRecord ?? null, c.existingThesis?.setupId ?? null, c.analyst.setupOverrides ?? undefined) ?? undefined);
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).

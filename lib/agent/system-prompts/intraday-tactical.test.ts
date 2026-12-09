@@ -12,7 +12,7 @@
 import { stockFromRead, type triggerRunRequest } from "./intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { rowForModel } from "@/lib/agent/row-for-model";
-import { playbookChecks } from "@/lib/agent/analyst-brief";
+import { howToReadLines } from "@/lib/agent/analyst-brief";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
@@ -105,13 +105,13 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
 
   it("the row carries the lines a fire checks for the plan's setup and horizon; the old block is gone", () => {
     const prompt = triggerRunSent(makeArgs({ stock: { ticker: "HPE", direction: "LONG", row: row({ setupId: "PEAD", setup: setupChecklist("PEAD", { templates: PLAYBOOK_TEMPLATES.PEAD }) }) } }));
-    for (const line of playbookChecks(getSetup("PEAD")!, "decision")) expect(prompt).toContain(JSON.stringify(line));
+    for (const line of howToReadLines(getSetup("PEAD")!)) expect(prompt).toContain(JSON.stringify(line));
     // A watch's row carries the one trigger that comes with its buy the run names, its "Sell if below"; the fill writes the rest.
     const sale = PLAYBOOK_TEMPLATES.PEAD.filter((t) => t.writtenOn === "PROPOSAL" && t.action === "EXIT");
     for (const text of playbookTriggerText(sale, "PROPOSAL")) expect(prompt).toContain(JSON.stringify(text));
     expect(prompt).not.toContain("- Trim 50% if above {priorHigh}: ");
     // The summary and the preconditions are the brief's and the writer's, not the row's.
-    expect(prompt).not.toContain(JSON.stringify(playbookChecks(getSetup("PEAD")!)[0]));
+    expect(prompt).not.toContain(JSON.stringify(`${getSetup("PEAD")!.words.name} (PEAD): ${getSetup("PEAD")!.words.about}`));
     expect(prompt).toContain("How to read it: The surprise and the guidance confirmed from the release or the transcript; A buy more than 10% past the report day's middle is a chase");
     expect(prompt).not.toContain("THE SETUP THIS PLAN WAS WRITTEN ON");
     expect(prompt).not.toContain("Volume — horizon-conditional");

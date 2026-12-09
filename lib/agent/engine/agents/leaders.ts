@@ -8,7 +8,7 @@
  *
  * Built as Second look is (./second-look.ts): its instructions are the
  * analyst, then its own text; its context the analyst's book and its
- * playbooks' Needs and rules (the uptrend test it screens with is theirs:
+ * playbooks, each in its one text (the uptrend test it screens with is theirs:
  * the breakout's, the flag's and the pullback's); its tools the screen, one
  * stock's data, its SEC filings, the analyst's past theses on it, the web and
  * the Writer's dispatch. Its message is its schedule line's kickoff
@@ -31,7 +31,7 @@ export const LEADERS: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-leaders.md"],
-  context: ["the_book", "playbook_rules", "message"],
+  context: ["the_book", "playbooks", "message"],
   tools: ["screen_stocks", "get_stock_data", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many stocks in the analyst's sectors passed the uptrend test, each leader it sent and why, and why it passed the rest near the top.",
 };
