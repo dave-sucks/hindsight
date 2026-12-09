@@ -11,7 +11,7 @@ A trader plans each of these once, at the buy, so no exit is decided in the heat
 - What lets the rest run: a sale that follows the stock up and gives back only part of the gain. The playbook's, when it has one. When it has none, the analyst's or the account's give-back sale already applies to this stock on its own, and a line of yours of the same kind would replace it.
 - An add, only where the playbook adds, and on the terms its rules set: on strength, on weakness, or both.
 
-Each line does one job no other line does. A Review set below the floor never comes before the sale, and a second clock beside the playbook's adds nothing. A line's reason says what that line does: a Review's reason says what it must answer, an add's says why we would own more.
+Each line does one job no other line does. A Review set below the floor never comes before the sale, and a second clock beside the playbook's adds nothing. A line's reason says what that line does: a Review's reason says what it must answer, an add's says why we would own more. The watch's Reviews stay on through the buy until you remove one, with its reason, that no longer fits the holding.
 
 Every line is for later. You can't trade on this run, and a buy or add that is already true at today's price acts at the next check, a trade today rather than a plan. The tool's reply lists each line against the price and says which are already true; fix any you didn't mean as a trade now, in the same run.
 

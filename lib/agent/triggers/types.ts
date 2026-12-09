@@ -111,9 +111,8 @@ export type Trigger = {
   /**
    * Written from one of the stock's playbook's lists (Settings → Playbook):
    * its watch triggers (the Writer), the triggers that come with the buy (the
-   * proposal), or the triggers written at the fill. At the fill the WATCH
-   * ones come off with the buy and Stop watching triggers; a trigger without
-   * it was written by hand and stays.
+   * proposal), or the triggers written at the fill. A trigger without it was
+   * written by hand. A playbook move takes the WATCH ones off (watchMoveWrites).
    */
   playbook?: "WATCH" | "PROPOSAL" | "FILL";
 };

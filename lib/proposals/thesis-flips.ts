@@ -78,11 +78,11 @@ export async function promoteThesisOnApproval(opts: {
  * what a rewrite cost: ASML's $2,800 target and four reviews, gone on the
  * fill):
  *   - finds the analyst's newest WATCHING thesis on the ticker
- *   - the watch triggers come off: the buy trigger(s) — you can't buy what
- *     you already hold (GAPS A2 found 35/36 ENTER tactical runs were on
- *     already-held tickers) — the Stop watching triggers, and every trigger
- *     written from the playbook's watch triggers (`playbook: "WATCH"`). A
- *     trigger written by hand stays
+ *   - takes off only what the fill used: the buy trigger(s) — you can't buy
+ *     what you already hold (GAPS A2 found 35/36 ENTER tactical runs were on
+ *     already-held tickers) — and the Stop watching triggers, with no watch
+ *     left to end. Every Review stays, the playbook's watch Reviews included:
+ *     After the buy removes one that no longer fits the holding (Dave, Dec 9)
  *   - writes "Sell if below $X" at the approved sell price (the order's
  *     floor): the analyst's, with its reason, from the proposal; yours
  *     from the Trade ticket. A watch trigger never becomes the sale. An
@@ -116,7 +116,7 @@ export async function armHeldLadderOnFill(opts: {
 }): Promise<void> {
   try {
     // A promoted row (re-entered on the first live run) is the one bought, else the newest watch. Either way
-    // its buy and Stop watching lines come off below: there is no watch left to end.
+    // its buy and Stop watching lines come off below: the fill used the buy, and there is no watch left to end.
     const find = (status: "PROMOTED" | "WATCHING") =>
       prisma.thesis.findFirst({
         where: { ticker: opts.ticker, status, researchRun: { agentConfigId: opts.analystId } },
@@ -127,8 +127,8 @@ export async function armHeldLadderOnFill(opts: {
     if (!watchingThesis) return;
 
     const stored = parseTriggersResilient(watchingThesis.triggers).triggers as Trigger[];
-    // At the fill the watch triggers come off and the floor goes on; the holding's other triggers are the after-buy run's (after-buy.ts).
-    const watchTriggers = (t: Trigger) => t.action === "ENTER" || t.action === "STOP_WATCHING" || t.playbook === "WATCH";
+    // At the fill the buy and Stop watching lines come off and the floor goes on; every Review stays. The holding's other triggers are the after-buy run's (after-buy.ts).
+    const watchTriggers = (t: Trigger) => t.action === "ENTER" || t.action === "STOP_WATCHING";
     // The sale is the price the buy came with: yours from the Trade ticket, or the analyst's with its
     // reason. None named (an Auto-buy) writes none — never the entry, which would arm a sale at the buy price.
     const chooser = opts.stopIsOwners ? "PRINCIPAL" : opts.stopReason?.trim() ? "AGENT" : null;

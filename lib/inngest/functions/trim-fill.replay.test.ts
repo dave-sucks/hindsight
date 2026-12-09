@@ -8,7 +8,7 @@
  * A fill takes off only triggers of its own action (2026-11-17 fix round): CEG's "Sell if below $280" (as stored,
  * fired 11-17 at 10:35 ET; 51 shares at $282.01) answered by a trim stays on the stock. A trim made outside a
  * trigger run (the morning run's, no triggerIds) uses up the stock's own trim that fired and hasn't been found
- * false at a close since.
+ * false at a close since. One that names its trigger takes off that one only, never another trim that fired too (Dec 9).
  */
 import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID, type PrismaDouble } from "@/lib/replay";
 import { endedFailed } from "@/lib/replay/ended-failed";
@@ -139,6 +139,16 @@ describe("a fill takes off only triggers of its own action", () => {
     (db.store.thesis[0] as { triggers: unknown[] }).triggers = [FLOOR, { ...TRIM, lastFiredAt: "2026-10-22T15:00:00.000Z" }, fresh];
     await fill(db, new Date("2026-10-23T14:10:00Z"), { id: "mu_morning_trim", triggerIds: [] });
     expect((db.store.thesis[0] as { triggers: Array<{ id: string }> }).triggers.map((t) => t.id)).toEqual([FLOOR.id, "trim-not-fired"]);
+    const lines = (db.store.thesisUpdate as Array<{ type: string; summary: string }>).filter((u) => u.type === "UPDATED").map((u) => u.summary);
+    expect(lines).toEqual(["Its order filled, so it came off: Trim 30% if above $1090"]);
+  });
+
+  it("made up: a trim answering one trim's fire takes off only that one; another trim that fired too stays (Dave, Dec 9)", async () => {
+    const db = muBook();
+    const alsoFired = { ...TRIM, id: "trim-also-fired", predicate: { watch: "price", is: "above", value: 1080 }, lastFiredAt: "2026-10-22T14:30:00.000Z" };
+    (db.store.thesis[0] as { triggers: unknown[] }).triggers = [FLOOR, { ...TRIM, lastFiredAt: "2026-10-22T15:00:00.000Z" }, alsoFired];
+    await fill(db, new Date("2026-10-22T15:10:00Z"));
+    expect((db.store.thesis[0] as { triggers: Array<{ id: string }> }).triggers.map((t) => t.id)).toEqual([FLOOR.id, "trim-also-fired"]);
     const lines = (db.store.thesisUpdate as Array<{ type: string; summary: string }>).filter((u) => u.type === "UPDATED").map((u) => u.summary);
     expect(lines).toEqual(["Its order filled, so it came off: Trim 30% if above $1090"]);
   });
