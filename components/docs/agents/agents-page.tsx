@@ -25,7 +25,7 @@ export type BuiltTool = { description?: string };
 const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
 
 export function AgentsPage({ agents, tools, discovery }: { agents: readonly AgentRecord[]; tools: Readonly<Record<string, BuiltTool>>; discovery: DiscoveryView }) {
-  const context: CatalogRow[] = (Object.keys(CONTEXT) as ContextId[]).map((id) => ({ id, title: CONTEXT[id].title, about: CONTEXT[id].about, detail: CONTEXT[id].source }));
+  const context: CatalogRow[] = (Object.keys(CONTEXT) as ContextId[]).map((id) => ({ id, title: CONTEXT[id].title, about: CONTEXT[id].about }));
   // Every tool an agent can be given: the tool set, and a record's own (the Writer's submit_thesis). In the tool catalog's order (by kind), the rest after it.
   const all = new Set([...Object.keys(tools), ...agents.flatMap((a) => [...a.tools, ...(a.afterSave ?? [])])]);
   const names = [...Object.keys(TOOL_DOCS).filter((name) => all.has(name)), ...[...all].filter((name) => !TOOL_DOCS[name]).sort()];
@@ -33,7 +33,6 @@ export function AgentsPage({ agents, tools, discovery }: { agents: readonly Agen
     id: name,
     title: TOOL_DOCS[name]?.name ?? name,
     about: TOOL_DOCS[name]?.summary ?? firstSentence(tools[name]?.description ?? ""),
-    detail: name,
   }));
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-24 pt-6 sm:px-6">
