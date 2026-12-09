@@ -192,7 +192,7 @@ describe("the schedule", () => {
     }
   });
 
-  it("has Earnings winners each trading evening, Second look and FDA dates each Monday, Leaders each Friday and Quality bench on the 1st of each month, per analyst each feeds, after the screen table, its switch the owner's, its kickoff its message", () => {
+  it("has Earnings winners each trading evening, Second review and FDA dates each Monday, Leaders each Friday and Quality bench on the 1st of each month, per analyst each feeds, after the screen table, its switch the owner's, its kickoff its message", () => {
     const { SCHEDULE, whenItRuns } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
     expect(SCHEDULE.filter((s) => s.per === "feeds")).toEqual([
       { agent: "discovery_earnings_winners", cron: "30 18 * * 1-5", per: "feeds", marketDaysOnly: true, on: true, message: "Work today's earnings reports for this analyst." },

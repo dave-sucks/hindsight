@@ -1,6 +1,6 @@
 /**
  * The two styles a stock's tabs are read in (the owner, 2026-12-04: one
- * style for the large text, one for everything else). Their look lives here
+ * style for the large text, one for everything else). Their review lives here
  * and nowhere else, as the section label's does, so the sheet, the trade page
  * and the stock page cannot drift apart.
  *

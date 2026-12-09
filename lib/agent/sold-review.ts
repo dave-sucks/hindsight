@@ -15,7 +15,7 @@
  *
  * Why it is needed at all: every sale retires the thesis as SOLD
  * (`closeThesisForPosition`, lib/proposals/thesis-flips.ts), and code never
- * puts a sold stock back on watch itself, so this look is the one place that
+ * puts a sold stock back on watch itself, so this review is the one place that
  * decides. Before it, 163 stocks had been sold and 9 had ever come back.
  *
  * SMMT is the case. Sold 2026-09-21 at $16.92 for +$1,157.94 (+17.9%) on a

@@ -159,7 +159,7 @@ describe("titleSegments — a trade is its kind, then its sentence", () => {
     ).toBe("Bought 162 shares, $6,982.20 cost");
   });
 
-  it("a proposal that carries a look keeps its verdict for the line under the title (CRWD, Dec 3)", () => {
+  it("a proposal that carries a review keeps its verdict for the line under the title (CRWD, Dec 3)", () => {
     const crwd = row({ type: "PROPOSAL_PROPOSED", verdict: "STRONGER", fieldChanges: { proposal: { to: { intent: "OPEN", quantity: 14, status: "AWAITING_APPROVAL" } } } });
     expect(titleSegments(crwd)).toEqual({ primary: "Proposal:", secondary: "Buy 14 shares", trade: { action: "BUY", state: "proposed", kind: "Proposal" } });
     expect(toRow({ kind: "event", row: crwd }).moved).toBe("Thesis stronger");
@@ -240,7 +240,7 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
     expect(toRow({ kind: "event", row: review("acct-trail", { verdict: "BROKEN" }) }).moved?.startsWith("Thesis broken")).toBe(true);
   });
 
-  it("a look whose own line kept no trigger is titled from the fire folded into it", () => {
+  it("a review whose own line kept no trigger is titled from the fire folded into it", () => {
     const fire = row({ id: "f1", type: "TRIGGER_FIRED", triggerAction: "REVIEW", triggerCondition: { watch: "move", is: "above", value: 8, variable: "prev_close" } });
     expect(reviewTitle(review(null, { verdict: "STRONGER", folded: [fire] }))).toEqual({ primary: "Reviewed", secondary: "· Up 8% from yesterday's close" });
   });
@@ -336,7 +336,7 @@ describe("triggerPhrase", () => {
   });
 });
 
-describe("movedParts — the line under a title says what a look or an edit changed", () => {
+describe("movedParts — the line under a title says what a review or an edit changed", () => {
   it("nothing on pre-fix empty diffs, and nothing when the opinion was kept", () => {
     expect(movedParts(row({ fieldChanges: {} }))).toEqual([]);
     expect(movedParts(row({ fieldChanges: null }))).toEqual([]);
@@ -355,7 +355,7 @@ describe("movedParts — the line under a title says what a look or an edit chan
     expect(movedParts(row({ fieldChanges: { outlook: { from: "BULLISH", to: null } } }))).toEqual(["Outlook now not rated"]);
   });
 
-  it("CRWD, Dec 3: a look with its run's three trigger edits folded in counts every op once", () => {
+  it("CRWD, Dec 3: a review with its run's three trigger edits folded in counts every op once", () => {
     const edit = (id: string, ops: string[]) => row({ id, fieldChanges: { noNote: { from: null, to: true }, triggerOps: { from: null, to: ops.map((text) => ({ op: "add", text })) } } });
     const look = row({
       id: "look",
@@ -835,7 +835,7 @@ describe("what a call asked for and did not get", () => {
     ]);
   });
 
-  it("sits under the row, said on the line under the title, and the review is still a look", () => {
+  it("sits under the row, said on the line under the title, and the review is still a review", () => {
     const reviewed = row({ type: "REVIEWED", fieldChanges: notApplied });
     const r = toRow({ kind: "event", row: reviewed });
     expect(r.chips).toEqual([{ kind: "not-applied", text: "Not applied: back to watching — the position is still open" }]);
@@ -848,11 +848,11 @@ describe("what a call asked for and did not get", () => {
 
 import { isLook, withPriceChanges } from "./thesis-timeline-utils";
 
-describe("a look is titled Reviewed; everything else that happened keeps its own title", () => {
-  it("a review, an update that changed nothing, or any run's line with a verdict is a look", () => {
+describe("a review is titled Reviewed; everything else that happened keeps its own title", () => {
+  it("a review, an update that changed nothing, or any run's line with a verdict is a review", () => {
     expect(isLook(row({ type: "REVIEWED", rationale: "Holding." }))).toBe(true);
     expect(isLook(row({ type: "UPDATED", fieldChanges: {}, rationale: "Holding." }))).toBe(true);
-    // CRWD, Dec 3: the look that moved the outlook is still a look, and says what it moved under its title.
+    // CRWD, Dec 3: the review that moved the outlook is still a review, and says what it moved under its title.
     expect(isLook(row({ type: "UPDATED", verdict: "STRONGER", fieldChanges: { outlook: { from: "NEUTRAL", to: "BULLISH" } }, rationale: "Broke out." }))).toBe(true);
   });
 

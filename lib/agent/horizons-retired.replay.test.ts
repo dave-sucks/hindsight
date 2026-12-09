@@ -1,7 +1,7 @@
 /**
  * horizons-retired.replay.test.ts — the horizon label is retired (g-horizons,
  * Dec 4, 2026). The playbook says what it used to: when the stock is looked at
- * again (its look trigger) and whether the stock needs an event date (the
+ * again (its review trigger) and whether the stock needs an event date (the
  * before-an-event playbook). The research's age is a date on the row, never a
  * verdict (the owner, Dec 8).
  *

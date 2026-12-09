@@ -1,7 +1,7 @@
 /**
  * An update_thesis call saved before 2026-11-18, as the one-job calls a run
  * makes now: the status (watch_again first, stop_watching last, carrying the
- * note), the trigger edits, the catalyst date, then the note. A look ends with
+ * note), the trigger edits, the catalyst date, then the note. A review ends with
  * its verdict (lib/agent/thesis-review.ts): a saved call that had none is sent
  * as UNCHANGED, and its conviction rides on the note. The chat keeps set_conviction.
  * `replayCalls` runs them in order on one database; `sendAsTheRunWould` sends

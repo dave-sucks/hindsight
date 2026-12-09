@@ -1,6 +1,6 @@
 /**
  * The email when a trade card's wait ran out with no answer (expert review
- * 1.13-1): the trade wasn't made, and its analyst sees it on its next look.
+ * 1.13-1): the trade wasn't made, and its analyst sees it on its next review.
  */
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "./recipients";

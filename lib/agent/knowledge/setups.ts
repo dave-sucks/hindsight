@@ -186,10 +186,6 @@ export const SETUP_IDS = [
   "PRE_CATALYST",
   "COMPOUNDER_ACCUMULATION",
   "SECTOR_SELLOFF_LEADER",
-  "LEADER_WATCH",
-  "REPORT_WATCH",
-  "COMPOUNDER_WATCH",
-  "EVENT_WATCH",
 ] as const;
 export type SetupId = (typeof SETUP_IDS)[number];
 
@@ -260,7 +256,7 @@ export function eventWindowLine(row: BinaryRow, asOf: Date = new Date(), templat
   const on = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const before = (n: number) => new Date(event.getTime() - n * DAY);
   const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
-  const rule = `A run-up into the event buys ${opens} to ${closes} days before it.`;
+  const rule = `This playbook's buy reads ${opens} to ${closes} days before the event.`;
   const where =
     daysOut < 0
       ? `the event date on file (${on(event)}) has passed`
@@ -524,90 +520,6 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       expects: { to: { pct: 20 }, by: { tradingDays: 40 } },
     },
   },
-  {
-    id: "LEADER_WATCH",
-    words: {
-      name: "Tech leader watch",
-      about:
-        "Watches the leaders of a new technology cycle, and the companies that supply it, until one gives a buy: a breakout from a base, a flag after a run, a gap on news, a pullback to a rising average, or the end of its group's sell-off. The buy it gives moves it onto that playbook, which sets the buy, the floor and the sale. A new cycle's leaders make most of its gains, and these five shapes are where a buy has a close floor.",
-
-      qualifies: [
-        "Sales up 20% or more on a year ago, and growing faster than a year ago",
-        "Above its 200-day average, with the 200-day rising",
-        "Within 25% of its 52-week high",
-        "Ahead of the S&P over 3 months",
-        "For a buy after its group's sell-off, the price facts are read as of before its group fell: a leader can drop 30–40% and under its 200-day in a group sell-off",
-      ],
-      howToRead: [
-        "Read the chart line on its row first: basing, running, pulled back or gapped",
-        "A stock already 5% past its buy point is not a buy: wait for the next one, a flag, a new base, a pullback",
-        "When two of these happen at once, take the one whose floor is closer",
-      ],
-      rules: ["Done when the reason it led is gone: growth slows two quarters in a row, the product that carried it fades, or its group stops leading"],
-    },
-  },
-  {
-    id: "REPORT_WATCH",
-    words: {
-      name: "Report watch",
-      about:
-        "Watches companies whose latest report the market bought on heavy volume, from one report to the next, for a buy: the drift, a report day that gaps 8% or more, or a pullback to its rising 50-day in the weeks after. A report that gives none leaves the stock waiting for the next one. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs.",
-
-      qualifies: [
-        "Beat earnings estimates by 5% or more, beat on sales, and raised guidance",
-        "The report day closed up, beat the S&P that day, and traded at least 2× normal volume; a 15–20% day is the best of it, not too late",
-        "Not already 5% past the report day's high at the first Review",
-      ],
-      howToRead: [
-        "The size of the report day is the edge: a day under 5% is the weakest drift, worth half size or a pass",
-        "A close under the report day's middle says the report isn't holding yet",
-      ],
-      rules: [
-        "Ten trading days before the next report, decide: keep it through the report (a new report day can start a new drift) or let it go",
-        "Done when the case breaks, any day",
-      ],
-    },
-  },
-  {
-    id: "COMPOUNDER_WATCH",
-    words: {
-      name: "Compounder watch",
-      about:
-        "Watches businesses that compound for years until one gives a buy: a quiet pullback or a clean breakout. Either moves it onto Compounder accumulation, bought in two halves. A great business is rarely cheap, so the price picks the day and the business decides whether we keep watching.",
-
-      qualifies: [
-        "Return on capital averaged 20% or more over five years, with no year under 15%",
-        "Free cash flow at least 80% of net income over those years",
-        "Gross margin within 5 points of its five-year high",
-        "A business that will be worth more in 3 to 5 years, said in the thesis",
-      ],
-      howToRead: ["A great business at new highs is working, not extended", "A stock under a falling 200-day is not a buy: wait"],
-      rules: ["Done when the business breaks (the reason we named, a guidance cut, a margin break), never on a price"],
-    },
-  },
-  {
-    id: "EVENT_WATCH",
-    words: {
-      name: "Event watch",
-      about:
-        "Watches small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing, for a buy inside the run-up window, 70 to 21 calendar days before the date: a new 20-day high, or a dip that turns up. Either moves it onto Pre-catalyst run-up (PDUFA and dated binaries), bought at half size and sold before the answer. Investors bid these stocks up into a known date, so the run-up pays without betting on the answer.",
-
-      qualifies: [
-        "An FDA decision date, an advisory vote or a dated readout in the company's own filings; never a guided window",
-        "21 to 70 days away when we buy",
-        "Cash to last past the decision",
-        "A positive advisory vote, if there was one",
-      ],
-      howToRead: [
-        "Read the stock's own news before buying a dip: a dip on a peer's bad decision on the same kind of drug is not a dip to buy",
-        "More than 15% under its high, find out why first",
-      ],
-      rules: [
-        "Done when the decision is out (unless another dated one follows), or the date slips out of the window",
-        "Done earlier when the case breaks: the FDA asks for more, an advisory committee votes against it, a peer's drug of the same kind is turned down, or the company has to raise money before the decision",
-      ],
-    },
-  },
 ];
 
 export const SETUPS: Setup[] = CATALOG.map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
@@ -636,7 +548,7 @@ export const NONE_CHOSEN: readonly SetupId[] = ["BASE_BREAKOUT", "MOMENTUM_FLAG"
 /**
  * The setups an analyst may write on: `AgentConfig.setupIds`, a setting on
  * the analyst (the builder proposes it, the analyst page edits it). An
- * analyst with none chosen gets the whole catalog rather than nothing — a
+ * analyst with none chosen gets the eight in NONE_CHOSEN rather than nothing — a
  * blank setting must never silently empty the writer's choices. Unknown ids
  * (a setup since removed) are ignored.
  */

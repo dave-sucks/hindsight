@@ -3,7 +3,7 @@
  * answer, and what the model reads of it (`modelSaw`, the tool's forModel copy).
  * - NVDA, Dec 4: a note with verdict WEAKER came back "Reviewed NVDA thesis: no
  *   changes", with a card of empty fields and its triggers as bare sentences.
- * - BBIO, Nov 25: its FDA date moved to Feb 4, 2027; nothing said its look after
+ * - BBIO, Nov 25: its FDA date moved to Feb 4, 2027; nothing said its review after
  *   the decision now fell on Feb 5, or which of its playbook's lines were off.
  */
 import { replayTool, thesisRow, positionRow, REPLAY_ANALYST_ID } from "@/lib/replay";
@@ -78,7 +78,7 @@ describe("set_catalyst_date's answer (4.3-6)", () => {
     ],
   });
 
-  it("BBIO, Nov 25: the look after the decision falls on Feb 5, 2027, and the playbook's lines it lacks are named; no card for the model", async () => {
+  it("BBIO, Nov 25: the review after the decision falls on Feb 5, 2027, and the playbook's lines it lacks are named; no card for the model", async () => {
     const r = await replayTool("set-catalyst-date", "setCatalystDate", {
       seed: bbio(),
       ctx: morning,

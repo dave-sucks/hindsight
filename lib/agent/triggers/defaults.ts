@@ -76,7 +76,7 @@ export function scaleInOnPullbackTrigger(): Trigger {
 // - the sale off the high, for every holding: 15% off the high since we
 //   bought (1.12-4; 6% until Dec 3, 2026, which sold quality holdings on
 //   ordinary dips). An analyst's own number stays.
-// - a look on a big day: 4% from yesterday's close on twice the normal
+// - a review on a big day: 4% from yesterday's close on twice the normal
 //   volume, up or down ("either one" is two triggers) (1.11-1, 1.11-2; 7%
 //   down and 8% up, with no volume, until Dec 3).
 // - a look at a holding 5% under what we paid (1.12-5).
@@ -125,7 +125,7 @@ function bigDayTrigger(is: "above" | "below"): Trigger {
   };
 }
 
-/** The looks at a holding that is losing: 5% under the buy, a fast fall, a gain that's gone. */
+/** The reviews at a holding that is losing: 5% under the buy, a fast fall, a gain that's gone. */
 function losingLooks(): Trigger[] {
   return [
     {
@@ -164,7 +164,7 @@ function losingLooks(): Trigger[] {
   ];
 }
 
-/** The account's universal rules: the trail on every holding, the big-day looks, and the looks at a losing holding. Fresh ids per call. */
+/** The account's universal rules: the trail on every holding, the big-day reviews, and the reviews at a losing holding. Fresh ids per call. */
 export function accountStandingRules(): Trigger[] {
   const trail: Trigger = {
     id: createId(),

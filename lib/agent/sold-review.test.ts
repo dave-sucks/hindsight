@@ -28,7 +28,7 @@ const SMMT = {
   now: new Date("2026-09-22T12:00:00Z"),
 };
 
-describe("SMMT — the one look a sold stock gets", () => {
+describe("SMMT — the one review a sold stock gets", () => {
   const r = soldReview(SMMT)!;
 
   it("is on the next run's list with the sale's own numbers", () => {
@@ -99,7 +99,7 @@ describe("the sale's facts, in the shapes they come in", () => {
     expect(bare.text).toBe("Sold Sep 21.");
   });
 
-  it("the day it sold, by date, whenever the look comes", () => {
+  it("the day it sold, by date, whenever the review comes", () => {
     expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.text).toContain("Sold Sep 21");
     expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.daysAgo).toBe(4);
   });

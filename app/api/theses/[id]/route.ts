@@ -188,7 +188,7 @@ export async function GET(
 
   // The stock's Activity, newest first: `noted` is the newest 5 with a
   // written paragraph, what the Thesis tab shows as Agent insights
-  // (lib/thesis/activity-feed.ts), each look with its fire and trigger edits inside it.
+  // (lib/thesis/activity-feed.ts), each review with its fire and trigger edits inside it.
   const feed = await loadActivityFeed(
     { id: thesis.id, ticker: thesis.ticker, createdAt: thesis.createdAt, closedAt: thesis.closedAt, invalidatedAt: thesis.invalidatedAt, analystId: thesis.researchRun?.agentConfigId ?? null },
     FEED_WINDOW,
@@ -214,7 +214,7 @@ export async function GET(
     ? { at: writtenUpRow.timestamp.toISOString(), price: writtenUpPrice(writtenUpRow, writerPull?.payload ?? null) }
     : null;
 
-  // The opinion's own date: the newest line that wrote it (a look, the
+  // The opinion's own date: the newest line that wrote it (a review, the
   // Writer's refresh, a hand edit), with the price that line read. An opinion
   // no line has changed since is the write-up's.
   const opinionRow = thesis.outlookReason?.trim()
@@ -461,7 +461,7 @@ export async function GET(
     // only answerable by querying the database.
     lastReviewedAt: thesis.lastReviewedAt,
     noted: noted.map(serializeFeedItem),
-    // Derived at read time from the last actual look + the cadence on the
+    // Derived at read time from the last actual review + the cadence on the
     // resolved ladder (DAV-221). Null = no scheduled review.
     reviewDueAt: derivedNextReviewAt({
       status: thesis.status,

@@ -116,9 +116,8 @@ describe("the owner's own number", () => {
 });
 
 describe("no playbook carries a size multiplier", () => {
-  it("every trade playbook says its size in words, and the ones that buy half say so in their rules", () => {
-    // A watching playbook buys nothing: the trade playbook a way moves the stock onto says the size.
-    for (const s of SETUPS.filter((x) => x.triggers.some((t) => t.action === "ENTER"))) {
+  it("every playbook says its size in words, and the ones that buy half say so in their rules", () => {
+    for (const s of SETUPS) {
       expect(s).not.toHaveProperty("riskMultiplier");
       expect(s).not.toHaveProperty("addSize");
       expect(s.words.rules[0]).toMatch(/trade size/);

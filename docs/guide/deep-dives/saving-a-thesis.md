@@ -37,7 +37,7 @@ Every job is its own tool, and an agent is given only the ones it may use, each 
 
 In a run, `write_note` names its stock by ticker and code finds the thesis (`thesisOfTicker`): the run's analyst's open thesis on it, or, for the Portfolio Manager, the account's open thesis on it, with the analyst's name (`analyst`) when two analysts have the stock. The lookup is the run's account's only. A trigger run's stock is code's. A ticker with no open thesis, or another analyst's, is refused with what to do instead. The morning book gives an id only for a stock in a situation, so a note sent to an id from memory was lost (ACN, Dec 7, 2026).
 
-The company, the belief, the KPIs and the bull and bear cases are the Writer's and the Holding refresh's alone. A look's note ends with its verdict (stronger, unchanged, weaker or broken) and names the earlier line it answers; a wrong verdict word or line id comes back by name and the rest of the save lands. The note may also change the conviction, the outlook and the opinion. The save takes any opinion a look sends: a look sends one when its call changed, which is the analyst's judgment ([How a look works](../concepts/looks.md)). A test pins each caller's tools and fields, so a new field has to be placed on purpose.
+The company, the belief, the KPIs and the bull and bear cases are the Writer's and the Holding refresh's alone. A review's note ends with its verdict (stronger, unchanged, weaker or broken) and names the earlier line it answers; a wrong verdict word or line id comes back by name and the rest of the save lands. The note may also change the conviction, the outlook and the opinion. The save takes any opinion a review sends: a review sends one when its call changed, which is the analyst's judgment ([How a review works](../concepts/reviews.md)). A test pins each caller's tools and fields, so a new field has to be placed on purpose.
 
 ## Triggers, one at a time
 
@@ -71,7 +71,7 @@ The chat's screen draws the stock card; the agent's copy of the answer has none.
 #### Doors
 `schemaFor` in `lib/agent/define-tool.ts` builds each caller's schema. Each caller's tools and fields are pinned in `lib/agent/tools/thesis-doors.test.ts`.
 
-#### A look's note
+#### A review's note
 `reviewProblem` in `lib/agent/thesis-review.ts` refuses a note that doesn't end its review, and `write_note` (`lib/agent/tools/write-note.ts`) runs it before the save. Replayed on MU's Dec 1 note in `lib/agent/tools/write-note.opinion.replay.test.ts`: an unchanged look that moved the call from hold to sell saves its opinion.
 
 #### Trigger ops

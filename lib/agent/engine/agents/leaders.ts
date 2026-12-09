@@ -6,7 +6,7 @@
  * builds. It reads the top of the list and sends the best few to the Writer
  * with a brief. It never buys.
  *
- * Built as Second look is (./second-look.ts): its instructions are the
+ * Built as Second review is (./second-look.ts): its instructions are the
  * analyst, then its own text; its context the analyst's book and its
  * playbooks, each in its one text (the uptrend test it screens with is theirs:
  * the breakout's, the flag's and the pullback's); its tools the screen, one

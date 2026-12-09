@@ -122,12 +122,12 @@ A desk has portfolio managers and a book of setups. The manager decides what to 
 - **Every line in a playbook is used.** Each is a trigger, a fact a check reads, or a judgment an agent makes at a named moment (the Writer's pick, a fire). A line nothing uses, such as "a risk-on market" with no trigger or fact behind it, becomes one of those or goes.
 - **The builder writes the strategy in seven parts** (`lib/agent/modes.ts`): the edge, what counts, what it skips, when it buys, when it's done, how it sizes in words, and what it never does. "When it buys" names the playbooks it reaches for and why. "When it's done" is the belief breaking, never a price.
 
-**A good playbook,** the bar every playbook unit checks:
-- who belongs: 3–5 facts a check can run, not adjectives;
-- while we watch: one or two buys, one stop-watching line, one review clock;
+**A good playbook,** what every playbook unit checks it against. A playbook is its words (what it is for) and its triggers (what it is looking for). It usually has:
+- who belongs: a few facts a check can run, not adjectives;
+- while we watch: the buys or the Reviews its setup waits for, a stop-watching line where the setup can fail before the buy, and a review clock;
 - the floor decided with the buy, so every exit is known at the buy;
-- on the holding: at most one trim, one add and one give-back sale, and one time check ("no progress in N days");
-- 5 to 8 triggers in all, each with one sentence of reason;
+- on the holding: the sales, trims, adds and time checks the trade needs, as many as the trader would use;
+- every trigger with one job and one sentence of reason, none doing another's job;
 - every number in code, none in the words.
 
 ---

@@ -21,7 +21,7 @@ export const GUIDE_ASSETS = [
   "situation-flow",
   "situation-named",
   "fire-loop",
-  "look-flow",
+  "review-flow",
   "context",
 ] as const;
 export type GuideAsset = (typeof GUIDE_ASSETS)[number];

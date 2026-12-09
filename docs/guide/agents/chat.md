@@ -83,7 +83,7 @@ It never approves or declines a proposal. That's always your click.
 The analysts never see this conversation. What reaches them is a note on the stock's thesis, in your words: why you like it or doubt it, what you're waiting for.
 
 - **Chat asks first.** When research reaches a conclusion, it drafts the note on a question card and saves it only on your yes.
-- **A note is read, not queued.** It stays in the stock's Activity, where every later look reads it. It puts no stock on a run's list: to ask for a look, ask chat for one, or set a review trigger that is true now.
+- **A note is read, not queued.** It stays in the stock's Activity, where every later review reads it. It puts no stock on a run's list: to ask for a review, ask chat for one, or set a review trigger that is true now.
 - **A note is information, not an order.** A run weighs it, and says so when it decides against it.
 - **A price is never just words.** "Sell under $62" becomes a trigger, and the note says why.
 

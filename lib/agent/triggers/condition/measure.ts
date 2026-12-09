@@ -76,7 +76,7 @@ export interface LineContext {
 export type Source = "snapshot" | "volume" | "earnings" | "filings" | "street" | "notes" | "closes" | "fund";
 
 /**
- * The moment a look this measure wakes is about, when it is more than a routine look
+ * The moment a review this measure wakes is about, when it is more than a routine review
  * (lib/agent/situations.ts picks the skill from it): a report coming or out, a filing,
  * or news and a big move.
  */
@@ -151,7 +151,7 @@ export interface MeasureDef {
   clock?: boolean;
   /** What the trigger check loads for it beyond the live quote. A variable or setting read off the snapshot adds it (./variables). */
   reads?: readonly Source[];
-  /** What a look it wakes is about (`Wake`). Absent or null: a routine look, the clock or a price reaching a level. */
+  /** What a review it wakes is about (`Wake`). Absent or null: a routine review, the clock or a price reaching a level. */
   wakes?: (c: Condition) => Wake | null;
   /** What a new condition on this tab starts as. */
   fresh: () => Condition;

@@ -250,7 +250,7 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     reason,
     proposed,
     legs,
-    /** The gain is final (a closed trade's), not moving with the price: the looks dim it. */
+    /** The gain is final (a closed trade's), not moving with the price: the reviews dim it. */
     settled: position.closed === true && !pp,
     /** Nothing is held: a buy proposed, or one that never filled. No entry rows, no days held, no Sell. */
     noShares: pp?.intent === "OPEN" || (!pp && position.traded === false),

@@ -21,10 +21,6 @@ import {
   triggersReadEventDate,
   type PlaybookWords,
 } from "./setups";
-// No playbook says what kind it is (Dave, Dec 9): these tests read a playbook's triggers, all Reviews or not.
-const looksOnly = (s: (typeof SETUPS)[number]) => s.triggers.every((t) => t.action === "REVIEW");
-const TRADE = SETUPS.filter((s) => !looksOnly(s));
-const WATCHING = SETUPS.filter(looksOnly);
 import { STRATEGY_ARCHETYPES } from "./strategy-archetypes";
 import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
@@ -33,11 +29,10 @@ import { createToolContext } from "@/lib/agent/tool-context";
 const WORDS = ["name", "about", "qualifies", "howToRead", "rules", "expects"] as const;
 
 describe("the setup catalog", () => {
-  it("has the eight trade playbooks and the four watching playbooks, each id once (expert review 1.9b–f deleted five; 1.15 added the sell-off leader; 1.16 the watching playbooks)", () => {
-    expect(SETUPS).toHaveLength(12);
-    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(12);
-    expect(TRADE.map((s) => s.id)).toEqual(["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "PEAD", "MA_PULLBACK", "PRE_CATALYST", "COMPOUNDER_ACCUMULATION", "SECTOR_SELLOFF_LEADER"]);
-    expect(WATCHING.map((s) => s.id)).toEqual(["LEADER_WATCH", "REPORT_WATCH", "COMPOUNDER_WATCH", "EVENT_WATCH"]);
+  // One list, no kinds (Dave, Dec 9): a playbook is its words and its triggers.
+  it("has eight playbooks, each id once (expert review 1.9b–f deleted five; 1.15 added the sell-off leader; 1.16 added four watching playbooks, deleted Dec 9)", () => {
+    expect(SETUPS).toHaveLength(8);
+    expect(new Set(SETUPS.map((s) => s.id)).size).toBe(8);
     expect(SETUPS.map((s) => s.id)).toEqual([...SETUP_IDS]);
   });
 
@@ -68,7 +63,7 @@ describe("the setup catalog", () => {
   });
 
   // Its words are exactly these, on every playbook, and the type has no other (Dave, Dec 9). The guard above checked
-  // the union of the words' keys against a list, so a field four playbooks filled (the ways in, 1.16-4) passed once the
+  // the union of the words' keys against a list, so a field four playbooks filled (1.16-4, since deleted) passed once the
   // list was extended with it, and no test asked whether every playbook had it. Now the type itself is checked: a new
   // key on PlaybookWords fails to compile here, and each playbook's words have the five every playbook has, plus what a
   // buy expects, which only a playbook with a buy trigger can price.
@@ -87,11 +82,8 @@ describe("the setup catalog", () => {
   });
 
   it("each floor trigger carries its own chart line and closest distance; no other trigger does", () => {
-    for (const s of WATCHING) expect([s.id, s.triggers.filter((t) => t.floor).length]).toEqual([s.id, 0]);
-    for (const s of TRADE) {
-      const floors = s.triggers.filter((t) => t.floor);
-      expect([s.id, floors.length, floors[0]?.action, floors[0]?.writtenOn]).toEqual([s.id, 1, "EXIT", "PROPOSAL"]);
-      expect([s.id, floorOf(s) === floors[0].floor, closestAtrOf(s)]).toEqual([s.id, true, 1]);
+    for (const s of SETUPS) {
+      for (const t of s.triggers.filter((x) => x.floor)) expect([s.id, t.action, t.writtenOn, floorOf(s) === t.floor, closestAtrOf(s)]).toEqual([s.id, "EXIT", "PROPOSAL", true, 1]);
     }
   });
 
@@ -128,8 +120,8 @@ describe("the setup catalog", () => {
     ]);
   });
 
-  it("every trade playbook writes a buy of its own: no playbook is only a screen (gap g-screen-playbooks)", () => {
-    for (const s of TRADE) expect({ id: s.id, buys: s.triggers.some((t) => t.action === "ENTER") }).toEqual({ id: s.id, buys: true });
+  it("a playbook whose words say what a buy expects has a buy of its own to price it (gap g-screen-playbooks)", () => {
+    for (const s of SETUPS.filter((x) => x.words.expects)) expect({ id: s.id, buys: s.triggers.some((t) => t.action === "ENTER") }).toEqual({ id: s.id, buys: true });
   });
 
   it("every placeholder a template uses is defined", () => {
@@ -145,12 +137,11 @@ describe("the setup catalog", () => {
     }
   });
 
-  it("each playbook's size is its first rule, which every run that trades it reads (g-sizing-ways)", () => {
+  it("these playbooks' size is their first rule, which every run that trades one reads (g-sizing-ways)", () => {
     expect(getSetup("PRE_CATALYST")?.words.rules[0]).toMatch(/^Buys half the analyst's trade size: the run-up is a bet into a yes-or-no decision/);
     // The gap playbook is half until our own gap buys show an edge (the owner's call, expert review 1.7-10).
     expect(getSetup("EPISODIC_PIVOT")?.words.rules[0]).toBe("Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here");
     expect(getSetup("COMPOUNDER_ACCUMULATION")?.words.rules[0]).toMatch(/^Buys in two equal halves/);
-    for (const s of TRADE) expect([s.id, /^(Sized at|Buys half|Buys in two)/.test(s.words.rules[0])]).toEqual([s.id, true]);
   });
 
   // Expert review 1.16, Dec 9 (Dave's yes): where the buy sits is the plan, the first words of what it is; how a % move from
@@ -161,37 +152,31 @@ describe("the setup catalog", () => {
     for (const s of SETUPS) expect([s.id, [s.words.about, ...s.words.rules].some((r) => r.includes("yesterday's close"))]).toEqual([s.id, false]);
   });
 
-  it("an analyst's setups are its own setting, in its order; none chosen = every trade playbook; an unknown id is ignored (DAV-280)", () => {
+  it("an analyst's setups are its own setting, in its order; none chosen = the owner's default list; an unknown id is ignored (DAV-280)", () => {
     expect(setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]).map((s) => s.id)).toEqual(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]);
     expect(setupsForAnalyst([]).map((s) => s.id)).toEqual([...NONE_CHOSEN]);
-    expect(setupsForAnalyst(["LEADER_WATCH", "BASE_BREAKOUT"]).map((s) => s.id)).toEqual(["LEADER_WATCH", "BASE_BREAKOUT"]);
+    expect(setupsForAnalyst(["MOMENTUM_FLAG", "BASE_BREAKOUT"]).map((s) => s.id)).toEqual(["MOMENTUM_FLAG", "BASE_BREAKOUT"]);
     expect(setupsForAnalyst(["GONE", "PRE_CATALYST"]).map((s) => s.id)).toEqual(["PRE_CATALYST"]);
   });
 
-  it("looks up case-insensitively and indexes all twelve", () => {
+  it("looks up case-insensitively and indexes all eight", () => {
     expect(getSetup("base_breakout")?.id).toBe("BASE_BREAKOUT");
-    expect(setupIndex()).toHaveLength(12);
+    expect(setupIndex()).toHaveLength(8);
   });
 
-  // The watching playbooks (expert review 1.16, piece 4): every trigger asks for a look, and each way in names a trade playbook.
-  it("a watching playbook's triggers only ask for a look, on a watch, priced from no chart key", () => {
-    for (const s of WATCHING) {
-      for (const t of s.triggers) expect([s.id, t.action, t.writtenOn, templatePlaceholders(t.predicate)]).toEqual([s.id, "REVIEW", "WATCH", []]);
-    }
-  });
-  // A way in is a trigger (Dave, Dec 9): a Review whose reason names, by its name, the playbook the stock moves onto.
-  it("a Review that is a way in names the playbook it moves onto by that playbook's name", () => {
+  // A trigger's reason that moves the stock names a playbook that exists, by its name (Dave, Dec 9).
+  it("a trigger reason that says move it onto a playbook names one that exists", () => {
     const names = SETUPS.map((s) => s.words.name);
-    for (const s of WATCHING) {
-      const ways = s.triggers.filter((t) => / move it onto /.test(t.rationale));
-      expect([s.id, ways.length > 0]).toEqual([s.id, true]);
-      for (const t of ways) expect([s.id, t.rationale, names.some((n) => t.rationale.includes(`onto ${n}`))]).toEqual([s.id, t.rationale, true]);
+    for (const s of SETUPS) {
+      for (const t of s.triggers.filter((x) => / move it onto /.test(x.rationale))) {
+        expect([s.id, t.rationale, names.some((n) => t.rationale.includes(`onto ${n}`))]).toEqual([s.id, t.rationale, true]);
+      }
     }
   });
 
   // No code names one playbook for the event date (Dave, Dec 9): a playbook needs the date when its own triggers read it.
   it("a playbook needs the stock's event date when its triggers read it, the account's triggers where given", () => {
-    expect(SETUPS.filter((s) => triggersReadEventDate(s.id)).map((s) => s.id)).toEqual(["PRE_CATALYST", "EVENT_WATCH"]);
+    expect(SETUPS.filter((s) => triggersReadEventDate(s.id)).map((s) => s.id)).toEqual(["PRE_CATALYST"]);
     expect(triggersReadEventDate("PRE_CATALYST", [])).toBe(false);
     expect(triggersReadEventDate("BASE_BREAKOUT", SETUPS.find((s) => s.id === "PRE_CATALYST")!.triggers)).toBe(true);
     expect(triggersReadEventDate(null)).toBe(false);
@@ -208,11 +193,11 @@ describe("read_knowledge_library — topic 'setup'", () => {
   const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
   const opts = { toolCallId: "t", messages: [] };
 
-  it("returns the index of twelve", async () => {
+  it("returns the index of eight", async () => {
     const r = await tool.execute({ topic: "setup" }, opts);
     expect(r.ok).toBe(true);
-    expect(r.data.count).toBe(12);
-    expect(r.summary).toMatch(/^12 playbooks:/);
+    expect(r.data.count).toBe(8);
+    expect(r.summary).toMatch(/^8 playbooks:/);
   });
 
   it("returns a full entry: the playbook's one text, the same a run on a stock reads (expert review 1.16-6)", async () => {
@@ -225,7 +210,7 @@ describe("read_knowledge_library — topic 'setup'", () => {
     expect(content).toContain("Its lines for a stock we watch:\n- W1 · Buy if above {reportDayMid} (the report day's middle) — The report held: above the report day's middle.");
     // A holding's lines are H1, H2…: those that come with the buy, then those written at the fill.
     expect(content).toContain("Its lines for a stock we hold:\n- H1 · Sell if below {sellPrice} (the sell price) — ");
-    // No trim and no look of its own after the buy (review 1.6): the floor, then the kept 7-day clock.
+    // No trim and no Review of its own after the buy (review 1.6): the floor, then the kept 7-day clock.
     expect(content).not.toMatch(/Trim|Review 60 trading days after the buy/);
     expect(content).not.toContain('"predicate"');
     expect(content).not.toMatch(/^(Stop|Target|Trail|Time|  Condition):/m);

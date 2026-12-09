@@ -75,7 +75,7 @@ Buy while the stock holds above the middle of a strong report day, sell under th
 
 **Selling.** No trim: the drift pays through its few big winners while most buys end at the floor. Holding returned +0.27 times the risk; trimming half at the prior high or twice the risk, +0.18; the account's 6% give-back, +0.01; a 20% one, +0.23. So PEAD Specialist's Triggers tab has its own give-back, sent to the analyst: "Sell if down 20% from the high since we bought and up 1% from what we paid". It shares the account's 6% give-back's slot, so it replaces that line on this analyst's stocks, as Tech Leaders' 20% does; it fires only while the stock is still up on the buy, and the sale goes through your approval switch like any other. The drift runs to the next report, a median 61 trading days after the buy, and the account's Review before a report is the moment. A holding up at least its risk may be held through it, since part of the drift comes at the next reports (Bernard and Thomas 1990): holding through beat selling before in every band (up one to three times the risk: +2.6 against +2.0). One that isn't is sold before: 17% of next reports opened under the floor, and without a cushion the worst cost four times the risk (O'Neil holds through a report only with a cushion).
 
-**Adding.** None of its own. A second strong report is a new drift, decided at the look after it.
+**Adding.** None of its own. A second strong report is a new drift, decided at the review after it.
 
 ## Decisions
 

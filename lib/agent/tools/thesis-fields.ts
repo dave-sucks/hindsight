@@ -149,7 +149,7 @@ export function thesisFields() {
     verdict: z
       .string()
       .describe(
-        "Your verdict on the belief as written, by How a look ends. STRONGER: the evidence since the last look supports it more than before. UNCHANGED: nothing bore on it, a move in the price alone included. WEAKER: it goes against the belief, not fatally. " +
+        "Your verdict on the belief as written, by How a review ends. STRONGER: the evidence since the last review supports it more than before. UNCHANGED: nothing bore on it, a move in the price alone included. WEAKER: it goes against the belief, not fatally. " +
           "BROKEN: the belief no longer holds; it comes with the rewritten opinion.",
       ),
     answers_update_id: z

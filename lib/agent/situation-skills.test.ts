@@ -125,7 +125,8 @@ describe("what the skills say", () => {
   it("the review is a full check set ahead of time: what no trigger caught, what is coming, and whether a watch still earns its place (expert review 3.4, 3.4-5)", () => {
     const review = file("REVIEW_DUE");
     for (const words of [
-      "A look you set ahead of time came due. Read its reason first: it says what this look must answer.",
+      "A Review you set ahead of time came due. Its reason says what to answer.",
+      "The setup its reason names is starting, or another playbook fits: move it onto that playbook.",
       "1. What did the stock do since your last note that set off nothing?",
       "5. What is coming, and is a trigger set for it",
       "propose the playbook's planned sale; hold only on new evidence.",
@@ -135,14 +136,14 @@ describe("what the skills say", () => {
       "Would you buy it today? If not, what holds it?",
       "No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching.",
       "Otherwise move its buy to where the chart now puts it, or leave it.",
-      "A price look that gives the same answer twice: move it to the price that would change your answer, or take it off.",
+      "A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off.",
       "Its month against the S&P and its sector",
       "no change is an answer",
     ]) expect([words, review.includes(words)]).toEqual([words, true]);
-    // A report or a filing is a thing to read here, never the look's kind: those looks go to their own skills.
+    // A report or a filing is a thing to read here, never the review's kind: those reviews go to their own skills.
     expect(review.match(/report (came|is out|day)|filing (came|landed)|no view|write-up|Writer reads|restatement|Nothing may have happened|change a trigger or say/gi)).toBeNull();
   });
-  it("a sale: that the trigger was the decision is Reading a stock's, once (expert review F1-19); the look says why we planned to sell there, holds only on evidence the stock should go well higher; after the owner declines the sale the stop stays: raise it or sell again, never lower it (the owner, Dec 4)", () => {
+  it("a sale: that the trigger was the decision is Reading a stock's, once (expert review F1-19); the review says why we planned to sell there, holds only on evidence the stock should go well higher; after the owner declines the sale the stop stays: raise it or sell again, never lower it (the owner, Dec 4)", () => {
     for (const words of ["1. Why did we plan to sell here?", "3. What is new today", "evidence the stock should go well above what we expected", "Hold only on that new evidence.", "Did the owner decline this sale? Read their words.", "After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it.", "Far under the floor in a market flush, sell as the playbook's rules say"]) expect([words, file("SALE_FIRED").includes(words)]).toEqual([words, true]);
     expect(file("SALE_FIRED")).not.toMatch(/KPI|let it lapse|made while calm|Nothing in the business broke/);
     expect(instructionText("rules.md")).toContain("A sale at a price needs nothing in the business to break: a floor is where the buy said we were wrong, and a give-back protects a gain the stock already made.");

@@ -156,7 +156,7 @@ export const move: MeasureDef = {
   },
   // Near the 52-week high is up; near an average is neither.
   rises: (c) => (atPeak(c) ? null : c.is === "near" ? (c.variable === "high52" ? true : null) : c.is === "above" ? true : c.is === "below" ? false : null),
-  // A sharp move up or down is a sign something happened: its look is news. Within a line is a level, a routine look.
+  // A sharp move up or down is a sign something happened: its review is news. Within a line is a level, a routine review.
   wakes: (c) => (c.is === "above" || c.is === "below" ? "NEWS" : null),
   fresh: () => ({ watch: "move", is: "below", variable: "prev_close" }),
   // Within: of an average or the 52-week high. Above or below: a recent close or what we paid; below only for the high since we bought.

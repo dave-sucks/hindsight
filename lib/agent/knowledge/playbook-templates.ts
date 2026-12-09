@@ -64,53 +64,10 @@ const clock = (days: number, why: string): Template[] => [
 /** The leader after a sector sell-off: the higher low its buy waits for is a swing low since the 60-day low at least this % above it (expert review 1.15). */
 export const SELLOFF_HIGHER_LOW_PCT = 3;
 /** A holding on it not back over its 50-day this many trading days after the buy gets a Review. */
-export const SELLOFF_LOOK_SESSIONS = 30;
+export const SELLOFF_REVIEW_SESSIONS = 30;
 const onCloseOver = (variable: VariableId): TemplateCondition => ({ watch: "price", is: "above", variable, settings: { close: true } });
 
-// The Review triggers a stock waits on before a buy, each built from the measures the buys use. Two the design names need
-// the report day's own high and low read live, which no measure reads yet: "trades above the report day's high within 5
-// trading days" is said with the 20-day high (a strong report day sets one), and "closes under the report day's low"
-// waits for that measure. The event watch's "or a new filing" waits too: a template's value is a number or a chart key,
-// and the filing measure takes words. The S&P's turn after a fall is an account trigger (it runs the Portfolio Manager,
-// lib/agent/triggers/market.ts), which no stock carries.
-const newHighOnVolume: TemplateCondition[] = [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }];
-const gapOnVolume: TemplateCondition[] = [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }];
-const reportDay: TemplatePredicate = { watch: "report", is: "after", value: 0 };
-const all = (conditions: TemplateCondition[]): TemplatePredicate => (conditions.length === 1 ? conditions[0] : { match: "all", conditions });
-/** Review now (Send to Agent): a trigger run now. */
-const reviewNow = (predicate: TemplatePredicate, rationale: string): Template => ({ action: "REVIEW", fireMode: "ASK_NOW", predicate, rationale, writtenOn: "WATCH" });
-/** Review the next morning (Flag for Review). */
-const reviewNextMorning = (predicate: TemplatePredicate, rationale: string): Template => ({ action: "REVIEW", fireMode: "NEXT_MORNING", predicate, rationale, writtenOn: "WATCH" });
-
 export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
-  LEADER_WATCH: [
-    reviewNow(all(newHighOnVolume), "A breakout from a base, or from a flag after a run, may be starting: if it's real, move it onto Base breakout or Momentum-leader flag, whichever it is."),
-    reviewNow(all(gapOnVolume), "A gap on news may be starting: if it's real, move it onto Episodic pivot / earnings gap."),
-    reviewNextMorning(all([near50, rising50]), "The first pullback to a rising 50-day may be here: if it turns up, move it onto Pullback to a rising moving average."),
-    reviewNextMorning(all([{ watch: "higher_low", value: 3 }, { watch: "fund", is: "above", variable: "sma20", settings: { close: true } }]), "Its group's selling may be over: if it's real, move it onto Leader after a sector sell-off."),
-    reviewNextMorning(reportDay, "A report can start a gap, break a base, or end the case."),
-    reviewNextMorning({ watch: "repeat", value: 14 }, "Is it still a leader, and which setup is it forming?"),
-  ],
-  REPORT_WATCH: [
-    reviewNow(all([{ watch: "report", is: "after", value: 5 }, ...newHighOnVolume]), "The drift may be starting above the report day's high: if it's real, move it onto Post-earnings drift."),
-    reviewNow(all([{ watch: "report", is: "after", value: 0 }, ...gapOnVolume]), "A report-day gap this big may be a pivot: if it's real, move it onto Episodic pivot / earnings gap, not the drift."),
-    reviewNextMorning(all([near50, rising50]), "A second buy may be here, back at a rising 50-day: if the report day was 1 to 6 weeks ago and it turns up, move it onto Pullback to a rising moving average."),
-    reviewNextMorning({ watch: "report", is: "before", value: 14 }, "Keep it through the report, or let it go."),
-    reviewNextMorning(reportDay, "A new report can start a new drift."),
-  ],
-  COMPOUNDER_WATCH: [
-    reviewNextMorning(all([near50, rising50, aboveThe200]), "A quiet pullback may be here: if it turns up, move it onto Compounder accumulation."),
-    reviewNow(all([...newHighOnVolume, aboveThe200]), "A clean breakout may be starting: if it's above its base's high and at most 5% past it, move it onto Compounder accumulation."),
-    reviewNextMorning(reportDay, "The business checkpoint."),
-    reviewNextMorning({ watch: "repeat", value: 90 }, "Is the business still one we want to own?"),
-  ],
-  EVENT_WATCH: [
-    reviewNextMorning({ watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 66 } }, "The window opens."),
-    reviewNow(all([{ watch: "price", is: "above", variable: "high20" }, inTheRunUp]), "The run-up may be starting: if it's real, move it onto Pre-catalyst run-up (PDUFA and dated binaries)."),
-    reviewNow(all([{ watch: "move", is: "below", value: 10, variable: "high20" }, { watch: "move", is: "above", value: 1, variable: "prev_close" }, inTheRunUp]), "The dip may be a buy: if its own news hasn't changed the odds, move it onto Pre-catalyst run-up (PDUFA and dated binaries)."),
-    reviewNow({ watch: "note" }, "FDA letters and trial results show up first in the news."),
-    reviewNextMorning({ watch: "from_date", is: "after", value: 1, variable: "event" }, "The answer is out: end the watch, or set the next date."),
-  ],
   PRE_CATALYST: [
     { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, inTheRunUp] }, rationale: "A new 20-day high, read live: the market has started pricing the event up.", writtenOn: "WATCH" },
     // Four days, so a window that opens on a weekend or a holiday still gets its session; a watch filed inside the window was just researched and gets none.
@@ -223,7 +180,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     },
     {
       action: "REVIEW",
-      predicate: { match: "all", conditions: [afterBuy(SELLOFF_LOOK_SESSIONS), { watch: "price", is: "below", variable: "sma50", settings: { close: true } }] },
+      predicate: { match: "all", conditions: [afterBuy(SELLOFF_REVIEW_SESSIONS), { watch: "price", is: "below", variable: "sma50", settings: { close: true } }] },
       rationale: "Not back over its 50-day 30 trading days after the buy: the turn is taking too long.",
       writtenOn: "FILL",
     },

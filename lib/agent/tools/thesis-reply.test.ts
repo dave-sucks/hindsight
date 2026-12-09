@@ -48,7 +48,7 @@ describe("setting an event date says what counts from it (4.3-6)", () => {
   const now = new Date("2026-11-25T15:00:00Z");
   const event = new Date("2027-02-04T00:00:00Z");
 
-  it("BBIO: the look the day after the decision falls on Feb 5, and a playbook line the stock lacks is named", () => {
+  it("BBIO: the review the day after the decision falls on Feb 5, and a playbook line the stock lacks is named", () => {
     const lines = eventDateLines({
       ticker: "BBIO",
       triggers: [t("after", "REVIEW", { watch: "from_date", is: "after", value: 1, variable: "event" }), t("clock", "REVIEW", { watch: "repeat", value: 30 })],

@@ -77,7 +77,7 @@ describe("the seed is the spec's tables, row for row", () => {
     });
   }
 
-  it("a gap's middle is a look on the holding only, and comes with the buy (review 1.7)", () => {
+  it("a gap's middle is a Review on the holding only, and comes with the buy (review 1.7)", () => {
     const ep = PLAYBOOK_TEMPLATES.EPISODIC_PIVOT;
     expect(ep.filter((t) => t.writtenOn === "WATCH").map((t) => rendered("EPISODIC_PIVOT", t))).not.toContain("Review if below $M on the close");
     expect(ep.filter((t) => t.writtenOn === "PROPOSAL").map((t) => rendered("EPISODIC_PIVOT", t))).toContain("Review if below $M on the close");
@@ -143,7 +143,7 @@ describe("an account's playbooks", () => {
     const floor: Trigger = { id: "floor", predicate: { watch: "price", is: "below", value: 90 }, action: "EXIT", rationale: "Under the base.", playbook: "PROPOSAL" };
     const look: Trigger = { id: "look", predicate: { watch: "repeat", value: 30 }, action: "REVIEW", rationale: "A month.", playbook: "FILL" };
     const mine: Trigger = { id: "mine", predicate: { watch: "repeat", value: 7 }, action: "REVIEW", rationale: "Weekly.", playbook: "FILL", source: "PRINCIPAL" };
-    const own: Trigger = { id: "own", predicate: { watch: "price", is: "above", value: 130 }, action: "REVIEW", rationale: "A look at $130." };
+    const own: Trigger = { id: "own", predicate: { watch: "price", is: "above", value: 130 }, action: "REVIEW", rationale: "A Review at $130." };
     expect(holdingLinesOff([floor, look, mine, own], "LONG").map((t) => t.id)).toEqual(["look"]);
   });
 
@@ -254,14 +254,6 @@ describe("the gap keys read the newest gap up (review 0.3, change 2)", () => {
 describe("a playbook's one text is the same shape for every playbook (Dave, Dec 9)", () => {
   const templates = (id: string) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES] ?? [];
 
-  it("a playbook whose triggers are all Reviews names in their reasons the playbook each moves onto; no other playbook's buy or floor is printed", () => {
-    for (const s of SETUPS.filter((x) => x.triggers.every((t) => t.action === "REVIEW"))) {
-      const text = playbookText(s, templates(s.id));
-      expect(text).toContain(" move it onto ");
-      expect([s.id, /Its buy:|Its floor:|The ways in/.test(text)]).toEqual([s.id, false]);
-    }
-  });
-
   it("every playbook's words come under the same labels", () => {
     for (const s of SETUPS) {
       const labels = playbookText(s, templates(s.id)).split("\n").map((l) => /^(What it expects|What qualifies a buy|How to read it|Its rules):/.exec(l)?.[1]).filter(Boolean);
@@ -277,11 +269,5 @@ describe("a playbook's triggers with no chart key", () => {
     expect(notWritten).toEqual([]);
     expect(triggers).toHaveLength(templates.length);
     for (const t of triggers) expect([id, t.predicate, triggerInputSchema.safeParse(t).success]).toEqual([id, t.predicate, true]);
-  });
-
-  it("the event watch's dip draws its line 10% under the 20-day high", () => {
-    const ctx = { latestQuote: { price: 94, changePct: 1.5 }, indicators: { high20: 105, high52w: 120, sma: { 20: 100, 50: 98, 150: 95, 200: 90 }, closes: [100] }, street: null, position: null, thesis: { direction: "LONG" } };
-    const states = lineStates(PLAYBOOK_TEMPLATES.EVENT_WATCH[2].predicate as never, ctx as never);
-    expect(states.map((s) => Number(s.low.toFixed(2)))).toContain(94.5);
   });
 });

@@ -34,9 +34,9 @@ const prompt = () =>
   );
 
 describe("the built prompt names the sold-stock review; the answers arrive as guidance", () => {
-  it("says every stock sold that no look has answered is work today, in plain words and with no field name (expert review F1-20)", () => {
+  it("says every stock sold that no run has answered is work today, in plain words and with no field name (expert review F1-20)", () => {
     const p = prompt();
-    expect(p).toContain("Every stock shown in a situation, and every stock sold that no look has answered.");
+    expect(p).toContain("Every stock shown in a situation, and every stock sold that no run has answered.");
     expect(p).not.toMatch(/`sold_to_review`|`theses`|`guidance`/);
   });
 

@@ -159,7 +159,7 @@ describe("the page's rows from these rules", () => {
     expect(sameDayPairs(f.fires)[0]).toMatchObject({ a: "Account: Sell, give-back off the high", b: "Stock: Sell, price vs a set price", stockDays: 1 });
   });
 
-  it("makes a look of each stock on a morning run's work list, with what the run did, and none of a quiet row", () => {
+  it("makes a review of each stock on a morning run's work list, with what the run did, and none of a quiet row", () => {
     const listed = f.looks.filter((l) => l.by === "Morning run");
     expect(listed.map((l) => [l.ticker, l.kind, l.situations, l.outcome])).toEqual([["CEG", "Sell", ["possible sell", "review"], "nothing"]]);
     expect(unanswered(f.looks).map((x) => x.ticker)).toEqual(["CEG"]);

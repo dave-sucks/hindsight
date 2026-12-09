@@ -680,7 +680,7 @@ export const recordThesis = defineTool({
 
       // ── No double-PASS on the same name in the same run ──────────────
       // A PASS record is institutional memory: every later run reads it as
-      // "we looked at this properly and declined." Two rows for one look is
+      // "we looked at this properly and declined." Two rows for one review is
       // a lie about how much thinking happened, and nothing upstream
       // prevented it — the cross-analyst check below is explicitly scoped
       // `direction !== "PASS"`, so PASS writes had no duplicate guard at

@@ -81,7 +81,7 @@ export interface RunInput {
     // a structural belief preview without forcing the agent to call
     // get_theses on every walk.
     coreBelief: string | null;
-    /** Derived at read time (DAV-221): last actual look + the review cadence. */
+    /** Derived at read time (DAV-221): last actual review + the review cadence. */
     reviewDueAt: string | null;
     catalystDate: string | null;
     // PROMOTED-only context — null on non-PROMOTED rows.

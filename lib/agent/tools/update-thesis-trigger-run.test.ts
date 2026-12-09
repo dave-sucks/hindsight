@@ -23,7 +23,7 @@ import { writeNoteTool } from "./write-note";
 import { editTriggers } from "./edit-triggers";
 
 const NOTE_DOOR = ["answers_update_id", "conviction", "conviction_rationale", "note", "opinion", "outlook", "verdict"];
-// Its playbook too (expert review 1.16-5): a look on a watch moves it onto the way it sees, or back.
+// Its playbook too (expert review 1.16-5): a review on a watch moves it onto the way it sees, or back.
 const EDIT_DOOR = ["add", "edit", "remove", "setup_id"];
 const runStock = { ticker: "NVDA", thesisId: "thesis_run", triggerId: "trig_fired" };
 const ctx = (runMode: string) => ({ runId: "r", userId: "u", accountId: "a", analystId: "an", runMode, ...(runMode === "INTRADAY_TACTICAL" ? { runStock } : {}) }) as never;

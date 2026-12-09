@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * A look in one picture: the stock as its analyst reads it on the left, the
+ * A review in one picture: the stock as its analyst reads it on the left, the
  * three questions the analyst answers in the middle (the case, the stock at
  * today's price, whether to act), what the save checks, and what is saved on
- * the right, with the note coming back to the stock for the next look. Same
+ * the right, with the note coming back to the stock for the next review. Same
  * drawing as the trigger loop (fire-canvas.tsx): the wires are measured from
  * the nodes, and on a phone it stacks and the wires drop away. The example
  * stock and its words are invented, for the picture.
@@ -29,7 +29,7 @@ const READS: readonly { what: string; says: string }[] = [
   { what: "Activity", says: "The last 3 reviews, the newest news notes and your notes, newest first." },
 ];
 
-/** The three questions, each with what it decides and this look's answers. */
+/** The three questions, each with what it decides and this review's answers. */
 const QUESTIONS: readonly { id: NodeId; n: number; ask: string; how: string; answers: string[]; wire: string; row: string }[] = [
   {
     id: "q1",
@@ -69,7 +69,7 @@ const CHECKS: readonly string[] = [
   "Broken, with no new opinion",
 ];
 
-/** What one look leaves behind. */
+/** What one review leaves behind. */
 const SAVED: readonly { what: string; says: string; mono?: string }[] = [
   {
     what: "One Activity item",
@@ -129,7 +129,7 @@ export function LookCanvas() {
     }
     // The checks gate the save.
     if (checks) out.push({ key: "checks>saved", d: `M${checks.r} ${checks.cy} H${saved.l - 2}`, head: right(checks.cy, saved.l - 2), tag: { x: (checks.r + saved.l) / 2, y: checks.cy, text: "sent back" } });
-    // Back to the stock, under everything: the next look reads it first.
+    // Back to the stock, under everything: the next review reads it first.
     const lowest = Math.max(stock.b, saved.b, checks?.b ?? 0);
     const yb = lowest + 30;
     out.push({

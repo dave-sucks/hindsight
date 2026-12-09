@@ -210,7 +210,7 @@ describe("a review's verdict and the line it answers: one title on the page, the
     // A run whose analyst the loader didn't name reads "its analyst" (lib/thesis/writers.ts).
     expect(reviewTitle(row, TRIGGERS)).toEqual({ primary: "Reviewed", secondary: "by its analyst · Sell if down 6% from the high since we bought" });
     expect(reviewTitle(row)).toEqual({ primary: "Reviewed", secondary: "by its analyst" });
-    // The verdict is the first thing on the line under the title, a look's or a proposal's alike.
+    // The verdict is the first thing on the line under the title, a review's or a proposal's alike.
     expect(toRow({ kind: "event", row }).moved?.split(" · ")[0]).toBe("Thesis weaker");
     const proposal = { ...row, type: "PROPOSAL_PROPOSED", fieldChanges: { proposal: { from: null, to: { intent: "CLOSE", quantity: 9, status: "AWAITING_APPROVAL" } } } };
     expect(titleSegments(proposal)).toMatchObject({ primary: "Proposal:", trade: { action: "SELL", state: "proposed" } });
@@ -283,9 +283,9 @@ describe("a card its analyst withdrew: the review that took it down is the Withd
   });
 });
 
-describe("one item per look on the screen (CRWD, Dec 3)", () => {
+describe("one item per review on the screen (CRWD, Dec 3)", () => {
   // CRWD's rows as stored, 2026-12-03 (ET): a run fired on "Review if up 8% from yesterday's close", wrote three
-  // trigger edits with no note, and ended its look; a second run fired on the buy line the first wrote and proposed
+  // trigger edits with no note, and ended its review; a second run fired on the buy line the first wrote and proposed
   // the buy; a Flag for Review fire started no run.
   const R8 = { watch: "move", is: "above", value: 8, variable: "prev_close" };
   const ops = (texts: string[]) => ({ noNote: { from: null, to: true }, triggerOps: { from: null, to: texts.map((text) => ({ op: "add", text })) } });
@@ -298,17 +298,17 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     { id: "edit-1", timestamp: at("2026-12-04T00:30:43Z"), type: "UPDATED", ...run("run-8"), fieldChanges: ops(["Removed: Review if earnings beat 5% or more"]) },
     { id: "fire-8", timestamp: at("2026-12-04T00:30:25Z"), type: "TRIGGER_FIRED", summary: "Review if up 8% from yesterday's close", ...run("run-8"), triggerId: "t-8", triggerAction: "REVIEW", triggerCondition: R8 },
     { id: "fire-flag", timestamp: at("2026-12-02T15:00:00Z"), type: "TRIGGER_FIRED", summary: "Review if below the 50-day average", triggerId: "t-50" },
-    // Nov 27: the inherited "Review if within 5 days before earnings" fired at 9:30 with Flag for Review (no run); the 10:00 morning look answered it.
+    // Nov 27: the inherited "Review if within 5 days before earnings" fired at 9:30 with Flag for Review (no run); the 10:00 morning review answered it.
     { id: "note-earn", timestamp: at("2026-11-27T15:02:26Z"), type: "UPDATED", rationale: "Into the print with the plan unchanged.", ...run("run-morning", "MORNING_PLAN"), triggerId: "t-earn", triggerAction: "REVIEW", triggerCondition: { watch: "report", is: "before", value: 5 }, verdict: "UNCHANGED" },
     { id: "fire-earn", timestamp: at("2026-11-27T14:30:40Z"), type: "TRIGGER_FIRED", summary: "Review if within 5 days before earnings", triggerId: "t-earn" },
-    // Nov 20: the same rule fired and no look followed before it fired again.
+    // Nov 20: the same rule fired and no review followed before it fired again.
     { id: "fire-earn-old", timestamp: at("2026-11-20T14:30:00Z"), type: "TRIGGER_FIRED", summary: "Review if within 5 days before earnings", triggerId: "t-earn" },
   ];
   const BUY: ProposalOrder = { id: "o-buy", status: "AWAITING_APPROVAL", intent: "OPEN", side: "BUY", quantity: 14, symbol: "CRWD", rationale: null, rejectionMessage: null, expiresAt: at("2026-12-05T21:00:00Z"), alpacaConfirmedAt: null, filledPrice: null, createdAt: at("2026-12-04T00:35:30Z"), updatedAt: at("2026-12-04T00:35:30Z"), positionId: null, proposedAt: at("2026-12-04T00:35:30Z") };
   const feed = activityFeed({ updates: LINES, orders: [BUY] });
   const screen = foldLooks(feed);
 
-  it("each look carries its run's fire and trigger edits, and a flagged fire the look that answered it; a fire no look followed keeps its own line", () => {
+  it("each review carries its run's fire and trigger edits, and a flagged fire the review that answered it; a fire no review followed keeps its own line", () => {
     expect(screen.map((i) => [i.id, (i.folded ?? []).map((f) => f.id)])).toEqual([
       ["order:o-buy:proposed", ["fire-buy"]],
       ["note-8", ["edit-3", "edit-2", "edit-1", "fire-8"]],
@@ -333,7 +333,7 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     expect(look.fired).toEqual([]);
   });
 
-  it("the Triggers filter keeps every look a fire folded into, the proposal as much as the review", () => {
+  it("the Triggers filter keeps every review a fire folded into, the proposal as much as the review", () => {
     const rows = screen.map((i) => serializeFeedItem(i) as unknown as TimelineUpdate);
     expect(buildTimeline(rows, "triggers").map((t) => (t.kind === "event" ? t.row.id : ""))).toEqual(["order:o-buy:proposed", "note-8", "fire-flag", "note-earn", "fire-earn-old"]);
   });
@@ -345,7 +345,7 @@ describe("one item per look on the screen (CRWD, Dec 3)", () => {
     expect(activityRead({ ticker: "CRWD", feed })).toBe(activityRead({ ticker: "CRWD", feed: fresh }));
   });
 
-  it("the Thesis tab's newest noted lines are the looks, each with what it carries", () => {
+  it("the Thesis tab's newest noted lines are the reviews, each with what it carries", () => {
     expect(notedItems(screen).map((i) => [i.id, i.folded?.length ?? 0])).toEqual([
       ["order:o-buy:proposed", 1],
       ["note-8", 4],

@@ -8,7 +8,7 @@
  * few to the Writer with a brief, so the watch and its triggers are written
  * before the window opens. It never buys.
  *
- * Built as Second look is (./second-look.ts): its instructions are the
+ * Built as Second review is (./second-look.ts): its instructions are the
  * analyst, then its own text; its context the analyst's book and its
  * playbooks, each in its one text (expert review 1.16-6; the buying
  * window is the run-up playbook's buy trigger, as the owner has it, never a

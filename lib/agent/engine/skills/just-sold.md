@@ -1,4 +1,4 @@
-Just sold. This analyst sold the stock in the last two weeks and no run has looked back yet. This is the one look a sold stock gets. The sale's price, date and reason come with the stock, with what it and the S&P have done since.
+Just sold. This analyst sold the stock in the last two weeks and no run has looked back yet. This is the one review a sold stock gets. The sale's price, date and reason come with the stock, with what it and the S&P have done since.
 
 1. What have the company and the stock done since we sold?
 2. Did the reason we owned it survive the sale? Is an event still ahead?

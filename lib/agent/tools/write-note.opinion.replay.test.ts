@@ -1,5 +1,5 @@
 /**
- * A look's opinion is saved whenever the look sends one. MU's trigger run on
+ * A review's opinion is saved whenever the review sends one. MU's trigger run on
  * Dec 1 proposed selling all 31 shares and ended with an UNCHANGED verdict:
  * the case stood, the call moved from hold to sell. The save used to keep the
  * stored opinion on any UNCHANGED look, so MU's still said to keep holding
@@ -25,7 +25,7 @@ const seed = () => ({
 });
 const note = (db: { store: Record<string, Row[]> }) => ((db.store.thesisUpdate ?? []) as Row[]).find((u) => u.rationale);
 
-describe("write_note: a look's opinion is saved when the look sends one", () => {
+describe("write_note: a review's opinion is saved when the review sends one", () => {
   it("MU, Dec 1: an UNCHANGED look that moved the call from hold to sell saves its opinion", async () => {
     const r = await replayTool("write-note", "writeNoteTool", { seed: seed(), ctx: triggerRun, args: mu.call, quotes: { MU: mu.price } });
     expect(r.refused).toBe(false);
@@ -35,7 +35,7 @@ describe("write_note: a look's opinion is saved when the look sends one", () => 
     expect(r.db.store.thesis[0].conviction).toBe("LOW");
   });
 
-  it("a look that sends no opinion leaves the stored one", async () => {
+  it("a review that sends no opinion leaves the stored one", async () => {
     const { opinion: _sent, ...noOpinion } = mu.call;
     const r = await replayTool("write-note", "writeNoteTool", { seed: seed(), ctx: triggerRun, args: noOpinion, quotes: { MU: mu.price } });
     expect(note(r.db)).toMatchObject({ verdict: "UNCHANGED" });

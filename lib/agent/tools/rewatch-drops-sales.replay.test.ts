@@ -56,7 +56,7 @@ describe("a stock back on watch: every line that needs a position comes off", ()
   ];
   const V = { id: "cmv000000000000000000000v", ticker: "V", direction: "LONG", horizon: "TARGET", setupId: null, triggers: LINES, analystId: REPLAY_ANALYST_ID };
 
-  it("takes off the sale, the trim, the add and the lines counted from our buy or our cost; keeps the clock and the price look", async () => {
+  it("takes off the sale, the trim, the add and the lines counted from our buy or our cost; keeps the clock and the price review", async () => {
     const r = await replayTool("update-thesis", "updateThesis", {
       seed: { thesis: [thesisRow({ ...V, status: "RETIRED", retiredReason: "SOLD", closedAt: new Date("2026-11-19T17:00:00Z"), closeReason: "STOP" })] },
       args: { thesis_id: V.id, change_status: "WATCHING", rationale: "The sale review: the case holds, so V goes back on watch." },

@@ -407,7 +407,7 @@ describe("computeNeedsAction — REVIEW_DUE", () => {
 
   // Anti-regression for the 2026-05-20 NVDA case: morning daily-run at
   // 08:00 ET (12:00 UTC) needs to catch a thesis whose review comes due
-  // later TODAY (e.g. 09:30 ET = 13:30 UTC). Before the look-ahead
+  // later TODAY (e.g. 09:30 ET = 13:30 UTC). Before the review-ahead
   // window was added, this returned null and the trigger evaluator's
   // old review-date trigger cron picked it up 90 min later in a redundant
   // tactical run.
@@ -477,7 +477,7 @@ describe("computeNeedsAction — precedence (FIRED > MATCHING_NOW > REVIEW_DUE)"
 
   it("MATCHING_NOW beats REVIEW_DUE", () => {
     // Both are live: the price trigger matches AND the review is 4 days
-    // overdue. The specific thing that happened outranks the routine look.
+    // overdue. The specific thing that happened outranks the routine review.
     const result = leadOf({
       thesis: {
         ...baseThesis,

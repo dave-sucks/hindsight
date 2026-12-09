@@ -277,7 +277,7 @@ export function notedItems<T extends FeedItem>(feed: T[]): T[] {
   return feed.filter(hasWrittenParagraph).slice(0, NOTED_ITEMS);
 }
 
-/** A line as the screen draws it: a look carries the lines folded into it (`foldLooks`). */
+/** A line as the screen draws it: a review carries the lines folded into it (`foldLooks`). */
 export type ScreenItem = FeedItem & { folded?: FeedItem[] };
 
 /** How far apart a sale's fill and the line its fill wrote can be: the fill writes both together. */
@@ -320,14 +320,14 @@ function foldsIntoLook(i: FeedItem): boolean {
 }
 
 /**
- * One item per look, on the screen (the owner's design, 2026-12-03). A look
- * is the line a run ended its look with: its verdict and note, on a review or
+ * One item per review, on the screen (the owner's design, 2026-12-03). A review
+ * is the line a run ended its review with: its verdict and note, on a review or
  * on the proposal, fill or withdrawal that carries the note. The run's other
  * lines on the stock, its trigger's fire and its trigger edits, have no
- * paragraph of their own and go inside it, so the look reads as one item;
+ * paragraph of their own and go inside it, so the review reads as one item;
  * each run's newest look takes them. A fire that started no run (Flag for
- * Review) goes inside the next look that answered its trigger, unless the
- * trigger fired again first. A fire no look followed keeps its own line. A
+ * Review) goes inside the next review that answered its trigger, unless the
+ * trigger fired again first. A fire no review followed keeps its own line. A
  * change of status a trade made (the position opened, the position closed)
  * goes inside the trade's line (`statusSaidByTrade`), so a buy or a sale
  * reads as one item, with the triggers the change swapped. The agents' read

@@ -20,10 +20,9 @@ When the owner wrote on the stock or declined a trade since your last note, your
 
 @what-holds.md
 
-@watching.md
 
 @buying.md
 
-@how-a-look-ends.md
+@how-a-review-ends.md
 
 @rules.md

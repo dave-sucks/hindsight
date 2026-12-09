@@ -19,8 +19,8 @@ import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 const NOT_PLAIN = [/\b(chart|Thesis|Position|setup)\.[a-z]/, /DAV-\d+/, /\bPart [A-Z]\d?\b/, /\bruling \d\b/];
-// A trigger's line, by its reference; a watching playbook's way in, whose buy is the trade playbook's line (expert review 1.16-6); the keys' line.
-const keyed = (line: string) => /^- [WH]\d+ · /.test(line.trimStart()) || /^- .+, onto .+ \([A-Z_0-9]+\): .* Its buy: /.test(line.trimStart()) || line.trimStart().startsWith("Where each key comes from");
+// A trigger's line, by its reference; the keys' line.
+const keyed = (line: string) => /^- [WH]\d+ · /.test(line.trimStart()) || line.trimStart().startsWith("Where each key comes from");
 const problems = (text: string) =>
   text.split("\n").flatMap((line) => [
     ...NOT_PLAIN.filter((re) => re.test(line)).map((re) => `${re}: ${line.trim().slice(0, 120)}`),

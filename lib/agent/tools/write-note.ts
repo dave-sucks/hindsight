@@ -66,7 +66,7 @@ const schema = z.object({
 });
 
 const THE_CHATS = { thesis_id: true, note: true, tickers: true, analyst_id: true, whole_account: true, pinned_until: true, about_date: true } as const;
-/** A look by the stock's analyst: the note that ends a review, with its verdict and any change to conviction or outlook. */
+/** A review by the stock's analyst: the note that ends a review, with its verdict and any change to conviction or outlook. */
 const A_LOOKS = { ticker: true, note: true, verdict: true, conviction: true, conviction_rationale: true, outlook: true, opinion: true, answers_update_id: true, trigger_id: true } as const;
 /** Every other run's note: the stock and the text. */
 const A_RUNS = { ticker: true, note: true } as const;
@@ -83,7 +83,7 @@ function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?:
   const ticker = z.string().describe("The stock's ticker.");
   // A run across the account (the Portfolio Manager) names whose stock when two analysts have it, as withdraw_trade does.
   if (!isLook(ctx)) return schema.pick(ctx.analystId ? A_RUNS : { ...A_RUNS, analyst: true }).extend({ ticker });
-  // A look ends with its verdict: a note sent without one comes back with what to send (reviewProblem), not a schema error.
+  // A review ends with its verdict: a note sent without one comes back with what to send (reviewProblem), not a schema error.
   const look = schema.pick(A_LOOKS).extend({ ticker });
   return ctx.runStock ? look.omit({ ticker: true, trigger_id: true }) : look;
 }

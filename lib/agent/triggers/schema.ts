@@ -341,7 +341,7 @@ export const triggerActionSchema = z.enum(["REVIEW", "EXIT", "ENTER", "ADD", "TR
 
 /**
  * What each action does when its trigger fires, for whoever writes one (expert review 4.1): the action is the
- * order, and the note only explains it. MU's add line carried "do not add before the report… I want a look" and
+ * order, and the note only explains it. MU's add line carried "do not add before the report… I want a review" and
  * fired as an add on Dec 1.
  */
 export const TRIGGER_ACTION_WORDS =

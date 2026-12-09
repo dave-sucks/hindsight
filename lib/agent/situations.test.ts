@@ -97,7 +97,7 @@ describe("the situations a stock is in", () => {
   });
 
   // Expert review 3.3: the account's "down 7%" and "up 8%" looks got the routine-look skill ("nothing may have happened") 40 times from Nov 23.
-  it("a look woken by a sharp move, heavy volume or a gap is news; a look at a level or an average is a review", () => {
+  it("a review woken by a sharp move, heavy volume or a gap is news; a look at a level or an average is a review", () => {
     const look = (predicate: unknown) => situationsFor(sources(input({ triggers: [trig("t", "REVIEW", predicate)] }, { activity: [fire("t")] })));
     expect([
       look({ watch: "move", is: "below", value: 7, variable: "prev_close" }),
@@ -111,8 +111,8 @@ describe("the situations a stock is in", () => {
     ]).toEqual([["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["NEWS"], ["REVIEW_DUE"], ["REVIEW_DUE"]]);
   });
 
-  // Expert review 3.4-3: the look the day after an FDA date got the routine-look skill.
-  it("a look counted after the event date is news; a window opening before it, or a count from the buy, is a review", () => {
+  // Expert review 3.4-3: the review the day after an FDA date got the routine-look skill.
+  it("a review counted after the event date is news; a window opening before it, or a count from the buy, is a review", () => {
     const look = (predicate: unknown) => situationsFor(sources(input({ triggers: [trig("t", "REVIEW", predicate)] }, { activity: [fire("t")] })));
     expect([
       look({ watch: "from_date", is: "after", value: 1, variable: "event" }),
@@ -298,7 +298,7 @@ describe("the live book after the close, replayed", () => {
   const NEAR_TARGET = new Set(["MU"]);
   // MU's floor had fired and no close has found it false since: a sale that fired stays on the morning's list (2026-11-17).
   const FIRED_SALE = new Set(["MU"]);
-  // MU's review fired on "up 4% from yesterday's close": a look woken by a % move is news (expert review 3.3, 2026-12-03).
+  // MU's review fired on "up 4% from yesterday's close": a review woken by a % move is news (expert review 3.3, 2026-12-03).
   const MOVE_IS_NEWS = new Set(["MU"]);
   it.each(stocks.map((s) => [s.ticker, s] as const))("%s: listed as main listed it, with main's lead and its situations", (_t, s) => {
     // Anything that reads the wall clock reads the recorded day.

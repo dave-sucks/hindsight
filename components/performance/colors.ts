@@ -26,7 +26,7 @@ const FAINT = step("muted-foreground", 24);
 /** The steps a chart's groups take when they have no colour of their own: four, then the rest fold into Other. */
 export const RAMP = [BLUE, BLUE_2, BLUE_3, BLUE_4] as const;
 
-/** What a fire or a look is for, in the order a chart stacks them: reviews at the bottom, then selling, then buying. */
+/** What a fire or a review is for, in the order a chart stacks them: reviews at the bottom, then selling, then buying. */
 export const ACTION_COLORS = { Review: QUIET, Sell: ORANGE, Trim: ORANGE_3, Buy: GREEN, Add: GREEN_2, "Stop watching": FAINT };
 /** How a fire was handled. */
 export const ON_FIRE_COLORS = { "Send to Agent": BLUE, "Flag for Review": BLUE_3, Auto: GREEN, "Stopped watching": FAINT };

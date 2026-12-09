@@ -62,7 +62,7 @@ describe("Earnings winners: its request", () => {
   });
 });
 
-describe("Second look: its request", () => {
+describe("Second review: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_second_look")!.message!;
   const rules = analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], TPL, null)!;
   const built = composeAgentRequest(SECOND_LOOK, { now: NOW, environment: "PAPER", message: kickoff }, {

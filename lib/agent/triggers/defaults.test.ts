@@ -22,7 +22,7 @@ import { triggersArraySchema } from "./schema";
 import { triggerSlot } from "./condition/slot";
 import type { Trigger } from "./types";
 
-describe("accountStandingRules — the trail on every holding and a look on a big day (expert review 1.1)", () => {
+describe("accountStandingRules — the trail on every holding and a review on a big day (expert review 1.1)", () => {
   it("is the 15% trail off the high, sent to the agent, the big day up and down 4% on twice the normal volume, and the three looks at a losing holding (expert review 1.11, 1.12)", () => {
     const rules = accountStandingRules();
     expect(rules.map((t) => [t.action, t.fireMode, t.predicate])).toEqual([

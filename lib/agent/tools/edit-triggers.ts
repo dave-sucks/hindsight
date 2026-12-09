@@ -127,8 +127,8 @@ const keyedSchema = schema.extend({
 const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
 /**
  * Any other run with its stock (a trigger run, After the buy): the stock is the run's, its playbook the agent's call.
- * After the buy names the playbook the buy actually was (g-csco-wrong-playbook); a look on a watch moves it onto the
- * way it sees, or back (expert review 1.16-5).
+ * After the buy names the playbook the buy actually was (g-csco-wrong-playbook); a Review on a watch moves it onto the
+ * playbook whose setup it sees starting (expert review 1.16-5).
  */
 const stockRunSchema = keyedSchema.omit({ thesis_id: true });
 
@@ -392,7 +392,7 @@ export const editTriggers = defineTool({
     "When a change is refused, keep the trigger and say what you'd change in your note.",
   schema,
   // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run, the chat
-  // and After the buy, which files the holding under the playbook its buy was, and a trigger run, whose look may move a watch onto the way it sees
+  // and After the buy, which files the holding under the playbook its buy was, and a trigger run, whose review may move a watch onto the way it sees
   // (expert review 1.16-5); the Writer names it in its save.
   // Every agent run prices from the chart (keyedSchema); the chat types the owner's prices (chatSchema).
   schemaFor: (ctx) =>

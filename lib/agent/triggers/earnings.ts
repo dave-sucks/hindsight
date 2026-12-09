@@ -327,7 +327,7 @@ const EMPTY_WINDOW = (): EarningsWindow => ({ reported: new Map(), upcoming: new
  * posted yet; it lands in neither map.
  *
  * Never throws. A vendor failure returns empty maps and logs; the caller
- * carries on with price triggers. A dropped call must delay a look, never
+ * carries on with price triggers. A dropped call must delay a review, never
  * block a stop.
  */
 export async function fetchEarningsWindow(opts: {

@@ -11,7 +11,7 @@
  * account rules — same shape, same pills, fully editable — and the code
  * templates become the seed, not a runtime layer. The seed is the reviewed
  * rule set (expert review 1.1): the review clock, the trail off the high,
- * the big-day looks, and the earnings and filing wakes.
+ * the big-day reviews, and the earnings and filing wakes.
  *
  * ## Seeded vs deliberately empty
  *
@@ -29,11 +29,11 @@ import type { Trigger } from "./types";
 import { withFireMode } from "./fire-mode";
 
 /**
- * Earnings is not opt-in. Anything the account holds or watches gets a look
- * in the 5 days before it reports and a look the day after — a standing WAKE,
+ * Earnings is not opt-in. Anything the account holds or watches gets a review
+ * in the 5 days before it reports and a review the day after — a standing WAKE,
  * not a clock: it costs nothing until the company reports. 5 days, not 3, so
  * the morning run (which a Flag for Review waits for) always sees it before
- * the report, even on a Monday, Wednesday and Friday schedule. The look after
+ * the report, even on a Monday, Wednesday and Friday schedule. The review after
  * is sent to the agent at once: the first days after a report are when the
  * drift is decided (Bernard and Thomas 1989), and the next morning run can be
  * two days away. Overridable per name through the ordinary cascade; deletable
@@ -48,7 +48,7 @@ export function earningsStandingTriggers(): Trigger[] {
       rationale: "A look before the report, while there is still time to size for the gap.",
       source: "DEFAULT",
     },
-    // One look on every report, beat or miss: a stock's own after-report review shares its slot and replaces it.
+    // One review on every report, beat or miss: a stock's own after-report review shares its slot and replaces it.
     {
       id: "seed:earnings-after",
       predicate: { watch: "report", is: "after", value: 1 },
@@ -89,11 +89,11 @@ function standingWakeTriggers(): Trigger[] {
 
 export function accountSeedTriggers(): Trigger[] {
   return [
-    // The review clock for a stock with none of its own: a weekly look, as a
+    // The review clock for a stock with none of its own: a weekly review, as a
     // desk goes over its whole book each weekend. A playbook's own clock
     // (30 days on a compounder) replaces it through the ordinary cascade.
     reviewCadenceTrigger(7),
-    // The trail on every holding and the big-day looks (defaults.ts).
+    // The trail on every holding and the big-day reviews (defaults.ts).
     ...accountStandingRules(),
     ...standingWakeTriggers(),
   ].map((t) =>

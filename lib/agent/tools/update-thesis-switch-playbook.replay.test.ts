@@ -5,7 +5,7 @@
  * Activity line.
  *
  * Replay: CSCO, bought Dec 3, 2026 on a breakout but filed as an episodic pivot (a gap), so it was held with the gap
- * playbook's lines: a look on a close under the gap day's middle (12% under the buy), a 5-day check and a trim
+ * playbook's lines: a review on a close under the gap day's middle (12% under the buy), a 5-day check and a trim
  * after 5 days. Before this change nothing took those off: naming the breakout playbook on a holding wrote only its
  * fill-time lines beside the gap's.
  */
@@ -43,7 +43,7 @@ import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { expectsWords, getSetup } from "@/lib/agent/knowledge/setups";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
-/** CSCO's holding lines from the gap playbook, as the fill and After the buy wrote them; one look of the owner's. */
+/** CSCO's holding lines from the gap playbook, as the fill and After the buy wrote them; one review of the owner's. */
 const CSCO_TRIGGERS: Trigger[] = [
   { id: "floor", action: "EXIT", fireMode: "ASK_NOW", source: "AGENT", playbook: "PROPOSAL", predicate: { watch: "price", is: "below", value: 74.4 }, rationale: "Under the breakout's base, 1 ATR under the buy." },
   { id: "gapMid", action: "REVIEW", fireMode: "ASK_NOW", source: "DEFAULT", playbook: "PROPOSAL", predicate: { watch: "price", is: "below", value: 70.2, settings: { onClose: true } }, rationale: "The gap day's middle, on the holding." },

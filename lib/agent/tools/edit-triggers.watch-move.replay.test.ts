@@ -53,34 +53,26 @@ const activity = (r: Awaited<ReturnType<typeof move>>) =>
   r.db.store.thesisUpdate.flatMap((u) => ((u.fieldChanges as { triggerOps?: { to: Array<{ text: string }> } })?.triggerOps?.to ?? []).map((o) => o.text));
 
 describe("the move on a watch", () => {
-  it("from its watching playbook onto a way: the looks come off, the way's lines go on, the owner's line stays", async () => {
-    const r = await move("BASE_BREAKOUT", "LEADER_WATCH");
+  it("from one playbook onto another: the old one's lines come off, the new one's go on, the owner's line stays", async () => {
+    const r = await move("BASE_BREAKOUT", "MA_PULLBACK");
     expect(r.refused).toBe(false);
     expect(stored(r).setupId).toBe("BASE_BREAKOUT");
     const now = stored(r).triggers as Trigger[];
-    expect(now.some((t) => t.id.startsWith("leader_watch-"))).toBe(false);
+    expect(now.some((t) => t.id.startsWith("ma_pullback-"))).toBe(false);
     expect(now.find((t) => t.id === "owner-1")).toBeTruthy();
     expect(triggerSentences(stored(r))).toContain("Buy if above $105 and on 1.5× normal volume or more and below $110.25");
     const line = activity(r).find((l) => l.startsWith("Playbook now"));
-    expect(line).toMatch(/^Playbook now Base breakout, was Tech leader watch: \d+ lines of the old playbook's came off; \d+ lines? of Base breakout's went on\.$/);
+    expect(line).toMatch(/^Playbook now Base breakout, was Pullback to a rising moving average: \d+ lines of the old playbook's came off; \d+ lines? of Base breakout's went on\.$/);
     expect(typeof r.result.data?.playbook).toBe("string");
     expect((r.result.summary ?? "").split("Playbook now").length - 1).toBe(1);
   });
 
-  it("back onto the watching playbook: the way's lines come off and its looks go on, no buy among them", async () => {
-    const r = await move("LEADER_WATCH", "BASE_BREAKOUT");
-    expect(r.refused).toBe(false);
-    const now = (stored(r).triggers as Trigger[]).filter((t) => t.id !== "owner-1");
-    expect(now.length).toBeGreaterThan(0);
-    expect(now.every((t) => t.action === "REVIEW")).toBe(true);
-  });
-
   it("a buy code can't price today is left off: the stock moves, and the reply names the line and why, as the Writer's save does", async () => {
-    const r = await move("BASE_BREAKOUT", "LEADER_WATCH", null);
+    const r = await move("BASE_BREAKOUT", "MA_PULLBACK", null);
     expect(r.result.data?.ok).not.toBe(false);
     expect(stored(r).setupId).toBe("BASE_BREAKOUT");
     const now = stored(r).triggers as Trigger[];
-    expect(now.some((t) => t.id.startsWith("leader_watch-"))).toBe(false);
+    expect(now.some((t) => t.id.startsWith("ma_pullback-"))).toBe(false);
     expect(now.some((t) => t.action === "ENTER")).toBe(false);
     const said = JSON.stringify(r.result);
     expect(said).toMatch(/W1 · .* not written: /);
@@ -89,20 +81,20 @@ describe("the move on a watch", () => {
 
   // The fresh review: a playbook with two buys where one prices still has a buy line, so the reply doesn't say it has none.
   it("onto a playbook with two buys, one priced: the priced buy goes on and the reply doesn't say there is no buy line", async () => {
-    const r = await move("COMPOUNDER_ACCUMULATION", "COMPOUNDER_WATCH", { ...CHART, base: null });
+    const r = await move("COMPOUNDER_ACCUMULATION", "MA_PULLBACK", { ...CHART, base: null });
     expect(stored(r).setupId).toBe("COMPOUNDER_ACCUMULATION");
     expect((stored(r).triggers as Trigger[]).some((t) => t.action === "ENTER")).toBe(true);
     expect(JSON.stringify(r.result)).not.toContain("with no buy line");
   });
 
   it("the same playbook named again moves nothing", async () => {
-    const r = await move("LEADER_WATCH", "LEADER_WATCH");
-    expect((stored(r).triggers as Trigger[]).map((t) => t.id)).toEqual(linesOf("LEADER_WATCH").map((t) => t.id));
+    const r = await move("MA_PULLBACK", "MA_PULLBACK");
+    expect((stored(r).triggers as Trigger[]).map((t) => t.id)).toEqual(linesOf("MA_PULLBACK").map((t) => t.id));
   });
 
-  // The fresh review of 1.16-5: a move between trade playbooks, the way most of today's watches would move, with the
+  // The fresh review of 1.16-5: a move between playbooks, the way today's watches move, with the
   // owner's "Agents can only tighten a stop or a Stop watching line" on (the account's default).
-  it("between trade playbooks: the old Stop watching line comes off as the playbook's, the owner's setting on", async () => {
+  it("between playbooks: the old Stop watching line comes off as the playbook's, the owner's setting on", async () => {
     const r = await move("BASE_BREAKOUT", "PEAD");
     const now = stored(r).triggers as Trigger[];
     expect(now.some((t) => t.id.startsWith("pead-"))).toBe(false);
@@ -113,12 +105,12 @@ describe("the move on a watch", () => {
 
   it("counts only the playbook's lines as went on, beside the agent's own add in the same call", async () => {
     const own = { action: "REVIEW", predicate: { watch: "price", is: "above", value: "high52" }, rationale: "A new 52-week high: look." };
-    const r = await move("BASE_BREAKOUT", "LEADER_WATCH", CHART, {}, { add: [own] });
+    const r = await move("BASE_BREAKOUT", "MA_PULLBACK", CHART, {}, { add: [own] });
     expect(activity(r).find((l) => l.startsWith("Playbook now"))).toMatch(/; 3 lines of Base breakout's went on\.$/);
   });
 
   it("an old line the agent also removes comes off once, with no line said to stay", async () => {
-    const r = await move("BASE_BREAKOUT", "LEADER_WATCH", CHART, {}, { remove: [{ id: "leader_watch-0", reason: "Gone with the move." }] });
+    const r = await move("BASE_BREAKOUT", "MA_PULLBACK", CHART, {}, { remove: [{ id: "ma_pullback-0", reason: "Gone with the move." }] });
     const line = activity(r).find((l) => l.startsWith("Playbook now")) ?? "";
     expect(line).not.toMatch(/Still on it/);
     expect(r.result.summary).not.toMatch(/Refused/);
@@ -128,7 +120,7 @@ describe("the move on a watch", () => {
 describe("onto a playbook whose lines read the event date", () => {
   const readsEvent = (t: Trigger) => JSON.stringify(t.predicate).includes('"event"');
   it("on a stock with no date the stock moves, those lines stay off, and the reply names them and what puts them on", async () => {
-    const r = await move("PRE_CATALYST", "LEADER_WATCH", CHART, { catalystDate: null });
+    const r = await move("PRE_CATALYST", "BASE_BREAKOUT", CHART, { catalystDate: null });
     expect(r.result.data?.ok).not.toBe(false);
     expect(stored(r).setupId).toBe("PRE_CATALYST");
     expect((stored(r).triggers as Trigger[]).some(readsEvent)).toBe(false);
@@ -137,7 +129,7 @@ describe("onto a playbook whose lines read the event date", () => {
   });
 
   it("on a stock with its date they go on", async () => {
-    const r = await move("PRE_CATALYST", "LEADER_WATCH", CHART, { catalystDate: new Date("2027-01-21T00:00:00Z") });
+    const r = await move("PRE_CATALYST", "BASE_BREAKOUT", CHART, { catalystDate: new Date("2027-01-21T00:00:00Z") });
     expect((stored(r).triggers as Trigger[]).some(readsEvent)).toBe(true);
   });
 });
@@ -146,7 +138,7 @@ describe("the analyst's playbooks", () => {
   async function onList(to: string, setupIds: string[]) {
     return replayTool("edit-triggers", "editTriggers", {
       seed: {
-        thesis: [thesisRow({ id: THESIS, ticker: "AXGN", status: "WATCHING", direction: "LONG", setupId: "LEADER_WATCH", analystId: REPLAY_ANALYST_ID, triggers: linesOf("LEADER_WATCH") })],
+        thesis: [thesisRow({ id: THESIS, ticker: "AXGN", status: "WATCHING", direction: "LONG", setupId: "MOMENTUM_FLAG", analystId: REPLAY_ANALYST_ID, triggers: linesOf("MOMENTUM_FLAG") })],
         agentConfig: [agentConfigRow({ setupIds })],
         account: [accountRow()],
       },
@@ -158,14 +150,14 @@ describe("the analyst's playbooks", () => {
   }
 
   it("a playbook off the analyst's list is refused, as the Writer's is: the setting, and the playbooks on it", async () => {
-    const r = await onList("BASE_BREAKOUT", ["LEADER_WATCH", "MA_PULLBACK"]);
+    const r = await onList("BASE_BREAKOUT", ["MOMENTUM_FLAG", "MA_PULLBACK"]);
     expect(r.result.data?.ok).toBe(false);
-    expect(r.result.summary).toBe("setup_id BASE_BREAKOUT: Your analyst's playbooks are MA_PULLBACK, LEADER_WATCH, NONE, the owner's Setups setting on the analyst; name one of them.");
-    expect(stored(r).setupId).toBe("LEADER_WATCH");
+    expect(r.result.summary).toBe("setup_id BASE_BREAKOUT: Your analyst's playbooks are MOMENTUM_FLAG, MA_PULLBACK, NONE, the owner's Setups setting on the analyst; name one of them.");
+    expect(stored(r).setupId).toBe("MOMENTUM_FLAG");
   });
 
   it("one on the list moves the stock; with no list set, any playbook does", async () => {
-    expect(stored(await onList("MA_PULLBACK", ["LEADER_WATCH", "MA_PULLBACK"])).setupId).toBe("MA_PULLBACK");
+    expect(stored(await onList("MA_PULLBACK", ["MOMENTUM_FLAG", "MA_PULLBACK"])).setupId).toBe("MA_PULLBACK");
     expect(stored(await onList("BASE_BREAKOUT", [])).setupId).toBe("BASE_BREAKOUT");
   });
 });
