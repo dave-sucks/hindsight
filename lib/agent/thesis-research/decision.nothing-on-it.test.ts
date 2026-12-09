@@ -1,7 +1,7 @@
 /**
  * decision.nothing-on-it.test.ts — a directional view saved with nothing on
- * it can never come back; the writer is told so after its save, where it
- * adds triggers now (DAV-291).
+ * nothing on it can fire; the writer is told what that means after its save,
+ * where it adds triggers or leaves it (DAV-291; the Dec 9 playbook review, F7).
  *
  * Replay: $LUXE, PEAD Specialist, production 2026-09-18 06:53Z — the real
  * `submit_thesis` input. Two sessions after a +111% EPS beat that gapped
@@ -63,9 +63,9 @@ describe("LUXE 2026-09-18 — LONG with nothing on it", () => {
     expect(validateThesisDecision(ratedNow(LUXE_SUBMIT), { mode: "mint", currentPrice: 9.48 }).ok).toBe(true);
   });
 
-  it("saved with no trigger, the writer is told it can never come back, with the two reviews that bring it back and no price of the code's", () => {
+  it("saved with no trigger, the writer is told nothing on it can fire and when it comes back, with the two reviews it can add and no price of the code's", () => {
     const msg = saved([]);
-    expect(msg).toMatch(/can never come back/);
+    expect(msg).toMatch(/nothing on it can fire: it comes back only when your morning run reads it/);
     expect(msg).toContain('{watch:"repeat", value: days}');
     expect(msg).toContain("edit_triggers");
     expect(msg.slice(msg.indexOf("Saved."))).not.toMatch(/7\.91|7\.75|\$\d/);
@@ -73,7 +73,7 @@ describe("LUXE 2026-09-18 — LONG with nothing on it", () => {
 
   it("saved with a wake, the writer is asked to tailor, not told it is stuck", () => {
     const msg = saved([{ id: "r1", action: "REVIEW", predicate: { watch: "price", is: "below", value: 8.6 }, rationale: "Back to the second gap day's low." } as Trigger]);
-    expect(msg).not.toMatch(/can never come back/);
+    expect(msg).not.toMatch(/nothing on it can fire/);
     expect(msg).toContain("[id r1]");
   });
 });

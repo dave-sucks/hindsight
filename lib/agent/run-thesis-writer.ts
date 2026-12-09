@@ -1092,37 +1092,6 @@ export function oneOfEachKind(groups: ReadonlyArray<{ whose: string; triggers: A
   return { triggers, notWritten };
 }
 
-/**
- * A LONG or SHORT decision that would leave a watch with nothing on it that
- * can fire is refused at the save, with what to do instead (DAV-291, LUXE
- * 2026-09-18). The rule was a refusal until #1051 made it one reminder after
- * the save. It reads the triggers the save would leave: a watch the save puts
- * its playbook's watch triggers on passes, whatever it carried before. A
- * stock we hold has its floor; a PASS on a stock with a view leaves the view
- * as it is, flagged for the orchestrator. Rules inherited from the analyst or
- * the account don't count. Null when it may save.
- */
-export function nothingCanFireRefusal(call: WriterSaveCall, d: Pick<ValidatedThesisDecision, "direction">, existing: StockForSave | null): string | null {
-  if (d.direction !== "LONG" && d.direction !== "SHORT") return null;
-  if (existing?.status === "HOLDING") return null;
-  const a = call.toolArgs as { ticker?: string; triggers?: unknown[]; add_triggers?: unknown[]; playbook_off_ids?: string[] };
-  const left =
-    call.toolName === "record_thesis"
-      ? (a.triggers ?? []).length
-      : (existing?.triggers ?? []).filter((t) => !(a.playbook_off_ids ?? []).includes(t.id)).length + (a.add_triggers ?? []).length;
-  if (left > 0) return null;
-  const refresh = call.toolName === "update_thesis";
-  const view = refresh && existing?.direction != null;
-  const look = "review: after_next_report, or after_event with the event's date in catalyst_date";
-  // What can pass: a refresh writes a playbook's triggers only when the playbook changes (#1065).
-  const fix = !refresh
-    ? `Name the playbook whose watch triggers this chart can price today (setup_id), or give ${look}.`
-    : (a.playbook_off_ids ?? []).length
-      ? `Keep its playbook (${existing?.setupId}): naming another takes its triggers off, and the one named puts none on that this chart can price today. Or give ${look}.`
-      : `Give ${look}. A refresh puts a playbook's watch triggers on only when it names ${existing?.setupId ? `another playbook than ${existing.setupId}` : "a playbook"} whose triggers this chart can price today.`;
-  return `This would save a ${d.direction} watch with nothing on it that can fire: no buy, no trigger and no review, so it could never come back. ${fix}${view ? "" : " Or PASS with the reason."}`;
-}
-
 export { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 
 /** A refresh keeps the row's levels when the chat started it or the dispatcher asked (a buy placed by hand). */
@@ -1239,8 +1208,6 @@ export async function checkDecisionAgainstSave(input: {
   playbooks?: WriterPlaybooks;
 }): Promise<WriterSaveOutcome> {
   const call = buildWriterSaveCall(input.args, input.pull, input.decision, input.existing, input.playbooks ?? null);
-  const nothing = nothingCanFireRefusal(call, input.decision, input.existing);
-  if (nothing) return { thesisId: null, wouldSave: false, error: nothing, fixable: true };
   const checkCtx: ToolContext = { ...input.ctx, dryRun: true };
   const toolInstance = call.toolName === "record_thesis" ? recordThesis(checkCtx) : updateThesis(checkCtx);
   try {
@@ -1414,9 +1381,15 @@ async function writeDropped(thesisId: string, runId: string, dropped: DroppedIte
 const TAILOR_MAX_STEPS = 4;
 const TAILOR_TIMEOUT_MS = 120_000;
 
-/** A watch with a view and nothing on it can never come back (DAV-291, LUXE 2026-09-18): what the Writer is told. */
+/**
+ * A watch with a view and nothing on it that can fire: what that means, said once in the reply to the save. It is
+ * saved, as a watch with no triggers is everywhere else (watch_stock's, one watched again after a sale), and the
+ * analyst's morning run reads it with the rest of its watches on each of its run days; nothing brings it back
+ * sooner (DAV-291, LUXE 2026-09-18). The save refused it until Dec 9, a refusal of something possible (the Dec 9
+ * playbook review, F7).
+ */
 export function nothingCanFire(ticker: string, direction: string): string {
-  return `$${ticker} is a ${direction} with no buy, no trigger and no review, so it can never come back: nothing on it can fire. Add what you are waiting for with edit_triggers: a review at the price you'd look again ({watch:"price", is:"below", value}) or a short review schedule ({watch:"repeat", value: days}), with your reason.`;
+  return `$${ticker} is saved as a ${direction} watch with no buy, no trigger and no Review, so nothing on it can fire: it comes back only when your morning run reads it with the rest of your watches, on your run days. If you are waiting for a price, a report or a date, add that Review with edit_triggers, with your reason (at a price: {watch:"price", is:"below", value}; on a schedule: {watch:"repeat", value: days}).`;
 }
 
 /** What the Writer reads after its save: the decision it sent, the stock's triggers as saved with when each dated one can fire, what wasn't written, and on a refresh its playbook's triggers the stock lacks. */
@@ -1471,8 +1444,8 @@ export function tailorMessage(o: {
 /**
  * After the save, the Writer tailors the stock's triggers with edit_triggers:
  * the conversation continues from its note, with the saved triggers in front
- * of it. A directional watch it leaves with nothing that can fire is told so
- * once. Not on a refresh the chat asked for: its levels stay as set (ruling
+ * of it. A directional watch the save left with nothing that can fire is told
+ * what that means in that message, once. Not on a refresh the chat asked for: its levels stay as set (ruling
  * 2026-10-15). Returns the replies, for the run's thread.
  */
 /** The tools a Writer run gets after its save: its record's afterSave, without edit_triggers when the owner's chat kept the levels. */
@@ -1539,25 +1512,20 @@ async function writerTailorPhase(input: {
   const replies: ModelMessage[] = [];
   const usage = emptyTokenUsage();
   try {
-    for (let round = 0; round < 2; round++) {
-      const res = await generateText({
-        model,
-        system: cachedSystem(modeConfig.provider, research.systemPrompt),
-        messages,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        tools: cachedTools(modeConfig.provider, tools) as any,
-        stopWhen: stepCountIs(TAILOR_MAX_STEPS),
-        abortSignal: AbortSignal.timeout(TAILOR_TIMEOUT_MS),
-      });
-      addTokenUsage(usage, res.totalUsage, res.steps.length);
-      const reply = (res.response?.messages ?? []) as ModelMessage[];
-      messages.push(...reply);
-      replies.push(...reply);
-      const now = await read();
-      const directional = now?.direction === "LONG" || now?.direction === "SHORT";
-      if (round > 0 || !now || now.status === "HOLDING" || !directional || (parseTriggersResilient(now.triggers).triggers as Trigger[]).length) break;
-      messages.push({ role: "user", content: nothingCanFire(now.ticker, now.direction!) });
-    }
+    // One pass: a watch left with nothing that can fire was told what that means in the message above, once (F7, Dec 9).
+    const res = await generateText({
+      model,
+      system: cachedSystem(modeConfig.provider, research.systemPrompt),
+      messages,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      tools: cachedTools(modeConfig.provider, tools) as any,
+      stopWhen: stepCountIs(TAILOR_MAX_STEPS),
+      abortSignal: AbortSignal.timeout(TAILOR_TIMEOUT_MS),
+    });
+    addTokenUsage(usage, res.totalUsage, res.steps.length);
+    const reply = (res.response?.messages ?? []) as ModelMessage[];
+    messages.push(...reply);
+    replies.push(...reply);
   } catch (err) {
     console.warn(`[thesis-writer] tailoring failed ticker=${args.ticker} child=${args.childRunId}:`, err instanceof Error ? err.message : err);
   }
