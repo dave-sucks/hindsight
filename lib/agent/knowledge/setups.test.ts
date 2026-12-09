@@ -240,8 +240,8 @@ describe("the pullback and the drift (HPE 2026-09-15)", () => {
 
   it("PEAD's window is in its words: what qualifies", () => {
     expect(getSetup("PEAD")!.words.qualifies[0]).toMatch(/^Reported 1 to 3 trading days ago/);
-    // Past the window the stock moves onto whichever of the analyst's playbooks fits it now: its watch clock's own reason, which names none.
-    expect(getSetup("PEAD")!.triggers.find((t) => t.writtenOn === "WATCH" && t.action === "REVIEW")!.rationale).toContain("moves the stock onto the playbook from the analyst's list that fits what it is doing now");
+    // Past the window the stock goes to the pullback playbook: its watch clock's own reason.
+    expect(getSetup("PEAD")!.triggers.find((t) => t.writtenOn === "WATCH" && t.action === "REVIEW")!.rationale).toContain("re-writes the stock on the pullback playbook");
   });
 });
 

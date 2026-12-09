@@ -32,7 +32,7 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 
 **Triggers on a watch:**
 
-- Buy if within 2% of the 50-day average and above the 200-day average and up 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend.
+- Buy if within 2% of the 50-day average and above the 200-day average and up 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
 - Review every 7 days. Re-checks that the average is still rising.
 - Stop watching if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
 
